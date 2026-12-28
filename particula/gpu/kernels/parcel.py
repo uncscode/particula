@@ -47,19 +47,61 @@ def _es(t: F):
 
 
 @wp.func
-def _resistance_terms(t: F, p: F, es: F):
+def _transport_terms(t: F, p: F, es: F):
     """Diffusive and thermal components before multiplying by water density."""
     diffusivity = D_REF * wp.pow(t / T_REF, D_EXPONENT) * F(101325.0) / p
     conduction = _thermal_conductivity_wp(t)
     mass = R_VAPOR * t / (es * diffusivity)
     heat_scale = F(LATENT) / (conduction * t)
+    return mass, heat_scale, conduction, diffusivity
+
+
+@wp.func
+def _resistance_terms(t: F, p: F, es: F):
+    """Provide the components needed by the ROS3 Jacobian."""
+    mass, heat_scale, conduction, diffusivity = _transport_terms(t, p, es)
     return mass, heat_scale, conduction
 
 
 @wp.func
 def _growth_resistance(t: F, p: F, es: F):
-    mass, heat_scale, conduction = _resistance_terms(t, p, es)
-    return F(RHO_W) * (mass + heat_scale * (LATENT_OVER_RV / t - F(1.0)))
+    """Return resistance (s/m²) and the transport coefficients used."""
+    mass, heat_scale, conduction, diffusivity = _transport_terms(t, p, es)
+    resistance = F(RHO_W) * (mass + heat_scale * (LATENT_OVER_RV / t - F(1.0)))
+    return resistance, diffusivity, conduction
+
+
+@wp.func
+def _water_drive(water: F, solute: F, exponent: F, rh: F):
+    """Return unrelaxed RH excess and its κ-Köhler factors.
+
+    Water and κ-weighted dry volume use the same scale. The adaptive
+    closed parcel carries both relative to dry volume, retaining thin films.
+    Pass the Kelvin exponent in each solver's original arithmetic order.
+    """
+    activity = water / (water + solute)
+    curvature = wp.exp(exponent)
+    equilibrium = activity * curvature
+    return rh - equilibrium, activity, curvature, equilibrium
+
+
+@wp.func
+def _restoring_rate(
+    r: F,
+    water: F,
+    solute: F,
+    kelvin_length: F,
+    activity: F,
+    curvature: F,
+    resistance: F,
+):
+    """Linearize equilibrium about the old r² on its restoring branch (1/s)."""
+    denom = water + solute
+    deq_dr = curvature * (
+        F(3.0) * r * r * solute / (denom * denom)
+        - activity * kelvin_length / (r * r)
+    )
+    return wp.max(deq_dr / (r * resistance), F(0.0))
 
 
 @wp.func
@@ -70,21 +112,15 @@ def _grown_radius(
     es = _es(t)
     water = (r - d) * (r * r + r * d + d * d)
     solute = kappa * d * d * d
-    denom = water + solute
-    activity = water / denom
     kelvin_length = KELVIN_T / t
-    curvature = wp.exp(kelvin_length / r)
-    eq = activity * curvature
-    resistance = _growth_resistance(t, p, es)
-    # Linearize equilibrium about the old r² on its restoring branch.
-    deq_dr = curvature * (
-        F(3.0) * r * r * solute / (denom * denom)
-        - activity * kelvin_length / (r * r)
+    drive, activity, curvature, eq = _water_drive(
+        water, solute, kelvin_length / r, rh
     )
-    relaxation = wp.max(deq_dr / (r * resistance), F(0.0))
-    delta_r2 = (
-        F(2.0) * dt * (rh - eq) / (resistance * (F(1.0) + dt * relaxation))
+    resistance, diffusion, conduction = _growth_resistance(t, p, es)
+    relaxation = _restoring_rate(
+        r, water, solute, kelvin_length, activity, curvature, resistance
     )
+    delta_r2 = F(2.0) * dt * drive / (resistance * (F(1.0) + dt * relaxation))
     squared = r * r + delta_r2
     if bound_dry:
         squared = wp.max(squared, d * d)
@@ -195,9 +231,9 @@ def run_warp_parcel(
         np.array([initial.height, p, temp, volume, vapor, liquid, s])
     )
     radius[0].assign(wet)
-    dry_device = wp.array(dry, **options)
-    weights_device = wp.array(weights, **options)
-    speed = wp.array(speeds, requires_grad=gradient, **options)
+    dry_device: FloatVector = wp.array(dry, **options)
+    weights_device: FloatVector = wp.array(weights, **options)
+    speed: FloatVector = wp.array(speeds, requires_grad=gradient, **options)
     tape = wp.Tape() if gradient else None
     sensitivity = None
     dt = time[1]

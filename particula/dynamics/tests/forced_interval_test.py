@@ -1,0 +1,649 @@
+"""Small CPU chamber integrations with explicit dry-air and particle budgets."""
+
+import math
+from dataclasses import replace
+
+import numpy as np
+import pytest
+from particula.aerosol import Aerosol
+from particula.dynamics import parcel
+from particula.dynamics.forced_parcel import (
+    IntervalControls,
+    IntervalFailure,
+    IntervalForcing,
+    ParcelBatch,
+    WaterParcel,
+    advance_forced_interval,
+)
+from particula.gas.environment_data import EnvironmentData
+from particula.gas.gas_data import GasData
+from particula.particles.particle_data import ParticleData
+from particula.util.constants import GAS_CONSTANT
+
+_LATENT = 2.5e6
+_STEP = 2.0**-15
+_CLOCKS = np.array([0.0, 6 * _STEP, 11 * _STEP])
+_PROCESS = WaterParcel(
+    kappa=0.48,
+    dry_density=1450.0,
+    dry_lane=1,
+    liquid_lane=0,
+    gas_names=("tracer", "water"),
+    vapor_lane=1,
+    rd=287.0,
+    rv=461.505,
+    cp=1004.5,
+)
+
+
+def _saturation(temperature):
+    return 611.2 * np.exp(
+        _LATENT * 0.01801528 / GAS_CONSTANT * (1 / 273.15 - 1 / temperature)
+    )
+
+
+def _pressure(temperature, q, density):
+    return temperature * (density * _PROCESS.rd + density * q * _PROCESS.rv)
+
+
+def _native(particles, temperature, q, density):
+    vapor = density * q
+    rh = vapor * _PROCESS.rv * temperature / _saturation(temperature)
+    return Aerosol(
+        particles=particles,
+        gas=GasData(
+            name=list(_PROCESS.gas_names),
+            molar_mass=np.array([0.028, 0.01801528]),
+            concentration=np.column_stack(([0.01, 0.02, 0.03], vapor)),
+            partitioning=np.array([False, True]),
+        ),
+        environment=EnvironmentData(
+            temperature.copy(),
+            _pressure(temperature, q, density),
+            np.column_stack(([0.8, 0.7, 0.6], rh)),
+        ),
+    )
+
+
+def _chamber(volume=(0.25, 1.0, 4.0)):
+    # The occupied rows each have one bare core, a gap and a wet class
+    # (in descending class ID order). Padding also carries nonzero masses.
+    counts = np.array([[4e8, 0, 6e8], [8e8, 0, 3e8], [0, 0, 0]])
+    masses = np.empty((3, 3, 2))
+    masses[:, :, 1] = (
+        4
+        * np.pi
+        / 3
+        * _PROCESS.dry_density
+        * np.array([0.4e-6, 0.3e-6, 0.2e-6]) ** 3
+    )
+    masses[:, :, 0] = [0, 2e-15, 4 * np.pi / 3 * 1000 * (1.4e-6**3 - 0.2e-6**3)]
+    particles = ParticleData(
+        masses=masses,
+        population=counts,
+        charge=np.zeros_like(counts),
+        density=np.array([1000.0, _PROCESS.dry_density]),
+        volume=np.array(volume),
+        distribution_type="discrete",
+    )
+    dry_mass = np.array([0.25, 1.0, 1.0])
+    temperature = np.array(
+        [[292.0, 289.0, 288.0], [291.0, 288.0, 287.0], [292.5, 290.0, 288.0]]
+    )
+    density = np.tile(dry_mass / volume, (3, 1))
+    rh = np.array([[0.82, 0.87, 1.1], [1.08, 1.06, 1.09], [0.91, 0.92, 1.1]])
+    q = rh * _saturation(temperature) / (density * _PROCESS.rv * temperature)
+    batch = ParcelBatch(
+        state=_native(particles, temperature[0], q[0], density[0]),
+        epoch=7,
+        time_s=0.0,
+        cell_id=np.array([9, 1, 5]),
+        occupied=counts > 0,
+        class_id=np.array([[40, 0, 11], [40, 0, 11], [0, 0, 0]]),
+    )
+    forcing = IntervalForcing(
+        epoch=batch.epoch,
+        cell_id=batch.cell_id.copy(),
+        volume=np.array(volume),
+        dry_mass=dry_mass,
+        time_s=_CLOCKS.copy(),
+        temperature=temperature,
+        q=q,
+        density=density,
+        pressure=_pressure(temperature, q, density),
+    )
+    return batch, forcing
+
+
+def _advance(batch, forcing, method, **settings):
+    controls = IntervalControls(
+        end_s=forcing.time_s[-1], max_step_s=_STEP, method=method, **settings
+    )
+    return advance_forced_interval(
+        batch, forcing, process=_PROCESS, controls=controls, device="cpu"
+    )
+
+
+def _by_id(values):
+    # Slot 2 precedes slot 0 in both occupied cells. The empty cell has no IDs.
+    return values[:2, [2, 0]].ravel()
+
+
+def _check_air(trial, forcing, counts):
+    for sample in trial.samples:
+        segment = int(sample.time_s > forcing.time_s[1])
+        start, end = forcing.time_s[segment : segment + 2]
+        fraction = (sample.time_s - start) / (end - start)
+
+        def blank(values, index=segment, weight=fraction):
+            return (1 - weight) * values[index] + weight * values[index + 1]
+
+        liquid = counts * (sample.water_kg - trial.samples[0].water_kg)
+        gain = (
+            np.array([sum(liquid[:2]), sum(liquid[2:]), 0]) / forcing.dry_mass
+        )
+        q = blank(forcing.q) - gain
+        temp = blank(forcing.temperature) + _LATENT * gain / _PROCESS.cp
+        pressure = _pressure(temp, q, forcing.density[0])
+        rh = forcing.density[0] * _PROCESS.rv * q * temp / _saturation(temp)
+        np.testing.assert_allclose(sample.q, q, rtol=3e-15, atol=0)
+        np.testing.assert_allclose(sample.temperature, temp, rtol=3e-15, atol=0)
+        np.testing.assert_allclose(
+            sample.pressure, pressure, rtol=4e-15, atol=0
+        )
+        np.testing.assert_allclose(sample.rh, rh, rtol=5e-14, atol=0)
+
+
+@pytest.mark.parametrize("method", ["fixed_relaxed", "rk23"])
+@pytest.mark.parametrize("shift", range(3))
+def test_extensive_transfers(method, shift):
+    """Cross raw counts and unequal masses with every physical volume."""
+    batch, forcing = _chamber(np.roll([0.25, 1.0, 4.0], shift))
+    before = batch.state.particles
+    counts = _by_id(before.population)
+    trial = _advance(batch, forcing, method)
+    initial = trial.attempts[0].evaluations[0]
+    expected_rates = (
+        np.bincount(
+            trial.class_box, weights=initial.water_rate * counts, minlength=3
+        )
+        / forcing.dry_mass
+    )
+    np.testing.assert_allclose(
+        initial.liquid_mixing_rate, expected_rates, rtol=2e-15, atol=0
+    )
+    assert sum(a.accepted for a in trial.attempts) == len(trial.steps)
+    assert len(trial.samples) == len(trial.steps) + 1
+    if method == "rk23":
+        assert any(not a.accepted for a in trial.attempts)
+    else:
+        assert len(trial.steps) == 11
+
+    water = np.stack([sample.water_kg for sample in trial.samples])
+    np.testing.assert_array_equal(water[0], _by_id(before.masses[..., 0]))
+    np.testing.assert_array_equal(
+        water[-1], _by_id(trial.particles.masses[..., 0])
+    )
+    delta = np.diff(water, axis=0) * counts
+    np.testing.assert_array_equal(delta, [s.delta_kg for s in trial.steps])
+    np.testing.assert_array_equal(np.sign(delta[0]), [-1, 1, -1, 1])
+    # The wet classes reverse. Reduction over net per-class gains loses heat.
+    assert (delta[:, [0, 2]] > 0).any(axis=0).all()
+    for i in range(2):
+        changes = delta[:, 2 * i : 2 * i + 2].ravel()
+        heat = changes * _LATENT
+        pos = math.fsum(heat[heat > 0])
+        neg = math.fsum(heat[heat < 0])
+        assert trial.heat_pos_J[i] == pytest.approx(pos, rel=2e-15, abs=0)
+        assert trial.heat_neg_J[i] == pytest.approx(neg, rel=2e-15, abs=0)
+        assert trial.heat_net_J[i] == trial.heat_pos_J[i] + trial.heat_neg_J[i]
+        assert trial.vapor_kg[i] == pytest.approx(
+            -math.fsum(changes), rel=2e-15, abs=0
+        )
+    for totals in (
+        trial.vapor_kg,
+        trial.heat_pos_J,
+        trial.heat_neg_J,
+        trial.heat_net_J,
+    ):
+        assert totals[2] == 0
+    np.testing.assert_array_equal(
+        trial.particles.masses[~batch.occupied], before.masses[~batch.occupied]
+    )
+    np.testing.assert_array_equal(
+        trial.particles.masses[..., 1], before.masses[..., 1]
+    )
+    for field in ("population", "charge", "volume", "density"):
+        np.testing.assert_array_equal(
+            getattr(trial.particles, field), getattr(before, field)
+        )
+    _check_air(trial, forcing, counts)
+
+
+@pytest.mark.parametrize("method", ["fixed_relaxed", "rk23"])
+def test_phase_off_follows_each_segment(method, monkeypatch):
+    """With growth disabled, sample the prescribed pulse and conserve exactly."""
+    batch, forcing = _chamber()
+    monkeypatch.setattr(
+        parcel, "_water_growth", lambda *a, **kw: pytest.fail("phase-off rate")
+    )
+    requested = (2.5 * _STEP, 8.5 * _STEP)
+    trial = _advance(
+        batch, forcing, method, phase_exchange=False, output_s=requested
+    )
+    clocks = {sample.time_s for sample in trial.samples}
+    assert clocks.issuperset((*requested, *_CLOCKS))
+    np.testing.assert_array_equal(
+        trial.particles.masses, batch.state.particles.masses
+    )
+    for totals in (
+        trial.vapor_kg,
+        trial.heat_pos_J,
+        trial.heat_neg_J,
+        trial.heat_net_J,
+    ):
+        np.testing.assert_array_equal(totals, np.zeros(3))
+    for sample in trial.samples:
+        np.testing.assert_array_equal(
+            sample.water_kg, _by_id(batch.state.particles.masses[..., 0])
+        )
+    _check_air(trial, forcing, _by_id(batch.state.particles.population))
+
+
+@pytest.mark.parametrize("method", ["fixed_relaxed", "rk23"])
+def test_native_drive_controls_growth(method, monkeypatch):
+    """Nulling the native rate must remove the response in both steppers."""
+    batch, forcing = _chamber()
+    original = parcel._water_growth
+    calls = []
+
+    def zero_drive(*args, **kwargs):
+        result = original(*args, **kwargs)
+        calls.append(result.dr2)
+        return replace(result, dr2=np.zeros_like(result.dr2))
+
+    monkeypatch.setattr(parcel, "_water_growth", zero_drive)
+    trial = _advance(batch, forcing, method)
+    assert calls
+    rates = np.concatenate(calls)
+    assert rates.size % batch.occupied.sum() == 0
+    assert np.any(rates != 0)
+    np.testing.assert_array_equal(
+        trial.particles.masses, batch.state.particles.masses
+    )
+    np.testing.assert_array_equal(trial.vapor_kg, np.zeros(3))
+
+
+def test_first_fixed_bare_core_increment():
+    """Check the relaxed r² increment at zero liquid, where activity is zero."""
+    batch, forcing = _chamber()
+    trial = _advance(batch, forcing, "fixed_relaxed")
+    dry = 0.4e-6
+    temperature = forcing.temperature[0, :2]
+    pressure = forcing.pressure[0, :2]
+    water_rv = GAS_CONSTANT / 0.01801528
+    diffusion = 2.11e-5 * (temperature / 273.15) ** 1.94 * 101325 / pressure
+    conductivity = 1e-3 * (4.39 + 0.071 * temperature)
+    resistance = 1000 * (
+        water_rv * temperature / (diffusion * _saturation(temperature))
+        + _LATENT
+        * (_LATENT / (water_rv * temperature) - 1)
+        / (temperature * conductivity)
+    )
+    # At r = d, dE/dr simplifies to Kelvin(d) times 3/(κ d).
+    kelvin = np.exp(2 * 0.072 / (water_rv * temperature * 1000 * dry))
+    slope = 3 * kelvin / (_PROCESS.kappa * dry)
+    dr2 = (
+        2 * np.array([0.82, 0.87]) * _STEP / (resistance + slope * _STEP / dry)
+    )
+    water = (
+        4 * np.pi / 3 * 1000 * dry**3 * np.expm1(1.5 * np.log1p(dr2 / dry**2))
+    )
+    np.testing.assert_allclose(
+        trial.samples[1].water_kg[[1, 3]], water, rtol=4e-14, atol=0
+    )
+
+
+def _segment(forcing, index, epoch, heat=0.0, vapor=0.0):
+    span = slice(index, index + 2)
+    temp = forcing.temperature[span] + heat / (forcing.dry_mass * _PROCESS.cp)
+    q = forcing.q[span] + vapor / forcing.dry_mass
+    density = forcing.density[span].copy()
+    return replace(
+        forcing,
+        epoch=epoch,
+        time_s=forcing.time_s[span].copy(),
+        temperature=temp,
+        q=q,
+        density=density,
+        pressure=_pressure(temp, q, density),
+    )
+
+
+def _snapshot(batch, forcing):
+    state = batch.state
+    arrays = (
+        batch.cell_id,
+        batch.occupied,
+        batch.class_id,
+        state.gas.concentration,
+        state.gas.molar_mass,
+        state.gas.partitioning,
+        state.environment.temperature,
+        state.environment.pressure,
+        state.environment.saturation_ratio,
+        state.particles.masses,
+        state.particles.population,
+        state.particles.charge,
+        state.particles.density,
+        state.particles.volume,
+        forcing.time_s,
+        forcing.temperature,
+        forcing.density,
+        forcing.q,
+        forcing.pressure,
+        forcing.volume,
+        forcing.dry_mass,
+        forcing.cell_id,
+    )
+    return (
+        batch.epoch,
+        batch.time_s,
+        repr(batch.event_state),
+        forcing.epoch,
+        tuple((x.shape, x.dtype, x.tobytes()) for x in arrays),
+    )
+
+
+@pytest.mark.parametrize("method", ["fixed_relaxed", "rk23"])
+def test_chamber_round_trip(method):
+    """Apply J and kg once, continue from the trial, and recover both ledgers."""
+    batch, forcing = _chamber()
+    snapshot = _snapshot(batch, forcing)
+    uninterrupted = _advance(batch, forcing, method)
+    first = _advance(batch, _segment(forcing, 0, batch.epoch), method)
+    second_blank = _segment(
+        forcing, 1, batch.epoch + 1, first.heat_net_J, first.vapor_kg
+    )
+    continued = replace(
+        batch,
+        epoch=second_blank.epoch,
+        time_s=second_blank.time_s[0],
+        state=_native(
+            first.particles,
+            second_blank.temperature[0],
+            second_blank.q[0],
+            second_blank.density[0],
+        ),
+        event_state=first.event_state,
+    )
+    old = _snapshot(continued, second_blank)
+    second = _advance(continued, second_blank, method)
+    assert _snapshot(continued, second_blank) == old
+    assert _snapshot(batch, forcing) == snapshot
+    for name in ("masses", "population", "charge", "density", "volume"):
+        assert not np.shares_memory(
+            getattr(first.particles, name), getattr(batch.state.particles, name)
+        )
+    np.testing.assert_allclose(
+        second.particles.masses,
+        uninterrupted.particles.masses,
+        rtol=5e-13,
+        atol=0,
+    )
+    samples = (*first.samples, *second.samples[1:])
+    np.testing.assert_allclose(
+        [s.time_s for s in samples],
+        [s.time_s for s in uninterrupted.samples],
+        rtol=1e-10,
+        atol=0,
+    )
+    for field in ("temperature", "pressure", "q", "rh"):
+        np.testing.assert_allclose(
+            getattr(second.samples[0], field),
+            getattr(first.samples[-1], field),
+            rtol=5e-14,
+            atol=0,
+        )
+        np.testing.assert_allclose(
+            getattr(second.samples[-1], field),
+            getattr(uninterrupted.samples[-1], field),
+            rtol=5e-14,
+            atol=0,
+        )
+    for name in ("vapor_kg", "heat_net_J", "heat_pos_J", "heat_neg_J"):
+        np.testing.assert_allclose(
+            getattr(first, name) + getattr(second, name),
+            getattr(uninterrupted, name),
+            rtol=2e-12,
+            atol=0,
+        )
+
+    # Exhaust attempts immediately before the final successful step.
+    assert len(second.steps) >= 2
+    with pytest.raises(IntervalFailure):
+        _advance(
+            continued, second_blank, method, max_trials=len(second.attempts) - 1
+        )
+    assert _snapshot(continued, second_blank) == old
+    assert _snapshot(batch, forcing) == snapshot
+
+
+def test_publishable_boundary():
+    """Continuation accepts the exact temperature reconstructed from signed heat."""
+    batch, forcing = _chamber()
+    batch.state.particles.population *= 33000
+    first = _advance(batch, _segment(forcing, 0, batch.epoch), "fixed_relaxed")
+    blank = _segment(
+        forcing, 1, batch.epoch + 1, first.heat_net_J, first.vapor_kg
+    )
+    np.testing.assert_array_equal(
+        first.samples[-1].temperature, blank.temperature[0]
+    )
+    np.testing.assert_array_equal(first.samples[-1].q, blank.q[0])
+    resumed = replace(
+        batch,
+        epoch=blank.epoch,
+        time_s=blank.time_s[0],
+        state=_native(
+            first.particles, blank.temperature[0], blank.q[0], blank.density[0]
+        ),
+        event_state=first.event_state,
+    )
+    _advance(resumed, blank, "fixed_relaxed")
+
+
+@pytest.mark.parametrize("method", ["fixed_relaxed", "rk23"])
+def test_unresolved_clock(method):
+    """A rounded advance must never integrate only part of the elapsed time."""
+    batch, forcing = _chamber()
+    t = float(2**37)
+    forcing = replace(forcing, time_s=forcing.time_s + t)
+    controls = IntervalControls(
+        end_s=forcing.time_s[-1], max_step_s=0.75 * _STEP, method=method
+    )
+    with pytest.raises(IntervalFailure, match="clock"):
+        advance_forced_interval(
+            replace(batch, time_s=t),
+            forcing,
+            process=_PROCESS,
+            controls=controls,
+            device="cpu",
+        )
+
+
+def test_constant_carrier():
+    """Rounding residuals in the gas balance are not carrier sources."""
+    batch, forcing = _chamber()
+    forcing.q[:] = forcing.q[0]
+    forcing.pressure[:] = _pressure(
+        forcing.temperature, forcing.q, forcing.density
+    )
+    trial = _advance(batch, forcing, "fixed_relaxed")
+    for step in trial.steps:
+        np.testing.assert_array_equal(step.background_change_kg, np.zeros(3))
+
+
+@pytest.mark.parametrize("method", ["fixed_relaxed", "rk23"])
+def test_activation_across_knot(method):
+    """A cooling and warming cycle crosses in opposite directions by ID."""
+    batch, forcing = _chamber()
+    # A carried wet class straddles the barrier as temperature changes.
+    blank = _advance(batch, forcing, method, phase_exchange=False)
+    r = np.mean(
+        [
+            row[0].critical_radius[0]
+            for row in blank.activation
+            if row[0].time_s in forcing.time_s[:2]
+        ]
+    )
+    p = batch.state.particles
+    p.masses[0, 2, 0] = 4 * math.pi / 3 * 1000 * (r**3 - (0.2e-6) ** 3)
+    trial = _advance(batch, forcing, method)
+    # Start below the *warm* barrier and activate on cooling.
+    events = [e for e in trial.events if (e.cell_id, e.class_id) == (9, 11)]
+    assert [(e.direction, e.ordinal) for e in events] == [
+        ("up", 1),
+        ("down", 2),
+    ]
+    assert (
+        0
+        < events[0].time_s
+        < forcing.time_s[1]
+        < events[1].time_s
+        < trial.end_s
+    )
+    assert events[0].count_per_kg == p.population[0, 2] / forcing.dry_mass[0]
+    first = _advance(batch, _segment(forcing, 0, batch.epoch), method)
+    next_blank = _segment(
+        forcing, 1, batch.epoch + 1, first.heat_net_J, first.vapor_kg
+    )
+    resumed = replace(
+        batch,
+        epoch=next_blank.epoch,
+        time_s=first.end_s,
+        state=_native(
+            first.particles,
+            next_blank.temperature[0],
+            next_blank.q[0],
+            next_blank.density[0],
+        ),
+        event_state=first.event_state,
+    )
+    second = _advance(resumed, next_blank, method)
+    assert [e.ordinal for e in first.events + second.events] == [1, 2]
+    assert second.events[0].time_s == pytest.approx(
+        events[1].time_s, abs=1e-14, rel=0
+    )
+
+
+def test_reject_evaporation_credit(monkeypatch):
+    """A net release cannot fund same-step uptake beyond starting vapor."""
+    from particula.dynamics import _parcel_exchange
+
+    batch, forcing = _chamber()
+    batch.state.particles.population[0, [0, 2]] = 2e12
+    before = _snapshot(batch, forcing)
+
+    def overdraw(evaluation, classes, process, h):
+        water = evaluation.state.water_kg.copy()
+        supply = forcing.dry_mass[0] * forcing.q[0, 0]
+        water[:2] += np.array([-1.2, 1.1]) * supply / classes.counts[:2]
+        assert (water >= 0).all()
+        return water
+
+    monkeypatch.setattr(_parcel_exchange, "_relaxed", overdraw)
+    with pytest.raises(IntervalFailure, match="gross demand") as failure:
+        _advance(batch, forcing, "fixed_relaxed")
+    assert not failure.value.attempts[0].accepted
+    assert _snapshot(batch, forcing) == before
+
+
+@pytest.mark.parametrize("method", ["fixed_relaxed", "rk23"])
+def test_empty_batch(method, monkeypatch):
+    """Empty supersaturated boxes preserve padding and never evaluate rates."""
+    batch, forcing = _chamber()
+    batch.state.particles.population[:] = 0
+    batch.occupied[:] = False
+    monkeypatch.setattr(
+        parcel, "_water_growth", lambda *a, **k: pytest.fail("empty rate")
+    )
+    trial = _advance(batch, forcing, method)
+    assert not trial.events and not trial.class_id.size
+    assert not any(step.evaluations for step in trial.attempts)
+    np.testing.assert_array_equal(trial.vapor_kg, np.zeros(3))
+    np.testing.assert_array_equal(trial.heat_net_J, np.zeros(3))
+    np.testing.assert_array_equal(
+        trial.particles.masses, batch.state.particles.masses
+    )
+    np.testing.assert_array_equal(trial.samples[-1].q, forcing.q[-1])
+
+
+@pytest.mark.parametrize(
+    "device", ["warp", "warp:cuda", "cuda:0", np.array(["cpu"])]
+)
+def test_device_rejection(device):
+    """An unsupported or malformed device must never select a CPU fallback."""
+    batch, forcing = _chamber()
+    controls = IntervalControls(end_s=forcing.time_s[-1], max_step_s=_STEP)
+    with pytest.raises(ValueError, match="device"):
+        advance_forced_interval(
+            batch, forcing, process=_PROCESS, controls=controls, device=device
+        )
+
+
+def test_capacity_rejection():
+    """Reject exhausted trace capacity without publication."""
+    batch, forcing = _chamber()
+    original = _snapshot(batch, forcing)
+    with pytest.raises(IntervalFailure, match="max_records"):
+        _advance(batch, forcing, "rk23", max_records=4)
+    assert _snapshot(batch, forcing) == original
+
+
+def test_domain_retry_has_no_ledger_effect(monkeypatch):
+    """An excessive RK23 stage must restart from the original accepted air."""
+    batch, forcing = _chamber()
+    original = parcel._water_growth
+    calls = 0
+
+    def one_large_demand(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        growth = original(*args, **kwargs)
+        if calls == 1:
+            return replace(growth, dr2=np.ones_like(growth.dr2))
+        return growth
+
+    monkeypatch.setattr(parcel, "_water_growth", one_large_demand)
+    trial = _advance(batch, forcing, "rk23")
+    failed, retry = trial.attempts[:2]
+    assert not failed.accepted and "gross demand" in failed.reason
+    assert retry.start_s == failed.start_s == batch.time_s
+    assert retry.end_s < failed.end_s
+    first = failed.evaluations[0].state
+    repeated = retry.evaluations[0].state
+    for key in ("temperature", "q", "water_kg"):
+        np.testing.assert_array_equal(
+            getattr(first, key), getattr(repeated, key)
+        )
+    np.testing.assert_array_equal(
+        trial.class_gain_kg,
+        [math.fsum(step.delta_kg[j] for step in trial.steps) for j in range(4)],
+    )
+
+
+def test_unresolved_liquid_depletion(monkeypatch):
+    """Do not silently clip a wet class to its bare core."""
+    from particula.dynamics import _parcel_exchange
+
+    batch, forcing = _chamber()
+    old = _snapshot(batch, forcing)
+    monkeypatch.setattr(
+        _parcel_exchange,
+        "_relaxed",
+        lambda evaluation, *args: np.zeros_like(evaluation.state.water_kg),
+    )
+    with pytest.raises(IntervalFailure, match="donor depletion"):
+        _advance(batch, forcing, "fixed_relaxed")
+    assert _snapshot(batch, forcing) == old

@@ -34,6 +34,7 @@ from particula.gpu.kernels.parcel import (
     F,
     _es,
     _growth_resistance,
+    _water_drive,
 )
 
 _BATCH_CAPACITY = 32
@@ -119,17 +120,13 @@ def _rate(
                 r = d * wp.cbrt(F(1.0) + water)
                 es = _es(temp)
                 rh = p * qv / (EPSILON + qv) / es
-                eq = (
-                    water
-                    / (water + parcel.kappa)
-                    * wp.exp(KELVIN_T / (temp * r))
+                drive, activity, curvature, eq = _water_drive(
+                    water, parcel.kappa, KELVIN_T / (temp * r), rh
                 )
-                value = (
-                    F(3.0)
-                    * r
-                    * (rh - eq)
-                    / (_growth_resistance(temp, p, es) * d * d * d)
+                resistance, diffusion, conduction = _growth_resistance(
+                    temp, p, es
                 )
+                value = F(3.0) * r * drive / (resistance * d * d * d)
     result[i] = value
 
 
@@ -147,7 +144,7 @@ def _relaxation_rate(
     # Linearize the growth drive in class liquid/dry volume and total liquid.
     # The latter affects every class via vapor depletion and latent heating.
     es = _es(temp)
-    resistance = _growth_resistance(temp, pressure, es)
+    resistance, diffusion, conduction = _growth_resistance(temp, pressure, es)
     rh = pressure * vapor / (EPSILON + vapor) / es
     rh_vapor = pressure * EPSILON / (es * (EPSILON + vapor) * (EPSILON + vapor))
     fastest = F(0.0)
@@ -305,7 +302,7 @@ class _ParcelStepper:
         self.launch(
             _sum_water, 1, [self.initial_state, self.weights], temporary
         )
-        self.parcel.liquid = float(temporary.numpy()[0])
+        self.parcel.liquid = F(float(temporary.numpy()[0]))
 
     def array(self, values, grad=False):
         return wp.array(values, dtype=F, device=self.device, requires_grad=grad)
@@ -537,7 +534,7 @@ def run_adaptive_parcel(
     t = 0.0
     proposed = time[1]
     batch_size = 1
-    checkpoints = []
+    checkpoints: list[tuple[FloatVector, list[tuple[float, float]]]] = []
     for i, target in enumerate(time):
         while t < target:
             budget = controls.max_trials - evaluated

@@ -71,6 +71,30 @@ def _readonly(value):
     return result
 
 
+def _rk23_stages(rate, t, y, h, end, k1, combine=np.add):
+    """Finish a Bogacki–Shampine trial from a supplied first derivative.
+
+    The owner controls first-stage reuse, candidate reconstruction, and
+    domain checks. Return the proposed state, embedded defect and last rate.
+    """
+    k2 = rate(t + h / 2, y + h * k1 / 2)
+    k3 = rate(t + 3 * h / 4, y + 3 * h * k2 / 4)
+    candidate = combine(y, h * (2 * k1 / 9 + k2 / 3 + 4 * k3 / 9))
+    k4 = rate(t + h if end is None else end, candidate)
+    error = h * (-5 * k1 / 72 + k2 / 12 + k3 / 9 - k4 / 8)
+    return candidate, error, k4
+
+
+def _step_factor(method, norm):
+    """Return the shared step multiplier after acceptance or rejection."""
+    exponent = -1 / (2 if method == "ros2" else 3)
+    if norm <= 1:
+        return 5.0 if norm == 0 else min(5.0, max(0.2, 0.9 * norm**exponent))
+    if not np.isfinite(norm):
+        return 0.5
+    return max(0.1, min(0.5, 0.9 * norm**exponent))
+
+
 class AdaptiveSolver:
     """Own accepted ODE state and advance one error-controlled step at a time.
 
@@ -196,14 +220,9 @@ class AdaptiveSolver:
             k1 = self._rate(t, y)
             if self._fsal:
                 self._fsal_k1 = k1
-        k2 = self._rate(t + h / 2, y + h * k1 / 2)
-        k3 = self._rate(t + 3 * h / 4, y + 3 * h * k2 / 4)
-        candidate = self._rk23_candidate(
-            y, h * (2 * k1 / 9 + k2 / 3 + 4 * k3 / 9)
+        candidate, error, self._trial_k4 = _rk23_stages(
+            self._rate, t, y, h, end, k1, self._rk23_candidate
         )
-        k4 = self._rate(t + h if end is None else end, candidate)
-        self._trial_k4 = k4
-        error = h * (-5 * k1 / 72 + k2 / 12 + k3 / 9 - k4 / 8)
         return candidate, error
 
     def _linearize(self, t, y, h, gamma):  # noqa: C901
@@ -401,24 +420,14 @@ class AdaptiveSolver:
                 )
                 self.statistics.accepted += 1
                 self.last_error = norm
-                exponent = -1 / (2 if self.method == "ros2" else 3)
-                factor = (
-                    5.0
-                    if norm == 0
-                    else min(5.0, max(0.2, 0.9 * norm**exponent))
-                )
+                factor = _step_factor(self.method, norm)
                 self.next_step = min(
                     self.max_step, max(self.min_step, h * factor)
                 )
                 return self.time
             self.statistics.rejected += 1
             self.statistics.domain_rejected += int(domain_failure)
-            exponent = -1 / (2 if self.method == "ros2" else 3)
-            h *= (
-                0.5
-                if not np.isfinite(norm)
-                else max(0.1, min(0.5, 0.9 * norm**exponent))
-            )
+            h *= _step_factor(self.method, norm)
         if last_domain_error is not None:
             raise RuntimeError(
                 f"{self.method} maximum trial count exceeded: "
