@@ -16,7 +16,9 @@ derivation links, printing and citation previews. `TheoryShowcase.astro`
 adds download and navigation controls only to the contributor example.
 In `website/src/styles/`, `theory.css` controls the opening figure and math.
 The site stylesheet `custom.css` dims article images once on dark screens.
-Use Markdown images and keep captions separate.
+Use Markdown images and keep captions separate. If a chart compares events
+within an hour, include the full times in its text alternative, for example
+`![The station reading at 12:10 precedes the upwind change at 12:20](chart.svg)`.
 
 The build validates each numbered article and the template. Each display
 letter needs a `theorySymbols` entry naming its meaning and defining paragraph.

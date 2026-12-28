@@ -1,4 +1,7 @@
 import path from 'node:path';
+import { fromMarkdown } from 'mdast-util-from-markdown';
+import { directive } from 'micromark-extension-directive';
+import { visit } from 'unist-util-visit';
 import topics from '../topics.json' with { type: 'json' };
 
 const studyFigures = new Map(topics.resources
@@ -29,6 +32,86 @@ function groupStudyIntro(tree, figureUrl) {
 // Resolve Markdown links (including multiline labels and reference definitions)
 // against their generated source location. Code nodes are deliberately untouched.
 export default function remarkDocLinks() {
+  // remark-directive treats the minutes in 12:10 as a directive. By the
+  // time Starlight restores ordinary text, image labels are already strings.
+  // Supply the literal spelling while the parser still has the whole token.
+  // Brackets, attributes and underscores can carry Markdown formatting.
+  const complex = new WeakSet();
+  const data = this.data();
+  (data.fromMarkdownExtensions ??= []).push({
+    enter: {
+      directiveTextName(token) {
+        // Nested images flatten into the outermost image's alt text.
+        const image = this.stack.find(node => node.type === 'image');
+        if (!image) return;
+        const [text] = this.tokenStack.at(-1);
+        const value = this.sliceSerialize(text);
+        this.stack.at(-1).value = value;
+        if (text.end.offset !== token.end.offset || value.includes('_')) {
+          complex.add(image);
+        }
+      },
+    },
+  });
+
+  const colon = ':'.charCodeAt(0);
+  const inlineDirective = directive().text[colon];
+  const parse = this.parser;
+  this.parser = (source, file) => {
+    const tree = parse(source, file);
+    if (!source.includes('![')) return tree;
+    const images = new Map();
+    visit(tree, ['image', 'imageReference'], node => {
+      if (complex.has(node)) images.set(node.position.start.offset, node);
+    });
+    if (!images.size) return tree;
+
+    // Preserve block syntax, reference definitions and unrelated MDX
+    // directives. Disable only the inline tokens in the selected labels.
+    function recover(selected) {
+      // Removing one directive can expose another inside its attributes.
+      const inImage = new Uint8Array(source.length);
+      for (const { position } of selected.values()) {
+        inImage.fill(1, position.start.offset, position.end.offset);
+      }
+      const rule = {
+        ...inlineDirective,
+        previous(code) {
+          return !inImage[this.now().offset] && inlineDirective.previous.call(this, code);
+        },
+      };
+      const extensions = data.micromarkExtensions.map(extension =>
+        extension.text?.[colon] === inlineDirective
+          ? { ...extension, text: { ...extension.text, [colon]: rule } }
+          : extension);
+      let plain;
+      try {
+        plain = fromMarkdown(source, {
+          ...data.settings, extensions, mdastExtensions: data.fromMarkdownExtensions,
+        });
+      } catch (error) {
+        if (!error.source?.startsWith('micromark-extension-mdx')) throw error;
+        // Invalid JSX such as {.local} needs the literal first-pass text.
+        // Isolate that label so other images still get Markdown formatting.
+        if (selected.size > 1) {
+          const entries = [...selected];
+          const middle = Math.floor(entries.length / 2);
+          recover(new Map(entries.slice(0, middle)));
+          recover(new Map(entries.slice(middle)));
+        }
+        return;
+      }
+      visit(plain, ['image', 'imageReference'], node => {
+        const image = selected.get(node.position.start.offset);
+        if (image?.position.end.offset === node.position.end.offset) {
+          image.alt = node.alt;
+        }
+      });
+    }
+    recover(images);
+    return tree;
+  };
+
   return (tree, file) => {
     const filename = String(file.path ?? '').replaceAll('\\', '/');
     const marker = '/src/content/docs/';
