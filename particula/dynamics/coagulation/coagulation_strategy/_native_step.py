@@ -179,9 +179,13 @@ def _cover_active_radii(
     gaps = np.flatnonzero(breaks)
     first = np.r_[0, gaps + 1]
     last = np.r_[gaps, radii.size - 1]
-    lower, upper = radii.copy(), radii.copy()
+    lower = np.full_like(radii, np.inf)
+    upper = np.full_like(radii, -np.inf)
     np.minimum.at(lower, membership, active_radii)
     np.maximum.at(upper, membership, active_radii)
+    # A mean mass can round to a radius on the next bin's edge. Keep its
+    # lookup node inside its own bin before adding the adjacent endpoint.
+    radii = np.clip(radii, lower, upper)
     first = first[lower[first] < radii[first]]
     last = last[upper[last] > radii[last]]
     if not first.size and not last.size:

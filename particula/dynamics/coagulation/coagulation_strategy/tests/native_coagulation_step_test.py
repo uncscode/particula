@@ -361,6 +361,22 @@ def test_real_selector_conserves_species_and_charge(name, volume):
     assert np.all(particle.population >= 0)
 
 
+def test_rounded_representative_cannot_duplicate_adjacent_charge_boundary():
+    """A mean rounded up to the next bin must stay on its own side."""
+    edge = 50e-9
+    left = np.nextafter(edge, 0.0)
+    grid, rates = _native_step._cover_active_radii(
+        radii=np.array([edge, 52e-9]),
+        kernel=np.array([[0.0, 1.0], [1.0, 0.0]]),
+        active_radii=np.array([left, edge, 54e-9]),
+        edges=np.array([1e-9, edge, 60e-9]),
+        charge=np.array([-6.0, 1.0]),
+    )
+    npt.assert_array_equal(grid, [left, edge, 52e-9, 54e-9])
+    npt.assert_array_equal(rates[0], [0.0, 1.0, 1.0, 1.0])
+    npt.assert_array_equal(rates[1:, 1:], 0.0)
+
+
 def test_end_bins_preserve_suppressed_like_charge_rates():
     """Extend an attractive cross rate without creating same-sign collisions."""
     radii = np.array([5e-9, 50e-9])
