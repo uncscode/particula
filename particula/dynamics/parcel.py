@@ -199,7 +199,7 @@ def _saturation_pressure(temperature):
     return 611.2 * np.exp(LATENT / RV * (1 / 273.15 - 1 / temperature))
 
 
-def _equilibrium(
+def _equilibrium_factors(
     radius,
     dry_radius,
     temperature,
@@ -214,7 +214,16 @@ def _equilibrium(
             radius**2 + radius * dry_radius + dry_radius**2
         )
     activity = water_volume / (water_volume + kappa * dry_radius**3)
-    return activity * np.exp(2 * SIGMA / (RV * RHO_W * temperature * radius))
+    kelvin = np.exp(2 * SIGMA / (RV * RHO_W * temperature * radius))
+    return activity, kelvin
+
+
+def _equilibrium(radius, dry_radius, temperature, kappa, *, water_r3=None):
+    """Evaluate the full κ-Köhler equilibrium saturation ratio."""
+    activity, kelvin = _equilibrium_factors(
+        radius, dry_radius, temperature, kappa, water_r3=water_r3
+    )
+    return activity * kelvin
 
 
 def _initial_radii(initial):
@@ -280,18 +289,21 @@ class _WaterGrowth:
 
     dr2: FloatArray
     equilibrium: FloatArray  # dimensionless saturation ratio per class
-    diffusion: float  # m²/s
-    resistance: float  # s/m²
+    diffusion: float | FloatArray  # m²/s
+    resistance: float | FloatArray  # s/m²
+    conductivity: float | FloatArray  # W/(m K)
+    activity: FloatArray
+    kelvin: FloatArray
 
 
 def _water_growth(
     radius: FloatArray,
     dry: FloatArray,
     kappa: float,
-    temperature: float,
-    pressure: float,
-    rh: float,
-    saturation: float,
+    temperature: float | FloatArray,
+    pressure: float | FloatArray,
+    rh: float | FloatArray,
+    saturation: float | FloatArray,
     *,
     water_r3: FloatArray | None = None,
 ) -> _WaterGrowth:
@@ -299,22 +311,26 @@ def _water_growth(
 
     Wet and dry radii (m) share a class axis and a dimensionless κ. Air
     temperature (K), pressure (Pa), relative humidity RH and saturation vapor
-    pressure (Pa) are common to all classes. Positive rates mean condensation.
+    pressure (Pa) may be scalar or aligned by class. Positive means growth.
     Optional per-class water_r3 (liquid volume divided by 4π/3, m³) preserves
     thin films when the wet radius rounds to the dry radius.
     """
     diffusion = 2.11e-5 * (temperature / 273.15) ** 1.94 * (101325 / pressure)
+    conductivity = get_thermal_conductivity(temperature)
     resistance = RHO_W * (
         RV * temperature / (diffusion * saturation)
         + LATENT
-        / (get_thermal_conductivity(temperature) * temperature)
+        / (conductivity * temperature)
         * (LATENT / (RV * temperature) - 1)
     )
-    equilibrium = _equilibrium(
+    activity, kelvin = _equilibrium_factors(
         radius, dry, temperature, kappa, water_r3=water_r3
     )
+    equilibrium = activity * kelvin
     dr2 = 2 * (rh - equilibrium) / resistance
-    return _WaterGrowth(dr2, equilibrium, diffusion, resistance)
+    return _WaterGrowth(
+        dr2, equilibrium, diffusion, resistance, conductivity, activity, kelvin
+    )
 
 
 def _cpu_reference(initial, wet, time, updraft, phase_exchange):

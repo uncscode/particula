@@ -3,8 +3,9 @@
 Use a closed parcel to ask how aerosol growth changes the air during ascent.
 Use replay to ask how particles respond to a prescribed air history. Connect
 several histories when the question concerns transport between parcels.
+Use a forced interval to include droplet feedback in a fixed-volume chamber.
 The [parcel theory](../../theory/thermodynamics/parcel-dynamics.md) gives the
-water budgets and frame conventions for all three experiments.
+water budgets and frame conventions for closed parcels, replay and transport.
 Before adding droplet growth,
 [follow the temperature and density of an ideal rising parcel](../../theory/thermodynamics/hydrostatic-balance.md).
 
@@ -127,6 +128,211 @@ before comparing them. In the ten-second example above, the largest class reache
 about 0.3151 µm in both runs. Positive `water_exchange` means water entered the
 droplets. Positive `water_restored` means the prescribed vapor reservoir
 supplied water to the parcel.
+
+## Advance droplets through a chamber interval
+
+Use `advance_forced_interval` when you know how the air would
+change without droplet exchange. Supply this **blank** history and the
+current water mass of each class. Particula integrates growth and
+evaporation with vapor depletion and latent heating throughout the
+interval. The chamber retains fixed volume and dry air mass. There is
+no expansion or pressure work.
+
+This example starts with wet particles in a 0.25 m³ chamber holding
+0.25 kg of dry air. The air cools and warms while a vapor source raises
+the blank mixing ratio `q` (kg water/kg dry air). Each row gives one
+time and each column one cell. The helper rebuilds the native air state
+from temperature (K) and `q`. Use the carrier constants for pressure and
+the parcel law's water gas constant for saturation pressure (Pa).
+
+```python
+from dataclasses import replace
+
+import numpy as np
+from particula.aerosol import Aerosol
+from particula.dynamics.forced_parcel import (
+    IntervalControls, IntervalForcing, ParcelBatch, WaterParcel,
+    advance_forced_interval,
+)
+from particula.gas import EnvironmentData, GasData
+from particula.particles import ParticleData
+from particula.util.constants import GAS_CONSTANT
+
+water = WaterParcel(
+    kappa=0.5, dry_density=1500.0, dry_lane=0, liquid_lane=1,
+    gas_names=("water",), vapor_lane=0, rd=287.0, rv=461.505, cp=1004.5,
+)
+particles = ParticleData(
+    masses=np.array([[[5e-17, 4e-15]]]), population=np.array([[5e7]]),
+    charge=np.zeros((1, 1)), density=np.array([1500.0, 1000.0]),
+    volume=np.array([0.25]), distribution_type="discrete",
+)
+dry_mass = np.array([0.25])
+rho = dry_mass / particles.volume
+
+def pressure(temp, q):
+    return rho * (water.rd + water.rv * q) * temp
+
+def chamber_state(bins, temp, q):
+    vapor = rho * q
+    es = 611.2 * np.exp(
+        2.5e6 * 0.01801528 / GAS_CONSTANT * (1 / 273.15 - 1 / temp)
+    )
+    rh = vapor * water.rv * temp / es
+    gas = GasData(
+        name=["water"], molar_mass=np.array([0.01801528]),
+        concentration=vapor[:, None], partitioning=np.array([True]),
+    )
+    air = EnvironmentData(temp, pressure(temp, q), rh[:, None])
+    return Aerosol(particles=bins, gas=gas, environment=air)
+
+temp = np.array([[289.0], [288.99], [289.0]])
+q = np.array([[0.014], [0.01401], [0.01402]])
+batch = ParcelBatch(
+    state=chamber_state(particles, temp[0], q[0]), epoch=0, time_s=0.0,
+    cell_id=np.array([7]), occupied=particles.population > 0,
+    class_id=np.array([[42]]),
+)
+blank = IntervalForcing(
+    epoch=batch.epoch, cell_id=batch.cell_id, volume=particles.volume,
+    dry_mass=dry_mass, time_s=np.array([0.0, 0.01, 0.02]),
+    temperature=temp, q=q, density=np.broadcast_to(rho, q.shape),
+    pressure=pressure(temp, q),
+)
+trial = advance_forced_interval(
+    batch, blank, process=water, device="cpu",
+    controls=IntervalControls(end_s=0.02, max_step_s=0.002, method="rk23"),
+)
+next_q = q[-1] + trial.vapor_kg / dry_mass
+next_temp = temp[-1] + trial.heat_net_J / (dry_mass * water.cp)
+assert next_q[0] < q[-1, 0] and next_temp[0] > temp[-1, 0]
+batch = replace(
+    batch, state=chamber_state(trial.particles, next_temp, next_q),
+    epoch=batch.epoch + 1, time_s=trial.end_s, event_state=trial.event_state,
+)
+```
+
+Condensation leaves the air warmer and drier than the blank endpoint.
+The signed transfers are totals per cell. Positive `vapor_kg` adds vapor,
+and `heat_net_J` sums positive heating and negative cooling. Apply them
+once to the blank endpoint. The air in `trial.samples` already includes
+feedback and serves as a diagnostic.
+
+For the next interval, add the next blank temperature and vapor changes
+to the accepted `next_temp` and `next_q`. Start at `batch.time_s`, match its
+new epoch and recompute pressure. Keep `event_state` with the particles.
+A class is active strictly above its local κ-Köhler critical wet radius.
+`trial.activation` records the initial and accepted endpoint diagnostics.
+`trial.events` gives interpolated crossings numbered per class across both
+directions. An equality can need the next strict sample to resolve it.
+
+### Set up a batch and choose a step
+
+- Use neutral discrete particles with one dry core and one liquid water
+  lane, positive κ, 273.15–308.15 K and wet radii up to 30 µm. Supply
+  binary64 physical arrays, masses in kg per particle and integer-valued
+  counts in the represented volume. Set `occupied` from positive counts.
+  Use unique int64 cell IDs and unique int64 occupied class IDs per cell.
+  Class totals are packed by cell in input order, then by increasing ID.
+  `trial.class_box` and `trial.slot` map them back to native slots.
+  Zero-count padding stays unchanged. Empty cells follow the blank with
+  zero exchange, as does the whole batch with `phase_exchange=False`.
+- Include every original knot. The solver interpolates temperature and
+  `q` linearly, derives pressure from the equation of state and lands on
+  knots and requested `output_s` clocks. Optional `StageCheck` records
+  must match `stage_manifest` in order by ID, time and zero-based segment.
+  Coincident checks retain distinct IDs and add no steps.
+- The default `fixed_relaxed` advances squared radius at `max_step_s`,
+  shortening steps to land on required clocks. It fails on invalid steps.
+  Adaptive `rk23` integrates water mass, controls errors in particle water,
+  vapor and temperature across the batch and restarts at the ceiling at
+  each knot. It retries smaller steps within the configured limits.
+  Gross condensation can use only vapor present at the start of the step.
+  Neither method clips an excessive transfer or credits simultaneous
+  evaporation toward demand. Exact depletion of a positive donor
+  requires refinement. Use elapsed seconds from a nearby origin. Policy
+  version 1 rejects steps or RK23 stage offsets whose recorded duration
+  differs from the requested duration by more than one part in a billion.
+- `trial.steps` records actual changes in kg by packed class. The carrier
+  contribution `background_change_kg` comes from the prescribed knots.
+  `residual_kg` records any remaining vapor imbalance. Inspect
+  `trial.attempts` for accepted and rejected rate evaluations. Each
+  evaluation includes the raw squared-radius tendency in m²/s and
+  `liquid_mixing_rate` in kg of water per kg dry air per second.
+  Rejected attempts contribute nothing to the transfers.
+
+### Choose a CPU backend
+
+Use `device="cpu"` for NumPy or install Particula's optional
+[`gpu` extra](../gpu/index.md#install-warp-for-your-project) and pass
+`device="warp:cpu"` for compiled Warp kernels on the CPU. Use the same
+native `Aerosol` and forcing for both. For example, replace the call
+in the chamber example with
+
+```python
+trial = advance_forced_interval(
+    batch, blank, process=water, device="warp:cpu",
+    controls=IntervalControls(end_s=0.02, max_step_s=0.002, method="rk23"),
+)
+assert trial.device == "warp:cpu"
+assert sum(a.kernel_launches for a in trial.attempts) > 0
+```
+
+The Warp path packs occupied classes on the host and binds their arrays
+as CPU views. The kernels compute growth, the fixed relaxed update or
+RK23 stages and the error estimate. Air reconstruction, donor checks,
+adaptive control, events and transfer accounting stay on the host.
+Each launch completes before Particula uses its output. Empty and
+phase-off batches require no growth launches. The proposed particles
+are a detached host copy. This CPU path uses no GPU. Neither forced
+Warp backend supports gradients.
+
+### Run the interval on CUDA
+
+With Warp installed and a CUDA device, replace the chamber call with
+
+```python
+from particula.dynamics.forced_parcel import to_cuda_batch
+
+resident = to_cuda_batch(batch, device="cuda:0", max_device_bytes=256 << 20)
+proposal = advance_forced_interval(
+    resident, blank, process=water, device="cuda:0",
+    controls=IntervalControls(end_s=0.02, max_step_s=0.002, method="rk23"),
+)
+trial = proposal.readback()
+assert trial.device == "cuda:0"
+```
+
+Upload once at the accepted boundary. This creates detached particle, gas
+and environment mirrors, validation copies and a host snapshot of the
+native batch with its IDs. Keep them unchanged. The call uses the upload
+stream, orders it with the caller's current stream and synchronizes before
+return. Use a new snapshot for a new epoch. A native host batch alone cannot
+select CUDA and there is no device fallback.
+
+The host interpolates the prescribed air, uploads each stage's blank and
+controls the adaptive clock from device status and error estimates. CUDA
+computes donor limits, air feedback, growth, step updates and signed totals.
+Particle inventories, stage records and exchanges remain on the device until
+you request the trace. The device proposal is provisional. Only
+`readback()` checks the complete ledgers, tracks activation and returns a
+host trial for acceptance. As on CPU, apply its transfers once. Discard the
+whole proposal on failure or veto.
+
+`proposal.allocated_bytes` counts cumulative device array payload, including
+the upload, scratch and retained stages. The default limit is 256 MiB per
+snapshot and call. It excludes Warp's allocator cache, compiled code and host
+storage. Inspect `trial.operations` for launch sizes, explicit barriers and
+bytes copied in each direction. Full readback copies all recorded probes and
+can be expensive. The chamber tests check numerical parity, not performance.
+
+Unsupported devices and invalid inputs raise `ValueError`. Warp launch
+errors abort the interval without retrying on NumPy. A failed integration,
+unresolved crossing or exhausted
+`max_trials` or `max_records` limit raises `IntervalFailure` for the whole
+batch. Inputs remain unchanged. Only accept a complete, current trial.
+To reject it, discard it and keep the previous particles, air, event
+history and clock together.
 
 ## Start a rising parcel from statistical particles
 

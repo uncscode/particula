@@ -1,0 +1,624 @@
+"""Advance warm droplets in a prescribed fixed-density air history.
+
+Use this concrete module when the carrier owns expansion and transport.
+Particula integrates water growth and latent feedback, returning a trial
+that the caller can discard. See dynamics.parcel for the κ-Köhler law.
+"""
+
+from __future__ import annotations
+
+import math
+from copy import deepcopy
+from dataclasses import dataclass
+from hashlib import sha256
+from typing import TYPE_CHECKING, overload
+
+import numpy as np
+from numpy.typing import NDArray
+
+from particula.dynamics._parcel_events import (
+    ActivationEvent,
+    ActivationSample,
+    EventState,
+    observe,
+)
+from particula.dynamics._parcel_exchange import (
+    Evaluation,
+    TrialState,
+    WaterParcel,
+    _air,
+    _Classes,
+    _state,
+    _Step,
+)
+from particula.dynamics._parcel_forcing import (
+    IntervalControls,
+    IntervalForcing,
+    ParcelBatch,
+    StageCheck,
+    background,
+    validate,
+)
+from particula.dynamics.parcel import LATENT, FloatArray
+from particula.execution.ode import TrialDomainError, _step_factor
+from particula.particles.particle_data import ParticleData
+
+if TYPE_CHECKING:
+    from particula.dynamics._parcel_cuda import (
+        CudaIntervalTrial,
+        CudaParcelBatch,
+    )
+
+__all__ = [
+    "to_cuda_batch",
+    "IntervalControls",
+    "IntervalFailure",
+    "IntervalForcing",
+    "IntervalTrial",
+    "ParcelBatch",
+    "StageCheck",
+    "WaterParcel",
+    "advance_forced_interval",
+]
+
+
+@dataclass(frozen=True)
+class Attempt:
+    """One batch trial. Rejected evaluations never enter transfer totals."""
+
+    start_s: float
+    end_s: float
+    accepted: bool
+    reason: str
+    error: float | None
+    evaluations: tuple[Evaluation, ...]
+    kernel_launches: int = 0
+
+
+class IntervalFailure(RuntimeError):  # noqa: N818
+    """Failure of the whole interval, including any earlier successful steps."""
+
+    def __init__(self, reason, epoch, attempts):
+        """Keep the borrowed epoch and attempted steps for diagnosis."""
+        super().__init__(reason)
+        self.epoch = epoch
+        self.attempts = tuple(attempts)
+
+
+@dataclass(frozen=True)
+class AcceptedStep:
+    """One step between consecutive samples, with signed class gains in kg.
+
+    The cell arrays record vapor at the start, gross uptake, release,
+    prescribed change and the residual of the vapor budget, all in kg.
+    """
+
+    segment: int
+    start_s: float
+    end_s: float
+    delta_kg: FloatArray
+    start_vapor_kg: FloatArray
+    gross_kg: FloatArray
+    release_kg: FloatArray
+    background_change_kg: FloatArray
+    residual_kg: FloatArray
+
+
+@dataclass(frozen=True)
+class IntervalTrial:
+    """Detached CPU proposal. Only success returns this record.
+
+    Cell vectors follow cell_id. Class vectors are packed by box then
+    increasing class_id, with class_box and slot indexing native storage.
+    Vapor is positive for release, heat positive for condensation.
+    Gross cooling is signed negative. samples contains the initial state
+    and every accepted endpoint. Its air fields are diagnostic only.
+    Each activation row contains one record per cell in input order.
+    """
+
+    epoch: int
+    start_s: float
+    end_s: float
+    cell_id: NDArray[np.int64]
+    class_box: NDArray[np.intp]
+    slot: NDArray[np.intp]
+    class_id: NDArray[np.int64]
+    process: WaterParcel
+    controls: IntervalControls
+    forcing_id: str
+    stages: tuple[StageCheck, ...]
+    particles: ParticleData
+    vapor_kg: FloatArray
+    heat_pos_J: FloatArray  # noqa: N815 - SI symbol for joules
+    heat_neg_J: FloatArray  # noqa: N815 - SI symbol for joules
+    heat_net_J: FloatArray  # noqa: N815 - SI symbol for joules
+    class_gain_kg: FloatArray
+    class_heat_pos_J: FloatArray  # noqa: N815 - SI symbol for joules
+    class_heat_neg_J: FloatArray  # noqa: N815 - SI symbol for joules
+    steps: tuple[AcceptedStep, ...]
+    attempts: tuple[Attempt, ...]
+    samples: tuple[TrialState, ...]
+    activation: tuple[tuple[ActivationSample, ...], ...]
+    events: tuple[ActivationEvent, ...]
+    event_state: tuple[EventState, ...]
+    device: str = "cpu"
+    revision: str = "forced-water-cpu/1"
+    status: str = "success"
+    operations: tuple = ()
+
+
+def _forcing_id(forcing):
+    """Identify the exact checked schedule, including coincident stages."""
+    digest = sha256()
+    for record in (forcing, *forcing.stages):
+        for key, value in vars(record).items():
+            if key == "stages":
+                continue
+            if isinstance(value, np.ndarray):
+                digest.update(
+                    repr((key, value.shape, value.dtype.str)).encode()
+                )
+                digest.update(value.tobytes())
+            else:
+                digest.update(repr((key, value)).encode())
+    return digest.hexdigest()
+
+
+def _observe(previous, state, classes, forcing, process):
+    histories, diagnostics = [], []
+    events: list[ActivationEvent] = []
+    for box, group in enumerate(classes.groups):
+        history, sample, crossings = observe(
+            None if previous is None else previous[box],
+            state.time_s,
+            int(forcing.cell_id[box]),
+            classes.ids[group],
+            classes.counts[group],
+            forcing.dry_mass[box],
+            classes.dry[group],
+            state.wet_radius[group],
+            state.temperature[box],
+            process.kappa,
+        )
+        histories.append(history)
+        diagnostics.append(sample)
+        events.extend(crossings)
+    return tuple(histories), tuple(diagnostics), events
+
+
+def _accepted(step, end):
+    c = step.classes
+    delta = c.counts * (end.water_kg - step.start.water_kg)
+    mass = step.forcing.dry_mass
+    _, before = background(step.forcing, step.segment, step.start.time_s)
+    _, after = background(step.forcing, step.segment, end.time_s)
+    external = mass * (after - before)
+    residual = mass * (end.q - step.start.q) + c.totals(delta) - external
+    scale = mass * (end.q + step.start.q + before + after) + c.totals(
+        np.abs(delta)
+    )
+    if np.any(np.abs(residual) > 64 * np.finfo(float).eps * scale):
+        raise ValueError("inconsistent step vapor budget")
+    return AcceptedStep(
+        step.segment,
+        step.start.time_s,
+        end.time_s,
+        delta,
+        mass * step.start.q,
+        c.totals(np.maximum(delta, 0)),
+        c.totals(np.maximum(-delta, 0)),
+        external,
+        residual,
+    )
+
+
+def _ledger(classes, steps, end):
+    """Sum signed increments before cancellation and verify inventories."""
+
+    def sums(sign):
+        return np.array(
+            [
+                math.fsum(sign(s.delta_kg[j]) for s in steps)
+                for j in range(len(classes.ids))
+            ]
+        )
+
+    gain = sums(float)
+    pos = sums(lambda x: max(LATENT * x, 0.0))
+    neg = sums(lambda x: min(LATENT * x, 0.0))
+    expected = classes.counts * (end.water_kg - classes.initial)
+    scale = pos - neg
+    allowance = 32 * np.finfo(float).eps * scale
+    if (
+        not np.isfinite((gain, pos, neg, expected, scale)).all()
+        or np.any(np.abs(gain - expected) * LATENT > allowance)
+        or np.any(np.abs(pos + neg - LATENT * gain) > allowance)
+    ):
+        raise ValueError("inconsistent signed exchange totals")
+    heat_pos = classes.totals(pos)
+    heat_neg = classes.totals(neg)
+    return (
+        -classes.totals(gain),
+        heat_pos,
+        heat_neg,
+        heat_pos + heat_neg,
+        gain,
+        pos,
+        neg,
+    )
+
+
+def _published(step, end, vapor, heat):
+    """Observe exactly the boundary a caller obtains by applying the ledger."""
+    f = step.forcing
+    mass = f.dry_mass
+    capacity = mass * step.process.cp
+    t0, q0 = f.temperature[-1], f.q[-1]
+    # Check the integrated air independently before rounding for publication.
+    tol = 64 * np.finfo(float).eps
+    if np.any(
+        np.abs(mass * (end.q - q0) - vapor) > tol * mass * (end.q + q0)
+    ) or np.any(
+        np.abs(capacity * (end.temperature - t0) - heat)
+        > tol * capacity * (end.temperature + t0)
+    ):
+        raise ValueError("inconsistent integrated vapor or latent heat")
+    return _air(
+        step.process,
+        f,
+        end.time_s,
+        end.water_kg,
+        end.wet_radius,
+        t0 + heat / capacity,
+        q0 + vapor / mass,
+    )
+
+
+def _attempt(step, h, end, attempts):
+    """Record every retry while exposing only an accepted endpoint."""
+    evaluations: list[Evaluation] = []
+    candidate = None
+    try:
+        candidate, norm = step.trial(h, end, evaluations)
+        reason = "accepted" if norm <= 1 else "error tolerance"
+    except (TrialDomainError, FloatingPointError, OverflowError) as exc:
+        norm = math.inf
+        reason = str(exc)
+    except RuntimeError as exc:
+        # Device errors invalidate the entire interval, even for RK23.
+        attempts.append(
+            Attempt(
+                step.start.time_s,
+                end,
+                False,
+                str(exc),
+                None,
+                tuple(evaluations),
+                step.launches,
+            )
+        )
+        raise
+    accepted = norm <= 1
+    attempts.append(
+        Attempt(
+            step.start.time_s,
+            end,
+            accepted,
+            reason,
+            norm if math.isfinite(norm) else None,
+            tuple(evaluations),
+            step.launches,
+        )
+    )
+    if not accepted and step.controls.method == "fixed_relaxed":
+        raise ValueError(reason)
+    return candidate if accepted else None, norm
+
+
+def _duration(start, target, proposed, controls, occupied):
+    """Bind each attempt to its actual elapsed time before evaluating rates."""
+    remaining = target - start
+    nominal = min(proposed, remaining)
+    if nominal < min(controls.min_step_s, remaining):
+        raise ValueError("interval cannot advance within min_step_s")
+    end = target if nominal == remaining else start + nominal
+    # Integrate the represented clock difference. Snap a final
+    # rounding sliver only when it is negligible relative to the step.
+    if target - end <= 4 * math.ulp(target) and math.isclose(
+        remaining, nominal, rel_tol=1e-12
+    ):
+        end = target
+    h = end - start
+    if not math.isclose(h, nominal, rel_tol=1e-9):
+        raise ValueError("unresolved integration clock")
+    if controls.method == "rk23" and controls.phase_exchange and occupied:
+        for offset in (h / 2, 3 * h / 4):
+            stage = start + offset
+            if not start < stage < end or not math.isclose(
+                stage - start, offset, rel_tol=1e-9
+            ):
+                raise ValueError("unresolved RK23 stage clock")
+    return h, end
+
+
+def _check_capacity(records, controls):
+    if records > controls.max_records:
+        raise ValueError("interval exhausted max_records")
+
+
+def _walk(
+    forcing, process, controls, classes, current, attempts, step_type, events=()
+):
+    """Share the clock, RK controller and trace reservations on all devices."""
+    records = 1 + len(forcing.stages)
+    # Reserve one attempt, each possible stage, one step and its sample.
+    # Only actual records count once the attempt finishes. Crossings are
+    # checked separately because their number depends on the new endpoint.
+    probes = 4 if controls.method == "rk23" else 1
+    reservation = 3 + (
+        probes if controls.phase_exchange and classes.ids.size else 0
+    )
+    clocks = np.union1d(forcing.time_s, controls.output_s)
+    segment = 0
+    ceiling = controls.max_step_s
+    proposed = ceiling
+    for target in clocks[1:]:
+        if current.time_s == forcing.time_s[segment + 1]:
+            segment += 1
+            proposed = ceiling
+        while current.time_s < target:
+            if len(attempts) >= controls.max_trials:
+                raise ValueError("interval exhausted max_trials")
+            h, end = _duration(
+                current.time_s, target, proposed, controls, classes.ids.size
+            )
+            _check_capacity(records + reservation + len(events), controls)
+            step = step_type(
+                classes, process, forcing, controls, segment, current
+            )
+            candidate, norm = _attempt(step, h, end, attempts)
+            records += 1 + len(attempts[-1].evaluations)
+            if candidate is None:
+                proposed = h * _step_factor("rk23", norm)
+                continue
+            if controls.method == "rk23":
+                proposed = min(
+                    ceiling,
+                    max(controls.min_step_s, h * _step_factor("rk23", norm)),
+                )
+            records += 2
+            yield step, candidate, records
+            current = candidate
+
+
+def _integrate(
+    batch,
+    forcing,
+    process,
+    controls,
+    classes,
+    initial,
+    attempts,
+    step_type,
+    *,
+    accepted=None,
+    totals=_ledger,
+):
+    current, history, activation = initial
+    samples = [current]
+    observations = [activation]
+    steps: list[AcceptedStep] = []
+    events: list[ActivationEvent] = []
+    ledger = None
+    if accepted is None:
+        accepted = _walk(
+            forcing,
+            process,
+            controls,
+            classes,
+            current,
+            attempts,
+            step_type,
+            events,
+        )
+    for step, candidate, records in accepted:
+        steps.append(_accepted(step, candidate))
+        if candidate.time_s == controls.end_s:
+            ledger = totals(classes, steps, candidate)
+            candidate = _published(step, candidate, ledger[0], ledger[3])
+            steps[-1] = _accepted(step, candidate)
+        history, activation, crossings = _observe(
+            history, candidate, classes, forcing, process
+        )
+        _check_capacity(records + len(events) + len(crossings), controls)
+        events.extend(crossings)
+        observations.append(activation)
+        samples.append(candidate)
+        current = candidate
+    if ledger is None:
+        raise ValueError("did not reach the interval endpoint")
+    particles = batch.state.particles.copy()
+    particles.masses[classes.box, classes.slot, process.liquid_lane] = (
+        current.water_kg
+    )
+    vapor, pos, neg, net, gain, class_pos, class_neg = ledger
+    return IntervalTrial(
+        epoch=batch.epoch,
+        start_s=batch.time_s,
+        end_s=current.time_s,
+        cell_id=batch.cell_id.copy(),
+        class_box=classes.box,
+        slot=classes.slot,
+        class_id=classes.ids,
+        process=process,
+        controls=controls,
+        forcing_id=_forcing_id(forcing),
+        stages=deepcopy(forcing.stages),
+        particles=particles,
+        vapor_kg=vapor,
+        heat_pos_J=pos,
+        heat_neg_J=neg,
+        heat_net_J=net,
+        class_gain_kg=gain,
+        class_heat_pos_J=class_pos,
+        class_heat_neg_J=class_neg,
+        steps=tuple(steps),
+        attempts=tuple(attempts),
+        samples=tuple(samples),
+        activation=tuple(observations),
+        events=tuple(events),
+        event_state=history,
+        device=step_type.device,
+        revision=f"forced-water-{step_type.device}/1",
+    )
+
+
+def _backend(device: str) -> type[_Step]:
+    """Require an explicit host execution path, with no device fallback."""
+    if isinstance(device, str) and device == "cpu":
+        return _Step
+    if not isinstance(device, str) or device != "warp:cpu":
+        raise ValueError("expected device='cpu' or device='warp:cpu'")
+    try:
+        from particula.dynamics._parcel_warp import WarpStep
+    except ImportError as exc:
+        raise ValueError("device='warp:cpu' requires Warp") from exc
+    return WarpStep
+
+
+def to_cuda_batch(
+    batch: ParcelBatch,
+    *,
+    device: str = "cuda:0",
+    max_device_bytes: int = 256 << 20,
+) -> CudaParcelBatch:
+    """Upload a detached native snapshot, including validation mirrors.
+
+    The byte limit covers the upload and one interval's cumulative device
+    allocations. Keep the mirrors unchanged for the duration of the call.
+    """
+    if not isinstance(batch, ParcelBatch) or device != "cuda:0":
+        raise ValueError("expected a native ParcelBatch and device='cuda:0'")
+    try:
+        from particula.dynamics._parcel_cuda import upload
+    except ImportError as exc:
+        raise ValueError("device='cuda:0' requires Warp") from exc
+    return upload(batch, max_device_bytes)
+
+
+@overload
+def advance_forced_interval(
+    batch: ParcelBatch,
+    forcing: IntervalForcing,
+    *,
+    process: WaterParcel,
+    controls: IntervalControls,
+    device: str,
+) -> IntervalTrial: ...
+
+
+@overload
+def advance_forced_interval(
+    batch: CudaParcelBatch,
+    forcing: IntervalForcing,
+    *,
+    process: WaterParcel,
+    controls: IntervalControls,
+    device: str,
+) -> CudaIntervalTrial: ...
+
+
+def advance_forced_interval(
+    batch: ParcelBatch | CudaParcelBatch,
+    forcing: IntervalForcing,
+    *,
+    process: WaterParcel,
+    controls: IntervalControls,
+    device: str,
+) -> IntervalTrial | CudaIntervalTrial:
+    """Propose one complete interval for a batch of warm discrete aerosols.
+
+    Args:
+        batch: Native boxes and IDs, or their explicit CUDA snapshot.
+        forcing: Source-free carrier knots and mandatory stage observations.
+        process: Single-water κ law and carrier constants.
+        controls: Fixed relaxed or adaptive RK23 stepping and resource limits.
+        device: "cpu" for NumPy or "warp:cpu" for Warp kernels on CPU
+            views of packed classes. Both use native host containers. The
+            controller, air feedback and diagnostics run on the host.
+            For "cuda:0" supply a snapshot from to_cuda_batch. Only its
+            readback() result is eligible for host acceptance.
+
+    Returns:
+        CUDA returns a provisional device result. Call its readback()
+        to get the detached trial returned directly on CPU. On
+        acceptance the caller adopts the particles
+        and event state, and adds vapor_kg / dry_mass and heat_net_J /
+        (dry_mass * cp) once to the source-free endpoint. On veto discard
+        the trial. No state owned by the caller is written.
+
+    Raises:
+        ValueError: Invalid binding, history, controls or device.
+        IntervalFailure: A failed trial, ambiguous event or exceeded limit
+            prevents a complete proposal for every box.
+    """
+    if not isinstance(process, WaterParcel):
+        raise ValueError("require a WaterParcel")
+    cuda = None
+    if (
+        isinstance(device, str)
+        and device == "cuda:0"
+        and not isinstance(batch, ParcelBatch)
+    ):
+        from particula.dynamics._parcel_cuda import CudaParcelBatch, dispatch
+
+        if not isinstance(batch, CudaParcelBatch):
+            raise ValueError("expected a CUDA batch")
+        cuda = batch
+        batch = cuda._native
+    else:
+        step_type = _backend(device)
+        if not isinstance(batch, ParcelBatch):
+            raise ValueError("expected a native batch for this device")
+    validate(batch, forcing, process, controls)
+    if batch.event_state is not None and any(
+        not isinstance(row, EventState) or row.time_s != batch.time_s
+        for row in batch.event_state
+    ):
+        raise ValueError("stale event state")
+    attempts: list[Attempt] = []
+    with np.errstate(divide="raise", invalid="raise", over="raise"):
+        try:
+            if np.any(forcing.dry_mass * process.cp <= 0):
+                raise ValueError("unrepresentable carrier heat capacity")
+            classes = _Classes.pack(batch, process)
+            start = _state(
+                classes, process, forcing, 0, batch.time_s, classes.initial
+            )
+            history, activation, _ = _observe(
+                batch.event_state, start, classes, forcing, process
+            )
+        except ArithmeticError as exc:
+            raise ValueError("initial state outside numerical range") from exc
+        if cuda is not None:
+            return dispatch(
+                cuda,
+                forcing,
+                process,
+                controls,
+                classes,
+                (start, history, activation),
+            )
+        try:
+            return _integrate(
+                batch,
+                forcing,
+                process,
+                controls,
+                classes,
+                (start, history, activation),
+                attempts,
+                step_type,
+            )
+        except (ValueError, ArithmeticError, RuntimeError) as exc:
+            raise IntervalFailure(str(exc), batch.epoch, attempts) from exc
