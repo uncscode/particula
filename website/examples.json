@@ -2483,6 +2483,16 @@
       "website/public/study-data/xiong-coated-salt/plot-data.zip"
     ]
   },
+  "silva-emulator": {
+    "title": "Which droplet losses would a screen discard?",
+    "source": "docs/studies/literature/silva-emulator/screen.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 90,
+    "inputs": [
+      "website/public/study-data/silva-emulator/figure-data.zip"
+    ]
+  },
   "bai-limonene-energy": {
     "title": "How much less energy does the modeled summer cloud reflect in a day?",
     "source": "docs/studies/literature/bai-limonene/reflected_energy.py",

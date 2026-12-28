@@ -8903,6 +8903,53 @@
       "start_here": false
     },
     {
+      "source": "docs/studies/literature/silva-emulator/index.md",
+      "title": "A guided regression missed 27 large droplet losses in simulated clouds",
+      "topic": "parcels",
+      "also": [
+        "activity-kappa"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "silva-emulator",
+        "runs": [
+          "silva-emulator"
+        ],
+        "companions": [
+          "docs/studies/literature/silva-emulator/replay.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/guide/processes/parcels.md",
+            "label": "Follow water uptake in a rising parcel"
+          }
+        ]
+      },
+      "tocFigure": "silva-emulator/toc.svg",
+      "tocSource": "studies/silva-emulator/replot.py"
+    },
+    {
+      "source": "docs/studies/literature/silva-emulator/replay.md",
+      "title": "Reproduce the droplet screening tests",
+      "topic": "parcels",
+      "also": [
+        "activity-kappa"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/silva-emulator/screen.py",
+      "title": "Which droplet losses would a screen discard?",
+      "topic": "parcels",
+      "also": [
+        "activity-kappa"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/literature/bai-limonene/index.md",
       "title": "Sun-aged limonene aerosol yields fewer droplets and less reflected sunlight in modeled summer clouds",
       "topic": "parcels",
