@@ -154,6 +154,36 @@ def test_redundant_total_leaves_three_bins_unresolved(
     assert fit.parameter_covariance is None
 
 
+@pytest.mark.parametrize("start", [[30, 30, 30], [20, 60, 20]])
+def test_correlated_zero_reference_does_not_resolve_redundancy(start):
+    """Undoing the whitening must not invent sensitivity in a blank channel."""
+    response = np.array(
+        [[0.8, 0.5, 0.2], [0.2, 0.5, 0.8], [1, 1, 1], [0, 0, 0]]
+    )
+
+    def counters(bins):
+        return ed.Signals(
+            [0], ("a", "b", "total", "blank"), ("cm^-3",) * 4, [response @ bins]
+        )
+
+    fit = ed.fit_observations(
+        counters([20, 60, 20]),
+        {"bins": counters},
+        covariance=2 * (np.eye(4) + 1),
+        starts=[start],
+    )["bins"]
+    assert fit.parameter_covariance is None
+
+
+def test_repeating_a_rounded_jacobian_does_not_create_information():
+    """Tiny differences between redundant slopes repeat with the readings."""
+    # Columns of order one, with 0.01 rounding error on a 1e6 background.
+    # Duplicating rows adds no new directions to the measurement.
+    jacobian = np.tile([[1.0, 1.01], [1.01, 1.0]], (10000, 1))
+    fit = SimpleNamespace(jac=jacobian, x=np.ones(2), active_mask=np.zeros(2))
+    assert _local_covariance(fit, signal_scale=1e6) is None
+
+
 @pytest.mark.parametrize("scale", [1e-9, 1.0, 1e9])
 @pytest.mark.parametrize("background", [0.0, 500.0])
 def test_independent_middle_bin_resolves_covariance_in_parameter_units(

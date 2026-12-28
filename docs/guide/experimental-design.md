@@ -132,12 +132,17 @@ of an independent channel.
 1. Scale each Jacobian column by `max(1, abs(parameter))` to match the
    nominal scales of the solver's two-point finite differences.
 2. Divide each row by the larger of two quantities for that reading.
-   One is the sum of the absolute observation and absolute residual.
+   One is the absolute observation plus an estimate of the residual
+   magnitude. To include rounding in a blank channel, propagate the
+   absolute whitened residual and its largest estimated change over a
+   difference step through the absolute entries of the Cholesky factor.
    The other is the largest absolute product of an unscaled derivative
    and its fitted parameter. When both vanish, use the largest absolute
    entry of the scaled row, leaving an all-zero row unchanged.
-3. Reduce column lengths above one to unit Euclidean length to limit
-   the effect of parameter units.
+3. Divide by the square root of the number of training readings so
+   repeating rows cannot amplify rounding into a new direction. Reduce
+   column lengths above one to unit Euclidean length to limit the effect
+   of parameter units.
 
 For `p` parameters the smallest singular value of this normalized matrix
 must exceed `32 * sqrt(p * np.finfo(float).eps)` times the larger of one and
