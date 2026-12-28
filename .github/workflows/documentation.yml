@@ -115,6 +115,10 @@ jobs:
           # release and manual runs leave the base empty for full coverage.
           THEORY_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
         run: CHROMIUM_EXECUTABLE="$(command -v google-chrome)" npm --prefix website run test:theory
+      - name: Check script catalog sharing in Chrome
+        env:
+          PLAYWRIGHT_MODULE: playwright-core
+        run: CHROMIUM_EXECUTABLE="$(command -v google-chrome)" node website/scripts/check-analytics-browser.mjs --catalog
       - name: Generate execution inventory
         run: python scripts/docs_report.py
       - name: Prepare validation reports
