@@ -134,14 +134,15 @@ def get_bat_phases_at_water_activity(
         Phase properties and the model's alpha-phase allocation fraction.
         The result supports tuple unpacking as (alpha, beta, q_alpha).
         A homogeneous solution has beta equal to None and q_alpha equal to 1.
-        In a split curve, only branches spanning the target receive mass.
+        In a split curve, a branch receives mass only if its selected
+        interpolation range includes the target.
         An unavailable branch reports its nearest endpoint with zero weight.
         At saturation the water-rich limit uses the grid's minimum organic
         mole fraction. These interpolation rules do not determine stability.
 
     Raises:
         ValueError: If a target lies outside [0, 1] or in a gap between
-            the sampled branch ranges.
+            the selected BAT interpolation ranges.
     """
     # pylint: disable=too-many-locals
 
@@ -230,8 +231,9 @@ def get_bat_phases_at_water_activity(
     missing = ~(has_alpha | has_beta)
     if np.any(missing):
         raise ValueError(
-            f"Water activity {water_activity[missing][0]} is covered by "
-            f"neither BAT branch (beta ends at {beta_water_activity[-1]}, "
+            f"Water activity {water_activity[missing][0]} falls between "
+            f"the selected BAT interpolation ranges "
+            f"(beta ends at {beta_water_activity[-1]}, "
             f"alpha starts at {alpha_water_activity[0]})."
         )
 
