@@ -123,6 +123,22 @@ The summaries skip other events, including pushes and releases. They exclude
 timing reports, path-filtered workflows, external CLI discovery, deployment
 and release-only jobs.
 
+On the first upstream `main` push, each workflow checks the exact commit
+and previous `main` SHA against a successful merge group. If all five
+checks and their required test jobs passed, the push skips the source
+matrix, coverage aggregation, lint, study tables, publishing infrastructure
+tests, example checks and Chrome. The production site still builds and
+passes verification before deployment. Release planning and smoke tests
+on newly built plugin archives also run.
+
+Missing or ambiguous results, forced pushes, changes to version files or
+`scripts/docs_examples.py`, and workflow reruns keep full testing. Use
+**Re-run all jobs** on the push workflow to repeat its tests.
+
+The development wheel dry run, agent skill discovery, stale bot and full
+documentation checks are scheduled for 11 PM Mountain time
+(`America/Denver`) every night.
+
 Pull requests and the merge queue check wheel installations on Ubuntu with
 Python 3.12, 3.13 and 3.14. To check a platform-specific installation change,
 open **Actions → Cross-platform wheel checks → Run workflow**. Select the
@@ -688,7 +704,7 @@ or update the external feedstock automatically.
 
 #### Operate the nightly development wheel dry run
 
-**Development wheel dry run** requests a run at 08:37 UTC each night.
+**Development wheel dry run** is scheduled for 11 PM Mountain time.
 Maintainers can also choose **Run workflow** on upstream `main`. Both
 routes use the same gates. The workflow has read-only repository access
 and creates no tags, releases or PyPI uploads. To pause it, disable this
@@ -696,7 +712,10 @@ workflow in Actions.
 
 1. Use a new run on `uncscode/particula` at the current `main` SHA. All
    push workflows for that SHA must succeed, including lint, documentation
-   and Python CI with all source shards and three testing aggregates.
+   and Python CI. If a push recorded verified merge queue checks, the
+   preview independently checks the queue runs, including all source
+   shards and three testing aggregates, and records both sets of run IDs.
+   Skipped jobs alone do not qualify.
    Missing, pending or ambiguous evidence stops the run. Wait for CI and
    dispatch again on current `main`. The workflow checks upstream and CI
    again before retention.
@@ -864,7 +883,9 @@ are excluded here. Preserve these inputs together in a trusted directory.
   for the pinned run as `runs.json`, attempt 1 as `attempt.json` and
   that attempt's jobs with steps as `jobs.json`.
 - Save all upstream main push runs at that SHA in `push.json` and each
-  required workflow's jobs in `push-RUN_ID-jobs.json`. Keep GitHub's
+  required workflow's jobs in `push-RUN_ID-jobs.json`. When a push reused
+  merge queue results, save the `merge_group` runs for the same SHA as
+  `queue.json` and their jobs as `queue-RUN_ID-jobs.json`. Keep GitHub's
   list envelopes with complete counts. Include every page.
 - Keep the run's artifact list in `artifacts.json` and the original
   download in `preview.zip`. Keep the API records separate from the

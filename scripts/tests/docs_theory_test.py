@@ -1,6 +1,7 @@
 """Regression tests for the numbered Theory article contract."""
 
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -115,3 +116,32 @@ def test_missing_flag_and_stale_download(tmp_path):
     assert len(errors) == 2
     assert "theorySection" in errors[0]
     assert "download" in errors[1]
+
+
+def test_parallel_verification_preserves_section_errors(tmp_path):
+    """Keep cross-page numbering checks and report failures in source order."""
+    docs = tmp_path / "docs"
+    dist = tmp_path / "dist"
+    (docs / "contribute/templates").mkdir(parents=True)
+    (docs / theory.TEMPLATE).write_text("template")
+    (docs / "contribute/theory-style.md").write_text("| `D` | `diameter` |")
+    (dist / "downloads").mkdir(parents=True)
+    (dist / "downloads/theory-section.md").write_text("template")
+    (docs / "theory").mkdir()
+    routes = {"theory/a.md": "theory/a", "theory/b.md": "theory/b"}
+    for path in routes:
+        (docs / path).write_text("---\ntheorySection: true\n---\n# 4.2 Title")
+    (dist / "theory/b").mkdir(parents=True)
+    (dist / "theory/b/index.html").write_text("<article></article>")
+    expected = (
+        {"4.2": "/theory/b/"},
+        [
+            "theory/a.md: Missing rendered article",
+            "theory/b.md: duplicate or reserved number 4.2",
+            "theory/b.md: Missing shared Theory component",
+        ],
+    )
+    assert theory.verify(tmp_path, dist, routes) == expected
+    with ProcessPoolExecutor(max_workers=2) as pool:
+        result = theory.verify(tmp_path, dist, routes, map_pages=pool.map)
+    assert result == expected

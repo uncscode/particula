@@ -10,31 +10,12 @@ from datetime import UTC, datetime, timedelta
 from fnmatch import fnmatchcase
 from pathlib import Path
 
-from scripts import release
+from scripts import queue_ci, release
 from scripts.development_release import DevelopmentBuild, DevelopmentPlan, plan
 
 WORKFLOW = "development-preview.yml"
-PYTHONS = ("3.12", "3.13", "3.14")
-# Pushes do not run the PR-only ci-* jobs. Require their push equivalents.
-REQUIRED = {
-    "lint.yml": {"lint (ruff)", "lint (mypy)"},
-    "documentation.yml": {"study-tables", "build"},
-    "pypi.yml": {
-        "release-plan",
-        "validate",
-        *(f"testing ({v})" for v in PYTHONS),
-        *(
-            f"source-tests ({v}, {suite})"
-            for v in PYTHONS
-            for suite in (
-                "package",
-                "execution",
-                "examples-and-scripts",
-                "remote",
-            )
-        ),
-    },
-}
+PYTHONS = queue_ci.PYTHONS
+REQUIRED = queue_ci.REQUIRED
 BUILD = "Build and verify one wheel"
 CONFIRM = "Recheck upstream and CI before retention"
 UPLOAD = "Retain verified wheel"
@@ -101,6 +82,7 @@ def checked_head(commit: str) -> dict[str, int]:
     if len(runs) != result["total_count"]:
         raise ValueError("Incomplete CI run list")
     evidence = {}
+    reused = False
     for run in runs:
         workflow = run["path"].split("/")[-1]
         if (
@@ -115,15 +97,20 @@ def checked_head(commit: str) -> dict[str, int]:
             )
         evidence[workflow] = run["id"]
         if workflow in REQUIRED:
+            jobs = _jobs(f"actions/runs/{run['id']}")
+            required, marker = queue_ci.push_requirements(workflow, jobs)
+            reused |= marker
             passed = {
                 job["name"]
-                for job in _jobs(f"actions/runs/{run['id']}")
+                for job in jobs
                 if _successful(job) and job["head_sha"] == commit
             }
-            if not REQUIRED[workflow] <= passed:
+            if not required <= passed:
                 raise ValueError(f"Missing required jobs for {workflow}")
     if missing := REQUIRED.keys() - evidence.keys():
         raise ValueError(f"Missing main push CI: {sorted(missing)}")
+    if reused:
+        evidence.update(queue_ci.live_evidence(commit, _api))
     if _api("git/ref/heads/main")["object"]["sha"] != commit:
         raise ValueError("Upstream main moved")
     return evidence
@@ -201,6 +188,7 @@ def _inputs_changed(base: str, commit: str) -> bool:
                 "development_release",
                 "release",
                 "development_nightly",
+                "queue_ci",
                 "development_matrix",
             )
         ),

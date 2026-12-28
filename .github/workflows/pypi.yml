@@ -19,6 +19,13 @@ permissions:
   contents: read
 
 jobs:
+  queue:
+    if: github.event_name == 'push' && github.repository == 'uncscode/particula' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/queue-check.yml
+
   cpu-wheel:
     if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
     runs-on: ${{ matrix.os }}
@@ -40,9 +47,11 @@ jobs:
         python scripts/check_install_profiles.py wheel/*.whl ${{ matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12' && '--extended' || '' }}
 
   source-tests:
+    needs: queue
     if: >-
       github.event_name != 'workflow_dispatch' &&
-      (github.event_name != 'release' || (!startsWith(github.event.release.tag_name, 'handbook-') && !startsWith(github.event.release.tag_name, 'chemistry-catalog-v') && !startsWith(github.event.release.tag_name, 'particula-helper-v') && !startsWith(github.event.release.tag_name, 'particula-aiomfac-v')))
+      (github.event_name != 'release' || (!startsWith(github.event.release.tag_name, 'handbook-') && !startsWith(github.event.release.tag_name, 'chemistry-catalog-v') && !startsWith(github.event.release.tag_name, 'particula-helper-v') && !startsWith(github.event.release.tag_name, 'particula-aiomfac-v'))) &&
+      !cancelled() && (needs.queue.result != 'success' || needs.queue.outputs.reuse != 'true')
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

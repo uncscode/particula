@@ -1,0 +1,34 @@
+name: Verify merge queue results
+
+on:
+  workflow_call:
+    outputs:
+      reuse:
+        value: ${{ jobs.check.outputs.reuse }}
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      reuse: ${{ steps.verify.outputs.reuse }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 100
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/queue_ci.py
+            /scripts/release.py
+      - id: verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -m scripts.queue_ci
+      - name: Record verified merge queue checks
+        if: steps.verify.outputs.reuse == 'true'
+        run: echo "Reusing successful merge queue checks for $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"

@@ -3,15 +3,19 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { comparison, navigationPage, selectTheoryRoutes, showcase } from './theory-routes.mjs';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const source = new URL('../../docs/contribute/templates/theory-section.md', import.meta.url);
 const origin = 'https://preview.test';
-const showcase = '/contribute/templates/theory-section/';
 const report = JSON.parse(await readFile(new URL('../.cache/verification.json', import.meta.url)));
-const routes = Object.values(report.theory_sections);
-assert.ok(routes.includes(showcase) && routes.length > 1, 'Build the Theory pages first');
+const all = Object.values(report.theory_sections);
+assert.ok(all.includes(showcase) && all.length > 1, 'Build the Theory pages first');
+const { routes, reason } = selectTheoryRoutes(
+  all, report.theory_inputs, comparison(process.env.THEORY_BASE_SHA),
+);
+console.log(`Checking ${routes.length}/${all.length} Theory pages at both widths (${reason})`);
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE });
 
 async function checkLayout(article) {
@@ -82,7 +86,12 @@ async function checkLayout(article) {
 async function checkContrast(article) {
   const errors = await article.evaluate(root => {
     const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    // Identical foreground and background stacks give the same pixel. Keep
+    // the cache local to this print check so every element is still measured.
+    const luminances = new Map();
     const paint = colors => {
+      const key = JSON.stringify(colors);
+      if (luminances.has(key)) return luminances.get(key);
       context.fillStyle = 'white';
       context.fillRect(0, 0, 1, 1);
       for (const color of colors) {
@@ -91,7 +100,9 @@ async function checkContrast(article) {
       }
       const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].slice(0, 3)
         .map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
-      return .2126 * r + .7152 * g + .0722 * b;
+      const luminance = .2126 * r + .7152 * g + .0722 * b;
+      luminances.set(key, luminance);
+      return luminance;
     };
     const items = new Set(root.querySelectorAll('mjx-container > svg > g'));
     const text = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -118,8 +129,10 @@ async function checkContrast(article) {
 }
 
 try {
-  let exercisedShift = false;
-  for (const width of [360, 1280]) {
+  // Each viewport owns an isolated context. Keep interactions within a page
+  // sequential and bound concurrency to the two existing viewports.
+  const shifted = await Promise.all([360, 1280].map(async width => {
+    let exercisedShift = false;
     const page = await browser.newPage({ viewport: { width, height: 840 }, serviceWorkers: 'block' });
     page.setDefaultTimeout(5000);
     await page.route('**/*', route => {
@@ -225,7 +238,7 @@ try {
       console.log(width, path, 'passed');
     }
     // Check the chapter sequence and the usable scrolling area on a deep arrival.
-    await page.goto(origin + '/theory/dynamics/boundary-layer/');
+    await page.goto(origin + navigationPage);
     await page.getByRole('button', { name: 'Open navigation menu' }).click();
     const drawer = page.locator('.navigation-drawer');
     const current = drawer.locator('a[aria-current="page"]');
@@ -247,8 +260,9 @@ try {
     await page.goto(origin + '/theory/');
     assert.equal(await page.locator('.theory-section, .theory-note').count(), 0);
     await page.close();
-  }
-  assert.ok(exercisedShift, 'Expected a screen offset to exercise print realignment');
+    return exercisedShift;
+  }));
+  assert.ok(shifted.some(Boolean), 'Expected a screen offset to exercise print realignment');
 } finally {
   await browser.close();
 }

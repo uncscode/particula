@@ -29,7 +29,21 @@ explicit. Reviewers check the science and all private material before staging.
 After building, set `CHROMIUM_EXECUTABLE` to the path of Chrome or Chromium
 and run `npm --prefix website run test:theory`. This uses the installed
 Playwright Core and the routes in `website/.cache/verification.json`.
-Documentation CI runs the same browser check after the build.
+The local command checks every numbered section at both widths. Documentation
+CI always builds and verifies the full site. A push to upstream `main`
+can reuse the Chrome result from a verified merge group at the same head
+and base commits. Routine pull requests, merge groups and pushes without
+that proof run Chrome on six fixed pages, all affected numbered
+articles (including those using changed figures) and two more pages drawn
+from the rest. The Git tree determines the two rotating pages, so retrying
+the same content repeats the selection. Chrome logs both picks. Article
+registrations can include navigation and topic entries. Standalone catalog
+edits, shared rendering changes, version bumps, uncertain comparisons,
+nightly runs, published releases and manual runs use the full browser suite.
+To reproduce the shorter selection locally, set `THEORY_BASE_SHA` to the full
+base commit SHA. The comparison ends at the checked-out commit and excludes
+uncommitted edits. Keep the representative routes in
+`website/scripts/theory-routes.mjs` current when moving an article.
 
 ## Register a study
 

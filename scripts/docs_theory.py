@@ -4,6 +4,7 @@ import html
 import re
 import unicodedata
 from collections import Counter
+from functools import partial
 from urllib.parse import unquote
 
 import yaml
@@ -261,31 +262,41 @@ def check_page(dist, route, text, number, data, meanings):
     return errors
 
 
-def verify(root, dist, routes):
-    """Collect section routes for browser tests and report per-page errors."""
+def _check_section(entry, *, docs, dist, meanings):
+    """Check one source and its rendered article independently."""
+    page, route = entry
+    text = (docs / page).read_text()
+    header = re.match(r"\A---\n(.*?)\n---\n", text, re.S)
+    data = (yaml.safe_load(header[1]) or {}) if header else {}
+    heading = re.search(r"^# (\d+\.\d+)\s+", text, re.M)
+    if not heading and not data.get("theorySection") and page != TEMPLATE:
+        return None, []
+    if not heading or data.get("theorySection") is not True:
+        return None, ["expected numbered title and theorySection: true"]
+    return heading[1], check_page(dist, route, text, heading[1], data, meanings)
+
+
+def verify(root, dist, routes, *, map_pages=map):
+    """Check pages in input order, keeping section numbering site-wide."""
     docs = root / "docs"
     meanings = registry((docs / "contribute/theory-style.md").read_text())
+    entries = [
+        (page, route)
+        for page, route in routes.items()
+        if page.startswith("theory/") or page == TEMPLATE
+    ]
+    check = partial(_check_section, docs=docs, dist=dist, meanings=meanings)
     sections = {}
     errors = []
-    for page, route in routes.items():
-        if not page.startswith("theory/") and page != TEMPLATE:
+    for (page, route), (number, issues) in zip(
+        entries, map_pages(check, entries), strict=True
+    ):
+        if number is None:
+            errors.extend(f"{page}: {error}" for error in issues)
             continue
-        text = (docs / page).read_text()
-        header = re.match(r"\A---\n(.*?)\n---\n", text, re.S)
-        data = (yaml.safe_load(header[1]) or {}) if header else {}
-        heading = re.search(r"^# (\d+\.\d+)\s+", text, re.M)
-        if not heading and not data.get("theorySection") and page != TEMPLATE:
-            continue
-        if not heading or data.get("theorySection") is not True:
-            errors.append(
-                f"{page}: expected numbered title and theorySection: true"
-            )
-            continue
-        number = heading[1]
         if (number == "0.0") != (page == TEMPLATE) or number in sections:
             errors.append(f"{page}: duplicate or reserved number {number}")
         sections[number] = "/" + route.strip("/") + "/"
-        issues = check_page(dist, route, text, number, data, meanings)
         errors.extend(f"{page}: {error}" for error in issues)
     download = dist / "downloads/theory-section.md"
     if (

@@ -383,6 +383,8 @@ def _workflow_condition(condition, event, repo, ref, increased, tag):
                 event=SimpleNamespace(release=SimpleNamespace(tag_name=tag)),
             ),
             "increased": increased,
+            "cancelled": lambda: False,
+            "needs": SimpleNamespace(queue=SimpleNamespace(result="skipped")),
             "startsWith": lambda value, prefix: value.startswith(prefix),
         },
     )

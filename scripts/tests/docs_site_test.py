@@ -9,6 +9,32 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import docs_site as site  # noqa: E402
 
 
+def test_theory_inputs_cover_shared_figures_and_index_pages(
+    tmp_path, monkeypatch
+):
+    """A figure edit must exercise every numbered page that displays it."""
+    monkeypatch.setattr(
+        site,
+        "PAGES",
+        ["theory/index.md", "theory/a.md", "theory/b/index.md", "guide/c.md"],
+    )
+    sections = {"1.1": "/theory/a/", "1.2": "/theory/b/"}
+    article = site.Links(
+        '<img src="/images/a%20b.svg#left"><img src="/images/a%20b.svg">'
+        '<a href="/guide/c/">Guide</a>'
+    )
+    pages = {
+        tmp_path / "theory/a/index.html": article,
+        tmp_path / "theory/b/index.html": article,
+    }
+    assert site.theory_inputs(tmp_path, pages, sections) == {
+        "docs/theory/index.md": [],
+        "docs/theory/a.md": ["/theory/a/"],
+        "docs/theory/b/index.md": ["/theory/b/"],
+        "docs/images/a b.svg": ["/theory/a/", "/theory/b/"],
+    }
+
+
 def test_not_found_embeds_screen_styles_only(tmp_path):
     """Preserve style order and avoid fetching CSS at a missing URL."""
     assets = tmp_path / "_astro"
@@ -57,6 +83,16 @@ def test_links_use_base_for_complete_site():
     assert "](/guide/getting-started/first-simulation/)" in result
     assert "[Other](/guide/processes/wall-loss/)" in result
     assert "print('[x](fake.md)')" in result
+
+
+def test_link_rewriting_leaves_destination_checks_to_verification(monkeypatch):
+    """Resolve local links without rebuilding the site inventory per link."""
+    monkeypatch.setattr(site, "local_routes", lambda: pytest.fail("inventory"))
+    result = site.rewrite_links(
+        "[Home](../index.md#start) [New](new.md) [API](/API/particula/)",
+        "docs/guide/index.md",
+    )
+    assert result == "[Home](/#start) [New](/guide/new/) [API](/API/particula/)"
 
 
 def test_sized_figure_uses_bundled_path_and_site_url():
@@ -341,6 +377,27 @@ def test_same_site_absolute_links_are_validated_locally(tmp_path):
     assert len(errors) == 2
     assert any("Missing target" in error for error in errors)
     assert any("Missing anchor" in error for error in errors)
+
+
+def test_repeated_links_preserve_page_and_fragment_errors(tmp_path):
+    """Shared navigation may repeat, but relative links depend on the page."""
+    pages = {}
+    for name in ("first", "second"):
+        page = tmp_path / name / "index.html"
+        page.parent.mkdir()
+        page.write_text(
+            '<a href="/first/#ok">Home</a><a href="/first/#lost">Bad</a>'
+            '<a href="#ok">Local</a><img src="plot.png">'
+        )
+        pages[page] = site.Links(page.read_text())
+    pages[tmp_path / "first/index.html"].ids.add("ok")
+    (tmp_path / "first/plot.png").touch()
+    assert site.check_rendered_links(tmp_path, pages) == [
+        "Missing anchor /first/#lost in first/index.html",
+        "Missing anchor /first/#lost in second/index.html",
+        "Missing anchor #ok in second/index.html",
+        "Missing target plot.png in second/index.html",
+    ]
 
 
 def test_old_host_and_mounted_assets_cannot_silently_pass(tmp_path):

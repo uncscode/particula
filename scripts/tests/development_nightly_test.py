@@ -929,7 +929,7 @@ def test_workflow_contract():
     text = (ROOT / ".github/workflows" / nightly.WORKFLOW).read_text()
     workflow = yaml.safe_load(text)
     assert workflow[True] == {
-        "schedule": [{"cron": "37 8 * * *"}],
+        "schedule": [{"cron": "0 23 * * *", "timezone": "America/Denver"}],
         "workflow_dispatch": None,
     }
     assert workflow["permissions"] == {"contents": "read", "actions": "read"}

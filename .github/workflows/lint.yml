@@ -13,7 +13,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  queue:
+    if: github.event_name == 'push' && github.repository == 'uncscode/particula' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/queue-check.yml
+
   lint:
+    needs: queue
+    if: >-
+      !cancelled() && (needs.queue.result != 'success' || needs.queue.outputs.reuse != 'true')
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

@@ -11,6 +11,9 @@ from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 
 WORKFLOWS = Path(__file__).resolve().parents[2] / ".github/workflows"
+RECHECK = (
+    "needs.queue.result != 'success' || needs.queue.outputs.reuse != 'true'"
+)
 CHECKS = {
     "ci-tests": ("pypi", {"source-tests", "testing"}),
     "ci-packaging": (
@@ -287,3 +290,74 @@ def test_cross_platform_wheels_are_manual_only(workflows):
             "python -m pip wheel --no-deps -w wheel .",
             "python scripts/check_install_profiles.py wheel/*.whl",
         ]
+
+
+def test_theory_browser_runs_after_full_build(workflows):
+    """Exercise both PR bases and keep full nightly and release coverage."""
+    workflow = workflows["documentation"]
+    triggers = workflow.get("on", workflow.get(True))
+    assert triggers["schedule"] and "workflow_dispatch" in triggers
+    assert "published" in triggers["release"]["types"]
+    assert "schedule" in workflow["concurrency"]["group"]
+    steps = workflow["jobs"]["build"]["steps"]
+    (browser,) = [s for s in steps if "run test:theory" in s.get("run", "")]
+    assert not browser.get("continue-on-error")
+    assert browser["if"] == RECHECK
+    assert any(
+        "npm --prefix website run build" in step.get("run", "")
+        for step in steps[: steps.index(browser)]
+    )
+    assert browser["env"]["THEORY_BASE_SHA"] == (
+        "${{ github.event.pull_request.base.sha || "
+        "github.event.merge_group.base_sha || github.event.before }}"
+    )
+    deploy = workflow["jobs"]["deploy"]["if"]
+    assert "schedule" not in deploy and "release" not in deploy
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["development-preview", "documentation", "plugin-discovery", "stale"],
+)
+def test_local_nightly_schedules(workflows, name):
+    """Keep these four daily workflows at 11 PM Denver time across DST."""
+    workflow = workflows[name]
+    triggers = workflow.get("on", workflow.get(True))
+    assert triggers["schedule"] == [
+        {"cron": "0 23 * * *", "timezone": "America/Denver"}
+    ]
+
+
+def test_only_verified_main_pushes_skip_duplicate_jobs(workflows):
+    """No path exclusions on PRs and no skipped production build or release."""
+    for filename, job in (
+        ("lint", "lint"),
+        ("pypi", "source-tests"),
+        ("documentation", "study-tables"),
+    ):
+        jobs = workflows[filename]["jobs"]
+        check = jobs["queue"]
+        assert check["uses"] == "./.github/workflows/queue-check.yml"
+        assert check["permissions"] == {"contents": "read", "actions": "read"}
+        assert check["if"] == (
+            "github.event_name == 'push' && github.repository == 'uncscode/particula' "
+            "&& github.ref == 'refs/heads/main'"
+        )
+        assert jobs[job]["needs"] == "queue"
+        assert f"!cancelled() && ({RECHECK})" in jobs[job]["if"]
+    build = workflows["documentation"]["jobs"]["build"]
+    assert build["needs"] == "queue" and build["if"] == "${{ !cancelled() }}"
+    assert {
+        step["name"] for step in build["steps"] if step.get("if") == RECHECK
+    } == {
+        "Test publishing infrastructure",
+        "Check saved results and changed examples",
+        "Check Theory sections in Chrome",
+    }
+    assert all(
+        "if" not in step
+        for step in build["steps"]
+        if "run build" in step.get("run", "")
+    )
+    for job in ("release-plan", "validate"):
+        assert "queue" not in workflows["pypi"]["jobs"][job]["if"]
