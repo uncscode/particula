@@ -227,8 +227,6 @@ def get_lognormal_sample_distribution(
         - [Probability Density Function Wikipedia](https://en.wikipedia.org/wiki/Probability_density_function)
         - [Scipy Lognorm Documentation](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.lognorm.html)
     """
-    from scipy.stats import truncnorm
-
     lower_bound = float(lower_bound)
     upper_bound = float(upper_bound)
     if not (
@@ -263,9 +261,8 @@ def get_lognormal_sample_distribution(
             mode, geometric_standard_deviation, number_of_samples, sample_counts
         )
 
-    # In log space each mode is normal. SciPy's truncated normal samples
-    # even far tails where subtracting ordinary CDF values would give zero.
-    means = np.log(np.broadcast_to(mode, sample_counts.shape), dtype=float)
+    # In log space each mode is normal with its own standardized limits.
+    scales = np.broadcast_to(np.asarray(mode, dtype=float), sample_counts.shape)
     widths = np.log(
         np.broadcast_to(geometric_standard_deviation, sample_counts.shape),
         dtype=float,
@@ -278,8 +275,6 @@ def get_lognormal_sample_distribution(
 
     log_lower = np.log(lower_bound) if lower_bound > 0 else -np.inf
     log_upper = np.log(upper_bound)
-    a = (log_lower - means) / widths
-    b = (log_upper - means) / widths
     active = sample_counts > 0
     if np.isfinite(log_lower) and np.isfinite(log_upper):
         # A few rounding steps in log space can dominate a narrow interval,
@@ -288,7 +283,7 @@ def get_lognormal_sample_distribution(
         log_scale = max(
             abs(log_lower),
             abs(log_upper),
-            np.max(np.abs(means[active])),
+            np.max(np.abs(np.log(scales[active]))),
             np.max(widths[active]),
         )
         if log_upper - log_lower <= 128 * np.finfo(float).eps * log_scale:
@@ -297,21 +292,87 @@ def get_lognormal_sample_distribution(
                 "reliably in standardized log space."
             )
 
-    log_sizes = np.concatenate(
-        [
-            truncnorm.rvs(
-                a[i], b[i], loc=means[i], scale=widths[i], size=sample_counts[i]
-            )
-            for i in np.flatnonzero(active)
-        ]
-    )
     with np.errstate(over="ignore"):
-        sizes = np.exp(log_sizes)
+        sizes = np.concatenate(
+            [
+                _sample_bounded_mode(
+                    scales[i],
+                    widths[i],
+                    lower_bound,
+                    upper_bound,
+                    sample_counts[i],
+                )
+                for i in np.flatnonzero(active)
+            ]
+        )
     if not np.all(np.isfinite(sizes)):
         raise ValueError("A bounded size exceeds the finite float64 range.")
 
     # Exponentiation can round a draw onto the excluded lower endpoint.
     return np.clip(sizes, minimum, upper_bound)
+
+
+def _log_ratio(value: float, scale: float) -> float:
+    """Avoid both cancellation near the scale and overflow far from it."""
+    if value <= 0:
+        return -np.inf
+    if abs(value - scale) < 0.5 * scale:
+        return np.log1p((value - scale) / scale)
+    return np.log(value) - np.log(scale)
+
+
+def _sample_bounded_mode(
+    scale: float,
+    width: float,
+    lower_bound: float,
+    upper_bound: float,
+    count: int,
+) -> NDArray[np.float64]:
+    """Draw offsets from the median or the nearest end of a distant tail."""
+    from scipy.stats import truncnorm
+
+    a = _log_ratio(lower_bound, scale) / width
+    b = _log_ratio(upper_bound, scale) / width
+    tail = max(a, -b)
+    if tail < 8:
+        reference = scale
+        offset = width * truncnorm.rvs(a, b, size=count)
+    else:
+        reference = lower_bound if a > 0 else upper_bound
+        span = (
+            _log_ratio(upper_bound, lower_bound) / width
+            if lower_bound > 0
+            else np.inf
+        )
+        distance = _sample_normal_tail(tail, span, count)
+        offset = distance * (width if a > 0 else -width)
+
+    # Preserve offsets smaller than one rounding step in log(reference).
+    sizes = np.exp(np.log(reference) + offset)
+    near = np.abs(offset) < 0.5
+    sizes[near] = reference + reference * np.expm1(offset[near])
+    return sizes
+
+
+def _sample_normal_tail(
+    tail: float, span: float, count: int
+) -> NDArray[np.float64]:
+    """Sample distances from a standard normal cutoff at least 8 sigma out."""
+    # Far in either tail, inverse-normal rounding can exceed the entire
+    # spread of the draws. Work in distance y from the nearer endpoint.
+    # The normal density there is proportional to exp(-tail*y) exp(-y²/2).
+    # Propose from the first factor truncated to [0, span], then accept
+    # with the second. Beyond eight sigma, acceptance exceeds 98%.
+    mass = -np.expm1(-tail * span)
+    distance = np.empty(count)
+    pending = np.arange(count)
+    while pending.size:
+        y = -np.log1p(-mass * np.random.random(pending.size)) / tail
+        accept = np.random.random(pending.size) < np.exp(-0.5 * y**2)
+        distance[pending[accept]] = y[accept]
+        pending = pending[~accept]
+
+    return distance
 
 
 def _sample_unbounded_modes(
