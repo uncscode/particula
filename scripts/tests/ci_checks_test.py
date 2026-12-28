@@ -222,7 +222,8 @@ def test_queue_runs_on_trusted_code_after_checks_or_review(workflows):
     assert "approved" in review["jobs"]["approved"]["if"]
     workflow = workflows["queue-ci-pins"]
     triggers = workflow.get("on", workflow.get(True))
-    assert set(triggers) == {"workflow_run"}
+    assert set(triggers) == {"workflow_run", "schedule"}
+    assert triggers["schedule"] == [{"cron": "23 * * * *"}]
     completed = triggers["workflow_run"]
     assert completed["types"] == ["completed"]
     assert completed["branches"] == ["automation/ci-pins-update-*"]
@@ -237,6 +238,8 @@ def test_queue_runs_on_trusted_code_after_checks_or_review(workflows):
         )
     }
     queue = workflow["jobs"]["queue"]
+    assert "github.event_name == 'schedule'" in queue["if"]
+    assert "github.ref == 'refs/heads/main'" in queue["if"]
     assert queue["steps"][0]["with"]["ref"] == "refs/heads/main"
     assert "head_repository.full_name == github.repository" in queue["if"]
     assert "download-artifact" not in str(queue)

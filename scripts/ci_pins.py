@@ -95,13 +95,8 @@ versions and rerun affected jobs.
 """
 
 
-def propose():
-    """Create a fresh branch without updating or replacing any existing PR."""
-    candidate = os.environ["PINS"]
-    before = versions(Path(PINS).read_text(encoding="utf-8"))
-    after = versions(candidate)
-    if before == after:
-        return "No version changes"
+def open_update():
+    """Find an existing CI update on this repository, including drafts."""
     page = 1
     while True:
         pulls = api(f"pulls?state=open&base=main&per_page=100&page={page}")
@@ -111,10 +106,22 @@ def propose():
                 head["ref"].startswith(PREFIX)
                 and (head["repo"] or {}).get("full_name") == REPO
             ):
-                return f"Leaving existing update untouched: {pr['html_url']}"
+                return pr
         if len(pulls) < 100:
-            break
+            return None
         page += 1
+
+
+def propose():
+    """Create a fresh branch without updating or replacing any existing PR."""
+    candidate = os.environ["PINS"]
+    before = versions(Path(PINS).read_text(encoding="utf-8"))
+    after = versions(candidate)
+    if before == after:
+        return "No version changes"
+    existing = open_update()
+    if existing:
+        return f"Leaving existing update untouched: {existing['html_url']}"
 
     main = api("git/ref/heads/main")["object"]["sha"]
     if main != os.environ["GITHUB_SHA"]:
@@ -160,6 +167,9 @@ query($branch: String!) {
         id number author { __typename login }
         isCrossRepository isDraft headRefOid
         reviewDecision mergeable isInMergeQueue isMergeQueueEnabled
+        removals: timelineItems(
+          last: 1, itemTypes: [REMOVED_FROM_MERGE_QUEUE_EVENT]
+        ) { totalCount }
         reviewThreads(first: 100) {
           pageInfo { hasNextPage } nodes { isResolved }
         }
@@ -193,6 +203,7 @@ def ready(pr, head, bot):
         or pr["isCrossRepository"]
         or pr["isDraft"]
         or pr["isInMergeQueue"]
+        or pr["removals"]["totalCount"]
         or not pr["isMergeQueueEnabled"]
         or pr["author"] != {"__typename": "Bot", "login": bot}
         or pr["reviewDecision"] != "APPROVED"
@@ -224,7 +235,13 @@ def ready(pr, head, bot):
 
 def queue():
     """Submit an unchanged, passing bot update to the normal rebase queue."""
-    branch = os.environ["BRANCH"]
+    if os.environ.get("GITHUB_EVENT_NAME") == "schedule":
+        existing = open_update()
+        if not existing:
+            return "No open CI update"
+        branch = existing["head"]["ref"]
+    else:
+        branch = os.environ["BRANCH"]
     match = re.fullmatch(PREFIX + r"update-([0-9]+)-([0-9a-f]{40})", branch)
     if not match:
         return "Only untouched updates can be queued automatically"
