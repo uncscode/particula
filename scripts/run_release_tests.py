@@ -167,6 +167,22 @@ class Report:
         print("\nRelease test counts: " + json.dumps(self.counts), flush=True)
 
 
+def check_local_compute(package: Path) -> None:
+    """Check the Local Compute guide's imports and bundled tutorial."""
+    from particula.recipes import save_aerosol
+    from particula.remote import ComputeClient
+    from particula_docs import documentation_path
+
+    if not callable(save_aerosol) or not callable(ComputeClient):
+        raise RuntimeError("Invalid Local Compute API")
+    docs = documentation_path()
+    tutorial = (
+        docs / "studies/tutorials/coagulation-populations/brownian_recipe.py"
+    )
+    if docs != package / "docs" or not tutorial.is_file():
+        raise RuntimeError(f"Missing installed Brownian tutorial: {tutorial}")
+
+
 def check_cpu_install(package: Path, workspace: Path, version: str) -> None:
     """Verify a Warp-free install, profile schema and data, CLIs and docs.
 
@@ -177,6 +193,7 @@ def check_cpu_install(package: Path, workspace: Path, version: str) -> None:
 
     if importlib.util.find_spec("warp") is not None:
         raise RuntimeError("CPU smoke requires an environment without Warp")
+    check_local_compute(package)
     schema = package / "data/profiles/profile.schema.json"
     if not json.loads(schema.read_bytes())["properties"]["schema_version"]:
         raise ValueError(f"Invalid packaged profile schema: {schema}")

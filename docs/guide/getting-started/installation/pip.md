@@ -69,8 +69,24 @@ moving from 0.4.x to 0.5.0. To remove Particula, run
 
 ## Develop Particula from source
 
-To work on the source, activate a separate environment and run these
-commands from the repository root.
+Use a checkout of the current `main` branch. If you need a copy, run
+`git clone https://github.com/uncscode/particula.git` and `cd particula`.
+From the repository root,
+[create and activate a separate environment](#create-and-activate-the-environment).
+
+For [simulation recipes](../simulation-recipes.md) and
+[Local Compute](../local-compute.md), install the base dependencies and
+check the imports and launcher. The `-I` option keeps Python from finding
+an uninstalled package in the current directory. Expect the imports to
+finish without errors and the last command to print usage information.
+
+```bash
+python -m pip install -e .
+python -I -c "from particula.recipes import save_aerosol; from particula.remote import ComputeClient"
+particula-compute --help
+```
+
+For the research tools, install the standard profile from the checkout.
 
 ```bash
 python -m pip install -e ".[standard]"
