@@ -142,8 +142,8 @@ class _GaussianBlocks:
             residual_scale = absolute_factor @ np.abs(result.fun[rows])
             relative_signal[rows] = np.maximum(
                 np.maximum(block.training_sd / largest_step, mixing_scale),
-                np.abs(observed.ravel()[block.train]) / largest_step
-                + residual_scale / largest_step,
+                (np.abs(observed.ravel()[block.train]) + residual_scale)
+                / largest_step,
             )
             offset = end
         return jacobian, relative_signal
