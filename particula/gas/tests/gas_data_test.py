@@ -126,11 +126,13 @@ class TestGasDataValidation:
 
     def test_partitioning_casts_to_bool(self) -> None:
         """Partitioning is coerced to boolean dtype."""
+        # Exercise runtime coercion with integer flags, before bool storage.
+        flags: np.ndarray = np.array([1, 0])
         gas = GasData(
             name=["Water", "Ammonia"],
             molar_mass=np.array([0.018, 0.017]),
             concentration=np.zeros((1, 2)),
-            partitioning=np.array([1, 0]),  # convertible to bool
+            partitioning=flags,
         )
 
         assert gas.partitioning.dtype == np.bool_

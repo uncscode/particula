@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 from numpy.typing import NDArray
@@ -1613,11 +1613,14 @@ def execute_mass_condensation_cpu(  # noqa: C901
         b_pure_vp = np.stack([bp.pure_vp for bp in plan.boxes], axis=0)
         b_vols = np.array([bp.volume for bp in plan.boxes], dtype=np.float64)
         b_weights_fixed = np.stack([bp.weights for bp in plan.boxes], axis=0)
-        b_heat = (
-            np.stack([bp.latent_heat for bp in plan.boxes], axis=0)  # type: ignore[misc]
-            if plan.boxes[0].latent_heat is not None
-            else None
-        )
+        # _can_batch_multibox_cpu checks that all boxes agree on heat use.
+        if plan.boxes[0].latent_heat is not None:
+            heat_by_box = cast(
+                list[NDArray[np.float64]], [bp.latent_heat for bp in plan.boxes]
+            )
+            b_heat = np.stack(heat_by_box, axis=0)
+        else:
+            b_heat = None
         b_tk = (
             np.array(
                 [bp.thermal_conductivity for bp in plan.boxes],

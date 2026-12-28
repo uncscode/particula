@@ -96,8 +96,8 @@ def _coefficients(m: complex, x: float, count: int):
     for n in range(count, 0, -1):
         ratio = n / (m * x)
         derivatives[n - 1] = ratio - 1 / (derivatives[n] + ratio)
-    previous_psi = np.sin(x)
-    psi = np.sin(x) / x - np.cos(x)
+    previous_psi: float = np.sin(x)
+    psi: float = np.sin(x) / x - np.cos(x)
     previous_chi = np.cos(x)
     chi = np.cos(x) / x + np.sin(x)
     for n in range(1, count + 1):

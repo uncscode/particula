@@ -3039,21 +3039,19 @@ def test_charged_majorant_matches_each_box_of_nonuniform_fixture(
     charges = np.array([[1.0, -2.0, 3.0], [-3.0, 1.0, 2.0]], dtype=np.float64)
     temperature = np.array([280.0, 315.0], dtype=np.float64)
     pressure = np.array([85000.0, 110000.0], dtype=np.float64)
-    expected = np.array(
-        [
-            _charged_majorant_oracle(
-                compact[box],
-                active_counts[box],
-                radii[box],
-                masses[box],
-                charges[box],
-                temperature[box],
-                pressure[box],
-            )
-            for box in range(2)
-        ],
-        dtype=np.float64,
-    )
+    box_maxima = [
+        _charged_majorant_oracle(
+            compact[box],
+            int(active_counts[box]),
+            radii[box],
+            masses[box],
+            charges[box],
+            temperature[box],
+            pressure[box],
+        )
+        for box in range(2)
+    ]
+    expected = np.array(box_maxima, dtype=np.float64)
 
     direct, dispatched = _run_charged_majorant_probes(
         device,

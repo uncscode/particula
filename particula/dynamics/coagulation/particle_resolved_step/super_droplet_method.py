@@ -53,11 +53,9 @@ def _super_droplet_update_step(
         ```
     """
     # The common spherical volume factor cancels.
-    sum_radii_cubed = np.power(
-        particle_radius[small_index], 3, dtype=np.float64
-    ) + np.power(particle_radius[large_index], 3, dtype=np.float64)
-
-    new_radii = np.cbrt(sum_radii_cubed)
+    small_cubed = np.power(particle_radius[small_index], 3, dtype=np.float64)
+    large_cubed = np.power(particle_radius[large_index], 3, dtype=np.float64)
+    new_radii = np.cbrt(small_cubed + large_cubed)
 
     concentration_delta = (
         concentration[small_index] - concentration[large_index]

@@ -741,7 +741,11 @@ def test_wall_loss_helpers_match_cpu_scalar_regimes(
         particle_density=state[2][0],
         temperature=state[3][0],
         pressure=state[4][0],
-        chamber_dimensions=tuple(value[0] for value in dimensions),
+        chamber_dimensions=(
+            dimensions[0][0],
+            dimensions[1][0],
+            dimensions[2][0],
+        ),
     )
     sphere_result = wp.zeros(1, dtype=wp.float64, device=device)
     rectangle_result = wp.zeros(1, dtype=wp.float64, device=device)
