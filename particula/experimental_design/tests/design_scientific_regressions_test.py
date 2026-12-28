@@ -475,6 +475,28 @@ def test_small_reading_and_residual_retain_their_combined_scale():
     )
 
 
+def test_large_reading_and_residual_preserve_representable_variance():
+    """The magnitudes overflow when added before scaling the reading."""
+    start = 2.0**500
+    observed = 1.75 * 2.0**1023
+
+    def readings(values):
+        return ed.Signals([0], ("a", "b"), ("1",) * 2, [values])
+
+    def model(parameters):
+        change = 2.0**521 * (parameters[0] - start)
+        return readings((observed - 2.0**1021) + np.array([change, -change]))
+
+    fit = ed.fit_observations(
+        readings([observed, observed]),
+        {"model": model},
+        covariance=2.0**1022 * np.eye(2),
+        starts=[[start]],
+    )["model"]
+    # Opposite whitened slopes of magnitude 2**10 give information 2**21.
+    assert_allclose(fit.parameter_covariance, [[2.0**-21]], rtol=1e-12, atol=0)
+
+
 def test_unrepresentable_whitened_column_norm_withholds_covariance():
     """Finite entries can have a column norm outside float64 range."""
     fit = SimpleNamespace(
