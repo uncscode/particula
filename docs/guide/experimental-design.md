@@ -124,24 +124,20 @@ resolve all directions numerically or the covariance could not be represented
 with finite entries and positive variances.
 
 The fit and covariance calculation use the full training covariance.
-For the rank check alone, Particula expresses each training reading and
-its derivatives in units of that reading's standard deviation. Checking
-the original channels keeps correlated errors from hiding a shared
-background when the solver whitens the residuals.
+The rank check uses the original channels because rounding occurs before
+the solver combines correlated readings. It estimates precision separately
+for each reading so a large reference signal cannot hide the response
+of an independent channel.
 
-The rank check scales each Jacobian column by
-`max(1, abs(parameter))`, matching the nominal scales of the
-solver's two-point finite differences. A small parameter can have a large
-derivative simply because of its units. To keep that column from dominating
-without magnifying rounding errors, the check divides each scaled column
-by the largest of three quantities.
-
-- The peak absolute value in that scaled column.
-- The largest absolute product of an original Jacobian entry and its
-  fitted parameter across all columns.
-- The sum of the Euclidean norms of the standardized training observations and
-  residuals. This accounts for backgrounds that cancel in the residuals
-  but affect the precision of the predictions.
+1. Scale each Jacobian column by `max(1, abs(parameter))` to match the
+   nominal scales of the solver's two-point finite differences.
+2. Divide each row by the larger of two quantities for that reading.
+   One is the sum of the absolute observation and absolute residual.
+   The other is the largest absolute product of an unscaled derivative
+   and its fitted parameter. When both vanish, use the largest absolute
+   entry of the scaled row, leaving an all-zero row unchanged.
+3. Reduce column lengths above one to unit Euclidean length to limit
+   the effect of parameter units.
 
 For `p` parameters the smallest singular value of this normalized matrix
 must exceed `32 * sqrt(p * np.finfo(float).eps)` times the larger of one and
@@ -155,8 +151,10 @@ directly before interpreting an uncertainty estimate.
 
 Try fitting dimensionless parameters near one if the scales differ widely.
 Changing units can affect the decision, especially when fitted values cross
-the scale floor of one. A returned covariance uses the original fit units.
-Its diagonal entries are variances in squared parameter units.
+the scale floor of one. For a parameter much smaller than the difference
+step, curvature can bias the estimated covariance itself. A returned
+covariance uses the original fit units. Its diagonal entries are variances
+in squared parameter units.
 
 ## Choose the design
 

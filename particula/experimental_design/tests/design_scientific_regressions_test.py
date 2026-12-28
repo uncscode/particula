@@ -189,6 +189,29 @@ def test_independent_middle_bin_resolves_covariance_in_parameter_units(
     )
 
 
+@pytest.mark.parametrize("gain", [1.0, 1e8])
+def test_independent_channels_with_different_signal_scales(gain):
+    """An intense channel cannot hide a separately measured parameter."""
+
+    def readings(parameters):
+        return ed.Signals(
+            [0],
+            ("total", "trace", "reference"),
+            ("cm^-3",) * 3,
+            [[gain * parameters[0], parameters[1], 1e7]],
+        )
+
+    fit = ed.fit_observations(
+        readings([2, 3]),
+        {"bins": readings},
+        covariance=np.eye(3),
+        starts=[[1, 1]],
+    )["bins"]
+    assert_allclose(
+        fit.parameter_covariance, np.diag([gain**-2, 1]), rtol=1e-7, atol=0
+    )
+
+
 def test_bounded_fit_cannot_separate_factors_of_a_product():
     """Two nonlinear readings of the same product leave its factors free."""
 
