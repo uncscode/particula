@@ -43,6 +43,9 @@ SABRE’s inferred N₂O₅ uptake probabilities vary more than small-mode surfa
 
 <div class="study-figures">
 
+[![A spray tank with 202 ppt of gaseous TFA. Complete release at the estimated loading requires 37.1 mg/L in unenriched source water.](../../images/graciosa-tfa/toc.svg)\
+At the estimated spray loading, matching 202 ppt of TFA from unenriched outlet spray alone would require at least 37 mg/L in seawater](graciosa-tfa/index.md)
+
 [![Both models release 49% of a particle dose in 15 minutes. The model with all host mass mobile takes up 51% of a vapor dose. The one with 60% mobile takes up 19%.](../../images/xie-matrix/toc.svg)\
 Two smoke models match evaporation but predict 51% and 19% vapor uptake](xie-matrix/index.md)
 
@@ -306,6 +309,7 @@ Adding settling and diffusion lowers predicted one-hour survival of 1 µm partic
 
 **Organic chemistry and evaporation**
 
+- [At the estimated spray loading, matching 202 ppt of TFA from unenriched outlet spray alone would require at least 37 mg/L in seawater](graciosa-tfa/index.md)
 - [Two smoke models match evaporation but predict 51% and 19% vapor uptake](xie-matrix/index.md)
 - [How much of a heated aerosol residue was stable at entry?](sharpe-graphitization/index.md)
 - [Gas signals calibrated on separate NO and HO₂ additions underestimated α-pinene aerosol mass in all three mixtures](baker-alpha-pinene/index.md)

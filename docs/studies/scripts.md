@@ -141,6 +141,7 @@ To adapt a script with your coding assistant, [set up Particula Helper](../guide
 - [How much energy accompanies a condensation step?](examples/particle-processes/condensation/condensation_latent_heat.py)
 - [How much growth can the initial SO₂ supply in each CLOUD8 run?](literature/cloud8-sulfur/budget.py)
 - [How much less energy does the modeled summer cloud reflect in a day?](literature/bai-limonene/reflected_energy.py)
+- [How much TFA would unenriched outlet spray need to carry?](literature/graciosa-tfa/budget.py)
 - [How strongly does curvature raise equilibrium vapor pressure?](examples/thermodynamics/particle-properties/particle_surface_tutorial.py)
 - [How two particle sizes share a reactive gas](examples/custom-processes/resolved_reactive_uptake.py)
 - [How viewing angle and solar angle change the snow comparison](literature/titos-snow/plot.py)
