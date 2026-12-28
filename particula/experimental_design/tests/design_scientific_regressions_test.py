@@ -10,6 +10,7 @@ from particula.dynamics import Dilution, DilutionStrategy
 from particula.dynamics.tests.native_runnable_test import state
 from particula.experimental_design.inference import (
     _CovarianceBlock,
+    _GaussianBlocks,
     _local_covariance,
 )
 from particula.experimental_design.signals import covariance_factor
@@ -449,6 +450,29 @@ def test_large_step_and_sensitivity_preserve_representable_variance():
     )["model"]
     # Ten independent readings with whitened sensitivity 2e11 each.
     assert_allclose(fit.parameter_covariance, [[2.5e-24]], rtol=1e-12, atol=0)
+
+
+def test_small_reading_and_residual_retain_their_combined_scale():
+    """The scaled sum can be representable when each term rounds to zero."""
+    reading = 3 * 2.0**-532
+    observed = ed.Signals(
+        [0], ("a", "b", "c"), ("1",) * 3, [[2.0**16, reading, -reading]]
+    )
+    blocks = _GaussianBlocks(observed, 2.0**-1074 * np.eye(3), None)
+    # Use the exact whitened fit to avoid overflowing the optimizer's
+    # initial trust-region norm. The second parameter has two readings.
+    fit = SimpleNamespace(
+        x=np.array([2.0**545, 0.0]),
+        jac=256.0 * np.array([[1, 0], [0, 1], [0, 1]]),
+        fun=np.array([0.0, -96.0, 96.0]),
+        active_mask=np.zeros(2),
+    )
+    assert_allclose(
+        _local_covariance(fit, *blocks.rank_inputs(fit, observed.values)),
+        np.diag([2.0**-16, 2.0**-17]),
+        rtol=1e-14,
+        atol=0,
+    )
 
 
 def test_unrepresentable_whitened_column_norm_withholds_covariance():
