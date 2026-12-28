@@ -1,6 +1,8 @@
 """Tests for the size_distribution_convert module."""
 
 import numpy as np
+import pytest
+from particula.particles import get_bin_number_density, get_distribution_in_dn
 from particula.particles.properties.convert_size_distribution import (
     DNdlogDPtoPDFConversionStrategy,
     DNdlogDPtoPMFConversionStrategy,
@@ -8,6 +10,42 @@ from particula.particles.properties.convert_size_distribution import (
     SizerConverter,
     get_distribution_conversion_strategy,
 )
+
+
+@pytest.mark.parametrize("inverse", [False, True])
+@pytest.mark.parametrize(
+    "diameters",
+    [
+        [1e-7, 1e-6, 1e-5],  # Negative lower edges in the original example.
+        [1.0, 3.0, 9.0],  # Lower edges exactly zero.
+        [10.0, 11.0, 17.0],  # Only the extrapolated width (36) is too large.
+    ],
+)
+def test_nonpositive_inferred_edges_raise_before_logarithm(diameters, inverse):
+    """Reject the whole conversion if any inferred bin reaches zero."""
+    with np.errstate(divide="raise", invalid="raise"):
+        with pytest.raises(ValueError, match="positive.*edges"):
+            get_distribution_in_dn(np.array(diameters), np.ones(3), inverse)
+
+
+def test_doubling_centers_do_not_imply_geometric_edges():
+    """The two conventions integrate over different diameter ratios."""
+    centers = np.array([1.0, 2.0, 4.0]) * 1e-7
+    density = np.array([1e6, 1e5, 1e4])
+    # Arithmetic endpoints are D/2 and 3D/2 for these centers.
+    integrated = get_distribution_in_dn(centers, density)
+    np.testing.assert_allclose(integrated, density * np.log10(3), rtol=1e-14)
+    np.testing.assert_allclose(
+        get_distribution_in_dn(centers, integrated, inverse=True),
+        density,
+        rtol=1e-14,
+    )
+    edges = np.array([1.0, 2.0, 4.0, 8.0]) * 1e-7 / np.sqrt(2)
+    np.testing.assert_allclose(
+        get_bin_number_density(density, edges),
+        density * np.log10(2),
+        rtol=1e-14,
+    )
 
 
 def test_dndlogdp_to_pms_conversion_strategy():
