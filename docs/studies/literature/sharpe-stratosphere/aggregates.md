@@ -17,7 +17,9 @@ We matched particle count, BC mass and coating mass in each of five host bands s
 
 *Entries give the largest attainable differences in mass absorption cross section (MAC) in m²/g BC. Here $D_{43}$ weights the volume-equivalent core diameter by BC mass.*
 
-Within the window the mean diameter removes 54% of the sphere gap and only 29% of the aggregate gap. Restoring bare BC and states outside the window brings those reductions close together, at 58% and 52%. The populations that retain the 4.40 gap give a signed difference of just −0.04 m²/g under the sphere calculation. The optical response assigned to those same particles determines whether a disagreement remains.
+Why does matching diameter seem more useful in the full aggregate library? The gap left after matching barely changes, from 4.40 to 4.42 m²/g BC. Restoring bare BC and particles outside the window increases the starting gap from 6.19 to 9.11. Use the unrounded widths in [`aggregate.csv`](data.md#download-the-tables) to calculate the fraction left. For the full library, 4.41749 divided by 9.11042 gives 48.49%, just below the boundary for rounding to 49%.
+
+Changing the optical calculation can have a much larger effect on the same pair. The populations that retain the 4.40 gap give a signed difference of just −0.04 m²/g under the sphere calculation. The 2.30 in the sphere row comes from choosing the pair that disagrees most under that calculation.
 
 In a [second library](https://doi.org/10.5194/acp-24-8821-2024), coatings surround individual primary particles. Matching the diameter reduces the gap only from 1.378 to 1.354 m²/g BC at 530 nm. The coating absorbs at this wavelength, so the numerator includes a contribution from material other than BC.
 

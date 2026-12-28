@@ -24,7 +24,9 @@ The distinction matters because an aerosol layer can also absorb sunlight on its
 
 The 9 March exception depends on extrapolating the fitted humidity response. At the 36–67% humidities actually sampled in the instrument, all 136 matched minutes implied warming in the green calculation.
 
-Snow absorbs more strongly in parts of the near infrared than it does in green light. Extending a single reflectance to all wavelengths could therefore give the wrong sign. We next calculated the energy carried by the full solar spectrum. [Nine-date calculation and data sources](methods.md#nine-march-days-reproduced-the-published-cooling-sign)
+On 28 March the daily tower ratio exceeded the green crossover by 0.0075 in albedo (0.8647 − 0.8572) before rounding the table entries. The warming estimate assumes we can use the broadband ratio as a stand-in for green reflectance at 85% humidity. Snow absorbs more strongly in parts of the near infrared than in green light.
+
+The ten-minute test below asks how much energy the aerosol redirects across the whole solar spectrum. It uses a nearby balloon’s humidity profile and the ten-minute tower albedo (0.858). Comparing 0.858 with the daily green threshold would miss both the wavelength dependence and the change in humidity. [How to recover the green threshold](methods.md#nine-march-days-reproduced-the-published-cooling-sign)
 
 ## Matching the light at the snow left a 0.31–0.48 W m⁻² difference at the top of the atmosphere
 

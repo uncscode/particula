@@ -16,7 +16,11 @@ We fixed EC to three alternative fractions of modeled dry mass. The [paper and s
 
 *Largest MAC differences in m²/g EC for compact cores of 40–300 nm at 550 nm. Each column fixes the same total EC mass for both populations throughout. The last row also requires each flight’s mean individual EC fraction to agree with Table S4 to rounding precision.*
 
-At 1% EC, knowing **which sizes contain EC** and how many carriers there are reduces the gap by 5.02 m²/g, from 12.92 to 7.90. The observed position distribution removes a further 0.59. At 0.5% EC the flight information has a larger effect, cutting the remaining gap from 9.68 to 5.11. These are successive changes, so the order of the constraints matters. The main [paired calculations](index.md#a-mass-measurement-changes-the-optical-comparison) allow the common EC inventory to vary and ask about additional measurements once all five rows are in place.
+At 1% EC the largest single reduction comes from learning how many particles carry EC. The count of 135 cuts the gap from 12.92 to 9.35 m²/g EC. Learning how those carriers split across host sizes brings it down to 7.90. Only then do we add the pooled positions, which bring it to 7.31. Each step measures what the new information adds given the rows above it.
+
+At 0.5% EC the flight information has a larger effect, cutting the remaining gap from 9.68 to 5.11.
+
+The last row at 1% EC gives 6.81 m²/g EC. The Images bar in Figure 3 allows the common EC inventory to vary, so the gap can reach 7.01. The Mass bar at 6.18 also requires [equal EC mass in each host size bin](index.md#a-mass-measurement-changes-the-optical-comparison), a stronger condition than matching the number of carriers there.
 
 ## Does the size allocation change the modeling decision?
 

@@ -17,7 +17,9 @@
 
 *Counts come from [Table S1](https://www.rsc.org/suppdata/d5/ea/d5ea00127g/d5ea00127g1.pdf). The last three columns use the size and composition bars in [Figure 3A](https://www.osti.gov/servlets/purl/3017296). Percentages are the numbers carrying EC divided by all imaged particles in that size range, estimated within each flight.*
 
-Of the 135 carriers, 116 came from convection-targeted collections. Giving each flight equal weight, mean carrier fractions were 6.15% for those collections and 2.29% for surveys. Two of 20 possible allocations of three flights per group give at least this large an absolute difference. The flights were deliberately targeted, so this is a descriptive comparison. Counting thousands of particles as independent encounters with convection would overstate the evidence. Soot alone cannot identify a fire or establish the age of smoke. The [wider DCOTSS composition study](https://doi.org/10.1038/s41561-025-01821-1) shares samples with this one.
+Convection-targeted collections had the higher EC fraction under either weighting. Pooling the imaged particles gives 116 carriers in 1,969 particles (5.89%) for those flights and 19 in 896 (2.12%) for surveys. RF17 alone contributes nearly half the particles in the first group.
+
+To compare flights, divide the EC count by the imaged count in each row first, then average the three fractions for each target. This gives RF17 the same weight as RF23 and yields 6.15% for convection and 2.29% for surveys. Two of 20 possible allocations of three flights per group give at least this large an absolute difference. The flights were deliberately targeted, so this is a descriptive comparison. Counting thousands of particles as independent encounters with convection would overstate the evidence. Soot alone cannot identify a fire or establish the age of smoke. The [wider DCOTSS composition study](https://doi.org/10.1038/s41561-025-01821-1) shares samples with this one.
 
 ### Reading a size bar
 
