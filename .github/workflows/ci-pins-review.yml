@@ -1,0 +1,19 @@
+name: CI dependency review
+
+# Complete the review check before inspecting the PR's combined status.
+# This runs without write permissions and never checks out the PR.
+on:
+  pull_request_review:
+    types: [submitted]
+
+permissions: {}
+
+jobs:
+  approved:
+    if: >-
+      github.event.review.state == 'approved' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.event.pull_request.head.ref, 'automation/ci-pins-update-')
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Recheck the current PR review and CI results."

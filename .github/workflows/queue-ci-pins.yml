@@ -1,0 +1,50 @@
+name: Queue reviewed CI dependency updates
+
+on:
+  workflow_run:
+    workflows: [Python CI and releases, Documentation, Linting, Agent skill discovery, CI dependency review]
+    types: [completed]
+    branches: ["automation/ci-pins-update-*"]
+
+permissions:
+  contents: read
+
+jobs:
+  queue:
+    if: >-
+      github.repository == 'uncscode/particula' &&
+      (github.event.workflow_run.event == 'pull_request' ||
+       github.event.workflow_run.event == 'pull_request_review') &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency: queue-ci-pins
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: read
+      checks: read
+      statuses: read
+    steps:
+      # Never run a PR checkout or consume artifacts in this privileged job.
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        if: vars.CI_PINS_APP_CLIENT_ID != ''
+        id: app
+        with:
+          client-id: ${{ vars.CI_PINS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CI_PINS_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-actions: read
+          permission-checks: read
+          permission-statuses: read
+      - name: Require a reviewed, unchanged update and successful CI
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
+          BOT: ${{ steps.app.outputs.app-slug || 'github-actions' }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: python3 -I scripts/ci_pins.py queue

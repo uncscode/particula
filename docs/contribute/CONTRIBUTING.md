@@ -144,6 +144,63 @@ removing a replacement. Keep `ci-docs` and `ci-plugins` required unless
 equivalent checks cover those jobs. The original six checks alone leave
 documentation and plugin failures unguarded.
 
+#### Updating Python dependencies in CI
+
+Pull requests, merge groups and pushes to `main` use
+`.github/ci-constraints.txt` for source tests, coverage, linting and the
+study table checks. Pass `-c .github/ci-constraints.txt` to `pip install`
+in a fresh environment to reproduce those versions. Each job installs
+only the packages it needs. The website build and plugin tests have
+their own pins. Isolated wheel checks still exercise package metadata.
+
+**Latest Python dependencies** runs daily at 06:37 UTC. It resolves the
+latest compatible packages on Linux with Python 3.12 and tests that same
+candidate on Python 3.12–3.14. It also runs mypy separately on 3.12.
+For a read-only test on any branch, use **Actions → Latest Python
+dependencies → Run workflow**.
+
+Only the scheduled run on upstream `main` can propose a change. It edits
+only `.github/ci-constraints.txt` and leaves existing update PRs alone.
+
+- Matching pins, a changed base, cancellation or a failed resolution
+  produce no PR. Check the run log if the resolver fails.
+- If package tests, examples or mypy fail, the workflow opens a draft
+  with the proposed pins and a link to the run. Investigate on that
+  branch. Handle any compatibility fix through normal review and merge.
+- A passing candidate opens a regular PR. After approval and CI,
+  **Queue reviewed CI dependency updates** checks the original commit,
+  all five required checks, the combined status and review threads.
+  It submits only the unchanged update to the rebase queue. Further
+  commits, including fixes, require manual queueing. If PR checks fail,
+  keep the same PR for investigation.
+
+By default the workflows use the repository token. GitHub may require
+a writer to approve CI on an Actions-created PR. To start PR checks
+unattended, install a dedicated GitHub App on this repository with
+read/write access to Contents and Pull requests and read access to
+Actions, Checks and Commit statuses. Set the Actions variable
+`CI_PINS_APP_CLIENT_ID` and secret `CI_PINS_APP_PRIVATE_KEY`. Leave
+branch rules in place. The app never approves its own PRs.
+
+When a new version fails, reproduce the failure, fix compatibility and
+verify the latest run on your branch. Update the CI pins in a reviewed
+change. For example, on Linux, use uv to update NumPy while retaining
+other pins where possible.
+
+```bash
+uv pip compile pyproject.toml .github/ci.in --python 3.12 \
+  --extra dev --extra data --extra terrain --extra gpu --extra thermo \
+  --extra hrrr --extra ebas --extra earthcare --no-header --no-annotate \
+  --upgrade-package numpy --output-file .github/ci-constraints.txt
+git diff -- .github/ci-constraints.txt
+```
+
+Use `--upgrade` in place of `--upgrade-package numpy` for a full refresh.
+Check the diff and all supported Python versions before merging. Add
+test-only tools missing from the selected extras to `.github/ci.in`.
+Change the public dependency bounds in `pyproject.toml` when the supported
+range changes, for example when Particula starts using a newer API.
+
 ### 4. Coding Standards & Review Expectations
 
 | Topic | Rule |

@@ -1,0 +1,128 @@
+name: Latest Python dependencies
+
+on:
+  schedule:
+    - cron: "37 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    if: github.event_name == 'workflow_dispatch' || github.repository == 'uncscode/particula'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      pins: ${{ steps.latest.outputs.pins }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Resolve once without the existing CI pins
+        id: latest
+        run: |
+          python -m pip install --only-binary=:all: uv==0.13.12
+          uv pip compile pyproject.toml .github/ci.in --python 3.12 \
+            --extra dev --extra data --extra terrain --extra gpu --extra thermo \
+            --extra hrrr --extra ebas --extra earthcare --no-header --no-annotate \
+            --no-build --upgrade > "$RUNNER_TEMP/latest.txt"
+          jq -Rs '"pins=" + tojson' -r "$RUNNER_TEMP/latest.txt" >> "$GITHUB_OUTPUT"
+          diff -u .github/ci-constraints.txt "$RUNNER_TEMP/latest.txt" || test $? = 1
+
+  tests:
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13", "3.14"]
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      NUMEXPR_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install the proposed versions
+        env:
+          PINS: ${{ fromJSON(needs.resolve.outputs.pins) }}
+        run: |
+          printf '%s' "$PINS" > "$RUNNER_TEMP/latest.txt"
+          python -m pip install -c "$RUNNER_TEMP/latest.txt" \
+            -r .github/ci.in ".[dev,data,terrain,gpu,thermo,hrrr,ebas,earthcare]"
+          python -m pip freeze
+          python -m pip check
+      - name: Test package
+        run: >-
+          python -m pytest particula -Werror
+          -m "not slow and not performance and not remote_integration"
+      - name: Test wall loss and examples
+        run: >-
+          python -m pytest particula/dynamics/wall_loss/tests/*_test.py examples_tests
+          -Werror -m "not slow and not performance"
+
+  mypy:
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install the proposed type-checking dependencies
+        env:
+          PINS: ${{ fromJSON(needs.resolve.outputs.pins) }}
+        run: |
+          printf '%s' "$PINS" > "$RUNNER_TEMP/latest.txt"
+          python -m pip install -c "$RUNNER_TEMP/latest.txt" -e ".[dev,data,gpu]"
+          python -m pip freeze
+          python -m pip check
+      - run: mypy particula/ --ignore-missing-imports
+
+  propose:
+    needs: [resolve, tests, mypy]
+    if: >-
+      !cancelled() && github.event_name == 'schedule' &&
+      github.repository == 'uncscode/particula' && github.ref == 'refs/heads/main' &&
+      needs.resolve.result == 'success' &&
+      contains(fromJSON('["success","failure"]'), needs.tests.result) &&
+      contains(fromJSON('["success","failure"]'), needs.mypy.result)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency: propose-ci-pins
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      # A clean runner handles only validated text. Never install candidates here.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        if: vars.CI_PINS_APP_CLIENT_ID != ''
+        id: app
+        with:
+          client-id: ${{ vars.CI_PINS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CI_PINS_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Open one update or a draft for investigation
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
+          PINS: ${{ fromJSON(needs.resolve.outputs.pins) }}
+          TESTS: ${{ needs.tests.result }}
+          MYPY: ${{ needs.mypy.result }}
+        run: python3 -I scripts/ci_pins.py propose

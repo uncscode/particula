@@ -2,10 +2,13 @@
 
 import shutil
 import subprocess
+import tomllib
 from pathlib import Path
 
 import pytest
 import yaml
+from packaging.requirements import Requirement
+from packaging.utils import canonicalize_name
 
 WORKFLOWS = Path(__file__).resolve().parents[2] / ".github/workflows"
 CHECKS = {
@@ -103,6 +106,140 @@ def test_failed_plan_skips_build_and_qualification(workflows):
             "qualify-candidates": "skipped",
         },
     )
+
+
+def test_ci_constraints_cover_test_dependencies():
+    """Keep exact pins compatible with the public requirements."""
+    root = WORKFLOWS.parents[1]
+    project = tomllib.loads((root / "pyproject.toml").read_text())["project"]
+    ci = root / ".github"
+    pins = {}
+    for line in (ci / "ci-constraints.txt").read_text().splitlines():
+        if not line or line.startswith("#"):
+            continue
+        pin = Requirement(line)
+        name = canonicalize_name(pin.name)
+        assert name not in pins and name != "particula"
+        (spec,) = pin.specifier
+        assert spec.operator == "==" and "*" not in spec.version
+        pins[name] = spec.version
+
+    requirements = list(project["dependencies"])
+    for extra in (
+        "dev",
+        "data",
+        "terrain",
+        "gpu",
+        "thermo",
+        "hrrr",
+        "ebas",
+        "earthcare",
+    ):
+        requirements.extend(project["optional-dependencies"][extra])
+    requirements.extend((ci / "ci.in").read_text().splitlines())
+    for line in requirements:
+        if line and not line.startswith("#"):
+            req = Requirement(line)
+            assert pins[canonicalize_name(req.name)] in req.specifier, line
+
+
+@pytest.mark.parametrize(
+    ("workflow", "job"),
+    [
+        ("pypi", "source-tests"),
+        ("pypi", "testing"),
+        ("lint", "lint"),
+        ("documentation", "study-tables"),
+    ],
+)
+def test_routine_installs_use_shared_constraints(workflows, workflow, job):
+    """Use the same file on PRs, merge groups and main pushes."""
+    config = workflows[workflow]
+    triggers = config.get("on", config.get(True))
+    for event in ("pull_request", "merge_group", "push"):
+        assert "main" in triggers[event]["branches"]
+    installs = [
+        line
+        for step in config["jobs"][job]["steps"]
+        for line in step.get("run", "").splitlines()
+        if "pip install" in line
+    ]
+    assert installs
+    for line in installs:
+        assert "pip install -c .github/ci-constraints.txt " in line
+
+
+def test_latest_dependencies_are_independent(workflows):
+    """A new dependency should surface failures outside the merge queue."""
+    latest = workflows["latest-dependencies"]
+    triggers = latest.get("on", latest.get(True))
+    assert set(triggers) == {"schedule", "workflow_dispatch"}
+    assert triggers["schedule"][0]["cron"]
+    assert latest["permissions"] == {"contents": "read"}
+    assert "PIP_CONSTRAINT" not in str(latest)
+    jobs = latest["jobs"]
+    resolver = jobs["resolve"]["steps"][-1]["run"]
+    assert "--upgrade" in resolver and "--no-build" in resolver
+    assert ".github/ci-constraints.txt" not in resolver.split("diff -u")[0]
+    propose = jobs["propose"]
+    assert set(propose["needs"]) == {"resolve", "tests", "mypy"}
+    for guard in (
+        "!cancelled()",
+        "github.event_name == 'schedule'",
+        "github.repository == 'uncscode/particula'",
+        "github.ref == 'refs/heads/main'",
+        "needs.resolve.result == 'success'",
+    ):
+        assert guard in propose["if"]
+    assert "pip install" not in str(propose)
+    for key in ("resolve", "mypy", "tests"):
+        assert "permissions" not in jobs[key]
+        assert "secrets." not in str(jobs[key])
+    for key in ("mypy", "tests", "propose"):
+        assert "fromJSON(needs.resolve.outputs.pins)" in str(jobs[key])
+    matrix = workflows["pypi"]["jobs"]["source-tests"]["strategy"]["matrix"]
+    assert (
+        jobs["tests"]["strategy"]["matrix"]["python-version"]
+        == matrix["python-version"]
+    )
+    for key, command in (
+        ("tests", "pytest particula -Werror"),
+        ("mypy", "mypy particula/ --ignore-missing-imports"),
+    ):
+        job = jobs[key]
+        assert job["needs"] == "resolve" and not job.get("continue-on-error")
+        script = "\n".join(step.get("run", "") for step in job["steps"])
+        assert 'pip install -c "$RUNNER_TEMP/latest.txt"' in script
+        assert "pip check" in script
+        assert command in script
+
+
+def test_queue_runs_on_trusted_code_after_checks_or_review(workflows):
+    """A late approval must trigger a fresh lookup after the check ends."""
+    review = workflows["ci-pins-review"]
+    assert review["permissions"] == {}
+    assert "pull_request_review" in review.get("on", review.get(True))
+    assert "approved" in review["jobs"]["approved"]["if"]
+    workflow = workflows["queue-ci-pins"]
+    triggers = workflow.get("on", workflow.get(True))
+    assert set(triggers) == {"workflow_run"}
+    completed = triggers["workflow_run"]
+    assert completed["types"] == ["completed"]
+    assert completed["branches"] == ["automation/ci-pins-update-*"]
+    assert set(completed["workflows"]) == {
+        workflows[key]["name"]
+        for key in (
+            "pypi",
+            "lint",
+            "documentation",
+            "plugin-discovery",
+            "ci-pins-review",
+        )
+    }
+    queue = workflow["jobs"]["queue"]
+    assert queue["steps"][0]["with"]["ref"] == "refs/heads/main"
+    assert "head_repository.full_name == github.repository" in queue["if"]
+    assert "download-artifact" not in str(queue)
 
 
 def test_automatic_wheels_only_run_on_ubuntu(workflows):

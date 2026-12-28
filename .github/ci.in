@@ -1,0 +1,4 @@
+# Additional test requirements outside the selected pyproject.toml extras.
+defusedxml
+pytest-xdist
+tqdm
