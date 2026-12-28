@@ -179,6 +179,11 @@ def _local_covariance(result, rank_jacobian=None, signal_scale=0.0):
 
     # Keep the inverse information in the caller's parameter units.
     _, upper = np.linalg.qr(result.jac, mode="reduced")
+    # Undoing whitening can itself lose precision at extreme channel gains.
+    # Check the actual triangular factor at machine precision before solving.
+    peaks = np.max(np.abs(upper), axis=0)
+    if np.any(peaks == 0) or np.linalg.matrix_rank(upper / peaks) < count:
+        return None
     covariance = cho_solve((upper, False), np.eye(count))
     if not np.isfinite(covariance).all() or np.any(covariance.diagonal() <= 0):
         return None
@@ -265,6 +270,8 @@ def fit_observations(
     curvature, backgrounds and model noise can affect the result. With
     small assumed errors, numerical slopes at a stationary point can
     make a redundant model appear resolved.
+    The whitened triangular factor must also retain full numerical rank
+    after column normalization.
     The fit and covariance calculation retain the full measurement covariance.
     """
     starts = np.asarray(starts, dtype=float)
