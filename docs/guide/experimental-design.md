@@ -125,9 +125,9 @@ with finite entries and positive variances.
 
 The fit and covariance calculation use the full training covariance.
 The rank check uses the original channels because rounding occurs before
-the solver combines correlated readings. It estimates precision separately
-for each reading so a large reference signal cannot hide the response
-of an independent channel.
+the solver combines correlated readings. When undoing the whitening, it
+treats entries within the estimated rounding error of the matrix product
+as zero. It then estimates precision separately for each reading.
 
 1. Scale each Jacobian column by `max(1, abs(parameter))` to match the
    nominal scales of the solver's two-point finite differences.
@@ -136,20 +136,28 @@ of an independent channel.
    and the largest absolute product of an unscaled derivative and its
    fitted parameter. The standard deviation sets a floor so a blank
    reading cannot amplify roundoff by dividing by a near-zero signal.
-3. Set each column's Euclidean length to its largest absolute entry
-   capped at one. This uses the most sensitive reading for each parameter.
-   Repeating every reading leaves the rank decision unchanged, and adding
-   blank readings does not dilute the response of a single informative row.
+3. Rescale columns with a peak absolute entry above one to a peak of one.
+   Use pivoted QR on the transpose to select one row per parameter, each
+   time favoring the reading with the largest remaining independent
+   response. Repeated totals then cannot overwhelm a single reading that
+   separates two bins. All training readings still contribute to the fit
+   and to the reported covariance.
 
-For `p` parameters the smallest singular value of this normalized matrix
+For `p` parameters the smallest singular value of the selected rows
 must exceed `32 * sqrt(p * np.finfo(float).eps)` times the larger of one and
 the largest singular value. The factor of 32 is a conservative margin for
 rounding and the error of approximating a curved response with a two-point
 difference. A weak signal can fall below this cutoff even when its effect
 is mathematically distinct. Increasing the assumed measurement errors can
-also move a weak response below the cutoff. Conversely, strong curvature,
-cancellation inside a model or noisy evaluations can make a redundant model
-appear to have finite covariance. Check known parameter dependencies
+also move a weak response below the cutoff.
+
+Conversely, a finite covariance can miss exact redundancy. For example,
+consider two readings that depend only on the sum of two parameters.
+If one reading is the squared deviation of that sum from a target, its
+derivative vanishes at the target. A two-point difference still measures
+some curvature. Small assumed errors can make this numerical artifact
+look significant in the rank check. Cancellation inside a model and noisy
+evaluations can also hide redundancy. Check known parameter dependencies
 directly before interpreting an uncertainty estimate.
 
 Try fitting dimensionless parameters near one if the scales differ widely.

@@ -184,6 +184,26 @@ def test_repeating_a_rounded_jacobian_does_not_create_information():
     assert _local_covariance(fit, signal_scale=1e6) is None
 
 
+def test_correlated_blank_survives_large_gain_in_another_channel():
+    """Unmixing a high-gain counter must not create an independent reading."""
+    response = np.array(
+        [[1, 1, 1], [8e9, 5e9, 2e9], [0.2, 0.5, 0.8], [0, 0, 0]]
+    )
+
+    def counters(bins):
+        return ed.Signals(
+            [0], ("total", "a", "b", "blank"), ("1",) * 4, [response @ bins]
+        )
+
+    fit = ed.fit_observations(
+        counters([20, 60, 20]),
+        {"bins": counters},
+        covariance=4 * (0.9 * np.eye(4) + 0.1),
+        starts=[[20, 60, 20]],
+    )["bins"]
+    assert fit.parameter_covariance is None
+
+
 @pytest.mark.parametrize("scale", [1e-9, 1.0, 1e9])
 @pytest.mark.parametrize("background", [0.0, 500.0])
 @pytest.mark.parametrize("correlation", [0.0, 0.9])
@@ -267,6 +287,31 @@ def test_sparse_channel_keeps_information_when_other_readings_repeat():
     )["bins"]
     assert_allclose(
         fit.parameter_covariance, np.diag([1, 1e-3]), rtol=1e-8, atol=0
+    )
+
+
+def test_repeated_total_cannot_swamp_a_single_independent_reading():
+    """Only the total's variance changes when the total is repeated."""
+    count = 1000
+
+    def readings(parameters):
+        first, second = parameters
+        values = np.full(count + 1, first + second, dtype=float)
+        values[-1] = 1e5 + second
+        return ed.Signals(
+            np.arange(count + 1), ("count",), ("cm^-3",), values[:, None]
+        )
+
+    fit = ed.fit_observations(
+        readings([2, 3]), {"bins": readings}, covariance=[[1]], starts=[[2, 3]]
+    )["bins"]
+    # Subtracting the second-bin reading from the average total adds
+    # its unit variance and gives a covariance of -1 with the second bin.
+    assert_allclose(
+        fit.parameter_covariance,
+        [[1 + 1 / count, -1], [-1, 1]],
+        rtol=1e-7,
+        atol=0,
     )
 
 
