@@ -90,7 +90,11 @@ The **phase fraction** $q_{\alpha}$ describes the distribution between phases:
 
 $$q_{\alpha} + q_{\beta} = 1$$
 
-The BAT partitioning strategy uses a smooth sigmoid function to model the transition between single-phase and two-phase regimes, preventing numerical discontinuities during equilibrium solving.
+Where both sampled BAT branches span the requested water activity, a
+sigmoid sets the organic allocation. Where only one does, that branch
+receives all the condensed organic mass for that species. The allocation
+can jump at the edge of the overlap. This numerical rule alone cannot
+identify the thermodynamically stable liquid.
 
 ## From AIOMFAC activities to coexisting liquids
 
@@ -296,10 +300,12 @@ At $w=0.99$ it carries 99. Close to one, a small error in $w$ can
 dominate the water budget even for a branch with little organic mass.
 
 The [five-species sweep](../../studies/examples/thermodynamics/equilibria/equilibria_part1.py)
-shows this sensitivity at a target water activity of 0.97. Check the
-activity returned for the branch that contributes most of the water.
-An interpolated endpoint at unit activity fails that check, even if the
-optimizer terminates successfully and the organic inventory balances.
+checks the returned activity on every branch with positive allocation.
+Outside a branch's range, the binary helper returns its nearest endpoint
+with zero allocation. If neither branch spans a target, the helper raises
+`ValueError` for the calculation, including when that target is part of a
+sweep. A gap in sampled coverage does not establish a gap in physical
+equilibria.
 
 ## Key Equations Summary
 

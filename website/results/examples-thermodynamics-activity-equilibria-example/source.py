@@ -147,11 +147,10 @@ print(f"Total water: {sum(result.water_content):.2f} ug/m^3")
 # with the two-phase sum above. To track total water at each humidity,
 # use `sum(res.water_content)` inside the loop.
 #
-# The 90% row deserves a separate check. Alpha water exceeds 10⁸ µg/m³
-# even though the mean organic coefficient rounds to one. The assertions
-# below check only the original 75% solution. See the
-# [five-species example](equilibria_part1.py) for how an almost pure
-# water branch can dominate the reported mass.
+# At 90% RH, alpha contains 5.61 µg/m³ of water while the mean organic
+# coefficient rounds to one. The assertions below check the original
+# 75% solution. The [five-species example](equilibria_part1.py) checks
+# the activity on each populated branch throughout a humidity sweep.
 
 # %%
 print("=== Effect of RH on Partitioning ===\n")

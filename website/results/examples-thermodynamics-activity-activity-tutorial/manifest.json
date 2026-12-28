@@ -1,19 +1,20 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 6.448566942010075,
-  "package_source_sha256": "1e49dd9483c562209be46f56e8819d719b9a61ef9293575023e748e935367106",
+  "elapsed_seconds": 2.6418393859639764,
+  "package_source_sha256": "288dd5935389661bcf2d37acb0430677824cfc1517e4a274fa3e7aa026942cae",
+  "scientific_source_sha256": "49b269b8355e399399720dde530d4d81c9367e76f32a3a3bd69d4889683f1728",
   "input_sha256": {},
   "example": "examples-thermodynamics-activity-activity-tutorial",
-  "fingerprint": "73173dd1703201fba37ca747a18841b19458be9a2117089e504ebd78534392ef",
-  "source": "docs/examples/thermodynamics/activity/activity_tutorial.py",
-  "revision": "dd92d3c1ca71f36eacad56b49661b32c0da77ac7",
+  "fingerprint": "5aa126d89e3acb03d6fe428837911d7e242f0d77626695b753700a4529f71f3c",
+  "source": "docs/studies/examples/thermodynamics/activity/activity_tutorial.py",
+  "revision": "9ebb783e7e430d6ca3bf29bd1bb5366e96f28f34",
   "package_dirty": false,
-  "executed_at": "2026-11-19T14:42:46.621249+00:00",
+  "executed_at": "2026-12-28T18:45:12.468722+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.3.2",
+    "particula": "0.5.0",
     "numpy": "2.3.4",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
@@ -92,11 +93,11 @@
     ]
   ],
   "files": {
-    "figure-15-1.png": "3c53a500cab6e27c018bfddbf7e5fb4ee2275439e6d7c9d97b010f94f69d1feb",
-    "figure-12-1.png": "77f9bdb8529d6fedadba79b0aa02be585f0811a687e295a0a418d4455d423004",
-    "figure-9-1.png": "22342347bf5cce5f78da9fb4a1c7fd24deb6936919832df3088951bdf50e99e6",
-    "figure-8-1.png": "95fb2e11b6d2ddc4e33493143d517332b42a57b594224f90e5b1aed7d7e83e0a",
+    "source.py": "5c9a78dd39afef6e6ff2070ac76c070ea179b7f143935afd40239635a46c0679",
     "figure-5-1.png": "67be94026c8384a81db02c1565381c6cef1aa986b8d552973341e72cf9efa57f",
-    "source.py": "e8337b6e4b5c3681bcaea1c28b5e7b67226ab58cd61d9a6f28ef52bc98f75afe"
+    "figure-8-1.png": "95fb2e11b6d2ddc4e33493143d517332b42a57b594224f90e5b1aed7d7e83e0a",
+    "figure-9-1.png": "22342347bf5cce5f78da9fb4a1c7fd24deb6936919832df3088951bdf50e99e6",
+    "figure-12-1.png": "77f9bdb8529d6fedadba79b0aa02be585f0811a687e295a0a418d4455d423004",
+    "figure-15-1.png": "8334dbfa1464050f99cd6d36533d6d79ac6321da9c258da9d03123f954a1900e"
   }
 }

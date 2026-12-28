@@ -436,12 +436,11 @@ print(f"Optimization error: {result.error:.2e}")
 # %% [markdown]
 # ### Separate changes in water from changes in organic mass
 #
-# The right panel is a warning about the water calculation. Its scale
-# reaches 10¹⁴ µg/m³ for just 16 µg/m³ of available organics. When a branch
-# is almost pure water, converting its composition to water mass can
-# amplify even a tiny organic allocation. Treat the spike as a reason to
-# [inspect the phase fractions](../equilibria/equilibria_part1.py) before
-# using either curve to predict humidity sensitivity.
+# From 30% to 95% RH, water in alpha rises from 0.49 to 11.62 µg/m³
+# while the mean organic partition coefficient stays above 0.9997.
+# For these low-volatility species, most of the organic mass is already
+# condensed at 30% RH. To check how the calculation distributes water,
+# [inspect the phase fractions](../equilibria/equilibria_part1.py).
 #
 # The left panel averages the three condensed fractions equally. To find
 # condensed organic mass, multiply each fraction by its own loading and
@@ -490,7 +489,7 @@ ax2.plot(
     linewidth=2,
 )
 ax2.set_xlabel("Relative Humidity (%)", fontsize=12)
-ax2.set_ylabel("Water Content ($\\mu$g/m$^3$)", fontsize=12)
+ax2.set_ylabel("Alpha water ($\\mu$g/m$^3$)", fontsize=12)
 ax2.set_title("Water Uptake vs RH", fontsize=14)
 ax2.set_xlim(30, 100)
 

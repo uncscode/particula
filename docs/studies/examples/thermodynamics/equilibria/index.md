@@ -26,8 +26,8 @@ For organic vapors that can move between gas and liquid, begin with the
 [phase properties](activity_part1.py). Then use the
 [three-species calculation](equilibria_example.py) to recover the
 condensed organic mass from both liquids. The
-[five-species calculation](equilibria_part1.py) shows why an organic
-balance can pass even when the predicted water mass is implausible.
+[five-species calculation](equilibria_part1.py) checks the organic
+balance and the water activity of every populated branch.
 The [equilibrium equations](../../../../theory/thermodynamics/equilibria-theory.md)
 show how the water fraction enters that calculation.
 
