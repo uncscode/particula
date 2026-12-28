@@ -113,6 +113,29 @@ loss_difference = fits["fast"].heldout_score - fits["slow"].heldout_score
 
 The signed score favors slow dilution when positive. For a prespecified change in concentration between two readings, use `signal_contrast` with weights −1 and +1. It reports the change in cm⁻³ and propagates the joint covariance to its interval. Predictions and residuals follow the observed channel order and units. A positive residual means the model overpredicts that reading. Inspect the fitted scale and its local covariance alongside these differences. With a joint covariance the held-out score conditions on the training residuals at the fitted parameters. Repeating the fit in every simulated experiment propagates uncertainty from estimating those parameters to the decision frequencies. To work with measured scalar channels, `Signals.from_measurement(measurement, schedule=windows, columns=...)` retains their declared output units and missing readings. Match their channel names, units and exposure times in the model. Import and quality-check scans first. [Instrument measurement guide](data-model/measurements.md)
 
+### Check whether the readings resolve the fitted parameters
+
+A good fit can leave several parameter combinations equally plausible.
+For example, if a third counter always predicts the sum of two others,
+it cannot resolve a third unknown bin concentration. Check
+`fits["slow"].parameter_covariance` before using it. A value of `None` means
+the prediction was fixed, a bound was active, the training data did not
+resolve all directions numerically or the covariance could not be represented
+with finite entries and positive variances.
+
+The rank check uses the whitened training Jacobian. It scales each column
+by `max(1, abs(parameter))`, matching the nominal scales of the solver's
+two-point finite differences. For `p` parameters it withholds covariance
+when the smallest singular value is at most `sqrt(p * np.finfo(float).eps)`
+times the largest. This allows for rounding in the differences, but a weak
+signal can fall below the cutoff even when its effect is mathematically
+distinct. Large offsets or noisy model evaluations can also obscure rank.
+
+Try fitting dimensionless parameters near one if the scales differ widely.
+Changing units can affect the decision, especially when fitted values cross
+the scale floor of one. A returned covariance uses the original fit units.
+Its diagonal entries are variances in squared parameter units.
+
 ## Choose the design
 
 One held-out comparison cannot establish the power of a design. Generate fresh campaigns under both processes and repeat the full fit and scoring rule. Use `evaluate_designs(designs, simulate_scores, campaigns=..., seed=..., alpha=...)` to compare named settings. Its callback receives settings, generating truth, the number of independent campaigns, and a random generator. It returns one signed score per campaign.

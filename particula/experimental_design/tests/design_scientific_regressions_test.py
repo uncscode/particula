@@ -3,6 +3,7 @@
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 from numpy.testing import assert_allclose, assert_array_equal
 from particula import experimental_design as ed
 from particula.dynamics import Dilution, DilutionStrategy
@@ -116,6 +117,97 @@ def test_fit_observations_uses_known_variances_on_training_rows():
     # The independent fourth reading has unit variance and residual -386/9.
     assert_allclose(model.predicted.values[3, 0], 64 / 9, rtol=1e-7)
     assert_allclose(model.heldout_score, (386 / 9) ** 2 / 2, rtol=1e-7)
+
+
+@pytest.mark.parametrize("start", [[30, 30, 30], [20, 60, 20]])
+def test_redundant_total_leaves_three_bins_unresolved(start):
+    """Shifting bins by (1, -2, 1) leaves both counters and the total fixed."""
+    response = np.array([[0.8, 0.5, 0.2], [0.2, 0.5, 0.8], [1.0, 1.0, 1.0]])
+
+    def counters(bins):
+        return ed.Signals(
+            [0], ("a", "b", "total"), ("cm^-3",) * 3, [response @ bins]
+        )
+
+    fit = ed.fit_observations(
+        counters([20, 60, 20]),
+        {"bins": counters},
+        covariance=4 * np.eye(3),
+        starts=[start],
+    )["bins"]
+    assert_allclose(fit.predicted.values, [[50, 50, 100]], rtol=1e-7, atol=0)
+    assert fit.parameter_covariance is None
+
+
+@pytest.mark.parametrize("scale", [1.0, 1e9])
+def test_independent_middle_bin_resolves_covariance_in_parameter_units(scale):
+    """Replacing the total with a middle-bin counter resolves all three bins."""
+    response = np.array([[0.8, 0.5, 0.2], [0.2, 0.5, 0.8], [0.0, 1.0, 0.0]])
+    units = np.array([1.0, scale, 1.0])
+
+    def counters(parameters):
+        return ed.Signals(
+            [0],
+            ("a", "b", "middle"),
+            ("cm^-3",) * 3,
+            [response @ (parameters / units)],
+        )
+
+    truth = np.array([20, 60, 20]) * units
+    fit = ed.fit_observations(
+        counters(truth),
+        {"bins": counters},
+        covariance=4 * np.eye(3),
+        starts=[truth],
+    )["bins"]
+    # The first bin is 4a/3 - b/3 - middle/2. Swap a and b for the last.
+    # Propagate independent variances of 4 cm^-6 through these combinations.
+    expected = np.array([[77, -18, -23], [-18, 36, -18], [-23, -18, 77]]) / 9
+    assert_allclose(
+        fit.parameter_covariance,
+        expected * np.outer(units, units),
+        rtol=1e-7,
+        atol=0,
+    )
+
+
+def test_resolved_but_unrepresentable_covariance_is_unavailable():
+    """Changing units can push a resolved variance outside float64 range."""
+    # Both scaled sensitivities equal 1e-15, but variance two is 1e320.
+    fit = SimpleNamespace(
+        jac=np.diag([1e-15, 1e-160]),
+        x=np.array([1.0, 1e145]),
+        active_mask=np.zeros(2),
+    )
+    assert _local_covariance(fit) is None
+
+
+@pytest.mark.parametrize("contrast", [2.0**-16, 2.0**-30])
+def test_weak_contrast_near_finite_difference_precision(contrast):
+    """Only the difference between the two readings isolates the second bin."""
+
+    def counters(bins):
+        first, second = bins
+        return ed.Signals(
+            [0],
+            ("a", "b"),
+            ("cm^-3",) * 2,
+            [[first + second, first + (1 + contrast) * second]],
+        )
+
+    fit = ed.fit_observations(
+        counters([0, 0]),
+        {"bins": counters},
+        covariance=np.eye(2),
+        starts=[[0, 0]],
+    )["bins"]
+    if contrast == 2.0**-30:
+        assert fit.parameter_covariance is None
+    else:
+        # The difference has variance 2 and response contrast * second.
+        assert_allclose(
+            fit.parameter_covariance[1, 1], 2 / contrast**2, rtol=1e-9
+        )
 
 
 def test_training_cannot_resolve_two_constant_offsets():
