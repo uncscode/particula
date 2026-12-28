@@ -11527,6 +11527,53 @@
       "start_here": false
     },
     {
+      "source": "docs/studies/literature/yao-activation/index.md",
+      "title": "Equal cloud nucleus counts can hide opposite changes in a second cloud",
+      "topic": "parcels",
+      "also": [
+        "activity-kappa"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "yao-activation",
+        "runs": [
+          "yao-activation-counts"
+        ],
+        "companions": [
+          "docs/studies/literature/yao-activation/reproducibility.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/guide/processes/parcels.md",
+            "label": "Follow vapor and liquid water in a rising parcel"
+          }
+        ]
+      },
+      "tocFigure": "yao-activation/toc.svg",
+      "tocSource": "studies/yao-activation/replot.py"
+    },
+    {
+      "source": "docs/studies/literature/yao-activation/reproducibility.md",
+      "title": "Reconstruct the two cloud ascents",
+      "topic": "parcels",
+      "also": [
+        "activity-kappa"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/yao-activation/compare.py",
+      "title": "How does the droplet definition change the nitrate comparison?",
+      "topic": "parcels",
+      "also": [
+        "activity-kappa"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/literature/cloud8-sulfur/index.md",
       "title": "In two CLOUD8 chamber runs, the initial SO₂ covers about half the particle growth if loss occurs late",
       "topic": "chambers",
