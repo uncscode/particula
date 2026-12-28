@@ -140,6 +140,7 @@ as zero. It then estimates precision separately for each reading.
    by the absolute whitened residuals. This keeps correlated components
    from cancelling out of the precision estimate.
 3. Rescale columns with a peak absolute entry above one to a peak of one.
+   Order candidate rows by their scaled entries to break exact ties.
    Use pivoted QR on the transpose to select one row per parameter, each
    time favoring the reading with the largest remaining independent
    response. Repeated totals then cannot overwhelm a single reading that
@@ -152,7 +153,9 @@ the largest singular value. The factor of 32 is a conservative margin for
 rounding and the error of approximating a curved response with a two-point
 difference. A weak signal can fall below this cutoff even when its effect
 is mathematically distinct. Increasing the assumed measurement errors can
-also move a weak response below the cutoff.
+also move a weak response below the cutoff. For correlated readings,
+reordering channels changes the Cholesky factor and can change the residual
+bound. A weak direction near the cutoff can therefore change classification.
 
 Undoing the whitening can itself lose precision when channels have very
 different gains. Before solving for the covariance, Particula also checks

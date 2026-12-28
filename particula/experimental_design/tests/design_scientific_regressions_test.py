@@ -329,6 +329,33 @@ def test_repeated_total_cannot_swamp_a_single_independent_reading():
     )
 
 
+@pytest.mark.parametrize("order", [[0, 1, 2], [1, 0, 2], [2, 1, 0]])
+def test_tied_pivots_preserve_a_weak_contrast_across_channel_orders(order):
+    """Three unit-length responses tie, but only two sense the contrast."""
+    contrast = 2.0**-20
+    common = np.sqrt(1 - contrast**2)
+    response = np.array([[1, 0], [common, contrast], [common, -contrast]])
+
+    def readings(parameters):
+        names = ("center", "plus", "minus")
+        return ed.Signals(
+            [0],
+            tuple(names[i] for i in order),
+            ("1",) * 3,
+            [response[order] @ parameters],
+        )
+
+    fit = ed.fit_observations(
+        readings([0, 0]),
+        {"model": readings},
+        covariance=np.eye(3),
+        starts=[[0, 0]],
+    )["model"]
+    # Adding the two symmetric contributions cancels the cross term.
+    expected = np.diag([1 / (1 + 2 * common**2), 1 / (2 * contrast**2)])
+    assert_allclose(fit.parameter_covariance, expected, rtol=1e-12, atol=1e-8)
+
+
 def test_stationary_response_does_not_resolve_two_offsets():
     """The square of the total deviation adds no independent direction."""
 
