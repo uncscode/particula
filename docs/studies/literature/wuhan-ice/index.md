@@ -32,6 +32,8 @@ The smaller sphere disappeared. The larger one reached the cloud with 3.9% of it
 
 *The percentages refer to each sphere’s initial mass. In the last two [timing calculations](data.md), we chose the starting size to meet the arrival time.*
 
+The sphere fitted to 14 minutes fell just 11 m farther in the first minute than the one fitted to the observed drop. Their speeds over the rest of the fall explain the six-minute gap in arrival times. If the peak kept moving at 2.5 m/s, it would cover the 1,500 m gap in ten minutes. The sphere fitted to the observed drop took another 1,161 s to cover the remaining 1,350 m, averaging 1.16 m/s. The sphere fitted to 14 minutes covered its remaining 1,339 m in 780 s, averaging 1.72 m/s. The larger sphere retained more ice and sustained a faster descent. Both averages include the same downdraft.
+
 At the slower edge of the June signal, a compact sphere launched at 1.5 m/s in still air disappeared after falling just 257 m. In the moister air of 28 May 2020, the same starting speed let a sphere cross a shorter, 600 m gap in 381 s. We used the published May speed because our analysis of the lidar signal did not recover it.
 
 ## Weaker vapor exchange cut the crossing time from 20 to 12 minutes

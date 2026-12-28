@@ -33,6 +33,10 @@ We fitted four linear models to the large-particle count on each date. The simpl
 
 *Each fit excluded one 90-second clock block and 20 seconds on either side. Errors pool the omitted seconds, weighted equally. The models were fitted separately for each day. The second preparation differed in cooling history and coating.*
 
+Although recent wall temperatures improved the overall prediction on 23 February, they increased the error in the first block. In `blocks.csv` from the [figure tables](data.md#redraw-the-figures-without-running-the-chamber), select day 23, mode `complete` and width 90. For block 0, dividing `absolute_error` by the 33 test seconds gives 3.86 particles/cm³ for `saturation` and 11.65 for `history`.
+
+Block 2 carries more weight because it contains 89 test seconds. Across all eight blocks, sum the errors and divide by the total test count for each model. The two sums, 6,870.70 and 5,147.21, divided by 517 give the reported 13.29 and 9.96 particles/cm³.
+
 We used the rising part of the first cold ramp at ice saturation ratios from 1.32 to 1.47. We removed filter periods, flow alarms, instrument errors and records missing pulse sizes. Within each training set we standardized each predictor and used ridge regression with penalty 10 on the sum of squared errors. The intercept was free and predictions could not fall below zero. The wall history improved on current saturation in six of eight blocks on 23 February and all eight on 28 February. The overall improvement persisted for 60- and 120-second blocks.
 
 | Treatment of missing sizes on 23 February | Current saturation error | Wall history error |

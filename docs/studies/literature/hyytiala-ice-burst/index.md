@@ -14,8 +14,16 @@ Pfeifer and colleagues asked how much secondary ice the storm produced per freez
 | --- | --- | ---: |
 | Published lower estimate, signed flux per reconstructed parent drop | 15:30–17:00 | 1.2 per drop |
 | Reanalysis using the published denominator and signed flux | 15:30–17:00 | 1.179 per drop |
+| Downward flux per visible hemisphere pair | 15:30–17:00 | 7.79 per pair |
 | Downward flux per visible hemisphere pair | 14:30–15:30 | 0.80 per pair |
 | Downward flux per visible hemisphere pair | 15:30–16:30 | 8.70 per pair |
+
+The choice of parent explains most of the difference between 1.179 and 7.79. Hold 15:30–17:00 fixed and compare the mean fluxes in m⁻² s⁻¹.
+
+- For all reconstructed parents, start with the signed drop flux. It includes both halves of a broken pellet. Subtract half the hemisphere flux to count each pair once. That leaves 1,793.09 − 471.60 / 2 = 1,557.29 parents m⁻² s⁻¹. Dividing the signed crystal flux of 1,835.64 by 1,557.29 gives 1.179 arrivals per parent.
+- For visible breakup pairs alone, divide the same signed crystal flux by half the signed hemisphere flux. The ratio 1,835.64 / (471.60 / 2) gives 7.7847 arrivals per pair. Keeping only downward motion gives 1,836.82 / 235.93 ≈ 7.7854, which rounds to 7.79.
+
+The last two rows compare equal hours under that second counting rule. The later hour ends at 16:30, leaving out the last half hour of the 90-minute comparison.
 
 ## The period after the peak tests what fall times can explain
 

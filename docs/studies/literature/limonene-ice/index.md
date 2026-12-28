@@ -17,6 +17,10 @@ We followed the first humidity ramp near −45 °C on 23 February 2024. Partiall
 
 *The correction multiplies counts by 1.4. The median summarizes the selected samples. For onset the authors used a moving median of fractions, each with the number of dry particles above 100 nm as its denominator.*
 
+Why does the sample at onset fall below 0.5%? At 16:20:56 UTC the corrected large-particle concentration was 46.23 particles/cm³ and the dry inlet supplied 11,743 particles/cm³ above 100 nm. That gives 0.394% for that second. The threshold applies to the median of eleven fractions, which reaches 0.578%.
+
+Use the first eleven `sec` entries in [the archived settings](data.md#recover-the-measurements) (`settings.json`). Divide each corrected concentration by the dry count for that second before taking the median. The onset sample lies at the center of the window in the authors’ original saturation order. It comes seventh in clock order and first if you sort those eleven readings by the recalculated saturation `s`.
+
 ## Matching the first mean misses the later drop
 
 We used the [archived detector records](https://doi.org/10.5281/zenodo.24511465) to compare what the instrument could see with what a growing ice particle could produce. The simulation exposes a fixed population of potential ice particles to humidity calculated from the wall temperatures. Particula supplies gas properties and heat and mass transfer. A chamber model adds a freezing probability, shared water vapor and an optical threshold. We used the first six counts and their size distribution to set the response.
