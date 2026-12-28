@@ -177,9 +177,9 @@ plt.show()
 # At O:C = 0.25 the helper returns two branches. At index 59 the target
 # water activity is about 0.798. Almost all the organic material goes to
 # beta, where water makes up 8% of the mass. Check `beta[0, 59]` against
-# the target. Alpha reaches the pure-water endpoint at activity 1 and
-# receives only about four millionths of the organic material. Its water
-# fraction alone says little about the amount of water in the mixture.
+# the target. Alpha receives about four millionths of the organic material
+# but returns activity 1 at the pure-water endpoint. It fails the target
+# activity check, so its water fraction cannot establish equilibrium uptake.
 
 # %%
 # select the water activity desired
