@@ -276,6 +276,11 @@ and links each optical depth to its wavelength field.</li>
 <li><strong>Single-wavelength CAPS.</strong> Use <code dir="auto">Bext_R</code> (m⁻¹) with <code dir="auto">impactor_state</code>.
 Its field metadata retains the measured wavelength when ARM supplies it.
 The verified Eastern North Atlantic file reports 630 nm.</li>
+<li><strong>CLAP.</strong> When <code dir="auto">impactor_setting</code> is present, group absorption by the
+1 µm and 10 µm aerodynamic size cuts before averaging. Exclude rows
+coded <code dir="auto">0</code> from both groups because the inlet was switching cuts.
+The reader keeps the source codes beside each scan and saves the supplied
+unit, flag values and meanings in <code dir="auto">manifest["context_variables"]</code>.</li>
 <li><strong>Airborne FIMS.</strong> Read <code dir="auto">number_concentration</code> as a fixed-width array
 of the archive’s reported channels in m⁻³. Its grid contains
 <code dir="auto">geometric_diameter</code> midpoints and bounds converted to metres.
@@ -310,8 +315,8 @@ transmittance from the same scan remains available. QC columns retain
 the source codes for inspection. A missing time coordinate, including
 an unwritten NetCDF timestamp, causes the import to fail before UTC conversion.
 A field without source QC is identified by <code dir="auto">qc_variable=None</code> in its
-profile. Use sampling-context columns such as <code dir="auto">impactor_state</code> or
-<code dir="auto">cloud_flag</code> when provided to select the conditions relevant to your study.
+profile. Use sampling-context columns such as <code dir="auto">impactor_state</code>,
+<code dir="auto">impactor_setting</code> or <code dir="auto">cloud_flag</code> to select the conditions for your study.
 Interpret the codes with the source metadata. Filter transmittance is
 dimensionless. Estimating a light absorption coefficient from it requires
 additional calibration and corrections.</p>

@@ -46,7 +46,7 @@ def _channel_metadata(variable, channel)
 
 Preserve wavelength selectors and the meanings of instrument states.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L231-L243)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L246-L255)
 
 ## particula.instruments.arm_aerosol._channel_slice
 
@@ -67,6 +67,18 @@ def _column(name, array, dtype)
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L136-L142)
+
+## particula.instruments.arm_aerosol._flag_metadata
+
+*function*
+
+```python
+def _flag_metadata(variable)
+```
+
+Keep the source codes paired with their instrument-specific meanings.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L231-L243)
 
 ## particula.instruments.arm_aerosol._grid
 
@@ -160,4 +172,4 @@ Source fill values and nonzero/missing QC become null per channel. UTC
 scan rows, original QC codes, measured diameter bounds and the SHA-256
 remain available on the returned Measurement. Reads one file into memory.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L246-L347)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L258-L367)

@@ -15,7 +15,8 @@
 # %% [markdown]
 # # Follow water–organic mixing from composition to water activity
 #
-# Can one water activity correspond to different liquid compositions? The Binary
+# How can we tell which liquid carries the organic material at a given
+# water activity? The Binary
 # Activity Thermodynamics (BAT) model provides a reduced description of nonideal
 # water–organic mixing. We first inspect composition-dependent activities, then
 # ask for phase properties at prescribed water activities. This connects a
@@ -29,8 +30,7 @@
 # phase-separation kinetics.
 
 # %%
-# In Colab uncomment the following command to install particula:
-# Install from the repository root: `python -m pip install -e ".[extra]"`
+# From the repository root, install with python -m pip install -e ".[plot]"
 import matplotlib.pyplot as plt  # For plotting graphs
 import numpy as np  # For numerical operations
 from particula import plotting
@@ -51,9 +51,8 @@ plt.style.use("particula.default")
 # ## Describe one generic organic component
 #
 # The organic has molar mass 100 g/mol and O:C=0.225. The water-to-organic
-# molar-mass ratio is dimensionless; the density helper takes g/mol and returns
-# kg/m³. Its default elemental assumptions are part of this illustrative density
-# estimate, not independently measured composition.
+# molar-mass ratio is dimensionless. The density helper assumes H:C = 2 − O:C
+# and N:C = 0, giving H:C = 1.775 and an estimated density of 930 kg/m³.
 #
 # Sweep organic mole fraction from 0.001 to 1. The returned arrays contain water
 # and organic activities, mass fractions, and activity coefficients. Keep those
@@ -175,15 +174,12 @@ plt.show()
 # flat-interface equilibrium at a common temperature, $a_w=\mathrm{RH}/100$.
 # Curvature and finite equilibration rates would change that connection.
 #
-# The first two returned objects hold phase properties; row 2 contains each
-# phase's water mass fraction. The beta object may be `None` when only one branch
-# is used. Plot water fractions alongside $q^\alpha$ to distinguish phase
-# composition from phase weighting. The endpoint near unit activity is limited
-# by the internal composition interpolation, not a pure-water measurement.
-# In the low-O:C panel, the alpha water fraction sits near one while its
-# weight is near zero over most of the plotted range. The helper clamps
-# out-of-branch interpolation to endpoint compositions. Do not read that
-# unweighted branch or the sharp final jump as a resolved physical transition.
+# At O:C = 0.25 the helper returns two branches. At index 59 the target
+# water activity is about 0.798. Almost all the organic material goes to
+# beta, where water makes up 8% of the mass. Check `beta[0, 59]` against
+# the target. Alpha reaches the pure-water endpoint at activity 1 and
+# receives only about four millionths of the organic material. Its water
+# fraction alone says little about the amount of water in the mixture.
 
 # %%
 # select the water activity desired
@@ -236,10 +232,10 @@ plt.show()
 # %% [markdown]
 # ## Increase oxygenation while holding other descriptors fixed
 #
-# Repeat at O:C=0.6 with the same molar mass, density, and activity grid. In this
-# parameter comparison the higher-oxygenation case uses a single branch, with
-# $q^\alpha=1$ and no beta curve. Compare that with the lower-O:C panel rather
-# than interpreting the second panel as a later stage of chemical aging.
+# At O:C = 0.6 the helper returns only alpha, with $q^\alpha=1$ throughout.
+# Water makes up about 33% of its mass at index 59. The molar mass,
+# density and activity grid are unchanged. To check how closely the interpolation
+# recovers the target, compare `alpha[0, 59]` with `water_activity_desired[59]`.
 #
 # Real oxidation can change molar mass, density, volatility, and functionality
 # together. This controlled descriptor change does not represent those coupled
@@ -297,13 +293,13 @@ plt.show()
 # %% [markdown]
 # ## Carry the phase information into a research question
 #
-# The model can associate prescribed water activity with different phase
-# compositions and a transition weight. Those are distinct outputs: the amount
-# of water within a phase is not the weight assigned to that phase. The comparison
-# also shows why molecular descriptors matter when selecting a phase treatment.
+# Near 80% RH the branch carrying most of the organic material changes
+# from beta to alpha as O:C rises. Its water mass fraction increases from
+# 8% to 33%. Report the branch allocation alongside the water fraction
+# and check the returned activity before inferring a total water mass.
 #
-# A next investigation could vary O:C and molar mass together, record the water
-# activity at which the beta branch disappears, and compare that map with measured
-# phase-separation humidity. Include density sensitivity and the model's
-# calibration domain. To predict condensed organic mass rather than phase
-# properties alone, continue with [liquid–vapor partitioning](equilibria_part1.py).
+# The helper selects branches once for each set of molecular descriptors.
+# To explore that choice, vary O:C and molar mass together and record which
+# pairs return a beta branch. For those pairs, compare the modeled separation
+# activity with measurements. Before using the phase properties to predict
+# condensed mass, see how to [check the returned water activity](equilibria_part1.py).

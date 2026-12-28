@@ -65,9 +65,9 @@ arrays or lists of molecular properties.
 
 **Parameters**
 
-- `molar_mass` (`Union[list[float], NDArray[np.float64]]`) — Sequence of molar masses (or mass ratios if ``mass_ratio_convert`` is ``True``) in g mol⁻¹.
+- `molar_mass` (`Union[list[float], NDArray[np.float64]]`) — Molar masses in g mol⁻¹ or dimensionless water-to-organic molar mass ratios if ``mass_ratio_convert`` is ``True``.
 - `oxygen2carbon` (`Union[list[float], NDArray[np.float64]]`) — Sequence of atomic O:C ratios.
-- `hydrogen2carbon` (`Optional[Union[list[float], NDArray[np.float64]]]`) (default: `None`) — Sequence of atomic H:C ratios (may be ``None`` or negative to trigger estimation inside the helper function).
+- `hydrogen2carbon` (`Optional[Union[list[float], NDArray[np.float64]]]`) (default: `None`) — Atomic H:C ratios. If omitted or ``None``, each compound uses H:C = 2 − O:C. Individual ratios below 0.1 also use this estimate.
 - `nitrogen2carbon` (`Optional[Union[list[float], NDArray[np.float64]]]`) (default: `None`) — Sequence of atomic N:C ratios (optional).
 - `mass_ratio_convert` (`bool`) (default: `False`) — Propagate conversion flag to the scalar helper.
 
@@ -83,12 +83,12 @@ from particula.particles import (
     get_organic_density_array,
 )
 
-mm  = np.array([118.09, 204.23])
-oc  = np.array([1.0, 0.5])
-hc  = np.array([1.333, 1.714])
+mm = np.array([118.09, 200.0])
+oc = np.array([1.0, 0.5])
+hc = np.array([1.5, -1.0])  # Estimate H:C for the second compound.
 
 rho = get_organic_density_array(mm, oc, hc)
-print(np.round(rho, 0))  # array([1560., 1210.])
+print(np.round(rho, 0))  # [1396. 1243.]
 ```
 
 References:
@@ -96,7 +96,7 @@ References:
     the Densities and Molecular Volumes of Liquids and Solids,” *J. Chem.
     Educ.*, 71 (11), 962 (1994).  DOI:10.1021/ed071p962
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/organic_density_module.py#L112-L180)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/organic_density_module.py#L105-L174)
 
 ## particula.particles.properties.organic_density_module.get_organic_density_estimate
 
@@ -124,7 +124,7 @@ The original paper proposes an empirical two-step approach:
 
 - `molar_mass` (`float`) — Molar mass of the compound in g mol⁻¹. If ``mass_ratio_convert`` is ``True`` this is interpreted as a mass ratio and is internally converted to molar mass.
 - `oxygen2carbon` (`float`) — Atomic O:C ratio.
-- `hydrogen2carbon` (`Optional[float]`) (default: `None`) — Atomic H:C ratio.  Supply a *negative* value (or ``None``) to assume H:C = 2 − O:C as suggested by Girolami.
+- `hydrogen2carbon` (`Optional[float]`) (default: `None`) — Atomic H:C ratio. If omitted, ``None``, or below 0.1, the estimate assumes H:C = 2 − O:C.
 - `nitrogen2carbon` (`Optional[float]`) (default: `None`) — Atomic N:C ratio.  ``None`` defaults to 0.
 - `mass_ratio_convert` (`bool`) (default: `False`) — If ``True`` convert ``molar_mass`` from a mass ratio to molar mass using ``particula.activity.ratio.get_molar_mass_from_ratio``.
 
@@ -139,10 +139,11 @@ from particula.particles import (
     get_organic_density_estimate,
 )
 
-# Succinic acid (M = 118.09, O:C = 1, H:C = 1.333)
-rho = get_organic_density_estimate(118.09, oxygen2carbon=1.0,
-                                   hydrogen2carbon=1.333)
-print(round(rho, 0))  # 1560
+# Succinic acid (C4H6O4)
+rho = get_organic_density_estimate(
+    118.09, oxygen2carbon=1.0, hydrogen2carbon=1.5
+)
+print(round(rho))  # 1396
 ```
 
 References:
@@ -150,4 +151,4 @@ References:
     the Densities and Molecular Volumes of Liquids and Solids,” *J. Chem.
     Educ.*, 71 (11), 962 (1994).  DOI:10.1021/ed071p962
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/organic_density_module.py#L22-L109)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/organic_density_module.py#L22-L102)

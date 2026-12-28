@@ -725,7 +725,7 @@ Source fill values and nonzero/missing QC become null per channel. UTC
 scan rows, original QC codes, measured diameter bounds and the SHA-256
 remain available on the returned Measurement. Reads one file into memory.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L246-L347)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L258-L367)
 
 ## particula.instruments.read_arm_environment
 
