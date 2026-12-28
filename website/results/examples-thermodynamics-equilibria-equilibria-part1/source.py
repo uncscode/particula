@@ -201,8 +201,9 @@ print(f"Organics at 0.97 and 0.99 [ug/m3]: {total_oa_concentration[-2:, 0]}")
 # %% [markdown]
 # ## Compare water and organic mass near saturation
 #
-# From 0.97 to 0.99, condensed organic mass rises from 26.55 to
-# 28.73 µg/m³. Water rises much faster, from 36.26 to 208.93 µg/m³.
+# Near saturation, aerosol water rises much faster than condensed organic
+# mass. From 0.97 to 0.99, water rises from 36.26 to 208.93 µg/m³ while
+# condensed organic mass rises from 26.55 to 28.73 µg/m³.
 # At 0.99, species 3 and 4 alone account for about 174 µg/m³ of water
 # in alpha. Inspect `alpha_opt[1][2:4]` after the loop. Both species
 # have water mass fractions above 0.88 in that liquid.
@@ -259,8 +260,12 @@ assert max(errors) < 6e-6
 # %% [markdown]
 # The high water content at 0.99 passes the activity and inventory checks.
 # These checks establish numerical consistency. They cannot identify a
-# stable phase or validate uptake against measurements. When only one
-# branch spans a target, it receives the full allocation. When neither
-# does, the calculation raises `ValueError`. To investigate a sharp change,
-# refine the humidity grid and track each species’ allocation alongside
-# its water mass fraction. See the [equilibrium equations](../../../../theory/thermodynamics/equilibria-theory.md).
+# stable phase or validate uptake against measurements. Below the selected
+# alpha range, all condensed organic mass for that species goes to beta.
+# If the two interpolation ranges leave a gap, the helper checks whether
+# the next beta sample brackets the target and solves for its composition
+# there. An unresolved target raises `ValueError`.
+#
+# To investigate a sharp change, refine the humidity grid and track each
+# species’ allocation alongside its water mass fraction. See the
+# [equilibrium equations](../../../../theory/thermodynamics/equilibria-theory.md).
