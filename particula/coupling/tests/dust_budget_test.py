@@ -54,7 +54,7 @@ class _PatchWind:
         return np.column_stack((3 * speed, -4 * speed, 2 * speed))
 
 
-def _source(mode="binned"):
+def _source(mode="binned", *, top=2, reference=2.0, ejection=0.5):
     forcing = GridReplay(GRID, [_still(2, 4), _still(4, 7)], "synthetic")
     wind = _PatchWind()
     source = SurfaceEmission(
@@ -63,7 +63,7 @@ def _source(mode="binned"):
         (
             BedPatch("toe", 0, 7.0, (35e-9, 10e-9)),
             BedPatch("edge", 0, 2.0, (40e-9, 20e-9)),
-            BedPatch("top", 2, 3.0, (120e-9, 72e-9)),
+            BedPatch("top", top, 3.0, (120e-9, 72e-9)),
         ),
         (
             DustClass(
@@ -75,26 +75,39 @@ def _source(mode="binned"):
         ),
         LAYOUT.materials,
         drag_coefficient=0.01,
-        reference_height=2.0,
-        ejection_height=0.5,
+        reference_height=reference,
+        ejection_height=ejection,
         representation=mode,
     )
     return forcing, wind, source
 
 
-def test_turning_wind_has_two_unequal_emission_windows():
-    """Integrate only the two above-threshold tails of a synthetic turn.
+def test_turning_wind_with_and_without_threshold_crossings():
+    """Integrate synthetic turns with two active tails or continuous erosion.
 
     Particula (2026), wind to vertical mass flux
     https://github.com/uncscode/particula/blob/bda6d7de31df9a12675672de8ebcb9ee669cae34/docs/theory/dynamics/surface-emission.md#from-wind-at-a-reference-height-to-vertical-mass-flux
     With north wind 3 m/s the excess is (u²-16)/25 for |u| > 4.
     East wind sweeps 20 m/s linearly. Integrating each tail outward
     from 4 gives (4L² + L³/3) / 500 for lengths L = 4 and 8 m/s.
+    Rotating both endpoints by cos θ = 3/5, sin θ = 4/5 preserves
+    the speed at every instant while changing both components.
     """
     mean = _excess_integral(
         np.array([-8.0, 3.0]), np.array([12.0, 3.0]), 0.5, 0.01
     )
     assert_allclose(mean, 1.024, rtol=RTOL, atol=0)
+    rotated = _excess_integral(
+        np.array([-7.2, -4.6]), np.array([4.8, 11.4]), 0.5, 0.01
+    )
+    assert_allclose(rotated, 1.024, rtol=RTOL, atol=0)
+
+    # At 6 m/s north and 0 to 6 m/s east, mean squared speed is
+    # 36 + 36/3. The entire path exceeds the 5 m/s speed threshold.
+    continuous = _excess_integral(
+        np.array([0.0, 6.0]), np.array([6.0, 6.0]), 0.5, 0.01
+    )
+    assert_allclose(continuous, 23 / 25, rtol=RTOL, atol=0)
 
 
 def test_patch_heights_and_horizontal_friction_speed():
@@ -317,7 +330,14 @@ def test_unpack_new_mixtures_keeps_empty_size_coordinate():
             [36e-9, 72e-9, 0, 144, 0, 0, 0, 0, 288e-15, 144e-15],
         ]
     )
+    original_gas = gas.concentration.copy()
+    original_counts = particles.population.copy()
+    original_masses = particles.masses.copy()
     vapor, grains = LAYOUT.unpack(grid, state, gas, particles)
+    assert vapor is not gas and grains is not particles
+    assert_array_equal(gas.concentration, original_gas)
+    assert_array_equal(particles.population, original_counts)
+    assert_array_equal(particles.masses, original_masses)
     assert_allclose(
         vapor.concentration,
         np.array([[3, 1], [2, 4]]) * 1e-9,
@@ -408,11 +428,55 @@ def test_terrain_jump_fractions_use_half_cells_at_absorbers():
         [0.45, 0, 0.3375],
         [0.9, 0, 0.5],
     ]
+    shared = frame.mixing.copy()
     constant, jumps = ParticleDispersion(1, 2.0).coefficients(GRID, frame)
     expected = np.zeros((4, 6))
     expected[0, 1], expected[2, 0] = 1 / 8, 1 / 6
     expected[0, 4], expected[2, 4] = 0.1, 0.15
     expected[:2, 0] = [1 / 18, 1 / 9]
     expected[2:, 1] = [0.2, 0.4]
+    assert_array_equal(frame.mixing, shared)
     assert_array_equal(constant, 0)
     assert_allclose(jumps, expected, rtol=RTOL, atol=0)
+
+
+def test_bed_sources_must_fit_the_physical_column():
+    """Reject synthetic sources outside the bed layer or sampled column.
+
+    Particula (2026), terrain mapping and launch heights
+    https://github.com/uncscode/particula/blob/bda6d7de31df9a12675672de8ebcb9ee669cae34/docs/theory/dynamics/prescribed-transport.md#well-mixed-concentration-over-terrain
+    https://github.com/uncscode/particula/blob/bda6d7de31df9a12675672de8ebcb9ee669cae34/particula/coupling/surface_emission.py#L225-L250
+    The plateau leaves 10 − 4 = 6 m of air, with 3 m per layer.
+    Both invalid heights fit the uncompressed reference grid. Cell 3
+    lies above the bed, even when the height itself is admissible.
+    """
+    with pytest.raises(ValueError, match="inside the bottom cell"):
+        _source(ejection=3.5)
+    with pytest.raises(ValueError, match="below the lid"):
+        _source(reference=6.5)
+    with pytest.raises(ValueError, match="bottom cells"):
+        _source(top=3)
+
+
+def test_binned_dust_requires_matching_forcing_and_materials():
+    """Reject synthetic schedules that would misassign emitted mass.
+
+    Particula (2026), dry-material budgets and binding contract
+    https://github.com/uncscode/particula/blob/bda6d7de31df9a12675672de8ebcb9ee669cae34/docs/theory/dynamics/surface-emission.md#closing-the-dry-material-budget
+    https://github.com/uncscode/particula/blob/bda6d7de31df9a12675672de8ebcb9ee669cae34/particula/coupling/surface_emission.py#L281-L292
+    Each interval must receive its own integrated kg. Class names locate
+    the size bins, but the fraction vector assigns materials by position.
+    """
+    forcing, _, source = _source()
+    source.bind(forcing, LAYOUT)
+    other = GridReplay(GRID, [_still(2, 5), _still(5, 7)], "synthetic")
+    with pytest.raises(ValueError, match="forcing"):
+        source.bind(other, LAYOUT)
+    reordered = InventoryLayout(
+        LAYOUT.gases, LAYOUT.bins, LAYOUT.materials[::-1]
+    )
+    with pytest.raises(ValueError, match="material order"):
+        source.bind(forcing, reordered)
+    missing = InventoryLayout(LAYOUT.gases, ("fine",), LAYOUT.materials)
+    with pytest.raises(ValueError, match="missing surface size class"):
+        source.bind(forcing, missing)
