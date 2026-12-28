@@ -4,7 +4,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
 import numpy as np
-from scipy.linalg import cho_solve, solve_triangular
+from scipy.linalg import cho_solve, qr, solve_triangular
 from scipy.optimize import least_squares
 
 from particula.experimental_design.signals import Signals
@@ -115,7 +115,14 @@ class _GaussianBlocks:
             rows = slice(offset, end)
             # Rounding occurs in the original channels. A shared background
             # can cancel during whitening even as differences are amplified.
-            jacobian[rows] = block.training_factor @ result.jac[rows]
+            factor = block.training_factor
+            raw = factor @ result.jac[rows]
+            # Discard entries indistinguishable from cancellation in this
+            # dot product, especially in correlated blank channels.
+            error = (block.train.size * np.finfo(float).eps) * (
+                np.abs(factor) @ np.abs(result.jac[rows])
+            )
+            jacobian[rows] = np.where(np.abs(raw) <= error, 0.0, raw)
             # Use the marginal standard deviation as a floor so a blank
             # or stationary reading cannot normalize its own roundoff.
             residual = block.training_factor @ result.fun[rows]
@@ -156,14 +163,11 @@ def _local_covariance(result, rank_jacobian=None, signal_scale=0.0):
     contribution = np.max(np.abs(scaled) * (magnitude / scale), axis=1)
     reference = np.maximum(signal_scale / scale.max(), contribution)
     scaled /= np.where(reference > 0, reference, 1.0)[:, None]
-    # Use the best resolved reading per parameter. Repeating a reading
-    # doesn't improve difference precision or dilute a sparse response.
-    resolution = np.minimum(1.0, np.max(np.abs(scaled), axis=0))
-    lengths = np.hypot.reduce(scaled, axis=0)
-    if np.any(lengths == 0):
-        return None
-    directions = scaled / lengths
-    singular = np.linalg.svd(directions * resolution, compute_uv=False)
+    # Cap the peak change in each column, then pivot on readings so many
+    # copies of one response cannot swamp a single independent contrast.
+    scaled /= np.maximum(1.0, np.max(np.abs(scaled), axis=0))
+    _, pivots = qr(scaled.T, mode="r", pivoting=True)
+    singular = np.linalg.svd(scaled[pivots[:count]], compute_uv=False)
     # Reserve five guard bits beyond the nominal sqrt(eps) error per
     # column for cancellation and first-order truncation in curved models.
     tolerance = 32 * np.sqrt(count * np.finfo(float).eps)
@@ -249,13 +253,15 @@ def fit_observations(
     two-point difference steps. Each row is scaled by the largest of
     the reading's marginal standard deviation, absolute observation plus
     absolute residual, and largest absolute local parameter contribution.
-    Each column is then given a Euclidean length equal to its peak
-    absolute entry capped at one.
+    Column peaks are capped at one. Pivoted QR on the transpose selects
+    p rows for the numerical rank test.
 
     The minimum singular value must exceed 32 * sqrt(p * float64 epsilon)
     times the larger of one and the maximum singular value. Weak but
     identifiable directions can fall below this cutoff. Parameter units,
-    curvature, backgrounds and model noise can affect the result.
+    curvature, backgrounds and model noise can affect the result. With
+    small assumed errors, numerical slopes at a stationary point can
+    make a redundant model appear resolved.
     The fit and covariance calculation retain the full measurement covariance.
     """
     starts = np.asarray(starts, dtype=float)
