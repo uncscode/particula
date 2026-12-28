@@ -185,6 +185,7 @@ about the relation between the formation size and another size of interest.
 
 ```mermaid
 flowchart TD
+    accDescr: Validate inputs and convert mass to number concentration. Return zero for a zero coefficient, concentration or survival factor. Check concentration and temperature bounds, then the saturation interval. Low saturation yields zero, high saturation triggers rejection. Apply survival to the potential rate without changing inventory.
     I[Validate basic mass, molar-mass, temperature, and saturation inputs] --> C[Convert c_m with M and N_A to C #/m³]
     C --> ZC{Zero coefficient, C, or survival?}
     ZC -->|yes| Z[Return zero potential rate]
@@ -314,6 +315,7 @@ updates:
 
 ```mermaid
 flowchart LR
+    accDescr: Select a strategy, compute the potential rate, plan demand, admit events against shared inventory, stage and commit the particle and gas changes, then read the updated gas for the next substep.
     construction[Immutable strategy and source selection] --> rate[Potential rate J in #/m³/s]
     rate --> planning[Nonmutating demand finalization]
     planning --> admission[Shared inventory-admitted events and limiting-species diagnostics]

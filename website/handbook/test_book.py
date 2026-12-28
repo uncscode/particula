@@ -4,7 +4,15 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from build import leaves, link, media, outline, valid_edition, validate_links
+from build import (
+    leaves,
+    link,
+    media,
+    outline,
+    render_diagrams,
+    valid_edition,
+    validate_links,
+)
 from front import FRONT, TITLE, edition_label, front_pages
 from lxml import html
 from print_book import print_section
@@ -12,6 +20,18 @@ from print_book import print_section
 
 class EditionTests(unittest.TestCase):
     """Check public inputs, reader navigation and failure cases."""
+
+    def test_offline_diagram(self):
+        """Use a static image and retain its description for both readers."""
+        root = html.fromstring(
+            '<div><pre class="mermaid">flowchart LR\n'
+            "accDescr: Start then finish.\nA[Start] --> B[Finish]</pre></div>"
+        )
+        images = {}
+        render_diagrams({"example": root}, images)
+        self.assertFalse(root.xpath(".//pre"))
+        self.assertEqual(root[0].get("alt"), "Start then finish.")
+        self.assertTrue(images[root[0].get("src")].startswith(b"\x89PNG"))
 
     def test_edition(self):
         """Keep the release tag separate from Python package versions."""

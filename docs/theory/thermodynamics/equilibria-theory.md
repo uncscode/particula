@@ -182,6 +182,7 @@ Particula solves for equilibrium using an iterative optimization approach:
 
 ```mermaid
 flowchart TD
+    accDescr: Use species properties and water activity to calculate BAT activity coefficients and phase fractions. Initialize partition coefficients, then update saturation concentrations and partition coefficients until convergence. Return equilibrium concentrations and check mass balance across both phases.
     A[Input: Species Properties, Water Activity] --> B[Get Activity Coefficients via BAT]
     B --> C[Compute q_alpha/q_beta Phase Fractions]
     C --> D[Initialize Partition Coefficients]

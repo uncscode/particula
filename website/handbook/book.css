@@ -10,6 +10,7 @@ h2 { font-size: 1.4em; }
 h3 { font-size: 1.16em; }
 .summary { font-weight: bold; border-top: 1px solid; padding-top: .6em; }
 img { display: block; max-width: 100%; max-height: 75vh; margin: 1em auto; height: auto; }
+img.diagram { max-height: none; }
 pre { font-size: .82em; white-space: pre-wrap; overflow-wrap: anywhere; }
 table { border-collapse: collapse; margin: 1em auto; max-width: 100%; font-size: .88em; }
 td, th { border-bottom: 1px solid #999; padding: .32em; text-align: left; }

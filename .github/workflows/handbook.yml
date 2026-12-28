@@ -53,10 +53,10 @@ jobs:
           unzip -q epubcheck.zip
       - name: Test and build both formats
         run: |
+          export CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
           node --test website/scripts/handbook.test.mjs
           python -m unittest discover -s website/handbook
           npm --prefix website run build
-          export CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
           python website/handbook/build.py "$EDITION" --output editions
           python website/handbook/verify.py editions
           java -Xmx3g -jar epubcheck-5.3.0/epubcheck.jar editions/particula-handbook.epub --failonwarnings
