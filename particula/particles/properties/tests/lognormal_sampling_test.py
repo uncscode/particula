@@ -39,7 +39,7 @@ def test_bounded_modal_cdf(seed, reverse, lower, upper, cut, weights):
         scales, gsd, counts, 40_000, lower_bound=lower, upper_bound=upper
     )
     assert sizes.shape == (40_000,)
-    assert np.all((lower < sizes) & (sizes <= upper))
+    assert np.all((max(0, lower) < sizes) & (sizes <= upper))
 
     modes = lognorm(s=np.log(gsd), scale=scales)
     baseline = modes.cdf(lower)
@@ -93,7 +93,7 @@ def test_extreme_tail(sign, end):
         lower_bound=lower,
         upper_bound=upper,
     )
-    assert np.all((lower < sizes) & (sizes <= upper))
+    assert np.all((max(0, lower) < sizes) & (sizes <= upper))
     # Integrate the standard normal density relative to its value at 40.
 
     def density(z):
@@ -235,3 +235,62 @@ def test_unbounded_underflow_preserves_single_mode_rng():
     )
     np.testing.assert_array_equal(actual, expected)
     assert np.random.random() == following
+
+
+def test_concentrated_tail_has_correct_first_float_probability():
+    """Resolve mass within one float of the cut even in a wide interval."""
+    lower = 1e-7
+    gsd = 1.00000001
+    np.random.seed(7)
+    sizes = get_lognormal_sample_distribution(
+        np.array([5e-8]),
+        np.array([gsd]),
+        np.ones(1),
+        40_000,
+        lower_bound=lower,
+        upper_bound=2e-7,
+    )
+    # Integrate the density in units of float spacing above the cutoff.
+    # Rounding onto the open endpoint also gives the first allowed float.
+    step = np.spacing(lower) / lower
+
+    def density(steps):
+        offset = np.log1p(steps * step)
+        exponent = -offset * (np.log(2) + offset / 2) / np.log(gsd) ** 2
+        return np.exp(exponent - offset)
+
+    # At 100 spacings the density has fallen by more than 39 orders.
+    expected = quad(density, 0, 1.5)[0] / quad(density, 0, 100)[0]
+    observed = np.mean(sizes == np.nextafter(lower, np.inf))
+    assert abs(observed - expected) < 0.015
+
+
+def test_finite_interval_at_float_maximum():
+    """An almost uniform, very distant interval must stay finite."""
+    upper = np.finfo(float).max
+    lower = upper * (1 - 2.5e-11)
+    np.random.seed(2)
+    sizes = get_lognormal_sample_distribution(
+        np.ones(1),
+        np.array([1.5]),
+        np.ones(1),
+        10_000,
+        lower_bound=lower,
+        upper_bound=upper,
+    )
+    assert np.all((max(0, lower) < sizes) & (sizes <= upper))
+    midpoint = lower + (upper - lower) / 2
+    assert abs(np.mean(sizes <= midpoint) - 0.5) < 0.03
+
+
+def test_nearly_monodisperse_mode_retains_spread():
+    """Adding tiny offsets to the logarithm of the scale loses all variation."""
+    scale = 1e-7
+    gsd = np.nextafter(1.0, 2.0)
+    np.random.seed(4)
+    sizes = get_lognormal_sample_distribution(
+        np.array([scale]), np.array([gsd]), np.ones(1), 10_000, upper_bound=1.0
+    )
+    # Rounding puts the central half-step on either side at the median.
+    assert np.mean(sizes < scale) > 0.35
+    assert np.mean(sizes > scale) > 0.35
