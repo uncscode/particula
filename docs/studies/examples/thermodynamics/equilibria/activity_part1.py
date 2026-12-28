@@ -15,8 +15,8 @@
 # %% [markdown]
 # # Follow water–organic mixing from composition to water activity
 #
-# How can the amount of water in a liquid change while the fraction of
-# organics assigned to that liquid stays fixed? The Binary
+# How can we tell which liquid carries the organic material at a given
+# water activity? The Binary
 # Activity Thermodynamics (BAT) model provides a reduced description of nonideal
 # water–organic mixing. We first inspect composition-dependent activities, then
 # ask for phase properties at prescribed water activities. This connects a
@@ -51,9 +51,8 @@ plt.style.use("particula.default")
 # ## Describe one generic organic component
 #
 # The organic has molar mass 100 g/mol and O:C=0.225. The water-to-organic
-# molar-mass ratio is dimensionless; the density helper takes g/mol and returns
-# kg/m³. Its default elemental assumptions are part of this illustrative density
-# estimate, not independently measured composition.
+# molar-mass ratio is dimensionless. The density helper assumes H:C = 2 − O:C
+# and N:C = 0, giving H:C = 1.775 and an estimated density of 930 kg/m³.
 #
 # Sweep organic mole fraction from 0.001 to 1. The returned arrays contain water
 # and organic activities, mass fractions, and activity coefficients. Keep those
@@ -175,12 +174,12 @@ plt.show()
 # flat-interface equilibrium at a common temperature, $a_w=\mathrm{RH}/100$.
 # Curvature and finite equilibration rates would change that connection.
 #
-# At O:C = 0.25 the helper returns one branch. The dashed line stays
-# at one because all organic material is assigned to alpha. The solid
-# line gives the water mass fraction within that liquid, `alpha[2]`.
-# At index 59, water activity is about 0.798 and water makes up only
-# 8% of the liquid mass. The steep rise farther right occurs without a
-# beta branch. Check `beta_raw is None` before interpreting the bend.
+# At O:C = 0.25 the helper returns two branches. At index 59 the target
+# water activity is about 0.798. Almost all the organic material goes to
+# beta, where water makes up 8% of the mass. Check `beta[0, 59]` against
+# the target. Alpha reaches the pure-water endpoint at activity 1 and
+# receives only about four millionths of the organic material. Its water
+# fraction alone says little about the amount of water in the mixture.
 
 # %%
 # select the water activity desired
@@ -233,10 +232,9 @@ plt.show()
 # %% [markdown]
 # ## Increase oxygenation while holding other descriptors fixed
 #
-# At O:C = 0.6 the water mass fraction at the same index rises to about
-# 36%. The molar mass, density and activity grid are unchanged. Both
-# cases have $q^\alpha=1$ throughout, so the difference comes from the
-# composition of a single liquid. To check how closely the interpolation
+# At O:C = 0.6 the helper returns only alpha, with $q^\alpha=1$ throughout.
+# Water makes up about 33% of its mass at index 59. The molar mass,
+# density and activity grid are unchanged. To check how closely the interpolation
 # recovers the target, compare `alpha[0, 59]` with `water_activity_desired[59]`.
 #
 # Real oxidation can change molar mass, density, volatility, and functionality
@@ -295,9 +293,10 @@ plt.show()
 # %% [markdown]
 # ## Carry the phase information into a research question
 #
-# The more oxygenated case contains more water near 80% RH even though
-# both cases allocate all the organic material to one branch. Report the
-# water fraction and branch allocation separately when comparing mixtures.
+# Near 80% RH the branch carrying most of the organic material changes
+# from beta to alpha as O:C rises. Its water mass fraction increases from
+# 8% to 33%. Report the branch allocation alongside the water fraction
+# and check the returned activity before inferring a total water mass.
 #
 # The helper selects branches once for each set of molecular descriptors.
 # To explore that choice, vary O:C and molar mass together and record which

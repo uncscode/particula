@@ -296,7 +296,7 @@ At $w=0.99$ it carries 99. Close to one, a small error in $w$ can
 dominate the water budget even for a branch with little organic mass.
 
 The [five-species sweep](../../studies/examples/thermodynamics/equilibria/equilibria_part1.py)
-shows this sensitivity at a target water activity of 0.8. Check the
+shows this sensitivity at a target water activity of 0.97. Check the
 activity returned for the branch that contributes most of the water.
 An interpolated endpoint at unit activity fails that check, even if the
 optimizer terminates successfully and the organic inventory balances.
