@@ -206,7 +206,8 @@ def get_lognormal_sample_distribution(
     Raises:
         ValueError: If the bounds admit no positive finite size, the interval
             cannot be resolved in log space, a GSD is at most one, or the
-            modal counts have no finite positive total.
+            modal counts have no finite positive total. Also raised if a
+            mode has no positive draws or a bounded draw overflows.
 
     Examples:
         ```py title="Example"
@@ -226,7 +227,7 @@ def get_lognormal_sample_distribution(
         - [Probability Density Function Wikipedia](https://en.wikipedia.org/wiki/Probability_density_function)
         - [Scipy Lognorm Documentation](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.lognorm.html)
     """
-    from scipy.stats import lognorm, truncnorm
+    from scipy.stats import truncnorm
 
     lower_bound = float(lower_bound)
     upper_bound = float(upper_bound)
@@ -258,14 +259,8 @@ def get_lognormal_sample_distribution(
         sample_counts[order[:remaining]] += 1
 
     if lower_bound <= 0 and upper_bound == np.inf:
-        # Keep the original draw shape and seeded sequence for resolved data.
-        distribution = lognorm.rvs(
-            s=np.log(geometric_standard_deviation),
-            scale=mode,
-            size=(number_of_samples, number_of_particles.size),
-        )
-        return np.concatenate(
-            [distribution[:count, i] for i, count in enumerate(sample_counts)]
+        return _sample_unbounded_modes(
+            mode, geometric_standard_deviation, number_of_samples, sample_counts
         )
 
     # In log space each mode is normal. SciPy's truncated normal samples
@@ -286,26 +281,62 @@ def get_lognormal_sample_distribution(
     a = (log_lower - means) / widths
     b = (log_upper - means) / widths
     active = sample_counts > 0
-    if np.any(a[active] >= b[active]):
-        raise ValueError(
-            "lower_bound and upper_bound are indistinguishable in "
-            "standardized log space."
+    if np.isfinite(log_lower) and np.isfinite(log_upper):
+        # A few rounding steps in log space can dominate a narrow interval,
+        # even when the transformed endpoints remain distinct. Require seven
+        # bits of separation relative to the scales used in standardization.
+        log_scale = max(
+            abs(log_lower),
+            abs(log_upper),
+            np.max(np.abs(means[active])),
+            np.max(widths[active]),
         )
+        if log_upper - log_lower <= 128 * np.finfo(float).eps * log_scale:
+            raise ValueError(
+                "lower_bound and upper_bound are too close to sample "
+                "reliably in standardized log space."
+            )
 
-    sizes = np.concatenate(
+    log_sizes = np.concatenate(
         [
-            np.exp(
-                truncnorm.rvs(
-                    a[i],
-                    b[i],
-                    loc=means[i],
-                    scale=widths[i],
-                    size=sample_counts[i],
-                )
+            truncnorm.rvs(
+                a[i], b[i], loc=means[i], scale=widths[i], size=sample_counts[i]
             )
             for i in np.flatnonzero(active)
         ]
     )
+    with np.errstate(over="ignore"):
+        sizes = np.exp(log_sizes)
+    if not np.all(np.isfinite(sizes)):
+        raise ValueError("A bounded size exceeds the finite float64 range.")
 
     # Exponentiation can round a draw onto the excluded lower endpoint.
     return np.clip(sizes, minimum, upper_bound)
+
+
+def _sample_unbounded_modes(
+    mode: NDArray[np.float64],
+    geometric_standard_deviation: NDArray[np.float64],
+    number_of_samples: int,
+    sample_counts: NDArray[np.int_],
+) -> NDArray[np.float64]:
+    """Preserve the seeded draw matrix used for resolved initialization."""
+    from scipy.stats import lognorm
+
+    distribution = lognorm.rvs(
+        s=np.log(geometric_standard_deviation),
+        scale=mode,
+        size=(number_of_samples, sample_counts.size),
+    )
+    # A draw can underflow to zero at subnormal scales. Retain positive
+    # replacements without borrowing sizes from a different mode.
+    for i in np.flatnonzero(sample_counts):
+        column = distribution[:, i]
+        zeros = column == 0
+        if np.any(zeros):
+            if np.all(zeros):
+                raise ValueError(f"No positive draws for mode {i}.")
+            column[zeros] = np.random.choice(column[~zeros], zeros.sum())
+    return np.concatenate(
+        [distribution[:count, i] for i, count in enumerate(sample_counts)]
+    )
