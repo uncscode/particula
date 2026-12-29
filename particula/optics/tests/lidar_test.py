@@ -66,6 +66,24 @@ def test_thin_gate_behind_opaque_layer(alpha):
     np.testing.assert_allclose(result, [exp(-50) * (1 - 4 * alpha)], rtol=2e-15)
 
 
+def test_faint_integral_survives_underflow_per_metre():
+    """A 100 km Rayleigh gate behind depth 370 still has a finite return."""
+    result = get_lidar_gate_integral(
+        [0.037, 1e-5],
+        [0, 3e-5 / (8 * np.pi)],
+        [0, 10000, 110000],
+        [[10000, 110000]],
+    )
+    # exp(-740) * (1 - exp(-2)) * 3 / (16π), rounded to float64.
+    np.testing.assert_array_equal(result, [2.1616e-323])
+
+
+def test_material_beyond_last_gate_does_not_overflow():
+    """Do not accumulate unneeded optical depths beyond the gate."""
+    result = get_lidar_gate_integral([1, 1e308], [1, 1], [0, 1, 3], [[0, 1]])
+    np.testing.assert_allclose(result, [(1 - exp(-2)) / 2], rtol=2e-15)
+
+
 def test_molecular_profile():
     """The point coefficients are already differential at 180 degrees."""
     pressure = np.array([101325, 85000])

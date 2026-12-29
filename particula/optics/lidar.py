@@ -88,20 +88,24 @@ def get_lidar_gate_integral(
     result = np.empty(near.size)
     try:
         with np.errstate(over="raise", invalid="raise", under="ignore"):
-            depth = np.r_[0.0, np.cumsum(alpha * np.diff(edges))]
-            transmission = np.exp(-2 * depth[:-1])
+            # Only complete layers before the last one reached by a gate
+            # contribute to the optical depths at layer entrances.
+            prior = np.max(stop, initial=1) - 1
+            depth = np.cumsum(alpha[:prior] * np.diff(edges[: prior + 1]))
+            transmission = np.r_[1.0, np.exp(-depth)]
             for i, (start, end) in enumerate(zip(first, stop, strict=True)):
                 layers = slice(start, end)
                 left = np.maximum(edges[layers], near[i])
                 width = np.minimum(edges[1:][layers], far[i]) - left
                 offset = left - edges[layers]
                 # Keep small local losses separate from large earlier depths.
-                local = np.exp(-2 * (alpha[layers] * offset))
+                local = np.exp(-alpha[layers] * offset)
+                one_way = transmission[layers] * local
                 # exprel(-x) = (1 - exp(-x)) / x, including its limit at 0.
                 path = width * exprel(-2 * (alpha[layers] * width))
-                result[i] = np.sum(
-                    beta[layers] * transmission[layers] * local * path
-                )
+                # Split the two-way loss between the factors so neither
+                # β T² nor the unattenuated β × path has to fit in float64.
+                result[i] = np.sum((beta[layers] * one_way) * (path * one_way))
     except FloatingPointError as exc:
         raise ValueError("Lidar calculation overflow") from exc
     return result
