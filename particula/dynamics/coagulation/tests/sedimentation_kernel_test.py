@@ -2,6 +2,7 @@
 
 # pylint: disable=duplicate-code
 
+from fractions import Fraction
 from textwrap import dedent
 
 import numpy as np
@@ -296,7 +297,17 @@ def test_pair_efficiency_uses_ordered_radii_and_permuted_speeds():
 
 @pytest.mark.parametrize(
     "invalid",
-    [-0.01, 10**500, np.inf, np.nan, True, 1j, "0.5", np.array([0.5])],
+    [
+        -0.01,
+        Fraction(-1, 10**400),
+        10**500,
+        np.inf,
+        np.nan,
+        True,
+        1j,
+        "0.5",
+        np.array([0.5]),
+    ],
 )
 def test_invalid_efficiency_or_pair_result(invalid):
     """Reject invalid factors even if the geometric rate vanishes."""
@@ -406,3 +417,16 @@ def test_pair_law_preserves_density_contrast(model):
         settling_model=model,
     )
     np.testing.assert_array_equal(reduced, geometric * 0.5)
+
+
+def test_pair_vector_must_remain_finite_in_float64():
+    """A wider finite input must not send infinity to a user function."""
+    largest = np.finfo(np.longdouble).max
+    if largest <= np.finfo(np.float64).max:
+        pytest.skip("longdouble has no wider range than float64")
+    with pytest.raises(ValueError, match="finite in float64"):
+        get_sedimentation_kernel_sp2016(
+            np.array([largest], dtype=np.longdouble),
+            np.zeros(1),
+            collision_efficiency=lambda small, large: pytest.fail("called"),
+        )
