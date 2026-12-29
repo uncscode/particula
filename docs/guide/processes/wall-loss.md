@@ -268,7 +268,14 @@ supply a separate initial stock row for each box and keep the row order
 fixed. All boxes share the area and coefficients. Even empty airborne bins
 need a positive mass per grain. The first positive step fixes each bin's
 component masses, material densities and charge so returning grains retain
-their composition.
+their composition. A later change to any of those properties will cause
+the next exchange to fail.
+
+Use one instance per simulation, directly with `execute` or in a
+`RunnableSequence`. The surface stock belongs to the process. To continue
+from saved airborne data, save `surface_stock` alongside it and pass that
+array as `initial_stock` with the same bins, area and rates. CPU checkpoint
+and prepared GPU execution do not support this process.
 
 The step solves [Equation 5.4.3.1](../../theory/dynamics/surface-reservoirs.md#theory-5.4.3-eq1)
 with constant rates and the primary source off. To include clean-air

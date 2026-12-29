@@ -200,7 +200,7 @@ def test_ventilated_room_and_post_burst_level():
         dict(return_rate=[False, True]),
         dict(deposition_rate=[np.nan, 1]),
         dict(deposition_rate=[1]),
-        dict(return_rate=np.ma.array([1, 2], mask=[0, 1])),
+        dict(return_rate=np.ma.array([1, 2], mask=[False, True])),
     ],
 )
 def test_reject_invalid_inputs(options):
