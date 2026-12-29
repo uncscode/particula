@@ -6,16 +6,18 @@ directory and the same Handbook edition identifier for the whole series.
 For example, to verify a candidate locally, run the following.
 
 ```bash
-python website/handbook/volumes.py v0.2.0 --output .artifacts/volumes
 (
+  python website/handbook/volumes.py v0.2.0 --output .artifacts/volumes || exit 1
   for file in .artifacts/volumes/part-*/*.epub; do
     java -Xmx3g -jar epubcheck-5.3.0/epubcheck.jar "$file" --failonwarnings || exit 1
   done
 )
 ```
 
-Append `--parts IV VII` to the Python command for selected volumes. Each
-part directory contains `particula-handbook.pdf`, `particula-handbook.epub`,
+For selected volumes, insert `--parts IV VII` before `|| exit 1` on the
+Python line.
+
+Each part directory contains `particula-handbook.pdf`, `particula-handbook.epub`,
 the [finished front](covers/README.md) as `cover.png` and a `volume.json`
 report of routes, index entries, reader links and online destinations.
 The PDF has a 4:5 cover and A4 interiors. Each EPUB has its own identifier.
