@@ -656,7 +656,7 @@ class ShortwaveFlux
 
 Re-exported from: `particula.optics.radiative_transfer`
 
-Spectral shortwave fluxes at every interface and optional top radiance.
+Spectral shortwave fluxes and optional boundary radiances.
 
 **Attributes**
 
@@ -671,8 +671,9 @@ Spectral shortwave fluxes at every interface and optional top radiance.
 - `view` (`tuple | None`) — Optional (view zenith, solar-relative azimuth) in degrees.
 - `band_bounds_m` (`np.ndarray | None`) — Optional quadrature band edges [m], shape (wavelength, 2).
 - `actinic_flux` (`np.ndarray | None`) — Spectral actinic energy flux [W m⁻² m⁻¹], shape (interface, wavelength). The CPU solver includes the beam and both diffuse hemispheres. Absent from Warp downloads and optional for manually constructed results.
+- `sky_radiance` (`np.ndarray | None`) — Optional downward diffuse radiance at the bottom interface [W m⁻² sr⁻¹ m⁻¹], one per wavelength. The ground observer looks along the direction specified by view.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L22-L184)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L22-L195)
 
 ### particula.optics.ShortwaveFlux.actinic_flux
 
@@ -682,7 +683,7 @@ Spectral shortwave fluxes at every interface and optional top radiance.
 actinic_flux: np.ndarray | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L58-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L61-L61)
 
 ### particula.optics.ShortwaveFlux.band_bounds_m
 
@@ -692,7 +693,7 @@ actinic_flux: np.ndarray | None = None
 band_bounds_m: np.ndarray | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L57-L57)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L60-L60)
 
 ### particula.optics.ShortwaveFlux.diffuse_down
 
@@ -702,7 +703,7 @@ band_bounds_m: np.ndarray | None = None
 diffuse_down: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L51-L51)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L54-L54)
 
 ### particula.optics.ShortwaveFlux.direct_down
 
@@ -712,7 +713,7 @@ diffuse_down: np.ndarray
 direct_down: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L50-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L53-L53)
 
 ### particula.optics.ShortwaveFlux.interface_height_m
 
@@ -722,7 +723,7 @@ direct_down: np.ndarray
 interface_height_m: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L49-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L52-L52)
 
 ### particula.optics.ShortwaveFlux.quadrature_weights_m
 
@@ -732,7 +733,7 @@ interface_height_m: np.ndarray
 quadrature_weights_m: np.ndarray | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L54-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L57-L57)
 
 ### particula.optics.ShortwaveFlux.radiance
 
@@ -742,7 +743,17 @@ quadrature_weights_m: np.ndarray | None
 radiance: np.ndarray | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L53-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L56-L56)
+
+### particula.optics.ShortwaveFlux.sky_radiance
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+sky_radiance: np.ndarray | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L62-L62)
 
 ### particula.optics.ShortwaveFlux.sources
 
@@ -752,7 +763,7 @@ radiance: np.ndarray | None
 sources: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L55-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L58-L58)
 
 ### particula.optics.ShortwaveFlux.up
 
@@ -762,7 +773,7 @@ sources: tuple
 up: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L52-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L55-L55)
 
 ### particula.optics.ShortwaveFlux.view
 
@@ -772,7 +783,7 @@ up: np.ndarray
 view: tuple | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L56-L56)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L59-L59)
 
 ### particula.optics.ShortwaveFlux.wavelength_m
 
@@ -782,7 +793,7 @@ view: tuple | None
 wavelength_m: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L48-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L51-L51)
 
 ### particula.optics.ShortwaveFlux.absorption
 
@@ -798,7 +809,7 @@ Absorbed shortwave energy per unit area, time and wavelength.
 
 - (`ndarray`) — Net downward flux at each layer top minus that at its bottom [W m⁻² m⁻¹], shape (layer, wavelength). Surface absorption is outside the atmospheric layers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L72-L80)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L76-L84)
 
 ### particula.optics.ShortwaveFlux.net_down
 
@@ -814,14 +825,14 @@ Net downward irradiance density [W m⁻² m⁻¹] at each interface.
 
 - (`ndarray`) — Direct plus diffuse downward flux minus upward flux, shape (interface, wavelength). Positive values carry energy downward.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L61-L69)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L65-L73)
 
 ### particula.optics.ShortwaveFlux.__init__
 
 *method*
 
 ```python
-def __init__(wavelength_m: np.ndarray, interface_height_m: np.ndarray, direct_down: np.ndarray, diffuse_down: np.ndarray, up: np.ndarray, radiance: np.ndarray | None, quadrature_weights_m: np.ndarray | None, sources: tuple, view: tuple | None, band_bounds_m: np.ndarray | None = None, actinic_flux: np.ndarray | None = None) -> None
+def __init__(wavelength_m: np.ndarray, interface_height_m: np.ndarray, direct_down: np.ndarray, diffuse_down: np.ndarray, up: np.ndarray, radiance: np.ndarray | None, quadrature_weights_m: np.ndarray | None, sources: tuple, view: tuple | None, band_bounds_m: np.ndarray | None = None, actinic_flux: np.ndarray | None = None, sky_radiance: np.ndarray | None = None) -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L0-L0)
@@ -842,13 +853,13 @@ Calculate the signed effect of this case relative to a reference.
 
 **Returns**
 
-- (`ShortwaveFlux`) — Componentwise differences (this case minus reference), retaining spectral densities and both source records. Actinic flux is included when both cases supply it.
+- (`ShortwaveFlux`) — Componentwise differences (this case minus reference), retaining spectral densities and both source records. Actinic flux and sky radiance are each included when both cases supply that quantity.
 
 **Raises**
 
 - `ValueError` — Coordinates, integration metadata or views differ.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L139-L184)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L143-L195)
 
 ### particula.optics.ShortwaveFlux.integrate
 
@@ -875,7 +886,7 @@ Integrate a spectral density over the grid or a selected interval.
 grid lacks spectral width, or quadrature band edges are absent
 or incompatible with the requested interval.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L82-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L86-L141)
 
 ## particula.optics.SolarInput
 
@@ -2022,7 +2033,7 @@ Calculate the energy-response-weighted mean top-of-column radiance.
 - `ValueError` — Radiance is absent, the response has invalid shape,
 sign or values, or the integrated response lacks positive width.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L523-L555)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L576-L608)
 
 ## particula.optics.solar_position
 
@@ -2092,7 +2103,7 @@ irradiance [W m⁻²] to obtain radiance [W m⁻² sr⁻¹] and fluxes [W m⁻²
 *function*
 
 ```python
-def solve_shortwave(column: SpectralColumn, sun: SolarInput, surface: Surface, *, streams=8, view_zenith_deg=None, relative_azimuth_deg=0.0, fourier_order=None, delta_m=True)
+def solve_shortwave(column: SpectralColumn, sun: SolarInput, surface: Surface, *, streams=8, view_zenith_deg=None, relative_azimuth_deg=0.0, fourier_order=None, delta_m=True, include_sky_radiance=False)
 ```
 
 Re-exported from: `particula.optics.radiative_transfer`
@@ -2113,21 +2124,22 @@ only diffuse light and independent surface emission contribute.
 - `sun` (`SolarInput`) — Spectral direct-normal and diffuse-horizontal irradiance densities [W m⁻² m⁻¹] at the upper interface, with the solar zenith cosine.
 - `surface` (`Surface`) — Reflecting lower boundary on the column wavelength grid.
 - `streams` (`int`) (default: `8`) — Number of Gauss–Legendre ordinates per hemisphere, 2–32.
-- `view_zenith_deg` (`float | None`) (default: `None`) — Optional angle [degrees] from the upward normal to the observer in [0, 90). A zero-weight ordinate resolves this view.
-- `relative_azimuth_deg` (`float`) (default: `0.0`) — Azimuth [degrees] between surface-to-Sun and surface-to-observer directions. At 180 the observer lies across the surface normal from the Sun, in the specular plane.
+- `view_zenith_deg` (`float | None`) (default: `None`) — Optional angle [degrees] from the upward normal in [0, 90). A zero-weight ordinate resolves the direction toward the top observer and the ground observer's line of sight into the sky. Extremely close to 90 degrees, roundoff can affect radiances and fluxes.
+- `relative_azimuth_deg` (`float`) (default: `0.0`) — Azimuth of that upward direction [degrees] measured from the direction toward the Sun. At 180 the top observer lies across the surface normal from the Sun, in the specular plane.
 - `fourier_order` (`int | None`) (default: `None`) — Highest azimuthal harmonic for a directional solve, 0–64. The default is 2 * streams - 1. Flux alone uses order zero.
 - `delta_m` (`bool`) (default: `True`) — Apply delta-M scaling using the phase moment of order ``2 * streams`` if available.
+- `include_sky_radiance` (`bool`) (default: `False`) — Also return downward diffuse radiance at the ground. Requires view_zenith_deg. At zero relative azimuth and equal solar and view zeniths the observer looks at the Sun. The direct beam and any unresolved delta-M peak are excluded. For strongly forward-scattering layers, check angular convergence at every view and exclude directions within the unresolved peak around the Sun.
 
 **Returns**
 
-- (`ShortwaveFlux`) — Spectral irradiances and actinic energy flux [W m⁻² m⁻¹] at each interface and optionally the spectral radiance leaving the column top [W m⁻² sr⁻¹ m⁻¹] in the requested viewing direction.
+- (`ShortwaveFlux`) — Spectral irradiances and actinic energy flux [W m⁻² m⁻¹] at each interface and optionally the spectral radiances at the top and ground [W m⁻² sr⁻¹ m⁻¹], each with shape (wavelength,).
 
 **Raises**
 
 - `ValueError` — Spectral grids differ or the stream count, viewing
 geometry or Fourier order is invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L357-L520)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L404-L573)
 
 **Modules**
 
