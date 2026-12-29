@@ -72,7 +72,7 @@ We fitted two alternatives to the **modeled** gains for runs 1249.03 and 1249.09
 
 A separate screen used 4,096 scrambled Sobol settings per run (seed 20131120) for each of two assumptions. In one case the seed ammonium stayed fixed. In the other, an external source supplied ammonium in proportion to newly formed sulfate at the initial ammonium-to-sulfate molar ratio. We varied ammonia and rate multipliers logarithmically (0.1–20 and 0.316–31.6), water allocation exponent (0–1.2), pulse asymmetry (±0.8), duration (240–360 s), midpoint water (±0.05 g/m³), and activated fraction (±10%).
 
-[Table 5](https://acp.copernicus.org/articles/16/1693/2016/acp-16-1693-2016.pdf#page=14) reports the peak ammonium added to the droplets after cloud formation began. At each time step we added the ammonium from dissolved ammonia to any ammonium supplied as sulfate formed. We excluded the initial seed ammonium and took the maximum of the combined amount over time.
+[Table 5](https://acp.copernicus.org/articles/16/1693/2016/acp-16-1693-2016.pdf#page=14) reports the peak additional ammonium in the droplets. Hoyle et al. attribute that uptake to gas-phase ammonia (§4.2.3). Our fixed-seed cases (`follow=0`) use the same definition. The external-source cases (`follow=1`) test how the comparison changes if we count both sources. At each time step we added the prescribed ammonium to the ammonium from dissolved ammonia, then took the maximum of that sum over time. Both cases exclude the initial seed ammonium.
 
 Of 32,768 cases, 3,569 came within 20% of modeled growth. None also reproduced maximum pH at the median activated size within 0.2 and peak additional ammonium within 25%. These tolerances test model consistency.
 

@@ -94,7 +94,7 @@ In run 1249.09, both fits gave more droplets between 3 and 6 µm and fewer at or
 | 1249.09, finite ammonia | ≈0 | ≈0 | ≈0 |
 | 1306.20, ammonia fit | ≈0 | ≈0 | −37 |
 
-The two fits required 2.3 times the estimated gas ammonia or 4.3 times the nominal oxidation rates. These factors depend on [how readily ammonia ionizes in cold droplets](methods.md). Of 32,768 chemistry cases, 3,569 came within 20% of the original model’s volume gain. None also matched its pH and peak additional ammonium within our [diagnostic tolerances](methods.md). These scenarios test consequences of different growth histories. They cannot identify the chamber chemistry.
+The two fits required 2.3 times the estimated gas ammonia or 4.3 times the nominal oxidation rates. These factors depend on [how readily ammonia ionizes in cold droplets](methods.md). Of 32,768 chemistry cases, 3,569 came within 20% of the original model’s volume gain. None also passed our [pH and ammonium tests](methods.md), whether we counted only ammonium from gas uptake or included an additional source as sulfate formed. These scenarios test consequences of different growth histories. They cannot identify the chamber chemistry.
 
 ## A larger sulfate difference can produce a smaller count difference
 
