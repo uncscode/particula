@@ -1,4 +1,4 @@
-"""Optical functions for spherical aerosol particles in SI units."""
+"""Optical functions for spherical particles and molecular air in SI units."""
 
 from particula.optics.angular import (
     ScatteringAmplitudes,
@@ -43,6 +43,8 @@ from particula.optics.radiative_transfer import (
 from particula.optics.solar import (
     SolarInput,
     earth_reference,
+    get_molecular_backscatter_coefficient,
+    get_molecular_scattering_coefficient,
     molecular_column,
     solar_position,
 )
@@ -72,6 +74,8 @@ __all__ = [
     "SolarInput",
     "earth_reference",
     "solar_position",
+    "get_molecular_scattering_coefficient",
+    "get_molecular_backscatter_coefficient",
     "molecular_column",
     "lambertian_surface",
     "dusty_ground",

@@ -22,9 +22,17 @@ from particula.optics._spectral import (
     wavelengths,
 )
 from particula.optics.column import SpectralColumn
-from particula.util.constants import BOLTZMANN_CONSTANT
+from particula.util.constants import (
+    BOLTZMANN_CONSTANT,
+    GAS_CONSTANT,
+    MOLECULAR_WEIGHT_AIR,
+    STANDARD_GRAVITY,
+)
 
 _DATA = Path(__file__).with_name("reference_data")
+_REFERENCE_PRESSURE_PA = 101325.0
+_REFERENCE_TEMPERATURE_K = 288.15
+_SCALE_HEIGHT_M_PER_K = GAS_CONSTANT / (MOLECULAR_WEIGHT_AIR * STANDARD_GRAVITY)
 
 
 @dataclass(frozen=True, init=False)
@@ -408,6 +416,93 @@ def profile_gas_optical_depth(
     return np.einsum("lwg,lg->lw", cross, amount)
 
 
+def get_molecular_scattering_coefficient(
+    wavelength_m: ArrayLike, pressure_pa: ArrayLike, temperature_k: ArrayLike
+):
+    """Return the local Rayleigh scattering coefficient of dry air [m⁻¹].
+
+    Hansen & Travis (1974, doi:10.1007/BF00168069, Eqs. 2.30–2.31)
+    give the vertical scattering depth at 101325 Pa and its linear scaling
+    with pressure. Their depth includes air depolarization (δ = 0.031).
+    Dividing the depth above pressure p by the local ideal-gas scale height
+    R T / (M g) gives the point coefficient, proportional to p/T. Here M
+    is 0.0289644 kg/mol and g is 9.80665 m/s². At 288.15 K the scale height
+    is about 8434.66 m. Gas absorption is excluded.
+
+    Args:
+        wavelength_m: Positive vacuum wavelength [m].
+        pressure_pa: Nonnegative dry-air pressure [Pa].
+        temperature_k: Positive absolute temperature [K].
+
+    Returns:
+        Scattering per metre, scalar for scalar inputs. Arrays follow NumPy
+        broadcasting. Use a trailing singleton axis on a pressure and
+        temperature profile to evaluate each level at every wavelength.
+
+    Raises:
+        ValueError: Inputs are empty, nonfinite, complex, outside their
+            domains or incompatible for broadcasting, or the calculation
+            overflows.
+    """
+    wave = finite_array(wavelength_m, "Wavelength")
+    pressure = finite_array(pressure_pa, "Pressure")
+    temperature = finite_array(temperature_k, "Temperature")
+    if not wave.size or np.any(wave <= 0):
+        raise ValueError("Require positive wavelengths in metres")
+    if not pressure.size or np.any(pressure < 0):
+        raise ValueError("Require nonnegative pressure in Pa")
+    if not temperature.size or np.any(temperature <= 0):
+        raise ValueError("Require positive temperature in K")
+
+    try:
+        with np.errstate(over="raise", divide="raise", invalid="raise"):
+            microns = wave * 1e6
+            reference_depth = (
+                0.008569
+                * microns**-4
+                * (1 + 0.0113 * microns**-2 + 0.00013 * microns**-4)
+            )
+            scale_height = _SCALE_HEIGHT_M_PER_K * temperature
+            return (
+                reference_depth
+                * (pressure / _REFERENCE_PRESSURE_PA)
+                / scale_height
+            )
+    except FloatingPointError as exc:
+        raise ValueError(
+            "Rayleigh coefficient exceeds numerical range"
+        ) from exc
+
+
+def get_molecular_backscatter_coefficient(
+    wavelength_m: ArrayLike, pressure_pa: ArrayLike, temperature_k: ArrayLike
+):
+    """Return local dry-air backscatter at 180° per steradian [m⁻¹ sr⁻¹].
+
+    The scalar dipole phase function 3(1 + cos²θ)/(16π) integrates to one
+    over solid angle and gives 3/(8π) sr⁻¹ at 180°. As in molecular_column,
+    the angular distribution neglects depolarization even though the total
+    Hansen–Travis scattering depth includes it. Particle radar backscatter
+    fields use 4π times the corresponding differential value.
+
+    Args:
+        wavelength_m: Positive vacuum wavelength [m].
+        pressure_pa: Nonnegative dry-air pressure [Pa].
+        temperature_k: Positive absolute temperature [K].
+
+    Returns:
+        Backscatter per metre per steradian with the same scalar or broadcast
+        shape as get_molecular_scattering_coefficient.
+
+    Raises:
+        ValueError: Inputs fail the scattering coefficient checks.
+    """
+    scattering = get_molecular_scattering_coefficient(
+        wavelength_m, pressure_pa, temperature_k
+    )
+    return scattering * (3 / (8 * np.pi))
+
+
 def molecular_column(
     wavelength_m,
     interface_height_m,
@@ -452,13 +547,13 @@ def molecular_column(
         raise ValueError(
             "Gas depth must be nonnegative, with layer and wavelength axes"
         )
-    # Hansen & Travis (1974), vertical sea-level molecular scattering depth.
-    microns = wave * 1e6
+    # Recover the reference depth once. Temperature cancels in the
+    # hydrostatic integral, so only the pressure drop sets the layer mass.
+    reference_depth = get_molecular_scattering_coefficient(
+        wave, _REFERENCE_PRESSURE_PA, _REFERENCE_TEMPERATURE_K
+    ) * (_SCALE_HEIGHT_M_PER_K * _REFERENCE_TEMPERATURE_K)
     rayleigh = (
-        0.008569
-        * microns**-4
-        * (1 + 0.0113 * microns**-2 + 0.00013 * microns**-4)
-        * (np.diff(pressure) / 101325)[:, None]
+        reference_depth * (np.diff(pressure) / _REFERENCE_PRESSURE_PA)[:, None]
     )
     total = rayleigh + gas_depth
     moments = np.zeros((*total.shape, 3))
