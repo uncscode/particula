@@ -19,9 +19,11 @@ _AS = (
 )
 
 
-def _write_pops(path, *, omit=None, wrong_bounds=False, wrong_axis=False):
+def _write_pops(
+    path, *, writer=netcdf_file, omit=None, wrong_bounds=False, wrong_axis=False
+):
     """Give detector bin 8 the two diameter ranges in ARM-TR-328 §1.1.6."""
-    with netcdf_file(path, "w") as ds:
+    with writer(path, "w") as ds:
         ds.datastream = "sgpmicroaospops1mE13.b1"
         ds.dod_version = "microaospops1m-b1-1.0"
         ds.createDimension("time", 1)
@@ -72,10 +74,16 @@ def _write_pops(path, *, omit=None, wrong_bounds=False, wrong_axis=False):
             )
 
 
-def test_pops_calibration_round_trip(tmp_path):
+@pytest.mark.parametrize("storage", ["classic", "netcdf4"])
+def test_pops_calibration_round_trip(tmp_path, storage):
     """The same detector count has different densities on the two grids."""
     path = tmp_path / "pops.nc"
-    _write_pops(path)
+    writer = (
+        netcdf_file
+        if storage == "classic"
+        else pytest.importorskip("netCDF4").Dataset
+    )
+    _write_pops(path, writer=writer)
     pops = next(
         p for p in ARM_AEROSOL_INSTRUMENTS if p.stream == "microaospops1m.b1"
     )
@@ -131,12 +139,27 @@ def test_missing_pops_alternative(tmp_path, missing):
         read_arm_aerosol(path, pops_calibration="ammonium_sulfate")
 
 
-@pytest.mark.parametrize("error", ["wrong_bounds", "wrong_axis"])
-def test_pops_mixed_calibrations(tmp_path, error):
+def test_pops_non_utf8_calibration(tmp_path):
+    """An undecodable byte in a classic file must not block PSL import."""
+    path = tmp_path / "pops.nc"
+    _write_pops(path)
+    with netcdf_file(path, "a") as ds:
+        ds.variables["dN_dlogDp"].calibration = b"PSL \xb1 1%"
+    saved = save_measurement(read_arm_aerosol(path), tmp_path / "saved")
+    source = saved.manifest["profile"]["pops_calibration"]["source"]
+    assert source["dN_dlogDp"] == "PSL \ufffd 1%"
+
+
+@pytest.mark.parametrize(
+    ("error", "expected"),
+    [
+        ("wrong_bounds", "diameter_optical_bounds_AS"),
+        ("wrong_axis", "dN_dlogDp_AS"),
+    ],
+)
+def test_pops_mixed_calibrations(tmp_path, error, expected):
     """Equal bin counts cannot justify substituting the PSL grid."""
     path = tmp_path / "pops.nc"
     _write_pops(path, **{error: True})
-    with pytest.raises(
-        ValueError, match="diameter_optical_bounds_AS|dN_dlogDp_AS"
-    ):
+    with pytest.raises(ValueError, match=expected):
         read_arm_aerosol(path, pops_calibration="ammonium_sulfate")
