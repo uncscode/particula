@@ -77,12 +77,14 @@ def test_patankar_linear_zero_species_and_conservation():
 
 def test_local_error_reference_from_noninitial_state():
     """An independent inverse integral checks local physical mass/gas units."""
-    from scripts.assess_native_adaptive import VISCOSITY, local_reference
+    from scripts.assess_native_adaptive import local_reference
 
     old_radius, new_radius = 1.1, 1.2
     old_gas = VAPOR - NUMBER * MASS * (old_radius**3 - 1)
-    mean_free_path = (2 * VISCOSITY / PRESSURE) / np.sqrt(
-        8 * MOLAR_MASS / (np.pi * GAS_CONSTANT * TEMPERATURE)
+    mean_free_path = (
+        3
+        * DIFFUSION
+        * np.sqrt(np.pi * MOLAR_MASS / (8 * GAS_CONSTANT * TEMPERATURE))
     )
 
     def inverse(x):

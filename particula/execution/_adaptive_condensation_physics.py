@@ -9,10 +9,23 @@ from particula.execution._condensation_ode_kernels import (
     IntVector,
 )
 from particula.gpu.kernels import condensation as physics
-from particula.util.constants import GAS_CONSTANT, MOLECULAR_WEIGHT_AIR
+from particula.util.constants import GAS_CONSTANT
 
 _R = wp.constant(wp.float64(GAS_CONSTANT))
-_AIR = wp.constant(wp.float64(MOLECULAR_WEIGHT_AIR))
+
+
+@wp.kernel
+def refresh_vapor_paths(
+    temperature: FloatVector,
+    molar: FloatVector,
+    diffusion: FloatVector,
+    paths: FloatMatrix,
+):
+    """Refresh effective paths [m] in box and full gas order."""
+    box, source = wp.tid()  # type: ignore[misc]
+    paths[box, source] = diffusion[source] * physics._vapor_path_factor_wp(
+        molar[source], _R * temperature[box]
+    )
 
 
 @wp.kernel
@@ -35,7 +48,7 @@ def material_rates(
     water: wp.int32,
     accommodation: FloatVector,
     diffusion: FloatVector,
-    mean_free_path: FloatVector,
+    vapor_paths: FloatMatrix,
     temperature: FloatVector,
     forward: IntVector,
     rate: FloatTensor,
@@ -89,7 +102,7 @@ def material_rates(
     radius = wp.max(
         physics.particle_radius_from_volume_wp(volume), wp.float64(1e-10)
     )
-    knudsen = mean_free_path[box] / radius * wp.sqrt(_AIR / molar[source])
+    knudsen = vapor_paths[box, source] / radius
     transition = physics.vapor_transition_correction_wp(
         knudsen, accommodation[source]
     )

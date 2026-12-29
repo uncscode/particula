@@ -829,7 +829,7 @@ def test_cpu_batched_and_blocked_latent_heat_cannot_omit_thermal_resistance():
     plan = build_fast_cpu_plan(strategy, base)
     bp0 = plan.boxes[0]
     temps = np.array([bp.temperature for bp in plan.boxes], dtype=np.float64)
-    mfps = np.array([bp.mfp_air for bp in plan.boxes], dtype=np.float64)
+    mfps = np.array([bp.vapor_paths for bp in plan.boxes], dtype=np.float64)
     pure_vp = np.stack([bp.pure_vp for bp in plan.boxes], axis=0)
     with pytest.raises(ValueError, match="latent_heat"):
         _evaluate_batched_3d_rates(
@@ -852,7 +852,7 @@ def test_cpu_batched_and_blocked_latent_heat_cannot_omit_thermal_resistance():
             base.particles.population[0],
             base.gas.concentration[0],
             bp0.temperature,
-            bp0.mfp_air,
+            bp0.vapor_paths,
             bp0.pure_vp,
             latent_heat=None,
             thermal_k=0.0,

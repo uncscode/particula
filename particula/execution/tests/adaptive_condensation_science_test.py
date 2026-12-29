@@ -71,7 +71,7 @@ def test_material_rates_use_phase_surface_tension_and_mapped_gas(device):
             [0.0],
             [1.0, 1.0],
             [1e-5, diffusivity],
-            [0.0, 0.0],  # Zero Knudsen number gives unit transition correction.
+            np.zeros((2, 2)),  # Kn = 0 in both boxes for both gases.
             [temperature, temperature],
         )
     )

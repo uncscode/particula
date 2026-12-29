@@ -3,7 +3,7 @@
 import numpy as np
 from scipy.optimize import brentq, least_squares
 from scripts import assess_native_condensation as case
-from scripts.assess_native_adaptive import local_reference
+from scripts.assess_native_adaptive import VISCOSITY, local_reference
 from scripts.inverse_studies.scalar_reference import growth_time, recover_radius
 
 DURATION = 1.4
@@ -26,7 +26,9 @@ def quadrature_endpoint(initial_um):
 
 def independent_endpoint(initial_um):
     """Integrate the radius ODE with two independent adaptive methods."""
-    (mass, _), errors = local_reference(initial_um, case.VAPOR, DURATION, 0)
+    (mass, _), errors = local_reference(
+        initial_um, case.VAPOR, DURATION, 0, viscosity=VISCOSITY
+    )
     if errors[0] > mass * 1e-10:
         raise ArithmeticError("reference integrators disagree")
     return np.cbrt(mass / case.MASS)

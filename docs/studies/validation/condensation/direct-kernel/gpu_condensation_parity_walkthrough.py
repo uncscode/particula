@@ -456,19 +456,19 @@ def _proposal(state: OracleInput) -> np.ndarray:  # noqa: C901
                 temperature, mobility, constants.BOLTZMANN_CONSTANT
             )
             for species in range(2):
-                vapor_mean_free_path = get_molecule_mean_free_path(
-                    fixture.molar_mass[species],
-                    temperature,
-                    fixture.pressure[box],
-                    viscosity,
-                )
-                transition = get_vapor_transition_correction(
-                    vapor_mean_free_path / radius,
-                    fixture.mass_accommodation[species],
-                )
                 vapor_diffusion = fixture.diffusion_coefficient_vapor[species]
                 if vapor_diffusion <= 0.0:
                     vapor_diffusion = particle_diffusion
+                speed = np.sqrt(
+                    8
+                    * constants.GAS_CONSTANT
+                    * temperature
+                    / (np.pi * fixture.molar_mass[species])
+                )
+                transition = get_vapor_transition_correction(
+                    3 * vapor_diffusion / (speed * radius),
+                    fixture.mass_accommodation[species],
+                )
                 transport = get_first_order_mass_transport_k(
                     radius, transition, vapor_diffusion
                 )

@@ -31,13 +31,12 @@ from particula.execution._condensation_ros3_kernels import (
     M3,
 )
 from particula.gpu.kernels import condensation as physics
-from particula.util.constants import GAS_CONSTANT, MOLECULAR_WEIGHT_AIR
+from particula.util.constants import GAS_CONSTANT
 
 wp.set_module_options({"enable_backward": False})
 
 BLOCK_DIM = 256
 _R = wp.constant(wp.float64(GAS_CONSTANT))
-_AIR = wp.constant(wp.float64(MOLECULAR_WEIGHT_AIR))
 _INV_SPHERE = wp.constant(wp.float64(3.0 / (4.0 * math.pi)))
 _FOUR_PI = wp.constant(wp.float64(4.0 * math.pi))
 _FS_NUM = wp.constant(wp.float64(0.75))
@@ -125,7 +124,6 @@ def unpack_rates_and_pack(  # noqa: C901
     vapor: FloatMatrix,
     molar: FloatVector,
     inv_molar: FloatVector,
-    sqrt_air_molar: FloatVector,
     tension: FloatVector,
     surface_density: FloatVector,
     surface_reference: FloatVector,
@@ -139,7 +137,7 @@ def unpack_rates_and_pack(  # noqa: C901
     fs_a_num: FloatVector,
     fs_a_lin: FloatVector,
     diffusion: FloatVector,
-    mean_free_path: FloatVector,
+    vapor_paths: FloatMatrix,
     temperature: FloatVector,
     forward: IntVector,
     resolved: wp.int32,
@@ -215,8 +213,6 @@ def unpack_rates_and_pack(  # noqa: C901
     radius = wp.max(wp.cbrt(volume * _INV_SPHERE), wp.float64(1e-10))
     inv_radius = one / radius
     temp = temperature[box]
-    mfp = mean_free_path[box]
-    kn_base = mfp * inv_radius
     rt = _R * temp
     inv_rt = one / rt
     inv_amount = one / amount
@@ -276,7 +272,7 @@ def unpack_rates_and_pack(  # noqa: C901
                     masses[box, slot, material] * references[material]
                 ) * inv_amount
             mm = molar[source]
-            knudsen = kn_base * sqrt_air_molar[source]
+            knudsen = vapor_paths[box, source] * inv_radius
             a_num = fs_a_num[source]
             transition = (a_num * (one + knudsen)) / (
                 knudsen * (knudsen + fs_a_lin[source]) + a_num
@@ -317,7 +313,6 @@ def material_rates_and_pack(  # noqa: C901
     vapor: FloatMatrix,
     molar: FloatVector,
     inv_molar: FloatVector,
-    sqrt_air_molar: FloatVector,
     tension: FloatVector,
     surface_density: FloatVector,
     surface_reference: FloatVector,
@@ -331,7 +326,7 @@ def material_rates_and_pack(  # noqa: C901
     fs_a_num: FloatVector,
     fs_a_lin: FloatVector,
     diffusion: FloatVector,
-    mean_free_path: FloatVector,
+    vapor_paths: FloatMatrix,
     temperature: FloatVector,
     forward: IntVector,
     scale: FloatVector,
@@ -377,8 +372,6 @@ def material_rates_and_pack(  # noqa: C901
     radius = wp.max(wp.cbrt(volume * _INV_SPHERE), wp.float64(1e-10))
     inv_radius = one / radius
     temp = temperature[box]
-    mfp = mean_free_path[box]
-    kn_base = mfp * inv_radius
     rt = _R * temp
     inv_rt = one / rt
     inv_amount = one / amount
@@ -434,7 +427,7 @@ def material_rates_and_pack(  # noqa: C901
                     masses[box, slot, material] * references[material]
                 ) * inv_amount
             mm = molar[source]
-            knudsen = kn_base * sqrt_air_molar[source]
+            knudsen = vapor_paths[box, source] * inv_radius
             a_num = fs_a_num[source]
             transition = (a_num * (one + knudsen)) / (
                 knudsen * (knudsen + fs_a_lin[source]) + a_num
@@ -1221,7 +1214,6 @@ def _slot_single_material_flux(  # noqa: C901
     gas: FloatMatrix,
     vapor: FloatMatrix,
     molar: FloatVector,
-    sqrt_air_molar: FloatVector,
     tension: FloatVector,
     surface_density: FloatVector,
     surface_reference: FloatVector,
@@ -1234,7 +1226,7 @@ def _slot_single_material_flux(  # noqa: C901
     water: wp.int32,
     accommodation: FloatVector,
     diffusion: FloatVector,
-    mean_free_path: FloatVector,
+    vapor_paths: FloatMatrix,
     temperature: FloatVector,
     forward: IntVector,
 ) -> wp.float64:
@@ -1314,7 +1306,7 @@ def _slot_single_material_flux(  # noqa: C901
     temp = temperature[box]
     rt = _R * temp
     inv_rt = one / rt
-    knudsen = (mean_free_path[box] * inv_radius) * sqrt_air_molar[source]
+    knudsen = vapor_paths[box, source] * inv_radius
     transition = physics.vapor_transition_correction_wp(
         knudsen, accommodation[source]
     )
@@ -1349,7 +1341,6 @@ def fused_block_jacobian(  # noqa: C901
     gas: FloatMatrix,
     vapor: FloatMatrix,
     molar: FloatVector,
-    sqrt_air_molar: FloatVector,
     tension: FloatVector,
     surface_density: FloatVector,
     surface_reference: FloatVector,
@@ -1362,7 +1353,7 @@ def fused_block_jacobian(  # noqa: C901
     water: wp.int32,
     accommodation: FloatVector,
     diffusion: FloatVector,
-    mean_free_path: FloatVector,
+    vapor_paths: FloatMatrix,
     temperature: FloatVector,
     forward: IntVector,
     targets: IntVector,
@@ -1397,8 +1388,6 @@ def fused_block_jacobian(  # noqa: C901
         volume += val * density[m]
     radius = wp.max(wp.cbrt(volume * _INV_SPHERE), wp.float64(1e-10))
     inv_radius = wp.float64(1.0) / radius
-    mfp = mean_free_path[box]
-    kn_base = mfp * inv_radius
 
     # 1) Exact analytic gas Jacobian (diagonal: K_tr * scale_g / scale_i).
     for r in range(width):
@@ -1406,7 +1395,7 @@ def fused_block_jacobian(  # noqa: C901
         source_r = sources[r]
         for c in range(width):
             if r == c:
-                kn = (mfp / radius) * sqrt_air_molar[source_r]
+                kn = vapor_paths[box, source_r] / radius
                 tr = physics.vapor_transition_correction_wp(
                     kn, accommodation[source_r]
                 )
@@ -1496,7 +1485,7 @@ def fused_block_jacobian(  # noqa: C901
             mm = molar[source_r]
             mm_inv_rt = mm * inv_rt
             acc = accommodation[source_r]
-            kn = kn_base * sqrt_air_molar[source_r]
+            kn = vapor_paths[box, source_r] * inv_radius
             tr = physics.vapor_transition_correction_wp(kn, acc)
             k_tr = physics.first_order_mass_transport_k_wp(
                 radius, tr, diffusion[source_r]
@@ -1622,7 +1611,6 @@ def fused_block_jacobian(  # noqa: C901
                     gas,
                     vapor,
                     molar,
-                    sqrt_air_molar,
                     tension,
                     surface_density,
                     surface_reference,
@@ -1635,7 +1623,7 @@ def fused_block_jacobian(  # noqa: C901
                     water,
                     accommodation,
                     diffusion,
-                    mean_free_path,
+                    vapor_paths,
                     temperature,
                     forward,
                 )
@@ -1650,7 +1638,6 @@ def fused_block_jacobian(  # noqa: C901
                     gas,
                     vapor,
                     molar,
-                    sqrt_air_molar,
                     tension,
                     surface_density,
                     surface_reference,
@@ -1663,7 +1650,7 @@ def fused_block_jacobian(  # noqa: C901
                     water,
                     accommodation,
                     diffusion,
-                    mean_free_path,
+                    vapor_paths,
                     temperature,
                     forward,
                 )
@@ -1695,7 +1682,6 @@ def rk_stage_and_rates(  # noqa: C901
     vapor: FloatMatrix,
     molar: FloatVector,
     inv_molar: FloatVector,
-    sqrt_air_molar: FloatVector,
     tension: FloatVector,
     surface_density: FloatVector,
     surface_reference: FloatVector,
@@ -1709,7 +1695,7 @@ def rk_stage_and_rates(  # noqa: C901
     fs_a_num: FloatVector,
     fs_a_lin: FloatVector,
     diffusion: FloatVector,
-    mean_free_path: FloatVector,
+    vapor_paths: FloatMatrix,
     temperature: FloatVector,
     forward: IntVector,
     resolved: wp.int32,
@@ -1802,8 +1788,6 @@ def rk_stage_and_rates(  # noqa: C901
     radius = wp.max(wp.cbrt(volume * _INV_SPHERE), wp.float64(1e-10))
     inv_radius = one / radius
     temp = temperature[box]
-    mfp = mean_free_path[box]
-    kn_base = mfp * inv_radius
     rt = _R * temp
     inv_rt = one / rt
     inv_amount = one / amount
@@ -1859,7 +1843,7 @@ def rk_stage_and_rates(  # noqa: C901
                     masses[box, slot, material] * references[material]
                 ) * inv_amount
             mm = molar[source]
-            knudsen = kn_base * sqrt_air_molar[source]
+            knudsen = vapor_paths[box, source] * inv_radius
             a_num = fs_a_num[source]
             transition = (a_num * (one + knudsen)) / (
                 knudsen * (knudsen + fs_a_lin[source]) + a_num
@@ -1921,7 +1905,6 @@ def rk_stage_and_rates_stage3_err_tiled(  # noqa: C901
     vapor: FloatMatrix,
     molar: FloatVector,
     inv_molar: FloatVector,
-    sqrt_air_molar: FloatVector,
     tension: FloatVector,
     surface_density: FloatVector,
     surface_reference: FloatVector,
@@ -1935,7 +1918,7 @@ def rk_stage_and_rates_stage3_err_tiled(  # noqa: C901
     fs_a_num: FloatVector,
     fs_a_lin: FloatVector,
     diffusion: FloatVector,
-    mean_free_path: FloatVector,
+    vapor_paths: FloatMatrix,
     temperature: FloatVector,
     forward: IntVector,
     resolved: wp.int32,
@@ -2031,8 +2014,6 @@ def rk_stage_and_rates_stage3_err_tiled(  # noqa: C901
             radius = wp.max(wp.cbrt(volume * _INV_SPHERE), wp.float64(1e-10))
             inv_radius = one / radius
             temp = temperature[box]
-            mfp = mean_free_path[box]
-            kn_base = mfp * inv_radius
             rt = _R * temp
             inv_rt = one / rt
             inv_amount = one / amount
@@ -2090,7 +2071,7 @@ def rk_stage_and_rates_stage3_err_tiled(  # noqa: C901
                             masses[box, slot, material] * references[material]
                         ) * inv_amount
                     mm = molar[source]
-                    knudsen = kn_base * sqrt_air_molar[source]
+                    knudsen = vapor_paths[box, source] * inv_radius
                     a_num = fs_a_num[source]
                     transition = (a_num * (one + knudsen)) / (
                         knudsen * (knudsen + fs_a_lin[source]) + a_num
@@ -2316,7 +2297,6 @@ def unpack_rates_and_analytic_jacobian(  # noqa: C901
     vapor: FloatMatrix,
     molar: FloatVector,
     inv_molar: FloatVector,
-    sqrt_air_molar: FloatVector,
     tension: FloatVector,
     surface_density: FloatVector,
     surface_reference: FloatVector,
@@ -2330,7 +2310,7 @@ def unpack_rates_and_analytic_jacobian(  # noqa: C901
     fs_a_num: FloatVector,
     fs_a_lin: FloatVector,
     diffusion: FloatVector,
-    mean_free_path: FloatVector,
+    vapor_paths: FloatMatrix,
     temperature: FloatVector,
     forward: IntVector,
     targets: IntVector,
@@ -2426,8 +2406,6 @@ def unpack_rates_and_analytic_jacobian(  # noqa: C901
     radius = wp.max(raw_radius, wp.float64(1e-10))
     inv_radius = one / radius
     temp = temperature[box]
-    mfp = mean_free_path[box]
-    kn_base = mfp * inv_radius
     rt = _R * temp
     inv_rt = one / rt
     inv_amount = one / amount
@@ -2488,7 +2466,7 @@ def unpack_rates_and_analytic_jacobian(  # noqa: C901
             ) * inv_amount
         mm = molar[source]
         mm_inv_rt = mm * inv_rt
-        knudsen = kn_base * sqrt_air_molar[source]
+        knudsen = vapor_paths[box, source] * inv_radius
         a_fs = fs_a_num[source]
         b_fs = fs_a_lin[source]
         d_fs = knudsen * (knudsen + b_fs) + a_fs

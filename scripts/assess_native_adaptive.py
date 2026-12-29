@@ -29,6 +29,7 @@ from particula.particles import ParticleData
 from scipy.integrate import solve_ivp
 from scripts import assess_native_condensation as model
 
+# The separate inverse studies explicitly prescribe the historical path.
 VISCOSITY = (
     1.716e-5
     * (model.TEMPERATURE / 273.15) ** 1.5
@@ -69,11 +70,24 @@ def initial(equilibrium, boxes=1):
     ), strategy
 
 
-def local_reference(old_radius, old_gas, duration, equilibrium):
+def local_reference(
+    old_radius, old_gas, duration, equilibrium, *, viscosity=None
+):
     """Cross-check one-step radius flow from the numerical pre-step state."""
-    mean_free_path = (2 * VISCOSITY / model.PRESSURE) / np.sqrt(
-        8 * model.MOLAR_MASS / (np.pi * model.GAS_CONSTANT * model.TEMPERATURE)
-    )
+    if viscosity is None:
+        speed = np.sqrt(
+            8
+            * model.GAS_CONSTANT
+            * model.TEMPERATURE
+            / (np.pi * model.MOLAR_MASS)
+        )
+        mean_free_path = 3 * model.DIFFUSION / speed
+    else:
+        mean_free_path = (2 * viscosity / model.PRESSURE) / np.sqrt(
+            8
+            * model.MOLAR_MASS
+            / (np.pi * model.GAS_CONSTANT * model.TEMPERATURE)
+        )
     total = old_gas + model.NUMBER * model.MASS * old_radius**3
 
     def rate(time, radius):
@@ -163,7 +177,7 @@ def measure(kind, duration, equilibrium, tolerance, device):
         solver = owner if kind == "cuda-rk23" else owner.solver
         estimates.append(solver.last_error)
     expected, reference_difference = model.reference(
-        duration, equilibrium, np.asarray(times), viscosity=VISCOSITY
+        duration, equilibrium, np.asarray(times), viscosity=None
     )
     local_norms, oracle_norms, ratios = [], [], []
     for index in np.unique(
@@ -367,7 +381,7 @@ def main():
         "warp": wp.__version__,
         "numpy": np.__version__,
         "scipy": scipy.__version__,
-        "viscosity_Pa_s": VISCOSITY,
+        "vapor_path": "3D / mean thermal speed",
         "source_sha256": {
             str(
                 path.relative_to(Path.cwd()) if path.is_absolute() else path

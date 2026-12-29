@@ -1,6 +1,7 @@
 """Analytical limits for vapor transport and finite particle inventories."""
 
 import numpy as np
+import pytest
 from particula.dynamics.condensation import mass_transfer as transfer
 from particula.dynamics.condensation import mass_transfer_utils as limits
 from particula.dynamics.condensation.condensation_strategies import (
@@ -15,6 +16,56 @@ _MEAN_SPEED = np.sqrt(8 * 1e5 / np.pi)  # m/s
 _VISCOSITY = 0.5 * _MEAN_SPEED * 80e-9  # Pa s, for an 80 nm path
 # Short float64 products, divisions and square roots, with no fitted data.
 _RTOL = 2e-14
+
+
+@pytest.mark.parametrize("molar", [0.018, 0.200])
+@pytest.mark.parametrize("diffusion", [5e-6, 2e-5])
+@pytest.mark.parametrize("alpha", [0.01, 0.1, 1.0])
+def test_diffusive_transport_limits(molar, diffusion, alpha):
+    """Check the collision bound and both limits independently in SI.
+
+    Shiraiwa and Pöschl (2021), Eqs. (1)–(2) and the definition of Kn
+    following them, https://doi.org/10.5194/acp-21-1565-2021.
+    """
+    temperature = 298.15
+    speed = np.sqrt(8 * 8.31446261815324 * temperature / (np.pi * molar))
+    path = 3 * diffusion / speed
+    strategy = CondensationIsothermal(
+        molar_mass=molar,
+        diffusion_coefficient=diffusion,
+        accommodation_coefficient=alpha,
+    )
+    radius = np.geomspace(1e-9, 1e-5, 101)
+    kn = path / radius
+    kinetic = np.pi * radius**2 * speed * alpha
+    transport = strategy.first_order_mass_transport(radius, temperature, 101325)
+    assert np.all((transport > 0) & (transport <= kinetic))
+    # Express the correction as resistances relative to the kinetic limit.
+    ratio = 1 / (1 + alpha * (0.283 * kn + 0.75) / (kn * (1 + kn)))
+    np.testing.assert_allclose(transport / kinetic, ratio, rtol=_RTOL, atol=0)
+    if alpha == 1:
+        small, large = path / 100, path / 0.01
+        for r, limit in (
+            (small, np.pi * small**2 * speed),
+            (large, 4 * np.pi * large * diffusion),
+        ):
+            k = strategy.first_order_mass_transport(r, temperature, 101325)
+            assert abs(k / limit - 1) < 0.01
+
+
+def test_diffusion_paths_follow_temperature_and_gas_order():
+    """Quadruple M and halve D to hold the path fixed, then change T."""
+    strategy = CondensationIsothermal(
+        molar_mass=_MOLAR_MASS * np.array([1, 4, 4]),
+        diffusion_coefficient=(_MEAN_SPEED * 80e-9 / 3) * np.array([1, 0.5, 1]),
+    )
+    for temperature, pressure, scale in [(300, 1e5, 1), (1200, 5e4, 0.5)]:
+        np.testing.assert_allclose(
+            strategy.mean_free_path(temperature, pressure),
+            scale * np.array([80, 80, 160]) * 1e-9,
+            rtol=_RTOL,
+            atol=0,
+        )
 
 
 def test_viscosity_path_for_two_vapors():

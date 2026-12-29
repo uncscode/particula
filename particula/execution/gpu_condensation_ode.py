@@ -20,7 +20,10 @@ from particula.dynamics.condensation.statistical_condensation import (
 )
 from particula.execution import _condensation_ode_kernels as algebra
 from particula.execution import _condensation_reservoirs as reservoirs
-from particula.execution._adaptive_condensation_physics import material_rates
+from particula.execution._adaptive_condensation_physics import (
+    material_rates,
+    refresh_vapor_paths,
+)
 from particula.execution._adaptive_condensation_plan import (
     plan_adaptive_condensation,
 )
@@ -30,10 +33,8 @@ from particula.execution.ode import (
     StepStatistics,
     TrialDomainError,
 )
-from particula.gpu.kernels import condensation as physics
 from particula.gpu.kernels.thermodynamics import _refresh_vapor_pressure_kernel
 from particula.particles import StatisticalParticleData
-from particula.util.constants import MOLECULAR_WEIGHT_AIR
 
 
 class GPUCondensationODE:
@@ -269,13 +270,9 @@ class GPUCondensationODE:
         self._inv_molar = self._array(
             1.0 / np.asarray(base.gas.molar_mass, dtype=np.float64)
         )
-        self._sqrt_air_molar = self._array(
-            np.sqrt(MOLECULAR_WEIGHT_AIR / base.gas.molar_mass)
-        )
         self._temperature = self._array(base.environment.temperature)
         self._pressure = self._array(base.environment.pressure)
-        self._viscosity = self._array(np.zeros(self._shape[0]))
-        self._mean_free_path = self._array(np.zeros(self._shape[0]))
+        self._vapor_paths = self._array(np.zeros(self._gas_shape))
         self._vapor = self._array(np.zeros(self._gas_shape))
         self._effective_tension = self._array(np.zeros(self._shape[:2]))
         self._mass_rate = self._array(np.zeros(self._shape))
@@ -358,7 +355,7 @@ class GPUCondensationODE:
         self._refresh_environment_cache()
 
     def _refresh_environment_cache(self):
-        """Refresh vapor pressure, viscosity, and mfp from current T and P."""
+        """Refresh vapor pressure and each diffusion path at current T."""
         self._launch(
             _refresh_vapor_pressure_kernel,
             self._gas_shape,
@@ -370,13 +367,13 @@ class GPUCondensationODE:
             ],
         )
         self._launch(
-            physics._prepare_environment_properties_kernel,
-            self._shape[0],
+            refresh_vapor_paths,
+            self._gas_shape,
             [
                 self._temperature,
-                self._pressure,
-                self._viscosity,
-                self._mean_free_path,
+                self._molar,
+                self._diffusion,
+                self._vapor_paths,
             ],
         )
 
@@ -554,7 +551,7 @@ class GPUCondensationODE:
                 wp.int32(self._plan.values["water"]),
                 self._accommodation,
                 self._diffusion,
-                self._mean_free_path,
+                self._vapor_paths,
                 self._temperature,
                 self._forward,
                 dest,
@@ -591,7 +588,6 @@ class GPUCondensationODE:
                     self._vapor,
                     self._molar,
                     self._inv_molar,
-                    self._sqrt_air_molar,
                     self._tension,
                     self._inv_surface_density,
                     self._inv_surface_reference,
@@ -605,7 +601,7 @@ class GPUCondensationODE:
                     self._fs_a_num,
                     self._fs_a_lin,
                     self._diffusion,
-                    self._mean_free_path,
+                    self._vapor_paths,
                     self._temperature,
                     self._forward,
                     resolved,
@@ -665,7 +661,6 @@ class GPUCondensationODE:
                     self._vapor,
                     self._molar,
                     self._inv_molar,
-                    self._sqrt_air_molar,
                     self._tension,
                     self._inv_surface_density,
                     self._inv_surface_reference,
@@ -679,7 +674,7 @@ class GPUCondensationODE:
                     self._fs_a_num,
                     self._fs_a_lin,
                     self._diffusion,
-                    self._mean_free_path,
+                    self._vapor_paths,
                     self._temperature,
                     self._forward,
                     self._scale,

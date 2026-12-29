@@ -67,13 +67,30 @@ from particula.particles import (
 from particula.particles.activity_strategies import ActivityStrategy
 from particula.particles.particle_data import ParticleData
 from particula.particles.surface_strategies import SurfaceStrategy
+from particula.util.constants import GAS_CONSTANT
 from particula.util.validate_inputs import validate_inputs
 
 logger = logging.getLogger("particula")
 
-# Condensation also evaluates transport during preflight. Keep implicit
-# viscosity calculations private until the owner can certify their use.
-_condensation_mean_free_path = unqualified(get_molecule_mean_free_path)
+# The explicit viscosity override retains its original preflight behavior.
+_viscosity_path = unqualified(get_molecule_mean_free_path)
+
+
+def _vapor_path(
+    molar_mass, diffusion, temperature, pressure, dynamic_viscosity
+):
+    """Vapor path [m] in gas order, or the explicit CPU viscosity override.
+
+    Shiraiwa & Pöschl (2021), following Eq. (2), doi:10.5194/acp-21-1565-2021.
+    For batched evaluation broadcast box columns against the gas vector.
+    """
+    if dynamic_viscosity is not None:
+        return _viscosity_path(
+            molar_mass, temperature, pressure, dynamic_viscosity
+        )
+    speed = np.sqrt(8 * GAS_CONSTANT * temperature / (np.pi * molar_mass))
+    return 3 * diffusion / speed
+
 
 # Minimum particle radius (0.1 nm) below which continuum mechanics breaks down
 # and condensation equations are no longer physically valid
@@ -505,8 +522,9 @@ class CondensationStrategy(ABC):
         )
         heat = self._native_latent_heat_values(gas, temperature)
         for source, target in zip(sources, targets, strict=True):
-            mean_free_path = _condensation_mean_free_path(
+            mean_free_path = _vapor_path(
                 molar_mass=float(molar[source]),
+                diffusion=float(diffusion[source]),
                 temperature=temperature,
                 pressure=pressure,
                 dynamic_viscosity=dynamic_viscosity,
@@ -658,27 +676,35 @@ class CondensationStrategy(ABC):
             self.vapor_pressure_strategy,
         )
 
+    @validate_inputs(
+        {
+            "temperature": "positive",
+            "pressure": "positive",
+            "dynamic_viscosity": "positive",
+        }
+    )
     def mean_free_path(
         self,
         temperature: float,
         pressure: float,
         dynamic_viscosity: Optional[float] = None,
     ) -> Union[float, NDArray[np.float64]]:
-        """Calculate the mean free path of the gas molecules based on the
-        temperature, pressure, and dynamic viscosity of the gas.
+        """Return each vapor’s diffusion path, 3 D / mean thermal speed.
 
         Args:
-            temperature: The temperature of the gas [K].
-            pressure: The pressure of the gas [Pa].
-            dynamic_viscosity: The dynamic viscosity of the gas [Pa*s]. If
-                not provided, it will be calculated based on the temperature
+            temperature: Gas temperature [K].
+            pressure: Gas pressure [Pa]. At fixed diffusivity, only the
+                explicit viscosity override depends on pressure.
+            dynamic_viscosity: Optional legacy viscosity override [Pa s].
+                Supplying it selects the viscosity path instead of 3 D / c̄
+                and can violate the kinetic collision limit.
 
         Returns:
-            The mean free path of the gas molecules in meters (m).
+            Vapor path [m], scalar or in full gas order.
 
         References:
-        - Mean Free Path
-            [Wikipedia](https://en.wikipedia.org/wiki/Mean_free_path)
+            Shiraiwa and Pöschl (2021), following Eq. (2).
+            https://doi.org/10.5194/acp-21-1565-2021
 
         Examples:
             ```py title="Example – Mean-free-path"
@@ -687,8 +713,9 @@ class CondensationStrategy(ABC):
             print(f"{lam:.2e} m")
             ```
         """
-        return _condensation_mean_free_path(
+        return _vapor_path(
             molar_mass=self.molar_mass,
+            diffusion=self.diffusion_coefficient,
             temperature=temperature,
             pressure=pressure,
             dynamic_viscosity=dynamic_viscosity,
@@ -710,8 +737,8 @@ class CondensationStrategy(ABC):
             radius: The radius of the particle [m].
             temperature: The temperature of the gas [K].
             pressure: The pressure of the gas [Pa].
-            dynamic_viscosity: The dynamic viscosity of the gas [Pa*s]. If
-                not provided, it will be calculated based on the temperature
+            dynamic_viscosity: Optional legacy viscosity path override [Pa s].
+                Omit for diffusion-based transport.
 
         Returns:
             The Knudsen number, which is the ratio of the mean free path to
@@ -755,8 +782,8 @@ class CondensationStrategy(ABC):
             temperature: The temperature at which the first-order mass
                 transport coefficient is to be calculated.
             pressure: The pressure of the gas phase.
-            dynamic_viscosity: The dynamic viscosity of the gas [Pa*s]. If
-                not provided, it will be calculated based on the temperature
+            dynamic_viscosity: Optional legacy viscosity path override [Pa s].
+                Omit for diffusion-based transport.
 
         Returns:
             The first-order mass transport coefficient per particle (m^3/s).
@@ -864,8 +891,8 @@ class CondensationStrategy(ABC):
             gas_species: Full ordered single-box GasData.
             temperature: Positive finite scalar temperature in K.
             pressure: Positive finite scalar pressure in Pa.
-            dynamic_viscosity: Optional positive finite scalar gas viscosity in
-                Pa s.
+            dynamic_viscosity: Optional positive finite legacy viscosity [Pa s].
+                Omit for diffusion-based transport.
 
         Returns:
             Per-particle rates in kg/s, shape (n_particles, n_particle_species).
@@ -931,8 +958,8 @@ class CondensationStrategy(ABC):
             temperature: Positive finite scalar temperature in K.
             pressure: Positive finite scalar pressure in Pa.
             time_step: Finite nonnegative duration in seconds.
-            dynamic_viscosity: Optional positive finite scalar gas viscosity in
-                Pa s.
+            dynamic_viscosity: Optional positive finite legacy viscosity [Pa s].
+                Omit for diffusion-based transport.
 
         Returns:
             The identical particle and gas containers, retaining destination
@@ -1055,8 +1082,8 @@ class CondensationIsothermal(CondensationStrategy):
             gas_species: Full ordered single-box GasData.
             temperature: Positive finite scalar temperature in K.
             pressure: Positive finite scalar pressure in Pa.
-            dynamic_viscosity: Optional positive finite scalar gas viscosity in
-                Pa s.
+            dynamic_viscosity: Optional positive finite legacy viscosity [Pa s].
+                Omit for diffusion-based transport.
 
         Returns:
             Per-particle rates in kg/s, shape (n_particles, n_particle_species).
@@ -1128,8 +1155,8 @@ class CondensationIsothermal(CondensationStrategy):
             temperature: Positive finite scalar temperature in K.
             pressure: Positive finite scalar pressure in Pa.
             time_step: Finite nonnegative duration in seconds.
-            dynamic_viscosity: Optional positive finite scalar gas viscosity in
-                Pa s.
+            dynamic_viscosity: Optional positive finite legacy viscosity [Pa s].
+                Omit for diffusion-based transport.
 
         Returns:
             The identical particle and gas containers, retaining destination
@@ -1526,8 +1553,8 @@ class CondensationIsothermalStaggered(CondensationStrategy):
             gas_species: Full ordered single-box GasData.
             temperature: Positive finite scalar temperature in K.
             pressure: Positive finite scalar pressure in Pa.
-            dynamic_viscosity: Optional positive finite scalar gas viscosity in
-                Pa s.
+            dynamic_viscosity: Optional positive finite legacy viscosity [Pa s].
+                Omit for diffusion-based transport.
 
         Returns:
             Per-particle rates in kg/s, shape (n_particles, n_particle_species).
@@ -1600,8 +1627,8 @@ class CondensationIsothermalStaggered(CondensationStrategy):
             temperature: Positive finite scalar temperature in K.
             pressure: Positive finite scalar pressure in Pa.
             time_step: Finite nonnegative duration in seconds.
-            dynamic_viscosity: Optional positive finite scalar gas viscosity in
-                Pa s.
+            dynamic_viscosity: Optional positive finite legacy viscosity [Pa s].
+                Omit for diffusion-based transport.
 
         Returns:
             The identical particle and gas containers, retaining destination
@@ -1757,8 +1784,8 @@ class CondensationLatentHeat(CondensationStrategy):
             gas_species: Full ordered single-box GasData.
             temperature: Positive finite scalar temperature in K.
             pressure: Positive finite scalar pressure in Pa.
-            dynamic_viscosity: Optional positive finite scalar gas viscosity in
-                Pa s.
+            dynamic_viscosity: Optional positive finite legacy viscosity [Pa s].
+                Omit for diffusion-based transport.
 
         Returns:
             Per-particle rates in kg/s, shape (n_particles, n_particle_species).
@@ -1832,8 +1859,8 @@ class CondensationLatentHeat(CondensationStrategy):
             temperature: Positive finite scalar temperature in K.
             pressure: Positive finite scalar pressure in Pa.
             time_step: Finite nonnegative duration in seconds.
-            dynamic_viscosity: Optional positive finite scalar gas viscosity in
-                Pa s.
+            dynamic_viscosity: Optional positive finite legacy viscosity [Pa s].
+                Omit for diffusion-based transport.
 
         Returns:
             The identical particle and gas containers, retaining destination

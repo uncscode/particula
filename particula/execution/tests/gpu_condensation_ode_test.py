@@ -20,20 +20,9 @@ def device(request):
 
 
 def reference_time(radius_ratio=1.2):
-    """Independent inverse-radius quadrature with Sutherland gas viscosity."""
-    temperature, pressure, molar = 298.15, 101325.0, 0.018
-    viscosity = (
-        1.716e-5
-        * (temperature / 273.15) ** 1.5
-        * (273.15 + 110.4)
-        / (temperature + 110.4)
-    )
-    mean_free_path = (
-        2
-        * viscosity
-        / pressure
-        / np.sqrt(8 * molar / (np.pi * 8.31446261815324 * temperature))
-    )
+    """Independent inverse-radius quadrature with the vapor diffusion path."""
+    speed = np.sqrt(8 * 8.31446261815324 * 298.15 / (np.pi * 0.018))
+    mean_free_path = 3 * 2e-5 / speed
     initial_mass = 4 * np.pi * 1000 * 1e-18 / 3
 
     def inverse(x):
