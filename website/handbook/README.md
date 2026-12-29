@@ -2,10 +2,9 @@
 
 The **Handbook editions** workflow builds the complete Handbook and seven
 standalone parts from the public site at the selected revision.
-The Handbook drawer supplies reading
-order, including supplementary readings. A mismatch with the Markdown inventory
-stops the build. Keep cited publications and private working materials out of
-the repository. Include only original or licensed figures under `docs/images`
+The Handbook drawer supplies reading order, including supplementary
+readings. A mismatch with the Markdown inventory stops the build. Keep cited
+publications and private working materials out of the repository. Include only original or licensed figures under `docs/images`
 with meaningful alternatives and preserve attribution. Review rights for new
 material before publication. File location alone cannot establish rights.
 
@@ -36,22 +35,30 @@ access. There is no scheduled publication or Pages deployment.
 
 For local verification start at the repository root with the
 [site environment](../README.md#run-locally), Node 26.13.0, Python 3.12,
-Chrome or Chromium, Liberation 2.1.5, DejaVu 2.37, Poppler, Java and the
+Chrome or Chromium, Fontconfig, bsdtar, Poppler, Java and the
 [EPUBCheck 5.3.0 distribution](https://github.com/w3c/epubcheck/releases/tag/v5.3.0).
-Use the archive checksum pinned in the workflow. Allow memory for printing a
-single document with thousands of pages. Use the repository resource wrapper
+Use the EPUBCheck archive checksum pinned in the workflow.
+[fonts.sh](fonts.sh) checks the pinned Liberation 2.1.5 and DejaVu 2.37
+archives, extracts them to a new directory and lists the hashes of the
+18 selected fonts. Keep the resulting Fontconfig setting active during
+tests and rendering so the PDF uses only the credited fonts. Allow memory
+for printing thousands of pages. Use the repository resource wrapper
 where required. Run in a fresh checkout or rebuild the site after any edit.
 
 ```bash
+(
+set -e
 python -m pip install -r website/handbook/requirements.txt
 npm --prefix website ci
+font_dir=$(mktemp -d)
+trap 'rm -rf -- "$font_dir"' EXIT
+bash website/handbook/fonts.sh "$font_dir/fonts"
+export FONTCONFIG_FILE="$font_dir/fonts/fonts.conf"
 export CHROMIUM_EXECUTABLE="$(command -v chromium || command -v google-chrome)"
 node --test website/scripts/handbook.test.mjs
 python -m unittest discover -s website/handbook
 npm --prefix website run build
 export EDITION=v0.2.0
-(
-set -e
 python website/handbook/build.py "$EDITION" --output combined
 python website/handbook/verify.py combined
 python website/handbook/volumes.py "$EDITION" --output volumes
@@ -66,7 +73,7 @@ cd editions && sha256sum --check SHA256SUMS
 Use fresh output directories. Stop on any failure. The standalone builder
 verifies each part before writing its report. Run all eight EPUB checks.
 
-Both editions expand derivations and embed Mermaid diagrams as static PNGs.
+Both formats expand derivations and embed Mermaid diagrams as static PNGs.
 Include an `accDescr` in each diagram for its text alternative.
 Citations and links outside the book still
 need Internet access. EPUB embeds PNG figures and equations for readers with
@@ -126,10 +133,10 @@ selected routes. Run it on each independent export. Check the physical proof
 for readable URLs, unclipped lines and legible symbols. Review the actual
 font versions and any Type 3 glyphs separately. The font check uses PDF
 names, embedding and subset flags. It cannot authenticate a font program.
-On Linux, use a job-local `FONTCONFIG_FILE` with the two font directories
-and a writable cache if system fallbacks introduce other families. Check
-the article characters against the installed fonts and inspect the PDF
-for missing glyphs. The notices reproduce the [DejaVu 2.37 license](https://github.com/dejavu-fonts/dejavu-fonts/blob/version_2_37/LICENSE)
+On Linux, the [font setup](fonts.sh) uses a job-local cache and strong
+aliases for serif, sans-serif and monospace. Each alias prefers Liberation
+with DejaVu as fallback. Check the article characters against the installed
+fonts and inspect the PDF for missing glyphs. The notices reproduce the [DejaVu 2.37 license](https://github.com/dejavu-fonts/dejavu-fonts/blob/version_2_37/LICENSE)
 and the license shipped with Liberation 2.1.5 (Arch package
 `ttf-liberation 2.1.5-2`), with trailing spaces removed. Review changes to
 fallback fonts or bundled font files before accepting a new proof.
