@@ -6,6 +6,54 @@ Lognormal size distribution properties.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L1-L1)
 
+## particula.particles.properties.lognormal_size_distribution._log_ratio
+
+*function*
+
+```python
+def _log_ratio(value: float, scale: float) -> float
+```
+
+Avoid both cancellation near the scale and overflow far from it.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L316-L322)
+
+## particula.particles.properties.lognormal_size_distribution._sample_bounded_mode
+
+*function*
+
+```python
+def _sample_bounded_mode(scale: float, width: float, lower_bound: float, upper_bound: float, count: int) -> NDArray[np.float64]
+```
+
+Draw offsets from the median or the nearest end of a distant tail.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L325-L356)
+
+## particula.particles.properties.lognormal_size_distribution._sample_normal_offsets
+
+*function*
+
+```python
+def _sample_normal_offsets(tail: float, span: float, count: int) -> NDArray[np.float64]
+```
+
+Draw inward distances from the endpoint nearest the normal mean.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L359-L386)
+
+## particula.particles.properties.lognormal_size_distribution._sample_unbounded_modes
+
+*function*
+
+```python
+def _sample_unbounded_modes(mode: NDArray[np.float64], geometric_standard_deviation: NDArray[np.float64], number_of_samples: int, sample_counts: NDArray[np.int_]) -> NDArray[np.float64]
+```
+
+Preserve the seeded draw matrix used for resolved initialization.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L389-L414)
+
 ## particula.particles.properties.lognormal_size_distribution.get_lognormal_pdf_distribution
 
 *function*
@@ -116,23 +164,33 @@ def get_lognormal_sample_distribution(mode: NDArray[np.float64], geometric_stand
 
 Generate random samples from a lognormal distribution for given modes.
 
-This function uses scipy.stats.lognorm.rvs() to draw samples for each mode,
-with a specified scale (mode) and shape (GSD). The total samples are then
-combined according to the relative number of particles in each mode.
+Each mode keeps its share of the sample even when bounds exclude most
+of that mode. Draws within a mode follow its lognormal law conditioned
+on `lower_bound < size <= upper_bound`. All sizes use the same units.
+
 After assigning the whole part of each mode's sample quota, the largest
 fractional remainders receive the remaining slots. Ties follow input
 order.
 
 **Parameters**
 
-- `mode` (`NDArray[np.float64]`) — Array of lognormal mode (scale) values for each mode.
-- `geometric_standard_deviation` (`NDArray[np.float64]`) — Array of GSD values for each mode.
-- `number_of_particles` (`NDArray[np.float64]`) — Number of particles for each mode.
+- `mode` (`NDArray[np.float64]`) — Positive lognormal scales (medians), one per mode.
+- `geometric_standard_deviation` (`NDArray[np.float64]`) — Dimensionless GSD above one per mode.
+- `number_of_particles` (`NDArray[np.float64]`) — Positive relative particle counts per mode.
 - `number_of_samples` (`int`) — Total number of random samples to generate.
+- `upper_bound` (`float`) (default: `np.inf`) — Inclusive upper size limit, positive or infinity.
+- `lower_bound` (`float`) (default: `0`) — Exclusive lower size limit. Nonpositive values leave the lower tail unrestricted.
 
 **Returns**
 
-- (`NDArray[np.float64]`) — 1D array of sampled particle sizes, combining all modes.
+- (`NDArray[np.float64]`) — Array of shape `(number_of_samples,)` in input mode order.
+
+**Raises**
+
+- `ValueError` — If the bounds admit no positive finite size, the interval
+cannot be resolved in log space, a GSD is at most one, or the
+modal counts have no finite positive total. Also raised if a
+mode has no positive draws or a bounded draw overflows.
 
 **Examples**
 
@@ -154,4 +212,4 @@ par.particles.get_lognormal_sample_distribution(
 > - [Probability Density Function Wikipedia](https://en.wikipedia.org/wiki/Probability_density_function)
 > - [Scipy Lognorm Documentation](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.lognorm.html)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L167-L255)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L167-L313)
