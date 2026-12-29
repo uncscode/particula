@@ -19,6 +19,9 @@ from particula.dynamics.tests.forced_interval_test import (
     _chamber,
     _check_air,
     _native,
+    _opposing_gains,
+    _overflowing_rate,
+    _overflowing_slope,
     _segment,
     _snapshot,
     _water_cycle,
@@ -285,3 +288,19 @@ def test_warp_zero_exchange(method, empty):
 def test_warp_cycle_net_transfer():
     """Reconstruct net exchange from this route's actual inventories."""
     _water_cycle("warp:cpu", 0.03056764518384413, 1e-16)
+
+
+@pytest.mark.parametrize("stepper", ["fixed_relaxed", "rk23"])
+def test_warp_opposing_gains(stepper):
+    """Resolve cumulative feedback even when little vapor remains."""
+    _opposing_gains("warp:cpu", stepper)
+
+
+def test_warp_overflowing_slope():
+    """Hold a nonfinite restoring slope before accepting the proposal."""
+    _overflowing_slope("warp:cpu")
+
+
+def test_warp_overflowing_rate():
+    """Reject invalid aggregate rates before storing the stage."""
+    _overflowing_rate("warp:cpu")

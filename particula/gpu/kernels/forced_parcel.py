@@ -82,10 +82,12 @@ def growth(
         relaxation = _restoring_rate(
             r, film, solute, length, aw, curvature, drag
         )
-        delta = h * raw / (F(1.0) + h * relaxation)
+        damping = F(1.0) + h * relaxation
+        delta = h * raw / damping
         squared = r * r + delta
         proposal = F(wp.nan)
-        if squared > F(0.0):
+        # Infinite damping would turn a nonzero drive into a silent no-op.
+        if wp.isfinite(damping) and wp.isfinite(squared) and squared > F(0.0):
             # Factor both differences of powers to retain small increments.
             new = wp.sqrt(squared)
             dr = delta / (new + r)

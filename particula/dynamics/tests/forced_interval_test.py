@@ -480,14 +480,16 @@ def test_decimal_steps_land_on_knots(method, per_segment):
     assert trial.steps[-1].end_s == 0.02
 
 
-@pytest.mark.parametrize("origin", [0.0, -60.0])
-def test_rounded_step_size(origin):
-    """Even the exact sum of 50,000 rounded steps can miss the last knot."""
-    target = origin + 60.0
-    size = 60.0 / 50_000
+@pytest.mark.parametrize(
+    ("origin", "target", "steps"),
+    [(0.0, 60.0, 50_000), (-60.0, 0.0, 50_000), (-60.0, 60.0, 61_024)],
+)
+def test_rounded_step_size(origin, target, steps):
+    """Rounded steps can miss the last knot, including across zero."""
+    size = (target - origin) / steps
     controls = IntervalControls(end_s=target, max_step_s=size, method="rk23")
     time, carry = origin, 0.0
-    for _ in range(50_000):
+    for _ in range(steps):
         _, time, carry = _duration(
             time, target, size, controls, True, carry, origin
         )
@@ -933,3 +935,139 @@ def test_dry_closed_cycle(monkeypatch):
 def test_cycle_net_transfer():
     """Publish the remaining liquid gain even below a gross heat spacing."""
     _water_cycle("cpu", 0.03056764518384413, 1e-16)
+
+
+def _edge_trial(batch, forcing, device, process=_PROCESS, **options):
+    if device == "cuda:0":
+        batch = to_cuda_batch(batch)
+    result = advance_forced_interval(
+        batch,
+        forcing,
+        device=device,
+        process=process,
+        controls=IntervalControls(end_s=forcing.time_s[-1], **options),
+    )
+    return result.readback() if device == "cuda:0" else result
+
+
+def _opposing_gains(device, method):
+    # At the dry knot, the two cumulative mass changes nearly cancel.
+    count = 373788335 if method == "fixed_relaxed" else 247163465
+    batch, forcing = _one_class(
+        [0.0, 0.005, 0.00501], 292.0, [0.012, 0.0, 0.0], 0.4e-6, 0.4e-6, 5e11
+    )
+    particles = batch.state.particles
+    particles.population[0, 2] = count
+    particles.masses[0, 2, 0] = 4 * np.pi / 3 * 1000 * (2e-6**3 - 0.2e-6**3)
+    batch.occupied[0, 2] = True
+    clock = 0.005 + 1e-8
+    trial = _edge_trial(
+        batch,
+        forcing,
+        device,
+        method=method,
+        max_step_s=1e-4,
+        output_s=(clock,),
+    )
+    samples = {s.time_s: s for s in trial.samples}
+    counts = np.array([count, 5e11])
+    for time in (0.005, clock):
+        sample = samples[time]
+        gains = counts * (sample.water_kg - trial.samples[0].water_kg)
+        assert gains[0] < -1e-6 and gains[1] > 1e-6
+        assert 0 < sample.q[0] < 1e-9
+        assert sample.q[0] == -math.fsum(gains)
+
+
+@pytest.mark.parametrize("method", ["fixed_relaxed", "rk23"])
+def test_opposing_gains(method, monkeypatch):
+    """Resolve roundoff at a dry knot but still reject a vapor imbalance."""
+    from particula.dynamics import forced_parcel as api
+
+    accepted = api._accepted
+    checked = []
+
+    def verify(step, end, **options):
+        if step.start.time_s == 0.005:
+            bad = end.q.copy()
+            bad[0] += 1e-15  # well above rounding on the two class gains
+            with pytest.raises(ValueError, match="step vapor budget"):
+                accepted(step, replace(end, q=bad))
+            checked.append(end.time_s)
+        return accepted(step, end, **options)
+
+    monkeypatch.setattr(api, "_accepted", verify)
+    _opposing_gains("cpu", method)
+    assert checked == [0.005 + 1e-8]
+
+
+def _overflowing_slope(device):
+    # Numerical stress case. Finite Kelvin factor, infinite restoring slope.
+    batch, forcing = _one_class(
+        [0.0, 1e-6], 274.0, [0.005, 0.005], 1.608e-12, 1.608e-12, 1e6
+    )
+    with pytest.raises(IntervalFailure, match="overflow|nonfinite"):
+        _edge_trial(
+            batch,
+            forcing,
+            device,
+            replace(_PROCESS, kappa=20.0),
+            max_step_s=1e-6,
+        )
+
+
+def test_overflowing_slope():
+    """An infinite restoring rate cannot authorize a zero increment."""
+    _overflowing_slope("cpu")
+
+
+def _overflowing_rate(device):
+    # A finite single-particle rate at the first midpoint overflows
+    # when weighted by the population. The shorter retry is resolvable.
+    h = 3.0327844763428824e-9
+    batch, forcing = _one_class(
+        [0.0, h], 275.0, [0.0005, 0.04], 1.595e-12, 1e-9, 1e22
+    )
+    batch.state.particles.volume[0] = 100
+    forcing.volume[0] = forcing.dry_mass[0] = 100
+    trial = _edge_trial(
+        batch,
+        forcing,
+        device,
+        replace(_PROCESS, kappa=20.0),
+        method="rk23",
+        max_step_s=h,
+    )
+    first = trial.attempts[0]
+    assert not first.accepted and len(first.evaluations) == 1
+    assert trial.attempts[1].end_s == h / 2
+    assert trial.steps[-1].end_s == h
+
+
+def test_overflowing_rate():
+    """Discard the overflowing midpoint before recording its evaluation."""
+    _overflowing_rate("cpu")
+
+
+def test_cumulative_depletion(monkeypatch):
+    """Rounded cumulative gain can consume the final spacing of vapor."""
+    from particula.dynamics import _parcel_exchange
+
+    q = 0.005
+    batch, forcing = _one_class(
+        [0.0, 0.001, 0.002], 280.0, [q, q, q], 0.4e-6, 0.4e-6, 1e12
+    )
+    first = (q - 2 * math.ulp(q)) / 1e12
+    last = first + 1.6 * math.ulp(q) / 1e12
+    assert (last - first) * 1e12 < q - first * 1e12
+    assert last * 1e12 == q
+
+    def uptake(evaluation, classes, process, h):
+        return np.array([first if evaluation.state.time_s == 0 else last])
+
+    monkeypatch.setattr(_parcel_exchange, "_relaxed", uptake)
+    with pytest.raises(IntervalFailure, match="unresolved donor"):
+        _edge_trial(batch, forcing, "cpu", max_step_s=0.001)
+    last = math.nextafter(last, 0.0)
+    trial = _edge_trial(batch, forcing, "cpu", max_step_s=0.001)
+    assert trial.samples[-1].q[0] > 0
