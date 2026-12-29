@@ -91,36 +91,41 @@
 <table>
 <thead>
 <tr>
-<th>Fixed alternative under known nominal calibration</th>
+<th>Target population at known calibration</th>
 <th align="right">Independent pulses</th>
-<th align="right">Probability of rejecting the emitted-water budget</th>
-<th align="right">Maximum false rejection if budget-compatible</th>
+<th align="right">Flags needed to reject</th>
+<th align="right">Power</th>
+<th align="right">Maximum false rejection</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Higher-mass population</td>
+<td>Higher mass</td>
 <td align="right">256</td>
+<td align="right">172</td>
 <td align="right">99.8%</td>
 <td align="right">4.1%</td>
 </tr>
 <tr>
-<td>Intermediate-mass population</td>
+<td>Intermediate mass</td>
 <td align="right">256</td>
+<td align="right">238</td>
 <td align="right">18.4%</td>
-<td align="right">4.7%</td>
+<td align="right">4.6%</td>
 </tr>
 <tr>
-<td>Intermediate-mass population</td>
+<td>Intermediate mass</td>
 <td align="right">4,096</td>
+<td align="right">3,706</td>
 <td align="right">94.1%</td>
-<td align="right">4.8%</td>
+<td align="right">4.7%</td>
 </tr>
 </tbody>
 </table>
-<p>The high-mass score flags 75.1% of pulses in its target population versus a budget-compatible ceiling of 61.7%. For the intermediate case those values are 91.2% and 89.7%, so many more particles are needed. The false-rejection and power results apply to the tested populations, gas and optical assumptions, and one prespecified decision rule per row. Bursts of crystals from the same parcel can reduce the effective sample size.</p>
+<p>For example, 172 flags in 256 pulses suffice to reject the budget under the high-mass rule. A budget-compatible population has at most a 4.1% chance of reaching that count under the nominal calibration. Under the specified high-mass population, the probability of at least 172 flags is 99.8%. The intermediate-mass rule scores pulses differently, so its cutoff applies only to flags counted with that rule.</p>
+<p>The high-mass score flags 75.1% of pulses in its target population versus a budget-compatible ceiling of 61.7%. For the intermediate case those values are 91.2% and 89.7%, so many more particles are needed. Bursts of crystals from the same parcel can reduce the effective sample size.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="calibration-uncertainty-can-erase-the-gain-from-counting-more-pulses">Calibration uncertainty can erase the gain from counting more pulses</h2><a class="sl-anchor-link" href="#calibration-uncertainty-can-erase-the-gain-from-counting-more-pulses"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Calibration uncertainty can erase the gain from counting more pulses”</span></a></div>
-<p>We then challenged the same two scores with 36 combinations of reference material, angular collection range, gain and pulse spread. Both budget-compatible ceilings rose to at least 99.994%. With 256 pulses, even a sample in which every particle was flagged could occur too frequently under one of the budget-compatible calibrations to reject it at 5%. That failure concerns these decision rules and tested calibrations. It does not give a significance level for the 2023 flight.</p>
+<p>We then challenged both scores with 36 combinations of reference material, angular collection range, gain and pulse spread. Both budget-compatible ceilings rose to at least 99.994%. In the <a href="/studies/literature/braun-contrail-water/reproduction/#which-data-are-measured">archived power table</a> (<code dir="auto">pulse/optics/source-power.csv</code>), <code dir="auto">reject_at_or_above</code> becomes 257 for a sample of 256 pulses. Even flagging every pulse would leave a budget-compatible calibration that produces this outcome more than 5% of the time. Neither rule can reject the budget under these conditions. These probabilities describe a proposed experiment with the tested populations and calibrations. The 2023 flight supplied no pulse record for this test.</p>
 <p>The next measurement would pair the full raw-amplitude histogram with the actual discriminator table, gain settings and calibration. A second scattering angle or independent measurement of the same small crystals’ physical sizes would test which branch of the response they occupied. The separate 15–900 µm imaging probe on this flight could check the coarse tail, but it cannot resolve the dominant 1.10–2.83 µm channel. <a href="https://amt.copernicus.org/articles/19/7951/2026/">FT5 instruments</a> · <a href="https://halo-db.pa.op.dlr.de/dataset/11644">Merged data catalogue and release information</a></p>
 <p><a href="/studies/literature/braun-contrail-water/">Study overview</a> · <a href="/studies/literature/braun-contrail-water/observations/">Flight observations</a> · <a href="/studies/literature/braun-contrail-water/reproduction/">Reproduction instructions</a></p>
 <div class="sl-heading-wrapper level-h2"><h2 id="related-studies">Related studies</h2><a class="sl-anchor-link" href="#related-studies"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Related studies”</span></a></div>
