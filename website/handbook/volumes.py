@@ -23,11 +23,11 @@ from lxml import etree, html
 COVERS = {
     "I": (
         "Foundations of Aerosol Science",
-        "A droplet, a salt crystal and airborne mineral grains.",
+        "A droplet floats beside a salt crystal and airborne mineral grains.",
     ),
     "II": (
         "Aerosols, Weather and Climate",
-        "Sunlit convection and rain over water.",
+        "Sunlit clouds rise and rain falls over water.",
     ),
     "III": (
         "Aerosol Measurement and Characterization",
@@ -35,7 +35,7 @@ COVERS = {
     ),
     "IV": (
         "Aerosol Observations and Remote Sensing",
-        "A satellite above a haze layer and a faint mountain lidar beam.",
+        "A satellite orbits above haze and a faint mountain lidar beam.",
     ),
     "V": (
         "Aerosols in Natural Systems",
@@ -43,11 +43,11 @@ COVERS = {
     ),
     "VI": (
         "Aerosols and Human Activity",
-        "Industry, a city and a river at dusk.",
+        "The scene shows industry, a city and a river at dusk.",
     ),
     "VII": (
         "Planetary Aerosols and Cosmic Dust",
-        "A ringed giant and dust above a rocky moon.",
+        "A ringed giant hangs above a dusty, rocky moon.",
     ),
 }
 
@@ -90,10 +90,23 @@ def localize(articles, ids):
     return online
 
 
-def check_archive(file, ids, title, identifier, passages):
+def body_links(root):
+    """Count only cross-volume article links and require a visible warning."""
+    links = Counter()
+    for a in root.iter("{*}a"):
+        href = a.get("href", "")
+        if href.startswith(build.BASE + "theory/"):
+            require("".join(a.itertext()).endswith(" (web)"), href)
+            links[href] += 1
+    return links
+
+
+def check_archive(file, ids, title, identifier, passages, online):
     """Verify final XHTML destinations, images and local index references."""
     targets = set()
     links = Counter()
+    web = Counter()
+    body = {key + ".xhtml" for key in ids.values()}
     with ZipFile(file) as book:
         package = etree.fromstring(book.read("book.opf"))
         require(
@@ -109,6 +122,8 @@ def check_archive(file, ids, title, identifier, passages):
             if not name.endswith(".xhtml"):
                 continue
             root = etree.fromstring(book.read(name))
+            if name in body:
+                web.update(body_links(root))
             if name == index:
                 actual = [
                     a.get("href")
@@ -127,6 +142,7 @@ def check_archive(file, ids, title, identifier, passages):
                 if href and not href.startswith(("https:", "http:", "mailto:")):
                     links[href] += 1
     require(not links.keys() - targets, sorted(links.keys() - targets)[:10])
+    require(web == online, "Changed EPUB cross-volume links")
     require(links[index], "Unlinked subject index")
     return links.total()
 
@@ -168,7 +184,7 @@ def volume_pages(number, edition):
     return pages
 
 
-def check_pdf(file, title, index, passages, online):
+def check_pdf(file, title, ids, passages, online):
     """Confirm each index destination survived pagination in the PDF."""
     with pikepdf.open(file) as pdf:
         require(str(pdf.docinfo.Title) == title, "Incorrect PDF title")
@@ -179,20 +195,23 @@ def check_pdf(file, title, index, passages, online):
         )
         pages = {page.objgen: i for i, page in enumerate(pdf.pages)}
         dests = pdf.Root.Dests
-        start = pages[dests["/" + index][0].objgen]
+        first = pages[dests["/" + next(iter(ids.values()))][0].objgen]
+        start = pages[dests["/" + next(reversed(ids.values()))][0].objgen]
+        end = pages[dests["/credits"][0].objgen]
         links = {
             str(a.Dest)
-            for page in list(pdf.pages)[start:]
+            for page in pdf.pages[start:end]
             for a in page.get("/Annots", [])
             if "/Dest" in a
         }
         urls = {
             str(a.get("/A", {}).get("/URI", ""))
-            for page in pdf.pages
+            for page in pdf.pages[first:end]
             for a in page.get("/Annots", [])
             if "/Dest" not in a
         }
-        require(not online.keys() - urls, sorted(online.keys() - urls)[:5])
+        web = {url for url in urls if url.startswith(build.BASE + "theory/")}
+        require(web == online.keys(), sorted(web ^ online.keys())[:5])
         for href in set(passages):
             dest = "/" + href.replace(".xhtml#", "-")
             require(
@@ -256,7 +275,7 @@ def export(folder, part, ids, assets, source, number, edition, indexes):
         epub, edition, nav, all_ids, articles, images, title=title, part=number
     )
     verify.verify_pdf(pdf, ids=subset)
-    check_pdf(pdf, full_title, subset[route], passages, online)
+    check_pdf(pdf, full_title, subset, passages, online)
     verify.verify_epub(epub, ids=subset)
     identifier = f"{build.BASE}theory/editions/{edition}/part-{number.lower()}"
     report = {
@@ -265,7 +284,7 @@ def export(folder, part, ids, assets, source, number, edition, indexes):
         "routes": subset,
         "index_passages": len(passages),
         "epub_internal_links": check_archive(
-            epub, subset, full_title, identifier, passages
+            epub, subset, full_title, identifier, passages, online
         ),
         "web_handbook_links": online.total(),
         "web_destinations": online,

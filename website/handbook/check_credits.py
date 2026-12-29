@@ -68,6 +68,30 @@ def check_epub(book, ids):
                 raise ValueError(f"Broken credit link for {anchor}")
 
 
+def check_pdf_links(doc, ids, start):
+    """Require PDF destinations in both directions, separate from the TOC."""
+    boundaries = {page.objgen: i for i, page in enumerate(doc.pages)}
+    first = boundaries[doc.Root.Dests["/" + next(iter(ids.values()))][0].objgen]
+    forward = {
+        str(a.Dest)
+        for page in doc.pages[first:start]
+        for a in page.get("/Annots", [])
+        if "/Dest" in a
+    }
+    back = {
+        str(a.Dest)
+        for page in doc.pages[start:]
+        for a in page.get("/Annots", [])
+        if "/Dest" in a
+    }
+    for key, anchor, _, _ in records(ids):
+        if f"/credits-{anchor}" not in forward:
+            raise ValueError(f"Missing PDF link to {anchor}")
+        for i in range(1 + (anchor in CAPTIONS)):
+            if f"/{key}-credit-{anchor}-{i}" not in back:
+                raise ValueError(f"Missing PDF return link to {anchor}")
+
+
 def check_pdf(file, pages, start, ids, links):
     """Inspect actual fonts and the printed back matter without page footers."""
     fonts = subprocess.check_output(  # noqa: S603 - local PDF

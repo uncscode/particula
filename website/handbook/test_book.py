@@ -88,6 +88,10 @@ class EditionTests(unittest.TestCase):
             "Preview edition v0.1.0", pages["titlepage"].text_content()
         )
         self.assertIn(TITLE, pages["cover"].find("img").get("alt"))
+        guidance = " ".join(pages["copyright"].text_content().split())
+        self.assertIn("edition and the permanent key", guidance)
+        self.assertIn("Roman numerals", guidance)
+        self.assertIn("cite the original research", guidance)
         notice = pages["copyright"].find('div[@class="license"]')
         self.assertEqual(
             "\n\n".join(p.text for p in notice),

@@ -81,8 +81,9 @@ github.com/uncscode/particula</a></p>
 <p>Particula contributors. <em>{TITLE}.</em>
 {label}. <a href="https://particula.science/theory/">
 https://particula.science/theory/</a></p>
-<p>For a specific result, include the section number and cite the original
-research listed in that section.</p>
+<p>Cite the edition and the permanent key in the article heading. Roman
+numerals in the contents locate sections within an edition and may change.
+For a specific result, also cite the original research in that section.</p>
 <h2>Sources and credits</h2>
 <p>The <a href="https://github.com/uncscode/particula">
 Particula repository</a>
