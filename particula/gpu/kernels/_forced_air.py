@@ -46,6 +46,8 @@ ERRORS = {
 @wp.kernel
 def check_growth(
     offsets: IntVector,
+    counts: FloatVector,
+    mass: FloatVector,
     saturation: FloatVector,
     diffusion: FloatVector,
     conductivity: FloatVector,
@@ -61,9 +63,13 @@ def check_growth(
     """Reject an invalid stage before recording it or using its rate."""
     b = wp.tid()
     status[b] = F(0.0)
+    total = F(0.0)
+    correction = F(0.0)
     for i in range(offsets[b], offsets[b + 1]):  # type: ignore[operator]
+        term = counts[i] * rate[i]
         if (
-            not wp.isfinite(saturation[i])
+            not wp.isfinite(term)
+            or not wp.isfinite(saturation[i])
             or not wp.isfinite(diffusion[i])
             or not wp.isfinite(conductivity[i])
             or not wp.isfinite(activity[i])
@@ -77,6 +83,11 @@ def check_growth(
         ):
             status[b] = F(-8.0)
             return
+        total, correction = _accumulate(total, correction, term)
+    # Readback reconstructs this diagnostic for each recorded evaluation,
+    # including evaluations from a step that was subsequently rejected.
+    if not wp.isfinite((total + correction) / mass[b]):
+        status[b] = F(-8.0)
 
 
 @wp.kernel
@@ -152,9 +163,15 @@ def air(
     ):
         status[b] = F(-1.0)
         return
+    net = liquid + liquid_error
+    vapor = q_blank[b] - net / mass[b]
     if depleted or (
         required > F(0.0)
-        and (required == available or required / mass[b] >= q_start[b])
+        and (
+            required == available
+            or required / mass[b] >= q_start[b]
+            or vapor == F(0.0)
+        )
     ):
         status[b] = F(-2.0)
         return
@@ -162,8 +179,6 @@ def air(
     if invalid_radius:
         status[b] = F(-4.0)
         return
-    net = liquid + liquid_error
-    vapor = q_blank[b] - net / mass[b]
     t = t_blank[b] + F(LATENT) * net / (mass[b] * cp)
     if vapor < F(0.0) or t < _MIN_TEMP or t > _MAX_TEMP:
         status[b] = F(-5.0)

@@ -155,7 +155,15 @@ class _CudaStep(WarpStep):
             float(fixed_h),
             *outputs,
         )
-        self._call(air.check_growth, w.b, w.offsets, *outputs, w.status)
+        self._call(
+            air.check_growth,
+            w.b,
+            w.offsets,
+            w.counts,
+            w.mass,
+            *outputs,
+            w.status,
+        )
         w.check()
         # Updated water is checked above and consumed on device. Only
         # the nine growth fields belong to the diagnostic record.

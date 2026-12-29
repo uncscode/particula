@@ -200,6 +200,11 @@ def _accepted(step, end, *, publication_kg=0.0):
     scale = mass * (end.q + step.start.q + before + after) + c.totals(
         np.abs(delta)
     )
+    # Both endpoint vapor values were computed from changes since the
+    # interval began. Opposing classes can cancel at a dry knot, leaving
+    # rounding on those operands even for a very small local step.
+    for water in (step.start.water_kg, end.water_kg):
+        scale += c.totals(c.counts * np.abs(water - c.initial))
     # Only the final recheck also includes rounding from publishing
     # the signed interval ledger. The unmodified step is checked first.
     scale += publication_kg
@@ -337,12 +342,11 @@ def _duration(start, target, proposed, controls, occupied, carry, origin):
     # represented duration, including the correction, on every backend.
     # The rounded step size itself can leave a final spacing even
     # after compensated addition. Preserve the clock resolution limit.
-    slack = min(2 * max(math.ulp(target), math.ulp(origin)), nominal * 1e-9)
-    end = (
-        target
-        if math.isclose(remaining, nominal, rel_tol=1e-12, abs_tol=slack)
-        else min(target, math.fsum((start, nominal, carry)))
-    )
+    # A span crossing zero can have coarser spacing than either endpoint.
+    spacing = max(math.ulp(target), math.ulp(origin), math.ulp(target - origin))
+    slack = min(2 * spacing, nominal * 1e-9)
+    planned = math.fsum((start, nominal, carry))
+    end = target if target - planned <= max(1e-12 * nominal, slack) else planned
     h = end - start
     if not math.isclose(h, nominal, rel_tol=1e-9):
         raise ValueError("unresolved integration clock")

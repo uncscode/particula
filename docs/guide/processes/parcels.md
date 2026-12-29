@@ -261,7 +261,9 @@ unchanged.
   Gross condensation can use only vapor present at the start of the step.
   Neither method clips an excessive transfer or credits simultaneous
   evaporation toward demand. Exact depletion of a positive donor
-  requires refinement. If a cell starts with bare cores and zero vapor,
+  requires refinement. This includes condensation that leaves zero
+  vapor after applying the cumulative feedback to the current blank.
+  If a cell starts with bare cores and zero vapor,
   RK23 can exhaust its retries as the blank humidity rises. The first
   step cannot spend vapor added during that step, even on a finer mesh.
   The whole proposal then fails and the initial state stays unchanged.
@@ -277,7 +279,8 @@ unchanged.
   Rejected attempts contribute nothing to the transfers. The final
   consistency check includes rounding from both gross heat transfers
   because condensation and evaporation can nearly cancel. Each step
-  is checked locally before applying this interval-wide check.
+  is checked locally first. Its vapor budget accounts for rounding in
+  the cumulative class gains used to reconstruct air at both endpoints.
 
 ### Choose a CPU backend
 

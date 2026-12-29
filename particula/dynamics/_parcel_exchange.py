@@ -230,6 +230,10 @@ class _Step:
         state = _state(
             self.classes, self.process, self.forcing, self.segment, time, water
         )
+        # A falling blank or rounding the cumulative gain can consume
+        # vapor even if the local demand passed the start-of-step guard.
+        if np.any((gross > 0) & (state.q == 0)):
+            raise TrialDomainError("unresolved donor depletion")
         return state, delta, gross
 
     def evaluate(self, time, water):

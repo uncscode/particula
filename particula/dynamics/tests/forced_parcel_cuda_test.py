@@ -13,6 +13,9 @@ from particula.dynamics.tests.forced_interval_test import (
     _chamber,
     _check_air,
     _native,
+    _opposing_gains,
+    _overflowing_rate,
+    _overflowing_slope,
     _pressure,
     _segment,
     _snapshot,
@@ -114,6 +117,13 @@ def _check_changes(record, start, end, trial, forcing):
         ]
     )
     scale = mass * (start.q + end.q) + record.gross_kg + record.release_kg
+    initial = trial.samples[0].water_kg
+    for state in (start, end):
+        scale += np.bincount(
+            trial.class_box,
+            counts * np.abs(state.water_kg - initial),
+            minlength=3,
+        )
     tolerance = 64 * np.finfo(float).eps * scale
     assert np.all(abs(record.background_change_kg - mass * blank) <= tolerance)
     if isinstance(record, forced.AcceptedStep):
@@ -348,3 +358,19 @@ def test_cuda_shared_donor(method):
 def test_cuda_cycle_net_transfer():
     """Reconstruct net exchange from this route's actual inventories."""
     _water_cycle("cuda:0", 0.03056764518384413, 1e-16)
+
+
+@pytest.mark.parametrize("stepper", ["fixed_relaxed", "rk23"])
+def test_cuda_opposing_gains(stepper):
+    """Resolve cumulative feedback even when little vapor remains."""
+    _opposing_gains("cuda:0", stepper)
+
+
+def test_cuda_overflowing_slope():
+    """Hold a nonfinite restoring slope before accepting the proposal."""
+    _overflowing_slope("cuda:0")
+
+
+def test_cuda_overflowing_rate():
+    """Reject invalid aggregate rates before storing the stage."""
+    _overflowing_rate("cuda:0")

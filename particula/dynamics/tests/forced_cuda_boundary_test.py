@@ -232,23 +232,23 @@ def test_cuda_rounded_depletion():
     def vector(value):
         return wp.array([value], dtype=wp.float64, device="cuda:0")
 
-    for required, expected in ((demand, -2), (np.nextafter(demand, 0.0), 0)):
+    def status(start, end, count, mass, blank, available):
         outputs = [vector(np.nan) for _ in range(9)]
         wp.launch(
             _forced_air.air,
             dim=1,
             inputs=[
                 wp.array([0, 1], dtype=wp.int32, device="cuda:0"),
-                vector(2**48),
+                vector(count),
                 vector(1e-20),
                 vector(0),
-                vector(0),
-                vector(required / 2**48),
+                vector(start),
+                vector(end),
                 vector(mass),
                 vector(1),
                 vector(292),
-                vector(q),
-                vector(q),
+                vector(blank),
+                vector(available),
                 _PROCESS.rd,
                 _PROCESS.rv,
                 _PROCESS.cp,
@@ -256,7 +256,19 @@ def test_cuda_rounded_depletion():
             outputs=outputs,
             device="cuda:0",
         )
-        assert outputs[-1].numpy()[0] == expected
+        return outputs[-1].numpy()[0]
+
+    for required, expected in ((demand, -2), (np.nextafter(demand, 0.0), 0)):
+        assert status(0, required / 2**48, 2**48, mass, q, q) == expected
+
+    q = 0.005
+    count = 1e12
+    first = (q - 2 * np.spacing(q)) / count
+    last = first + 1.6 * np.spacing(q) / count
+    available = q - first * count
+    assert (last - first) * count < available and last * count == q
+    assert status(first, last, count, 1, q, available) == -2
+    assert status(first, np.nextafter(last, 0.0), count, 1, q, available) == 0
 
 
 def test_retry_nonfinite_growth():
