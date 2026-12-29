@@ -15,10 +15,10 @@ RECHECK = (
     "needs.queue.result != 'success' || needs.queue.outputs.reuse != 'true'"
 )
 CHECKS = {
-    "ci-tests": ("pypi", {"source-tests", "testing"}),
+    "ci-tests": ("pypi", {"source-tests"}),
     "ci-packaging": (
         "pypi",
-        {"release-plan", "pyping", "qualify-candidates", "cpu-wheel"},
+        {"release-plan", "qualify-candidates", "cpu-wheel"},
     ),
     "ci-plugins": ("pypi", {"validate"}),
     "ci-lint": ("lint", {"lint"}),
@@ -54,10 +54,15 @@ def test_stable_check_on_every_change(workflows, check):
         assert set(triggers[event]) == {"branches"}
         assert "main" in triggers[event]["branches"]
     assert "strategy" not in job
-    assert job["if"] == (
+    condition = (
         "always() && (github.event_name == 'pull_request' || "
-        "github.event_name == 'merge_group')"
+        "github.event_name == 'merge_group'"
     )
+    if check == "ci-tests":
+        condition += " || needs.source-tests.result != 'skipped'"
+    else:
+        assert len(job["steps"]) == 1
+    assert job["if"] == condition + ")"
     assert set(job["needs"]) == dependencies
     assert not job.get("continue-on-error")
     for dependency in dependencies:
@@ -65,8 +70,8 @@ def test_stable_check_on_every_change(workflows, check):
 
 
 def passes(job, **overrides):
-    """Run the aggregate with GitHub job results substituted locally."""
-    (step,) = job["steps"]
+    """Run the dependency check with GitHub job results substituted locally."""
+    step = job["steps"][0]
     assert "if" not in step and not step.get("continue-on-error")
     assert step["shell"] == "bash"
     script = step["run"]
@@ -105,7 +110,6 @@ def test_failed_plan_skips_build_and_qualification(workflows):
         gate,
         **{
             "release-plan": "failure",
-            "pyping": "skipped",
             "qualify-candidates": "skipped",
         },
     )
@@ -150,7 +154,7 @@ def test_ci_constraints_cover_test_dependencies():
     ("workflow", "job"),
     [
         ("pypi", "source-tests"),
-        ("pypi", "testing"),
+        ("pypi", "ci-tests"),
         ("lint", "lint"),
         ("documentation", "study-tables"),
     ],

@@ -18,6 +18,7 @@ def test_theory_inputs_cover_shared_figures_and_index_pages(
         "PAGES",
         ["theory/index.md", "theory/a.md", "theory/b/index.md", "guide/c.md"],
     )
+    monkeypatch.setattr(site, "registry", lambda: {})
     sections = {"1.1": "/theory/a/", "1.2": "/theory/b/"}
     article = site.Links(
         '<img src="/images/a%20b.svg#left"><img src="/images/a%20b.svg">'
@@ -623,3 +624,48 @@ with plt.style.context("particula.default"):
     subprocess.run(  # noqa: S603 -- locally generated study
         [sys.executable, "example.py", "--cuda"], cwd=tmp_path, check=True
     )
+
+
+def test_registered_studies_select_all_referring_articles(
+    tmp_path, monkeypatch
+):
+    """A saved result, download or study link can affect multiple articles."""
+    source = "docs/studies/example.py"
+    monkeypatch.setattr(site, "PAGES", [])
+    monkeypatch.setattr(site, "SITE", tmp_path / "website")
+    monkeypatch.setattr(
+        site,
+        "registry",
+        lambda: {
+            "example": {"source": source},
+            "unlinked": {"source": "docs/studies/other.py"},
+        },
+    )
+    dist = tmp_path / "dist"
+    for root in (site.SITE, dist):
+        results = root / "results/example"
+        results.mkdir(parents=True)
+        (results / "manifest.json").touch()
+        (results / "figure-1-1.png").touch()
+    (site.SITE / "results/example/obsolete.png").touch()
+    menu = '<a data-study-home="studies/example" href="/studies/example/">Study</a>'
+    pages = {
+        dist / "a/index.html": site.Links(
+            menu + '<a href="/studies/example/#top">Study</a>'
+        ),
+        dist / "b/index.html": site.Links(
+            '<img src="/results/example/figure-1-1.png">'
+        ),
+        dist / "c/index.html": site.Links(
+            '<a href="/downloads/example.zip">ZIP</a>'
+        ),
+    }
+    pages[dist / "d/index.html"] = site.Links(menu)
+    sections = {"1.1": "/a/", "1.2": "/b/", "1.3": "/c/", "1.4": "/d/"}
+    inputs = site.theory_inputs(dist, pages, sections)
+    assert inputs == {
+        source: ["/a/", "/b/", "/c/"],
+        "website/results/example/manifest.json": ["/a/", "/b/", "/c/"],
+        "website/results/example/figure-1-1.png": ["/a/", "/b/", "/c/"],
+        "docs/studies/other.py": [],
+    }

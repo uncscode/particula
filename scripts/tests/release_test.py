@@ -373,7 +373,7 @@ def test_remote_suite_uses_core_install_and_contributes_coverage():
     assert any(
         "coverage-data.{package,execution,examples-and-scripts,remote}"
         in step.get("run", "")
-        for step in jobs["testing"]["steps"]
+        for step in jobs["ci-tests"]["steps"]
     )
 
 
@@ -388,25 +388,27 @@ def test_workflow_requires_same_run_tests_and_verified_artifacts():
     assert triggers["push"]["branches"] == ["main"]
     assert workflow["permissions"] == {"contents": "read"}
     jobs = workflow["jobs"]
-    assert jobs["pyping"]["needs"] == "release-plan"
-    assert jobs["pyping"]["if"] == "needs.release-plan.outputs.build == 'true'"
-    assert jobs["testing"]["strategy"]["matrix"]["python-version"] == [
-        "3.12",
-        "3.13",
-        "3.14",
-    ]
-    gate = jobs["testing"]
+    assert "pyping" not in jobs and "testing" not in jobs
+    assert jobs["qualify-candidates"]["needs"] == "release-plan"
+    assert jobs["qualify-candidates"]["if"] == (
+        "needs.release-plan.outputs.archives == 'success'"
+    )
+    gate = jobs["ci-tests"]
     shards = jobs["source-tests"]
-    assert gate["needs"] == "source-tests"
-    assert gate["if"] == "always() && needs.source-tests.result != 'skipped'"
-    assert gate["steps"][0]["env"]["SHARD_RESULT"] == (
-        "${{ needs.source-tests.result }}"
+    assert gate["needs"] == ["source-tests"]
+    assert "strategy" not in gate
+    assert all(
+        "if" not in step and not step.get("continue-on-error")
+        for step in gate["steps"]
     )
-    assert gate["steps"][0]["run"] == 'test "$SHARD_RESULT" = success'
+    assert gate["steps"][0]["run"] == (
+        'test "${{ needs.source-tests.result }}" = success'
+    )
+    assert gate["steps"][2]["with"]["python-version"] == "3.14"
+    assert gate["steps"][3]["with"]["pattern"] == "coverage-*"
     matrix = shards["strategy"]["matrix"]
-    assert (
-        matrix["python-version"] == gate["strategy"]["matrix"]["python-version"]
-    )
+    assert matrix["python-version"] == ["3.12", "3.13", "3.14"]
+    assert not shards["strategy"]["fail-fast"]
     assert set(matrix["suite"]) == {
         "package",
         "execution",
@@ -487,11 +489,10 @@ def test_workflow_requires_same_run_tests_and_verified_artifacts():
     # failed, cancelled and skipped prerequisites must all block publication.
     prerequisites = {
         "release-plan",
-        "testing",
+        "ci-tests",
         "slow-examples",
         "qualify-candidates",
         "backend-visible",
-        "pyping",
         "validate",
     }
     assert set(jobs["publish"]["needs"]) == prerequisites
@@ -499,13 +500,17 @@ def test_workflow_requires_same_run_tests_and_verified_artifacts():
     condition = jobs["publish"]["if"]
     assert "github.repository == 'uncscode/particula'" in condition
     assert "needs.release-plan.outputs.publish == 'true'" in condition
-    for job in prerequisites - {"release-plan", "backend-visible"}:
+    for job in prerequisites - {"backend-visible"}:
         assert f"needs.{job}.result == 'success'" in condition
     assert (
         "(needs.release-plan.outputs.backend-publish != 'true' || needs.backend-visible.result == 'success')"
         in condition
     )
     assert jobs["publish"]["permissions"] == {"contents": "write"}
+    backend = jobs["backend-stage"]
+    for name in ("release-plan", "ci-tests", "qualify-candidates"):
+        assert name in backend["needs"]
+        assert f"needs.{name}.result == 'success'" in backend["if"]
     publish = jobs["publish"]["steps"]
     names = [s.get("name") for s in publish]
     assert (
