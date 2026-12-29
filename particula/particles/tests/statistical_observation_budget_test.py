@@ -195,6 +195,10 @@ def test_opposite_volume_slopes_at_one_dry_cut(evolved):
     Integrating 2t and 2t² up to 1/2 gives 1/4 and 1/12. Subtract
     from 1 and 2/3 for the descending flank. The third stays at 5,
     while the two survivors have dry volumes 2.5 and zero.
+
+    Integrating each affine mass over its retained interval gives
+    (5/8, 5/4) and (17/4, 9/2) weighted mass units. The surviving
+    dry members add (25, 12.5), yielding (29.875, 18.25).
     """
     cut = np.cbrt(6 * _VOLUME * 4 / np.pi)
     _, _, counts, prob, first = shape._get_shape_size_moments(
@@ -207,6 +211,35 @@ def test_opposite_volume_slopes_at_one_dry_cut(evolved):
     np.testing.assert_allclose(
         first[:3, 0], [1 / 12, 7 / 12, 0], rtol=_RTOL, atol=0
     )
+    curves = evolved.get_distributions(0, [cut], [1])
+    np.testing.assert_allclose(
+        curves["species_by_size"][:, 0] / _KG,
+        [29.875, 18.25],
+        rtol=_RTOL,
+        atol=0,
+    )
+
+
+def test_evolved_bins_retain_rare_large_particles(evolved):
+    """Keep a synthetic size interval below the spacing of total counts.
+
+    Particula contributors (2026), Sample statistical particles
+    https://github.com/uncscode/particula/blob/5815d5630a94596245f4c9f3463d4a17e5b3e27f/docs/guide/processes/ccn-retrieval.md#sample-statistical-particles
+    At volume 4, the two triangles put 1/4 and 3/4 of their counts
+    below the cut. The upper bin gets 1.5×3/4 + 3×1/4 + 2 = 3.875.
+    Only the lower bin sees the 12.5 dry survivors. Water-only drops
+    sit on the open zero edge. Raising the buffer weight to 2**56
+    makes the lower count so large that subtracting box totals loses
+    the entire upper bin in float64.
+    """
+    edges = np.cbrt(6 * _VOLUME * np.array([0, 4, 8]) / np.pi)
+    box = evolved.boxes[0]
+    counts = packet_ops.get_diameter_bin_counts(box.packet, edges, box.weight)
+    np.testing.assert_allclose(counts, [15.125, 3.875], rtol=_RTOL, atol=0)
+    rare = packet_ops.get_diameter_bin_counts(
+        box.packet, edges, np.array([0.5, 2.0**56])
+    )
+    np.testing.assert_allclose(rare, [5 * 2.0**56, 3.875], rtol=_RTOL, atol=0)
 
 
 def test_subgroups_combine_flanks_before_row_weighting(evolved):
