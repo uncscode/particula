@@ -36,11 +36,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-        with:
+        id: checkout
+        continue-on-error: true
+        env: &checkout-transfer
+          GIT_HTTP_LOW_SPEED_LIMIT: "1024"
+          GIT_HTTP_LOW_SPEED_TIME: "90"
+        with: &study-tables-inputs
           # Base comparisons need history, but only referenced files' contents.
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
+      - name: Retry checkout
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@v7
+        env: *checkout-transfer
+        with: *study-tables-inputs
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
@@ -67,10 +77,18 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-        with:
+        id: checkout
+        continue-on-error: true
+        env: *checkout-transfer
+        with: &build-inputs
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
+      - name: Retry checkout
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@v7
+        env: *checkout-transfer
+        with: *build-inputs
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
@@ -175,6 +193,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
+        env: *checkout-transfer
         with:
           persist-credentials: false
       - uses: actions/download-artifact@v8

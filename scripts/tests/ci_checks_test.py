@@ -35,6 +35,110 @@ def workflows():
     }
 
 
+def _checkout(job):
+    """Find the repository checkout, excluding external recipes."""
+    return next(
+        step
+        for step in job["steps"]
+        if step.get("uses", "").startswith("actions/checkout@")
+        and "repository" not in step.get("with", {})
+    )
+
+
+def test_source_checkout_keeps_test_and_cache_inputs(workflows):
+    """Run in the full examples shard so omitted source files are visible."""
+    job = workflows["pypi"]["jobs"]["source-tests"]
+    checkout = _checkout(job)["with"]
+    assert checkout["sparse-checkout"] == (
+        "${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') "
+        '&& contains(fromJSON(\'["package","execution","remote"]\'), matrix.suite) '
+        "&& env.SOURCE_PATHS || '' }}"
+    )
+    paths = set(job["env"]["SOURCE_PATHS"].splitlines())
+    assert {
+        ".github",
+        "particula",
+        "scripts",
+        "docs/guide",
+        "docs/data",
+        "plugins/particula-helper",
+    } <= paths
+    root = WORKFLOWS.parents[1]
+    for folder in ("docs", "examples_tests", "particula"):
+        for path in (root / folder).rglob("*.py"):
+            assert any(path.is_relative_to(root / p) for p in paths), path
+
+
+def test_checkout_boundaries(workflows):
+    """Keep release inputs, whole-tree checks and nightly jobs complete."""
+    jobs = workflows["pypi"]["jobs"]
+    for name in ("cpu-wheel", "release-plan", "validate", "slow-examples"):
+        assert "sparse-checkout" not in _checkout(jobs[name]).get("with", {})
+    for name in ("study-tables", "build"):
+        step = _checkout(workflows["documentation"]["jobs"][name])
+        assert "sparse-checkout" not in step["with"]
+    for name, paths in (
+        ("qualify-candidates", "'packages/particula-aiomfac'"),
+        ("ci-tests", "env.COVERAGE_PATHS"),
+    ):
+        assert _checkout(jobs[name])["with"]["sparse-checkout"] == (
+            "${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') "
+            "&& " + paths + " || '' }}"
+        )
+    discovery = workflows["plugin-discovery"]["jobs"]["discovery"]
+    assert _checkout(discovery)["with"]["sparse-checkout"] == (
+        "${{ github.event_name == 'pull_request' && env.DISCOVERY_PATHS || '' }}"
+    )
+
+
+def test_checkout_transfer_limits(workflows):
+    """Detect slow fetches without affecting later Git commands."""
+    for name in (
+        "pypi",
+        "lint",
+        "documentation",
+        "queue-check",
+        "plugin-discovery",
+        "conda-feedstock",
+        "aiomfac-reference",
+    ):
+        for job in workflows[name]["jobs"].values():
+            steps = job.get("steps", [])
+            for i, step in enumerate(steps):
+                if not step.get("uses", "").startswith("actions/checkout@"):
+                    continue
+                assert step["env"]["GIT_HTTP_LOW_SPEED_LIMIT"] == "1024"
+                assert step["env"]["GIT_HTTP_LOW_SPEED_TIME"] == (
+                    "30" if name == "queue-check" else "90"
+                )
+                options = step.get("with", {})
+                if "sparse-checkout" not in options and "filter" not in options:
+                    continue
+                if step.get("name") == "Retry checkout":
+                    continue
+                # Lazy blob downloads happen after checkout's fetch retry loop.
+                assert step["id"] == "checkout" and "if" not in step
+                assert step["continue-on-error"] is True
+                retry = steps[i + 1]
+                assert retry["if"] == "steps.checkout.outcome == 'failure'"
+                assert retry["uses"] == step["uses"]
+                assert retry["with"] == options
+                assert not retry.get("continue-on-error")
+
+
+def test_pip_cache_inputs_match_in_full_and_sparse_jobs(workflows):
+    """Use the same dependency files even if website requirements are absent."""
+    for workflow in ("pypi", "lint"):
+        for job in workflows[workflow]["jobs"].values():
+            for step in job.get("steps", []):
+                options = step.get("with", {})
+                if options.get("cache") == "pip":
+                    assert options["cache-dependency-path"].splitlines() == [
+                        ".github/ci-constraints.txt",
+                        "pyproject.toml",
+                    ]
+
+
 @pytest.mark.parametrize("check", CHECKS)
 def test_stable_check_on_every_change(workflows, check):
     """Even a docs-only PR must report the same checks as a merge group."""
