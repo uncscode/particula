@@ -265,7 +265,7 @@ def test_wet_ammonium_chloride_with_remaining_crystal(ammonium_chloride):
 
 
 @pytest.mark.parametrize(
-    "start, shift", [("ions", 45), ("gas", 45), ("solid", 40)]
+    "start, shift", [("ions", 45), ("gas", 45), ("solid", 40), ("solid", 50)]
 )
 def test_wet_ammonium_chloride_trace_exchange(ammonium_chloride, start, shift):
     """Large synthetic dissolution constants leave only trace vapor."""
@@ -298,7 +298,7 @@ def test_wet_ammonium_chloride_trace_exchange(ammonium_chloride, start, shift):
     inv = out.inventory
     base = inv.gases["NH3"] / 0.017030
     acid = inv.gases["HCl"] / 0.036461
-    assert 0 < acid < base < (1e-8 if shift == 45 else 1e-7)
+    assert 0 < acid < base < (1e-8 if shift >= 45 else 1e-7)
     assert inv.liquid_ions[205] / 0.001008 + acid == pytest.approx(
         base, rel=1e-8, abs=0.0
     )
