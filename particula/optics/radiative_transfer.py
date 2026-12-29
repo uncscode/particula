@@ -39,6 +39,10 @@ class ShortwaveFlux:
         view: Optional (view zenith, solar-relative azimuth) in degrees.
         band_bounds_m: Optional quadrature band edges [m], shape
             (wavelength, 2).
+        actinic_flux: Spectral actinic energy flux [W m⁻² m⁻¹], shape
+            (interface, wavelength). The CPU solver includes the beam and
+            both diffuse hemispheres. Absent from Warp downloads and
+            optional for manually constructed results.
     """
 
     wavelength_m: np.ndarray
@@ -51,6 +55,7 @@ class ShortwaveFlux:
     sources: tuple
     view: tuple | None
     band_bounds_m: np.ndarray | None = None
+    actinic_flux: np.ndarray | None = None
 
     @property
     def net_down(self):
@@ -141,7 +146,7 @@ class ShortwaveFlux:
         Returns:
             (ShortwaveFlux): Componentwise differences (this case minus
                 reference), retaining spectral densities and both source
-                records.
+                records. Actinic flux is included when both cases supply it.
 
         Raises:
             ValueError: Coordinates, integration metadata or views differ.
@@ -170,6 +175,12 @@ class ShortwaveFlux:
             (self.sources, reference.sources),
             self.view,
             self.band_bounds_m,
+            actinic_flux=(
+                self.actinic_flux - reference.actinic_flux
+                if self.actinic_flux is not None
+                and reference.actinic_flux is not None
+                else None
+            ),
         )
 
 
@@ -359,7 +370,10 @@ def solve_shortwave(
     The discrete-ordinate solver includes multiple scattering and surface
     reflection. Returned direct irradiance uses the unscaled extinction depth.
     With delta-M scaling, unresolved forward-scattered light contributes to
-    diffuse downward irradiance.
+    diffuse downward irradiance. Actinic flux integrates radiance over all
+    directions without cosine weighting, counting that forward light once
+    in the scaled direct-normal beam. At or below the horizon (mu0 = 0),
+    only diffuse light and independent surface emission contribute.
 
     Args:
         column: Top-first layer optical properties on a common wavelength grid.
@@ -380,9 +394,10 @@ def solve_shortwave(
             ``2 * streams`` if available.
 
     Returns:
-        (ShortwaveFlux): Spectral irradiance densities [W m⁻² m⁻¹] at each
-            interface and optionally the spectral radiance leaving the column
-            top [W m⁻² sr⁻¹ m⁻¹] in the requested viewing direction.
+        (ShortwaveFlux): Spectral irradiances and actinic energy flux
+            [W m⁻² m⁻¹] at each interface and optionally the spectral
+            radiance leaving the column top [W m⁻² sr⁻¹ m⁻¹] in the
+            requested viewing direction.
 
     Raises:
         ValueError: Spectral grids differ or the stream count, viewing
@@ -428,6 +443,7 @@ def solve_shortwave(
     direct = beam * mu0 * np.exp(-cumulative / mu0)
     diffuse = np.zeros_like(direct)
     up = np.zeros_like(direct)
+    actinic_flux = np.empty_like(direct)
     radiance = None if view_zenith_deg is None else np.zeros(nwave)
     max_moments = min(2 * streams, column.phase_moments.shape[-1])
     bases = [
@@ -466,20 +482,21 @@ def solve_shortwave(
                 len(mu),
             )
             if m == 0:
-                scaled_beam = (
-                    beam[index]
-                    * mu0
-                    * np.exp(
-                        -np.vstack(
-                            (np.zeros(depth.shape[1]), depth.cumsum(axis=0))
-                        )
-                        / mu0
-                    )
+                transmission = np.exp(
+                    -np.vstack((np.zeros(depth.shape[1]), depth.cumsum(axis=0)))
+                    / mu0
                 )
+                scaled_beam = beam[index] * mu0 * transmission
                 diffuse[:, index] = d @ (2 * np.pi * mu * weight) + (
                     scaled_beam - direct[:, index]
                 )
                 up[:, index] = u @ (2 * np.pi * mu * weight)
+                # Only the azimuthal mean survives the solid-angle integral.
+                # The scaled beam already includes the forward delta peak.
+                diffuse_actinic = (d + u) @ (2 * np.pi * weight)
+                actinic_flux[:, index] = (
+                    beam[index] * transmission + diffuse_actinic
+                )
             if radiance is not None:
                 factor = (
                     1
@@ -499,6 +516,7 @@ def solve_shortwave(
         (sun.source, surface.source, *column.sources),
         None if radiance is None else (view_zenith_deg, relative_azimuth_deg),
         sun.band_bounds_m,
+        actinic_flux=actinic_flux,
     )
 
 

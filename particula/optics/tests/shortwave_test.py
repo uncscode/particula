@@ -1,5 +1,6 @@
 """Analytic limits, public boundary conventions and independent solar angles."""
 
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
@@ -18,6 +19,7 @@ from particula.optics.surface import (
     ocean_surface,
     ross_li_surface,
 )
+from scipy.special import expn
 
 WAVE = np.array([400.0, 500.0, 700.0]) * 1e-9
 SUN = SolarInput(WAVE, 0.5, 2e9, 0.0)
@@ -75,6 +77,109 @@ def test_solar_reference_energy_and_polar_night():
     night = earth_reference(80, 0, t, [120000, 0], WAVE)
     assert np.all(night.sun.direct_normal == 0)
     assert night.sun.mu0 == 0
+    assert_allclose(
+        solve_shortwave(night.column, night.sun, BLACK).actinic_flux, 0
+    )
+
+
+@pytest.mark.parametrize(
+    ("mu0", "beam", "sky", "rho", "ratio"),
+    [(1, 1, 0, 0, 1), (0.5, 2, 0, 0, 2), (1, 0, 1, 0, 2), (1, 0, 1, 1, 4)],
+)
+def test_actinic_ratio(mu0, beam, sky, rho, ratio):
+    """Unit horizontal irradiance from a beam or a uniform hemisphere."""
+    out = solve_shortwave(
+        layer(0, 0),
+        SolarInput(WAVE, mu0, beam, sky),
+        lambertian_surface(WAVE, rho),
+    )
+    assert out.actinic_flux.shape == (2, 3)
+    down = out.direct_down + out.diffuse_down
+    assert_allclose(down, 1, rtol=1e-13)
+    assert_allclose(out.actinic_flux / down, ratio, rtol=1e-13)
+
+
+def test_actinic_equal_irradiance():
+    """Oblique rays traverse more absorber, changing the angular integral."""
+    target = 2 * expn(3, 1.0)
+    for depth, sky in [(0, target), (1, 1)]:
+        out = solve_shortwave(
+            layer(depth, 0), SolarInput(WAVE, 1, 0, sky), BLACK, streams=32
+        )
+        assert_allclose(out.diffuse_down[-1], target, rtol=1e-10)
+        assert_allclose(
+            out.actinic_flux[-1], 2 * sky * expn(2, depth), rtol=1e-10
+        )
+
+
+def test_actinic_horizon():
+    """A horizontal Sun removes the direct term even with prescribed DNI."""
+    out = solve_shortwave(layer(0, 0), SolarInput(WAVE, 0, 7, 1), BLACK)
+    assert_allclose(out.direct_down, 0)
+    assert_allclose(out.actinic_flux, 2, rtol=1e-13)
+
+
+def test_actinic_forward_peak():
+    """Pure forward scattering leaves only absorption along the solar ray."""
+    depth = np.array([0.2, 0.5, 1.0])
+    column = layer(depth, 0.8, g=1, moment_count=17)
+    out = solve_shortwave(column, SUN, BLACK)
+    expected = SUN.direct_normal * np.exp(-0.2 * depth / SUN.mu0)
+    assert_allclose(out.actinic_flux[-1], expected, rtol=1e-13)
+    assert_allclose(out.direct_down[-1], 1e9 * np.exp(-depth / SUN.mu0))
+    assert_allclose(
+        out.diffuse_down[-1], expected * SUN.mu0 - out.direct_down[-1]
+    )
+
+
+def test_actinic_scattering_convergence():
+    """Compare all interfaces with 4π times independent mean intensity."""
+    wave = WAVE[:1]
+    column = SpectralColumn(
+        wave,
+        [2000, 1000, 0],
+        [[0.25], [0.55]],
+        [[0.92], [0.75]],
+        np.array([0.55, 0.30])[:, None, None] ** np.arange(65),
+    )
+    sun = SolarInput(wave, 0.65, 1.0, 0.0)
+    surface = lambertian_surface(wave, 0.0)
+    # PythonicDISORT 2.0.4, cumulative depths [0.25, 0.8], same HG layers,
+    # NQuad=192, moments g**arange(192), no delta scaling. Sum both
+    # generate_diff_act_flux_funcs(u0) outputs and exp(-tau / 0.65).
+    # Refining 64 to 96 ordinates/hemisphere changed < 6e-12 relatively.
+    reference = np.array(
+        [1.307320773794018, 1.281061979194959, 0.650266984317709]
+    )
+    # With delta-M, observed maximum relative errors at 8, 16, 32 streams
+    # were 2.30e-5, 8.36e-7 and 1.11e-9 or less for this column.
+    for streams, tolerance in [(8, 3e-5), (16, 1e-6), (32, 2e-9)]:
+        out = solve_shortwave(column, sun, surface, streams=streams)
+        assert_allclose(out.actinic_flux[:, 0], reference, rtol=tolerance)
+
+
+def test_actinic_view_and_difference():
+    """The viewing ordinate carries no solid angle, even across chunks."""
+    wave = np.linspace(350e-9, 700e-9, 19)
+    column = SpectralColumn(
+        wave,
+        [1000, 0],
+        np.linspace(0, 1, 19)[None],
+        np.full((1, 19), 0.9),
+        np.broadcast_to(0.6 ** np.arange(17), (1, 19, 17)),
+    )
+    sun = SolarInput(wave, 0.7, np.arange(1, 20), 0.3)
+    surface = lambertian_surface(wave, 0.2)
+    plain = solve_shortwave(column, sun, surface, delta_m=False)
+    viewed = solve_shortwave(
+        column, sun, surface, delta_m=False, view_zenith_deg=50
+    )
+    assert_allclose(viewed.actinic_flux, plain.actinic_flux, rtol=1e-12)
+    dark = solve_shortwave(column, SolarInput(wave, 0, 0, 0), surface)
+    assert_allclose(dark.difference(plain).actinic_flux, -plain.actinic_flux)
+    missing = replace(dark, actinic_flux=None)
+    assert missing.difference(plain).actinic_flux is None
+    assert plain.difference(missing).actinic_flux is None
 
 
 def test_absorbing_slab_and_energy_units():
