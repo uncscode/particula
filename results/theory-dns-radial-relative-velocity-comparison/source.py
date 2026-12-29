@@ -190,7 +190,7 @@ graph = ax.contourf(
 )
 ax.set_xlabel("First droplet radius (µm)")
 ax.set_ylabel("Second droplet radius (µm)")
-ax.set_title("Radial velocity standard deviation (m/s)")
+ax.set_title("Radial velocity\nstandard deviation (m/s)")
 plt.colorbar(graph)
 plotting.fit(fig)
 plt.show()

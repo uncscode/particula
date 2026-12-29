@@ -305,9 +305,9 @@ print(
 # Reproducing the published model leaves a sizable discrepancy with DNS for
 # nearly equal droplets. Across the sampled quarter-micrometer grid, the
 # mean absolute percentage difference between Particula and the digitized
-# model curve is 3.44%. At exactly 30 µm, however, the calculated kernel is
+# model curve is 4.08%. At exactly 30 µm, however, the calculated kernel is
 # 0.000192 cm³/s against 0.000337 cm³/s in DNS, about 43% below the point.
-# At 32.5 µm the shortfall is still about 40%. The digitized error bars at
+# At 32.5 µm the shortfall is still about 41%. The digitized error bars at
 # these two radii are much smaller than the model–DNS gaps. At 60 µm the
 # calculated value is about 5% above DNS. Thus the discrepancy depends on
 # the partner size even in this one flow and fixed-collector comparison.

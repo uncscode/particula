@@ -232708,7 +232708,7 @@ Return drag coefficient c_d given a Reynolds number Re.
 
 - (`float`) — Drag coefficient c_d [-].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L404-L420)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L416-L437)
 
 ## particula.particles.properties.settling_velocity._velocity_mismatch
 
@@ -232733,7 +232733,7 @@ Calculate the mismatch between predicted and actual velocities.
 
 - (`float`) — Squared difference between predicted and actual velocities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L424-L457)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L441-L474)
 
 ## particula.particles.properties.settling_velocity.get_particle_settling_velocity
 
@@ -232788,7 +232788,7 @@ par.particles.particle_settling_velocity(
 > - "Stokes' Law," Wikipedia,
 >   https://en.wikipedia.org/wiki/Stokes%27_law
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L29-L97)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L30-L98)
 
 ## particula.particles.properties.settling_velocity.get_particle_settling_velocity_via_inertia
 
@@ -232845,7 +232845,7 @@ par.particles.get_particle_settling_velocity_via_inertia(
 >   simulation." New Journal of Physics, 10.
 >   https://doi.org/10.1088/1367-2630/10/7/075015
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L100-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L101-L173)
 
 ## particula.particles.properties.settling_velocity.get_particle_settling_velocity_via_system_state
 
@@ -232894,7 +232894,7 @@ par.particles.particle_settling_velocity_via_system_state(
 >   Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric
 >   Chemistry and Physics. Wiley-Interscience.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L175-L242)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L176-L243)
 
 ## particula.particles.properties.settling_velocity.get_particle_settling_velocity_with_drag
 
@@ -232904,7 +232904,7 @@ par.particles.particle_settling_velocity_via_system_state(
 def get_particle_settling_velocity_with_drag(particle_radius: Union[float, NDArray[np.float64]], particle_density: Union[float, NDArray[np.float64]], fluid_density: float, dynamic_viscosity: float, slip_correction_factor: Union[float, NDArray[np.float64]], gravitational_acceleration: float = STANDARD_GRAVITY, re_threshold: float = 0.1, tol: float = 1e-06, max_iter: int = 100) -> Union[float, NDArray[np.float64]]
 ```
 
-Calculate terminal settling velocity with full drag model.
+Calculate the terminal speed of a rigid sphere denser than the fluid.
 
 The switch uses the particle diameter (2r) and the slip-corrected
 Stokes velocity to calculate the Reynolds number. If its magnitude
@@ -232914,12 +232914,20 @@ is below `re_threshold`, the function returns that velocity.
 
 At or above the threshold, the magnitude of the Stokes velocity sets
 the upper search bound. The numerical force balance omits the slip
-correction. For a sphere denser than the fluid, the solver uses a drag
-coefficient of 24/Re when the trial speed gives 0 < Re < 1. The positive
-root in this regime is the no-slip Stokes speed. A slip factor below one
-puts this root above the search bound. With a slip factor above one, a
-slightly larger particle can settle more slowly as it crosses the
-default threshold.
+correction. For trial speeds with 0 < Re ≤ 0.2, the drag coefficient
+is 24/Re and the positive root in this regime is the no-slip Stokes
+speed. A slip factor below one puts this root above the search bound.
+With a slip factor above one, a slightly larger particle can settle
+more slowly as it crosses the default threshold.
+
+For 0.2 < Re < 1, Particula interpolates the drag relative to Stokes
+on log-log axes, from 1 at Re = 0.2 to 1.15 at Re = 1. This continuous
+approximation joins the low-Re limit to the Schiller–Naumann factor
+1 + 0.15 Re^0.687 used for 1 ≤ Re < 1000. At Re ≥ 1000 the model
+uses a constant drag coefficient of 0.44. Rerun saved calculations
+with terminal Re between 0.2 and 1, including speeds pinned near 1
+by the former abrupt switch. The interpolation is a modeling choice,
+independent of the slip switch controlled by `re_threshold`.
 
 - vₛ = fminbound(mismatch, 0, v_upper)
     - mismatch = (v_pred - v)²
@@ -232960,12 +232968,15 @@ par.particles.get_particle_settling_velocity_with_drag(
 
 > **References**
 >
-> - "Drag Coefficient," Wikipedia,
->   https://en.wikipedia.org/wiki/Drag_coefficient
+> - Holdich, R. G., Fundamentals of Particle Technology, ch. 5,
+>   p. 46, exercise 5.1 (approximate Stokes limit).
+>   https://particles.org.uk/particle_technology_book/chapter_5.pdf
+> - Schiller, L. and Naumann, A. (1933), VDI-Zeitschrift 77,
+>   318–320 (finite-Re sphere drag).
 > - Seinfeld, J. H., & Pandis, S. N. (2016). *Atmospheric Chemistry
 >   and Physics*, 3rd ed., John Wiley & Sons.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L245-L401)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L246-L413)
 
 ---
 
