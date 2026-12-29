@@ -28,11 +28,12 @@ explicit. Reviewers check the science and all private material before staging.
 
 When changing a credited reference or caption, update the article route,
 reference anchor, license label and source URL in
-[the Handbook source list](handbook/sources.csv). Keep the label with the
+`website/handbook/sources.csv`. Keep the label with the
 specific copy it covers. Update caption matches and change descriptions in
-[credits.py](handbook/credits.py) as needed. After a site build, run
-`python website/handbook/check_credits.py` from the repository root to check
-the rendered articles without printing the books.
+`website/handbook/credits.py` as needed. After building the site, run
+`python -m pip install -r website/handbook/requirements.txt` from the
+repository root, then run `python website/handbook/check_credits.py` to
+check the rendered articles without printing the books.
 
 After building, set `CHROMIUM_EXECUTABLE` to the path of Chrome or Chromium
 and run `npm --prefix website run test:theory`. This uses the installed
