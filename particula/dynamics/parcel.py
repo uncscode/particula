@@ -335,7 +335,14 @@ def _water_growth(
 
 
 def _cpu_reference(
-    initial, wet, time, updraft, phase_exchange, *, heating_rate, rtol
+    initial,
+    wet,
+    time,
+    updraft,
+    phase_exchange,
+    *,
+    heating_rate=0.0,
+    rtol=_REFERENCE_RTOL,
 ):
     """Integrate pressure, temperature, vapor and squared radii."""
     dry = np.asarray(initial.dry_radius)
@@ -373,6 +380,7 @@ def _cpu_reference(
     )
     # Restart only at rate changes. A Radau step ending at a jump must
     # use the old rate through its final stage, even at the endpoint.
+    heating_rate = np.broadcast_to(heating_rate, (len(time) - 1,))
     changes = time[1:-1][heating_rate[1:] != heating_rate[:-1]]
     ends = np.union1d(ends, changes)
     samples = np.empty((len(y0), len(time)))
@@ -513,7 +521,7 @@ def _parcel_heating_rate(heating_rate, steps, initial, device):
         raise ValueError(
             "nonzero heating_rate requires a single-water CPU parcel"
         )
-    return np.broadcast_to(values, (steps,))
+    return values
 
 
 def run_parcel(
