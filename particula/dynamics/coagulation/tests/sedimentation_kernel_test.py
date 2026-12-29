@@ -176,6 +176,34 @@ def test_drag_singleton_and_invalid_inputs():
             kernel(*args, False, settling_model=invalid)
 
 
+def test_drag_kernel_across_existing_slip_cutoff():
+    """Characterize the slip switch separately from the continuous Re=1 join."""
+    diameter = np.array([41.26325, 41.26328]) * 1e-6
+    radius = diameter / 2
+    mu = REF_VISCOSITY_AIR_STP
+    thermal = GAS_CONSTANT * 273.15 / MOLECULAR_WEIGHT_AIR
+    air = 60000 / thermal
+    path = mu / 60000 * np.sqrt(np.pi * thermal / 2)
+    slip = 1 + path / radius * (1.257 + 0.4 * np.exp(-1.1 * radius / path))
+    no_slip = diameter**2 * (1000 - air) * STANDARD_GRAVITY / (18 * mu)
+    reynolds = air * diameter * no_slip * slip / mu
+    assert reynolds[0] < 0.1 < reynolds[1]
+    # Only the smaller sphere retains slip. The larger one falls slower.
+    difference = no_slip[0] * slip[0] - no_slip[1]
+    assert difference > 3e-4
+    kernel = get_sedimentation_kernel_sp2016_via_system_state(
+        radius,
+        1000.0,
+        273.15,
+        60000.0,
+        False,
+        settling_model="drag",
+    )
+    assert kernel[0, 1] / (np.pi * radius.sum() ** 2) == pytest.approx(
+        difference, abs=1e-6
+    )
+
+
 def test_drag_vector_shape_and_domain():
     """Avoid implicit outer products and division by zero before slip."""
     kernel = get_sedimentation_kernel_sp2016_via_system_state
@@ -184,6 +212,8 @@ def test_drag_vector_shape_and_domain():
     density = np.full(2, 1000.0)
     with pytest.raises(TypeError, match="particle_radius"):
         kernel(radius.tolist(), density, *args, settling_model="drag")
+    with pytest.raises(TypeError, match="particle_density"):
+        kernel(radius, density.tolist(), *args, settling_model="drag")
     with pytest.raises(ValueError, match="positive particle radii"):
         kernel(radius * 0, density, *args, settling_model="drag")
     with pytest.raises(ValueError, match="matching"):
@@ -197,5 +227,13 @@ def test_drag_vector_shape_and_domain():
             False,
             settling_model="drag",
         )
-    empty = kernel(radius[:0], density[:0], *args, settling_model="drag")
-    assert empty.shape == (0, 0)
+
+
+@pytest.mark.parametrize("model", ["stokes", "drag"])
+def test_empty_sedimentation_efficiency_request(model):
+    """Empty vectors preserve shape and the documented efficiency error."""
+    kernel = get_sedimentation_kernel_sp2016_via_system_state
+    args = np.empty(0), np.empty(0), 273.15, 60000.0
+    assert kernel(*args, False, settling_model=model).shape == (0, 0)
+    with pytest.raises(NotImplementedError, match="efficiency"):
+        kernel(*args, settling_model=model)

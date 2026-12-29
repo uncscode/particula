@@ -634,6 +634,13 @@ solver keeps slip below a diameter-based Stokes Reynolds number of 0.1.
 At or above that threshold it solves a no-slip force balance, with a
 continuous drag transition from Re = 0.2 to 1.
 
+The slip cutoff at 0.1 can give nearly equal drops a finite speed
+difference. For example, at 273.15 K and 60,000 Pa, water spheres of
+diameters 41.26325 and 41.26328 µm straddle the cutoff. The larger one
+falls about 0.00033 m/s more slowly. The resulting kernel near
+1.77 × 10⁻¹² m³/s reflects the switch in the model. Identical drops
+still have zero relative speed.
+
 For 0.1 and 1 mm **diameter** drops of density 1000 kg/m³ at 273.15 K
 and 60,000 Pa, the Stokes kernel is 2.988 × 10⁻⁵ m³/s. Drag gives
 4.148 × 10⁻⁶ m³/s. The Stokes estimate is 7.20 times as large.
