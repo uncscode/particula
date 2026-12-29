@@ -27,6 +27,7 @@ class Network:
     coefficients_net: wp.array(dtype=int)
     orders: wp.array2d(dtype=int)
     params: wp.array2d(dtype=wp.float64)
+    transport: wp.array2d(dtype=wp.float64)
     kinds: wp.array(dtype=int)
     sources: wp.array(dtype=int)
     atol: wp.float64
@@ -46,6 +47,27 @@ class Stages:
     weights: wp.array2d(dtype=wp.float64)
     rates: wp.array2d(dtype=wp.float64)
     counts: wp.array2d(dtype=wp.int64)
+
+
+@no_type_check
+@wp.func
+def _uptake_velocity(
+    m: Network, r: int, rate: wp.float64, radius: wp.float64
+) -> wp.float64:
+    """Apply the shared Fuchs–Sutugin correction to gamma_i c / 4 (m/s)."""
+    if m.transport.shape[0] > 0:
+        source = m.sources[r]
+        diffusion = m.transport[source, 0]
+        if diffusion > wp.float64(0.0):
+            gamma = m.transport[source, 1]
+            # q = c r / 3 = D / Kn. The staged rate includes this channel's
+            # probability, while the resistance uses the sum for the gas.
+            q = (rate / m.params[r, 0]) * wp.float64(4) * radius * THIRD
+            factor = (wp.float64(0.75) * q + wp.float64(0.283) * diffusion) / (
+                q + diffusion
+            )
+            return rate * (diffusion / (diffusion + gamma * q * factor))
+    return rate
 
 
 @wp.func
@@ -93,7 +115,8 @@ def _evaluate(m: Network, w: Stages, b: int, target: int):  # noqa: C901
                             )
                 elif kind == 2:
                     source = m.sources[r]
-                    extent = w.rates[b, r] * area * w.v[b, 1, source]
+                    speed = _uptake_velocity(m, r, w.rates[b, r], radius)
+                    extent = speed * area * w.v[b, 1, source]
                     w.v[b, target, source] -= w.weights[b, slot] * extent
                     flux = extent / ref
                 if kind != 0:

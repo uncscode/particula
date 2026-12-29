@@ -95,6 +95,7 @@ class ResolvedChemistryAdapter:
                 ("sources", b.sources),
                 ("solver", astuple(solver)),
             )
+            + ((("transport", b.transport),) if b.transport else ())
             + ((("independent_bulk", True),) if self.independent_bulk else ())
             + (
                 (("algorithm_mode", process.algorithm_mode),)
@@ -113,6 +114,11 @@ class ResolvedChemistryAdapter:
         data = plan.values
         target = context.device
         m = kernels.Network()
+        m.transport = wp.array(
+            np.asarray(data.get("transport", ())).reshape(-1, 2),
+            dtype=wp.float64,
+            device=target,
+        )
         for name in ("gm", "pm", "density", "params"):
             setattr(
                 m, name, wp.array(data[name], dtype=wp.float64, device=target)

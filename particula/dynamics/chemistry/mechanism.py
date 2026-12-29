@@ -86,6 +86,20 @@ def _units(order):
     return f"m^{3 * (order - 1)}/mol^{order - 1}/s"
 
 
+def _uptake_parameters(rate):
+    """Read a probability and optional gas diffusivity in m²/s."""
+    diffusion = None
+    _fields(rate, ("type", "gamma"), ("diffusion_m2_per_s",))
+    coefficient = _number(rate["gamma"], "gamma")
+    if not 0 < coefficient <= 1:
+        raise ValueError("gamma must be in (0, 1]")
+    if "diffusion_m2_per_s" in rate:
+        diffusion = _number(rate["diffusion_m2_per_s"], "diffusion_m2_per_s")
+        if diffusion <= 0:
+            raise ValueError("diffusion_m2_per_s must be positive")
+    return coefficient, diffusion
+
+
 @dataclass(frozen=True)
 class Reaction:
     """Validated immutable reaction with SI molar coefficients."""
@@ -99,6 +113,7 @@ class Reaction:
     exponent: float
     energy: float
     reference_temperature: float
+    diffusion_m2_per_s: float | None = None
 
     @classmethod
     def parse(cls, record, names):
@@ -118,6 +133,7 @@ class Reaction:
         rate = record["rate"]
         law = rate.get("type") if isinstance(rate, dict) else None
         exponent, energy, reference = 0.0, 0.0, 1.0
+        diffusion: float | None = None
         coefficient: float | None
         if law in ("photolysis", "e3sm_ho2no2", "e3sm_ho2_self"):
             _fields(rate, ("type", "units"))
@@ -126,10 +142,7 @@ class Reaction:
             _fields(rate, ("type", "k", "units"))
             coefficient = _number(rate["k"], "k")
         elif law == "reactive_uptake":
-            _fields(rate, ("type", "gamma"))
-            coefficient = _number(rate["gamma"], "gamma")
-            if not 0 < coefficient <= 1:
-                raise ValueError("gamma must be in (0, 1]")
+            coefficient, diffusion = _uptake_parameters(rate)
         elif law == "arrhenius":
             _fields(
                 rate, ("type", "A", "b", "Ea_J_per_mol", "T_ref_K", "units")
@@ -157,6 +170,7 @@ class Reaction:
             exponent,
             energy,
             reference,
+            diffusion,
         )
 
     def signed_coefficients(self):
@@ -186,6 +200,8 @@ class Reaction:
         }
         if self.law == "reactive_uptake":
             rate = {"type": self.law, "gamma": self.coefficient}
+            if self.diffusion_m2_per_s is not None:
+                rate["diffusion_m2_per_s"] = self.diffusion_m2_per_s
         elif self.law == "constant":
             rate["k"] = self.coefficient
         elif self.law == "arrhenius":

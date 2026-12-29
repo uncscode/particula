@@ -157,24 +157,54 @@ dissolved gas from the air. In a cloud drop,
 [that refill](../../theory/chemistry/aqueous-chemistry.md#theory-2.5.3-p23) supplies most of the
 SO₂ that reacts.
 
-For reactive uptake the molar extent per particle is
-$\gamma\,\bar c\,4\pi r^2 c_g/4$, with
-$\bar c=\sqrt{8RT/(\pi M_g)}$. The spherical radius follows the current
-material volume. Each channel consumes one incoming gas molecule and adds
-its declared material products. The sum of channel probabilities for a gas
-may be at most one. Each box debits gas by the sum of the same extents
-multiplied by represented counts and divided by box volume.
-[Gas-kinetic uptake definition](https://iupac-aeris.ipsl.fr/guides/NewHetIntroOct2009.pdf)
+### Choose the uptake probability
 
-Prescribe temperature and a net probability appropriate to the application.
-This law assumes well-mixed gas, negligible gas diffusion resistance and
-irreversible accommodation and reaction. Check whether gas diffusion
-limits uptake when drops are large and the reaction probability is high.
-If it does, supply a net probability that includes this resistance.
-[Section 2.5.4](../../theory/chemistry/aqueous-chemistry.md#theory-2.5.4-p28) distinguishes it
-from the probability of entry. Explicit adsorption sites, thermal
-feedback, charge-changing reactions and particle retirement require additional
-models. Condensation can run in the same sequence. Map the condensable vapor
+Each `reactive_uptake` channel consumes one gas molecule and adds its
+declared particle products. For a well-mixed gas concentration $c_g$ in
+mol/m³ of air, the [collision law](https://iupac-aeris.ipsl.fr/guides/NewHetIntroOct2009.pdf)
+gives a channel extent of $\gamma_i\,\bar c\,\pi r^2 c_g$ in mol/s per
+particle. The mean molecular speed is $\bar c=\sqrt{8RT/(\pi M_g)}$ in m/s
+for temperature $T$ in K and gas molar mass $M_g$ in kg/mol.
+The radius $r$ in metres follows the current material volume at each solver
+stage, including liquid water in statistical particles.
+
+Omit `diffusion_m2_per_s` when gas diffusion is negligible or when your
+net `gamma` already includes it. A net probability measured for one drop size
+may overestimate uptake by larger drops. To model this size dependence,
+supply the gas diffusivity $D$ in m²/s at the prescribed conditions and use
+a reaction probability **before gas diffusion losses**. This probability
+still accounts for what happens after a molecule reaches the surface, as
+[Section 2.5.4](../../theory/chemistry/aqueous-chemistry.md#theory-2.5.4-p28)
+explains. For example, a synthetic rate with a 10% probability is
+
+```yaml
+rate: {type: reactive_uptake, gamma: 0.1, diffusion_m2_per_s: 1.2e-5}
+```
+
+All uptake channels for the same gas must omit $D$ together or specify
+the same positive, finite value. It stays fixed as temperature changes.
+The probabilities must sum to $\Gamma=\sum_i\gamma_i\leq1$. With $D$
+supplied, every channel shares the same reduction in surface concentration.
+Replace $\gamma_i$ in the collision law by
+
+$$
+\gamma_{i,\mathrm{net}} =
+\frac{\gamma_i}{1+\Gamma\,(0.75+0.283\,\mathrm{Kn})/
+[\mathrm{Kn}(1+\mathrm{Kn})]},\qquad
+\mathrm{Kn}=\frac{3D}{\bar c r}.
+$$
+
+This is the Fuchs–Sutugin correction in
+[Pöschl et al. (2007), Eq. 19](https://doi.org/10.5194/acp-7-5989-2007),
+using Particula’s 0.283 in place of the rounded 0.28. Small particles
+approach the collision rate. For large drops the combined extent approaches
+$4\pi rD c_g$, with channel extents proportional to their probabilities.
+The box loses gas at the sum of the same extents weighted by represented
+counts and divided by box volume.
+
+Explicit adsorption sites, thermal feedback, charge-changing reactions and
+particle retirement require additional models. Condensation can run in the
+same sequence. Map the condensable vapor
 and the reactive gas to their intended physical pathways. In the qualification
 case, condensation grows the particle with one vapor before a different gas
 reacts on the increased surface area.

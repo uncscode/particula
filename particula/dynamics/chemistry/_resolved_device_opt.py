@@ -27,6 +27,7 @@ from particula.dynamics.chemistry.resolved_device import (
     Network,
     R,
     Stages,
+    _uptake_velocity,
 )
 from particula.gpu.kernels._tiled_status import block_status
 
@@ -109,7 +110,8 @@ def _evaluate_fast_serial(  # noqa: C901
                             )
                 elif kind == 2:
                     source = m.sources[r]
-                    extent = w.rates[b, r] * area * w.v[b, 1, source]
+                    speed = _uptake_velocity(m, r, w.rates[b, r], radius)
+                    extent = speed * area * w.v[b, 1, source]
                     w.v[b, target, source] -= w.weights[b, slot] * extent
                     flux = extent / ref
                 if kind != 0:
@@ -352,6 +354,7 @@ def _stage_and_evaluate_tiled(  # noqa: C901
                 bad = wp.int32(1)
             else:
                 inv_ratio = one / ratio
+                radius = zero
                 area = zero
                 if has_uptake != 0:
                     radius = wp.cbrt((ref * ratio) * _INV_SPHERE)
@@ -376,7 +379,8 @@ def _stage_and_evaluate_tiled(  # noqa: C901
                                 )
                     elif kind == 2:
                         source = m.sources[r]
-                        extent = w.rates[b, r] * area * w.v[b, 1, source]
+                        speed = _uptake_velocity(m, r, w.rates[b, r], radius)
+                        extent = speed * area * w.v[b, 1, source]
                         gas_scratch[b, tid, source] -= w_slot * extent
                         flux = extent * inv_ref
                         for term in range(m.offsets[r], m.offsets[r + 1]):
@@ -687,6 +691,7 @@ def chem_mb_init_slots_tiled(  # noqa: C901
 
     slot = blk * bdim + tid
     dg_loc = zero
+    radius = zero
     area_saved = zero
     w_slot_saved = zero
     slot_ok = int(0)
@@ -723,8 +728,8 @@ def chem_mb_init_slots_tiled(  # noqa: C901
                     inv_ratio = one / ratio
                     area = zero
                     if has_uptake != 0:
-                        rad = wp.cbrt((ref * ratio) * _INV_SPHERE)
-                        area = _FOUR_PI * rad * rad
+                        radius = wp.cbrt((ref * ratio) * _INV_SPHERE)
+                        area = _FOUR_PI * radius * radius
                         area_saved = area
                         w_slot_saved = w_slot
                     inv_ref = one / ref
@@ -747,7 +752,10 @@ def chem_mb_init_slots_tiled(  # noqa: C901
                                     )
                         elif kind == 2:
                             src = m.sources[r]
-                            extent = w.rates[b, r] * area * w.v[b, 1, src]
+                            speed = _uptake_velocity(
+                                m, r, w.rates[b, r], radius
+                            )
+                            extent = speed * area * w.v[b, 1, src]
                             if single_uptake_src >= 0:
                                 dg_loc -= w_slot * extent
                             flux = extent * inv_ref
@@ -776,7 +784,7 @@ def chem_mb_init_slots_tiled(  # noqa: C901
                         if m.kinds[r] == 2 and m.sources[r] == gi:
                             dg_g -= (
                                 w_slot_saved
-                                * w.rates[b, r]
+                                * _uptake_velocity(m, r, w.rates[b, r], radius)
                                 * area_saved
                                 * w.v[b, 1, gi]
                             )
@@ -872,6 +880,7 @@ def chem_mb_slots_stage_tiled(  # noqa: C901
     slot = blk * bdim + tid
     bad = int(0)
     dg_loc = zero
+    radius = zero
     area_saved = zero
     w_slot_saved = zero
     slot_ok = int(0)
@@ -906,8 +915,8 @@ def chem_mb_slots_stage_tiled(  # noqa: C901
                 inv_ratio = one / ratio
                 area = zero
                 if has_uptake != 0:
-                    rad = wp.cbrt((ref * ratio) * _INV_SPHERE)
-                    area = _FOUR_PI * rad * rad
+                    radius = wp.cbrt((ref * ratio) * _INV_SPHERE)
+                    area = _FOUR_PI * radius * radius
                     area_saved = area
                 inv_ref = one / ref
                 w_slot = w.weights[b, slot]
@@ -930,7 +939,8 @@ def chem_mb_slots_stage_tiled(  # noqa: C901
                                 )
                     elif kind == 2:
                         src = m.sources[r]
-                        extent = w.rates[b, r] * area * w.v[b, 1, src]
+                        speed = _uptake_velocity(m, r, w.rates[b, r], radius)
+                        extent = speed * area * w.v[b, 1, src]
                         if single_uptake_src >= 0:
                             dg_loc -= w_slot * extent
                         flux = extent * inv_ref
@@ -973,7 +983,7 @@ def chem_mb_slots_stage_tiled(  # noqa: C901
                         if m.kinds[r] == 2 and m.sources[r] == gi:
                             dg_g -= (
                                 w_slot_saved
-                                * w.rates[b, r]
+                                * _uptake_velocity(m, r, w.rates[b, r], radius)
                                 * area_saved
                                 * w.v[b, 1, gi]
                             )
