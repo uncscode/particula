@@ -41,7 +41,6 @@ from particula.dynamics.condensation.species_mapping import (
 )
 from particula.gas import GasData
 from particula.gas.environment_data import EnvironmentData
-from particula.gas.properties.mean_free_path import get_molecule_mean_free_path
 from particula.gas.vapor_pressure_strategies import (
     ConstantVaporPressureStrategy,
 )
@@ -184,7 +183,8 @@ def make_box(direction=1, permuted=False, *, table=None):
 # For each vapor, multiply its pure vapor pressure by the stored neutral
 # activity and the species-specific Kelvin factor. Compute the expected
 # diffusion-limited mass rate from that pressure difference and the
-# Fuchs–Sutugin transition correction at unit accommodation. The resulting
+# Fuchs–Sutugin correction at unit accommodation. Use the diffusion path
+# $3D_i/\bar c_i$ for each vapor at its mean thermal speed. The resulting
 # signs distinguish condensation from evaporation. In the permuted layout,
 # the first slot still contains the reference mixture plus an inert material.
 # %%
@@ -204,12 +204,8 @@ def first_flux(box):
         * TEMPERATURE
         / MOLAR_MASS
     )
-    kn = (
-        get_molecule_mean_free_path(
-            molar_mass=MOLAR_MASS, temperature=TEMPERATURE, pressure=PRESSURE
-        )
-        / radius[0]
-    )
+    speed = np.sqrt(8 * GAS_CONSTANT * TEMPERATURE / (np.pi * MOLAR_MASS))
+    kn = 3 * DIFFUSIVITY / (speed * radius[0])
     correction = 0.75 * (1 + kn) / (kn**2 + 1.283 * kn + 0.75)
     expected = (
         4
@@ -694,7 +690,7 @@ if __name__ == "__main__":
 
 # %% [markdown]
 # With the water reservoir 2% above equilibrium, each reference droplet gains
-# water at 143 pg/s initially while releasing butanediol at 0.00181 pg/s.
+# water at 139 pg/s initially while releasing butanediol at 0.00174 pg/s.
 # The two lower curves for each pressure offset should mirror each other as
 # mass leaves one reservoir and appears in the other. The Fortran activities
 # constrain the starting pressure only. Tracking the later radius and both
@@ -703,8 +699,8 @@ if __name__ == "__main__":
 # A closed budget can accompany a radius error. In the first pressure
 # case, both CPU runs conserve each species to within 10⁻¹⁵ relative
 # error. Going from four to eight steps per 0.5 ms observation interval
-# cuts the maximum relative radius error against Radau from 2.03 × 10⁻⁵
-# to 1.01 × 10⁻⁵. Use the `radius` entry to judge time resolution and
+# cuts the maximum relative radius error against Radau from 1.87 × 10⁻⁵
+# to 9.34 × 10⁻⁶. Use the `radius` entry to judge time resolution and
 # `budget` to check whether mass went missing.
 #
 # Varying the salt loading at fixed organic abundance would distinguish the

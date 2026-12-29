@@ -6,8 +6,6 @@ from pathlib import Path
 
 import numpy as np
 import particula as par
-from scipy.special import ndtri
-
 from particula.dynamics.chemistry.discovery import compile_network
 from particula.dynamics.chemistry.process import ChemistrySolver
 from particula.dynamics.chemistry.resolved import ResolvedChemistry
@@ -22,6 +20,7 @@ from particula.execution.inverse_chemistry import (
 from particula.gas import EnvironmentData, GasData, get_molecule_mean_free_path
 from particula.particles import ParticleData
 from particula.util.constants import GAS_CONSTANT
+from scipy.special import ndtri
 
 
 def compare(step):
@@ -40,9 +39,15 @@ def compare(step):
         },
         [0.5, 0.002],
     )
+    # The published inverse case prescribes a viscosity-derived path.
+    # Match that convention explicitly in the native replay.
+    viscosity = par.gas.get_dynamic_viscosity(298.0)
     path = float(
         get_molecule_mean_free_path(
-            molar_mass=0.1, temperature=298.0, pressure=101325.0
+            molar_mass=0.1,
+            temperature=298.0,
+            pressure=101325.0,
+            dynamic_viscosity=viscosity,
         )
     )
     box = SeededChamber(
@@ -87,27 +92,32 @@ def compare(step):
         mechanism.bind_resolved(state, {n: i for i, n in enumerate(names[2:])}),
         ChemistrySolver(rtol=1e-9, atol=1e-13),
     )
-    cond = par.dynamics.MassCondensation(
-        par.dynamics.CondensationIsothermal(
-            molar_mass=masses[:2],
-            diffusion_coefficient=1e-5,
-            accommodation_coefficient=1.0,
-            activity_strategy=par.particles.ActivityIdealMolar(masses[2:]),
-            vapor_pressure_strategy=par.gas.ConstantVaporPressureStrategy(
-                2e-8 * 298.0 * GAS_CONSTANT
-            ),
-            surface_strategy=par.particles.SurfaceStrategyVolume(
-                surface_tension=1e-12, density=1000.0
-            ),
-            species_map=CondensationSpeciesMap(("A", "V"), ((1, 0),)),
-        )
+    cond = par.dynamics.CondensationIsothermal(
+        molar_mass=masses[:2],
+        diffusion_coefficient=1e-5,
+        accommodation_coefficient=1.0,
+        activity_strategy=par.particles.ActivityIdealMolar(masses[2:]),
+        vapor_pressure_strategy=par.gas.ConstantVaporPressureStrategy(
+            2e-8 * 298.0 * GAS_CONSTANT
+        ),
+        surface_strategy=par.particles.SurfaceStrategyVolume(
+            surface_tension=1e-12, density=1000.0
+        ),
+        species_map=CondensationSpeciesMap(("A", "V"), ((1, 0),)),
     )
     times = [0.5, 1.0, 1.5, 2.0]
     native = []
     for _ in times:
         for _ in range(round(0.5 / step)):
             chem.execute(state, step / 2)
-            cond.execute(state, step)
+            cond.step(
+                state.particles,
+                state.gas,
+                298.0,
+                101325.0,
+                step,
+                dynamic_viscosity=viscosity,
+            )
             chem.execute(state, step / 2)
         native.append(
             np.r_[

@@ -238,7 +238,11 @@ Run CUDA-marked kernel cases separately only on CUDA-capable hosts; unavailable
 Warp or CUDA remains an expected guarded skip, not evidence of a fallback path.
 
 
-Native mapped condensation uses each vapor species' molar mass for its
-transport mean free path, matching the native CPU strategy. Particle mobility
-uses air properties. The low-level raw proposal kernel retains its explicitly
-supplied mean-free-path semantics.
+Native mapped condensation uses each vapor’s diffusivity and mean thermal
+speed to compute its [diffusion path](../../processes/condensation.md#vapor-diffusivity-and-the-collision-limit)
+at the current box temperature. This matches the default CPU strategy.
+Particle mobility and slip still use the carrier air path. If the direct
+kernel uses particle diffusivity as a fallback for a nonpositive input,
+that same diffusivity enters the vapor path. Supply positive vapor
+diffusivities for physical comparisons. The low-level raw proposal kernel
+retains its explicitly supplied mean-free-path semantics.

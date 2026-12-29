@@ -987,13 +987,13 @@ if __name__ == "__main__":
 # validation of those shared property laws.
 #
 # To see what timestep refinement changes, follow the water bar for particle 1
-# in box 1. The four-substep NumPy update adds 1,988 ag over 0.08 s.
+# in box 1. The four-substep NumPy update adds 1,723 ag over 0.08 s.
 # In a separate step-halving check with the same fixture, two successive
-# 0.04 s calls added 2,023 ag in total and four 0.02 s calls added 2,041 ag.
+# 0.04 s calls added 1,753 ag in total and four 0.02 s calls added 1,768 ag.
 # Each call still takes four internal substeps. Compare the final mass with
 # the initial mass across the whole interval: the transfer buffer from the
 # last call contains only that call's contribution. The narrowing gaps
-# (about 35 then 18 ag) measure sensitivity to time resolution for this
+# (about 30 then 15 ag) measure sensitivity to time resolution for this
 # particle. The overlapping bars in the figure test the two implementations
 # at the original resolution.
 #

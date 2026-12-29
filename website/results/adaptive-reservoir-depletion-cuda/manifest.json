@@ -1,23 +1,24 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 12.716891880962066,
-  "package_source_sha256": "390ce6bc1c3764792390c18facb9a382fa7d0c8f0a963fb3d1a870ce66ca41fe",
-  "scientific_source_sha256": "a64d8c8715e3901b1cc5c628ef5e14d8a32eadeb169d014dcb6e1b8f69828d30",
+  "elapsed_seconds": 5.497369525954127,
+  "package_source_sha256": "32305c661d5bdd92b0716ac25ff440f53a636a9acd41e630d1eb0c623e8430b0",
+  "scientific_source_sha256": "329bc5905ca065f416803d587f31a46e722dab374f8fe5ba55dd89062dc93983",
   "input_sha256": {
-    "docs/studies/validation/condensation/adaptive/adaptive_reservoir_depletion.py": "da9aea65d50976c7453e5c6952be9b2d8ce109fbac1f8862a152afc1742ec831"
+    "docs/studies/validation/condensation/adaptive/adaptive_reservoir_depletion.py": "146bbda52fd1983eae5263e6853384566618920242806ad4bfbe303350df119b"
   },
   "example": "adaptive-reservoir-depletion-cuda",
-  "fingerprint": "c7a5dffcd01cc2f2651cb570df8f8cc0837b61131a58914b928656b43ac3506d",
+  "fingerprint": "5a1a5fcf14bdfd9274ba7e4af699d58c8718d7debf66e735765a1d8c269bd282",
   "source": "docs/studies/validation/condensation/adaptive/adaptive_reservoir_depletion_cuda.py",
-  "revision": "c1f55788e0bfcdecf5a9a287a41f9c7713556076",
+  "revision": "ff0c6b26ed4df76ebc50e87d9dbd0c60d662f9fb",
   "package_dirty": false,
-  "executed_at": "2026-12-10T20:08:18.243078+00:00",
+  "executed_at": "2026-12-29T09:47:27.674651+00:00",
   "device": "cuda:0: NVIDIA GeForce RTX 5060",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.4.1",
+    "particula": "0.5.0",
     "numpy": "2.3.4",
+    "polars": "2.2.0",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
     "nbclient": "0.10.2",
@@ -33,10 +34,10 @@
         "text": "Warp 1.11.1 initialized:\n   CUDA Toolkit 12.9, Driver 13.5\n   Devices:\n     \"cpu\"      : \"CPU\"\n     \"cuda:0\"   : \"NVIDIA GeForce RTX 5060\" (8 GiB, sm_120, mempool enabled)\n   Kernel cache:\n     ~/.cache/warp/1.11.1\nCUDA device: NVIDIA GeForce RTX 5060\n"
       },
       {
-        "text": "Module particula.execution._condensation_ode_kernels 4ed7171 load on device 'cuda:0' took 1.29 ms  (cached)\nModule particula.gpu.kernels.thermodynamics 10b2126 load on device 'cuda:0' took 0.45 ms  (cached)\nModule particula.gpu.kernels.condensation ad8087d load on device 'cuda:0' took 0.37 ms  (cached)\nModule particula.execution._adaptive_condensation_physics 09aa03a load on device 'cuda:0' took 0.56 ms  (cached)\nModule particula.execution._condensation_reservoirs 5b70dc2 load on device 'cuda:0' took 0.93 ms  (cached)\n"
+        "text": "Module particula.gpu.kernels.thermodynamics 52fb186 load on device 'cuda:0' took 2.71 ms  (cached)\nModule particula.execution._adaptive_condensation_physics 20b62cd load on device 'cuda:0' took 2.37 ms  (cached)\nModule particula.execution._condensation_ode_opt f9bfc83 load on device 'cuda:0' took 7.09 ms  (cached)\nModule particula.execution._condensation_ode_kernels 4ed7171 load on device 'cuda:0' took 1.19 ms  (cached)\n"
       },
       {
-        "text": "Fixed 0.5 s radius error: 0.013104491968154663 vapor error / initial vapor: 0.051724928104230926 mass residual: 1.3348093070485667e-16 work: {'fixed_steps': 20}\nFixed 0.005 s radius error: 0.00012153195858566335 vapor error / initial vapor: 0.00047126688190263693 mass residual: 5.339237228194267e-16 work: {'fixed_steps': 2000}\nCPU RK23 1e-4 radius error: 1.820119292772482e-05 vapor error / initial vapor: 6.736678437977377e-05 mass residual: 4.0044279211457e-16 work: {'accepted': 62, 'rejected': 1, 'domain_rejected': 0, 'rate_calls': 252, 'jacobian_calls': 0, 'time_derivative_calls': 0, 'factorizations': 0, 'linear_solves': 0}\nCPU RK23 1e-7 radius error: 2.573387414273043e-08 vapor error / initial vapor: 9.152069530558079e-08 mass residual: 8.0088558422914e-16 work: {'accepted': 430, 'rejected': 2, 'domain_rejected': 0, 'rate_calls': 1728, 'jacobian_calls': 0, 'time_derivative_calls': 0, 'factorizations': 0, 'linear_solves': 0}\nCPU ROS2 1e-5 radius error: 7.743971802698368e-07 vapor error / initial vapor: 2.8580766376794065e-06 mass residual: 2.2691758219825635e-15 work: {'accepted': 2574, 'rejected': 1, 'domain_rejected': 0, 'rate_calls': 5150, 'jacobian_calls': 2575, 'time_derivative_calls': 2575, 'factorizations': 2575, 'linear_solves': 15450}\nCUDA RK23 1e-4 radius error: 1.8201192926170506e-05 vapor error / initial vapor: 6.736678437596212e-05 mass residual: 5.339237228194267e-16 work: {'accepted': 62, 'rejected': 1, 'domain_rejected': 0, 'rate_calls': 252, 'jacobian_calls': 0, 'time_derivative_calls': 0, 'factorizations': 0, 'linear_solves': 0}\nCUDA RK23 1e-7 radius error: 2.573387414273043e-08 vapor error / initial vapor: 9.152069572909726e-08 mass residual: 9.343665149339967e-16 work: {'accepted': 430, 'rejected': 2, 'domain_rejected': 0, 'rate_calls': 1728, 'jacobian_calls': 0, 'time_derivative_calls': 0, 'factorizations': 0, 'linear_solves': 0}\n"
+        "text": "Fixed 0.5 s radius error: 0.008614115979540982 vapor error / initial vapor: 0.03421806629321551 mass residual: 2.6696186140971333e-16 work: {'fixed_steps': 20}\nFixed 0.005 s radius error: 8.205312378684049e-05 vapor error / initial vapor: 0.00032244229243157027 mass residual: 2.6696186140971333e-16 work: {'fixed_steps': 2000}\nCPU RK23 1e-4 radius error: 1.3870784642211476e-05 vapor error / initial vapor: 5.233441539273945e-05 mass residual: 2.6696186140971333e-16 work: {'accepted': 41, 'rejected': 1, 'domain_rejected': 0, 'rate_calls': 127, 'jacobian_calls': 0, 'time_derivative_calls': 0, 'factorizations': 0, 'linear_solves': 0}\nCPU RK23 1e-7 radius error: 2.099823070977891e-08 vapor error / initial vapor: 7.922514381447412e-08 mass residual: 1.60177116845828e-15 work: {'accepted': 325, 'rejected': 2, 'domain_rejected': 0, 'rate_calls': 982, 'jacobian_calls': 0, 'time_derivative_calls': 0, 'factorizations': 0, 'linear_solves': 0}\nCPU ROS2 1e-5 radius error: 7.699259900739719e-07 vapor error / initial vapor: 2.846784652359454e-06 mass residual: 3.870946990440843e-15 work: {'accepted': 1915, 'rejected': 0, 'domain_rejected': 0, 'rate_calls': 3830, 'jacobian_calls': 1915, 'time_derivative_calls': 1915, 'factorizations': 1915, 'linear_solves': 11490}\nCUDA RK23 1e-4 radius error: 1.3870784642211476e-05 vapor error / initial vapor: 5.2334415392792386e-05 mass residual: 4.0044279211457e-16 work: {'accepted': 41, 'rejected': 1, 'domain_rejected': 0, 'rate_calls': 127, 'jacobian_calls': 0, 'time_derivative_calls': 0, 'factorizations': 0, 'linear_solves': 0}\nCUDA RK23 1e-7 radius error: 2.0998230487734304e-08 vapor error / initial vapor: 7.922514392035324e-08 mass residual: 6.674046535242833e-16 work: {'accepted': 325, 'rejected': 2, 'domain_rejected': 0, 'rate_calls': 982, 'jacobian_calls': 0, 'time_derivative_calls': 0, 'factorizations': 0, 'linear_solves': 0}\n"
       },
       {
         "image": "figure-3-1.png"
@@ -44,9 +45,9 @@
     ]
   ],
   "files": {
-    "source.py": "c5f706cfca8c3d56e6ced1adf131a2f841d211e5e039c5c5d04b6973bb8903a0",
-    "data.json": "6e79924596d3762c81d95d0e71fa59233e1370e5bc551d1b1a08134f8c84a954",
-    "figure-3-1.png": "56f39d9b228de4f2194fb14b5084719754faa7a9fccf1568d4620b17baca2c05"
+    "source.py": "1612b9d6e12f8915585ecb53cf49cfa80ea395acedb279e36a5bd9fdad8afdf1",
+    "data.json": "88d5f4216da17b088d91fc050c3949d0cf30a8c0b94239caf4299c612835541d",
+    "figure-3-1.png": "82100108679ed1e825bba4f0e855777e7fee0e17780d63e0caea743ec1d01f83"
   },
-  "simulation_fingerprint": "922973642ab47e7e5e0fb074d252dd18537b00af3f336fe52bfbfb026fcf094b"
+  "simulation_fingerprint": "51cf116fa50de22b6e330aec894ab3ccf5ed569fb94035f328b839e6c60b3c26"
 }

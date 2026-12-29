@@ -31,9 +31,7 @@ fractions, batch partitioning, and gas-field updates for stability.
 
 CondensationLatentHeat mirrors the isothermal workflow for particle-resolved
 runs while adding latent-heat-aware mass transfer and per-step energy
-diagnostics. The step now supports a `dynamic_viscosity` override and records
-`last_latent_heat_energy` for consistency with the isothermal API plus energy
-tracking.
+diagnostics. The step records `last_latent_heat_energy`.
 
 This feature is built around user-facing APIs exposed via
 `particula.dynamics` and `particula.dynamics.condensation`:
@@ -72,6 +70,50 @@ remains direct AIOMFAC. With `method="ros3"` on a native CPU or CUDA box, or
 Every finite-difference sample for the Jacobian uses direct AIOMFAC on the
 simulation device. This keeps derivatives consistent when a perturbation crosses
 a table face or flux-sign threshold. See the [domain limits, timing sweeps and activation ascent](../../studies/validation/condensation/aiomfac-sparse/index.md).
+
+## Vapor diffusivity and the collision limit
+
+Supply a gas-phase diffusion coefficient $D_i$ in m²/s for each vapor
+in full gas order, or one value for all vapors. The default is
+$2 \times 10^{-5}$ m²/s. Choose values appropriate to the gas temperature
+and pressure. Particula holds these inputs fixed during forcing.
+
+For particle radius $r$ and vapor molar mass $M_i$ in kg/mol, the
+[transition correction](../../theory/dynamics/condensation-equations.md)
+uses the mean molecular speed $\bar c_i=\sqrt{8RT/(\pi M_i)}$ and
+$\mathrm{Kn}_i=3D_i/(\bar c_i r)$. The per-particle coefficient in m³/s
+approaches $4\pi rD_i$ in the continuum limit and
+$\pi r^2\bar c_i\alpha_i$ in the kinetic limit, where $\alpha_i$ is
+mass accommodation. At fixed diffusivity, changing pressure alone leaves
+this correction unchanged.
+
+**Recomputing earlier runs.** Before [the path correction](https://github.com/uncscode/particula/issues/2208),
+the default used air viscosity and vapor molar mass. At 298.15 K and
+101325 Pa, for a 0.200 kg/mol vapor with $D=5\times10^{-6}$ m²/s and
+unit accommodation, the 5 nm radius coefficient fell from 3.116 to
+0.982 times the collision limit. At accommodation 0.01 the old coefficient
+was still 59% higher at 10 µm radius. Equilibrium vapor pressure is
+unchanged. Rerun transient growth, evaporation, coupled studies and fits
+from initial conditions. Rebuild prepared plans and keep checkpoints
+with the code revision that produced them. Earlier saved figures and
+timing records retain their original calculations. For example, the
+saved cloud chamber cycles, biomass burning and soot histories need
+a new run before comparing growth rates with current code. The
+[reservoir example](../../studies/validation/condensation/adaptive/adaptive_reservoir_depletion.py)
+and [5 nm crossing example](../../studies/examples/particle-processes/coagulation/diameter_crossings.py)
+show the revised time evolution.
+
+On CPU, explicitly passing `dynamic_viscosity` in Pa s to a strategy
+or `CondensationODE` selects the legacy viscosity path for reproducibility.
+That override can exceed the collision limit. Omit it for the default
+diffusion path, including when comparing with native Warp. The latent
+heat model still uses the same transition factor for both resistances.
+
+The historical SIMBA native replay and Liu closed-reservoir comparison
+explicitly retain the viscosity convention of their reference models.
+The [tracer uptake study](../../studies/literature/xie-matrix/experiment.md)
+already prescribed a path through the override. Its kinetic case used
+$3D/\bar c$ before this change.
 
 ## Water phase and numerical accuracy
 
@@ -425,8 +467,7 @@ public user workflows, prefer the builder/factory path below when you want
 validated parameter loading or a strategy object. When both
 `latent_heat_strategy` and `latent_heat` are supplied, the explicit strategy
 takes precedence. It records `last_latent_heat_energy` each step (positive for
-condensation, negative for evaporation) and accepts a `dynamic_viscosity`
-override for particle-resolved workflows.
+condensation, negative for evaporation).
 
 ```python
 aerosol, physics = make_example(0.018)
@@ -444,7 +485,6 @@ particle, gas = latent.step(
     temperature=298.15,
     pressure=101325.0,
     time_step=1.0,
-    dynamic_viscosity=1.8e-5,
 )
 energy_released = latent.last_latent_heat_energy  # total energy [J]
 ```

@@ -12,6 +12,12 @@
 # Run the ZIP from its extracted directory with the development version of
 # Particula, NumPy, SciPy and Matplotlib on CPU. All inputs are local.
 #
+# From the checkout root, follow the
+# [offline replay](../../../../guide/processes/gas-chemistry.md#inspect-organic-gas-production).
+# Compare the two 20 µg/m³ controls before interpreting the smaller
+# CAS3 import. The dry seed has one size section. The lamp uses invented
+# properties and cannot supply atmospheric NO₂ photolysis frequencies.
+#
 # ## Bring in just one gas
 #
 # Supply a synthetic post-CB05 cell at 300 K and 1013.25 mb. Set PAR to
@@ -218,8 +224,9 @@ def exchange(state, *, enabled=True):
 # Follow a 20 µg/m³ inventory toward the isolated equilibrium from either
 # phase. Sample the radius and AAS3 mass fraction of the mixed particle.
 # The dry volume adds the separate mass/density contributions. Use a 0.25 m³
-# sample and 10 s steps for 3600 s. Compare with the archived routines
-# before sectional remapping.
+# sample and 10 s steps for 10,800 s. With the vapor path 3D/c̄, one hour
+# leaves a measurable difference between the two starting conditions.
+# Compare the three-hour split with the archived routines before remapping.
 
 
 # %%
@@ -240,8 +247,8 @@ def observe(state):
 def equilibration(total, coating):
     state = chamber(0.25, total - coating, coating=coating)
     owner = CPUSimulation(state, exchange(state), time_step=10)
-    while owner.time < 3600:
-        owner.step(3600)
+    while owner.time < 10800:
+        owner.step(10800)
     return observe(owner.snapshot())
 
 

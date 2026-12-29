@@ -223,7 +223,7 @@ They provide no additional physical validation or released-wheel coverage.
 | OH forcing | Fixed, synthetic sampled and ramped OH left (3.66427, 3.44141 and 2.00623) × 10⁸ CH₂O molecules/cm³ respectively. The restarted pulse returned to zero net target change with positive replenishment. Competing OH owners failed. |
 | Photolysis | Both pulses left a fraction of 0.60653066. Irradiance units failed. The four day runs used only a lock and bound boxes. The largest absolute species error across the 291 times per run was 2.16 × 10⁻⁶ ppb or less. |
 | Pool and pressure | Both MCM 1000 diagnostics gave 100800 molecules/cm³/s. Dropping a zero member failed. E3SM left 8.86182 × 10⁸ molecules/cm³ of each reactant at 100 s. Adding a separate M column failed. |
-| Organic gas and particles | Both schemes lost 29.85% of CNSB2 at the stated exposure. Missing host rates and transfer at 299 K failed. The dry 20 µg/m³ control reached 6.62373 gas and 13.37627 coating in µg/m³. Refreshing lamp light reduced coating by 0.2172 µg/m³ at 600 s compared with frozen light. |
+| Organic gas and particles | Both schemes lost 29.85% of CNSB2 at the stated exposure. Missing host rates and transfer at 299 K failed. The dry 20 µg/m³ control reached 6.62373 gas and 13.37627 coating in µg/m³. Refreshing lamp light reduced coating by 0.0448 µg/m³ at 600 s compared with frozen light. |
 
 Readers initially had to inspect the CSV to see the daylight residual,
 and headless plotting raised a display warning. The guide now prints
@@ -2154,7 +2154,7 @@ is fixed. Multiple solutes would require the shared mole balance in
 change using section moments, diameters, accommodation and deviations
 from surface equilibrium. Only one section has weight in these tests.
 
-| Initial gas / coating (µg/m³) | Isolated host gas / coating (both versions) | Native CPU gas / coating after 3600 s |
+| Initial gas / coating (µg/m³) | Isolated host gas / coating (both versions) | Native CPU gas / coating after 10,800 s |
 | --- | --- | --- |
 | 20 / 0 | 6.62373447 / 13.37626553 | 6.62373440 / 13.37626560 |
 | 0 / 20 | 6.62373447 / 13.37626553 | 6.62373440 / 13.37626560 |
@@ -2164,8 +2164,11 @@ The comparison allows 0.000002 µg/m³ per phase for single-precision
 rounding. The transient is a separate
 [kinetic model](../../../theory/dynamics/condensation-equations.md#condensation-isothermal).
 It uses the initial diffusivity and accommodation entries from
-`AER/block.f` 82–85 as sensitivity inputs. The 3600 s relaxation and
-10 s steps have no correspondence to the host's aerosol clock.
+`AER/block.f` 82–85 as sensitivity inputs. With the vapor path $3D/\bar c$,
+10 s steps from the vapor start leave 6.62554 µg/m³ in the gas after
+one hour. Extending the calculation to three hours brings both starts
+within the same comparison tolerance. This duration and step size are
+independent of the host's aerosol clock.
 The dry native radius increases from 106.078 to 131.194 nm for the
 20 µg/m³ vapor start. The final AAS3 mass fraction is 0.57222.
 
@@ -2195,16 +2198,16 @@ exp(−Σ J Δt) using the left endpoints.
 
 | Light update (s) | Chemistry then transfer (s) | X at 600 s (µg/m³) | Coating at 600 s (µg/m³) |
 | ---: | ---: | ---: | ---: |
-| 60 | 5 | 6.38614 | 7.90967 |
-| 30 | 5 | 6.40247 | 7.89740 |
-| 15 | 5 | 6.41063 | 7.89118 |
-| 15 | 2.5 | 6.40814 | 7.86562 |
-| 15 | 1.25 | 6.40689 | 7.85280 |
+| 60 | 5 | 6.22724 | 4.72418 |
+| 30 | 5 | 6.23725 | 4.72058 |
+| 15 | 5 | 6.24232 | 4.71868 |
+| 15 | 2.5 | 6.24116 | 4.69867 |
+| 15 | 1.25 | 6.24058 | 4.68867 |
 
-At 30 s and 5 s, freezing the initial seeded light gives 8.11463 µg/m³
-of coating. Updating light reduces that by 0.21723 µg/m³, more than
+At 30 s and 5 s, freezing the initial seeded light gives 4.76540 µg/m³
+of coating. Updating light reduces that by 0.04482 µg/m³, more than
 the changes on either refinement. The corresponding transparent and
-double-depth controls give 8.5865 and 7.2586 µg/m³. Run
+double-depth controls give 5.0444 and 4.4126 µg/m³. Run
 `pytest examples_tests/soap_transfer_test.py scripts/tests/catalog_soap_test.py`
 to check each phase, the two volume scales, empty and disabled controls,
 mapping failure and rollback, beam attenuation and both refinements.

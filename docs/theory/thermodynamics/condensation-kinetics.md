@@ -397,7 +397,7 @@ The liquid is this compound plus 1.00 µg/m³ of seed. Three changes answer othe
 - **When is 63% of the loss done?** Start again from the original script and replace `0.05` by `np.exp(-1)`. The printed label still says 95%, so change it too.
 
 <a id="theory-4.4.3-p10"></a>
-The script sets the mean free path itself. The strategies behind Particula’s [condensation equations](../dynamics/condensation-equations.md) currently calculate it from the viscosity of air and the molar mass of the vapor, which gives 25 nm here. At the start that makes this haze evaporate 1.5 times too fast at $\alpha=1$ and about 3 times at 0.1 ([issue 2208](https://github.com/uncscode/particula/issues/2208)). Their end state is right. For the pace of drops this small, set the path as the script does.
+The script and Particula’s default [condensation strategies](../dynamics/condensation-equations.md) both use the haze vapor’s 84 nm diffusion path. Earlier versions used a 25 nm path from air viscosity. That gave an initial evaporation rate about 1.5 times as large at $\alpha=1$ and 2.8 times as large at $\alpha=0.1$ ([issue 2208](https://github.com/uncscode/particula/issues/2208)). The equilibrium stays the same.
 
 <a id="theory-4.4.3-p11"></a>
 We left out curvature, which would raise the vapor needed by a drop 200 nm in diameter by about 5%, for an assumed surface tension of 0.03 N/m. (The sizes in [§I.4.1](vapor-pressure.md#theory-4.1-p1) are radii.) The haze would then end with 1.75 µg/m³ of liquid instead of 1.79. Real air is also not stirred at once. Mixing sets the time only if it is slow compared with the drops, which finish 63% of their loss in about 4 minutes at $\alpha=1$ and 4 hours at 0.01.

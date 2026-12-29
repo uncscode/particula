@@ -21,7 +21,7 @@ def test_single_product_in_each_pathway():
         crossed = (sizes[:-1] < 5.0) & (sizes[1:] >= 5.0)
         expected = np.zeros((len(crossed), 2), dtype=int)
         expected[:, channel] = crossed
-        expected_step = 2 if name == "growth" else 0
+        expected_step = 7 if name == "growth" else 0
         np.testing.assert_array_equal(np.flatnonzero(crossed), [expected_step])
         np.testing.assert_array_equal(result["counts"], expected)
         np.testing.assert_allclose(

@@ -9,7 +9,11 @@ from particula.dynamics import CondensationIsothermal
 from particula.dynamics.condensation.species_mapping import (
     CondensationSpeciesMap,
 )
-from particula.gas import GasData, get_molecule_mean_free_path
+from particula.gas import (
+    GasData,
+    get_dynamic_viscosity,
+    get_molecule_mean_free_path,
+)
 from particula.gas.vapor_pressure_strategies import (
     ConstantVaporPressureStrategy,
 )
@@ -30,8 +34,13 @@ SATURATION = np.array([1e-8, 3e-8])  # flat pure-component vapor, kg/m3
 AMBIENT = np.array([3e-8, 1e-9])  # initial ambient vapor, kg/m3
 PRESSURE = 101325.0  # Pa
 SECONDS = np.array([0, 1, 5, 20, 60, 180])
+# Preserve the historical shell model's viscosity path on both sides.
+VISCOSITY = get_dynamic_viscosity(radial.T)
 MEAN_FREE_PATH = get_molecule_mean_free_path(
-    temperature=radial.T, pressure=PRESSURE, molar_mass=radial.MW
+    temperature=radial.T,
+    pressure=PRESSURE,
+    molar_mass=radial.MW,
+    dynamic_viscosity=VISCOSITY,
 )
 
 
@@ -102,7 +111,9 @@ def native_reference():
         particle.masses[0, 0] = (FRACTION - escaped) * MASS
         gas.concentration[0] = AMBIENT + escaped * MASS / VOLUME
         return (
-            -strategy.mass_transfer_rate(particle, gas, radial.T, PRESSURE)[0]
+            -strategy.mass_transfer_rate(
+                particle, gas, radial.T, PRESSURE, dynamic_viscosity=VISCOSITY
+            )[0]
             / MASS
         )
 

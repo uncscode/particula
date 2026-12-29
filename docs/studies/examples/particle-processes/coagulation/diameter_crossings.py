@@ -123,7 +123,7 @@ def observe(aerosol, process):
         aerosol, device="cpu", time_step=0.05, root_seed=17
     ) as simulation:
         previous = simulation.crossing_observation()
-        for _ in range(4):
+        for _ in range(10):
             simulation.step()
             current = simulation.crossing_observation()
             interval = current.interval_since(previous)
@@ -192,7 +192,7 @@ def plot_results(report):
         events.set(
             xlabel="Elapsed time (s)",
             ylabel="Crossings per interval",
-            xticks=report["growth"]["time_s"],
+            xticks=report["growth"]["time_s"][::2],
             yticks=[0, 1],
             ylim=(-0.15, 1.2),
         )
@@ -206,9 +206,9 @@ if __name__ == "__main__":
 
 # %% [markdown]
 # With seed 17 the merger creates a single 5.04 nm particle during
-# 0–0.05 s. The growing sphere reaches 5 nm during 0.10–0.15 s. Each event gives one count in
+# 0–0.05 s. The growing sphere reaches 5 nm during 0.35–0.40 s. Each event gives one count in
 # 0.05 s and 10⁻¹⁵ m³, or 2 × 10¹⁶ m⁻³ s⁻¹ in its own channel. Averaged
-# over the entire 0.20 s observation, the rate is 5 × 10¹⁵ m⁻³ s⁻¹ for
+# over the entire 0.50 s observation, the rate is 2 × 10¹⁵ m⁻³ s⁻¹ for
 # either case. The common rate and similar final diameters conceal the
 # difference between the pathways.
 #

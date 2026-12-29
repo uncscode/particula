@@ -10,6 +10,22 @@ finite-step strategies and fixed-four GPU condensation remain available.
 This record establishes a bounded numerical choice, not experimental validation
 or a general GPU speedup. See the [usage and support matrix](../../../../guide/processes/numerical-integration.md).
 
+## Vapor transport in the worked examples
+
+The [reservoir](adaptive_reservoir_depletion.py) and
+[wet–dry](adaptive_cloud_relaxation.py) runs now use each vapor’s
+diffusion path $3D/\bar c$ in both the solver and the independent
+radius or volume equation. At 2 s the reservoir reference leaves
+422.15 µg/m³ of vapor, up from 284.07 µg/m³ with the viscosity path.
+At relative tolerance 10⁻⁷, the maximum relative radius errors are
+2.10 × 10⁻⁸ for reservoir RK23 and 3.18 × 10⁻⁸ for wet–dry ROS3
+on CPU and [CUDA](adaptive_cloud_relaxation_cuda.py).
+
+The qualification records and tables below describe earlier revisions.
+Their measurements retain the viscosity path. Use the recorded revision
+for historical comparisons. Rerunning the command below on current code
+compares the adaptive solvers against the diffusion-based reference.
+
 ## Evidence and reproducibility
 
 The [preliminary assessment data](https://github.com/uncscode/particula/blob/main/docs/data/numerics/stage-02a-preliminary.json)
@@ -48,8 +64,8 @@ The native case begins with 1 micrometre radius, density 1000 kg/m3, number
 density 1e9 m^-3, vapor 1e-5 kg/m3, diffusivity 2e-5 m2/s, accommodation one,
 molar mass 0.018 kg/mol, temperature 298.15 K and pressure 101325 Pa. Resolved
 volume is non-unit; the case contains an inert gas and an inactive slot.
-Surface tension is 0.072 N/m and the Kelvin correction is retained. The new
-assessment uses Sutherland viscosity consistently in all three methods and
+Surface tension is 0.072 N/m and the Kelvin correction is retained. The archived
+assessment used Sutherland viscosity consistently in all three methods and
 references; the earlier native comparison fixed viscosity at 1.8e-5 Pa s.
 Do not use timings from these two studies as an equal-physics speed ratio.
 
