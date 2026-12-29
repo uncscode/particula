@@ -108,3 +108,40 @@ def test_unrepresentable_density_or_population_raises():
             number_concentration=[1e305],
             volume=1e8,
         )
+
+
+@pytest.mark.parametrize("kind", ["discrete", "continuous_pdf"])
+def test_small_scale_preserves_tail_shape_before_integration(kind):
+    """A normal area can still contain rounded subnormal SciPy weights."""
+    radii = np.geomspace(1e-9, 2e-9, 70)
+    scale = 1e-30
+    sigma = 1.299
+    data = create_lognormal_binned_particle_data(
+        distribution_type=kind,
+        radius_bins=radii,
+        mode=scale,
+        geometric_standard_deviation=np.exp(sigma),
+        number_concentration=1.0,
+    )
+    # Evaluate the difference of squares relative to the first grid node.
+    delta = np.log(radii / radii[0])
+    weights = np.exp(
+        -delta * (2 * np.log(radii[0] / scale) + delta) / (2 * sigma**2)
+    )
+    if kind == "discrete":
+        expected = weights / weights.sum()
+    else:
+        weights /= radii
+        expected = weights / np.trapezoid(weights, radii)
+    np.testing.assert_allclose(data.population[0], expected, rtol=2e-12, atol=0)
+
+
+@pytest.mark.parametrize("kind", ["discrete", "continuous_pdf"])
+def test_volume_cannot_erase_one_mode(kind):
+    """The other mode could hide underflow of a represented count."""
+    with pytest.raises(ValueError, match=r"mode\[0\].*volume"):
+        create_lognormal_binned_particle_data(
+            distribution_type=kind,
+            number_concentration=[1e-240, 1.0],
+            volume=1e-100,
+        )

@@ -206,7 +206,9 @@ over radius. The PMF weights each mode by bin width and normalizes its bin
 counts before adding the modes. If a mode's sampled density has zero or
 nonfinite trapezoid area, both generators and the binned factory raise
 `ValueError` with the zero-based mode index. Extend the grid to cover the
-mode or add nodes near its scale radius.
+mode or add nodes near its scale radius. The factory also rejects a mode
+if multiplying its concentration by the air volume gives a count outside
+the normal float64 range.
 
 Lognormal discrete PMFs require at least three positive, strictly
 increasing nodes because the retained converter extrapolates its last bin

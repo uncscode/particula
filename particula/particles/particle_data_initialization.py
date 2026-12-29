@@ -219,6 +219,8 @@ def create_lognormal_binned_particle_data(
             require at least two. The existing PMF converter needs two
             intervals to extrapolate its last bin width. Both generators
             reject a mode with zero or nonfinite area on the radius grid.
+            The represented count of each mode must be finite and at least
+            the smallest normal float64 value.
     """
     radius = (
         np.logspace(-9, -4, 250)
@@ -263,13 +265,19 @@ def create_lognormal_binned_particle_data(
         geometric_standard_deviation=deviations,
         number_of_particles=numbers,
     )
-    with np.errstate(over="raise"):
-        try:
-            result.population[0] = result.volume[0] * population_density
-        except FloatingPointError as exc:
+    # Check modal totals separately before a larger mode can hide a loss
+    # of precision in the represented counts.
+    with np.errstate(over="ignore", under="ignore"):
+        counts = result.volume[0] * numbers
+        invalid = np.flatnonzero(
+            ~np.isfinite(counts) | (counts < np.finfo(np.float64).tiny)
+        )
+        if invalid.size:
             raise ValueError(
-                "Lognormal population overflows at this volume."
-            ) from exc
+                f"Lognormal mode[{invalid[0]}] count is outside the normal "
+                "float64 range at this volume."
+            )
+        result.population[0] = result.volume[0] * population_density
     result.validate_representation()
     return result
 
