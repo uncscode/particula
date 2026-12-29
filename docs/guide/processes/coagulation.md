@@ -805,9 +805,12 @@ the donor’s mass of each species and its charge to the recipient, then zeros
 the donor’s masses, charge and population. The recipient keeps its population
 weight. All active particles must start with the same weight.
 
+The distribution strategy’s `collide_pairs` method is a separate operation
+you can call directly. The native step does not call it.
+
 To trace a merge, inspect `masses`, `charge` and `population` before and after
-`step`. The distribution strategy’s `collide_pairs` method is a separate
-operation you can call directly. The native step does not call it.
+`step`. Pair selection is stochastic, so the example below can leave all
+three arrays unchanged.
 
 ```python
 resolved_particles = par.particles.create_resolved_particle_data(
