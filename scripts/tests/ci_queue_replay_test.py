@@ -3,7 +3,9 @@
 import json
 from collections import defaultdict
 from datetime import UTC, datetime
+from itertools import count
 
+import pytest
 from scripts import ci_queue_replay as replay
 
 
@@ -13,6 +15,7 @@ def _stamp(seconds):
 
 def _snapshot(directory):
     runs = defaultdict(list)
+    ids = count(1)
     # One PR already active, one starting during the group, one idle.
     for sha, event, start, wait in (
         ("prior", "pull_request", 0, 0),
@@ -21,7 +24,7 @@ def _snapshot(directory):
         ("idle", "pull_request", 90, 0),
     ):
         for workflow, gates in replay.GATES.items():
-            run_id = f"{sha}-{workflow}"
+            run_id = next(ids)
             runs[workflow].append(
                 dict(
                     id=run_id,
@@ -34,8 +37,10 @@ def _snapshot(directory):
                 )
             )
 
-            def job(name, created, begin, end):
+            def job(name, created, begin, end, run_id=run_id):
                 return dict(
+                    run_id=run_id,
+                    run_attempt=1,
                     name=name,
                     created_at=_stamp(created),
                     started_at=_stamp(begin),
@@ -87,7 +92,7 @@ def test_exclusions(tmp_path):
     runs["lint.yml"][0]["conclusion"] = "cancelled"
     runs["lint.yml"][1]["run_attempt"] = 2
     runs["lint.yml"][2]["conclusion"] = "failure"
-    (tmp_path / "idle-lint.yml.json").write_text("[]")
+    (tmp_path / f"{runs['lint.yml'][3]['id']}.json").write_text("[]")
     (tmp_path / "runs.json").write_text(json.dumps(runs))
     data = replay.report(tmp_path)
     assert not data["traces"]
@@ -97,3 +102,32 @@ def test_exclusions(tmp_path):
         "pull_request/failure": 1,
         "pull_request/missing gate or source": 1,
     }
+
+
+@pytest.mark.parametrize("skipped", [False, True])
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("run_id", None),
+        ("run_id", 999),
+        ("run_attempt", None),
+        ("run_attempt", 2),
+        ("run_attempt", True),
+    ],
+)
+def test_job_identity(tmp_path, skipped, field, value):
+    """Reject a mixed trace even if the mismatched job would be skipped."""
+    runs = _snapshot(tmp_path)
+    (tmp_path / "runs.json").write_text(json.dumps(runs))
+    path = tmp_path / f"{runs['lint.yml'][0]['id']}.json"
+    rows = json.loads(path.read_text())
+    if skipped:
+        rows.append(dict(rows[0], name="queue", conclusion="skipped"))
+    if value is None:
+        del rows[-1][field]
+    else:
+        rows[-1][field] = value
+    path.write_text(json.dumps(rows))
+    data = replay.report(tmp_path)
+    assert data["counts"]["pull_request/unverified job attempt"] == 1
+    assert {row["sha"] for row in data["traces"]} == {"idle", "during", "queue"}
