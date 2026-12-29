@@ -101,11 +101,16 @@ def test_exact_bins_exclude_underflow_and_overflow(exact):
     https://github.com/uncscode/particula/blob/5815d5630a94596245f4c9f3463d4a17e5b3e27f/docs/guide/processes/ccn-retrieval.md#sample-statistical-particles
     Use the actual stored edges to avoid cube-root roundoff. The smallest
     member sits on the excluded lower bound and the largest is above range.
+    Removing the lowest edge puts the smallest member strictly below range.
     """
     box = exact.boxes[0]
     edges = np.sort(box.packet["target"])[:-1]
     counts = packet_ops.get_diameter_bin_counts(box.packet, edges, box.weight)
     np.testing.assert_array_equal(counts, [2, 0.5, 1.25])
+    trimmed = packet_ops.get_diameter_bin_counts(
+        box.packet, edges[1:], box.weight
+    )
+    np.testing.assert_array_equal(trimmed, [0.5, 1.25])
 
 
 def test_counter_rates_in_two_occupied_boxes(exact):
@@ -196,15 +201,17 @@ def test_opposite_volume_slopes_at_one_dry_cut(evolved):
     from 1 and 2/3 for the descending flank. The third stays at 5,
     while the two survivors have dry volumes 2.5 and zero.
 
-    Integrating each affine mass over its retained interval gives
+    The direct check weights each charge group separately. The public
+    distribution instead uses the box weights shared within each row.
+    Integrating each affine mass with those row weights gives
     (5/8, 5/4) and (17/4, 9/2) weighted mass units. The surviving
     dry members add (25, 12.5), yielding (29.875, 18.25).
     """
     cut = np.cbrt(6 * _VOLUME * 4 / np.pi)
     _, _, counts, prob, first = shape._get_shape_size_moments(
-        evolved.boxes[0].packet, np.array([cut]), np.array([0.5, 0.5, 2.5, 2.5])
+        evolved.boxes[0].packet, np.array([cut]), np.array([0.5, 1.5, 2.5, 3.5])
     )
-    np.testing.assert_array_equal(counts, [1.5, 3, 2, 12.5, 7.5])
+    np.testing.assert_array_equal(counts, [1.5, 3, 6, 12.5, 10.5])
     np.testing.assert_allclose(
         prob[:, 0], [0.25, 0.75, 0, 1, 1], rtol=_RTOL, atol=0
     )
