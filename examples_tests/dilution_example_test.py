@@ -129,3 +129,34 @@ def test_cpu_dilution_example_main_reports_all_domains(capsys) -> None:
         "gas-only after",
     ):
         assert label in output
+
+
+def test_material_vapor_guide():
+    """The material exchanges only with the vapor during the room flush."""
+    guide = (
+        Path(__file__).resolve().parents[1] / "docs/guide/processes/dilution.md"
+    )
+    section = guide.read_text(encoding="utf-8").split(
+        "## Let a material release vapor"
+    )[1]
+    source = section.split("```python\n", 1)[1].split("```", 1)[0]
+    state = {}
+    exec(compile(source, str(guide), "exec"), state)  # noqa: S102
+    room = state["room"]
+    npt.assert_allclose(
+        [
+            room.gas.concentration[0, 1],
+            state["stored"] / 100,
+            state["exhaust"] / 100,
+        ],
+        np.array([1.656864, 10.626001, 0.717135]) * 1e-9,
+        rtol=0,
+        atol=6e-16,
+    )
+    npt.assert_allclose(
+        [room.gas.concentration[0, 0], room.particles.population[0, 0]],
+        np.array([2e-9, 100.0]) * np.exp(-0.5),
+        rtol=1e-12,
+        atol=0,
+    )
+    npt.assert_array_equal(room.particles.masses, [[[1e-18]]])

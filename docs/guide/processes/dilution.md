@@ -153,6 +153,78 @@ A manual particle-volume edit leaves gas concentration at its previous value.
 It therefore gives a different gas inventory when the new volume is applied.
 [Replacing a measured particle sample](../migration/v0.4.0/index.md#import-and-replace-a-measured-sample)
 
+## Let a material release vapor during a flush
+
+The vapor concentration can rise while clean air passes through a room.
+Ventilation removes airborne vapor, but a material can return stored vapor
+faster than the air carries it away. Keep the stored mass `M` in kg outside
+`GasData`. Dilution acts on every gas column, so a storage column there
+would lose mass even with exchange turned off.
+
+For one vapor at concentration `C` (kg/m³), the flux into the material is
+`F = v A C − b M` (kg/s). The exposed area `A` (m²) and uptake velocity
+`v` (m/s) set the uptake rate. The return coefficient `b` (s⁻¹) acts on
+the stored mass. In a well-mixed volume `V` (m³), exchange alone changes
+`C` at `−F/V` and `M` at `F`, conserving `V C + M`.
+
+This synthetic 100 m³ room starts with 100 µg airborne and 1200 µg stored.
+Use the CPU helper on just the vapor column. Carry its second return value
+to the next call and save it separately if you restart. For each ten seconds,
+take two half steps of exchange around **one** full dilution step. Count
+the gas lost during that dilution step as exhaust.
+
+```python
+import numpy as np
+import particula as par
+
+volume = 100.0
+room = par.Aerosol(
+    particles=par.particles.create_resolved_particle_data(
+        masses=[1e-18], density=1000.0, population=[100.0], volume=volume,
+    ),
+    gas=par.gas.GasData(
+        name=["tracer", "vapor"], molar_mass=np.array([0.04, 0.1]),
+        concentration=np.array([[2e-9, 1e-9]]),
+        partitioning=np.array([False, False]),
+    ),
+    environment=par.gas.EnvironmentData(
+        temperature=[298.15], pressure=[101325.0], saturation_ratio=[[0.0, 0.0]],
+    ),
+)
+gas = room.gas.concentration
+vapor = 1
+stored = 1200e-9  # kg
+exhaust = 0.0
+dt = 10.0  # s
+flush = par.dynamics.Dilution(par.dynamics.DilutionStrategy(0.5 / 3600))
+
+def exchange(mass):
+    gas[0, vapor], mass = par.dynamics.get_material_vapor_exchange_step(
+        gas[0, vapor], mass, volume=volume, area=10.0,
+        uptake_velocity=10.0 / 3600, return_coefficient=0.25 / 3600,
+        time_step=dt / 2,
+    )
+    return mass
+
+for _ in range(360):
+    stored = exchange(stored)
+    before = gas[0, vapor]
+    flush.execute(room, time_step=dt)
+    exhaust += volume * (before - gas[0, vapor])
+    stored = exchange(stored)
+
+np.testing.assert_allclose(volume * gas[0, vapor] + stored + exhaust,
+                           1300e-9, rtol=1e-12, atol=0)
+print(gas[0, vapor] * 1e9, stored / volume * 1e9, exhaust * 1e9)
+```
+
+After one hour, the vapor reaches about 1.656864 µg/m³. The remaining
+material inventory divided by room volume is 10.626001 µg/m³, and about
+71.713 µg left in the exhaust. Only dilution reduces the tracer and particle
+count here. Each separate step is exact for constant rates, but their
+composition approximates simultaneous exchange and ventilation. Halve
+`dt` and double the step count to check both inventories at the same time.
+
 ## Execution, validation, and recovery
 
 `sub_steps` must be a positive, non-boolean Python or NumPy integer. For the
