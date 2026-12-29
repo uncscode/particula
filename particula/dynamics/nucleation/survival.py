@@ -62,7 +62,8 @@ def get_brownian_coagulation_sink(
     Integrate the unit-efficiency Brownian kernel [m³/s] times dN/dD over
     background diameter by the trapezoidal rule. Only probe–background pairs
     contribute. Collisions among new clusters are excluded. Both populations
-    are spheres of the same material density. Inputs are unchanged.
+    are spheres of the same material density. Use geometric diameters for
+    both populations. Inputs are unchanged.
 
     Args:
         probe_diameter: Positive diameter [m], scalar or 1D array.
@@ -146,7 +147,10 @@ def get_nucleation_survival_probability(
     Return exp(-∫ CoagS/GR dD) for prescribed, time-independent loss and
     growth. Interpolate CoagS/GR as a power of diameter on each interval.
     Where either endpoint has zero sink, interpolate the ratio linearly in
-    diameter instead. No extrapolation or strategy mutation occurs.
+    diameter instead. Use the same diameter convention for sink, growth
+    and limits (geometric for get_brownian_coagulation_sink). The builder
+    records mobility diameter separately. No extrapolation or strategy
+    mutation occurs.
 
     Args:
         diameter: Strictly increasing positive diameters [m], 1D with at
