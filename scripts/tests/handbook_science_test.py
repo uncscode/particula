@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from scipy.integrate import cumulative_trapezoid
+from scipy.optimize import brentq
 
 THEORY = Path(__file__).resolve().parents[2] / "docs" / "theory"
 
@@ -15,10 +16,12 @@ def test_canopy_mass_per_ground_area():
     assert r"J=-F+v_s c" in page
     assert r"F-v_s c" in page
     assert r"Q=-\int_0^T S\,dt" in page
+    assert r"0.000020\times86{,}400=1.728" in page
     concentration = 10 / 1000  # mg/m³
     storage = (8 - 3) * 2 / 1000  # mg/m²
     for upward_flux, speed in [(0, 0.002), (-0.00002, 0)]:
         downward = -upward_flux + speed * concentration
+        assert downward * 86400 == pytest.approx(1.728)
         delivered = downward * 86400 * 10
         assert delivered == pytest.approx(17.28)
         assert delivered - storage == pytest.approx(17.27)
@@ -49,7 +52,10 @@ def test_filter_loss_timing():
     assert "30 then 0 µg" in page
     assert 427 - 33 - 392 == 2
     assert round(-36 * 80 / 62) == -46
-    assert round(5 * 80 / 62) == 6
+    assert r"\sqrt{2}\times3.55" in page
+    ion_error = np.hypot(3.55, 3.55)
+    assert round(ion_error) == 5
+    assert round(ion_error * 80 / 62) == 6
     assert "−46 ± 6 µg" in page
 
 
@@ -107,27 +113,68 @@ def test_fernald_oriented_integrals():
     depth = molecular_depth + 0.1 * np.clip(height - 1, 0, 2)
     signal = total * np.exp(-2 * depth)
 
-    def retrieve(reference, ratio):
+    def fernald(record, reference, start, ratio):
         def oriented(values):
             integral = cumulative_trapezoid(values, height, initial=0)
             return integral[reference] - integral
 
-        adjusted = signal * np.exp(
+        adjusted = record * np.exp(
             2 * (ratio - molecular_ratio) * oriented(molecular)
         )
-        boundary = signal[reference] / total[reference]
-        return adjusted / (boundary + 2 * ratio * oriented(adjusted))
+        boundary = record[reference] / start
+        return adjusted, boundary + 2 * ratio * oriented(adjusted)
+
+    def retrieve(reference, ratio):
+        adjusted, denominator = fernald(
+            signal, reference, total[reference], ratio
+        )
+        assert np.all(denominator > 0)
+        return adjusted / denominator
 
     for reference in (0, -1):
         # Half a bin at each sharp edge contributes quadrature error.
         np.testing.assert_allclose(retrieve(reference, 50), total, rtol=3e-5)
     assert retrieve(0, 25)[-1] < molecular[-1]
     assert retrieve(-1, 25)[0] > molecular[0]
-    assert 0.100 + 0.100 == pytest.approx(0.151 + 0.049)
-    assert "0.151" in page and "0.049" in page
+    # Invert two distinct ratios as one constant fitted to the column.
+    ratios = np.where(height < 1, 22, 70)
+    layered = molecular + np.where(height < 2, 0.1 / ratios, 0)
+    two_way = np.exp(-2 * (molecular_depth + 0.1 * np.minimum(height, 2)))
+    step = height[1] - height[0]
 
-    # A 5% high start makes the denominator vanish at exp(-2 ∫SY) = 1/21.
-    optical_path = height + 50 / molecular_ratio * molecular_depth
+    def layer_depths(ratio):
+        adjusted, denominator = fernald(
+            layered * two_way, -1, molecular[-1], ratio
+        )
+        assert np.all(denominator > 0)
+        fitted = ratio * (adjusted / denominator - molecular)
+        return (
+            np.array(
+                [
+                    fitted[height < 1].sum(),
+                    fitted[(height >= 1) & (height < 2)].sum(),
+                ]
+            )
+            * step
+        )
+
+    target = 0.100 + 0.100
+    effective = brentq(lambda ratio: layer_depths(ratio).sum() - target, 22, 70)
+    assert effective == pytest.approx(31.16, abs=0.02)
+    lower, upper = layer_depths(effective)
+    assert f"{lower:.3f}" in page and f"{upper:.3f}" in page
+    assert [lower, upper] == pytest.approx([0.151, 0.049], abs=0.0005)
+
+    # Thick haze ends at 2 km. Locate the first pole before any division.
+    haze = molecular + np.where(height < 2, 1 / 50, 0)
+    haze_depth = np.minimum(height, 2)
+    record = haze * np.exp(-2 * (molecular_depth + haze_depth))
+    _, denominator = fernald(record, 0, 1.05 * haze[0], 50)
+    first = np.flatnonzero(denominator <= 0)[0]
+
+    # Independently, the 5% high start fails at exp(-2 ∫SY) = 1/21.
+    optical_path = haze_depth + 50 / molecular_ratio * molecular_depth
     pole = np.interp(np.log(21) / 2, optical_path, height)
+    assert height[first - 1] < pole <= height[first]
     assert round(pole, 2) == 1.42
     assert f"{pole:.2f} km" in page
