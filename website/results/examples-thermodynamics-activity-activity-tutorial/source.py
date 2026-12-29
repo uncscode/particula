@@ -431,7 +431,7 @@ result = partitioning.solve(
 print("=== Equilibrium Results ===")
 print(f"Partition coefficients: {result.partition_coefficients}")
 print(f"Alpha phase water: {result.alpha_phase.water_concentration:.2f} ug/m^3")
-print(f"Optimization error: {result.error:.2e}")
+print(f"Squared update residual: {result.error:.2e}")
 
 # %% [markdown]
 # ### Separate changes in water from changes in organic mass
