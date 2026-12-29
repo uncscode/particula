@@ -17,7 +17,7 @@
 # # A compact PMF coagulation calculation
 #
 # The before and after curves nearly coincide, yet the population loses
-# about 35,700 particles per m³ in 200 s. You can measure that change
+# about 35,000 particles per m³ in 200 s. You can measure that change
 # directly from the bin totals in this Brownian coagulation example.
 #
 # Read [distribution measures](../../../../tutorials/building-an-aerosol/particles/aerosol_distributions.py)
@@ -132,8 +132,8 @@ pmf_after = pmf_after_aerosol.particles.slot_concentration_density[0].copy()
 # ## Read a small change in the correct units
 #
 # Sum the bins before and after the step. The expression
-# `pmf_before.sum() - pmf_after.sum()` gives about 35,712 m⁻³. Relative to
-# the initial 5 × 10⁸ m⁻³, the loss is only 0.00714%. That is why the two
+# `pmf_before.sum() - pmf_after.sum()` gives about 35,049 m⁻³. Relative to
+# the initial 5 × 10⁸ m⁻³, the loss is only 0.00701%. That is why the two
 # curves below are hard to distinguish. Each entry already covers a bin,
 # so multiplying by a radius width here would count that width twice.
 
@@ -156,7 +156,7 @@ plt.show()
 # A merger should conserve material even as the number falls. To check
 # this separately, form `mass = (4 * np.pi / 3) * 1000 * radii**3` in kg
 # and evaluate `(pmf_after @ mass) / (pmf_before @ mass) - 1`. The mass
-# concentration falls by about 2.7 parts per million on this grid.
+# concentration falls by about 33 parts per billion on this grid.
 # Refine the grid and timestep separately to test how that drift changes.
 #
 # Use the [matched comparison](coagulation_basic_3_compared.py) to change

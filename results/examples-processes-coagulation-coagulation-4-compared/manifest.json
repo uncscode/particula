@@ -1,20 +1,20 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 6.409540819004178,
-  "package_source_sha256": "142dc45c78857a370342e7331e40670f99125a47f20f328815752098c59941a3",
-  "scientific_source_sha256": "02156f28723d5f1efd3cdd1cc740489c33c6744dfd5d4e3cec8f8d5b9ddf17f3",
+  "elapsed_seconds": 3.6220054940786213,
+  "package_source_sha256": "6e468eff802fa781ebf843ea2b8b8119d46df28cb1007b83b0ed96129b96d359",
+  "scientific_source_sha256": "a086134b0e7f4d92cdfd54ad275a50b7562ef97c764b795cca7ef25aed9c6c15",
   "input_sha256": {},
   "example": "examples-processes-coagulation-coagulation-4-compared",
   "fingerprint": "8de450a03083749504aabaf752f85a76bf30c745581bcfd4c692b60efdf6fa16",
   "source": "docs/studies/tutorials/coagulation-populations/coagulation_4_compared.py",
-  "revision": "bba19575e4040ba2f09df07295cdd1c04fb5b668",
+  "revision": "a09ba4376912629383d011490e592ea1bffe7721",
   "package_dirty": false,
-  "executed_at": "2026-11-28T13:32:07.347451+00:00",
+  "executed_at": "2026-12-29T06:10:50.813123+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.4.0",
+    "particula": "0.5.0",
     "numpy": "2.3.4",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
@@ -33,7 +33,7 @@
     [],
     [
       {
-        "text": "<particula.dynamics.particle_process.Coagulation object at 0x7f4735b151c0>\n<particula.dynamics.particle_process.Coagulation object at 0x7f4735b154c0>\n"
+        "text": "<particula.dynamics.particle_process.Coagulation object at 0x7fa383849df0>\n<particula.dynamics.particle_process.Coagulation object at 0x7fa382a68a10>\n"
       }
     ],
     [],
@@ -55,7 +55,7 @@
   ],
   "files": {
     "source.py": "8271885201f3a653ddd7123dde4dda9ec8495f540714adc5ffae3021e7b2ee9c",
-    "figure-7-1.png": "d1f56504f0b57964326d9a85b68323b5de6ee37f4d16c068e33dcbcffa677326",
-    "figure-8-1.png": "0b0dbb547c4fd67d7ba651283ddb4ac8e69c8f7abdd08bba4d75cdc5ac736d21"
+    "figure-7-1.png": "6930aab3e08fdf5d2bef8558c4a89072dbfae4bc2cb2bddbc91fbbce8232166e",
+    "figure-8-1.png": "3d1d207ef757f3023cc7238aff215944d71ae8f740823e6976beca412a0de4aa"
   }
 }

@@ -55,8 +55,9 @@ even if the supplied aerosol would also be incompatible.</p>
 <p>With that environment active, run the following command from the checkout
 root. Matplotlib is optional.</p>
 <div class="expressive-code"><link rel="stylesheet" href="/_astro/ec.xxb0k.css"><script type="module" src="/_astro/ec.0vx5m.js"></script><figure class="frame is-terminal not-content"><figcaption class="header"><span class="title"></span><span class="sr-only">Terminal window</span></figcaption><pre data-language="bash"><code><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">python</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">docs/studies/tutorials/coagulation-populations/brownian_recipe.py</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="python docs/studies/tutorials/coagulation-populations/brownian_recipe.py"><div></div></button></div></figure></div>
-<p>Expect relative changes of about −7.17 × 10⁻⁵ in number density and
-−3.24 × 10⁻⁶ in particle mass density. The tutorial compares the full
+<p>With the midpoint widths introduced after the 0.5.0 release, expect
+relative changes of about −7.01 × 10⁻⁵ in number density and
+−4.98 × 10⁻⁸ in particle mass density. The tutorial compares the full
 0.25 and 0.50 m³ histories and removes its temporary files on exit.</p>
 <p>To keep one run, load the tutorial in the checkout and use a fresh
 directory. The two inputs are sufficient to repeat the calculation with
@@ -224,29 +225,30 @@ mode, geometric standard deviation 1.5, 10¹⁰ m⁻³ and material density
 <tbody>
 <tr>
 <td>150</td>
-<td>−3.2412 × 10⁻⁶</td>
+<td>−4.9754 × 10⁻⁸</td>
 </tr>
 <tr>
 <td>299</td>
-<td>−1.6248 × 10⁻⁶</td>
+<td>−1.2342 × 10⁻⁸</td>
 </tr>
 <tr>
 <td>597</td>
-<td>−8.1182 × 10⁻⁷</td>
+<td>−3.0691 × 10⁻⁹</td>
 </tr>
 </tbody>
 </table>
 <p>At 0.1 s per step, halving the log spacing reduced the error by about
-half twice. Twice the 299-node drift predicts about 3.25 × 10⁻⁶ on
-the original grid. Rounding up gives a <strong>3.3 × 10⁻⁶</strong> regression bound
-for this ten-second case. Adding 50 nodes above 10 µm at the original
+a factor of four each time. We use <strong>5.1 × 10⁻⁸</strong> as a regression bound
+for the 150-node, ten-second case. Adding 50 nodes above 10 µm at the original
 spacing changed each density by less than 7 × 10⁻¹⁰ relative at matched
 times. Separately, halving then quartering the step reduced successive
 differences. Comparing 0.025 s against 0.1 s changed number by less than
 5 × 10⁻¹¹ and mass by less than 2 × 10⁻¹² relative.</p>
-<p>These checks apply only to this distribution and interval. A separate
-40-bin trial at 10¹² m⁻³ over 600 s failed its 10⁻⁶ mass criterion with
-about 1.3% error. Its cause remains unresolved.</p>
+<p>These checks apply only to this distribution and interval. An earlier
+40-bin trial at 10¹² m⁻³ over 600 s had about 1.3% mass error with forward
+widths. That separate case has not been revalidated. Rerun recipes
+that used forward spacings for discrete gain, including any local references
+for remote comparisons. See the <a href="/guide/processes/coagulation/">bin convention and grid limits</a>.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="check-closed-water-transfer">Check closed water transfer</h2><a class="sl-anchor-link" href="#check-closed-water-transfer"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Check closed water transfer”</span></a></div>
 <p>At 102% initial saturation, liquid mass grows while vapor mass falls.
 Use the installed <code dir="auto">condensation.isothermal</code> v1 fixture to check both

@@ -1,20 +1,20 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 67.25469762599096,
-  "package_source_sha256": "142dc45c78857a370342e7331e40670f99125a47f20f328815752098c59941a3",
-  "scientific_source_sha256": "02156f28723d5f1efd3cdd1cc740489c33c6744dfd5d4e3cec8f8d5b9ddf17f3",
+  "elapsed_seconds": 18.577543843071908,
+  "package_source_sha256": "6e468eff802fa781ebf843ea2b8b8119d46df28cb1007b83b0ed96129b96d359",
+  "scientific_source_sha256": "a086134b0e7f4d92cdfd54ad275a50b7562ef97c764b795cca7ef25aed9c6c15",
   "input_sha256": {},
   "example": "examples-processes-coagulation-coagulation-5-time-evolution",
-  "fingerprint": "2c18b79f1c2017decdee762878b45ddee38e4ec996590539b2ec2708e72cc226",
+  "fingerprint": "d182461e4140f6a0a3f5eee71413b9b806b13098bcb74491061e6ace72f69a22",
   "source": "docs/studies/tutorials/coagulation-populations/coagulation_5_time_evolution.py",
-  "revision": "bba19575e4040ba2f09df07295cdd1c04fb5b668",
+  "revision": "a09ba4376912629383d011490e592ea1bffe7721",
   "package_dirty": false,
-  "executed_at": "2026-11-28T13:33:15.004497+00:00",
+  "executed_at": "2026-12-29T06:11:10.786260+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.4.0",
+    "particula": "0.5.0",
     "numpy": "2.3.4",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
@@ -48,7 +48,7 @@
     ],
     [
       {
-        "text": "PMF: <particula.dynamics.particle_process.Coagulation object at 0x7f1c6c8cd790>\nPDF: <particula.dynamics.particle_process.Coagulation object at 0x7f1c6c654ef0>\nResolved: <particula.dynamics.particle_process.Coagulation object at 0x7f1c6c52c620>\n"
+        "text": "PMF: <particula.dynamics.particle_process.Coagulation object at 0x7fc973021b20>\nPDF: <particula.dynamics.particle_process.Coagulation object at 0x7fc9732ecbc0>\nResolved: <particula.dynamics.particle_process.Coagulation object at 0x7fc972e9f1d0>\n"
       }
     ],
     [
@@ -61,10 +61,10 @@
         "text": "Step 1/12: PMF=9.96e+09, PDF=9.96e+09, Resolved=9.95e+09\n"
       },
       {
-        "text": "Step 2/12: PMF=9.91e+09, PDF=9.92e+09, Resolved=9.91e+09\n"
+        "text": "Step 2/12: PMF=9.92e+09, PDF=9.92e+09, Resolved=9.91e+09\n"
       },
       {
-        "text": "Step 3/12: PMF=9.87e+09, PDF=9.88e+09, Resolved=9.87e+09\n"
+        "text": "Step 3/12: PMF=9.88e+09, PDF=9.88e+09, Resolved=9.87e+09\n"
       },
       {
         "text": "Step 4/12: PMF=9.83e+09, PDF=9.83e+09, Resolved=9.83e+09\n"
@@ -79,19 +79,19 @@
         "text": "Step 7/12: PMF=9.71e+09, PDF=9.71e+09, Resolved=9.71e+09\n"
       },
       {
-        "text": "Step 8/12: PMF=9.67e+09, PDF=9.68e+09, Resolved=9.67e+09\n"
+        "text": "Step 8/12: PMF=9.68e+09, PDF=9.68e+09, Resolved=9.67e+09\n"
       },
       {
-        "text": "Step 9/12: PMF=9.63e+09, PDF=9.64e+09, Resolved=9.63e+09\n"
+        "text": "Step 9/12: PMF=9.64e+09, PDF=9.64e+09, Resolved=9.63e+09\n"
       },
       {
-        "text": "Step 10/12: PMF=9.59e+09, PDF=9.60e+09, Resolved=9.59e+09\n"
+        "text": "Step 10/12: PMF=9.60e+09, PDF=9.60e+09, Resolved=9.59e+09\n"
       },
       {
-        "text": "Step 11/12: PMF=9.55e+09, PDF=9.56e+09, Resolved=9.55e+09\n"
+        "text": "Step 11/12: PMF=9.56e+09, PDF=9.56e+09, Resolved=9.55e+09\n"
       },
       {
-        "text": "Step 12/12: PMF=9.51e+09, PDF=9.52e+09, Resolved=9.51e+09\n"
+        "text": "Step 12/12: PMF=9.52e+09, PDF=9.52e+09, Resolved=9.51e+09\n"
       }
     ],
     [
@@ -104,15 +104,15 @@
         "image": "figure-11-1.png"
       },
       {
-        "text": "\nFinal concentrations:\n  PMF: 9.51e+09 m^-3 (95.1% remaining)\n  PDF: 9.52e+09 m^-3 (95.2% remaining)\n  Resolved: 9.51e+09 m^-3 (95.1% remaining)\n"
+        "text": "\nFinal concentrations:\n  PMF: 9.52e+09 m^-3 (95.2% remaining)\n  PDF: 9.52e+09 m^-3 (95.2% remaining)\n  Resolved: 9.51e+09 m^-3 (95.1% remaining)\n"
       }
     ]
   ],
   "files": {
-    "source.py": "23e8d56ddd68db4735ce9f30f62f9c3bd5ca97132f14688974e80e21e30161d3",
-    "data.json": "46638659620932cb10bfa879b620be3e7957d8b23e4c24ba3e950df83730ecd7",
-    "figure-10-1.png": "79981f4dfe359a20edc27195cc402cd4945e81c378d266a417c198c951d222e7",
-    "figure-11-1.png": "30e90eeecc2a40dbe04ace26e0a3f6ce5492fd983f4f02b3de6700a489d90767"
+    "source.py": "3a06642c93d0f52ed61458270adf356513ebf84e295736cf9ff969cd72cbefe7",
+    "data.json": "244d0a5f0eaa58bbae5eff824fd4f1175b724ec03f6d55f09bbb27e08b358bda",
+    "figure-10-1.png": "d8822f00da7bd3102c2ced90cc1d937880e706c603a32ac13abd0f7982989da5",
+    "figure-11-1.png": "fd28f5628b49175c6d3dd507ff695698aa508c8a418d310ec3972112078600ba"
   },
-  "simulation_fingerprint": "d1165c5ea957d323ec5929edfa80b10437b1b1db5966fcac01f18da5cd14c5e4"
+  "simulation_fingerprint": "e1af2493b57f4569560e9f1d481a847e943c9e78bb8da040427040d95352dc4f"
 }

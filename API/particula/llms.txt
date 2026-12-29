@@ -53057,7 +53057,7 @@ _OUTER = 'coagulation.discrete.loss.outer'
 _native_gain = get_coagulation_gain_rate_discrete
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L225-L225)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L233-L233)
 
 ## particula.dynamics.coagulation.coagulation_rate._native_loss
 
@@ -53067,7 +53067,7 @@ _native_gain = get_coagulation_gain_rate_discrete
 _native_loss = get_coagulation_loss_rate_discrete
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L226-L226)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L234-L234)
 
 ## particula.dynamics.coagulation.coagulation_rate._gain_per_radius
 
@@ -53079,7 +53079,7 @@ def _gain_per_radius(radius: NDArray[np.float64], concentration: NDArray[np.floa
 
 Integrate over represented parent pairs once, returning m⁻⁴ s⁻¹.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L184-L220)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L192-L228)
 
 ## particula.dynamics.coagulation.coagulation_rate._record_rate
 
@@ -53138,7 +53138,7 @@ print(gain_cont)
 > - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
 >   physics, Chapter 13, Equation 13.61.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L299-L339)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L307-L347)
 
 ## particula.dynamics.coagulation.coagulation_rate.get_coagulation_gain_rate_discrete
 
@@ -53150,8 +53150,9 @@ def get_coagulation_gain_rate_discrete(radius: Union[float, NDArray[np.float64]]
 
 Calculate the coagulation gain rate (using a quasi-continuous approach).
 
-Convert per-bin number to density per radius using forward spacings
-(repeat the last). For product radius r and smaller parent x, the other
+Convert per-bin number to density per radius using arithmetic midpoint
+edges bounded by the first and last nodes (trapezoidal weights).
+For product radius r and smaller parent x, the other
 radius is y = (r³ − x³)^(1/3). Integrate the nonnegative part of the
 cubic pair-density spline times r²/y² over r_min ≤ x ≤ r/∛2 using
 n trapezoidal nodes. Products at or below ∛2 times the first radius
@@ -53166,6 +53167,10 @@ have zero gain. Restore the bin width afterward.
 **Returns**
 
 - (`Union[float, NDArray[np.float64]]`) — Approximate births per bin [m⁻³ s⁻¹], shape (n,).
+
+**Raises**
+
+- `ValueError` — If fewer than four radius nodes are supplied.
 
 **Examples**
 
@@ -53190,7 +53195,7 @@ print(gain_val)
 > - Shima et al. (2009), Appendix B, collision term following
 >   Eq. (26). https://arxiv.org/pdf/physics/0701103
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L118-L181)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L118-L189)
 
 ## particula.dynamics.coagulation.coagulation_rate.get_coagulation_loss_rate_continuous
 
@@ -53239,7 +53244,7 @@ print(loss_cont)
 > - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
 >   physics, Chapter 13, Equation 13.61.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L229-L296)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L237-L304)
 
 ## particula.dynamics.coagulation.coagulation_rate.get_coagulation_loss_rate_discrete
 

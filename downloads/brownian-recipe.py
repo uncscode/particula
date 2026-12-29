@@ -3,7 +3,7 @@
 #
 # Double the sampled air and the bin counts together. The number and mass
 # densities should follow the same trajectory. After ten seconds both boxes
-# lose about 72 parts per million of their initial number. The much smaller
+# lose about 70 parts per million of their initial number. The much smaller
 # mass change measures numerical drift in the discrete calculation.
 #
 # Run this file with a Particula installation that includes
@@ -202,7 +202,7 @@ if __name__ == "__main__":
 #
 # Scaling counts and volume together preserves the collision rates per unit
 # air volume. This checks the stored population convention. A collision
-# should conserve mass, so the relative loss of about 3.24 × 10⁻⁶ is a
+# should conserve mass, so the relative loss of about 4.98 × 10⁻⁸ is a
 # numerical error. In the [refinement checks](../../../guide/getting-started/simulation-recipes.md#how-accurate-is-this-case),
-# doubling the grid resolution roughly halves it. For a different starting
-# mode, repeat the grid and upper-tail checks before using that error bound.
+# halving the log spacing cuts it by a factor of about four. For a different
+# starting mode, repeat the grid and upper-tail checks before using that error bound.
