@@ -95,6 +95,38 @@ to zero. [Spectral transfer and the energy budget](../../theory/optics/spectral-
 
 In the parcel example, each point includes the change in reflected flux from one more wavelength band. Over dusty ground the total is still positive at 500 nm and turns negative when the band ending at 550 nm is included. Integrated through 4 µm, adding the aerosol increases reflected flux by 3.73 W/m² over ocean and decreases it by 3.36 W/m² over dusty ground. A one-layer calculation shows [why the same haze can change sign over a brighter surface](../../theory/climate/aerosol-radiative-effects.md#theory-9.1.2). [Inputs and energy budget](../../studies/examples/coupled-populations/radiation/parcel_surfaces.py)
 
+## Calculate molecular scattering at one altitude
+
+For a point measurement, supply vacuum wavelength in metres, dry-air
+pressure in Pa and temperature in K. These three wavelengths share one
+surface pressure and temperature. Both functions also accept arrays that
+broadcast together.
+
+```python
+from particula.optics import (
+    get_molecular_backscatter_coefficient,
+    get_molecular_scattering_coefficient,
+)
+
+wavelength = [355e-9, 386.7e-9, 532e-9]
+alpha = get_molecular_scattering_coefficient(wavelength, 101325, 288.15)
+beta = get_molecular_backscatter_coefficient(wavelength, 101325, 288.15)
+```
+
+At 532 nm, scattering is 1.3210 × 10⁻⁵ m⁻¹ and backscatter at 180° is
+1.5768 × 10⁻⁶ m⁻¹ sr⁻¹. Multiply each by 1000 for values per kilometre.
+The [Hansen–Travis depth](https://doi.org/10.1007/BF00168069) includes
+air depolarization. For the angular distribution, Particula uses the ideal
+dipole approximation without depolarization, so `beta = alpha * 3 / (8π)`.
+Particle `PopulationOptics.backscatter` uses the radar convention. Divide
+that field by 4π before comparing or adding it to `beta`.
+
+For a layer mean, use `molecular_column` with descending heights and
+pressures increasing toward the ground. Divide the layer's scattering
+optical depth (`optical_depth * single_scattering_albedo`) by its thickness
+in metres. This excludes prescribed gas absorption and averages over the
+air in the layer, which can be less dense than the air at the surface.
+
 ## Supply a measured atmosphere or surface
 
 For a sounding or reanalysis profile, supply `pressure_pa` and
