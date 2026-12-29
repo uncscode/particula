@@ -393,7 +393,8 @@ def test_sedimentation_restart_retains_settling_model(model, tmp_path):
         CPUSimulation.resume(loaded, process)
 
 
-def test_sedimentation_efficiency_restart(tmp_path):
+@pytest.mark.parametrize("efficiency", [np.float32(0.5), 1.04])
+def test_sedimentation_efficiency_restart(tmp_path, efficiency):
     """A combined run retains a scalar and rejects unidentified pair laws."""
     from particula.dynamics import (
         BrownianCoagulationStrategy,
@@ -405,7 +406,7 @@ def test_sedimentation_efficiency_restart(tmp_path):
     initial, _, dt = scenario("coagulation")
     kind = "particle_resolved"
     settling = SedimentationCoagulationStrategy(
-        kind, settling_model="drag", collision_efficiency=np.float32(0.5)
+        kind, settling_model="drag", collision_efficiency=efficiency
     )
     process = Coagulation(
         CombineCoagulationStrategy(

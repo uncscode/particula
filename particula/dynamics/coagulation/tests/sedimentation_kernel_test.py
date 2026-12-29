@@ -339,3 +339,45 @@ def test_efficiency_requires_valid_pair_vectors(radius, velocity):
         get_sedimentation_kernel_sp2016(
             np.array(radius), np.array(velocity), collision_efficiency=0
         )
+
+
+def test_masked_entries_cannot_become_geometric_pairs():
+    """Masked payloads must never be passed to a user law or used as speeds."""
+    radius = np.array([1e-6, 9e-6])
+    speed = np.array([0.0, 0.1])
+    for radii, speeds in (
+        (np.ma.array(radius, mask=[0, 1]), speed),
+        (radius, np.ma.array([0.0, np.nan], mask=[0, 1])),
+    ):
+        with pytest.raises(ValueError, match="unmasked"):
+            get_sedimentation_kernel_sp2016(
+                radii, speeds, collision_efficiency=0.5
+            )
+
+
+@pytest.mark.parametrize("model", ["stokes", "drag"])
+@pytest.mark.parametrize(
+    "density", [np.ma.array([1000.0, 2000.0], mask=[0, 1]), 1000.0 + 10j]
+)
+def test_system_state_rejects_hidden_or_complex_density(model, density):
+    """Never discard a mask or imaginary part when computing fall speeds."""
+    with pytest.raises(ValueError, match="particle_density"):
+        get_sedimentation_kernel_sp2016_via_system_state(
+            np.array([1e-6, 9e-6]),
+            density,
+            298.15,
+            101325.0,
+            settling_model=model,
+            collision_efficiency=0.5,
+        )
+
+
+@pytest.mark.parametrize("efficiency", [1e308, lambda small, large: 1e308])
+def test_efficiency_cannot_overflow_the_kernel(efficiency):
+    """A finite factor can still make the scaled rate unrepresentable."""
+    with pytest.raises(ValueError, match="kernel must be finite"):
+        get_sedimentation_kernel_sp2016(
+            np.array([1.0, 2.0]),
+            np.array([0.0, 1.0]),
+            collision_efficiency=efficiency,
+        )

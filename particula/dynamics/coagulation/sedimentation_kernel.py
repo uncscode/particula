@@ -85,11 +85,12 @@ def _pair_vector(values: NDArray[np.float64], name: str) -> NDArray[np.float64]:
     """Validate a vector before pair broadcasting or scalar callback use."""
     if (
         not isinstance(values, np.ndarray)
+        or np.ma.is_masked(values)
         or values.ndim != 1
         or values.dtype.kind not in "iuf"
         or not np.all(np.isfinite(values))
     ):
-        raise ValueError(f"{name} must be a finite real 1D array")
+        raise ValueError(f"{name} must be an unmasked finite real 1D array")
     return np.asarray(values, dtype=np.float64)
 
 
@@ -163,8 +164,15 @@ def get_sedimentation_kernel_sp2016(
         raise ValueError(
             "require nonnegative radii and one velocity per radius"
         )
-    diameter = 2 * (radius[:, None] + radius[None, :])
-    kernel = np.pi / 4 * diameter**2 * np.abs(speed[:, None] - speed[None, :])
+    with np.errstate(over="ignore", invalid="ignore"):
+        diameter = 2 * (radius[:, None] + radius[None, :])
+        kernel = (
+            np.pi / 4 * diameter**2 * np.abs(speed[:, None] - speed[None, :])
+        )
+        if collision_efficiency is not None and not callable(
+            collision_efficiency
+        ):
+            kernel *= _efficiency_value(collision_efficiency)
 
     if callable(collision_efficiency):
         # Evaluate each unordered pair once, independent of storage order.
@@ -172,10 +180,9 @@ def get_sedimentation_kernel_sp2016(
             for j in range(i, radius.size):
                 small, large = sorted((float(first), float(radius[j])))
                 factor = _efficiency_value(collision_efficiency(small, large))
-                kernel[i, j] *= factor
-                kernel[j, i] = kernel[i, j]
-    elif collision_efficiency is not None:
-        kernel *= _efficiency_value(collision_efficiency)
+                kernel[i, j] = kernel[j, i] = float(kernel[i, j]) * factor
+    if not np.all(np.isfinite(kernel)):
+        raise ValueError("sedimentation kernel must be finite")
     return kernel
 
 
@@ -304,6 +311,15 @@ def get_sedimentation_kernel_sp2016_via_system_state(
           and physics (3rd ed.). John Wiley & Sons. Chapter 13, Equation 13A.4.
     """
     _validate_settling_model(settling_model)
+    # Reject missing or complex inputs before the speed laws can coerce them.
+    for name, values in (
+        ("particle_radius", particle_radius),
+        ("particle_density", particle_density),
+        ("temperature", temperature),
+        ("pressure", pressure),
+    ):
+        if np.ma.is_masked(values) or np.iscomplexobj(values):
+            raise ValueError(f"require unmasked finite real {name}")
     settling_velocities: float | NDArray[np.float64]
     if settling_model == "drag":
         settling_velocities = _drag_speeds(
@@ -319,7 +335,7 @@ def get_sedimentation_kernel_sp2016_via_system_state(
 
     return get_sedimentation_kernel_sp2016(
         particle_radius=particle_radius,
-        settling_velocities=np.asarray(settling_velocities, dtype=np.float64),
+        settling_velocities=np.asanyarray(settling_velocities),
         calculate_collision_efficiency=calculate_collision_efficiency,
         collision_efficiency=collision_efficiency,
     )
