@@ -1407,3 +1407,33 @@ def test_rk23_split_within_controller_growth(boundary, before, after, cap):
     assert first.end_s == last.start_s and last.end_s == end
     assert 0 < end - last.start_s <= 5 * (first.end_s - start)
     assert all(attempt.accepted for attempt in trial.attempts)
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "cap"),
+    [
+        (135_724_502, 1_181_182_342, 1_136_209_866),
+        (67_412_862, 749_744_518, 745_766_162),
+    ],
+)
+def test_rk23_split_fallback_prefix(before, after, cap):
+    """A longer first step can leave room for two more resolved steps."""
+    unit = math.ulp(512.0)
+    start = 1024.0 - before * unit
+    end = 1024.0 + after * unit
+    batch, forcing = _one_class(
+        [start, end], 292.0, [0.02, 0.02], 0.4e-6, 2e-6, 1e6
+    )
+    trial = _edge_trial(
+        replace(batch, time_s=start),
+        forcing,
+        "cpu",
+        method="rk23",
+        max_step_s=cap * unit,
+        max_trials=3,
+    )
+    first, second, last = trial.steps
+    assert end - first.end_s > 5 * (first.end_s - start)
+    assert first.end_s == second.start_s and second.end_s == last.start_s
+    assert last.end_s == end
+    assert all(attempt.accepted for attempt in trial.attempts)
