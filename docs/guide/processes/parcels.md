@@ -501,7 +501,9 @@ forcing = GridReplay.record(grid, wind, [0, 5, 10],
                             DirectionalMixing((0.5, 0.2, 0)),
                             provenance="uniform wind control")
 gain = forcing.net_volume_gain_fraction()
-np.testing.assert_array_equal(gain, np.zeros((2, 256)))
+np.testing.assert_array_equal(
+    gain, np.zeros((len(forcing.frames), len(grid.volume)))
+)
 mass = np.zeros((len(grid.volume), 1))
 mass[4, 0] = 1e-6
 run = GridRun(forcing, InventoryLayout(("organic",)), mass)
