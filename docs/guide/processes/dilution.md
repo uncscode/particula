@@ -227,6 +227,13 @@ composition approximates simultaneous exchange and ventilation. Halve
 `dt` and double the step count to check both inventories at the same time.
 Compare with the [simultaneous solution for this room](../../theory/indoor/indoor-chemistry-surface-reservoirs.md#theory-19.2.1-p20).
 
+For long clean-air flushes, choose a stopping point based on the smallest
+inventory of interest. At extremely low concentrations, a float can lose
+relative precision even while the stored mass is still representable.
+The exchange helper raises `ValueError` if rounding the two outputs changes
+their combined mass by more than twice machine epsilon relative to the
+initial mass of that exchange step. Dilution alone can still decay to zero.
+
 ## Execution, validation, and recovery
 
 `sub_steps` must be a positive, non-boolean Python or NumPy integer. For the
@@ -283,6 +290,7 @@ pytest examples_tests/dilution_example_test.py -q -Werror
 pytest particula/dynamics/tests/dilution_test.py -q -Werror
 pytest particula/dynamics/tests/dilution_runnable_test.py -q -Werror
 pytest particula/dynamics/tests/dilution_exports_test.py -q -Werror
+pytest particula/dynamics/tests/material_vapor_test.py -q -Werror
 ```
 
 ## Dilution of a statistical parcel
