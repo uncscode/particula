@@ -499,5 +499,5 @@ Here every particle began as a drop that already contained its solids. What if t
 Return to [crusts and collapse](#theory-18.1.2-p7), [the micrographs](#theory-18.1.2-p8), [the test for swelling](#theory-18.1.2-p45) or [the mass average](#theory-18.1.2-p46).
 
 <a id="francia"></a>
-[2] Víctor Francia, Luis Martín, Andrew E. Bayly and Mark J. H. Simmons (2015). *The Role of Wall Deposition and Re-Entrainment in Swirl Spray Dryers*. AIChE Journal 61(6), 1804–1821. [doi:10.1002/aic.14767](https://doi.org/10.1002/aic.14767). Open access, CC BY. Table 1, p. 1807, and pp. 1805–1806 and 1808–1812, Figs. 4–8.
+[2] Víctor Francia, Luis Martín, Andrew E. Bayly and Mark J. H. Simmons (2015). *The Role of Wall Deposition and Re-Entrainment in Swirl Spray Dryers*. AIChE Journal 61(6), 1804–1821. [doi:10.1002/aic.14767](https://doi.org/10.1002/aic.14767). Open access, CC BY 4.0. Table 1, p. 1807, and pp. 1805–1806 and 1808–1812, Figs. 4–8.
 Return to [the split between products](#theory-18.1.2-p29), [the sizes](#theory-18.1.2-p30), [the largest drops](#theory-18.1.2-p42), [the tracer sequence](#theory-18.1.2-p31), [the check on leftover powder](#theory-18.1.2-p48), [the dye comparison](#theory-18.1.2-p46), [the dyed share](#theory-18.1.2-p32) or [the wall plate](#theory-18.1.2-p33).

@@ -12,10 +12,19 @@ LICENSES = {
     "CC BY 4.0": "https://creativecommons.org/licenses/by/4.0/",
     "CC BY 3.0": "https://creativecommons.org/licenses/by/3.0/",
     "CC0": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "CC BY": "Version unspecified. Check the source before reuse.",
-    "CC BY-NC": (
-        "Noncommercial terms, version unspecified. Check the original terms "
-        "and obtain any further permission needed before commercial use."
+    "CC BY-NC 2.0": "https://creativecommons.org/licenses/by-nc/2.0/",
+}
+# Keep the object carrying the license distinct from its related record.
+RELATED = {
+    "ewing": (
+        "Copy used for the readings",
+        "https://escholarship.org/uc/item/8874s71j",
+        "Publisher’s article",
+    ),
+    "oceano": (
+        "Dryad dataset",
+        "https://doi.org/10.5061/dryad.rn8pk0p5n",
+        "Zenodo copy",
     ),
 }
 FONTS = ("Liberation-2.1.5", "DejaVu-2.37")
@@ -39,8 +48,9 @@ DETAILS = {
         "Arabian Red Sea coastal plain. For the right panel, Particula "
         "contributors converted monthly deposits in Table 4 to daily means "
         "and plotted them against monthly means calculated from AERONET "
-        "Version 3, Level 2.0 optical depths. We thank the investigators "
-        "and staff at KAUST Campus."
+        "Version 3, Level 2.0 optical depths. We thank Yoshihide Wada, "
+        "the investigator named in the data file, and the KAUST Campus "
+        "AERONET team for maintaining the site and providing the data."
     ),
     "fan": (
         "Siteng Fan, Daniel Zhao, Cheng Li, Donald E. Shemansky, Mao-Chang "
@@ -51,9 +61,14 @@ DETAILS = {
         "the gas ratio and drew the profiles."
     ),
     "ewing": (
-        "Particula contributors read 44 points from Ewing and colleagues "
-        "(2009), Fig. 2B, grouped them into six distance ranges and calculated "
-        "means and standard errors."
+        "H. A. Ewing, K. C. Weathers, P. H. Templer, T. E. Dawson, "
+        "M. K. Firestone, A. M. Elliott and V. K. S. Boukili (2009). "
+        "Fog water and ecosystem function: heterogeneity in a California "
+        "redwood forest. Particula contributors read 44 plotted values "
+        "from each panel, Fig. 2A (rain) and 2B (fog), grouped them into "
+        "six distance bands and calculated means and standard errors. "
+        "Noncommercial terms apply to the source article. Check permissions "
+        "before commercial reuse."
     ),
     "modis": (
         "NASA Terra MODIS detector tables. Particula contributors normalized "
@@ -62,8 +77,9 @@ DETAILS = {
     ),
     "xu": (
         "W. Xu, Y. J. Yoon and D. Ceburnis (2026). Aerosol measurement KSJ "
-        "station. Particula contributors selected hours and calculated "
-        "predictions and averages. Check individual file terms before reuse."
+        "station. Particula contributors matched HTDMA, SMPS and CCN records "
+        "for 373 hours and calculated predictions and averages. See the "
+        "companion article cited with the dataset."
     ),
 }
 
@@ -108,10 +124,7 @@ def add_credits(nav, ids, articles):
         if any(row[2] == label for row in rows):
             p = html.Element("p")
             p.text = label + " · "
-            if terms.startswith("https://"):
-                add_link(p, terms, terms)
-            else:
-                p.text += terms
+            add_link(p, terms, terms)
             page.append(p)
 
     for n, row in enumerate(rows, 1):
@@ -148,6 +161,13 @@ def source_targets(root, anchor, label, url):
         (ref,) = root.xpath(".//p[a[@id=$anchor]]", anchor=anchor)
     if not ref.xpath(".//a[@href=$url]", url=url):
         raise ValueError(f"Missing source {url}")
+    if anchor in RELATED:
+        _, related, _ = RELATED[anchor]
+        if not ref.xpath(".//a[@href=$url]", url=related):
+            raise ValueError(f"Missing related record {related}")
+        source = ref.find(f".//a[@href='{url}']")
+        if label not in (source.tail or ""):
+            raise ValueError(f"Misplaced license for {anchor}")
     targets = [ref]
     if anchor in CAPTIONS:
         (caption,) = [
@@ -187,10 +207,20 @@ def source_entry(articles, row, n):
         )
         add_link(entry, f"{key}.xhtml#{dest}", locator)
         entry[-1].tail = " · "
-        add_link(target, f"credits.xhtml#{anchor}", f" [Credit {n}]")
+        # A wrapped marker can yield several annotations. Give each
+        # paragraph a unique destination so every relation is verifiable.
+        if i:
+            entry[-1].set("id", anchor + "-caption")
+        target_id = anchor + "-caption" if i else anchor
+        add_link(target, f"credits.xhtml#{target_id}", f" [Credit {n}]")
     entry[-1].tail += root[0].text_content().strip() + ". "
     if anchor in DETAILS:
         entry[-1].tail += DETAILS[anchor] + " "
+    if anchor in RELATED:
+        other, related, licensed = RELATED[anchor]
+        entry[-1].tail += other + " · "
+        add_link(entry, related, related)
+        entry[-1].tail = ". " + licensed + " · "
     add_link(entry, url, url)
     if label:
         entry[-1].tail = " · " + label

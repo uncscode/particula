@@ -112,9 +112,13 @@ and the license shipped with Liberation 2.1.5 (Arch package
 fallback fonts or bundled font files before accepting a new proof.
 
 These checks do not establish permission to distribute. In particular,
-verify the unspecified BY versions in the ash and spray references and the
-BY-NC terms for the Ewing source. Check archive files against their own
-terms, including [Titan](https://doi.org/10.5281/zenodo.6466566) and
-[KSJ](https://doi.org/10.5281/zenodo.22008294). Confirm the KAUST Campus
-station acknowledgment with the data headers. Review figure provenance,
+check that the intended use fits the [Ewing article’s noncommercial
+terms](https://creativecommons.org/licenses/by-nc/2.0/). The eScholarship
+link identifies the copy used to read the plotted values. The Francia
+article license does not cover the separately cited thesis. Check archive
+files against their own terms, including [Titan](https://doi.org/10.5281/zenodo.6466566) and
+[KSJ](https://doi.org/10.5281/zenodo.22008294). Check the KAUST Campus
+investigator acknowledgment against the data headers and review the
+[AERONET usage guidance](https://aeronet.gsfc.nasa.gov/data_usage.html).
+Review figure provenance,
 contributor permissions, artwork and branding separately before publication.

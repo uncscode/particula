@@ -5,7 +5,15 @@ import shutil
 import subprocess
 from unicodedata import normalize
 
-from credits import CAPTIONS, DETAILS, LICENSES, TITLE, notices, records
+from credits import (
+    CAPTIONS,
+    DETAILS,
+    LICENSES,
+    RELATED,
+    TITLE,
+    notices,
+    records,
+)
 from lxml import etree
 
 
@@ -18,14 +26,19 @@ def check_text(text, ids, links):
     """Require readable text as well as active source and license links."""
     body = compact(text)
     rows = records(ids)
-    for label, terms in LICENSES.items():
-        if any(row[2] == label for row in rows):
-            if compact(label + " · " + terms) not in body:
-                raise ValueError(f"Missing terms for {label}")
-            if terms.startswith("https://") and terms not in links:
-                raise ValueError(f"Missing link to {terms}")
+    for label in {row[2] for row in rows if row[2]}:
+        terms = LICENSES[label]
+        if compact(label + " · " + terms) not in body:
+            raise ValueError(f"Missing terms for {label}")
+        if terms not in links:
+            raise ValueError(f"Missing link to {terms}")
     for n, (_, anchor, label, url) in enumerate(rows, 1):
         entry = body.partition(f"Credit{n}·")[2].partition(f"Credit{n + 1}·")[0]
+        if anchor in RELATED:
+            other, related, licensed = RELATED[anchor]
+            pair = f"{other} · {related}. {licensed} · {url} · {label}"
+            if related not in links or compact(pair) not in entry:
+                raise ValueError(f"Incorrect source pairing for {anchor}")
         if (
             url not in links
             or compact(url + (" · " + label if label else "")) not in entry
@@ -56,8 +69,9 @@ def check_epub(book, ids):
         for i in range(1 + (anchor in CAPTIONS)):
             dest = f"credit-{anchor}-{i}"
             href = f"{key}.xhtml#{dest}"
+            target = anchor + "-caption" if i else anchor
             marker = source.find(
-                f".//{{*}}p[@id='{dest}']/{{*}}a[@href='credits.xhtml#{anchor}']"
+                f".//{{*}}p[@id='{dest}']/{{*}}a[@href='credits.xhtml#{target}']"
             )
             if (
                 entry is None
@@ -85,9 +99,10 @@ def check_pdf_links(doc, ids, start):
         if "/Dest" in a
     }
     for key, anchor, _, _ in records(ids):
-        if f"/credits-{anchor}" not in forward:
-            raise ValueError(f"Missing PDF link to {anchor}")
         for i in range(1 + (anchor in CAPTIONS)):
+            target = anchor + "-caption" if i else anchor
+            if f"/credits-{target}" not in forward:
+                raise ValueError(f"Missing PDF link to {target}")
             if f"/{key}-credit-{anchor}-{i}" not in back:
                 raise ValueError(f"Missing PDF return link to {anchor}")
 
