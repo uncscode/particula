@@ -26,7 +26,9 @@ We compared the TFA passing the sampling point each minute with the amount the o
 
 If the sampled gas represents the full mixed flow, the mean of 202.01 ppt corresponds to 5.65 ng of TFA per minute. Resampling whole days gave a central 95% range of 4.84–6.42 ng/min. This range excludes systematic calibration errors.
 
-To estimate the supply, we inferred 888 µg of salt per m³ of air from the authors’ estimate of 370 µg/m³ of aerosol water at 45% RH. Most of that salt comes from extrapolating the size distribution beyond the measured submicron range. We assigned that loading to all 6 L/min of mixed air, doubling the estimated supply compared with using the tank flow alone. At 35 g of salt per liter, that salt flux represents just 0.152 µL/min of seawater.
+To estimate the supply, we inferred 888 µg of salt per m³ of air from the authors’ estimate of 370 µg/m³ of aerosol water at 45% RH. Most of that salt comes from extrapolating the size distribution beyond the measured submicron range. We assigned that loading to all 6 L/min of mixed air, doubling the estimated supply compared with using the tank flow alone.
+
+To check the lower bound on seawater TFA, follow the salt through one minute of sampling. The 6 L of mixed air carry an estimated 5.328 µg of salt. At an assumed salinity of 35 g/L, each microliter of seawater contains 35 µg of salt. The droplets therefore represent 0.1522 µL of seawater before drying. Supplying all 5.649 ng of gas from that volume requires 37.1 ng/µL, or 37.1 mg/L, even if every TFA molecule escapes. Drying can increase the fraction that escapes, but it cannot increase the mass the droplets started with.
 
 At [306 ng/L in seawater](https://www.umweltbundesamt.de/system/files/medien/11850/publikationen/35_2024_texte_tfa_meerwasser.pdf), even complete release would require 121,000 times as much water as the outlet spray represents.
 
