@@ -590,8 +590,8 @@ def _accommodation(value, name):
     if value is None:
         return None
     if (
-        isinstance(value, (bool, np.bool_))
-        or not isinstance(value, (int, float, np.integer, np.floating))
+        not np.isscalar(value)
+        or np.asarray(value).dtype.kind not in "iuf"
         or not 0 < value <= 1
         or float(value) == 0
     ):

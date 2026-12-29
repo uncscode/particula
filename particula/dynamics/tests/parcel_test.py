@@ -599,6 +599,7 @@ def test_accommodation_at_cloud_base():
         np.inf,
         True,
         np.bool_(True),
+        np.timedelta64(1, "ns"),
         "1",
         1j,
         [1],
