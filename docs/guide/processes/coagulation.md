@@ -912,6 +912,28 @@ radial relative speed of a droplet pair. To judge the
 fit for your droplet sizes and flow, follow the
 [cloud-droplet collision comparisons](../../studies/validation/cloud-droplet-collisions/index.md).
 
+### Which settling calculations should I rerun?
+
+The turbulent DNS kernel uses `get_particle_settling_velocity_with_drag`.
+Recompute speeds, drift and collision rates if a saved calculation used
+the old drag switch and any terminal Reynolds numbers fell between 0.2
+and 1 or clustered at 1. Use the diameter and speed through the fluid
+to calculate $\mathrm{Re}=\rho_f D v/\mu$. For example, at 60 µm
+diameter, particle and air densities of 2500 and 1.2 kg/m³, viscosity
+of 1.8 × 10⁻⁵ Pa s and unit slip, the speed changes from 0.2500 to
+0.2378 m/s. The Stokes-only sedimentation kernel is unaffected.
+
+For an isolated rigid sphere, Particula connects the
+[approximate Stokes limit](https://particles.org.uk/particle_technology_book/chapter_5.pdf)
+at Re = 0.2 to the [Schiller–Naumann correlation](https://ansyshelp.ansys.com/public/Views/Secured/corp/v271/en/cfx_thry/i1304903.html)
+at Re = 1. Between these points it multiplies Stokes drag by
+$(\mathrm{Re}/0.2)^p$, where $p=\ln(1.15)/\ln(5)$. This interpolation
+matches both forces and keeps terminal speed increasing with diameter
+at fixed densities and viscosity. It is a modeling approximation.
+The separate switch at a slip-corrected Stokes Reynolds number of 0.1
+still drops slip from the force balance and can reduce speed when the
+slip factor exceeds one.
+
 ### Can I mix charged and turbulent effects?
 
 Yes. Build charged and turbulent strategies with the same `distribution_type`, then sum them via `CombineCoagulationStrategy` (or factory `strategy_type="combine"`) to add their kernels.

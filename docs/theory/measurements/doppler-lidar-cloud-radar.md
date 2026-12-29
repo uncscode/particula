@@ -218,7 +218,7 @@ Several letters change meaning from Sections 10.27 and 10.28. The table lists th
 A droplet far larger than the wavelength of light removes about twice its cross-sectional area from a beam. The [extinction coefficient](../optics/population-extinction.md#theory-8.3.1-eq1) of the cloud, written $\beta_{\mathrm{ext}}$ in Section 8.3, is then $(\pi/2)M_2$. With [Equation 10.29.1.6](#theory-10.29.1-eq6) that is 50.4 km⁻¹ for the cloud mode. The [optical depth](../optics/population-extinction.md#theory-8.3.3-eq1) reaches one 19.8 m into the cloud. The return crosses that path twice. After 45.7 m of the cloud mode alone only 1% of the light comes back. A cloud with the extinction of 20 km⁻¹ used in Section 10.27 would take 115 m to do the same. Scattering more than once, which [Section 10.27](elastic-lidar.md#theory-10.27.2) discussed, returns some extra light and does not change the scale. A lidar is extinguished within tens of metres of liquid cloud. It still marks the cloud base, even with drizzle falling below [[4]](#hogan "Hogan et al. (2005) · abstract and §4 · Rapid attenuation of the lidar signal in liquid cloud locates the cloud base.").
 
 <a id="theory-10.29.1-p21"></a>
-The lidar's velocity is a weighted mean too, with $W$ near $D^2$. In the lowest metres of the cloud it follows the cloud droplets. Their extinction-weighted fall speed is 1.5 cm s⁻¹ in our cloud mode. In air rising at 0.5 m s⁻¹ such a lidar would read +0.4845 m s⁻¹, and +0.4835 m s⁻¹ with the drizzle of Section 10.29.2 inside the cloud, a difference far below what an instrument resolves. So its velocity there is close to the air velocity. Below the cloud it follows aerosol particles, but only where no drizzle is falling. The drizzle mode of Section 10.29.2 (1 drop per litre, median 200 µm, geometric standard deviation 1.2) alone has an extinction of 0.067 km⁻¹, and its drops fall at 0.79 m s⁻¹ when weighted by extinction. As a rough guide, where the aerosol extinction is no larger than that, the drizzle pulls the lidar's velocity down as well. We weigh the lidar by extinction. Its true weight is backscatter. The two agree only if cloud and drizzle drops share one lidar ratio, which we assume. We have not calculated an aerosol return at 1548 nm, so we give no size for this bias. The radar passes through the whole cloud. What it weighs is the subject of the next subsection.
+The lidar's velocity is a weighted mean too, with $W$ near $D^2$. In the lowest metres of the cloud it follows the cloud droplets. Their extinction-weighted fall speed is 1.5 cm s⁻¹ in our cloud mode. In air rising at 0.5 m s⁻¹ such a lidar would read +0.4846 m s⁻¹, and +0.4835 m s⁻¹ with the drizzle of Section 10.29.2 inside the cloud, a difference far below what an instrument resolves. So its velocity there is close to the air velocity. Below the cloud it follows aerosol particles, but only where no drizzle is falling. The drizzle mode of Section 10.29.2 (1 drop per litre, median 200 µm, geometric standard deviation 1.2) alone has an extinction of 0.067 km⁻¹, and its drops fall at 0.79 m s⁻¹ when weighted by extinction. As a rough guide, where the aerosol extinction is no larger than that, the drizzle pulls the lidar's velocity down as well. We weigh the lidar by extinction. Its true weight is backscatter. The two agree only if cloud and drizzle drops share one lidar ratio, which we assume. We have not calculated an aerosol return at 1548 nm, so we give no size for this bias. The radar passes through the whole cloud. What it weighs is the subject of the next subsection.
 
 <a id="theory-10.29.2"></a>
 ## 10.29.2 Radar moments, attenuation and drizzle
@@ -394,7 +394,7 @@ $$
 Take an updraft of $w=+0.5$ m s⁻¹. The reflectivity-weighted fall speed of the cloud mode alone is 0.04 m s⁻¹, and the radar reads +0.46 m s⁻¹. It is close to the air. With 0.1 drizzle drops per litre the weighted fall speed is 0.46 m s⁻¹ and the radar reads +0.04 m s⁻¹. With one per litre it is 0.84 m s⁻¹ and the radar reads −0.34 m s⁻¹. The air is rising and the radar reports sinking. Yet at one drop per litre 98.7% of the water is in cloud droplets. Weighted by their water they fall at 1.9 cm s⁻¹, so the water is still rising at 0.48 m s⁻¹. A mean Doppler velocity read as air motion would be wrong in sign here. With one drizzle drop per litre the radar reads 0.84 m s⁻¹ below the air velocity whatever the air does. Without drizzle it reads 0.04 below. So the sign is reversed in updrafts between 0.04 and 0.84 m s⁻¹. In an updraft of 1.0 m s⁻¹ the radar would still read upward, +0.16 m s⁻¹. Measured mean velocities carry both fall speed and air motion in the same way [[4]](#hogan "Hogan et al. (2005) · §3c · Mean Doppler velocity is affected by vertical air motion.").
 
 <a id="theory-10.29.2-p22"></a>
-With two modes the weighted fall speed is a mixture. Let $S$ be the drizzle share of $Z$, a number between 0 and 1. In the last two sections $S$ was the lidar ratio. Let $\bar v_{\mathrm{cloud}}$ and $\bar v_{\mathrm{drizzle}}$ be the reflectivity-weighted fall speeds of each mode alone. They are 0.038 m s⁻¹ for the cloud mode and 0.933 m s⁻¹ for the 200 µm drizzle mode.
+With two modes the weighted fall speed is a mixture. Let $S$ be the drizzle share of $Z$, a number between 0 and 1. In the last two sections $S$ was the lidar ratio. Let $\bar v_{\mathrm{cloud}}$ and $\bar v_{\mathrm{drizzle}}$ be the reflectivity-weighted fall speeds of each mode alone. They are 0.037 m s⁻¹ for the cloud mode and 0.933 m s⁻¹ for the 200 µm drizzle mode.
 
 <a id="theory-10.29.2-eq8"></a>
 [Equation 10.29.2.8](#theory-10.29.2-eq8)
@@ -404,13 +404,13 @@ $$
 $$
 
 <a id="theory-10.29.2-p23"></a>
-With $S=0.90$ this gives $0.5-(0.10\times0.038+0.90\times0.933)=-0.34$ m s⁻¹, as before. The reading is zero where $S=(w-\bar v_{\mathrm{cloud}})/(\bar v_{\mathrm{drizzle}}-\bar v_{\mathrm{cloud}})$, which is 0.52 here. The sign changes at 0.118 drops per litre, where 99.84% of the water is still in cloud droplets. The table gives the weighted fall speed and the reading for the nine cases of the earlier table. Alone, the three drizzle modes fall at 0.36, 0.93 and 2.00 m s⁻¹.
+With $S=0.90$ this gives $0.5-(0.10\times0.037+0.90\times0.933)=-0.34$ m s⁻¹, as before. The reading is zero where $S=(w-\bar v_{\mathrm{cloud}})/(\bar v_{\mathrm{drizzle}}-\bar v_{\mathrm{cloud}})$, which is 0.52 here. The sign changes at 0.118 drops per litre, where 99.84% of the water is still in cloud droplets. The table gives the weighted fall speed and the reading for the nine cases of the earlier table. Alone, the three drizzle modes fall at 0.36, 0.93 and 2.00 m s⁻¹.
 
 | Drizzle median | Drops per litre | Weighted fall speed (m s⁻¹) | Reading $\bar v$ (m s⁻¹) |
 | --- | --- | --- | --- |
 | 100 µm | 0.1 | 0.04 | +0.46 |
 | 100 µm | 1 | 0.08 | +0.42 |
-| 100 µm | 10 | 0.23 | +0.27 |
+| 100 µm | 10 | 0.22 | +0.28 |
 | 200 µm | 0.1 | 0.46 | +0.04 |
 | **200 µm** | **1** | **0.84** | **−0.34** |
 | 200 µm | 10 | 0.92 | −0.42 |
@@ -544,8 +544,8 @@ for per_litre in (0.0, 0.1, 1.0, 10.0):
 
 ```text
 drizzle/L  LWC g/m3  ext 1/km     dBZ  fall m/s  V_D m/s  share  v_driz
-      0.0    0.3570     50.43  -18.90    0.0380  +0.4620 0.0000     nan
-      0.1    0.3574     50.44  -16.11    0.4631  +0.0369 0.4749  0.9332
+      0.0    0.3570     50.43  -18.90    0.0374  +0.4626 0.0000     nan
+      0.1    0.3574     50.44  -16.11    0.4628  +0.0372 0.4749  0.9332
       1.0    0.3618     50.50   -8.88    0.8440  -0.3440 0.9004  0.9332
      10.0    0.4056     51.10    0.71    0.9234  -0.4234 0.9891  0.9332
 ```

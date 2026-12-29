@@ -16,16 +16,11 @@
 #
 # # Horizontal Velocity Comparison
 #
-# This notebook compares the mean-square horizontal velocities between DNS data and the model prediction.
-#
-# - Data Loading
-# - Function Definitions for Reusable Calculations
-# - Plotting and Graph Comparisons
-#
-# In this notebook, we replicate and compare the collision kernels from the DNS data as presented in Figure 12 of the following reference:
-#
-# **Reference:**
-# Ayala, O., Rosa, B., & Wang, L. P. (2008). *Effects of turbulence on the geometric collision rate of sedimenting droplets. Part 2. Theory and parameterization*. New Journal of Physics, 10. https://doi.org/10.1088/1367-2630/10/7/075016
+# How strongly do droplets follow horizontal turbulent fluctuations as their
+# radius increases? The observable in Figure 12 is the mean square of one
+# droplet's horizontal velocity fluctuation, in cm²/s². Each line follows
+# one dissipation rate at a fixed Taylor-scale Reynolds number of 72.41.
+# [Ayala et al., Part 2](https://doi.org/10.1088/1367-2630/10/7/075016)
 
 # %%
 import matplotlib.pyplot as plt
@@ -45,11 +40,11 @@ plt.style.use("particula.default")
 
 # %% [markdown]
 #
-#  ## Data Loading
+# ## Read the DNS points
 #
-#  This section loads the necessary DNS datasets and corresponding model predictions.
-#  Verify that the file paths and dataset formats are correct.
-#
+# Each array pairs the droplet radius in µm with the simulated mean-square
+# velocity in cm²/s². The three arrays give the published direct numerical
+# simulation (DNS) points for 10, 100 and 400 cm²/s³ dissipation.
 
 # %%
 # %% DNS values
@@ -235,11 +230,9 @@ model_rms_400cm2_s3 = calculate_horizontal_velocity(
 # %% [markdown]
 # ## Plotting and Graph Comparisons
 #
-# The graphs include:
-# - **DNS Data:** Raw experimental or simulation data.
-# - **Model Predictions:** Analytical or simulated forecasts.
-#
-#
+# Match each set of DNS symbols to the line of the same color.
+# The factor of 10,000 converts the modeled mean-square fluctuation from
+# m²/s² to cm²/s² because the velocity unit is squared.
 
 # %%
 fig, ax = plotting.subplots(size="wide")
@@ -303,10 +296,13 @@ plt.show()
 # %% [markdown]
 # ## Summary
 #
-# The plotted points show how the mean-square horizontal velocity changes
-# with droplet radius at the three dissipation rates. The spread between the
-# curves and the DNS points shows the accuracy of the parameterization in
-# these cases.
+# The strongest turbulence gives the largest horizontal fluctuations, but the
+# larger droplets respond less strongly at every dissipation rate shown. At
+# 400 cm²/s³ the DNS mean-square velocity falls from about 167 to 70 cm²/s²
+# between 10 and 60 µm. The modeled values fall from 155 to 76 cm²/s².
+# The calculation captures the decline while underestimating the small-droplet
+# endpoint and overestimating the large-droplet endpoint. Predicting encounters
+# also requires the relative motion of *two* droplets.
 
 # %% [markdown]
 # Return to the [equation and assumptions](../../../theory/dynamics/cloud-droplet-coagulation/droplet-coagulation-kernel-ayala2008.md#horizontal-velocity-correlation) used in this comparison.
