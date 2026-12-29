@@ -33,6 +33,9 @@ def test_canopy_mass_per_ground_area():
     gross, returned = 30, 10  # ng/m²/s
     turbulent = returned - gross
     assert -turbulent == 20 < gross
+    grass = (THEORY / "clouds/dry-deposition.md").read_text()
+    assert "dye retained until washing" in grass
+    assert "tracer loss before recovery is negligible" in grass
 
 
 def test_filter_loss_timing():
@@ -77,6 +80,12 @@ def test_lidar_fitted_column():
     page = (THEORY / "measurements/elastic-lidar.md").read_text()
     closing = page.split("**With a sun photometer**")[1].split("\n- ")[0]
     assert "outside the fitted range" in closing
+    assert "that trial’s extinction" in closing
+    graph = (THEORY.parent / "images/elastic-lidar/graph.svg").read_text()
+    assumption = "clean reference above and a constant ratio assumed"
+    assert assumption in graph and assumption in page
+    assert ">clean reference, constant S<" in graph
+    assert ">effective S = 50 ± 3.5 sr<" in graph
     assert "below full overlap" not in closing
     assert "one average $S$" not in page
     assert "average lidar ratio" not in page.lower()
@@ -101,6 +110,57 @@ def test_lidar_upward_instructions():
         assert "the integral changes sign and is subtracted" not in paragraph
 
 
+def _fernald(height, molecular, record, reference, start, ratio):
+    """Return numerator and denominator separately to detect poles."""
+    molecular_ratio = 8 * np.pi / 3
+
+    def oriented(values):
+        integral = cumulative_trapezoid(values, height, initial=0)
+        return integral[reference] - integral
+
+    adjusted = record * np.exp(
+        2 * (ratio - molecular_ratio) * oriented(molecular)
+    )
+    boundary = record[reference] / start
+    return adjusted, boundary + 2 * ratio * oriented(adjusted)
+
+
+def test_photometer_extrapolation():
+    """Refit the same return with two assumptions below the usable bins."""
+    page = (THEORY / "measurements/elastic-lidar.md").read_text()
+    lower, step = 0.60, 0.0001  # km
+    height = np.arange(lower, 4, step) + step / 2
+    molecular = 0.0132 * np.exp(-height / 8.4) / (8 * np.pi / 3)
+    depth = 0.0132 * 8.4 * (1 - np.exp(-height / 8.4))
+    layer = height < 2
+    record = (molecular + np.where(layer, 0.002, 0)) * np.exp(
+        -2 * (depth + 0.1 * np.minimum(height, 2))
+    )
+
+    def residual(ratio, fixed, target):
+        adjusted, denominator = _fernald(
+            height, molecular, record, -1, molecular[-1], ratio
+        )
+        assert np.all(denominator > 0)
+        extinction = ratio * (adjusted / denominator - molecular)
+        unseen = 0.060 if fixed else lower * extinction[0]
+        return unseen + step * extinction[layer].sum() - target
+
+    for target, extrapolated, fixed in [
+        (0.190, 46.69, None),
+        (0.200, 50, 50),
+        (0.210, 53.43, 54.57),
+        (0.212, 54.13, 55.50),
+    ]:
+        for hold, expected in [(False, extrapolated), (True, fixed)]:
+            if expected is None:
+                continue
+            fitted = brentq(residual, 30, 70, args=(hold, target))
+            assert fitted == pytest.approx(expected, abs=0.005)
+            if target != 0.200:
+                assert f"{fitted:.2f}" in page
+
+
 def test_fernald_oriented_integrals():
     """Invert an analytic return from both ends of a lofted layer."""
     page = (THEORY / "measurements/elastic-lidar.md").read_text()
@@ -113,20 +173,9 @@ def test_fernald_oriented_integrals():
     depth = molecular_depth + 0.1 * np.clip(height - 1, 0, 2)
     signal = total * np.exp(-2 * depth)
 
-    def fernald(record, reference, start, ratio):
-        def oriented(values):
-            integral = cumulative_trapezoid(values, height, initial=0)
-            return integral[reference] - integral
-
-        adjusted = record * np.exp(
-            2 * (ratio - molecular_ratio) * oriented(molecular)
-        )
-        boundary = record[reference] / start
-        return adjusted, boundary + 2 * ratio * oriented(adjusted)
-
     def retrieve(reference, ratio):
-        adjusted, denominator = fernald(
-            signal, reference, total[reference], ratio
+        adjusted, denominator = _fernald(
+            height, molecular, signal, reference, total[reference], ratio
         )
         assert np.all(denominator > 0)
         return adjusted / denominator
@@ -143,8 +192,8 @@ def test_fernald_oriented_integrals():
     step = height[1] - height[0]
 
     def layer_depths(ratio):
-        adjusted, denominator = fernald(
-            layered * two_way, -1, molecular[-1], ratio
+        adjusted, denominator = _fernald(
+            height, molecular, layered * two_way, -1, molecular[-1], ratio
         )
         assert np.all(denominator > 0)
         fitted = ratio * (adjusted / denominator - molecular)
@@ -169,7 +218,7 @@ def test_fernald_oriented_integrals():
     haze = molecular + np.where(height < 2, 1 / 50, 0)
     haze_depth = np.minimum(height, 2)
     record = haze * np.exp(-2 * (molecular_depth + haze_depth))
-    _, denominator = fernald(record, 0, 1.05 * haze[0], 50)
+    _, denominator = _fernald(height, molecular, record, 0, 1.05 * haze[0], 50)
     first = np.flatnonzero(denominator <= 0)[0]
 
     # Independently, the 5% high start fails at exp(-2 ∫SY) = 1/21.
