@@ -445,3 +445,47 @@ def test_unrepresentable_vapor_ratio_fails_explicitly():
             np.zeros((2, 2)),
             np.array([[1.0, 0.0], [1.0, 0.0]]),
         )
+
+
+def test_absent_species_preserves_shared_saturation_limit():
+    """An unused volatility cannot change the populated liquids' balance."""
+    _, _, system, _ = partitioning.liquid_vapor_partitioning(
+        np.array([0.0, 2e20, 2e20, 1e156]),
+        np.array([1e-10, 1e20, 1e20, 0.0]),
+        np.array([200.0, 200.0, 200.0, 20.0]),
+        np.array([[1, 1], [1, 1], [1, 1], [1e154, 1e154]]),
+        np.zeros((4, 2)),
+        np.full((4, 2), 0.5),
+    )
+    # At saturation M² = seed * (M + C*).
+    expected = 0.5e-10 + np.sqrt(2e10 + 0.25e-20)
+    assert_allclose(system[0], expected, rtol=1e-12, atol=0)
+
+
+@pytest.mark.parametrize("dry", [1e300, 1e305])
+def test_objective_reports_overflow_in_ratio_or_vapor_term(dry):
+    """An overflow cannot masquerade as a fully evaporated species."""
+    with pytest.raises(RuntimeError, match="balance"):
+        partitioning.liquid_vapor_obj_function(
+            np.array([0.5]),
+            np.array([dry]),
+            np.ones(1),
+            np.full((1, 2), 1e10),
+            np.zeros((1, 2)),
+            np.full((1, 2), 0.5),
+            np.array([200.0]),
+        )
+
+
+@pytest.mark.parametrize("total", [5e307, 1e308])
+def test_unrepresentable_balance_intermediate_fails_explicitly(total):
+    """A finite inventory need not have a representable balance bracket."""
+    with pytest.raises(RuntimeError, match="balance"):
+        partitioning.liquid_vapor_partitioning(
+            np.array([0.0, 1e308]),
+            np.array([1e308, total]),
+            np.ones(2),
+            np.ones((2, 2)),
+            np.zeros((2, 2)),
+            np.array([[1.0, 0.0], [1.0, 0.0]]),
+        )
