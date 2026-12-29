@@ -85,6 +85,10 @@ class IntervalFailure(RuntimeError):  # noqa: N818
         self.epoch = epoch
         self.attempts = tuple(attempts)
 
+    def __reduce__(self):
+        """Reconstruct the complete diagnostic across process boundaries."""
+        return type(self), (self.args[0], self.epoch, self.attempts)
+
 
 @dataclass(frozen=True)
 class AcceptedStep:
@@ -331,6 +335,18 @@ def _attempt(step, h, end, attempts):
     return candidate if accepted else None, norm
 
 
+def _resolved_stages(start, end):
+    """Check both interior RK23 clocks against the represented duration."""
+    h = end - start
+    for offset in (h / 2, 3 * h / 4):
+        stage = start + offset
+        if not start < stage < end or not math.isclose(
+            stage - start, offset, rel_tol=1e-9
+        ):
+            return False
+    return True
+
+
 def _duration(start, target, proposed, controls, occupied, carry, origin):
     """Bind each attempt to its actual elapsed time before evaluating rates."""
     remaining = target - start
@@ -347,16 +363,24 @@ def _duration(start, target, proposed, controls, occupied, carry, origin):
     slack = min(2 * spacing, nominal * 1e-9)
     planned = math.fsum((start, nominal, carry))
     end = target if target - planned <= max(1e-12 * nominal, slack) else planned
+    rk = controls.method == "rk23" and controls.phase_exchange and occupied
+    # Avoid stranding a short final step whose stage times cannot be
+    # represented. Shorten the current proposal, keeping the required
+    # endpoint and both local error and clock checks unchanged.
+    if (
+        rk
+        and end < target
+        and controls.min_step_s <= remaining / 2 < nominal
+        and not _resolved_stages(end, target)
+    ):
+        nominal = remaining / 2
+        end = start + nominal
+        carry = 0.0
     h = end - start
     if not math.isclose(h, nominal, rel_tol=1e-9):
         raise ValueError("unresolved integration clock")
-    if controls.method == "rk23" and controls.phase_exchange and occupied:
-        for offset in (h / 2, 3 * h / 4):
-            stage = start + offset
-            if not start < stage < end or not math.isclose(
-                stage - start, offset, rel_tol=1e-9
-            ):
-                raise ValueError("unresolved RK23 stage clock")
+    if rk and not _resolved_stages(start, end):
+        raise ValueError("unresolved RK23 stage clock")
     remainder = math.fsum((start, nominal, carry, -end))
     return h, end, remainder
 
@@ -513,6 +537,8 @@ def _backend(device: str) -> type[_Step]:
     """Require an explicit host execution path, with no device fallback."""
     if isinstance(device, str) and device == "cpu":
         return _Step
+    if isinstance(device, str) and device == "cuda:0":
+        raise ValueError("device='cuda:0' requires a to_cuda_batch snapshot")
     if not isinstance(device, str) or device != "warp:cpu":
         raise ValueError("expected device='cpu' or device='warp:cpu'")
     try:

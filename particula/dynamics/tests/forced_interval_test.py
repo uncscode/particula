@@ -1,6 +1,7 @@
 """Small CPU chamber integrations with explicit dry-air and particle budgets."""
 
 import math
+import pickle
 from dataclasses import replace
 
 import numpy as np
@@ -709,8 +710,12 @@ def test_capacity_rejection():
     """Reject exhausted trace capacity without publication."""
     batch, forcing = _chamber()
     original = _snapshot(batch, forcing)
-    with pytest.raises(IntervalFailure, match="max_records"):
+    with pytest.raises(IntervalFailure, match="max_records") as error:
         _advance(batch, forcing, "rk23", max_records=4)
+    restored = pickle.loads(pickle.dumps(error.value))  # noqa: S301
+    assert str(restored) == str(error.value)
+    assert restored.epoch == batch.epoch
+    assert len(restored.attempts) == len(error.value.attempts)
     assert _snapshot(batch, forcing) == original
 
 
@@ -1071,3 +1076,28 @@ def test_cumulative_depletion(monkeypatch):
     last = math.nextafter(last, 0.0)
     trial = _edge_trial(batch, forcing, "cpu", max_step_s=0.001)
     assert trial.samples[-1].q[0] > 0
+
+
+@pytest.mark.parametrize("origin", [0.0, 1000.0])
+def test_rk23_short_remainder(origin):
+    """Avoid creating an unresolvable step just before a required clock."""
+    target = origin + 0.01
+    step = 0.0033333333
+    controls = IntervalControls(end_s=target, max_step_s=step, method="rk23")
+    time, carry = origin, 0.0
+    for _ in range(4):
+        h, time, carry = _duration(
+            time, target, step, controls, True, carry, origin
+        )
+        assert 0 < h <= step * (1 + 1e-9)
+    assert time == target
+
+
+def test_rk23_nearby_output():
+    """A requested sample close to an internal step still gets its own time."""
+    batch, forcing = _chamber()
+    direct = _advance(batch, forcing, "rk23")
+    near = direct.steps[7].end_s + 1e-13
+    trial = _advance(batch, forcing, "rk23", output_s=(near,))
+    assert near in {s.time_s for s in trial.samples}
+    assert trial.end_s == forcing.time_s[-1]
