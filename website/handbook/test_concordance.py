@@ -194,12 +194,15 @@ class ConcordanceTests(unittest.TestCase):
         heading = f"# {title}"
         raw = f"<h1>{title}</h1>"
         inert = f"<template>\n\n{heading}\n\n</template>"
-        for replacement in (
-            raw,
-            inert,
-            f"{inert}\n\n{raw}",
-            f"<template><iframe></template>{raw}</iframe></template>",
-            f"<iframe>\n{heading}\n</iframe>",
+        for replacement, error in (
+            (raw, "H1"),
+            (inert, "H1"),
+            (f"{inert}\n\n{raw}", "H1"),
+            (
+                f"<template><iframe></template>{raw}</iframe></template>",
+                "standalone raw HTML",
+            ),
+            (f"<iframe>\n{heading}\n</iframe>", "H1"),
         ):
             with self.subTest(replacement=replacement):
                 changed = source.replace(heading, replacement, 1)
@@ -209,7 +212,7 @@ class ConcordanceTests(unittest.TestCase):
 
                 with (
                     patch.object(Path, "read_text", read),
-                    self.assertRaisesRegex(ValueError, "H1"),
+                    self.assertRaisesRegex(ValueError, error),
                 ):
                     load()
 
@@ -228,9 +231,11 @@ class ConcordanceTests(unittest.TestCase):
         ):
             with self.subTest(tag=tag):
                 self.assertEqual(
-                    _page_metadata(f"# Visible\n\n<{tag}><h1></{tag}>")[0],
+                    _page_metadata(f"# Visible\n\n<{tag}>\n<h1></{tag}>")[0],
                     ["Visible"],
                 )
+                with self.assertRaisesRegex(ValueError, "standalone raw HTML"):
+                    _page_metadata(f"Inline <{tag}>plain</{tag}> text")
                 headings, ids = _page_metadata(
                     f'<{tag} id="container">\n# Hidden\n'
                     f'<a id="hidden"></a></{tag}>\n\n'
@@ -263,8 +268,25 @@ class ConcordanceTests(unittest.TestCase):
                     _page_metadata(f"{source}\n\n{contiguous}"),
                     _page_metadata(source),
                 )
-        with self.assertRaisesRegex(ValueError, "one Markdown block"):
+        with self.assertRaisesRegex(ValueError, "standalone raw HTML"):
             _page_metadata("Inline <iframe>fallback\n\nNext block</iframe>")
+
+    def test_inline_iframe_targets(self):
+        """Astro can expose duplicate targets after inline formatting."""
+        source = (DOCS / "theory/chemistry/actinic-flux.md").read_text(
+            encoding="utf-8"
+        )
+        for text in ("*emphasis*", "$x$", "https://example.org", "plain"):
+            with self.subTest(text=text):
+                iframe = (
+                    f'<iframe>Inline {text} <a id="theory-2.2.2"></a></iframe>'
+                )
+                with self.assertRaisesRegex(ValueError, "standalone raw HTML"):
+                    _page_metadata(f"{source}\n\nExample {iframe} paragraph.")
+                self.assertEqual(
+                    _page_metadata(f"{source}\n\n{iframe}"),
+                    _page_metadata(source),
+                )
 
     def test_template_headings(self):
         """Only active H1s establish article identity."""
