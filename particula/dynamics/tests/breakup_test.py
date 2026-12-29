@@ -406,3 +406,26 @@ def test_fines_fit_even_when_event_count_underflows():
     )
     process.execute(_state(mass, [1]), 1e-100)
     assert_allclose(process.fines_number, [4.61168601843e-312], rtol=1e-11)
+
+
+def test_rate_resolves_almost_complete_same_bin_return():
+    """Uniform binary breakup returns 1 - m_small / M to its parent bin."""
+    mass = [1e-24, 1e-8]
+    count = 1.5 * 2**40
+    process = _binary(mass, [0, 1])
+    aerosol = _state(mass, [0, count])
+    expected = -count * mass[0] / mass[1]
+    assert_allclose(process.rate(aerosol)[0, 1], expected, rtol=1e-14)
+
+
+def test_subnormal_tail_and_ordinary_bins_share_one_step():
+    """Tiny parents can break while a separate larger count evolves."""
+    mass = [1e-18, 2e-18]
+    process = _binary(mass, [1, 1])
+    aerosol = _state(mass, [1, 1e-320])
+    assert_allclose(process.rate(aerosol), [[-1, -5e-321]], rtol=1e-12)
+    process.execute(aerosol, 1.0)
+    assert_allclose(
+        aerosol.particles.population, [[5e-321, 5e-321]], rtol=1e-12
+    )
+    assert_allclose(process.fines_number, [2])

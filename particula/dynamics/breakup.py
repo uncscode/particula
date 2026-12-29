@@ -73,19 +73,29 @@ def _yields(mass, density):
     return resolved, fines
 
 
-def _project(matrix, mantissa, exponent, *, net=False):
+def _project(matrix, mantissa, exponent, diagonal=None):
     """Apply daughter yields, optionally subtracting one parent per event."""
-    # Use a matrix-vector product in the ordinary range. A subnormal or
-    # overflowing event count can still give representable products after
-    # multiplication by a yield, or cancellation against other parents.
+
+    def multiply(events):
+        result = matrix @ events
+        if diagonal is not None:
+            result += diagonal * events
+        return result
+
+    # Scale tiny events separately. A decaying tail must not force the
+    # entire grid onto the exceptional path, and a large yield can make
+    # even a below-range event count observable.
     with np.errstate(over="ignore", invalid="ignore", under="ignore"):
         events = np.ldexp(mantissa, exponent)
-        if np.all(np.isfinite(events)) and not np.any(
-            (mantissa != 0) & (events < np.finfo(float).tiny)
-        ):
-            result = matrix @ events
-            if net:
-                result -= events
+        if np.all(np.isfinite(events)):
+            tiny = (mantissa != 0) & (events < np.finfo(float).tiny)
+            if np.any(tiny):
+                events[tiny] = 0
+                shift = np.finfo(float).minexp
+                scaled = np.ldexp(np.where(tiny, mantissa, 0), exponent - shift)
+                result = multiply(events) + np.ldexp(multiply(scaled), shift)
+            else:
+                result = multiply(events)
             if np.isfinite(result).all():
                 return result
 
@@ -97,7 +107,9 @@ def _project(matrix, mantissa, exponent, *, net=False):
     ]
     result = np.empty(len(matrix))
     for i, row in enumerate(matrix):
-        total = -weights[i] if net else Fraction(0)
+        total = Fraction(0)
+        if diagonal is not None:
+            total = Fraction(float(diagonal[i])) * weights[i]
         for j in np.flatnonzero(row):
             total += Fraction(float(row[j])) * weights[j]
         try:
@@ -170,6 +182,14 @@ class Breakup(RunnableABC):
                 actual, expected, rtol=1e-12, atol=0
             ):
                 raise ValueError("daughter_density must match daughter_yield")
+        # Keep only one dense matrix. At nearly complete same-bin return,
+        # subtracting one from the yield loses the net loss. The fraction
+        # of mass sent to smaller sizes gives that loss directly.
+        self._same_bin = self._resolved.diagonal().copy()
+        np.fill_diagonal(self._resolved, 0)
+        self._net_loss = (
+            self._mass @ self._resolved + self._unresolved[1]
+        ) / self._mass
         self._fines = np.empty((0, 2))
         self._composition: NDArray[np.float64] | None = None
 
@@ -211,7 +231,7 @@ class Breakup(RunnableABC):
         rate, nr = np.frexp(self._rates)
         volume, nv = np.frexp(particles.volume[0])
         return _project(
-            self._resolved, count * rate / volume, nc + nr - nv, net=True
+            self._resolved, count * rate / volume, nc + nr - nv, -self._net_loss
         )
 
     def _execute_box(self, aerosol, time_step, sub_steps=1):
@@ -235,7 +255,7 @@ class Breakup(RunnableABC):
             exponent = nc + nr + ns
             events = np.ldexp(mantissa, exponent)
             counts[:] = (counts - events) + _project(
-                self._resolved, mantissa, exponent
+                self._resolved, mantissa, exponent, self._same_bin
             )
             self._fines = _project(self._unresolved, mantissa, exponent)
         if self._composition is None:
