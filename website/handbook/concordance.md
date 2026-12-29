@@ -8,7 +8,9 @@ They imply no release status.
 
 From the repository root, run `python website/handbook/concordance.py` to
 validate the tables and `python -m unittest discover -s website/handbook -p
-test_concordance.py` for regression checks. Both use the standard library.
+test_concordance.py` for regression checks. Both use `markdown-it-py` from the
+[website environment](../requirements.txt). For a standalone check, install
+it with `python -m pip install -c website/requirements-lock.txt markdown-it-py`.
 A script in this directory can translate a passage as follows.
 
 ```python
@@ -38,8 +40,13 @@ Read all columns as strings. A numeric conversion can collapse distinct keys.
 - [index.csv](index.csv) lists 587 source occurrences. Keep the preferred
   term, aliases, December part, permanent section key, fragment without
   `#`, raw entry type and related terms. Empty optional cells are empty
-  strings. Semicolons separate multiple aliases. Keep capitalization and
-  example variants until the renderer groups terms and locations.
+  strings. Both `aliases` and `related_terms` accept semicolons and pipes.
+  Call `concordance.split_terms(row["aliases"])` or
+  `concordance.split_terms(row["related_terms"])` to get a tuple of trimmed,
+  nonempty terms. Commas inside terms stay intact. For example,
+  `CO₂ tracer|CO2 tracer` yields two spellings, `CO₂ tracer` and `CO2 tracer`.
+  Keep capitalization and example variants until the renderer groups terms
+  and locations.
 - [concordance.py](concordance.py) exposes both tables as `book.sections`
   and `book.entries`. Each joined index row retains the original fields
   and adds `december`, `january`, `january_part`, `url`, `selected_number`
@@ -55,9 +62,11 @@ sorted December key, chapter key, number and route tuples, so a plausible
 swap of two historical labels still fails. Compare historical citations
 before considering any change to that baseline.
 
-Validation checks explicit Markdown anchors in the handbook's
-`<a id="…"></a>` form on the selected page. It does not verify generated
-headings, rendered links, pagination or surrounding prose. The registry
+Validation removes front matter, renders CommonMark and counts explicit IDs
+on all HTML elements on the selected page. Each target must occur once.
+Comments and code examples cannot supply a target. This check does not run
+the Astro site pipeline or verify generated headings, rendered links,
+pagination or surrounding prose. The registry
 covers numbered articles. Keep supplementary pages, old part landing pages
 and their indexes accessible separately. A former part can span several
 new parts, so its old links cannot all redirect to one new part.

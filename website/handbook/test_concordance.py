@@ -3,8 +3,10 @@
 import hashlib
 import unittest
 from dataclasses import replace
+from pathlib import Path
+from unittest.mock import patch
 
-from concordance import Concordance, load
+from concordance import DOCS, Concordance, load, split_terms
 
 
 class ConcordanceTests(unittest.TestCase):
@@ -77,6 +79,71 @@ class ConcordanceTests(unittest.TestCase):
                     ),
                     row["url"],
                 )
+
+    def test_terms(self):
+        """Keep both tracer spellings and split either list delimiter."""
+        entries = {
+            e.preferred_term: e
+            for e in self.book.entries
+            if e.entry_type.lower() == "main"
+        }
+        tracer = entries["Carbon dioxide tracer"]
+        self.assertEqual(tracer.aliases, "CO₂ tracer|CO2 tracer")
+        self.assertEqual(
+            split_terms(tracer.aliases), ("CO₂ tracer", "CO2 tracer")
+        )
+        self.assertEqual(
+            split_terms(entries["Lidar"].aliases),
+            ("CALIOP", "Centroid, laser signal", "Laser profiles"),
+        )
+        self.assertEqual(
+            split_terms(entries["Cleanrooms"].related_terms),
+            ("Recirculation", "Witness wafer"),
+        )
+        self.assertEqual(split_terms(" A ; B | C ; "), ("A", "B", "C"))
+        self.assertEqual(split_terms(""), ())
+
+    def test_actinic_flux(self):
+        """Pin the main occurrence independently of the lookup table."""
+        self.assertEqual(
+            [
+                row["url"]
+                for row in self.book.index_rows("january")
+                if row["preferred_term"] == "Actinic flux"
+                and row["entry_type"] == "main"
+            ],
+            [
+                "https://particula.science/theory/chemistry/"
+                "actinic-flux/#theory-2.2.2"
+            ],
+        )
+
+    def test_inactive_and_duplicate_ids(self):
+        """Reject hidden targets and duplicates even on other elements."""
+        page = DOCS / "theory/chemistry/actinic-flux.md"
+        original = Path.read_text
+        anchor = '<a id="theory-2.2.2"></a>'
+        for markup in (
+            f"<!-- {anchor} -->",
+            f"`{anchor}`",
+            f"```html\n{anchor}\n```",
+            f"{anchor}<span id='theory-2.2.2'></span>",
+        ):
+
+            def read(path, replacement=markup, **kwargs):
+                text = original(path, **kwargs)
+                return (
+                    text.replace(anchor, replacement) if path == page else text
+                )
+
+            with (
+                self.subTest(markup=markup),
+                patch.object(Path, "read_text", read),
+                self.assertRaisesRegex(
+                    ValueError, r"actinic-flux#theory-2\.2\.2"
+                ),
+            ):
+                load()
 
     def test_page_local(self):
         """Use exact passage IDs and historical chapter provenance."""
