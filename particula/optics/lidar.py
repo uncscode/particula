@@ -103,9 +103,10 @@ def get_lidar_gate_integral(
                 one_way = transmission[layers] * local
                 # exprel(-x) = (1 - exp(-x)) / x, including its limit at 0.
                 path = width * exprel(-2 * (alpha[layers] * width))
-                # Split the two-way loss between the factors so neither
-                # β T² nor the unattenuated β × path has to fit in float64.
-                result[i] = np.sum((beta[layers] * one_way) * (path * one_way))
+                # Cancel the length scale before attenuation. Apply the
+                # two passes separately so T² need not fit in float64.
+                signal = beta[layers] * path
+                result[i] = np.sum(signal * one_way * one_way)
     except FloatingPointError as exc:
         raise ValueError("Lidar calculation overflow") from exc
     return result
