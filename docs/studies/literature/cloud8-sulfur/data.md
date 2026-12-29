@@ -42,9 +42,11 @@ We found no synchronized records of gas input, pressure, and particle counts for
 
 ## Repeat the simulations
 
-Run the commands below from the repository root, keeping the study scripts and archives in their original locations. We used [Particula at the original calculation revision](https://github.com/uncscode/particula/tree/18be83958ce44254b67d359a38ae4586b8e5e7b9) with the `data` and `gpu` extras, Python 3.12.12, NumPy 2.3.4, SciPy 1.16.2, Polars 2.2.0, Matplotlib 3.10.7, and Warp 1.11.1.
+Run the commands below from the repository root, keeping the study scripts and archives in their original locations. For the [ammonia ionization correction](methods.md), we reran the study scripts on this page against [Particula at revision 4de74a0](https://github.com/uncscode/particula/tree/4de74a0700e5c1c9cb3a40fa27fae25ace42d354) with the `data` and `gpu` extras, Python 3.12.12, NumPy 2.3.4, SciPy 1.16.2, Polars 2.2.0, Matplotlib 3.10.7, and Warp 1.11.1.
 
-The [chamber calculation](../../../../studies/cloud8-sulfur/chamber.py) runs on CPU. The [tracer and parcel script](../../../../studies/cloud8-sulfur/cloud.py) uses `cuda:0`. The [sensitivity script](../../../../studies/cloud8-sulfur/sensitivity.py) compiles the [aqueous calculation](../../../../studies/cloud8-sulfur/aqueous.cpp) with g++ on Linux. Allow roughly 1–2 hours for the published cases on an 8 GiB GeForce RTX 5060.
+Use the [corrected sensitivity script](../../../../studies/cloud8-sulfur/sensitivity.py) here. The linked library revision still has the original −4353.09 K in its copy of the script.
+
+The [chamber calculation](../../../../studies/cloud8-sulfur/chamber.py) runs on CPU. The [tracer and parcel script](../../../../studies/cloud8-sulfur/cloud.py) uses `cuda:0`. The sensitivity script compiles the [aqueous calculation](../../../../studies/cloud8-sulfur/aqueous.cpp) with g++ (16.2.1 in our replay) on Linux. Allow roughly 1–2 hours for the published cases on an 8 GiB GeForce RTX 5060.
 
 ```bash
 python studies/cloud8-sulfur/chamber.py
@@ -57,7 +59,7 @@ python studies/cloud8-sulfur/sensitivity.py fine
 python studies/cloud8-sulfur/sensitivity.py edges
 ```
 
-The optional eight-ascent `sample` checks the first setting at the central peak water level. Run `peak` before `edges` to supply the original paired values. The [methods](methods.md) give sampling seeds, assumptions, and refinement results.
+The optional eight-ascent `sample` checks the first setting at the central peak water level. Run `peak` before `edges` to supply the coarse paired values. The correction changed the fits, screen and paired chemistry results. We reproduced the original budget, loss, tracer and spectra tables byte for byte. The [methods](methods.md) give sampling seeds, assumptions, and refinement results.
 
 Compare the CSVs in `.artifacts/cloud8-sulfur/` with the figure archive. For paired differences, subtract the finite SO₂ result from the maintained SO₂ result.
 
@@ -74,4 +76,4 @@ Compare the CSVs in `.artifacts/cloud8-sulfur/` with the figure archive. For pai
 
 - Article PDF — `715d759e1858881d350dabedf8a8fb60bd532c420dfcbb805f93fb5d240e0f7e`
 - Source ZIP — `ea7b6eb8130fbb093845b873c3a1d426d6dc713981970997943dd0d932001eda`
-- Figure ZIP — `228dbc24b505db7c2a660542b4222c6e6123bb4233ce5ba098082cb6036d67b0`
+- Figure ZIP — `6672f810d41452eaf41012c9aa20cdcbcdd11c63c3293e6f5bfa28554fcf5cc7`
