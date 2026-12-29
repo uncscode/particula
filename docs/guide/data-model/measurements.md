@@ -269,14 +269,20 @@ liters, so the difference between 0.288 gross and 0.032 blank equivalents
 per well gives 1.517 equivalents per 1,000 standard liters. Multiply
 `equivalents_per_standard_l`, `lower_per_standard_l` and
 `upper_per_standard_l` by 1,000 to get this estimate and its limits of
-−0.569 to 3.641. The limits combine opposite endpoints of separate 97.5%
-exact binomial intervals. Coverage is at least 95% at this temperature for
-counting alone. It excludes recovery, volume errors and differences between
-blank filters. See [ice-nucleating particle measurements](../../theory/measurements/ice-nucleating-particles.md)
-for the derivation and limits of the interpretation.
+−0.569 to 3.641. Keep negative estimates as diagnostics. If the upper
+limit is negative, check the blank and model assumptions. Otherwise, for
+a physical concentration, you can restrict the reported range to nonnegative
+values as in [ice-nucleating particle measurements](../../theory/measurements/ice-nucleating-particles.md).
 
-Keep negative estimates as diagnostics. If no sample wells freeze, inspect
-the upper limit. If all freeze, report only the lower limit. A saturated
-blank leaves the comparison unresolved. Pass `0` for a measured zero,
-`None` for a missing count and `"censored"` for a censored report without
-an exact count. The last two retain distinct statuses and give no net result.
+If no sample wells freeze, inspect the upper limit. If all freeze, report
+only the lower limit. A saturated blank leaves the comparison unresolved.
+Pass `0` for a measured zero, `None` for a missing count and `"censored"`
+for a censored report without an exact count. The last two retain distinct
+statuses and give no net result.
+
+The limits combine opposite endpoints of two 97.5% exact binomial
+intervals. Across repeated experiments at this temperature, the chance of
+reporting an interval that misses the true difference is at most 5% for
+counting alone. This guarantee does not extend to a subset selected by
+dropping saturated blanks or to a whole temperature spectrum. Recovery,
+volume errors and differences between blank filters remain unaccounted for.
