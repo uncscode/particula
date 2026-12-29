@@ -220,13 +220,15 @@ for name in pypi documentation lint; do
 done | jq -s add > "$out/runs.json"
 jq -r '.[][] | select(.run_attempt == 1 and .conclusion == "success") | .id' "$out/runs.json" |
 while read -r id; do
-  gh api --paginate "$api/runs/$id/jobs?per_page=100" | jq -s '[.[].jobs[]]' > "$out/$id.json"
+  gh api --paginate "$api/runs/$id/attempts/1/jobs?per_page=100" | jq -s '[.[].jobs[]]' > "$out/$id.json"
 done
 python -m scripts.ci_queue_replay "$out" > "$out/report.json"
 jq '.counts, .summary' "$out/report.json"
 ```
 
 The report groups workflows by event and commit. Review exclusions first.
+Every job, including skipped jobs, must identify its workflow run and
+attempt 1. Fetching that attempt explicitly keeps later reruns out of the trace.
 Only complete successful first attempts in the window contribute to overlap
 counts, so inspect window edges, failures, cancellations and reruns for
 missing traffic. Times are seconds. Elapsed time runs from the earliest

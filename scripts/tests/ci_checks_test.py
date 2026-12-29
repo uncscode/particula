@@ -645,6 +645,23 @@ def _run(**fields):
         ([_run(head_sha="bad")], "trial", "unknown", 12, 12),
         ([_run(), _run(head_branch="main")], "trial", "unknown", 12, 12),
         ([_run(status="completed")], "trial", "unknown", 12, 12),
+        *[
+            (
+                [_run(), _run(status="completed", conclusion=conclusion)],
+                "trial",
+                "unknown",
+                12,
+                12,
+            )
+            for conclusion in ("", "unexpected")
+        ],
+        (
+            [_run(status="completed", conclusion="cancelled"), _run()],
+            "trial",
+            "active",
+            6,
+            6,
+        ),
         ([_run(conclusion="success")], "trial", "unknown", 12, 12),
         ([_run(path=".github/workflows/lint.yml")], "trial", "active", 6, 6),
         (

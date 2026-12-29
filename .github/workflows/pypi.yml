@@ -111,7 +111,10 @@ jobs:
                           or not branch or not re.fullmatch("[0-9a-f]{40}", sha)
                           or not re.fullmatch(r"\.github/workflows/[^/]+\.ya?ml", run["path"])):
                       raise ValueError
-                  if status == "completed" and isinstance(run["conclusion"], str):
+                  if status == "completed" and run["conclusion"] in (
+                      "action_required", "cancelled", "failure", "neutral",
+                      "skipped", "stale", "success", "timed_out",
+                  ):
                       continue
                   if status not in ("queued", "in_progress") or run["conclusion"] is not None:
                       raise ValueError

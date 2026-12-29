@@ -20,6 +20,23 @@ def _time(timestamp):
     return int(datetime.fromisoformat(timestamp).timestamp())
 
 
+def _first_attempt_jobs(directory, run_id):
+    """Verify every row before filtering out skipped jobs."""
+    if type(run_id) is not int or run_id <= 0:
+        raise ValueError("invalid run ID")
+    rows = json.loads((directory / f"{run_id}.json").read_text())
+    if not isinstance(rows, list) or any(
+        not isinstance(job, dict)
+        or type(job.get("run_id")) is not int
+        or job["run_id"] != run_id
+        or type(job.get("run_attempt")) is not int
+        or job["run_attempt"] != 1
+        for job in rows
+    ):
+        raise ValueError("unverified job attempt")
+    return rows
+
+
 def _measure(directory, runs):
     """Accept one complete set of successful first-attempt jobs per commit."""
     if len(runs) != len(GATES) or {r["path"] for r in runs} != {
@@ -30,8 +47,7 @@ def _measure(directory, runs):
     jobs = {}
     chrome = None
     for run in runs:
-        rows = json.loads((directory / f"{run['id']}.json").read_text())
-        for job in rows:
+        for job in _first_attempt_jobs(directory, run.get("id")):
             if job["conclusion"] == "skipped":
                 continue
             name = job["name"]
@@ -175,7 +191,10 @@ def _load(directory, since, until):
     for (event, sha), runs in grouped.items():
         if not since <= min(_time(r["created_at"]) for r in runs) < until:
             continue
-        if any(r["run_attempt"] != 1 for r in runs):
+        if any(
+            type(r.get("run_attempt")) is not int or r["run_attempt"] != 1
+            for r in runs
+        ):
             counts[f"{event}/rerun"] += 1
             continue
         outcomes = {r["conclusion"] or "unfinished" for r in runs}
