@@ -24,6 +24,8 @@ _CPD, _CPV, _CPL = 1005.0, 1850.0, 4186.0  # J/(kg K)
 _T0, _T_MAX = REF_TEMPERATURE_STP, 308.15  # K
 _L0 = 2_501_000.0  # J/kg at T0
 _E0 = 611.2  # Pa at T0
+_REFINE_MARGIN = 1e-7  # K around freezing, for integration accuracy only
+_ROUND_OFF = 2e-12  # K at the inclusive lower boundary
 
 
 @dataclass(frozen=True)
@@ -119,6 +121,7 @@ def _saturated_ascent(
     onset: float,
     exponent: float,
     retain: bool,
+    max_log_step: float = 0.005,
 ) -> None:
     """Advance T and vapor together from saturation in log pressure."""
     initial = vapor[0]
@@ -144,7 +147,7 @@ def _saturated_ascent(
     for i in np.flatnonzero(pressure < onset):
         # RK4 with a bounded log-pressure step even for sparse output.
         span = log(pressure[i] / previous)
-        steps = ceil(-span / 0.005)
+        steps = ceil(-span / max_log_step)
         step = span / steps
         for _ in range(steps):
             a, av = slope(temp, water)
@@ -153,7 +156,7 @@ def _saturated_ascent(
             d, dv = slope(temp + step * c, water + step * cv)
             temp += step * (a + 2 * b + 2 * c + d) / 6
             water += step * (av + 2 * bv + 2 * cv + dv) / 6
-            if temp < _T0:
+            if temp < _T0 - _REFINE_MARGIN:
                 raise ValueError("ascent leaves the warm range below 273.15 K")
         temperature[i], vapor[i] = temp, water
         previous = pressure[i]
@@ -172,6 +175,9 @@ def get_equilibrium_parcel(
     condensate either remains suspended (reversible) or leaves immediately
     at the local temperature (pseudoadiabatic). Assume ideal gases, no ice,
     liquid volume, external heating or entrainment. No aerosol is required.
+    Saturated ascent uses fourth-order Runge–Kutta steps of at most 0.005
+    in log pressure, refined near the freezing limit. Temperatures within
+    2e-12 K below 273.15 K are rounded to the boundary.
 
     Args:
         pressure: Strictly decreasing positive total pressures (Pa), a
@@ -211,8 +217,21 @@ def get_equilibrium_parcel(
     retain = liquid == "retain"
     if onset is not None:
         _saturated_ascent(levels, temp, vapor, onset, exponent, retain)
-    if temp[-1] < _T0:
+        # Near freezing, truncation error on a sparse grid can put a warm
+        # endpoint below the cutoff. Refine from onset before deciding.
+        if temp[-1] <= _T0 + _REFINE_MARGIN:
+            _saturated_ascent(
+                levels,
+                temp,
+                vapor,
+                onset,
+                exponent,
+                retain,
+                max_log_step=0.0005,
+            )
+    if temp[0] == _T0 or temp[-1] < _T0 - _ROUND_OFF:
         raise ValueError("ascent leaves the warm range below 273.15 K")
+    np.maximum(temp, _T0, out=temp)
     suspended = initial - vapor if retain else np.zeros_like(vapor)
     exported = np.zeros_like(vapor) if retain else initial - vapor
     density_temp = temp * (1 + vapor * (_RV / _RD)) / (1 + vapor + suspended)

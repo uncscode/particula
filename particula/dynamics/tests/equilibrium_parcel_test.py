@@ -194,6 +194,34 @@ def test_invalid_launch(changes):
         get_equilibrium_parcel([100000, 90000], **(launch | changes))
 
 
+@pytest.mark.parametrize(
+    "mode,freezing_pressure",
+    [("retain", 60224.94524933587), ("remove", 60341.97316889538)],
+)
+@pytest.mark.parametrize("size", [2, 257])
+def test_near_freezing(mode, freezing_pressure, size):
+    """Resolve the warm boundary on both sparse and dense output grids."""
+    # Independent integration of dp/dT to 273.15 K from saturated onset.
+    # The two endpoints straddle freezing by about 7e-11 K on each side.
+    warm = np.geomspace(100000, freezing_pressure + 1e-7, size)
+    path = get_equilibrium_parcel(
+        warm, temperature=300, dew_point=290, liquid=mode
+    )
+    assert 273.15 < path.temperature[-1] < 273.15 + 1e-10
+    boundary = get_equilibrium_parcel(
+        np.geomspace(100000, freezing_pressure, size),
+        temperature=300,
+        dew_point=290,
+        liquid=mode,
+    )
+    assert 273.15 <= boundary.temperature[-1] <= 273.15 + 2e-12
+    cold = np.geomspace(100000, freezing_pressure - 1e-7, size)
+    with pytest.raises(ValueError, match="273.15"):
+        get_equilibrium_parcel(
+            cold, temperature=300, dew_point=290, liquid=mode
+        )
+
+
 @pytest.mark.parametrize("dew_point", [None, 273.15, 290, 300])
 def test_cold_endpoint(dew_point):
     """Reject exiting the warm range before or after saturation."""
@@ -203,4 +231,15 @@ def test_cold_endpoint(dew_point):
             temperature=300,
             dew_point=dew_point,
             liquid="retain",
+        )
+
+
+def test_freezing_launch():
+    """Even the shortest ascent from freezing must leave the warm range."""
+    with pytest.raises(ValueError, match="273.15"):
+        get_equilibrium_parcel(
+            [100000, np.nextafter(100000, 0)],
+            temperature=273.15,
+            dew_point=273.15,
+            liquid="remove",
         )
