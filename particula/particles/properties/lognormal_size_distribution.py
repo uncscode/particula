@@ -6,9 +6,6 @@
 import numpy as np
 from numpy.typing import NDArray
 
-from particula.particles.properties.convert_size_distribution import (
-    get_pdf_distribution_in_pmf,
-)
 from particula.util.validate_inputs import validate_inputs
 
 
@@ -186,32 +183,30 @@ def _lognormal_grid_distribution(
                 "extend or refine the grid."
             )
 
-        # Treat modes separately. The discrete weights include the same
-        # forward widths and extrapolated last bin as the PDF converter.
         if discrete:
-            widths = get_pdf_distribution_in_pmf(
-                x_values, np.ones_like(x_values), to_pdf=False
-            )
-            if not np.all(np.isfinite(widths) & (widths > 0)):
-                raise ValueError("Unrepresentable lognormal PMF bin width.")
-            log_density += np.log(widths[:, None])
+            # Match the PDF converter's forward widths. Extrapolate the
+            # last width in log space so squaring a small step cannot
+            # round away the last bin.
+            log_widths = np.log(np.diff(x_values))
+            last = 2 * log_widths[-1] - log_widths[-2]
+            log_density += np.append(log_widths, last)[:, None]
 
         # A relative weight may underflow even when its final count fits.
         # Include the modal count before the final exponentiation.
         log_density -= log_density.max(axis=0)
-        weights = np.exp(log_density)
-        total = (
-            weights.sum(axis=0)
-            if discrete
-            else np.trapezoid(weights, x=nodes, axis=0)
-        )
+
+        def inventory(
+            values: NDArray[np.float64],
+        ) -> np.float64 | NDArray[np.float64]:
+            """Sum bins or integrate density along the grid axis."""
+            if discrete:
+                return values.sum(axis=0)
+            return np.trapezoid(values, x=x_values, axis=0)
+
+        total = inventory(np.exp(log_density))
         counts = np.asarray(number_of_particles, dtype=np.float64).ravel()
         contributions = np.exp(log_density + (np.log(counts) - np.log(total)))
-        realized = (
-            contributions.sum(axis=0)
-            if discrete
-            else np.trapezoid(contributions, x=nodes, axis=0)
-        )
+        realized = inventory(contributions)
         # Check each modal inventory before summing can hide a lost mode.
         lost = np.flatnonzero(~np.isclose(realized, counts, rtol=1e-12, atol=0))
         if lost.size:
@@ -220,7 +215,8 @@ def _lognormal_grid_distribution(
                 "on this grid."
             )
         population = contributions.sum(axis=1)
-    if not np.all(np.isfinite(population)):
+        combined = inventory(population)
+    if not np.isfinite(combined):
         raise ValueError(
             "Lognormal population cannot be represented on this grid."
         )
