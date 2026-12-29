@@ -129,12 +129,20 @@ assert np.isclose(probability, 0.1536, atol=5e-5)
 
 About 15% reach 3 nm. To apply this once, set `"survival_factor": probability`
 and `"survival_factor_units": "dimensionless"` in the activation or kinetic
-builder parameters. Set the formation diameter metadata to 3 nm. If you also
-inject particles, choose the injection composition separately. Its molecule
-counts and the species molar masses set the mass per event. The default
-factor remains 1. Neither helper changes the strategy or advances the aerosol.
+builder parameters. The default factor remains 1. Neither helper changes the
+strategy or advances the aerosol. For injection, choose the composition
+separately. Its molecule counts and the species molar masses set the mass
+per event.
 
-Both grids use **diameter** in metres. The sink helper converts to radius
+Both grids here use **geometric diameter** in metres. The builder records
+`formation_diameter` as the **mobility diameter** corresponding to the target.
+This example assumes the two coincide for the spheres. When they
+[differ](../../theory/dynamics/nucleation-survival.md#theory-5.1.3-p39),
+convert measured limits, growth and the background spectrum to geometric
+diameter for this calculation and use the corresponding mobility diameter
+in the builder.
+
+The sink helper converts geometric diameter to radius
 for the kernel and integrates over the supplied background range by the
 trapezoidal rule. Supply $dN/dD$ per air volume. For a concentration density
 per radius, use $D=2r$ and $dN/dD=(dN/dr)/2$. Bin counts and densities per
