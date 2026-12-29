@@ -8,7 +8,7 @@ $z$ increases upward in metres, and $t$ is elapsed time in seconds.
 [Workshop specifications](https://adehill.github.io/KiD-A/) ·
 [Runnable cloud sections](../../studies/examples/thermodynamics/prescribed-clouds/kid_cloud_sections.py)
 
-[Compare the two clouds in a steady updraft in §I.6.2](../clouds/droplet-spectra-warm-rain.md#theory-6.2.3-p13).
+[Compare the two clouds in a steady updraft in §II.1.2](../clouds/droplet-spectra-warm-rain.md#theory-6.2.3-p13).
 
 ## From mass streamfunction to wind
 

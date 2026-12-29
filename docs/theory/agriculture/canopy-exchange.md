@@ -525,7 +525,7 @@ The two records above our fields agreed because the same net mass crossed each p
 <a id="theory-17.1.2-p34"></a>
 We treated the particles as one mass and gave them all the same chance of reaching a leaf. Drops and particles of different sizes do not share the same fate. Suppose two agricultural sprays have the same volume median, the drop size that splits the sprayed volume in half. Must they leave the same amounts in the air, on the leaves and on the soil? That is the question of [§17.2 on spray spectra](spray-spectra.md#theory-17.2-p1).
 
-[Part IV opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
+[Part VI opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
 
 ## Sources
 

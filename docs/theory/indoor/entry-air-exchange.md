@@ -302,7 +302,7 @@ For a single accessible entry path, take matched samples just upstream and downs
 <a id="theory-19.1.2-p20"></a>
 We counted particles reaching surfaces as lost. If the airborne concentration rebounds after the outdoor pulse ends, what surface measurements would show whether some material returned? [§19.2 starts with vapor returning after a flush](indoor-chemistry-surface-reservoirs.md#theory-19.2-p1), then asks [how to trace individual dust grains](indoor-chemistry-surface-reservoirs.md#theory-19.2.1-p27).
 
-[Part IV opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
+[Part VI opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
 
 ## Sources
 

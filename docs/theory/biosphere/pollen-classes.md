@@ -420,7 +420,7 @@ Ask six questions before comparing records.
 <a id="theory-16.1.2-p24"></a>
 To get 0.21 µg per cubic meter we assumed spherical grains 20 µm across. What if the same pollen looks larger on a humid day? How much of [the apparent size change](pollen-hydration.md#theory-16.2-p1) belongs to the grain and how much to the measurement?
 
-[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
+[Part V opening and symbols](../parts/part-iii/index.md) · [Index for Part V](../parts/part-iii/subject-index.md)
 
 ## Sources
 

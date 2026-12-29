@@ -604,7 +604,7 @@ Work in this order. The pattern in the last step tells you what to check next.
 <a id="theory-10.33.2-p27"></a>
 None of the sources we used gives a repeated climb and descent with a measured line delay and synchronized surface data, so our numbers show how the errors scale, not how large they are on a given aircraft. A profile tells you how much is there at each height. How fast are the particles moving up or down? Section 10.34, on [turbulent fluxes and deposition measurements](turbulent-fluxes.md#theory-10.34-p1), takes up that question.
 
-[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
+[Part IV opening and symbols](../parts/observations-remote-sensing/index.md) · [Index for Part IV](../parts/observations-remote-sensing/subject-index.md)
 
 ## Sources
 

@@ -334,7 +334,7 @@ $$
 <a id="theory-22.1.2-p22"></a>
 Grain 1 has 50 m² of projected area per kilogram. Grain 2 has 500. In the same beam of sunlight, with the same outline facing the Sun, would the porous grain experience ten times the acceleration from radiation pressure? That prediction requires both grains to take up momentum from the beam equally well. The outline alone cannot settle the question. Follow the [momentum that leaves with the scattered light](radiation-forces.md#theory-22.2.1-p2) to find out why.
 
-[Part V opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
+[Part VII opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
 
 ## Sources
 

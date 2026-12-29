@@ -374,7 +374,7 @@ In the [suspension calculation](suspension.md#theory-21.1.2-p6), mixing carried 
 <a id="theory-21.3.2-p25"></a>
 A probe fell through Venus, and a star set behind Titan. Both gave us height. For a planet around another star we may have only a spectrum. Can [one spectrum](retrieving-layers-on-distant-worlds.md#theory-21.4-p1) determine cloud height and grain size together?
 
-[Part V opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
+[Part VII opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
 
 ## Sources
 

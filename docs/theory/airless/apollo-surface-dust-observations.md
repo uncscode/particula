@@ -280,7 +280,7 @@ Apollo's readings stop at the first two steps and lack the temperature correctio
 <a id="theory-24.2.2-p12"></a>
 What could a detector in orbit learn from grains that rise far above the surface? Follow a grain as it [strikes the detector aboard LADEE](ladee-impact-optical-limits.md#theory-24.3.1-p2).
 
-[Part V opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
+[Part VII opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
 
 ## Sources
 

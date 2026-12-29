@@ -403,7 +403,7 @@ The two sprays agreed on the size that halves their liquid and differed about se
 <a id="theory-17.2.2-p28"></a>
 Some of the material now lies on leaves and soil. Days later, the air above the field holds particles again. Is the earlier deposit coming back, is it soil, or is it soil that carries some of the deposit? A surface cannot give back more of *that deposit* than it holds in a single departure. With nothing added, the same bound applies to net transfer. A grain that lands and leaves again can [count twice in gross removal](delayed-release.md#theory-17.3.2-p21). In the invented budget of 100 units, we found $62+20=82$ units on the crop and ground inside the field. The field may hold more, since some of the 12 unaccounted units may lie on unsampled surfaces there. The gap cannot tell us where the later particles came from. How to tell the sources apart is [the question behind the second inventory in §17.3](delayed-release.md#theory-17.3.2-p1).
 
-[Part IV opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
+[Part VI opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
 
 ## Sources
 

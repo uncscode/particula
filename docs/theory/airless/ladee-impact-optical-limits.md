@@ -445,7 +445,7 @@ The LDEX estimate assigns all leftover current to nearly still dust grains with 
 <a id="theory-24.3.2-p24"></a>
 A [third size channel](../climate/inverse-problems.md#theory-9.7.2-p17) can reveal a contrast the first two miss. Here the missing contrast is between a shallow layer and no dust at all. To test for dust at boot height, place a sensor there calibrated for slowly moving grains. Measure through sunrise and sunset with a control for ions. Some of that dust may also ride a boot into the cabin, where grains meet air. If a boot leaves a print, [did any dust enter the air](lunar-surface-to-cabin-air.md#theory-24.4.1-p2)?
 
-[Part V opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
+[Part VII opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
 
 ## Sources
 

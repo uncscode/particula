@@ -766,7 +766,7 @@ Which cloud makes drizzle first? For our gamma spectra of equal relative width i
 <a id="theory-6.2.4-p24"></a>
 All our drops were liquid. What happens to the vapor they share when ice crystals form beside them? [Section 6.3](mixed-phase-clouds.md#theory-6.3), on mixed-phase clouds, takes up that question.
 
-[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
+[Part II opening and symbols](../parts/weather-climate/index.md) · [Index for Part II](../parts/weather-climate/subject-index.md)
 
 ## Sources
 

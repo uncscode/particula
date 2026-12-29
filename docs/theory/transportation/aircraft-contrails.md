@@ -359,7 +359,9 @@ Neither. Its best liquid margin is −0.58 Pa and the surrounding air is 0.59 Pa
 <a id="theory-20.5.3-p10"></a>
 > To test whether the plume can supply liquid droplets, compare the mixing line with liquid saturation. To test whether existing ice will grow, compare the air around it with ice saturation. At 220 K the original 90% and 110% flights both clear the liquid threshold by more than 8 Pa, yet their surroundings fall 0.27 Pa below or above ice saturation. To establish persistence, look for ice at a stated later age. To establish warming or cooling, measure or model the radiation.
 
-Return to the [index for Part IV](../parts/part-iv/subject-index.md) or [choose another reading path](../parts/part-iv/index.md).
+Part VII takes us to another atmosphere. [How long could a grain stay aloft in thinner air under weaker gravity](../planetary/suspension.md#theory-21.1)?
+
+Return to the [index for Part VI](../parts/part-iv/subject-index.md) or [choose another reading path](../parts/part-iv/index.md).
 
 ## Sources
 

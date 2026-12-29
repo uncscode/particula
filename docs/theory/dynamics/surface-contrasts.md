@@ -416,9 +416,9 @@ Particula does not compute a sea breeze, a canopy or a valley wind, and it has n
 This chapter followed one reading back to its causes. Pressure and the turning Earth [set the wind](balanced-flow.md). The day’s heat sets [how deep the air is stirred](boundary-layer.md). Eddies decide [how far a plume has spread](plume-dispersion.md) when it reaches you. The path decides [which air it is](air-mass-histories.md) and whether rain has washed it. The ground along the way makes winds of its own and takes its share. So the flow decides which air arrives, by what path, and how thinly its smoke is spread. How much is lost on the way depends on the particles, the rain and the ground as well.
 
 <a id="theory-7.5.2-p23"></a>
-All of it began with sunlight that reached the ground. We never asked what the particles do to that light on its way down. Even a particle that absorbs nothing takes light out of a beam. How? [Chapter I.8](../optics/cross-sections.md) begins with a single sphere.
+All of it began with sunlight that reached the ground. We never asked what the particles do to that light on its way down. Even a particle that absorbs nothing takes light out of a beam. How? [Chapter II.3](../optics/cross-sections.md) begins with a single sphere.
 
-[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
+[Part II opening and symbols](../parts/weather-climate/index.md) · [Index for Part II](../parts/weather-climate/subject-index.md)
 
 ## Sources
 

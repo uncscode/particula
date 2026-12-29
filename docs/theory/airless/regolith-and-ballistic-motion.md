@@ -405,7 +405,7 @@ How could you tell the two grains apart? Time them. On level ground at 10 m/s, t
 <a id="theory-24.1.2-p35"></a>
 On the Moon we seldom see a single grain fly. More often an instrument’s output changes, and we have to ask whether dust arrived, whether it stayed, and whether dust was the cause at all. What would a grain do to [a solar cell left on the Moon](apollo-surface-dust-observations.md#theory-24.2-p1)?
 
-[Part V opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
+[Part VII opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
 
 ## Sources
 

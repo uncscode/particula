@@ -490,7 +490,7 @@ A failed forecast shows that at least one assumption is wrong, but it may not sh
 <a id="theory-18.1.2-p37"></a>
 Here every particle began as a drop that already contained its solids. What if the solid was never in a drop, but formed from hot vapor? Then the first size to explain is that of the smallest grains. That question belongs to [§18.2 on particle formation in a hot tube](high-temperature-particle-synthesis.md#theory-18.2.1-p1).
 
-[Part IV opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
+[Part VI opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
 
 ## Sources
 

@@ -625,7 +625,7 @@ On the Finnish hill, two readings of 100% humidity went with optical ranges of *
 <a id="theory-14.1.2-p29"></a>
 To follow a clearing, measure sizes and range together until clear air returns. Look above the station as well as along the ground, and follow the wind. Did the drops evaporate, fall out or go by? A [fixed station and a parcel moving with the wind](air-mass-histories.md#theory-7.4.1-p1) can give different answers. The same question follows a shower in [§14.2](precipitation-attribution.md#theory-14.2-p1). Did rain remove the particles, or did different air arrive?
 
-[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
+[Part V opening and symbols](../parts/part-iii/index.md) · [Index for Part V](../parts/part-iii/subject-index.md)
 
 ## Sources
 

@@ -523,7 +523,7 @@ We left out the drag from solar wind particles that strike the grain, which can 
 <a id="theory-22.2.2-p29"></a>
 Grain 2 is flattened and porous. Its area per mass of 500 m² kg⁻¹ tells us neither its charge nor how much charge it holds at a given voltage. The isolated-sphere formula does not apply to that shape. Sunlight accelerates grain 2 ten times as much as grain 1 only if their pressure efficiencies match. The scattering term in that efficiency keeps only the total scattered power and the mean cosine of the scattering angle. An instrument looking at a cloud or ring of grains receives only the light sent its way. Compare two idealized grains with the same projected area in the same beam. One grain absorbs with $Q_{\mathrm{abs}}=1$ and scatters nothing, while another absorbs nothing and scatters evenly with $Q_{\mathrm{sca}}=1$. Both have $Q_{\mathrm{pr}}=1$, but only the second sends sunlight our way. What if scattering favors some directions over others? How will the grain’s brightness change with the viewing angle? Watch what happens when [a ring passes in front of a star](ring-occultation.md#theory-22.3-p1).
 
-[Part V opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
+[Part VII opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
 
 ## Sources
 

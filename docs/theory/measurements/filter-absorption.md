@@ -868,7 +868,7 @@ These are first suspects, not proofs. Organic matter scatters too, so do not tun
 <a id="theory-10.24.2-p34"></a>
 Each wrong number in this section has a cause you can test. All of them rest on ideal spheres and on constants measured with other particles, so your own aerosol needs its own check. One check remains open. Absorption and scattering must add up to extinction, and extinction can be measured by itself. [Section 10.25](cavity-extinction.md), on cavity extinction and optical closure, asks whether they do.
 
-[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
+[Part IV opening and symbols](../parts/observations-remote-sensing/index.md) · [Index for Part IV](../parts/observations-remote-sensing/subject-index.md)
 
 ## Sources
 

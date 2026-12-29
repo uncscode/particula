@@ -361,7 +361,7 @@ Brighter, drained ice replaced wet, polished surfaces at site S6 in western Gree
 <a id="theory-14.5.2-p23"></a>
 Suppose we catch a particle as it lands. Can we tell how it travelled? [The next chapter opens with a 30 µm grain of volcanic ash in a yard](ash-fallout.md#theory-15.1-p1).
 
-[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
+[Part V opening and symbols](../parts/part-iii/index.md) · [Index for Part V](../parts/part-iii/subject-index.md)
 
 ## Sources
 

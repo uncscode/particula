@@ -307,7 +307,7 @@ What would come closer? Follow the same ships at similar engine loads before and
 <a id="theory-20.4.2-p21"></a>
 A ship plume mixes into marine air near the surface. An aircraft can leave its exhaust in air cold enough for ice. Would two flights with the same count per kilogram of fuel leave the same trail? [§20.5](aircraft-contrails.md#theory-20.5-p1) turns to aircraft particles and contrails.
 
-[Part IV opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
+[Part VI opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
 
 ## Sources
 

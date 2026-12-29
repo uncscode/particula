@@ -870,7 +870,7 @@ Look back at [§9.2.1](#theory-9.2.1) for forcing, [§9.2.2](#theory-9.2.2) for 
 <a id="theory-9.2.3-p47"></a>
 We took the forcing as given. For aerosols it depends on where the particles are, how long they stay and what they become on the way. How does a model carry them through the atmosphere? The next section, [§9.3](transport-models.md#theory-9.3-p1), takes up chemical transport models and their numerical methods. [Section 9.5](climate-variability.md#theory-9.5) returns to climate variability and asks how to attribute a change to its causes.
 
-[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
+[Part II opening and symbols](../parts/weather-climate/index.md) · [Index for Part II](../parts/weather-climate/subject-index.md)
 
 ## Sources
 

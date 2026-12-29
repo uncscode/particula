@@ -732,7 +732,7 @@ The two kinds of uncertainty call for different work.
 <a id="theory-9.4.3-p14"></a>
 Two other sections meet the same obstacle. In [§9.6](chamber-budgets.md#theory-9.6.3-p26) one decay curve fixes a sum of losses and hides its parts. In [§9.7](inverse-problems.md#theory-9.7.3-p11) nearly equal profiles appear as a small singular value, a direction the data barely see. Both choose the next measurement by its contrast, as we did with the tracer. The question about the future remains. What if the chance of a high hour changes over time? [Section 9.5](climate-variability.md#theory-9.5) asks how to recognize a change when the climate itself varies, and what it takes to assign that change to a cause.
 
-[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
+[Part II opening and symbols](../parts/weather-climate/index.md) · [Index for Part II](../parts/weather-climate/subject-index.md)
 
 ## Sources
 

@@ -385,7 +385,7 @@ In the second case the wind toward the ridge drops from 20 to 5 m s⁻¹. Is mor
 <a id="theory-7.4.3-p24"></a>
 We let the ground be the same everywhere, apart from one ridge. Yet land warms faster than water, a forest catches more particles than a field does, and valleys make winds of their own by day and by night. How do they change the air that reaches you? [Section 7.5](surface-contrasts.md) takes up that question.
 
-[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
+[Part II opening and symbols](../parts/weather-climate/index.md) · [Index for Part II](../parts/weather-climate/subject-index.md)
 
 ## Sources
 

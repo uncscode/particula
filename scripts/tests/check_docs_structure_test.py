@@ -179,15 +179,33 @@ def test_handbook_menu_matches_part_and_chapter_order():
         r"^### (Part [IV]+ · .+)$", outline, re.MULTILINE
     )
     sections = []
-    for part in parts:
+    topics = json.loads((root / "website/topics.json").read_text())
+    titles = {row["source"]: row["title"] for row in topics["resources"]}
+    # Original opening URLs stay with their subjects across editions.
+    paths = [
+        "part-i",
+        "weather-climate",
+        "part-ii",
+        "observations-remote-sensing",
+        "part-iii",
+        "part-iv",
+        "part-v",
+    ]
+    for part, path in zip(parts, paths, strict=True):
         roman = part["label"].split()[1]
         intro, *chapters, index = part["items"]
-        assert intro["slug"] == f"theory/parts/part-{roman.lower()}"
+        assert intro["slug"] == f"theory/parts/{path}"
         assert index["slug"] == intro["slug"] + "/subject-index"
+        assert titles[f"docs/{intro['slug']}/index.md"] == part["label"]
+        assert titles[f"docs/{index['slug']}.md"] == f"Index for Part {roman}"
         if chapters[-1]["label"] == "Related reading":
             chapters.pop()
         for number, chapter in enumerate(chapters, 1):
             assert chapter["label"].startswith(f"{roman}.{number} · ")
+            for item in chapter["items"]:
+                page = (root / f"docs/{item['slug']}.md").read_text()
+                for target in ("index", "subject-index"):
+                    assert f"](../parts/{path}/{target}.md)" in page
             sections.extend(
                 (item["label"], item["slug"]) for item in chapter["items"]
             )

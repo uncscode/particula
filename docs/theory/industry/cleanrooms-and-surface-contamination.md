@@ -433,7 +433,7 @@ For clusters, compare maps of repeated exposures. If the same edge fills first e
 <a id="theory-18.5.2-p27"></a>
 This closes the chapter. We have followed particles made on purpose in a [dryer](industrial-sprays-and-drying.md#theory-18.1) or a [furnace](high-temperature-particle-synthesis.md#theory-18.2), and dust set loose by [handling and grinding](mining-and-mineral-processing.md#theory-18.3). Each particle can end in the *product*, in a [collector](industrial-collectors-and-emissions-accounting.md#theory-18.4), as a *deposit*, or as an *escape* to the air outside. A reading at one does not tell us about the others. In the rooms where people live, the air outside can come back in. When does it raise the count indoors? [Section 19.1](../indoor/entry-air-exchange.md#theory-19.1) begins there.
 
-[Part IV opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
+[Part VI opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
 
 ## Sources
 

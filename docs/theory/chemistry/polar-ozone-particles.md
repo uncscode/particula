@@ -262,7 +262,7 @@ The [ash in the yard](../dynamics/ash-fallout.md) settled out while [sulfur gas]
 
 > A beam tells us how much light left its path. It cannot tell us where that light went or what reacted on the drops.
 
-[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
+[Part V opening and symbols](../parts/part-iii/index.md) · [Index for Part V](../parts/part-iii/subject-index.md)
 
 ## Sources
 

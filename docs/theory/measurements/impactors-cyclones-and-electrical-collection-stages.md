@@ -520,7 +520,7 @@ Keep the two kinds of evidence apart. The current shares were observed. The stag
 <a id="theory-10.9.3-p25"></a>
 So 100 µg can come back with 22.26 µg outside the nominal intervals, even when every particle sticks. That amount belongs to our invented curves and inlet. A real sampler needs its own. We could also avoid the plate altogether and let each particle cross a beam of light, with nothing to bounce from. The next section asks [what size such an optical signal really gives](optical-counters-and-spectrometers.md#theory-10.10-p1).
 
-[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
+[Part III opening and symbols](../parts/part-ii/index.md) · [Index for Part III](../parts/part-ii/subject-index.md)
 
 ## Sources
 

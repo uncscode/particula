@@ -320,7 +320,7 @@ Measure room volumes, release timing, door and fan states, directional flows and
 <a id="theory-19.3.2-p24"></a>
 Repeat the balance by size. Here we followed excess mass above background. The sampler calculation in §19.4 starts afresh with total counts per air volume in four size classes. [How much of the resulting mass falls within a sampling convention?](inhalable-fractions-physical-deposition.md#theory-19.4.1-p1)
 
-[Part IV opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
+[Part VI opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
 
 ## Sources
 

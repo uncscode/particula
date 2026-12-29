@@ -334,7 +334,7 @@ Take the first row. The two diameters are the square roots of 384 and 720 in mic
 <a id="theory-16.2.2-p30"></a>
 Finally, ask which grains entered each average. Over a season the mix of pollen types can shift even if no grain changes shape. Can a change in which grains we count [move the date of the peak](pollen-seasons.md#theory-16.3-p1)?
 
-[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
+[Part V opening and symbols](../parts/part-iii/index.md) · [Index for Part V](../parts/part-iii/subject-index.md)
 
 ## Sources
 

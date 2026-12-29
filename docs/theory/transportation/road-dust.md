@@ -274,7 +274,7 @@ Even the change on the road is identical. To split the two paths we need indepen
 
 Once the grain is airborne, will a monitor on the roof see what reaches the sidewalk? [Follow it into a street canyon in §20.3](street-canyons.md#theory-20.3.1-p1).
 
-[Part IV opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
+[Part VI opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
 
 ## Sources
 

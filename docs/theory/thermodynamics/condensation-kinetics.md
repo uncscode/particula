@@ -527,7 +527,7 @@ The haze drop hardly cools. But its gap is tiny, its surface adds more resistanc
 > Subtract the vapor the air holds from the vapor the surface needs. Multiply by $K$ to get the mass that one drop loses per second. If the result is negative, the drop grows. Then ask what shrinks the gap. For a loss it can be heat, a parcel that fills, a liquid that is diluted or a skin that runs short. In a closed parcel, accommodation, the number of drops and mixing inside them affect only how soon balance comes. The air and the liquid decide where it lies. This assumes fixed masses, no curvature and some exchange.
 
 <a id="theory-4.4.4-p19"></a>
-Every calculation here began with a drop. To follow one as it takes up water in rising air, compare its diameter here with the [dry and wet radii in §I.6.1](../clouds/kohler-activation.md#theory-6.1.1-p3). Vapor needs a surface to condense on, and we have simply supplied one. What makes a new drop in air that has none? [Section 5.1](../dynamics/nucleation-survival.md#theory-5.1) takes up that question.
+Every calculation here began with a drop. To follow one as it takes up water in rising air, compare its diameter here with the [dry and wet radii in §II.1.1](../clouds/kohler-activation.md#theory-6.1.1-p3). Vapor needs a surface to condense on, and we have simply supplied one. What makes a new drop in air that has none? [Section 5.1](../dynamics/nucleation-survival.md#theory-5.1) takes up that question.
 
 [Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
 

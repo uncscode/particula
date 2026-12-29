@@ -472,7 +472,7 @@ It is now 13.9% higher. At 650 nm it is 15.9% lower. Every moment stayed the sam
 <a id="theory-8.3.5-p11"></a>
 In our air 30.1% of the spheres supplied 87.4% of the extinction coefficient because, on average, a sphere wider than 500 nm removes 16 times as much light as a narrower one. All of that light went somewhere. Some barely turned aside and could slip into a detector’s cone, and some crossed another line of sight and washed out a distant target. Extinction counts the light that left without saying which way it went. [Section 8.4](phase-functions.md) follows it.
 
-[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
+[Part II opening and symbols](../parts/weather-climate/index.md) · [Index for Part II](../parts/weather-climate/subject-index.md)
 
 ## Sources
 

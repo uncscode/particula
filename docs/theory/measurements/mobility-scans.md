@@ -535,7 +535,7 @@ Each error leaves a different trace.
 <a id="theory-10.7.3-p19"></a>
 The 20% error survived 14,400 counts because the count was right and its label was wrong. What remains is a distribution of mobility diameters for particles we took to be spheres. An irregular or denser particle can share a mobility diameter with ours and still respond differently when the air speeds up. The next section [accelerates particles through a nozzle](aerodynamic-time-of-flight.md#theory-10.8-p1) and sizes them by how far they lag behind the gas.
 
-[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
+[Part III opening and symbols](../parts/part-ii/index.md) · [Index for Part III](../parts/part-ii/subject-index.md)
 
 ## Sources
 

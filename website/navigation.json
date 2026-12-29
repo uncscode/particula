@@ -632,127 +632,20 @@
             ]
           },
           {
-            "label": "I.6 · Cloud microphysics and deposition",
+            "label": "I.6 · Dry deposition and filtration",
             "items": [
               {
-                "label": "I.6.1 Köhler theory and cloud activation",
-                "slug": "theory/clouds/kohler-activation"
-              },
-              {
-                "label": "I.6.2 Droplet spectra, entrainment and warm rain",
-                "slug": "theory/clouds/droplet-spectra-warm-rain"
-              },
-              {
-                "label": "I.6.3 Mixed-phase clouds and ice microphysics",
-                "slug": "theory/clouds/mixed-phase-clouds"
-              },
-              {
-                "label": "I.6.4 Cloud processing, scavenging and wet deposition",
-                "slug": "theory/clouds/cloud-processing-wet-deposition"
-              },
-              {
-                "label": "I.6.5 Dry deposition and surface resistance",
+                "label": "I.6.1 Dry deposition and surface resistance",
                 "slug": "theory/clouds/dry-deposition"
               },
               {
-                "label": "I.6.6 Cloud modification and electrification",
-                "slug": "theory/clouds/cloud-modification-electrification"
-              },
-              {
-                "label": "I.6.7 Particle capture and filtration",
+                "label": "I.6.2 Particle capture and filtration",
                 "slug": "theory/clouds/particle-capture-filtration"
               }
             ]
           },
           {
-            "label": "I.7 · Atmospheric dynamics, weather and transport",
-            "collapsed": true,
-            "items": [
-              {
-                "label": "I.7.1 Forces, balanced flow and general circulation",
-                "slug": "theory/dynamics/balanced-flow"
-              },
-              {
-                "label": "I.7.2 Boundary-layer turbulence and entrainment",
-                "slug": "theory/dynamics/boundary-layer"
-              },
-              {
-                "label": "I.7.3 Atmospheric diffusion and plume dispersion",
-                "slug": "theory/dynamics/plume-dispersion"
-              },
-              {
-                "label": "I.7.4 Air-mass histories and weather systems",
-                "slug": "theory/dynamics/air-mass-histories"
-              },
-              {
-                "label": "I.7.5 Surface heterogeneity and local circulation",
-                "slug": "theory/dynamics/surface-contrasts"
-              }
-            ]
-          },
-          {
-            "label": "I.8 · Aerosol optics and radiative transfer",
-            "collapsed": true,
-            "items": [
-              {
-                "label": "I.8.1 Optical constants, efficiencies and cross sections",
-                "slug": "theory/optics/cross-sections"
-              },
-              {
-                "label": "I.8.2 Sphere scattering, asymptotic limits and morphology",
-                "slug": "theory/optics/sphere-limits"
-              },
-              {
-                "label": "I.8.3 Population extinction, optical depth and visibility",
-                "slug": "theory/optics/population-extinction"
-              },
-              {
-                "label": "I.8.4 Phase functions and angular scattering",
-                "slug": "theory/optics/phase-functions"
-              },
-              {
-                "label": "I.8.5 Radiative transfer, heating and remote sensing",
-                "slug": "theory/optics/radiative-transfer"
-              }
-            ]
-          },
-          {
-            "label": "I.9 · Climate dynamics, transport models and inference",
-            "collapsed": true,
-            "items": [
-              {
-                "label": "I.9.1 Aerosol radiative effects and cloud adjustments",
-                "slug": "theory/climate/aerosol-radiative-effects"
-              },
-              {
-                "label": "I.9.2 Climate forcing, sensitivity and feedback",
-                "slug": "theory/climate/forcing-sensitivity-feedback"
-              },
-              {
-                "label": "I.9.3 Chemical transport models and numerical methods",
-                "slug": "theory/climate/transport-models"
-              },
-              {
-                "label": "I.9.4 Receptor models and concentration statistics",
-                "slug": "theory/climate/receptor-models"
-              },
-              {
-                "label": "I.9.5 Climate variability, attribution and prediction",
-                "slug": "theory/climate/climate-variability"
-              },
-              {
-                "label": "I.9.6 Chamber budgets and independent model tests",
-                "slug": "theory/climate/chamber-budgets"
-              },
-              {
-                "label": "I.9.7 Inverse problems, resolution and uncertainty",
-                "slug": "theory/climate/inverse-problems"
-              }
-            ]
-          },
-          {
             "label": "Related reading",
-            "collapsed": true,
             "items": [
               {
                 "label": "Air viscosity and mean free path",
@@ -789,7 +682,134 @@
               {
                 "label": "Interparticle forces",
                 "slug": "theory/dynamics/interparticle-forces"
+              }
+            ]
+          },
+          {
+            "label": "Index for Part I",
+            "slug": "theory/parts/part-i/subject-index"
+          }
+        ]
+      },
+      {
+        "label": "Part II · Aerosols, Weather and Climate",
+        "collapsed": true,
+        "items": [
+          {
+            "label": "Introduction and symbols",
+            "slug": "theory/parts/weather-climate"
+          },
+          {
+            "label": "II.1 · Cloud microphysics and wet deposition",
+            "items": [
+              {
+                "label": "II.1.1 Köhler theory and cloud activation",
+                "slug": "theory/clouds/kohler-activation"
               },
+              {
+                "label": "II.1.2 Droplet spectra, entrainment and warm rain",
+                "slug": "theory/clouds/droplet-spectra-warm-rain"
+              },
+              {
+                "label": "II.1.3 Mixed-phase clouds and ice microphysics",
+                "slug": "theory/clouds/mixed-phase-clouds"
+              },
+              {
+                "label": "II.1.4 Cloud processing, scavenging and wet deposition",
+                "slug": "theory/clouds/cloud-processing-wet-deposition"
+              },
+              {
+                "label": "II.1.5 Cloud modification and electrification",
+                "slug": "theory/clouds/cloud-modification-electrification"
+              }
+            ]
+          },
+          {
+            "label": "II.2 · Atmospheric dynamics, weather and transport",
+            "items": [
+              {
+                "label": "II.2.1 Forces, balanced flow and general circulation",
+                "slug": "theory/dynamics/balanced-flow"
+              },
+              {
+                "label": "II.2.2 Boundary-layer turbulence and entrainment",
+                "slug": "theory/dynamics/boundary-layer"
+              },
+              {
+                "label": "II.2.3 Atmospheric diffusion and plume dispersion",
+                "slug": "theory/dynamics/plume-dispersion"
+              },
+              {
+                "label": "II.2.4 Air-mass histories and weather systems",
+                "slug": "theory/dynamics/air-mass-histories"
+              },
+              {
+                "label": "II.2.5 Surface heterogeneity and local circulation",
+                "slug": "theory/dynamics/surface-contrasts"
+              }
+            ]
+          },
+          {
+            "label": "II.3 · Aerosol optics and radiative transfer",
+            "items": [
+              {
+                "label": "II.3.1 Optical constants, efficiencies and cross sections",
+                "slug": "theory/optics/cross-sections"
+              },
+              {
+                "label": "II.3.2 Sphere scattering, asymptotic limits and morphology",
+                "slug": "theory/optics/sphere-limits"
+              },
+              {
+                "label": "II.3.3 Population extinction, optical depth and visibility",
+                "slug": "theory/optics/population-extinction"
+              },
+              {
+                "label": "II.3.4 Phase functions and angular scattering",
+                "slug": "theory/optics/phase-functions"
+              },
+              {
+                "label": "II.3.5 Radiative transfer, heating and remote sensing",
+                "slug": "theory/optics/radiative-transfer"
+              }
+            ]
+          },
+          {
+            "label": "II.4 · Climate dynamics, transport models and inference",
+            "items": [
+              {
+                "label": "II.4.1 Aerosol radiative effects and cloud adjustments",
+                "slug": "theory/climate/aerosol-radiative-effects"
+              },
+              {
+                "label": "II.4.2 Climate forcing, sensitivity and feedback",
+                "slug": "theory/climate/forcing-sensitivity-feedback"
+              },
+              {
+                "label": "II.4.3 Chemical transport models and numerical methods",
+                "slug": "theory/climate/transport-models"
+              },
+              {
+                "label": "II.4.4 Receptor models and concentration statistics",
+                "slug": "theory/climate/receptor-models"
+              },
+              {
+                "label": "II.4.5 Climate variability, attribution and prediction",
+                "slug": "theory/climate/climate-variability"
+              },
+              {
+                "label": "II.4.6 Chamber budgets and independent model tests",
+                "slug": "theory/climate/chamber-budgets"
+              },
+              {
+                "label": "II.4.7 Inverse problems, resolution and uncertainty",
+                "slug": "theory/climate/inverse-problems"
+              }
+            ]
+          },
+          {
+            "label": "Related reading",
+            "items": [
               {
                 "label": "Ayala collision kernel",
                 "slug": "theory/dynamics/cloud-droplet-coagulation/droplet-coagulation-kernel-ayala2008"
@@ -841,13 +861,13 @@
             ]
           },
           {
-            "label": "Index for Part I",
-            "slug": "theory/parts/part-i/subject-index"
+            "label": "Index for Part II",
+            "slug": "theory/parts/weather-climate/subject-index"
           }
         ]
       },
       {
-        "label": "Part II · Aerosol Measurement and Characterization",
+        "label": "Part III · Aerosol Measurement and Characterization",
         "collapsed": true,
         "items": [
           {
@@ -855,179 +875,191 @@
             "slug": "theory/parts/part-ii"
           },
           {
-            "label": "II.1 · Counting, sizing and particle shape",
+            "label": "III.1 · Counting, sizing and particle shape",
             "items": [
               {
-                "label": "II.1.1 From ambient population to instrument inlet",
+                "label": "III.1.1 From ambient population to instrument inlet",
                 "slug": "theory/measurements/inlet-sampling"
               },
               {
-                "label": "II.1.2 Condensation particle counters and ultrafine counts",
+                "label": "III.1.2 Condensation particle counters and ultrafine counts",
                 "slug": "theory/measurements/condensation-counters"
               },
               {
-                "label": "II.1.3 Electrical mobility and scanning size distributions",
+                "label": "III.1.3 Electrical mobility and scanning size distributions",
                 "slug": "theory/measurements/mobility-scans"
               },
               {
-                "label": "II.1.4 Aerodynamic time of flight",
+                "label": "III.1.4 Aerodynamic time of flight",
                 "slug": "theory/measurements/aerodynamic-time-of-flight"
               },
               {
-                "label": "II.1.5 Impactors, cyclones and electrical collection stages",
+                "label": "III.1.5 Impactors, cyclones and electrical collection stages",
                 "slug": "theory/measurements/impactors-cyclones-and-electrical-collection-stages"
               },
               {
-                "label": "II.1.6 Optical counters and spectrometers",
+                "label": "III.1.6 Optical counters and spectrometers",
                 "slug": "theory/measurements/optical-counters-and-spectrometers"
               },
               {
-                "label": "II.1.7 Microscopy, morphology and particle images",
+                "label": "III.1.7 Microscopy, morphology and particle images",
                 "slug": "theory/measurements/microscopy-morphology-and-particle-images"
               },
               {
-                "label": "II.1.8 Electrical and optical sizing",
+                "label": "III.1.8 Electrical and optical sizing",
                 "slug": "theory/measurements/electrical-and-optical-sizing"
               }
             ]
           },
           {
-            "label": "II.2 · Mass, chemistry and mixing state",
+            "label": "III.2 · Mass, chemistry and mixing state",
             "items": [
               {
-                "label": "II.2.1 Filter gravimetry and reference particulate mass",
+                "label": "III.2.1 Filter gravimetry and reference particulate mass",
                 "slug": "theory/measurements/filter-gravimetry"
               },
               {
-                "label": "II.2.2 Continuous mass monitors",
+                "label": "III.2.2 Continuous mass monitors",
                 "slug": "theory/measurements/continuous-mass-monitors"
               },
               {
-                "label": "II.2.3 Filter chemistry and online soluble ions",
+                "label": "III.2.3 Filter chemistry and online soluble ions",
                 "slug": "theory/measurements/filter-chemistry"
               },
               {
-                "label": "II.2.4 Aerosol mass spectrometry and chemical speciation monitors",
+                "label": "III.2.4 Aerosol mass spectrometry and chemical speciation monitors",
                 "slug": "theory/measurements/aerosol-mass-spectrometry"
               },
               {
-                "label": "II.2.5 Single-particle mass spectra and mixing state",
+                "label": "III.2.5 Single-particle mass spectra and mixing state",
                 "slug": "theory/measurements/single-particle-mass-spectra"
               },
               {
-                "label": "II.2.6 Particle mass classifiers and effective density",
+                "label": "III.2.6 Particle mass classifiers and effective density",
                 "slug": "theory/measurements/particle-mass-classifiers"
               },
               {
-                "label": "II.2.7 Incandescence and refractory black carbon",
+                "label": "III.2.7 Incandescence and refractory black carbon",
                 "slug": "theory/measurements/incandescence"
               },
               {
-                "label": "II.2.8 Chemical composition and mass closure",
+                "label": "III.2.8 Chemical composition and mass closure",
                 "slug": "theory/measurements/mass-closure"
               }
             ]
           },
           {
-            "label": "II.3 · Water uptake, activation and clouds",
+            "label": "III.3 · Water uptake, activation and clouds",
             "items": [
               {
-                "label": "II.3.1 Hygroscopic growth and volatility measurements",
+                "label": "III.3.1 Hygroscopic growth and volatility measurements",
                 "slug": "theory/measurements/hygroscopic-growth"
               },
               {
-                "label": "II.3.2 Cloud condensation nuclei counters",
+                "label": "III.3.2 Cloud condensation nuclei counters",
                 "slug": "theory/measurements/ccn-counters"
               },
               {
-                "label": "II.3.3 Ice-nucleating particle measurements",
+                "label": "III.3.3 Ice-nucleating particle measurements",
                 "slug": "theory/measurements/ice-nucleating-particles"
               },
               {
-                "label": "II.3.4 Airborne cloud probes and hydrometeor imaging",
+                "label": "III.3.4 Airborne cloud probes and hydrometeor imaging",
                 "slug": "theory/measurements/airborne-cloud-probes"
               }
             ]
           },
           {
-            "label": "II.4 · Local optical properties",
+            "label": "Index for Part III",
+            "slug": "theory/parts/part-ii/subject-index"
+          }
+        ]
+      },
+      {
+        "label": "Part IV · Aerosol Observations and Remote Sensing",
+        "collapsed": true,
+        "items": [
+          {
+            "label": "Introduction and symbols",
+            "slug": "theory/parts/observations-remote-sensing"
+          },
+          {
+            "label": "IV.1 · Local optical properties",
             "items": [
               {
-                "label": "II.4.1 Integrating and humidified nephelometers",
+                "label": "IV.1.1 Integrating and humidified nephelometers",
                 "slug": "theory/measurements/nephelometers"
               },
               {
-                "label": "II.4.2 Filter absorption and photoacoustic measurements",
+                "label": "IV.1.2 Filter absorption and photoacoustic measurements",
                 "slug": "theory/measurements/filter-absorption"
               },
               {
-                "label": "II.4.3 Cavity extinction and optical closure",
+                "label": "IV.1.3 Cavity extinction and optical closure",
                 "slug": "theory/measurements/cavity-extinction"
               }
             ]
           },
           {
-            "label": "II.5 · Ground and satellite remote sensing",
+            "label": "IV.2 · Ground and satellite remote sensing",
             "items": [
               {
-                "label": "II.5.1 Sun photometers and sky radiance",
+                "label": "IV.2.1 Sun photometers and sky radiance",
                 "slug": "theory/measurements/sun-photometers"
               },
               {
-                "label": "II.5.2 Elastic lidar and ceilometers",
+                "label": "IV.2.2 Elastic lidar and ceilometers",
                 "slug": "theory/measurements/elastic-lidar"
               },
               {
-                "label": "II.5.3 Raman and high-spectral-resolution lidar",
+                "label": "IV.2.3 Raman and high-spectral-resolution lidar",
                 "slug": "theory/measurements/raman-hsrl-lidar"
               },
               {
-                "label": "II.5.4 Doppler lidar and cloud radar",
+                "label": "IV.2.4 Doppler lidar and cloud radar",
                 "slug": "theory/measurements/doppler-lidar-cloud-radar"
               },
               {
-                "label": "II.5.5 Satellite radiometers and aerosol maps",
+                "label": "IV.2.5 Satellite radiometers and aerosol maps",
                 "slug": "theory/measurements/satellite-radiometers"
               },
               {
-                "label": "II.5.6 Multiangle imaging and polarimetry",
+                "label": "IV.2.6 Multiangle imaging and polarimetry",
                 "slug": "theory/measurements/multiangle-polarimetry"
               },
               {
-                "label": "II.5.7 Spaceborne lidar and layer classification",
+                "label": "IV.2.7 Spaceborne lidar and layer classification",
                 "slug": "theory/measurements/spaceborne-lidar"
               }
             ]
           },
           {
-            "label": "II.6 · Field observations and independent tests",
-            "collapsed": true,
+            "label": "IV.3 · Field observations and independent tests",
             "items": [
               {
-                "label": "II.6.1 Aircraft, tethered profiles and mobile sampling",
+                "label": "IV.3.1 Aircraft, tethered profiles and mobile sampling",
                 "slug": "theory/measurements/mobile-profiles"
               },
               {
-                "label": "II.6.2 Turbulent fluxes and deposition measurements",
+                "label": "IV.3.2 Turbulent fluxes and deposition measurements",
                 "slug": "theory/measurements/turbulent-fluxes"
               },
               {
-                "label": "II.6.3 Sensor networks and field calibration",
+                "label": "IV.3.3 Sensor networks and field calibration",
                 "slug": "theory/measurements/sensor-calibration"
               },
               {
-                "label": "II.6.4 Surface, profile and column representativeness",
+                "label": "IV.3.4 Surface, profile and column representativeness",
                 "slug": "theory/measurements/column-representativeness"
               },
               {
-                "label": "II.6.5 Independent tests of field closure",
+                "label": "IV.3.5 Independent tests of field closure",
                 "slug": "theory/measurements/field-closure"
               }
             ]
           },
           {
             "label": "Related reading",
-            "collapsed": true,
             "items": [
               {
                 "label": "Surface reflection and satellite bands",
@@ -1036,13 +1068,13 @@
             ]
           },
           {
-            "label": "Index for Part II",
-            "slug": "theory/parts/part-ii/subject-index"
+            "label": "Index for Part IV",
+            "slug": "theory/parts/observations-remote-sensing/subject-index"
           }
         ]
       },
       {
-        "label": "Part III · Aerosols in Natural Systems",
+        "label": "Part V · Aerosols in Natural Systems",
         "collapsed": true,
         "items": [
           {
@@ -1050,142 +1082,141 @@
             "slug": "theory/parts/part-iii"
           },
           {
-            "label": "III.1 · Ocean waves and marine aerosol",
+            "label": "V.1 · Ocean waves and marine aerosol",
             "items": [
               {
-                "label": "III.1.1 Wave breaking and active source area",
+                "label": "V.1.1 Wave breaking and active source area",
                 "slug": "theory/marine/wave-breaking"
               },
               {
-                "label": "III.1.2 Bubbles, jets and spray drops",
+                "label": "V.1.2 Bubbles, jets and spray drops",
                 "slug": "theory/marine/spray-drops"
               },
               {
-                "label": "III.1.3 Production and effective sea-spray flux",
+                "label": "V.1.3 Production and effective sea-spray flux",
                 "slug": "theory/marine/spray-flux"
               },
               {
-                "label": "III.1.4 Marine precursors and cloud-active particles",
+                "label": "V.1.4 Marine precursors and cloud-active particles",
                 "slug": "theory/marine/marine-precursors"
               }
             ]
           },
           {
-            "label": "III.2 · Wind erosion, mineral dust and fallout",
+            "label": "V.2 · Wind erosion, mineral dust and fallout",
             "items": [
               {
-                "label": "III.2.1 Wind stress and soil supply",
+                "label": "V.2.1 Wind stress and soil supply",
                 "slug": "theory/dynamics/wind-erosion"
               },
               {
-                "label": "III.2.2 Saltation and fine dust emission",
+                "label": "V.2.2 Saltation and fine dust emission",
                 "slug": "theory/dynamics/dust-emission"
               },
               {
-                "label": "III.2.3 Transport and atmospheric processing of dust",
+                "label": "V.2.3 Transport and atmospheric processing of dust",
                 "slug": "theory/dynamics/dust-transport"
               },
               {
-                "label": "III.2.4 Fallout, optical depth and surface soiling",
+                "label": "V.2.4 Fallout, optical depth and surface soiling",
                 "slug": "theory/dynamics/dust-deposition"
               }
             ]
           },
           {
-            "label": "III.3 · Wildland fires and smoke evolution",
+            "label": "V.3 · Wildland fires and smoke evolution",
             "items": [
               {
-                "label": "III.3.1 Fuel, combustion phase and particle yields",
+                "label": "V.3.1 Fuel, combustion phase and particle yields",
                 "slug": "theory/dynamics/fire-emissions"
               },
               {
-                "label": "III.3.2 Plume rise, entrainment and injection",
+                "label": "V.3.2 Plume rise, entrainment and injection",
                 "slug": "theory/dynamics/plume-rise"
               },
               {
-                "label": "III.3.3 Smoke aging and secondary material",
+                "label": "V.3.3 Smoke aging and secondary material",
                 "slug": "theory/dynamics/smoke-aging"
               },
               {
-                "label": "III.3.4 Smoke, visibility and boundary-layer feedback",
+                "label": "V.3.4 Smoke, visibility and boundary-layer feedback",
                 "slug": "theory/dynamics/smoke-visibility"
               },
               {
-                "label": "III.3.5 Fires at the wildland–urban interface",
+                "label": "V.3.5 Fires at the wildland–urban interface",
                 "slug": "theory/dynamics/interface-fires"
               }
             ]
           },
           {
-            "label": "III.4 · Weather events and the cryosphere",
+            "label": "V.4 · Weather events and the cryosphere",
             "items": [
               {
-                "label": "III.4.1 Fog onset, visibility and clearing",
+                "label": "V.4.1 Fog onset, visibility and clearing",
                 "slug": "theory/dynamics/fog-visibility"
               },
               {
-                "label": "III.4.2 Precipitation and event attribution",
+                "label": "V.4.2 Precipitation and event attribution",
                 "slug": "theory/dynamics/precipitation-attribution"
               },
               {
-                "label": "III.4.3 Storm electricity and mixed-phase structure",
+                "label": "V.4.3 Storm electricity and mixed-phase structure",
                 "slug": "theory/dynamics/storm-electricity"
               },
               {
-                "label": "III.4.4 Arctic haze, blowing snow and sea salt",
+                "label": "V.4.4 Arctic haze, blowing snow and sea salt",
                 "slug": "theory/dynamics/arctic-haze"
               },
               {
-                "label": "III.4.5 Light-absorbing impurities in snow and ice",
+                "label": "V.4.5 Light-absorbing impurities in snow and ice",
                 "slug": "theory/dynamics/snow-impurities"
               }
             ]
           },
           {
-            "label": "III.5 · Volcanic ash and stratospheric aerosol",
+            "label": "V.5 · Volcanic ash and stratospheric aerosol",
             "items": [
               {
-                "label": "III.5.1 Eruption columns and ash fallout",
+                "label": "V.5.1 Eruption columns and ash fallout",
                 "slug": "theory/dynamics/ash-fallout"
               },
               {
-                "label": "III.5.2 From volcanic sulfur to sulfate",
+                "label": "V.5.2 From volcanic sulfur to sulfate",
                 "slug": "theory/chemistry/volcanic-sulfate"
               },
               {
-                "label": "III.5.3 Persistent layers and stratospheric smoke",
+                "label": "V.5.3 Persistent layers and stratospheric smoke",
                 "slug": "theory/dynamics/stratospheric-layers"
               },
               {
-                "label": "III.5.4 Polar chemistry and radiative perturbations",
+                "label": "V.5.4 Polar chemistry and radiative perturbations",
                 "slug": "theory/chemistry/polar-ozone-particles"
               }
             ]
           },
           {
-            "label": "III.6 · Biological aerosols and natural airborne material",
+            "label": "V.6 · Biological aerosols and natural airborne material",
             "items": [
               {
-                "label": "III.6.1 Pollen, fragments and environmental particle classes",
+                "label": "V.6.1 Pollen, fragments and environmental particle classes",
                 "slug": "theory/biosphere/pollen-classes"
               },
               {
-                "label": "III.6.2 Hydration, shape and apparent size",
+                "label": "V.6.2 Hydration, shape and apparent size",
                 "slug": "theory/biosphere/pollen-hydration"
               },
               {
-                "label": "III.6.3 Interpreting seasonal environmental records",
+                "label": "V.6.3 Interpreting seasonal environmental records",
                 "slug": "theory/biosphere/pollen-seasons"
               },
               {
-                "label": "III.6.4 Biological material in Earth-system observations",
+                "label": "V.6.4 Biological material in Earth-system observations",
                 "slug": "theory/biosphere/biological-cloud-ice"
               }
             ]
           },
           {
             "label": "Related reading",
-            "collapsed": true,
             "items": [
               {
                 "label": "Dust released by two gusts",
@@ -1194,13 +1225,13 @@
             ]
           },
           {
-            "label": "Index for Part III",
+            "label": "Index for Part V",
             "slug": "theory/parts/part-iii/subject-index"
           }
         ]
       },
       {
-        "label": "Part IV · Aerosols and Human Activity",
+        "label": "Part VI · Aerosols and Human Activity",
         "collapsed": true,
         "items": [
           {
@@ -1208,105 +1239,105 @@
             "slug": "theory/parts/part-iv"
           },
           {
-            "label": "IV.1 · Agricultural aerosols, crops and canopy exchange",
+            "label": "VI.1 · Agricultural aerosols, crops and canopy exchange",
             "items": [
               {
-                "label": "IV.1.1 The canopy as a receiving surface",
+                "label": "VI.1.1 The canopy as a receiving surface",
                 "slug": "theory/agriculture/canopy-exchange"
               },
               {
-                "label": "IV.1.2 Agricultural spray spectra and drift observations",
+                "label": "VI.1.2 Agricultural spray spectra and drift observations",
                 "slug": "theory/agriculture/spray-spectra"
               },
               {
-                "label": "IV.1.3 Tillage, harvest and delayed release",
+                "label": "VI.1.3 Tillage, harvest and delayed release",
                 "slug": "theory/agriculture/delayed-release"
               },
               {
-                "label": "IV.1.4 Agricultural ammonia and secondary particles",
+                "label": "VI.1.4 Agricultural ammonia and secondary particles",
                 "slug": "theory/agriculture/agricultural-ammonia"
               }
             ]
           },
           {
-            "label": "IV.2 · Industrial aerosols, particle manufacture and controls",
+            "label": "VI.2 · Industrial aerosols, particle manufacture and controls",
             "items": [
               {
-                "label": "IV.2.1 Industrial sprays and drying",
+                "label": "VI.2.1 Industrial sprays and drying",
                 "slug": "theory/industry/industrial-sprays-and-drying"
               },
               {
-                "label": "IV.2.2 High-temperature particle synthesis",
+                "label": "VI.2.2 High-temperature particle synthesis",
                 "slug": "theory/industry/high-temperature-particle-synthesis"
               },
               {
-                "label": "IV.2.3 Mining and mineral processing",
+                "label": "VI.2.3 Mining and mineral processing",
                 "slug": "theory/industry/mining-and-mineral-processing"
               },
               {
-                "label": "IV.2.4 Industrial collectors and emissions accounting",
+                "label": "VI.2.4 Industrial collectors and emissions accounting",
                 "slug": "theory/industry/industrial-collectors-and-emissions-accounting"
               },
               {
-                "label": "IV.2.5 Cleanrooms and surface contamination",
+                "label": "VI.2.5 Cleanrooms and surface contamination",
                 "slug": "theory/industry/cleanrooms-and-surface-contamination"
               }
             ]
           },
           {
-            "label": "IV.3 · Indoor air, buildings and inhaled particles",
+            "label": "VI.3 · Indoor air, buildings and inhaled particles",
             "items": [
               {
-                "label": "IV.3.1 Entry and air exchange",
+                "label": "VI.3.1 Entry and air exchange",
                 "slug": "theory/indoor/entry-air-exchange"
               },
               {
-                "label": "IV.3.2 Indoor chemistry and surface reservoirs",
+                "label": "VI.3.2 Indoor chemistry and surface reservoirs",
                 "slug": "theory/indoor/indoor-chemistry-surface-reservoirs"
               },
               {
-                "label": "IV.3.3 Recirculation and connected rooms",
+                "label": "VI.3.3 Recirculation and connected rooms",
                 "slug": "theory/indoor/recirculation-connected-rooms"
               },
               {
-                "label": "IV.3.4 Inhalable fractions and physical deposition",
+                "label": "VI.3.4 Inhalable fractions and physical deposition",
                 "slug": "theory/indoor/inhalable-fractions-physical-deposition"
               }
             ]
           },
           {
-            "label": "IV.4 · Transportation, aviation and urban air",
+            "label": "VI.4 · Transportation, aviation and urban air",
             "items": [
               {
-                "label": "IV.4.1 Exhaust particles and early dilution",
+                "label": "VI.4.1 Exhaust particles and early dilution",
                 "slug": "theory/transportation/exhaust-particles"
               },
               {
-                "label": "IV.4.2 Brake, tire, rail and road dust",
+                "label": "VI.4.2 Brake, tire, rail and road dust",
                 "slug": "theory/transportation/road-dust"
               },
               {
-                "label": "IV.4.3 Street canyons and urban source mixtures",
+                "label": "VI.4.3 Street canyons and urban source mixtures",
                 "slug": "theory/transportation/street-canyons"
               },
               {
-                "label": "IV.4.4 Ship plumes and marine background",
+                "label": "VI.4.4 Ship plumes and marine background",
                 "slug": "theory/transportation/ship-plumes"
               },
               {
-                "label": "IV.4.5 Aircraft particles and contrail persistence",
+                "label": "VI.4.5 Aircraft particles and contrail persistence",
                 "slug": "theory/transportation/aircraft-contrails"
               }
             ]
           },
           {
-            "label": "Index for Part IV",
+            "label": "Index for Part VI",
             "slug": "theory/parts/part-iv/subject-index"
           }
         ]
       },
       {
-        "label": "Part V · Planetary Aerosols and Cosmic Dust",
+        "label": "Part VII · Planetary Aerosols and Cosmic Dust",
         "collapsed": true,
         "items": [
           {
@@ -1314,95 +1345,95 @@
             "slug": "theory/parts/part-v"
           },
           {
-            "label": "V.1 · Planetary atmospheres, clouds and hazes",
+            "label": "VII.1 · Planetary atmospheres, clouds and hazes",
             "items": [
               {
-                "label": "V.1.1 Suspension in other atmospheres",
+                "label": "VII.1.1 Suspension in other atmospheres",
                 "slug": "theory/planetary/suspension"
               },
               {
-                "label": "V.1.2 Martian dust cycles",
+                "label": "VII.1.2 Martian dust cycles",
                 "slug": "theory/planetary/martian-dust-cycles"
               },
               {
-                "label": "V.1.3 Venus clouds and Titan haze",
+                "label": "VII.1.3 Venus clouds and Titan haze",
                 "slug": "theory/planetary/venus-clouds-and-titan-haze"
               },
               {
-                "label": "V.1.4 Retrieving layers on distant worlds",
+                "label": "VII.1.4 Retrieving layers on distant worlds",
                 "slug": "theory/planetary/retrieving-layers-on-distant-worlds"
               }
             ]
           },
           {
-            "label": "V.2 · Interplanetary and interstellar grains",
+            "label": "VII.2 · Interplanetary and interstellar grains",
             "items": [
               {
-                "label": "V.2.1 Cosmic dust collections and inferred populations",
+                "label": "VII.2.1 Cosmic dust collections and inferred populations",
                 "slug": "theory/grains/cosmic-dust"
               },
               {
-                "label": "V.2.2 Radiation forces and charged grains",
+                "label": "VII.2.2 Radiation forces and charged grains",
                 "slug": "theory/grains/radiation-forces"
               },
               {
-                "label": "V.2.3 Rings, scattered light and occultation",
+                "label": "VII.2.3 Rings, scattered light and occultation",
                 "slug": "theory/grains/ring-occultation"
               },
               {
-                "label": "V.2.4 Interstellar extinction and emission",
+                "label": "VII.2.4 Interstellar extinction and emission",
                 "slug": "theory/grains/interstellar-extinction"
               }
             ]
           },
           {
-            "label": "V.3 · Dust growth and drift in planet-forming disks",
+            "label": "VII.3 · Dust growth and drift in planet-forming disks",
             "items": [
               {
-                "label": "V.3.1 Coupling to orbiting gas",
+                "label": "VII.3.1 Coupling to orbiting gas",
                 "slug": "theory/disks/coupling-to-orbiting-gas"
               },
               {
-                "label": "V.3.2 Sticking, bouncing and fragmentation",
+                "label": "VII.3.2 Sticking, bouncing and fragmentation",
                 "slug": "theory/disks/collision-outcomes"
               },
               {
-                "label": "V.3.3 Growth barriers and radial drift",
+                "label": "VII.3.3 Growth barriers and radial drift",
                 "slug": "theory/disks/growth-barriers-and-drift"
               },
               {
-                "label": "V.3.4 What disk images constrain",
+                "label": "VII.3.4 What disk images constrain",
                 "slug": "theory/disks/what-disk-images-constrain"
               }
             ]
           },
           {
-            "label": "V.4 · Lunar dust and other airless surfaces",
+            "label": "VII.4 · Lunar dust and other airless surfaces",
             "items": [
               {
-                "label": "V.4.1 Regolith, adhesion and ballistic motion",
+                "label": "VII.4.1 Regolith, adhesion and ballistic motion",
                 "slug": "theory/airless/regolith-and-ballistic-motion"
               },
               {
-                "label": "V.4.2 Apollo surface dust observations",
+                "label": "VII.4.2 Apollo surface dust observations",
                 "slug": "theory/airless/apollo-surface-dust-observations"
               },
               {
-                "label": "V.4.3 LADEE impact measurements and optical limits",
+                "label": "VII.4.3 LADEE impact measurements and optical limits",
                 "slug": "theory/airless/ladee-impact-optical-limits"
               },
               {
-                "label": "V.4.4 From the lunar surface to cabin air",
+                "label": "VII.4.4 From the lunar surface to cabin air",
                 "slug": "theory/airless/lunar-surface-to-cabin-air"
               },
               {
-                "label": "V.4.5 Comparing lunar ejecta with asteroid particles",
+                "label": "VII.4.5 Comparing lunar ejecta with asteroid particles",
                 "slug": "theory/airless/lunar-ejecta-and-asteroid-particles"
               }
             ]
           },
           {
-            "label": "Index for Part V",
+            "label": "Index for Part VII",
             "slug": "theory/parts/part-v/subject-index"
           }
         ]

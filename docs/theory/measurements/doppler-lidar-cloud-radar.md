@@ -591,7 +591,7 @@ Look at the Doppler spectrum first. If a separate cloud peak is present, it give
 <a id="theory-10.29.2-p48"></a>
 This section left out ice, whose dielectric factor and shapes differ, the polarization of the return, winds from scanning instruments, rain-rate relations beyond the remark above, and the evaporation of drizzle below cloud base, which changes its spectrum with height. It also treated one height at a time. The next section looks down from satellites, with [radiometers that map aerosol over whole regions](satellite-radiometers.md#theory-10.30-p1).
 
-[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
+[Part IV opening and symbols](../parts/observations-remote-sensing/index.md) · [Index for Part IV](../parts/observations-remote-sensing/subject-index.md)
 
 ## Sources
 

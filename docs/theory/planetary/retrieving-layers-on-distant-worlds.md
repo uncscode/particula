@@ -507,7 +507,7 @@ This chapter asked which aerosol physics carries over from Earth. The laws did. 
 <a id="theory-21.4.2-p36"></a>
 Some dust from space saves us the journey and comes to Earth. We can put a grain under a microscope. Does [holding the grain](../grains/cosmic-dust.md#theory-22.1) finally tell us its mass, and which grains never entered the catalog?
 
-[Part V opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
+[Part VII opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
 
 ## Sources
 

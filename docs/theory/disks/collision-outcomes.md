@@ -350,7 +350,7 @@ Our equal-mass ledger cannot settle it either. When one body is 1000 times as he
 <a id="theory-23.2.2-p21"></a>
 The 60% in the opening puzzle comes from our equal-piece census. It covers equal starting masses, one encounter per body, equal fragments and outcome counts that we chose, so it predicts nothing about a real disk. Later collisions would mix the products, and unequal pairs would need their own probabilities. Growth also takes time. In the [disk of Section 23.1](coupling-to-orbiting-gas.md#theory-23.1.1-p15), where pressure falls outward, drag makes solids drift inward even without radial gas flow. Can they [grow before they drift away](growth-barriers-and-drift.md#theory-23.3.2-p1)?
 
-[Part V opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
+[Part VII opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
 
 ## Sources
 

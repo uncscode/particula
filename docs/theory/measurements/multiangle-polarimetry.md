@@ -788,7 +788,7 @@ In our ocean example, polarization helped separate haze from the surface. With t
 <a id="theory-10.31.2-p50"></a>
 To measure the profile, we can send our own light and time its return. For a satellite looking straight down, the light scattered at 4 km travels 6 km less on the round trip than the light scattered at 1 km. At about 300 meters per microsecond it arrives 20 microseconds earlier. The next section [takes that lidar into space](spaceborne-lidar.md#theory-10.32-p1).
 
-[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
+[Part IV opening and symbols](../parts/observations-remote-sensing/index.md) · [Index for Part IV](../parts/observations-remote-sensing/subject-index.md)
 
 ## Sources
 

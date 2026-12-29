@@ -355,7 +355,7 @@ Could a 300 µg store explain that first hour? It holds enough mass, but at the 
 <a id="theory-19.2.2-p10"></a>
 We treated the room as the only indoor volume. What if the flush cleared this room while [another stayed loaded with dust](recirculation-connected-rooms.md#theory-19.3-p1)? Could [a shared return duct](recirculation-connected-rooms.md#theory-19.3.1-p6) deliver the same delayed supply?
 
-[Part IV opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
+[Part VI opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
 
 ## Sources
 

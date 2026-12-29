@@ -482,7 +482,7 @@ Some questions need another measurement, however good the spectrum is.
 <a id="theory-10.15.3-p37"></a>
 These shares belong to this mixture, this lens and this size distribution. One question is still open. The spectrum averages over many particles, so it cannot say whether sulfate and nitrate were in the same ones. The next section, on [single-particle mass spectra and mixing state](single-particle-mass-spectra.md#theory-10.16-p1), looks at the particles one at a time.
 
-[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
+[Part III opening and symbols](../parts/part-ii/index.md) · [Index for Part III](../parts/part-ii/subject-index.md)
 
 ## Sources
 

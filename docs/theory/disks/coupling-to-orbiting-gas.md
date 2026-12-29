@@ -550,7 +550,7 @@ The answer holds for a population of compact spheres of fixed size in a smooth s
 <a id="theory-23.1.2-p20"></a>
 Return to the original disk, where pressure falls outward, and add a smaller neighbor in the same gas with the same mixing. At 30 au a solid grain of 1 mm radius has a tenth of the pebble's $\mathrm{St}_0$ and drifts inward at 0.65 m s⁻¹. The pebble drifts inward at 6.46 m s⁻¹. The local difference in radial speed is 5.8 m s⁻¹ even before turbulence contributes. If their paths bring them into contact, do they [stick, bounce or break](collision-outcomes.md#theory-23.2.2-p18)?
 
-[Part V opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
+[Part VII opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
 
 ## Sources
 

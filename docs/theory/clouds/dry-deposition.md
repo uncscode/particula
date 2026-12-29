@@ -36,7 +36,7 @@ Grass takes gases and particles out of the air even when no rain falls. This is 
 An instrument on a tower sees neither wait. It measures a *net flux*, all that eddies, swirls of air, carry up past it minus all that they carry down. Falling is not in it. Over one French meadow the net for particles about 0.5 µm across pointed up in most half-hours of a June campaign. Yet artificial grass in the same field kept collecting a dye of similar size. By itself, the flux above a surface shows neither the longest wait nor how much the surface removed.
 
 <a id="theory-6.5-p4"></a>
-[Section 6.4](cloud-processing-wet-deposition.md#theory-6.4.4-p10) ended with falling particles and asked how a dry surface takes them.
+For a comparison with removal by rain, follow the [falling particles in a dry column](cloud-processing-wet-deposition.md#theory-6.4.4-p10) in Part II.
 
 ## Knowledge graph
 
@@ -87,7 +87,7 @@ F={}&\text{given back}-\text{taken up}-\text{gain of the air below}\\
 $$
 
 <a id="theory-6.5.1-p7"></a>
-Taken up includes particles that fall onto the surface. Up to 0.5 µm, falling is at most about 0.01 mm s⁻¹, so we drop the last term. The gain of the air below is *storage*, which [the flux budget in §II.6.2](../measurements/turbulent-fluxes.md#theory-10.34.2-eq2) shows how to measure. When the air below loses particles, the gain is negative and pushes the flux up. Suppose clean air mixes in from above. Let the concentration be the same from the ground to a sensor at height $h$, and fall at the relative rate $k$. With uptake as the only other term,
+Taken up includes particles that fall onto the surface. Up to 0.5 µm, falling is at most about 0.01 mm s⁻¹, so we drop the last term. The gain of the air below is *storage*, which [the flux budget in §IV.3.2](../measurements/turbulent-fluxes.md#theory-10.34.2-eq2) shows how to measure. When the air below loses particles, the gain is negative and pushes the flux up. Suppose clean air mixes in from above. Let the concentration be the same from the ground to a sensor at height $h$, and fall at the relative rate $k$. With uptake as the only other term,
 
 <a id="theory-6.5.1-eq2"></a>
 [Equation 6.5.1.2](#theory-6.5.1-eq2) · Uptake hidden by a falling concentration
@@ -620,7 +620,7 @@ Each study leaves something open.
 **3. A deeper layer.** How long does nitric acid last in 2000 m of neutral air over our meadow? *$H/v_\text{d}$ doubles to 27.8 h. The wait in the layer grows to 31 s m⁻¹, so Equation 6.5.3.4 gives 45 h.*
 
 <a id="theory-6.5.3-p31"></a>
-Rain and dry ground both clean the air. To see what the particles still aloft do to light, compare the [two size bins in §I.8.3](../optics/population-extinction.md#theory-8.3.2-p1). Could seeding a cloud or an electric field change that on purpose? [Section 6.6](cloud-modification-electrification.md#theory-6.6) asks which observations would show it.
+Rain and dry ground both clean the air. To see what the particles still aloft do to light, compare the [two size bins in §II.3.3](../optics/population-extinction.md#theory-8.3.2-p1). Which sizes slip past a leaf most easily? Would the same particles escape a [filter fiber](particle-capture-filtration.md#theory-6.7)?
 
 [Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
 

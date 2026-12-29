@@ -548,7 +548,7 @@ The nearer account for 271 is A, but it misses by about 80 per cm³. A faster wa
 <a id="theory-9.6.3-p26"></a>
 A test can rule out only rivals that predict a distinguishable result. In a real chamber, perfect mixing, constant rates and known starting numbers each need their own evidence. [Section 9.4](receptor-models.md#theory-9.4.1) meets the same limit outdoors, where several sources share one monitor. The sums $\lambda+\beta_i$ are also a small example of a general problem, in which measurements fix some combinations of the unknowns and leave others free. [Section 9.7](inverse-problems.md#theory-9.7-p1) asks how to find those combinations when there are many unknowns.
 
-[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
+[Part II opening and symbols](../parts/weather-climate/index.md) · [Index for Part II](../parts/weather-climate/subject-index.md)
 
 ## Sources
 

@@ -1025,7 +1025,7 @@ In air held at 0.30%, the 50 nm particle becomes a droplet and the 20 nm particl
 
 [Section 6.2](droplet-spectra-warm-rain.md#theory-6.2) follows the activated drops and asks which cloud makes drizzle first. For particles that stay airborne, compare how fast different sizes [settle and reach dry ground](dry-deposition.md#theory-6.5.3-p1).
 
-[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
+[Part II opening and symbols](../parts/weather-climate/index.md) · [Index for Part II](../parts/weather-climate/subject-index.md)
 
 ## Sources
 

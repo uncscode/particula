@@ -609,7 +609,7 @@ Weight each kept hour by $1/\varphi$ and the mean returns to 10. That works only
 <a id="theory-10.35.2-p46"></a>
 Know the limits of our numbers. The carried case is synthetic, with a signal that follows the wet volume, one gain for all dry particles, a reference that is exactly dry and no daily cycle. Real reference filters [can keep some water](filter-gravimetry.md#theory-10.12.2-eq2). The size of each error depends on these choices. The reasons for the errors do not. The published tests show that corrections can fail or succeed away from home, but not which property of the air decided it. A corrected sensor describes the air at its inlet. How large an area does that one point stand for, and how do you compare it with a flight or a view from space? [Surface, profile and column representativeness](column-representativeness.md#theory-10.4-p1) takes up that question.
 
-[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
+[Part IV opening and symbols](../parts/observations-remote-sensing/index.md) · [Index for Part IV](../parts/observations-remote-sensing/subject-index.md)
 
 ## Sources
 

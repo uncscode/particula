@@ -474,7 +474,7 @@ None of the evidence above completes this test for irregular or porous particles
 <a id="theory-10.8.2-p30"></a>
 A settles eight times as fast as B, yet takes only 16 µs longer between the planes. The speed gap shrinks as each particle catches up. The same lag can do more than delay a particle. If the air turns sharply in front of a plate, A is more likely than B to keep going and strike it. The next section uses that to [collect particles by size](impactors-cyclones-and-electrical-collection-stages.md#theory-10.9-p1), and asks how sharp the cut can be.
 
-[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
+[Part III opening and symbols](../parts/part-ii/index.md) · [Index for Part III](../parts/part-ii/subject-index.md)
 
 ## Sources
 

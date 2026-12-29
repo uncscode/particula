@@ -121,10 +121,10 @@ class EditionTests(unittest.TestCase):
     def test_inventory(self):
         """Every published page gets exactly one spine entry."""
         nav, ids = outline()
-        self.assertEqual(len(ids), 183)
+        self.assertEqual(len(ids), 187)
         self.assertEqual(list(leaves(nav)), list(ids))
-        self.assertEqual(sum(k.endswith("/subject-index") for k in ids), 6)
-        self.assertEqual(len([i for i in nav["items"] if "items" in i]), 5)
+        self.assertEqual(sum(k.endswith("/subject-index") for k in ids), 8)
+        self.assertEqual(len([i for i in nav["items"] if "items" in i]), 7)
 
     def test_links(self):
         """A local fragment cannot quietly become an online link."""

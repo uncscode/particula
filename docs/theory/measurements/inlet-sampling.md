@@ -552,7 +552,7 @@ To separate the tube from the air, run a short second line beside the long one, 
 <a id="theory-10.1.4-p16"></a>
 In our example the tube passed 92% of the 10 nm particles and the small-particle counter saw half of those. We invented that counter. Real ones reach a few nanometers by first growing each particle into a droplet large enough to scatter light. The next section, on [condensation particle counters](condensation-counters.md#theory-10.6-p1), asks how the vapor decides which particles grow and how the smallest detectable size depends on what they are made of.
 
-[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
+[Part III opening and symbols](../parts/part-ii/index.md) · [Index for Part III](../parts/part-ii/subject-index.md)
 
 ## Sources
 

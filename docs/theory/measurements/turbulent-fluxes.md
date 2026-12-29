@@ -809,7 +809,7 @@ The answers are these. (1) −3 mm s⁻¹. The flux is upward, so a negative dep
 <a id="theory-10.34.2-p15"></a>
 Our tower is synthetic. The losses rest on an exponential model with one eddy time, for neutral or unstable air, and the finite-record error rests on the scatter we assumed. They show how the errors scale, not how large they are at your site. There is also a gap in the evidence. None of the sources we used pairs a particle covariance flux with an independent collector or surface budget over the same ground, so we cannot say how well the whole procedure recovers true deposition. One tower sees one patch of land. To know whether many instruments in many places agree, and how to keep them in agreement, we need [sensor networks and field calibration](sensor-calibration.md#theory-10.35-p1).
 
-[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
+[Part IV opening and symbols](../parts/observations-remote-sensing/index.md) · [Index for Part IV](../parts/observations-remote-sensing/subject-index.md)
 
 ## Sources
 

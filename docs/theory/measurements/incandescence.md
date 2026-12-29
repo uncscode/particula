@@ -578,7 +578,7 @@ A report for our air can read: “The rBC mass is 2.61 µg m⁻³ (temperature a
 <a id="theory-10.18.2-p56"></a>
 We now have three numbers for soot, one component of the particles. The last section of this chapter, on [chemical composition and mass closure](mass-closure.md#theory-10.3-p1), adds all components and asks what part of the weighed mass they explain.
 
-[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
+[Part III opening and symbols](../parts/part-ii/index.md) · [Index for Part III](../parts/part-ii/subject-index.md)
 
 ## Sources
 

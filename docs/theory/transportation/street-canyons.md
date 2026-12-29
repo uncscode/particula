@@ -242,7 +242,7 @@ Explaining why a gas reading rose takes a different test. Measure both gases in 
 
 At the coast, the background matters even when we know a ship passed. [For how much of the hour did its plume reach the station?](ship-plumes.md#theory-20.4.2-p1)
 
-[Part IV opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
+[Part VI opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
 
 ## Sources
 

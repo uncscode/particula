@@ -548,7 +548,7 @@ Know the limits of our numbers. The three columns, the exponential correlation, 
 <a id="theory-10.4.3-p27"></a>
 We now have a surface value, a profile and a column, each with its own error. When do they together count as a test of your understanding, and when do they only repeat a shared assumption? [Independent tests of field closure](field-closure.md#theory-10.5-p1) takes up that question.
 
-[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
+[Part IV opening and symbols](../parts/observations-remote-sensing/index.md) · [Index for Part IV](../parts/observations-remote-sensing/subject-index.md)
 
 ## Sources
 

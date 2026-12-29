@@ -429,7 +429,7 @@ This chapter asked what a collected grain or a beam of starlight can reveal abou
 
 Before interpreting the image, ask [what keeps the grains in a thin layer](../disks/coupling-to-orbiting-gas.md#theory-23.1-p1) as they orbit the star.
 
-[Part V opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
+[Part VII opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
 
 ## Sources
 

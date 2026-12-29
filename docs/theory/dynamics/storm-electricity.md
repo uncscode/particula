@@ -325,7 +325,7 @@ A real storm complicates that budget. As rising air expands, charge per cubic me
 <a id="theory-14.3.2-p21"></a>
 In [§14.4 we follow salt over sea ice](arctic-haze.md#theory-14.4-p1). Did it come from a strip of open water or from blowing snow? Once again, what could we measure upwind to tell?
 
-[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
+[Part V opening and symbols](../parts/part-iii/index.md) · [Index for Part V](../parts/part-iii/subject-index.md)
 
 ## Sources
 
