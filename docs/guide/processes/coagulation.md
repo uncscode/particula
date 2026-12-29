@@ -567,10 +567,15 @@ diameter in the Fuchs collection term and adds the two mobility radii
 for contact. This is a geometric assumption. A drag measurement alone
 cannot establish the collision distance of two open aggregates.
 
-For positive-mass rows, `friction_factor` and `diffusive_knudsen` use
-the same mobility radius. Omit empty slots before calling these two
-diagnostics. The separate Coulomb potential calculation still uses the
-material radius. The Brownian kernel itself ignores charge.
+To check drag and contact, call `friction_factor` and `diffusive_knudsen`
+on the Brownian strategy with positive-mass rows only. Both use its
+mobility radius. The combined strategy's own diagnostics use material
+radii, even when a Brownian child has a mobility law.
+
+The Brownian kernel ignores charge. When both partners carry charge,
+`diffusive_knudsen` also applies a Coulomb correction based on material
+radii. Use pairs with at least one neutral particle to check the kernel's
+neutral transport.
 
 The CPU strategy recalculates mobility from current per-particle mass,
 including after growth or a collision. Fixed bins and PDFs retain their
