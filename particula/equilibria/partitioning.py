@@ -310,7 +310,7 @@ def liquid_vapor_obj_function(
         _,
     ) = _calculate_beta_phase(c_j_liquid_new, q_ab, mass_fraction_water_ab)
 
-    c_liquid_total_water_new = c_aq_new_alpha + c_aq_new_beta
+    c_liquid_total_water_new = float(np.add(c_aq_new_alpha, c_aq_new_beta))
 
     alpha_phase_output = (
         c_j_liquid_new_alpha,
