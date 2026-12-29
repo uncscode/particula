@@ -551,23 +551,30 @@ def _prepare_budget(provider, inventory, reactions, temperature, solids):
     )
 
 
-def _check_dry_ammonium_chloride(provider, solids, budget):
+def _check_dry_ammonium_chloride(provider, result, budget):
     """Identify the NH3 + HCl ⇌ NH4Cl cycle independently of phase labels."""
     reactions = [gas.aqueous for gas in budget.reactions.values()]
     if NH3_298.aqueous not in reactions or HCL_298.aqueous not in reactions:
         return
-    # The two dissolution reactions cancel H+. Either gas or condensed
-    # material can supply the conserved ammonium and chloride equivalents.
-    components = provider.mixture.components
-    if not any(components.get(name) == {204: 1, 242: 1} for name in solids):
-        return
-    ions = budget.model.ions
-    totals = budget.conserved[len(budget.model.neutrals) :]
-    if totals[ions.index(204)] > 0 and totals[ions.index(242)] > 0:
-        raise ValueError(
-            "dry NH4Cl gas-solid exchange is unsupported: NH3 and HCl "
-            "dissolution reactions require a liquid reference"
-        )
+    # Check the two sides of the dry reaction separately. For example,
+    # chloride bound in halite cannot supply the missing HCl gas.
+    gases = [
+        reaction
+        for reaction, amount in zip(reactions, budget.gas0, strict=True)
+        if amount > 0
+    ]
+    for name, mass in zip(result.solid_names, result.solid_masses, strict=True):
+        if provider.mixture.components.get(name) != {204: 1, 242: 1}:
+            continue
+        if (
+            mass > 0
+            or budget.initial.solids.get(name, 0) > 0
+            or (NH3_298.aqueous in gases and HCL_298.aqueous in gases)
+        ):
+            raise ValueError(
+                "dry NH4Cl gas-solid exchange is unsupported: NH3 and HCl "
+                "dissolution reactions require a liquid reference"
+            )
 
 
 def equilibrate_species(
@@ -665,9 +672,9 @@ def equilibrate_species(
         for j, g in enumerate(reactions.values())
     ):
         # Aqueous gas laws have no liquid reference after complete dry-out.
-        _check_dry_ammonium_chloride(provider, solids, budget)
         a = aqueous[n:] + dry + surface0
         result = liquid(aqueous[:n], a)
+        _check_dry_ammonium_chloride(provider, result, budget)
         residue = result.dry_ion_masses * 1e-9 / mw[n:]
         return assemble(result, gas0, np.zeros_like(a), residue, 0.0, 0.0, 0.0)
 
