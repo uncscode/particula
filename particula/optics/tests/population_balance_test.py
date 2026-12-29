@@ -122,23 +122,42 @@ def test_external_mixture_scattering_per_metre():
     factors 1/4 and 1/2 give (16,4096), then (4,64).
     Counts per m³ are (4,12) and (2.5,1). The same O(x²) relative
     correction applies to this positive sum at x<0.0008. Lossless
-    dipoles absorb nothing. By symmetry g tends to zero (absolute
-    O(x²) correction), and radar backscatter is 4π times the backward
+    dipoles absorb nothing. Radar backscatter is 4π times the backward
     phase density 3/(8π) times scattering (Eqs. 8.4.2.2–3).
     https://github.com/uncscode/particula/blob/8b537d55cbeb33d4441d10395b0655f9c78b92a3/docs/theory/optics/phase-functions.md#theory-8.4.2-eq2
     https://github.com/uncscode/particula/blob/8b537d55cbeb33d4441d10395b0655f9c78b92a3/docs/guide/optics/population-extinction.md#use-areas-from-a-nonspherical-calculation
+
+    Prahl (2024), Small Spheres, gives the first nonzero mean cosine
+    from interference of the electric dipole with the magnetic dipole
+    and electric quadrupole. With real epsilon=m² and |m|x<0.0016,
+    g ≈ (b₁+a₂)/a₁ = x²(epsilon+2)[1/30 + 1/(10(2epsilon+3))].
+    The omitted O(x⁴) terms give an O(x²) relative error. Weight each
+    particle g by its share of scattering, including number density.
+    https://miepython.readthedocs.io/en/2.5.5/07_algorithm.html#Small-Spheres
     """
     particles, config = _mixed_spheres()
     bulk = population_optics(particles, config)
     radius = 2.5e-9
     x = 2 * np.pi * radius / 40e-6
     unit = np.pi * radius**2 * (8 / 3) * x**4 / 16**2
-    expected = unit * np.array([[37732, 1212.25], [4136, 74]])
+    # Axes are box, wavelength and occupied slot. Contributions in units
+    # of the reference area times one particle per cubic metre.
+    contributions = np.array(
+        [[[100, 37632], [12.25, 1200]], [[40, 4096], [10, 64]]]
+    )
+    expected = unit * contributions.sum(axis=-1)
     assert_allclose(bulk.scattering, expected, rtol=2e-6, atol=0)
     assert_allclose(bulk.extinction, expected, rtol=2e-6, atol=0)
     assert_array_equal(bulk.absorption, 0)
     assert_allclose(bulk.backscatter, 1.5 * expected, rtol=2e-6, atol=0)
-    assert_allclose(bulk.asymmetry, 0, rtol=0, atol=2e-6)
+
+    epsilon = np.array(
+        [[[26 / 11, 10 / 3], [10 / 3, 26 / 11]], [[2, 4], [4, 2]]]
+    )
+    size = x * np.array([[1, 2], [0.5, 1]])
+    g = size**2 * (epsilon + 2) * (1 / 30 + 1 / (10 * (2 * epsilon + 3)))
+    expected_g = np.average(g, weights=contributions, axis=-1)
+    assert_allclose(bulk.asymmetry, expected_g, rtol=2e-6, atol=0)
 
 
 def test_area_channels_preserve_momentum_and_radar_units():
