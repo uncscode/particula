@@ -38,6 +38,11 @@ class SedimentationCoagulationStrategy(CoagulationStrategyABC):
     and ideal dry-air density for buoyancy and Reynolds number. Prepared
     Warp execution supports only Stokes settling.
 
+    Attributes:
+        distribution_type: Particle representation for this strategy.
+        settling_model: "stokes" (default) or "drag". CPU checkpoints
+            require the same law on resume.
+
     Examples:
         ```py
         import particula as par
@@ -61,6 +66,9 @@ class SedimentationCoagulationStrategy(CoagulationStrategyABC):
                 "continuous_pdf", or "particle_resolved").
             settling_model: "stokes" (default) or "drag" for rigid spheres
                 with mean effective density greater than air density.
+
+        Raises:
+            ValueError: If the distribution type or settling model is unknown.
         """
         super().__init__(distribution_type=distribution_type)
         _validate_settling_model(settling_model)
