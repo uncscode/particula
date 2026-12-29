@@ -357,8 +357,8 @@ def test_masked_entries_cannot_become_geometric_pairs():
     radius = np.array([1e-6, 9e-6])
     speed = np.array([0.0, 0.1])
     for radii, speeds in (
-        (np.ma.array(radius, mask=[0, 1]), speed),
-        (radius, np.ma.array([0.0, np.nan], mask=[0, 1])),
+        (np.ma.array(radius, mask=[False, True]), speed),
+        (radius, np.ma.array([0.0, np.nan], mask=[False, True])),
     ):
         with pytest.raises(ValueError, match="unmasked"):
             get_sedimentation_kernel_sp2016(
@@ -368,7 +368,7 @@ def test_masked_entries_cannot_become_geometric_pairs():
 
 @pytest.mark.parametrize("model", ["stokes", "drag"])
 @pytest.mark.parametrize(
-    "density", [np.ma.array([1000.0, 2000.0], mask=[0, 1]), 1000.0 + 10j]
+    "density", [np.ma.array([1000.0, 2000.0], mask=[False, True]), 1000.0 + 10j]
 )
 def test_system_state_rejects_hidden_or_complex_density(model, density):
     """Never discard a mask or imaginary part when computing fall speeds."""
