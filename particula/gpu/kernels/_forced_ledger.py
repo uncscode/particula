@@ -87,7 +87,7 @@ def accumulate(
     sums: FloatMatrix,
     correction: FloatMatrix,
 ):
-    """Record liquid gain (kg), heating (J) and cooling (J) in three rows.
+    """Record heating (J) and cooling (J) in two rows.
 
     Start and end water are kg per particle. Split the signed heat before
     summing over accepted steps so reversals retain both contributions.
@@ -96,15 +96,16 @@ def accumulate(
     for i in range(offsets[b], offsets[b + 1]):  # type: ignore[operator]
         gain = counts[i] * (water[i] - start[i])
         heat = F(LATENT) * gain
-        _record(sums, correction, 0, i, gain)
-        _record(sums, correction, 1, i, wp.max(heat, F(0.0)))
-        _record(sums, correction, 2, i, wp.min(heat, F(0.0)))
+        _record(sums, correction, 0, i, wp.max(heat, F(0.0)))
+        _record(sums, correction, 1, i, wp.min(heat, F(0.0)))
 
 
 @wp.kernel
 def finish(
     offsets: IntVector,
     slot: IntVector,
+    initial: FloatVector,
+    counts: FloatVector,
     water: FloatVector,
     liquid_lane: int,
     sums: FloatMatrix,
@@ -133,9 +134,10 @@ def finish(
     cooling_error = F(0.0)
     for i in range(offsets[b], offsets[b + 1]):  # type: ignore[operator]
         masses[b, slot[i], liquid_lane] = water[i]
-        delta = sums[0, i] + correction[0, i]
-        positive = sums[1, i] + correction[1, i]
-        negative = sums[2, i] + correction[2, i]
+        # Match the actual represented inventory even after a reversal.
+        delta = counts[i] * (water[i] - initial[i])
+        positive = sums[0, i] + correction[0, i]
+        negative = sums[1, i] + correction[1, i]
         class_gain[i] = delta
         class_pos[i] = positive
         class_neg[i] = negative
@@ -145,4 +147,4 @@ def finish(
     vapor[b] = -(gain + gain_error)
     pos[b] = heating + heating_error
     neg[b] = cooling + cooling_error
-    net[b] = pos[b] + neg[b]
+    net[b] = -F(LATENT) * vapor[b]

@@ -217,8 +217,12 @@ batch = replace(
 
 Condensation leaves the air warmer and drier than the blank endpoint.
 The signed transfers are totals per cell. Positive `vapor_kg` adds vapor,
-and `heat_net_J` sums positive heating and negative cooling. Apply them
-once to the blank endpoint. The air in `trial.samples` already includes
+and `heat_net_J` is the corresponding latent heat released to the air.
+Both use the change in particle water from start to finish. The gross
+heating and cooling totals retain each accepted step, even for a cycle
+that ends where it started. Their rounded sum can lose a small net
+transfer. Apply `vapor_kg` and `heat_net_J` once to the blank endpoint.
+The air in `trial.samples` already includes
 feedback and serves as a diagnostic.
 
 For the next interval, add the next blank temperature and vapor changes
