@@ -11,14 +11,21 @@ from numpy.typing import ArrayLike, NDArray
 from scipy.special import ndtr
 
 
+def _has_masked_diameter(value: ArrayLike) -> bool:
+    """Check masks before NumPy can discard them in a nested sequence."""
+    if isinstance(value, (list, tuple)):
+        return any(_has_masked_diameter(item) for item in value)
+    return np.ma.is_masked(value)
+
+
 def _sampling_fraction(
     aerodynamic_diameter: ArrayLike, *, offset: float | None = None
 ) -> float | NDArray[np.float64]:
     """Apply inhalability once, with an optional conditional normal tail."""
+    if _has_masked_diameter(aerodynamic_diameter):
+        raise ValueError("aerodynamic_diameter must not contain masked values")
     diameter = np.asarray(aerodynamic_diameter)
-    if diameter.dtype.kind not in "iuf" or np.ma.is_masked(
-        aerodynamic_diameter
-    ):
+    if diameter.dtype.kind not in "iuf":
         raise ValueError("aerodynamic_diameter must contain real numbers")
     if not np.all((diameter > 0) & (diameter <= np.float64(100e-6))):
         raise ValueError("aerodynamic_diameter must be in (0, 100e-6] m")
@@ -52,7 +59,7 @@ def get_inhalable_fraction(
         Dimensionless inhalable target as a float or same-shape array.
 
     Raises:
-        ValueError: A diameter is nonreal or outside the stated range.
+        ValueError: A diameter is masked, nonreal or outside the stated range.
     """
     return _sampling_fraction(aerodynamic_diameter)
 
@@ -73,7 +80,7 @@ def get_thoracic_fraction(
         Dimensionless thoracic target as a float or same-shape array.
 
     Raises:
-        ValueError: A diameter is nonreal or outside the stated range.
+        ValueError: A diameter is masked, nonreal or outside the stated range.
     """
     return _sampling_fraction(aerodynamic_diameter, offset=6.053)
 
@@ -94,6 +101,6 @@ def get_respirable_fraction(
         Dimensionless respirable target as a float or same-shape array.
 
     Raises:
-        ValueError: A diameter is nonreal or outside the stated range.
+        ValueError: A diameter is masked, nonreal or outside the stated range.
     """
     return _sampling_fraction(aerodynamic_diameter, offset=3.568)
