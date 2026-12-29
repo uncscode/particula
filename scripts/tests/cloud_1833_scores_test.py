@@ -1,5 +1,6 @@
 """Regression checks for the late CLOUD 1833 score conventions."""
 
+import csv
 from pathlib import Path
 from runpy import run_path
 
@@ -35,15 +36,30 @@ def test_saved_mixed_light_scores():
     pred, obs, widths = replay["late_spectra"]()
     assert obs.shape == (198, 61)
     assert np.count_nonzero(obs == 0) == 11143
+    assert round(float(obs[obs > 0].min()), 2) == 10.94
     assert np.count_nonzero((obs == 0) & (pred[2] > 0) & (pred[2] <= 1)) == 6325
+    factors = replay["scores"](pred, obs, widths)
     # Scalar sums of width * abs(ln(x + offset) - ln(y + offset)).
     np.testing.assert_allclose(
-        replay["scores"](pred, obs, widths),
+        factors,
         [
             [2.717293325413, 2.593015787086, 1.480025035690],
             [2.732051848154, 2.607733441668, 1.481386986849],
             [2.814038622492, 2.668539302176, 1.492583419103],
         ],
+        rtol=1e-12,
+    )
+    with (REPLAY.parent / "stage-scores.csv").open(newline="") as stream:
+        published = {
+            row["model"]: [float(row["factor"]), float(row["factor_floor10"])]
+            for row in csv.DictReader(stream)
+            if row["cells"] == "288"
+            and row["segment"] == "mixed"
+            and row["stage"] == "999"
+        }
+    np.testing.assert_allclose(
+        factors[:, [0, 2]],
+        [published[name] for name in replay["MODELS"]],
         rtol=1e-12,
     )
 

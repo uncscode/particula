@@ -32,7 +32,7 @@ For prediction x, decoded observation y and additive offset c in particles/cm³ 
 | Hard sphere | 2.73 | 2.61 | 1.48 |
 | Attraction | 2.81 | 2.67 | 1.49 |
 
-Of 11,143 decoded zeros in 12,078 bins, 6,325 coincide with positive attraction predictions ≤1. Matching the cutoff across all bins lowers each factor by more than the primary spread while preserving the ordering. Raising the offset separately reduces the influence of low densities on the log ratio. These checks cannot identify the true densities behind the archived zeros.
+Of 11,143 decoded zeros in 12,078 bins, 6,325 coincide with positive attraction predictions ≤1. The smallest positive decoded observation is 10.94 particles/cm³ per decade in these scans, so applying the decoder’s cutoff of 1 to both series changes only the predictions. Neither the sample minimum nor the cutoff establishes an instrument detection limit. Matching the cutoff lowers each factor by more than the primary spread while preserving the ordering. Raising the offset separately reduces the influence of low densities on the log ratio. These checks cannot identify the true densities behind the archived zeros.
 
 ## Regenerate the figures from the final results
 
