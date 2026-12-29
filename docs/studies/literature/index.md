@@ -217,6 +217,9 @@ Two surfactants lower surface tension yet scarcely change droplet counts at a si
 
 <div class="study-figures">
 
+[![At an assumed rain depth of 0.08 mm, the first sample contained 93.08 µg of chlorine per square metre. Its sodium allows at most 14.87 µg from particles with the pre-rain composition.](../../images/creteil-rain/toc.svg)\
+Particles with the pre-rain composition could supply at most 16% of the chlorine in Créteil’s first rain sample](creteil-rain/index.md)
+
 [![Nitrate in dried residue reached 31% of cloud-water nitrate in event 2 and 33% in event 5.](../../images/sellegri-recovery/toc.svg)\
 Dried residue held a third of the cloud-water nitrate in two Puy de Dôme events](sellegri-recovery/index.md)
 
@@ -380,6 +383,7 @@ Adding settling and diffusion lowers predicted one-hour survival of 1 µm partic
 
 **Cloud droplets and precipitation**
 
+- [Particles with the pre-rain composition could supply at most 16% of the chlorine in Créteil’s first rain sample](creteil-rain/index.md)
 - [Dried residue held a third of the cloud-water nitrate in two Puy de Dôme events](sellegri-recovery/index.md)
 - [With 100 m cells and ten-minute steps, drizzle collected nearly as much water inside a cloud as above it](zhu-drizzle/index.md)
 - [Why did the limonene chamber count fall while Particula predicted a rise?](limonene-ice/index.md)

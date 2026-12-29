@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 2.0748694038484246,
+  "package_source_sha256": "6a34481077df23b13fde3a6960d09ce27de10019cb3aa4ec2f0dfc9568d04fd1",
+  "scientific_source_sha256": "4797b502bf0cd0fba05f08d2b7f31e711bc4f924d89a47b34ceef44fa326d52e",
+  "input_sha256": {
+    "website/public/study-data/creteil-rain/source-data.zip": "aea157a7c4cbbab0e6b5235e658e8ea6cd6bb9f700ff4dbc16f3002aa3a25b64"
+  },
+  "example": "creteil-rain-budget",
+  "fingerprint": "0257b398fdcef20fc9c62ac6aba73d3eee693a69ce3b7666ed51aa0f554c036a",
+  "source": "docs/studies/literature/creteil-rain/budget.py",
+  "revision": "172a30daa3c17f2326cadc1632ebbf3b543af5aa",
+  "package_dirty": false,
+  "executed_at": "2026-12-29T12:48:10.038545+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.5.0",
+    "numpy": "2.3.4",
+    "polars": "2.2.0",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [
+      {
+        "text": "Figure 5b ratios for chlorine and sodium [69509. 10991.]\nTable S6 ratios [69618 11119]\n"
+      }
+    ],
+    [
+      {
+        "text": "Chlorine per \u00b5g sodium in air 0.325 \u00b5g\nChlorine per \u00b5g sodium in rain 2.033 \u00b5g\nMaximum share of rain chlorine 15.97%\n"
+      }
+    ],
+    [
+      {
+        "text": "Masses in \u00b5g/m\u00b2, chlorine then sodium\nFirst bottle [93.08 45.77]\nWhole column [ 40.11 123.5 ]\nAt the sodium limit [14.87 45.77]\n"
+      }
+    ],
+    [
+      {
+        "text": "Equivalent air depth swept 800 m\nParticle supply in isolated air (\u00b5g/m\u00b2) [13.22 40.72]\n"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "38027659b272930678046a8c2a7dad989e8ff7cfc6aa42baf7d63cae25728d7e"
+  }
+}
