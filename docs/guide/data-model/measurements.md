@@ -206,6 +206,48 @@ or irregular input. A single logical record may occupy a batch by itself.
 spans are one-based and inclusive. `(source_sha256, scan_id)` identifies a
 reading across source files, filters and batch sizes.
 
+## Weight an ambient spectrum by a sampling target
+
+How much of an inert aerosol meets a nominal respirable sampling target?
+Use **aerodynamic diameter in metres**. The functions in
+`particula.instruments.sampling_targets` accept a positive finite scalar or
+array through 100 µm and assume wind speeds below 4 m/s. A mobility sizer's
+reported diameter generally needs conversion first.
+
+`get_inhalable_fraction`, `get_thoracic_fraction` and `get_respirable_fraction`
+each return a dimensionless fraction of the ambient supply at each size.
+The last two already include inhalability. Multiplying either by the first
+would count entry twice.
+
+For compact spheres of density 1000 kg/m³, physical and aerodynamic
+diameters coincide. Use the number concentration in each point class for
+the count average and multiply by diameter cubed for the mass average.
+The common density and geometry factors cancel. These are class totals,
+so no bin widths enter the calculation.
+
+```python
+import numpy as np
+from particula.instruments.sampling_targets import get_respirable_fraction
+
+diameter_um = np.array([0.1, 0.3, 1.0, 10.0])
+count_cm3 = np.array([900, 90, 9, 1])
+fraction = get_respirable_fraction(diameter_um * 1e-6)
+for n in (4, 3):
+    count = count_cm3[:n]
+    mass = count * diameter_um[:n] ** 3
+    print(np.average(fraction[:n], weights=count),
+          np.average(fraction[:n], weights=mass))
+```
+
+The target selects **99.53% by count and 2.52% by mass**. The 10 µm class
+contributes just one particle per cm³ but most of the mass. Removing that
+class and recomputing both totals gives **99.62% and 97.66%**, respectively.
+
+These historical targets use the printed coefficients in
+[Hinds, *Aerosol Technology*, 2nd ed. (1999), pp. 246, 250–251 and 254](https://ftp.cdc.gov/pub/Documents/OEL/02.%20Kuempel/References/Hinds_1999-Aerosol%20technology.pdf#page=15),
+Eqs. 11.7, 11.10–11 and 11.15–16. They do not predict individual deposition,
+inlet losses or actual instrument response, or provide regulatory guidance.
+
 ## Work with spectra and matrices
 
 Within one grid, `number_spectrum` is a fixed-shape Polars Array column.
