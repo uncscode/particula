@@ -1,4 +1,4 @@
-"""Independent double precision, integrate in seconds with a continuous force balance."""
+"""Integrate in time with an independent double-precision force balance."""
 
 import time
 
@@ -10,8 +10,25 @@ from scipy.integrate import solve_ivp
 from scipy.optimize import brentq
 
 
+def terminal_speed(stokes_speed, re_per_speed):
+    """Solve the unit-slip sphere balance independently of the drag table."""
+    forcing = stokes_speed * re_per_speed
+    if forcing <= 0.2:
+        return stokes_speed
+    if forcing < 1.15:
+        # Invert Re * (Re / 0.2)**a between the two matched forces.
+        exponent = np.log(5.0) / np.log(5.0 * 1.15)
+        return 0.2 * (forcing / 0.2) ** exponent / re_per_speed
+    # All larger spheres in this study remain below terminal Re = 1000.
+    return brentq(
+        lambda v: v * (1 + 0.15 * (re_per_speed * v) ** 0.687) - stokes_speed,
+        0,
+        stokes_speed,
+    )
+
+
 def trial(a, d, mode, s, limit=1800.0, step=8.0, fixed=None, trace=False):
-    """Integrate a sphere in time and optionally retain the continuous solution."""
+    """Integrate a sphere in time and optionally retain the trajectory."""
     h = a.shape[1] - 1
     p, t = a[:2, 0]
     r0 = (
@@ -29,23 +46,23 @@ def trial(a, d, mode, s, limit=1800.0, step=8.0, fixed=None, trace=False):
         r = max(r2, 1.0e-8) ** 0.5 * 1.0e-6
         st = 2 * r * r * (917 - rho) * 9.80665 / (9 * 1.64e-5)
         k = 2 * r * rho / 1.64e-5
-        vel = (
-            st
-            if k * st < 1
-            else brentq(lambda V: V * (1 + 0.15 * (k * V) ** 0.687) - st, 0, st)
-        )
-        D = 2.11e-5 * (t / 273.15) ** 1.94 * 101325 / p
+        vel = terminal_speed(st, k)
+        diffusivity = 2.11e-5 * (t / 273.15) ** 1.94 * 101325 / p
         re = k * vel
         f = (
             1 + 0.00108 * 0.71 ** (2 / 3) * re
             if mode
             else max(
-                1, 0.78 + 0.308 * (1.64e-5 / (rho * D)) ** (1 / 3) * re**0.5
+                1,
+                0.78
+                + 0.308 * (1.64e-5 / (rho * diffusivity)) ** (1 / 3) * re**0.5,
             )
         )
-        L = 2.834e6
-        R = 461.5 * t / (D * ei(t)) + L / (0.023 * t) * (L / (461.5 * t) - 1)
-        return [vel + d + wind, 2.0e12 * (rh - 1) * f / (917 * R), y]
+        latent = 2.834e6
+        resistance = 461.5 * t / (diffusivity * ei(t)) + latent / (
+            0.023 * t
+        ) * (latent / (461.5 * t) - 1)
+        return [vel + d + wind, 2.0e12 * (rh - 1) * f / (917 * resistance), y]
 
     def stop(sec, state):
         return min(h - state[0], state[1] - 0.01)
@@ -61,7 +78,7 @@ def trial(a, d, mode, s, limit=1800.0, step=8.0, fixed=None, trace=False):
         dense_output=True,
         max_step=step,
     )
-    assert sol.success and sol.t[-1] >= 90
+    np.testing.assert_(sol.success and sol.t[-1] >= 90, sol.message)
     y, r2, _ = sol.y[:, -1]
     # 60 s rectangular windows, centered on launch and launch + 60 s.
     avg = (sol.sol(90)[2] - 2 * sol.sol(30)[2] + 450 * s) / 60
@@ -117,7 +134,7 @@ if __name__ == "__main__":
                         dict(key=key, down=d, mode=m, goal=str(goal), **x)
                     )
                     if isinstance(goal, int):
-                        assert abs(x["end_s"] - goal) < 0.3
+                        np.testing.assert_(abs(x["end_s"] - goal) < 0.3)
                     print(
                         key,
                         d,

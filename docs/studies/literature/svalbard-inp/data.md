@@ -55,7 +55,7 @@ We assumed binomial counts at each temperature on each filter. For a warm freezi
 
 ## Repeat the cloud calculation on CUDA
 
-The [simulation](../../../../studies/svalbard-inp/cloud.py) starts from the archived spectra and soundings. Install the `gpu` extra alongside `data`. We ran [Particula 0.5.0 at the original simulation revision](https://github.com/uncscode/particula/tree/dfbb3dbeb20f8961eebd925617036832aff44ee3) with Python 3.12.12, NumPy 2.3.4, SciPy 1.16.2, Polars 1.35.2, Matplotlib 3.10.7 and Warp 1.11.1 on an 8 GiB GeForce RTX 5060 (CUDA toolkit 12.9). The simulation requires `cuda:0`.
+The [simulation](../../../../studies/svalbard-inp/cloud.py) starts from the archived spectra and soundings. Install the `gpu` extra alongside `data`. We ran [Particula 0.5.0 at the drag-corrected revision](https://github.com/uncscode/particula/tree/49e00e0ee6d8fecc5d8866a5dc8a80fe08fd583c) with Python 3.12.12, NumPy 2.3.4, SciPy 1.16.2, Polars 1.35.2, Matplotlib 3.10.7 and Warp 1.11.1 on an 8 GiB GeForce RTX 5060 (CUDA toolkit 12.9). The simulation requires `cuda:0`.
 
 ```bash
 python studies/svalbard-inp/cloud.py headline
@@ -84,7 +84,7 @@ For each fit we divide the droplets into strata by their freezing thresholds. Wi
 ## SHA-256 checksums
 
 ```text
-15db83dac755794c7299d72dd72201f773a41596ed8babba6cdaef765c635b12  figure-data.zip
+5362d630c047ce6654af9703a9dbf1036e4f265b349bf9bf9fdbc7614dde7421  figure-data.zip
 566e33647618da53cb0fbb2e5346d48794f940c6b6ccc67b4e6cae1bd7227920  source-data.zip
 dbc31d6a26a4feaee72396c26a2567b4c80b810e967a1f4e5727876e501c2af7  Figure1.csv
 676dca11d0ae996c2915c882a581002a03b5f0fea33bf4db82dec03c0f680e80  41561_2019_314_Fig2_HTML.png
