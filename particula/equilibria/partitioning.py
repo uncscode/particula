@@ -625,7 +625,7 @@ def liquid_vapor_partitioning(
         or concentration_organic_matter.ndim != 1
         or molar_mass.ndim != 1
         or not np.all(np.isfinite(molar_mass) & (molar_mass > 0))
-        or np.any(q_ab < 0)
+        or not np.all((q_ab >= 0) & (q_ab <= 1 + 1e-12))
         or not np.allclose(q_ab.sum(axis=1), 1, rtol=1e-12, atol=0)
         or not np.all(np.isfinite(gamma_organic_ab))
         or not np.all(np.isfinite(mass_fraction_water_ab))
