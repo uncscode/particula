@@ -335,7 +335,7 @@ def _water_growth(
 
 
 def _cpu_reference(
-    initial, wet, time, updraft, phase_exchange, *, rtol=_REFERENCE_RTOL
+    initial, wet, time, updraft, phase_exchange, *, heating_rate, rtol
 ):
     """Integrate pressure, temperature, vapor and squared radii."""
     dry = np.asarray(initial.dry_radius)
@@ -361,7 +361,7 @@ def _cpu_reference(
         specific_volume = (RD + qv * RV) * temperature / pressure
         speed = updraft.velocity(now) if history else updraft
         dp = -loading * STANDARD_GRAVITY * speed / specific_volume
-        dtemp = (specific_volume * dp + LATENT * dliquid) / CP
+        dtemp = (specific_volume * dp + LATENT * dliquid + heat) / CP
         return np.r_[dp, dtemp, -dliquid, dr2 / wet**2]
 
     y0 = np.r_[
@@ -371,11 +371,18 @@ def _cpu_reference(
     ends = (
         np.r_[updraft.breakpoints(time[-1]), time[-1]] if history else time[-1:]
     )
+    # Restart only at rate changes. A Radau step ending at a jump must
+    # use the old rate through its final stage, even at the endpoint.
+    changes = time[1:-1][heating_rate[1:] != heating_rate[:-1]]
+    ends = np.union1d(ends, changes)
     samples = np.empty((len(y0), len(time)))
     samples[:, 0] = y0
     start = 0.0
+    first = 1
     for end in ends:
-        selected = (time > start) & (time <= end)
+        heat = heating_rate[first - 1]
+        stop = np.searchsorted(time, end, side="right")
+        selected = slice(first, stop)
         # Always carry the solved state at the forcing knot to the next
         # segment, including knots between requested trajectory samples.
         evaluation = np.union1d(time[selected], [end])
@@ -390,9 +397,10 @@ def _cpu_reference(
         )
         if not sol.success:
             raise ValueError(f"parcel integration failed: {sol.message}")
-        samples[:, selected] = sol.y[:, : np.count_nonzero(selected)]
+        samples[:, selected] = sol.y[:, : stop - first]
         y0 = sol.y[:, -1]
         start = end
+        first = stop
     p, temp, qv = samples[:3]
     radius = wet * np.sqrt(samples[3:].T)
     liquid = (radius**3 - dry**3) @ weights
@@ -488,6 +496,26 @@ def _radau_rtol(initial, device, cpu_rtol):
     return float(cpu_rtol)
 
 
+def _parcel_heating_rate(heating_rate, steps, initial, device):
+    """Validate signed dry-air-specific power before dispatch."""
+    rates = np.asarray(heating_rate)
+    if rates.dtype.kind not in "iuf" or rates.shape not in ((), (steps,)):
+        raise ValueError(
+            "heating_rate needs a real scalar or one rate per step"
+        )
+    with np.errstate(over="ignore", under="ignore"):
+        values = rates.astype(np.float64)
+    if not np.isfinite(values).all() or np.any((rates != 0) & (values == 0)):
+        raise ValueError("heating_rate must be finite and in float64 range")
+    if np.any(rates) and (
+        device != "cpu" or not isinstance(initial, ParcelInitialState)
+    ):
+        raise ValueError(
+            "nonzero heating_rate requires a single-water CPU parcel"
+        )
+    return np.broadcast_to(values, (steps,))
+
+
 def run_parcel(
     initial: ParcelInitialState | MultiVaporParcelInitialState,
     *,
@@ -499,8 +527,9 @@ def run_parcel(
     phase_exchange: bool = True,
     adaptive: ParcelRK23 | ParcelROS3 | None = None,
     cpu_rtol: float | None = None,
+    heating_rate: float | FloatArray = 0.0,
 ) -> ParcelTrajectory | MultiVaporParcelTrajectory:
-    """Advance a parcel under prescribed signed vertical velocity.
+    """Advance a parcel under prescribed vertical velocity and external heat.
 
     The default high-accuracy CPU Radau reference can take many internal
     steps on slow lifts with many particles per kilogram of dry air. For
@@ -531,6 +560,13 @@ def run_parcel(
             conversion to float64 must lie in [2e-10, 1e-7]. Component
             absolute tolerances scale in proportion to this value.
             Check the trajectory and water budget against the default.
+        heating_rate: External power (W per kg dry air), positive for heating
+            and negative for cooling. A finite scalar applies throughout.
+            For a vector of shape (steps,), entry i applies from i * timestep
+            to (i + 1) * timestep in elapsed seconds. Nonzero rates require
+            single-water CPU Radau. External heat adds to pressure work and
+            latent heating. Disabling phase exchange removes only the latent
+            term. Use zero updraft for fixed pressure.
 
     Returns:
         State histories and the requested Warp derivative.
@@ -541,6 +577,7 @@ def run_parcel(
     rtol = _radau_rtol(initial, device, cpu_rtol)
     time = _parcel_output_times(steps, timestep, updraft)
     _check_history(updraft, time[-1], initial, adaptive, gradient)
+    rates = _parcel_heating_rate(heating_rate, steps, initial, device)
     if isinstance(initial, MultiVaporParcelInitialState):
         return _run_multivapor(
             initial, time, updraft, device, adaptive, phase_exchange, gradient
@@ -565,7 +602,13 @@ def run_parcel(
         if gradient:
             raise ValueError("the gradient requires a Warp device")
         result = _cpu_reference(
-            initial, wet, time, updraft, phase_exchange, rtol=rtol
+            initial,
+            wet,
+            time,
+            updraft,
+            phase_exchange,
+            heating_rate=rates,
+            rtol=rtol,
         )
     elif device == "warp:cpu" or device == "cuda" or device.startswith("cuda:"):
         warp_device = "cpu" if device == "warp:cpu" else device

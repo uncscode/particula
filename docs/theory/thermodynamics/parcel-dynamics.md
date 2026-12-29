@@ -16,15 +16,19 @@ Here $R_d$ and $R_v$ are the specific gas constants for dry air and water vapor,
 
 ## Cooling and droplet growth
 
-Prescribe vertical air velocity $w$ (m/s, positive upward) and let $z$ be height (m). In a closed ascent the total water mixing ratio $q_t=q_v+q_\ell$ is constant. The parcel approximation uses hydrostatic balance including its water loading, a fixed dry-air heat capacity $c_p$, and constant latent heat of vaporization $L_v$. With specific volume $\alpha=V/m_d$, its coupled tendencies are
+Prescribe vertical air velocity $w$ (m/s, positive upward) and let $z$ be height (m). In a closed ascent the total water mixing ratio $q_t=q_v+q_\ell$ is constant. The parcel approximation uses hydrostatic balance including its water loading, a fixed dry-air heat capacity $c_p$, and constant latent heat of vaporization $L_v$. Let $\alpha=V/m_d$ be specific volume and $Q$ the prescribed external heating rate in W per kg dry air, positive for heating and zero by default. The coupled tendencies are
 
 $$
 \frac{dz}{dt}=w,\qquad
 \alpha\frac{dp}{dt}=-(1+q_t)gw,\qquad
-c_p\frac{dT}{dt}=\alpha\frac{dp}{dt}+L_v\frac{dq_\ell}{dt}.
+c_p\frac{dT}{dt}=\alpha\frac{dp}{dt}+L_v\frac{dq_\ell}{dt}+Q.
 $$
 
-Pressure falls during ascent. Condensation warms the parcel and removes vapor. These two effects both change supersaturation $S=e/e_s(T)-1$, where $e_s(T)$ is saturation vapor pressure over liquid water. Setting water and phase exchange to zero recovers dry adiabatic cooling.
+Pressure falls during ascent. Condensation warms the parcel and removes vapor. These two effects both change supersaturation $S=e/e_s(T)-1$, where $e_s(T)$ is saturation vapor pressure over liquid water. With no water or external heat, ascent gives dry adiabatic cooling.
+
+At fixed pressure, $dq_v=-dq_\ell$ gives $d(c_p T + L_v q_v)/dt=Q$.
+In this dilute model the expression in parentheses is enthalpy per kilogram
+of dry air up to a constant. See how to [cool and reheat a parcel](../../guide/processes/parcels.md#cool-and-reheat-at-fixed-pressure) while tracking liquid water.
 
 The [κ-Köhler curve](kappa-kohler-activation.md) uses $S$ for the saturation
 ratio. In the parcel notation here, that ratio is $1+S$. For example, the
