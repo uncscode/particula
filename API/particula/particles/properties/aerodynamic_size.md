@@ -11,7 +11,7 @@ Module for aerodynamic size and shape factor of a particle in a fluid.
 *attribute* · *module attribute*
 
 ```python
-AERODYNAMIC_SHAPE_FACTOR_DICT = {'sphere': 1.0, 'cube': 1.08, 'cylinder_avg_aspect_2': 1.1, 'cylinder_avg_aspect_5': 1.35, 'cylinder_avg_aspect_10': 1.68, 'spheres_cluster_3': 1.15, 'spheres_cluster_4': 1.17, 'bituminous_coal': 1.08, 'quartz': 1.36, 'sand': 1.57, 'talc': 1.88}
+AERODYNAMIC_SHAPE_FACTOR_DICT = {'sphere': 1.0, 'cube': 1.08, 'cylinder_avg_aspect_2': 1.09, 'cylinder_avg_aspect_5': 1.23, 'cylinder_avg_aspect_10': 1.43, 'spheres_cluster_3': 1.15, 'spheres_cluster_4': 1.17, 'bituminous_coal': 1.08, 'quartz': 1.36, 'sand': 1.57, 'talc': 1.88}
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_size.py#L10-L22)
@@ -91,9 +91,14 @@ def get_aerodynamic_shape_factor(shape_key: str) -> float
 
 Retrieve the aerodynamic shape factor for a given particle shape.
 
-The shape factor (χ) accounts for non-sphericity in aerodynamic
-calculations. For spheres, χ=1.0. Larger values indicate more deviation
-from spherical shape.
+The dynamic shape factor χ compares particle drag with the drag on an
+equal-volume sphere at the same speed. For spheres, χ = 1.
+
+The `cylinder_avg_aspect_2`, `cylinder_avg_aspect_5` and
+`cylinder_avg_aspect_10` keys use Hinds's orientation-averaged cylinder
+factors (1.09, 1.23 and 1.43). The suffix gives the cylinder length
+divided by its diameter. Recompute results that used the previous
+straight-chain factors (1.10, 1.35 and 1.68) for cylinders.
 
 **Parameters**
 
@@ -117,7 +122,10 @@ dictionary.
 
 > **References**
 >
+> - Hinds, W.C. (2007). AAAR tutorial, p. 20, Table 3.2,
+>   "Dynamic Shape Factors", Cylinder, "Orientation averaged" row.
+>   https://cires1.colorado.edu/jimenez-group/UsrMtgs/UsersMtg8/HindsAAARTutorial.2007.pdf#page=20
 > - Hinds, W.C. (1998). Aerosol Technology: Properties, behavior, and
 >   measurement of airborne particles (2nd ed.). Wiley-Interscience.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_size.py#L103-L139)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_size.py#L103-L147)
