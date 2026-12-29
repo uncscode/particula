@@ -1,6 +1,8 @@
 """Check reversible material storage and its composition with dilution."""
 
-from math import exp
+from decimal import localcontext
+from math import exp, ulp
+from sys import float_info
 
 import numpy as np
 import pytest
@@ -25,15 +27,17 @@ def _step(**changes):
     return get_material_vapor_exchange_step(**(ROOM | changes))
 
 
-def _ventilated_room(steps):
+def _ventilated_room(steps, release=0.25, initial_store=12.0):
     """Measure exhaust directly during each clean-air replacement."""
     dt = 3600.0 / steps
-    concentration, mass, exhaust = 1e-9, 1200e-9, 0.0
+    concentration, mass, exhaust = 1e-9, initial_store * 100e-9, 0.0
+    initial_mass = 100 * concentration + mass
     for _ in range(steps):
         for half in range(2):
             concentration, mass = _step(
                 concentration=concentration,
                 material_mass=mass,
+                return_coefficient=release / 3600,
                 time_step=dt / 2,
             )
             assert concentration >= 0 and mass >= 0
@@ -43,7 +47,10 @@ def _ventilated_room(steps):
                 assert 0 <= concentration <= before
                 exhaust += 100 * (before - concentration)
         assert_allclose(
-            100 * concentration + mass + exhaust, 1300e-9, rtol=1e-12, atol=0
+            100 * concentration + mass + exhaust,
+            initial_mass,
+            rtol=1e-12,
+            atol=0,
         )
     return np.array([concentration, mass / 100, exhaust / 100]) * 1e9
 
@@ -59,6 +66,17 @@ def test_ventilation_converges_to_simultaneous_exchange_and_exhaust():
     # Symmetric splitting gives second-order convergence in all three states.
     assert_allclose(np.array(errors[:-1]) / errors[1:], 4, rtol=1e-4, atol=0)
     assert np.all(errors[-1] < 5e-7)
+
+
+@pytest.mark.parametrize(("release", "initial_store"), [(0, 12), (0.25, 0)])
+def test_ventilated_room_without_return_or_initial_storage(
+    release, initial_store
+):
+    """Check the air, material and exhaust separately under continued flushing."""
+    generator = [[-1.5, release, 0], [1, -release, 0], [0.5, 0, 0]]
+    expected = expm(generator) @ [1, initial_store, 0]
+    actual = _ventilated_room(360, release, initial_store)
+    assert_allclose(actual, expected, rtol=0, atol=2e-7)
 
 
 @pytest.mark.parametrize("disabled", ["area", "uptake_velocity"])
@@ -102,11 +120,12 @@ def test_extreme_durations_preserve_small_components():
     assert _step(time_step=0) == (1e-9, 1200e-9)
     _, mass = _step(material_mass=0, time_step=3.6e-15)
     assert_allclose(mass, 1e-25, rtol=1e-15, atol=0)
-    gas, _ = _step(return_coefficient=0, time_step=40 * 3600)
+    # Set k to exactly 1 s⁻¹. Rounding 10/3600 in the velocity input
+    # would change the exponent itself over hundreds of decay times.
+    decay = dict(area=100, uptake_velocity=1, return_coefficient=0)
+    gas, _ = _step(**decay, time_step=40)
     assert_allclose(gas, 1e-9 * exp(-40), rtol=1e-15, atol=0)
-    gas, _ = _step(
-        concentration=1e200, return_coefficient=0, time_step=800 * 3600
-    )
+    gas, _ = _step(**decay, concentration=1e200, time_step=800)
     assert_allclose(gas, (1e100 * exp(-400)) ** 2, rtol=1e-15, atol=0)
     assert_allclose(
         _step(time_step=1e100), [2.6e-9, 1040e-9], rtol=1e-15, atol=0
@@ -146,6 +165,46 @@ def test_volume_scaling_preserves_representable_transfers():
         time_step=1,
     )
     assert_allclose(gas, 1e-200, rtol=1e-15, atol=0)
+
+
+def test_subnormal_rate_preserves_normal_mass_transfer():
+    """For a tiny rate the mass captured is v A C dt to float precision."""
+    with localcontext() as context:
+        context.prec = 3
+        gas, mass = _step(
+            material_mass=0,
+            volume=1e200,
+            area=3e-24,
+            uptake_velocity=1e-100,
+            return_coefficient=0,
+            time_step=1,
+        )
+        assert context.prec == 3
+    assert gas == 1e-9
+    assert_allclose(mass, 3e-133, rtol=1e-15, atol=0)
+
+
+def test_zero_flux_at_float_limits():
+    """Preserve finite inventories at both endpoints of the float range."""
+    assert _step(
+        concentration=float_info.max,
+        material_mass=0,
+        volume=1,
+        area=0,
+        uptake_velocity=0,
+        return_coefficient=1.2e308,
+        time_step=1,
+    ) == (float_info.max, 0)
+    smallest = ulp(0.0)
+    assert _step(
+        concentration=smallest,
+        material_mass=smallest,
+        volume=1,
+        area=1,
+        uptake_velocity=1,
+        return_coefficient=1,
+        time_step=1000,
+    ) == (smallest, smallest)
 
 
 @pytest.mark.parametrize("name", ROOM)
