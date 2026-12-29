@@ -1680,11 +1680,12 @@ dissociation once, even though it makes two products. See
 cosine weighting, including direct, scattered and reflected light.
 <a href="https://acp.copernicus.org/articles/21/4869/2021/acp-21-4869-2021-supplement.pdf#page=3">Planar irradiance weights directions by the incidence cosine</a>.
 <code dir="auto">particula.optics.solar.solar_irradiance</code> supplies extraterrestrial direct-normal
-spectral irradiance. The <a href="/guide/optics/solar-flux/">shortwave solver</a>
-reports horizontal direct-down, diffuse-down and upward irradiances
-(W m⁻² m⁻¹), with optional radiance for one top-of-column view.
-Neither their sum nor a broadband value determines the required spectrum.
-Converting energy to photons leaves that angular problem unchanged.
+spectral irradiance. The CPU shortwave solver returns <code dir="auto">actinic_flux</code> in
+W m⁻² m⁻¹ at every interface. Select the box height and
+<a href="/guide/optics/solar-flux/#convert-actinic-flux-to-photons">convert the spectrum to photons</a>
+using vacuum wavelength. The solver supplies no photolysis cross sections
+or quantum yields. Modeled atmospheric spectra remain outside the synthetic
+helper’s scope. Summing horizontal irradiances loses the angular information.
 <a href="/theory/chemistry/actinic-flux/#theory-2.2.2">Compare a beam and a uniform sky</a>
 at the same horizontal irradiance.</p>
 <p>To reproduce the pulse above, start with the same <code dir="auto">no2.json</code> and an

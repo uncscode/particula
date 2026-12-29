@@ -343,6 +343,52 @@ log-spaced radii from 10 to 100 nm. With a constant kernel of 10⁻¹⁵ m³/s, 
 product fits on the grid. The narrow endpoint cell amplifies interpolation
 error for this unresolved peak. Extend the grid and resolve the distribution
 before interpreting the result.</p>
+<p>To check a broader peak, repeat the <a href="https://github.com/uncscode/particula/issues/2283">one-hour Brownian simulation</a>
+with the midpoint widths. Start with 10¹² particles per m³, a lognormal mode
+at 20 nm radius, geometric standard deviation 1.5 and density 1,000 kg/m³.
+Use log-spaced radii from 2 to 500 nm and take 360 steps of 10 s at 298.15 K
+and 101325 Pa. At this uniform density, mass and volume change by the same
+fraction.</p>
+<table>
+<thead>
+<tr>
+<th align="right">Radius nodes</th>
+<th align="right">Volume change after one hour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="right">16</td>
+<td align="right">−1.212%</td>
+</tr>
+<tr>
+<td align="right">32</td>
+<td align="right">−1.783%</td>
+</tr>
+<tr>
+<td align="right">64</td>
+<td align="right">−0.408%</td>
+</tr>
+<tr>
+<td align="right">128</td>
+<td align="right">−0.0983%</td>
+</tr>
+<tr>
+<td align="right">256</td>
+<td align="right">−0.0242%</td>
+</tr>
+</tbody>
+</table>
+<p>Why does the 16-node grid look better than the 32-node grid? Estimate how
+much volume would leave the grid along each simulated trajectory. Before
+each step, select pairs whose combined volume exceeds the largest node’s
+volume. Multiply the kernel by both bin concentrations, the combined volume
+and the step duration. Sum over all ordered pairs in that selection,
+including same-bin pairs, and divide by two.</p>
+<p>Over the hour, that estimate reaches 21% of the initial volume on the
+16-node grid. Spurious volume gain masks much of the loss. At 32 nodes
+and above the estimate is below 0.00003%, and the volume error falls
+roughly fourfold with each doubling.</p>
 <p>Gain/loss/net-rate APIs remain discrete/PDF operations. Native resolved kernel
 support does not introduce deterministic resolved rate APIs. The examples below
 use native state. Independent native fixtures are in

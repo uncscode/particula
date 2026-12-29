@@ -1,16 +1,16 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 18.577543843071908,
-  "package_source_sha256": "6e468eff802fa781ebf843ea2b8b8119d46df28cb1007b83b0ed96129b96d359",
-  "scientific_source_sha256": "a086134b0e7f4d92cdfd54ad275a50b7562ef97c764b795cca7ef25aed9c6c15",
+  "elapsed_seconds": 18.969953502062708,
+  "package_source_sha256": "6a34481077df23b13fde3a6960d09ce27de10019cb3aa4ec2f0dfc9568d04fd1",
+  "scientific_source_sha256": "4797b502bf0cd0fba05f08d2b7f31e711bc4f924d89a47b34ceef44fa326d52e",
   "input_sha256": {},
   "example": "examples-processes-coagulation-coagulation-5-time-evolution",
   "fingerprint": "d182461e4140f6a0a3f5eee71413b9b806b13098bcb74491061e6ace72f69a22",
   "source": "docs/studies/tutorials/coagulation-populations/coagulation_5_time_evolution.py",
-  "revision": "a09ba4376912629383d011490e592ea1bffe7721",
+  "revision": "6dee295c0593c40e8cf0ec5cdb38b245d8fafde3",
   "package_dirty": false,
-  "executed_at": "2026-12-29T06:11:10.786260+00:00",
+  "executed_at": "2026-12-29T12:41:40.915763+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
@@ -48,7 +48,7 @@
     ],
     [
       {
-        "text": "PMF: <particula.dynamics.particle_process.Coagulation object at 0x7fc973021b20>\nPDF: <particula.dynamics.particle_process.Coagulation object at 0x7fc9732ecbc0>\nResolved: <particula.dynamics.particle_process.Coagulation object at 0x7fc972e9f1d0>\n"
+        "text": "PMF: <particula.dynamics.particle_process.Coagulation object at 0x7fdb7e33bf50>\nPDF: <particula.dynamics.particle_process.Coagulation object at 0x7fdb7ee24da0>\nResolved: <particula.dynamics.particle_process.Coagulation object at 0x7fdb7dd743e0>\n"
       }
     ],
     [
@@ -110,7 +110,7 @@
   ],
   "files": {
     "source.py": "3a06642c93d0f52ed61458270adf356513ebf84e295736cf9ff969cd72cbefe7",
-    "data.json": "244d0a5f0eaa58bbae5eff824fd4f1175b724ec03f6d55f09bbb27e08b358bda",
+    "data.json": "6b687c5366c2fc946945300fbdfd30ceb8c15d86993ce1b41ef4860ef9e6c9f7",
     "figure-10-1.png": "d8822f00da7bd3102c2ced90cc1d937880e706c603a32ac13abd0f7982989da5",
     "figure-11-1.png": "fd28f5628b49175c6d3dd507ff695698aa508c8a418d310ec3972112078600ba"
   },

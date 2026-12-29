@@ -1,20 +1,20 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 5.667538701789454,
-  "package_source_sha256": "142dc45c78857a370342e7331e40670f99125a47f20f328815752098c59941a3",
-  "scientific_source_sha256": "02156f28723d5f1efd3cdd1cc740489c33c6744dfd5d4e3cec8f8d5b9ddf17f3",
+  "elapsed_seconds": 2.2519274388905615,
+  "package_source_sha256": "6a34481077df23b13fde3a6960d09ce27de10019cb3aa4ec2f0dfc9568d04fd1",
+  "scientific_source_sha256": "4797b502bf0cd0fba05f08d2b7f31e711bc4f924d89a47b34ceef44fa326d52e",
   "input_sha256": {},
   "example": "examples-processes-coagulation-functional-coagulation-basic-2-pdf",
   "fingerprint": "f4da092669f0e2580f1d7b47ff77cba3aff40a5ed8c6afd5079e1de1e350d8ba",
   "source": "docs/studies/examples/particle-processes/coagulation/kernel-functions/coagulation_basic_2_pdf.py",
-  "revision": "bba19575e4040ba2f09df07295cdd1c04fb5b668",
+  "revision": "6dee295c0593c40e8cf0ec5cdb38b245d8fafde3",
   "package_dirty": false,
-  "executed_at": "2026-11-28T13:32:15.879664+00:00",
+  "executed_at": "2026-12-29T12:49:53.195441+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.4.0",
+    "particula": "0.5.0",
     "numpy": "2.3.4",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
@@ -28,7 +28,7 @@
     [],
     [
       {
-        "text": "<particula.dynamics.particle_process.Coagulation object at 0x7f80475b8c20>\n"
+        "text": "<particula.dynamics.particle_process.Coagulation object at 0x7f3fab2575c0>\n"
       }
     ],
     [],
@@ -39,7 +39,7 @@
     ]
   ],
   "files": {
-    "source.py": "4c7463d160c6ab9831fd8a25c95c99bd27288ced918249a653aec00f5cf1323f",
+    "source.py": "ac3479455718ff819ea17bb3160656ef5ce2b2e8c8c8bc29b5c9f13764b0784b",
     "figure-5-1.png": "813fe417d011b7f52478f89cdb9818a8f38b0ef8a9ca362d1a2fee9cac1da94b"
   }
 }
