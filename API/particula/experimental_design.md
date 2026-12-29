@@ -129,7 +129,7 @@ exposure and channel. Zero disables counting for that entry.
 resolution is the rounding increment in output units (zero disables).
 detection_limit censors values strictly below threshold after digitization.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L42-L152)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L46-L156)
 
 ### particula.experimental_design.InstrumentUncertainty._counts
 
@@ -139,7 +139,7 @@ detection_limit censors values strictly below threshold after digitization.
 _counts = self._count_factors(counts_per_unit)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L80-L80)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L84-L84)
 
 ### particula.experimental_design.InstrumentUncertainty._factors
 
@@ -149,7 +149,7 @@ _counts = self._count_factors(counts_per_unit)
 _factors = tuple((covariance_factor(cov, len(self.names)) for cov in (campaign_cov, run_cov, reading_cov)))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L75-L78)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L79-L82)
 
 ### particula.experimental_design.InstrumentUncertainty._gain
 
@@ -159,7 +159,7 @@ _factors = tuple((covariance_factor(cov, len(self.names)) for cov in (campaign_c
 _gain = covariance_factor(campaign_gain_cov, len(self.names))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L79-L79)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L83-L83)
 
 ### particula.experimental_design.InstrumentUncertainty._limit
 
@@ -169,7 +169,7 @@ _gain = covariance_factor(campaign_gain_cov, len(self.names))
 _limit = _vector(detection_limit, len(self.names), -np.inf)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L82-L82)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L86-L86)
 
 ### particula.experimental_design.InstrumentUncertainty._resolution
 
@@ -179,7 +179,7 @@ _limit = _vector(detection_limit, len(self.names), -np.inf)
 _resolution = _vector(resolution, len(self.names), 0.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L81-L81)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L85-L85)
 
 ### particula.experimental_design.InstrumentUncertainty.names
 
@@ -189,7 +189,7 @@ _resolution = _vector(resolution, len(self.names), 0.0)
 names = tuple(names)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L68-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L72-L72)
 
 ### particula.experimental_design.InstrumentUncertainty.__init__
 
@@ -201,7 +201,7 @@ def __init__(names, *, reading_cov=None, run_cov=None, campaign_cov=None, campai
 
 Validate and factor the covariances once per instrument design.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L55-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L59-L90)
 
 ### particula.experimental_design.InstrumentUncertainty._count_factors
 
@@ -211,7 +211,7 @@ Validate and factor the covariances once per instrument design.
 def _count_factors(factors)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L88-L100)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L92-L104)
 
 ### particula.experimental_design.InstrumentUncertainty.observe
 
@@ -223,7 +223,7 @@ def observe(expected, *, seed, campaign_id=0, run_id=0)
 
 Draw a run independently of batch size and traversal order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L102-L152)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L106-L156)
 
 ## particula.experimental_design.ObserverResponse
 
@@ -610,7 +610,7 @@ Re-exported from: `particula.experimental_design.uncertainty`
 
 Pair the noiseless forecast with measured values and detection flags.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L155-L163)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L159-L167)
 
 ### particula.experimental_design.SimulatedExperiment.campaign_id
 
@@ -620,7 +620,7 @@ Pair the noiseless forecast with measured values and detection flags.
 campaign_id: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L162-L162)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L166-L166)
 
 ### particula.experimental_design.SimulatedExperiment.censored
 
@@ -630,7 +630,7 @@ campaign_id: int
 censored: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L161-L161)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L165-L165)
 
 ### particula.experimental_design.SimulatedExperiment.expected
 
@@ -640,7 +640,7 @@ censored: np.ndarray
 expected: Signals
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L159-L159)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L163-L163)
 
 ### particula.experimental_design.SimulatedExperiment.observed
 
@@ -650,7 +650,7 @@ expected: Signals
 observed: Signals
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L160-L160)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L164-L164)
 
 ### particula.experimental_design.SimulatedExperiment.run_id
 
@@ -660,7 +660,7 @@ observed: Signals
 run_id: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L163-L163)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L167-L167)
 
 ### particula.experimental_design.SimulatedExperiment.__init__
 
@@ -999,10 +999,14 @@ Simulate a single independent run within a reproducible campaign.
 realize(detached_state, detached_process, rng) returns a state/process pair,
 for example after drawing initial size and a kinetic coefficient. Each run
 has separate streams for these inputs, process dynamics, and instrument
-noise. Repeating (seed,campaign_id,run_id) replays it. Batch runs by their
-IDs in any order; experiment independence does not depend on batch size.
+noise. Repeating (seed, campaign_id, run_id) replays it in any batch order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L166-L209)
+On NumPy, a fresh run starts statistical particle draws at counter zero
+on a detached copy of the realized state. Direct NumPy predict calls
+retain the supplied particle streams. Use CPUSimulation.resume for exact
+continuation of a checkpoint.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L170-L232)
 
 **Modules**
 
