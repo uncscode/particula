@@ -39,17 +39,26 @@ class ArmAerosolInstrument:
     basis: str = ""
 
     def read(
-        self, path: str | Path, *, keep_indeterminate: bool = False
+        self,
+        path: str | Path,
+        *,
+        keep_indeterminate: bool = False,
+        pops_calibration: str | None = None,
     ) -> "Measurement":
-        """Read the matching file with optional ACSM screening.
+        """Read the matching file with ACSM screening or POPS calibration.
 
         Set keep_indeterminate=True for ACSM to retain flagged readings
         when every set QC bit is assessed as Indeterminate.
+        For POPS, select "psl" (default) or "ammonium_sulfate" with
+        pops_calibration.
         """
         from particula.instruments.arm_aerosol import read_arm_aerosol
 
         return read_arm_aerosol(
-            path, stream=self.stream, keep_indeterminate=keep_indeterminate
+            path,
+            stream=self.stream,
+            keep_indeterminate=keep_indeterminate,
+            pops_calibration=pops_calibration,
         )
 
 

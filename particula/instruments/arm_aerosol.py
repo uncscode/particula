@@ -23,6 +23,7 @@ from particula.instruments.arm_aerosol_catalog import (
 
 _PROFILES = {item.stream: item for item in ARM_AEROSOL_INSTRUMENTS}
 _ACSM_STREAMS = {"aosacsm.b1", "aosacsmtofspec.b1"}
+_POPS_STREAM = "microaospops1m.b1"
 # ARM uses both spellings of inverse megametre and ng per cubic metre.
 _UNITS = {
     "1/cm^3": ("1/m^3", 1e6),
@@ -84,6 +85,52 @@ def _stream(dataset, path, requested):
     if key not in _PROFILES:
         raise ValueError(f"Unsupported ARM aerosol datastream: {key}")
     return name, _PROFILES[key]
+
+
+def _select_pops_calibration(instrument, variables, profile, requested):
+    """Pair one POPS spectrum with its grid and retain ARM's source text."""
+    if instrument.stream != _POPS_STREAM:
+        if requested is not None:
+            raise ValueError(f"pops_calibration requires {_POPS_STREAM}")
+        return instrument
+
+    calibration = "psl" if requested is None else requested
+    if calibration not in ("psl", "ammonium_sulfate"):
+        raise ValueError("pops_calibration must be 'psl' or 'ammonium_sulfate'")
+
+    spectrum, total = instrument.channels
+    if calibration == "ammonium_sulfate":
+        spectrum = replace(spectrum, variable="dN_dlogDp_AS")
+        instrument = replace(
+            instrument, axis="diameter_optical_AS", channels=(spectrum, total)
+        )
+
+    axis = instrument.axis
+    for name in (spectrum.variable, axis):
+        if name not in variables or not hasattr(variables[name], "units"):
+            raise ValueError(
+                f"Missing {name} or its units for POPS {calibration}"
+            )
+    bounds = _text(getattr(variables[axis], "bounds", ""))
+    if (
+        calibration == "ammonium_sulfate"
+        and bounds != "diameter_optical_bounds_AS"
+    ):
+        raise ValueError(
+            f"Expected {axis} to reference diameter_optical_bounds_AS"
+        )
+    if bounds not in variables:
+        raise ValueError(f"Missing bounds for {axis}: {bounds!r}")
+
+    profile["pops_calibration"] = {
+        "material": calibration,
+        "source": {
+            key: _text(variables[key].calibration)
+            for key in (spectrum.variable, axis, bounds)
+            if hasattr(variables[key], "calibration")
+        },
+    }
+    return instrument
 
 
 def _grid(variables, instrument):
@@ -413,6 +460,7 @@ def read_arm_aerosol(
     *,
     stream: str | None = None,
     keep_indeterminate: bool = False,
+    pops_calibration: str | None = None,
 ) -> Measurement:
     """Process one local NetCDF file from a supported ARM aerosol stream.
 
@@ -424,6 +472,12 @@ def read_arm_aerosol(
         stream: Catalog ID for a renamed file without a datastream identifier.
         keep_indeterminate: For ACSM species only, retain a flagged reading
             if its QC variable assesses every set bit as Indeterminate.
+        pops_calibration: For microaospops1m.b1 only, select "psl" (default)
+            or "ammonium_sulfate". Each uses its own optical diameter bounds.
+            The selected source calibration attributes remain in the profile.
+
+    Raises:
+        ValueError: The requested calibration is invalid or unavailable.
 
     Returns:
         Measurement with UTC scans, source QC codes, file SHA-256 and
@@ -441,6 +495,9 @@ def read_arm_aerosol(
         name, instrument = _stream(dataset, path, stream)
         profile = _profile(instrument.stream, keep_indeterminate)
         variables = dataset.variables
+        instrument = _select_pops_calibration(
+            instrument, variables, profile, pops_calibration
+        )
         times = _file_times(variables["time"])
         n = len(times)
         scans = pl.DataFrame({"scan_id": np.arange(n, dtype=np.uint64)})

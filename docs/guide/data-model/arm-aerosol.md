@@ -57,10 +57,43 @@ For a number-per-decade spectrum, bin concentration equals
 `dN_dlogDp × log10(upper / lower)` after unit conversion. PCASP supplies
 number per bin. Its reader divides by the measured log width to expose the
 same spectrum interface. A complete-grid integral is null when any bin is
-missing or flagged. Per-bin results retain each usable channel. The POPS
-profile uses the optical axis calibrated with polystyrene latex spheres.
+missing or flagged. Per-bin results retain each usable channel.
 Converting a diameter to a different physical basis requires additional
 particle properties and assumptions. [ARM size-distribution processing report](https://www.arm.gov/publications/tech_reports/doe-sc-arm-tr-294.pdf)
+
+### Choose a POPS size calibration
+
+The same optical pulse can fall in different diameter ranges depending on
+the calibration material. For bin 8, the [ARM POPS handbook, §§1.0 and 1.1.6](https://www.osti.gov/servlets/purl/3012391)
+gives **250–350 nm** for polystyrene latex spheres (PSL) and **469–540 nm**
+for ammonium sulfate. Both are optical diameters.
+
+Read a local `microaospops1m.b1` file twice to compare the two assignments.
+The default is `pops_calibration="psl"`, including for PSL-only files.
+
+```python
+from particula.instruments import read_arm_aerosol
+
+psl = read_arm_aerosol("data/pops.nc")
+sulfate = read_arm_aerosol("data/pops.nc", pops_calibration="ammonium_sulfate")
+for product in (psl, sulfate):
+    print(product.manifest["profile"]["pops_calibration"])
+    print(product.bin_number_concentration().head(1).collect())
+```
+
+Each import uses one spectrum. The sulfate option requires
+`dN_dlogDp_AS`, `diameter_optical_AS` and `diameter_optical_bounds_AS`.
+If any is missing, the reader raises `ValueError`. Compare number per bin
+using each spectrum’s own log width. In a synthetic file with 20 cm⁻³
+in bin 8, both imports recover 2 × 10⁷ m⁻³ despite different densities
+per decade. This check used the [ARM stream definition, version 1.0](https://pcm.arm.gov/pcm/api/dods/microaospops1m.b1)
+and synthetic NetCDF data. An original site file has yet to be verified.
+
+`save_measurement` retains the selected `material` and the `source` mapping
+of variable names to supplied calibration text, including any refractive
+index. Missing attributes leave no entry. Reimport older POPS snapshots
+from the original file to recover this information. The added profile
+metadata changes product IDs even for the default PSL import.
 
 ## Choose an instrument
 
@@ -76,7 +109,7 @@ still need a check against an original file.
 | Nano scanning mobility particle sizer | [`aosnanosmps.b1`](https://pcm.arm.gov/pcm/api/dods/aosnanosmps.b1) · 1.0 | Mobility number spectrum and reported total | `sgpaosnanosmpsE13.b1.20240701.000000.nc` |
 | Aerodynamic particle sizer | [`aosaps.b1`](https://pcm.arm.gov/pcm/api/dods/aosaps.b1) · 1.3 | Aerodynamic number spectrum and reported total | `sgpaosapsE13.b1.20240701.000000.nc` |
 | Ultra-high sensitivity aerosol spectrometer | [`aosuhsas.b1`](https://pcm.arm.gov/pcm/api/dods/aosuhsas.b1) · 1.3 | Optical number spectrum and reported total | `sgpaosuhsasE13.b1.20230420.000003.nc` |
-| Portable optical particle spectrometer (micro-AOS) | [`microaospops1m.b1`](https://pcm.arm.gov/pcm/api/dods/microaospops1m.b1) · 1.0 | Optical number spectrum (PSL calibration) and reported total | Schema fixture |
+| Portable optical particle spectrometer (micro-AOS) | [`microaospops1m.b1`](https://pcm.arm.gov/pcm/api/dods/microaospops1m.b1) · 1.0 | Optical number spectrum (PSL or ammonium sulfate) and reported total | Schema fixture |
 | Passive cavity aerosol spectrometer probe | [`aafpcasp.b1`](https://pcm.arm.gov/pcm/api/dods/aafpcasp.b1) · 1.0 | Optical number spectrum from per-bin concentration, plus reported total | `enaaafpcaspF1.b1.20170706.082313.nc` |
 | Optical particle counter | [`aosopc.b1`](https://pcm.arm.gov/pcm/api/dods/aosopc.b1) · 1.1 | Reported total number concentration only | Schema fixture |
 | Fine condensation particle counter | [`aoscpcf.b1`](https://pcm.arm.gov/pcm/api/dods/aoscpcf.b1) · 4.0 | Number concentration | `sgpaoscpcfE13.b1.20240701.000000.nc` |
