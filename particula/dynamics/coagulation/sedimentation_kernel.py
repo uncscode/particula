@@ -16,6 +16,8 @@ References:
       and physics (3rd ed.). John Wiley & Sons. Chapter 13, Equation 13A.4.
 """
 
+from numbers import Real
+
 import numpy as np
 from numpy.typing import NDArray
 
@@ -126,6 +128,11 @@ def get_sedimentation_kernel_sp2016(
     )
 
     if calculate_collision_efficiency:
+        # An empty vector never calls the placeholder to report the error.
+        if not particle_radius.size:
+            raise NotImplementedError(
+                "Collision efficiency calculation not implemented yet."
+            )
         collision_efficiency_matrix = np.vectorize(
             calculate_collision_efficiency_function
         )(particle_radius[:, np.newaxis], particle_radius[np.newaxis, :])
@@ -152,13 +159,15 @@ def _validate_settling_model(settling_model: str) -> None:
 
 def _drag_speeds(
     radius: NDArray[np.float64],
-    density: NDArray[np.float64],
+    density: float | NDArray[np.float64],
     temperature: float,
     pressure: float,
 ) -> NDArray[np.float64]:
     """Return terminal speeds [m/s] of rigid spheres in ideal dry air."""
     if not isinstance(radius, np.ndarray):
         raise TypeError("drag requires particle_radius as a NumPy array")
+    if not isinstance(density, (Real, np.ndarray)):
+        raise TypeError("drag requires scalar or NumPy array particle_density")
     if np.ndim(temperature) or np.ndim(pressure):
         raise ValueError("drag requires scalar temperature and pressure")
     air_density = pressure * MOLECULAR_WEIGHT_AIR / (GAS_CONSTANT * temperature)
@@ -191,7 +200,7 @@ def _drag_speeds(
 @validate_inputs({"temperature": "positive", "pressure": "positive"})
 def get_sedimentation_kernel_sp2016_via_system_state(
     particle_radius: NDArray[np.float64],
-    particle_density: NDArray[np.float64],
+    particle_density: float | NDArray[np.float64],
     temperature: float,
     pressure: float,
     calculate_collision_efficiency: bool = True,
@@ -204,12 +213,14 @@ def get_sedimentation_kernel_sp2016_via_system_state(
     buoyancy. Both laws use pressure for the mean free path. The rigid-sphere
     drag solver also uses ideal dry-air density p M_air / (R T) for buoyancy
     and Reynolds number. It retains slip for Stokes Re below 0.1 and solves
-    the no-slip drag balance otherwise. Unit efficiency gives a geometric
-    swept volume per second, not a measured collection rate.
+    the no-slip drag balance otherwise. Nearly equal spheres straddling
+    this cutoff can have a finite speed difference even as their size
+    difference approaches zero. Unit efficiency gives a geometric swept
+    volume per second, not a measured collection rate.
 
     Args:
         particle_radius: Array of particle radii [m].
-        particle_density: Particle densities [kg/m³], one per radius.
+        particle_density: Common density or one density per radius [kg/m³].
         temperature: Temperature [K].
         pressure: Pressure [Pa].
         calculate_collision_efficiency: Set to False to assume unit collision
@@ -221,7 +232,8 @@ def get_sedimentation_kernel_sp2016_via_system_state(
         Sedimentation kernel matrix [m³/s], shape (n, n).
 
     Raises:
-        TypeError: If drag is requested without a NumPy array of radii.
+        TypeError: If drag inputs lack an array of radii or a scalar or
+            array of densities.
         ValueError: For an unknown settling model or invalid drag inputs.
         NotImplementedError: The default (True) requests a collision
             efficiency calculation that is not yet implemented.
