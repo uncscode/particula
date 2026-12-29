@@ -206,6 +206,127 @@ splits the valid interval at the event boundaries. Other channels and deployment
 observations. Scan identifiers are local to the source. Use
 `(source_sha256, scan_id)` when tracing a reading across products.
 
+### Match valid intervals before dividing two means
+
+Equal counts and coverage can hide a mismatch in sampling times. Suppose
+two instruments measure excess particles and CO₂ above known backgrounds
+on the same air volume basis. Their clocks and six-minute acquisition
+intervals have been verified. Only the first 18 minutes of this synthetic
+hour were sampled.
+
+| Minutes | Particles (cm⁻³) | CO₂ (mg m⁻³) | Missing reading |
+| --- | ---: | ---: | --- |
+| 0–6 | 500 | 1.58 | Particles |
+| 6–12 | 1,500 | 4.74 | CO₂ |
+| 12–18 | 1,000 | 3.16 | Neither |
+
+With all three pairs, the ratio of the means is 1,000 / 3.16. Remove the
+indicated readings and each instrument still has two readings and 0.20
+coverage. The particle mean rises to 1,250 while the CO₂ mean falls to
+2.37. Dividing those means gives **1.67 times** the complete ratio.
+
+<details>
+<summary>Run this setup to create the two synthetic measurements</summary>
+
+The text profile stores CO₂ as a dimensionless ratio to 1 mg m⁻³, so its
+numerical values match the table. Empty cells mark missing readings.
+
+```python
+from datetime import UTC, datetime, timedelta
+from math import isclose
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from particula.data import CampaignEvent, MeasurementCollection, read_measurement
+
+t0 = datetime(2022, 7, 10, 12, tzinfo=UTC)
+step = timedelta(minutes=6)
+
+
+def instrument(name, quantity, unit, values):
+    label = "CO2 excess / (1 mg m^-3)" if name == "co2" else "Particle excess"
+    profile = {
+        "$schema": "./profile.schema.json", "schema_version": "1",
+        "profile_id": name, "description": f"Synthetic {name} excess",
+        "input": {"encoding": "utf-8", "delimiter": ",", "header_record": None},
+        "time": {"kind": "unix", "unit": "s", "timezone": "UTC", "column": 0},
+        "on_bad_record": "error", "missing_tokens": [""],
+        "fields": [
+            dict(name="excess", column=1, description=label,
+                 quantity=quantity,
+                 source_unit=unit, output_unit=unit, dtype="float64"),
+            dict(name="live", column=2, description="Acquisition time",
+                 quantity="duration", source_unit="s", output_unit="s",
+                 dtype="float64"),
+        ],
+    }
+    with TemporaryDirectory() as folder:
+        path = Path(folder) / f"{name}.csv"
+        path.write_text("".join(
+            f"{int((t0 + i * step).timestamp())},{value},360\n"
+            for i, value in enumerate(values)
+        ))
+        return read_measurement(path, profile=profile)
+
+
+sensors = {
+    "particles": instrument("particles", "number_concentration", "1/cm^3",
+                            ["", 1500, 1000]),
+    "co2": instrument("co2", "ratio", "1", [1.58, "", 3.16]),
+}
+```
+
+</details>
+
+Run the setup above, then mark each unpaired interval on **both** members.
+Each event applies to one member. Giving all four events the same kind
+lets you exclude them together before averaging.
+
+```python
+gaps = [
+    CampaignEvent("unpaired", t0 + i * step, t0 + (i + 1) * step, member)
+    for i in (0, 1)
+    for member in sensors
+]
+selected = MeasurementCollection(sensors, events=gaps).select_time(
+    t0, t0 + timedelta(hours=1)
+)
+
+
+def hourly(exclude_events=()):
+    windows = selected.average(
+        every="1h", origin=t0, weighting="exposure",
+        fields={name: ["excess"] for name in sensors},
+        exposure={name: "live" for name in sensors},
+        exclude_events=exclude_events,
+    )
+    return windows.align_windows(how="grid").collect().row(0, named=True)
+
+
+separate = hourly()
+paired = hourly("unpaired")
+for field in ("particles.excess", "co2.excess"):
+    assert separate[field + ".n"] == 2
+    assert isclose(separate[field + ".coverage"], 0.20)
+    assert paired[field + ".n"] == 1
+    assert isclose(paired[field + ".coverage"], 0.10)
+
+assert isclose(separate["particles.excess"], 1250)
+assert isclose(separate["co2.excess"], 2.37)
+assert isclose(paired["particles.excess"], 1000)
+assert isclose(paired["co2.excess"], 3.16)
+complete_ratio = (500 + 1500 + 1000) / (1.58 + 4.74 + 3.16)
+paired_ratio = paired["particles.excess"] / paired["co2.excess"]
+assert isclose(paired_ratio, complete_ratio)
+```
+
+Only minutes 12–18 contribute to both means. Restoring the CO₂ unit and
+converting cm⁻³ to m⁻³ gives about 3.16 × 10⁸ particles per mg of CO₂.
+This one interval recovers the complete ratio because all three pairs
+share that ratio. For your own data, use the verified start and stop times
+to identify where either reading is missing or fails quality checks.
+Report the common coverage and interpret the ratio over that time.
+
 ## Move and reopen the campaign
 
 Save the collection and move the complete directory, including its member
