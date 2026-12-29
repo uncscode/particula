@@ -155,6 +155,15 @@ def test_empty_intervals_with_numeric_object_kernel():
         np.testing.assert_array_equal(gain(radius, np.ones(4), kernel), 0)
 
 
+@pytest.mark.parametrize("radius", [1e-7, RADIUS[:0], RADIUS[:1], RADIUS[:3]])
+def test_discrete_gain_requires_cubic_grid(radius):
+    """Reject short grids before dividing by a zero endpoint width."""
+    with pytest.raises(ValueError, match="at least four"):
+        dynamics.get_coagulation_gain_rate_discrete(
+            radius, 1.0, np.ones((np.size(radius),) * 2)
+        )
+
+
 def test_scalar_loss_fallback_and_rejected_gain():
     """A failed spline fit cannot add gain to a completed one-bin loss."""
     with citations.collect() as run:

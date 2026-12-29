@@ -142,7 +142,8 @@ def test_discretization_envelope():
         for h in (baseline, series(299), series(597))
     ]
     for coarse, fine in zip(drift[:-1], drift[1:], strict=True):
-        assert 0.48 < fine / coarse < 0.52
+        # Halving the log spacing quarters the error for this smooth peak.
+        assert 0.24 < fine / coarse < 0.26
     npt.assert_allclose(series(extra=50), baseline, rtol=7e-10, atol=0)
     half, quarter = series(rate=20), series(rate=40)
     for i, tolerance in enumerate((5e-11, 2e-12)):
