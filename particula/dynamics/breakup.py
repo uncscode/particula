@@ -5,6 +5,7 @@ of Gabriel and Salvarani (2016), https://arxiv.org/abs/1309.2480.
 """
 
 from collections.abc import Callable
+from fractions import Fraction
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
@@ -70,6 +71,42 @@ def _yields(mass, density):
         resolved[: j + 1, j] *= parent / recovered
         fines[:, j] *= parent / recovered
     return resolved, fines
+
+
+def _project(matrix, mantissa, exponent, *, net=False):
+    """Apply daughter yields, optionally subtracting one parent per event."""
+    # Use a matrix-vector product in the ordinary range. A subnormal or
+    # overflowing event count can still give representable products after
+    # multiplication by a yield, or cancellation against other parents.
+    with np.errstate(over="ignore", invalid="ignore", under="ignore"):
+        events = np.ldexp(mantissa, exponent)
+        if np.all(np.isfinite(events)) and not np.any(
+            (mantissa != 0) & (events < np.finfo(float).tiny)
+        ):
+            result = matrix @ events
+            if net:
+                result -= events
+            if np.isfinite(result).all():
+                return result
+
+    # Only in the exceptional range, delay rounding until after summing
+    # each row. Fraction works even where longdouble has float64 range.
+    weights = [
+        Fraction(float(value)) * Fraction(2) ** int(power)
+        for value, power in zip(mantissa, exponent, strict=True)
+    ]
+    result = np.empty(len(matrix))
+    for i, row in enumerate(matrix):
+        total = -weights[i] if net else Fraction(0)
+        for j in np.flatnonzero(row):
+            total += Fraction(float(row[j])) * weights[j]
+        try:
+            result[i] = float(total)
+        except OverflowError as error:
+            raise FloatingPointError(
+                "breakup products exceed numeric range"
+            ) from error
+    return result
 
 
 class Breakup(RunnableABC):
@@ -170,19 +207,12 @@ class Breakup(RunnableABC):
 
     def _rate_box(self, aerosol):
         particles = aerosol.particles
-        with np.errstate(over="raise", invalid="raise"):
-            # Combine same-bin return and parent loss before scaling.
-            # Even the event density can overflow when the net fits.
-            net = self._resolved.copy()
-            net[np.diag_indices_from(net)] -= 1
-            count, nc = np.frexp(particles.population[0])
-            rate, nr = np.frexp(self._rates)
-            volume, nv = np.frexp(particles.volume[0])
-            coefficient, ne = np.frexp(net)
-            terms = np.ldexp(
-                coefficient * count * rate / volume, ne + nc + nr - nv
-            )
-            return terms.sum(axis=1)
+        count, nc = np.frexp(particles.population[0])
+        rate, nr = np.frexp(self._rates)
+        volume, nv = np.frexp(particles.volume[0])
+        return _project(
+            self._resolved, count * rate / volume, nc + nr - nv, net=True
+        )
 
     def _execute_box(self, aerosol, time_step, sub_steps=1):
         if time_step == 0:
@@ -201,12 +231,13 @@ class Breakup(RunnableABC):
             count, nc = np.frexp(counts)
             rate, nr = np.frexp(self._rates)
             step, ns = np.frexp(time_step)
-            events = np.ldexp(count * (rate * step), nc + nr + ns)
-            counts[:] = (counts - events) + self._resolved @ events
-            self._fines = self._unresolved @ events
-        # Some BLAS libraries do not raise on matrix product overflow.
-        if not np.isfinite(counts).all() or not np.isfinite(self._fines).all():
-            raise FloatingPointError("breakup products exceed numeric range")
+            mantissa = count * (rate * step)
+            exponent = nc + nr + ns
+            events = np.ldexp(mantissa, exponent)
+            counts[:] = (counts - events) + _project(
+                self._resolved, mantissa, exponent
+            )
+            self._fines = _project(self._unresolved, mantissa, exponent)
         if self._composition is None:
             self._composition = particles.mass_fractions[:, :1].copy()
         return aerosol
