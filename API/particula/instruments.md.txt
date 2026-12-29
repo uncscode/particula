@@ -885,6 +885,7 @@ Read a particle counter export and verify its count-rate field.
 - `particula.instruments.arm_aerosol_catalog`
 - `particula.instruments.arm_met`
 - `particula.instruments.atom_amp`
+- `particula.instruments.coincidence`
 - `particula.instruments.earthdata_array`
 - `particula.instruments.earthdata_flight`
 - `particula.instruments.earthdata_intercomparison`
