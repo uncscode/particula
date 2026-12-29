@@ -114,3 +114,25 @@ def test_unknown_callbacks_are_not_serialized_as_restartable_physics():
     with pytest.raises(TypeError, match="custom flow"):
         checkpoint_split(owner)
     assert owner.time == 0.1
+
+
+@pytest.mark.parametrize("viscosity", [None, 1.8e-5])
+def test_split_restart_respects_transport_law(monkeypatch, viscosity):
+    """Changing the default path leaves explicit viscosity runs compatible."""
+    from particula.dynamics.condensation import condensation_strategies as cs
+
+    initial, strategy = case()
+    controls = {} if viscosity is None else {"dynamic_viscosity": viscosity}
+    schedule = SplitGroup(
+        (
+            condensation_flow("growth", strategy, **controls),
+            dilution_flow("loss", 0.1),
+        )
+    )
+    saved = checkpoint_split(SplitSimulation(initial, schedule, time_step=0.1))
+    monkeypatch.setattr(cs, "_VAPOR_PATH_MODEL", "different-path")
+    if viscosity is None:
+        with pytest.raises(ValueError, match="physics"):
+            resume_split(saved, schedule)
+    else:
+        assert resume_split(saved, schedule).time == saved.time

@@ -35,13 +35,20 @@ Both changed onsets moved one sampling interval later after refinement. The larg
 
 ## Reproduce
 
-Run in the repository environment with Particula, its optional AIOMFAC package and Warp. The first two commands require CUDA hardware. Commands here use repository-relative paths.
+Run from the repository root with Particula, its optional AIOMFAC package
+and Warp. The two ramp commands require CUDA. Use a fresh directory to
+keep the archived files intact.
 
 ```sh
+(
+set -e
 export PYTHONPATH=packages/particula-aiomfac/src:.
-python studies/aiomfac-mixing-state/ramp.py --output studies/aiomfac-mixing-state/ramp.json
-python studies/aiomfac-mixing-state/ramp.py --refinement --output studies/aiomfac-mixing-state/timestep-refinement.json
-OPENBLAS_NUM_THREADS=1 python studies/aiomfac-mixing-state/equilibrium.py
+out=$(mktemp -d ./aiomfac-replay.XXXXXXXX)
+printf 'Saving results in %s\n' "$out"
+python studies/aiomfac-mixing-state/ramp.py --device cuda:0 --output "$out/ramp.json"
+python studies/aiomfac-mixing-state/ramp.py --device cuda:0 --refinement --output "$out/timestep-refinement-diffusion.json"
+OPENBLAS_NUM_THREADS=1 python studies/aiomfac-mixing-state/equilibrium.py --ramp "$out/ramp.json" --output "$out/equilibrium.json"
+)
 ```
 
 The kinetic archive contains 33 observations for each persistent particle ID, with water amount, phase count, first onset bracket, censoring status, net water exchange and maximum dry-mass error. It also contains the dry species inventory for each ID, imposed and realized gas RH, and the water budget. The independent CPU analysis calculates the cloud-point composition and matched Kelvin-corrected equilibrium RH for each of the same 1,000 dry compositions. It checks each sampled phase count against the corresponding cloud-point water fraction. These comparisons assess internal thermodynamic and numerical consistency for a synthetic experiment.
