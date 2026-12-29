@@ -190,7 +190,8 @@ skip the probe and retain 12 slots.
 
 The probe reads one page of up to 100 merge-group runs created in the last
 two hours. It looks for queued or running Python, documentation or lint
-workflows on the main queue and counts each SHA once. Older runs can be
+workflows on the main queue and counts each SHA once. Requested, pending
+and waiting runs do not trigger the cap. Older runs can be
 missed. Incomplete pages keep normal parallelism. This snapshot is separate
 from verification for reuse on main. GitHub applies
 [`max-parallel`](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/run-job-variations)
@@ -201,7 +202,9 @@ initial limit. Superseded PR runs still cancel.
 ##### Measure a trial
 
 Collect comparable baseline, observation and trial periods separately.
-Use a completed UTC window with the same package-test configuration. With
+Use completed windows with the same package-test configuration. Pad the
+fetch on both sides to capture overlapping runs and delayed work. Extend
+the padding if runs cross those edges. Use explicit UTC offsets or `Z`. With
 GitHub CLI read access and `jq`, save the
 [Actions runs](https://docs.github.com/en/rest/actions/workflow-runs)
 and their jobs locally. Choose a fresh directory and a short enough window
@@ -211,7 +214,9 @@ responses and reports out of commits.
 ```bash
 set -eo pipefail
 out=.artifacts/ci-baseline
-window=2026-12-29T16:30:00Z..2026-12-29T17:44:00Z
+since=2026-12-29T16:30:00Z
+until=2026-12-29T17:44:00Z
+window=2026-12-29T14:30:00Z..2026-12-29T19:44:00Z
 api=repos/uncscode/particula/actions
 mkdir -p "$out"
 for name in pypi documentation lint; do
@@ -222,29 +227,45 @@ jq -r '.[][] | select(.run_attempt == 1 and .conclusion == "success") | .id' "$o
 while read -r id; do
   gh api --paginate "$api/runs/$id/attempts/1/jobs?per_page=100" | jq -s '[.[].jobs[]]' > "$out/$id.json"
 done
-python -m scripts.ci_queue_replay "$out" > "$out/report.json"
+python -m scripts.ci_queue_replay "$out" --since "$since" --until "$until" > "$out/report.json"
 jq '.counts, .summary' "$out/report.json"
 ```
 
-The report groups workflows by event and commit. Review exclusions first.
-Every job, including skipped jobs, must identify its workflow run and
-attempt 1. Fetching that attempt explicitly keeps later reruns out of the trace.
-Only complete successful first attempts in the window contribute to overlap
-counts, so inspect window edges, failures, cancellations and reruns for
-missing traffic. Times are seconds. Elapsed time runs from the earliest
-workflow creation to the last of the five gates, including probe delay and
-late matrix creation. Record any prior wait from queue entry separately
-when available. Traces include job creation-to-start delays, runtimes,
-total runner time and PRs already active or starting during a group.
-Summaries give counts, medians and nearest-rank p90s. Compare idle PRs
-separately and split out long Theory Chrome steps (at least three minutes).
+Review `counts` first. Each event and commit starting from `since` up to
+but excluding `until` counts once. Reruns take precedence. Multiple distinct
+unsuccessful outcomes count as mixed. Only complete successful first
+attempts enter timing summaries. Every job, even a skipped one, must identify
+the correct run and attempt 1. An advisory probe failure preserves passing
+checks. The report records the probe outcome and, when available, its wait
+for a runner and the delay from first workflow creation to probe completion.
 
-Replay uncapped traces at 12, 6, 4 and 3 slots, focusing on PRs starting
-during a group. Jobs keep their durations and start order, starting no
-earlier than observed. Only the coverage gate shifts with the last shard.
-An opportunity means these new PRs would occupy fewer slots while a merge
-job waited to start. Start delay includes scheduling overhead. This cannot
-predict how GitHub allocates runners or how much time a group would save.
+Elapsed seconds run from the earliest workflow creation to the last of
+the five gates, including late matrix creation. Record any earlier queue
+wait separately when available. Compare sample sizes, medians and
+nearest-rank p90s. Inspect idle PRs separately and split out long Theory
+Chrome steps (at least three minutes). Missing Chrome timings stay unknown.
+
+The `traffic` estimates span first creation through last workflow update,
+including failed, cancelled, rerun and padded peers. Reruns can span idle
+gaps. Inspect `incomplete_traffic` for uncertain overlaps, including open
+intervals estimated through the latest snapshot timestamp. A busy group
+overlaps PR traffic. Traces distinguish prior PRs, arrivals and other
+merge groups. Only complete job traces contribute modeled runner usage.
+
+Replay uncapped periods at 12, 6, 4 and 3 slots. Overall PR percentiles
+include unchanged idle and prior PRs. A PR qualifies when a group is
+active at probe start (first workflow creation for a disabled baseline).
+Failed probes keep 12 slots. This estimates decisions from timestamps.
+Compare with the probe summaries during observation.
+
+Jobs retain start order and durations and start no earlier than observed.
+Only the coverage gate shifts with the last shard. For each group,
+`occupancy` counts seconds with fewer or more PR source jobs running
+during merge-job start delays, including spillover from earlier groups.
+The source subset covers waits for merge source jobs. Simultaneous waits
+count once per group. These are possible changes in contention. The model
+adds no new runner waits, probe overhead or scheduling costs and cannot
+predict merge time saved.
 
 Keep the cap off if waits mostly precede new PRs or documentation execution
 dominates. For a first review, compare at least 20 overlapping groups per

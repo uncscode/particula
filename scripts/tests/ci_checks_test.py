@@ -673,6 +673,19 @@ def _run(**fields):
         ),
         ([_run(event="pull_request")], "trial", "unknown", 12, 12),
         ([_run(status="unexpected")], "trial", "unknown", 12, 12),
+        *[
+            (rows, "trial", reason, slots, slots)
+            for status in ("requested", "pending", "waiting")
+            for rows, reason, slots in (
+                ([_run(status=status)], "idle", 12),
+                ([_run(), _run(status=status)], "active", 6),
+                (
+                    [_run(), _run(status=status, conclusion="success")],
+                    "unknown",
+                    12,
+                ),
+            )
+        ],
         ("mismatch", "trial", "unknown", 12, 12),
         ("pagination", "trial", "unknown", 12, 12),
         ("malformed", "trial", "unknown", 12, 12),
