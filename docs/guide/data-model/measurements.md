@@ -239,3 +239,44 @@ To compare observations from several instruments, preserve their separate sampli
 rates and align window summaries. [Compare instruments on a common time grid](measurement-collections.md).
 To combine a detector rate with calibrated sample flow, see
 [Calibrate instrument signals and prescribe a measurement product](measurement-processing.md).
+
+## Interpret frozen wells at one temperature
+
+By −20 °C, 8 of 32 sample wells and 1 of 32 matched blank wells froze in
+this synthetic example. A frozen well can contain several active units.
+Under independent Poisson allocation, the negative log of the unfrozen
+fraction estimates the mean number per well. Subtract the blank **after**
+this transformation. This assumes additive background, equal well volumes
+and matching dilution and temperature histories.
+
+Use the base package to compare the cumulative counts. Enter the original
+suspension volume and the final-to-original dilution factor. Convert air
+volume to standard liters at 0 °C and 101.32 kPa first.
+
+```python
+from particula.instruments import infer_immersion_activity
+
+result = infer_immersion_activity(
+    sample_frozen=8, sample_wells=32, blank_frozen=1, blank_wells=32,
+    well_volume_ul=50, suspension_volume_ml=8,
+    dilution_factor=1, air_volume_standard_l=27_000,
+)
+print(result.standard_l_per_well, result.compatible_with_zero)
+```
+
+The signed interval includes zero. Each well represents 168.75 standard
+liters, so the difference between 0.288 gross and 0.032 blank equivalents
+per well gives 1.517 equivalents per 1,000 standard liters. Multiply
+`equivalents_per_standard_l`, `lower_per_standard_l` and
+`upper_per_standard_l` by 1,000 to get this estimate and its limits of
+−0.569 to 3.641. The limits combine opposite endpoints of separate 97.5%
+exact binomial intervals. Coverage is at least 95% at this temperature for
+counting alone. It excludes recovery, volume errors and differences between
+blank filters. See [ice-nucleating particle measurements](../../theory/measurements/ice-nucleating-particles.md)
+for the derivation and limits of the interpretation.
+
+Keep negative estimates as diagnostics. If no sample wells freeze, inspect
+the upper limit. If all freeze, report only the lower limit. A saturated
+blank leaves the comparison unresolved. Pass `0` for a measured zero,
+`None` for a missing count and `"censored"` for a censored report without
+an exact count. The last two retain distinct statuses and give no net result.
