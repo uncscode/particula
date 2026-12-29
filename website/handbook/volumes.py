@@ -7,11 +7,13 @@ import subprocess
 from collections import Counter
 from html import escape
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urljoin
 from zipfile import ZipFile
 
 import build
+import concordance
 import front
+import part_indexes
 import pikepdf
 import verify
 from build import require
@@ -129,6 +131,24 @@ def check_archive(file, ids, title, identifier, passages):
     return links.total()
 
 
+def check_index(root, route, subset, expected):
+    """Keep each term's local passages, aliases and onward links together."""
+    entries = {
+        node.get("id"): node.xpath("ancestor::li[1]//a/@href")
+        for node in root.xpath(".//li//*[@id]")
+    }
+    for anchor, links in expected.items():
+        require(anchor in entries, f"Missing index entry {anchor}")
+        for link in links:
+            path, _, fragment = link.partition("#")
+            target = urljoin(route, path.removesuffix(".md")) if path else route
+            if target in subset:
+                href = f"{subset[target]}.xhtml#{fragment}"
+            else:
+                href = f"{build.BASE}{target}/#{quote(fragment)}"
+            require(href in entries[anchor], (route, anchor, href))
+
+
 def volume_pages(number, edition):
     """Preserve the shared license, citation and project links."""
     title, scene = COVERS[number]
@@ -138,11 +158,8 @@ def volume_pages(number, edition):
     cover.set("class", "cover volume")
     cover.find("img").set("alt", f"{front.TITLE}. {label}. {scene}")
     page = pages["titlepage"]
-    subtitle = page.find("p[@class='subtitle']")
-    if subtitle is None:
-        subtitle = html.Element("p")
-        page.find("h1").addnext(subtitle)
-    subtitle.set("class", "volume-label")
+    subtitle = html.Element("p", {"class": "volume-label"})
+    page.find("h1").addnext(subtitle)
     subtitle.text = label
     notice = page.find("p[@class='byline']").getnext()
     notice.text += " · Links marked (web) require internet access."
@@ -151,7 +168,7 @@ def volume_pages(number, edition):
     return pages
 
 
-def check_pdf(file, title, index, passages):
+def check_pdf(file, title, index, passages, online):
     """Confirm each index destination survived pagination in the PDF."""
     with pikepdf.open(file) as pdf:
         require(str(pdf.docinfo.Title) == title, "Incorrect PDF title")
@@ -169,6 +186,13 @@ def check_pdf(file, title, index, passages):
             for a in page.get("/Annots", [])
             if "/Dest" in a
         }
+        urls = {
+            str(a.get("/A", {}).get("/URI", ""))
+            for page in pdf.pages
+            for a in page.get("/Annots", [])
+            if "/Dest" not in a
+        }
+        require(not online.keys() - urls, sorted(online.keys() - urls)[:5])
         for href in set(passages):
             dest = "/" + href.replace(".xhtml#", "-")
             require(
@@ -176,13 +200,16 @@ def check_pdf(file, title, index, passages):
             )
 
 
-def export(folder, part, ids, assets, source, number, edition):
+def export(folder, part, ids, assets, source, number, edition, indexes):
     """Render and exercise one independent PDF and reader edition."""
     label = part["label"]
     print(label, flush=True)
     subset = {route: ids[route] for route in build.leaves(part)}
+    route = next(reversed(subset))
+    directory = part_indexes.DIRECTORIES[number]
     require(
-        list(subset)[-1].endswith("/subject-index"), "Missing final part index"
+        route == f"theory/parts/{directory}/subject-index",
+        "Incorrect part index",
     )
     articles = {key: source.pop(key) for key in subset.values()}
     index = next(reversed(articles.values()))
@@ -193,6 +220,7 @@ def export(folder, part, ids, assets, source, number, edition):
     ]
     require(passages, "No local index passages")
     online = localize(articles, ids)
+    check_index(index, route, subset, indexes[route])
     require(
         all(href.split(".xhtml#")[0] in articles for href in passages),
         "Index points outside part",
@@ -228,7 +256,7 @@ def export(folder, part, ids, assets, source, number, edition):
         epub, edition, nav, all_ids, articles, images, title=title, part=number
     )
     verify.verify_pdf(pdf, ids=subset)
-    check_pdf(pdf, full_title, next(reversed(subset.values())), passages)
+    check_pdf(pdf, full_title, subset[route], passages, online)
     verify.verify_epub(epub, ids=subset)
     identifier = f"{build.BASE}theory/editions/{edition}/part-{number.lower()}"
     report = {
@@ -255,6 +283,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     require(build.valid_edition(args.edition), "Expected vMAJOR.MINOR.PATCH")
+    indexes = part_indexes.rendered_targets(concordance.load())["indexes"]
     nav, ids, assets, articles = build.prepare()
     parts = select(nav, args.parts)
     tracked = set(
@@ -272,6 +301,7 @@ def main():
             articles,
             numeral,
             args.edition,
+            indexes,
         )
 
 

@@ -8,6 +8,8 @@ the repository. Include only original or licensed figures under `docs/images`
 with meaningful alternatives and preserve attribution. Review rights for new
 material before publication. File location alone cannot establish rights.
 
+For individual parts, follow the [standalone build instructions](volumes.md).
+
 ## Edition policy
 
 The [v0.1.1 preview](https://github.com/uncscode/particula/releases/tag/handbook-v0.1.1)
