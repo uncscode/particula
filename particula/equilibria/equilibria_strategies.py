@@ -62,7 +62,7 @@ class EquilibriumResult:
             when no beta phase is present.
         partition_coefficients: Species partition coefficients [-].
         water_content: Water content for (alpha, beta) phases [µg/m³].
-        error: Optimization convergence error.
+        error: Squared residual of a partition coefficient update.
     """
 
     alpha_phase: PhaseConcentrations
@@ -204,7 +204,11 @@ class LiquidVaporPartitioningStrategy(EquilibriaStrategy):
         partition_coefficient_guess: Optional[NDArray[np.float64]] = None,
         **mixture_inputs,
     ) -> EquilibriumResult | SpeciesEquilibrium:
-        """Solve for equilibrium state using liquid-vapor partitioning."""
+        """Solve for equilibrium state using liquid-vapor partitioning.
+
+        The built-in BAT solver brackets liquid mole balances independently
+        of the optional initial guess. A failed balance raises RuntimeError.
+        """
         legacy = (
             c_star_j_dry,
             concentration_organic_matter,
@@ -266,6 +270,10 @@ class LiquidVaporPartitioningStrategy(EquilibriaStrategy):
             )
         )
 
+        if not fit_result.success:
+            raise RuntimeError(
+                "Liquid-vapor partitioning failed the mass balance."
+            )
         error_value = self._extract_error(system_output, fit_result)
         return self._convert_to_result(
             alpha=alpha,

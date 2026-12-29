@@ -101,4 +101,12 @@ concentrations, more than 99.97% of each organic inventory condenses. Water
 supplied by the reservoir is separate from each organic species’ mass balance.
 This calculation operates on the supplied inventories without constructing
 an aerosol or advancing it in time.
+
+The built-in BAT solver selects the largest balanced liquid inventory
+independently of the optional initial guess. It raises `RuntimeError` if
+the returned masses fail the balance check. If a previous calculation
+used little or no involatile seed, rerun it before interpreting dilution or
+evaporation. The former optimizer could report success with too little
+condensed material, even with a small residual.
+
 [Liquid–vapor partitioning theory](../../../theory/thermodynamics/equilibria-theory.md)

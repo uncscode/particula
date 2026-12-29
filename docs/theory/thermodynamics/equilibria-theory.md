@@ -182,31 +182,93 @@ In a population, conserved salt and alcohol inventories vary across droplets. A 
 
 ## BAT equilibrium solving process
 
-Particula solves for equilibrium using an iterative optimization approach:
+For fixed BAT properties, how much organic material can the vapor sustain
+in the liquids? Consider a dry ideal mixture of two species with equal
+molar masses. With 0.1 µg/m³ of involatile seed and 6 µg/m³ of a vapor
+with $C^*=5$ µg/m³, the condensed organic mass $M$ in µg/m³ satisfies
 
-```mermaid
-flowchart TD
-    accDescr: Use species properties and water activity to calculate BAT activity coefficients and phase fractions. Initialize partition coefficients, then update saturation concentrations and partition coefficients until convergence. Return equilibrium concentrations and check mass balance across both phases.
-    A[Input: Species Properties, Water Activity] --> B[Get Activity Coefficients via BAT]
-    B --> C[Compute q_alpha/q_beta Phase Fractions]
-    C --> D[Initialize Partition Coefficients]
-    D --> E[Calculate C* for Each Species]
-    E --> F[Update Partition Coefficients]
-    F --> G{Converged?}
-    G -->|No| E
-    G -->|Yes| H[Return Equilibrium Concentrations]
-    H --> I[Alpha-phase + Beta-phase Mass Balance]
-```
+$$M=0.1+6\frac{M}{M+5}.$$
+
+The positive root is 1.4458 µg/m³. With no seed, zero is always a root,
+even when the vapor is supersaturated. The physical solution in this
+model is the largest root. It gives 1 µg/m³ of liquid for an inventory
+of 6 µg/m³ and none for 5 µg/m³ or less.
+[Absorption and dilution](organic-partitioning.md)
+
+### Solving for liquid moles
+
+Different molar masses and water uptake change the number of molecules
+available for mixing. Let $n_p$ be the molar concentration of liquid $p$
+including water in µmol/m³. For species $j$, let $T_j$ denote its organic
+inventory in µg/m³, $M_j$ its molar mass in g/mol, and $q_{jp}$ its
+prescribed allocation to liquid $p$. Let $w_{jp}$ and $\gamma_{jp}$ be
+the associated water mass fraction and organic activity coefficient.
+For $w_{jp}<1$ define
+
+$$
+a_{jp}=T_j q_{jp}\left(\frac{1}{M_j}+
+\frac{w_{jp}}{18.015(1-w_{jp})}\right),\qquad
+d_{jp}=\frac{C^*_{j,\mathrm{dry}}\gamma_{jp} q_{jp}^2}{M_j}.
+$$
+
+Both quantities have units of µmol/m³. A pure-water endpoint ($w=1$)
+has no finite water-to-organic ratio. The phase helper retains its zero
+water contribution at that endpoint, so use fractions below one for a
+quantitative water budget.
+
+The first allocation factor in
+$d_{jp}$ enters the solute mole fraction. The second weights that liquid's
+contribution to the modeled vapor concentration. The coupled equations are
+
+$$
+\varepsilon_j=\left(1+\sum_p d_{jp}/n_p\right)^{-1},
+\qquad n_p=\sum_j a_{jp}\varepsilon_j .
+$$
+
+A zero numerator contributes nothing. A positive numerator over an empty
+phase gives zero condensed fraction. With one populated liquid, dividing
+by its molar concentration gives $\sum_j a_j/(n+d_j)=1$. The left side
+decreases with $n$. If its limit at zero is at most one, the liquid is
+empty. Otherwise the root lies between zero and the fully condensed total.
+
+When every species has the same allocation and each takes up the same
+water per unit organic mass in both liquids, the phase mole ratio is
+known. One balance for the combined liquid suffices. Near saturation the
+solver subtracts one from the sum of the limiting contributions before
+adding the small corrections due to seed and finite liquid mass.
+
+With a single volatile species split across distinct liquids, the solver
+brackets its condensed fraction directly. It subtracts the seed-free vapor
+contribution first in liquids dominated by that species, so the small
+correction from the seed survives at saturation.
+
+For several volatile species in two coupled liquids, fix $A=n_\alpha$
+and bracket the ratio $r=n_\beta/A$
+using the divided beta balance
+$\sum_j a_{j\beta}/[d_{j\beta}+(A+d_{j\alpha})r]=1$.
+As $A$ increases, $r$ can only decrease. The divided alpha balance
+$\sum_j a_{j\alpha}/[A+d_{j\alpha}+d_{j\beta}/r]=1$ therefore also
+admits a bracketed search. The solver checks the limiting balances for
+absent liquids. These equations preserve the prescribed BAT allocations.
+They do not determine phase stability. Because each species has a single
+condensed fraction, losing a required liquid can return the entire species
+to the gas even when the other liquid still contains seed.
 
 ### Objective Function
 
-The equilibrium solver minimizes the difference between guessed and calculated partition coefficients:
+The legacy diagnostic still compares a trial set of fractions with one
+update, including the change in condensed organic mass in µg/m³.
 
-$$\text{Error} = \sum_j (\varepsilon_j^{guess} - \varepsilon_j^{calc})^2 + (C_{liq}^{guess} - C_{liq}^{calc})^2$$
+$$\text{Error} = \sum_j (\varepsilon_j^{guess} - \varepsilon_j^{calc})^2 + (C_{org}^{guess} - C_{org}^{calc})^2$$
 
-Inspect the returned optimizer success flag and residual for each solve.
-Optimizer termination does not imply a universal $10^{-16}$ residual or a
-validated thermodynamic accuracy bound.
+This squared residual can be small near saturation even when the liquid
+mass has a large relative error. The solver brackets the balances directly
+and checks the returned moles and each condensed organic inventory to a
+relative tolerance of $10^{-10}$ with no absolute allowance. A failed
+check raises `RuntimeError` through both interfaces. The tolerance measures
+agreement with the equations. Very close to the onset of condensation,
+roundoff in the inputs or in the two-liquid ratio can dominate the tiny
+mass left after subtracting the vapor.
 
 ### Mass Balance
 
@@ -235,7 +297,7 @@ binary = get_bat_phases_at_water_activity(
 water_mass_fraction = binary.alpha[2]
 ```
 
-For a volatility-basis-set calculation at fixed water activity, use the existing partitioning strategy. Supply dry saturation concentrations and total organic inventories in µg/m³, molar masses in g/mol and organic densities in kg/m³. The solver returns species partition coefficients, water in each phase and the optimization residual. Multiply each organic inventory by its partition coefficient to obtain condensed **organic** mass. These calculations diagnose prescribed equilibrium states independently of a simulation timestep.
+For a volatility-basis-set calculation at fixed water activity, use the existing partitioning strategy. Supply dry saturation concentrations and total organic inventories in µg/m³, molar masses in g/mol and organic densities in kg/m³. The solver returns species partition coefficients, water in each phase and the squared update residual. Multiply each organic inventory by its partition coefficient to obtain condensed **organic** mass. These calculations diagnose prescribed equilibrium states independently of a simulation timestep.
 
 ```python
 from particula.equilibria import LiquidVaporPartitioningStrategy
@@ -261,7 +323,7 @@ condense, leaving 0.865 µg/m³ in the gas. The humidity reservoir supplies
 another 1.039 µg/m³ of water. That is why the total liquid concentration
 can reach 6.174 µg/m³ without exceeding the organic inventory.
 
-For a species-by-species mass balance and optimizer status, request the individual organic and aqueous arrays from the functional solver at the same conditions.
+For a species-by-species mass balance and solver status, request the individual organic and aqueous arrays from the functional solver at the same conditions.
 
 ```python
 from particula.equilibria.partitioning import (
