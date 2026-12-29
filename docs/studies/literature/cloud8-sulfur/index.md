@@ -82,27 +82,27 @@ Extra salt can help more particles take up water. As more droplets grow, they co
 
 Equal sharing gives every activated seed the same added volume. We replaced that assumption with a calculation of acidity, ozone transport, and oxidation in each size class. Two alternative fits raised the ammonia supply or reaction rates to approximate the authors’ modeled growth in runs 1249.03 and 1249.09. In each fit we varied the initial size distribution, water history, and ascent conditions across 64 paired simulations.
 
-In run 1249.09, both fits gave more droplets between 3 and 6 µm and fewer at or above 6 µm when SO₂ was maintained. The effect nearly disappeared when ammonia could also run out. In 1306.20, with a different seed population and a faster ascent, the median paired difference in counts at or above 3 µm was negative.
+In run 1249.09, both fits gave more droplets between 3 and 6 µm and fewer at or above 6 µm when SO₂ was maintained. When ammonia could also run out, the median count difference fell to zero, though the largest difference at or above 3 µm was still about 15 droplets/cm³. In 1306.20, with a different seed population and a faster ascent, the median paired difference in counts at or above 3 µm was negative.
 
 **The simulated shift depends on the first cloud and the updraft.** Entries are median paired differences in droplets/cm³ at 120 m, maintained minus finite SO₂. The ascent speeds center on 1 m/s for 1249.09 and 2 m/s for 1306.20. The first two size classes are disjoint. We took each median separately, so they need not sum to the last column.
 
 | Run and chemistry | 3 to under 6 µm | At least 6 µm | At least 3 µm |
 |---|---:|---:|---:|
-| 1249.09, nominal | +60 | −19 | +39 |
-| 1249.09, ammonia fit | +326 | −72 | +239 |
-| 1249.09, rate fit | +296 | −66 | +219 |
+| 1249.09, nominal | +137 | −39 | +93 |
+| 1249.09, ammonia fit | +318 | −72 | +234 |
+| 1249.09, rate fit | +305 | −67 | +226 |
 | 1249.09, finite ammonia | ≈0 | ≈0 | ≈0 |
-| 1306.20, ammonia fit | ≈0 | ≈0 | −34 |
+| 1306.20, ammonia fit | ≈0 | ≈0 | −37 |
 
-The fitted changes were large. They required 5.9 times the estimated gas ammonia or 21.4 times the nominal oxidation rates. Of 32,768 chemistry cases, 3,989 approached the original model’s volume gain. None also matched its pH and peak additional ammonium within our [diagnostic tolerances](methods.md). These scenarios test consequences of different growth histories. They cannot identify the chamber chemistry.
+The two fits required 2.3 times the estimated gas ammonia or 4.3 times the nominal oxidation rates. These factors depend on [how readily ammonia ionizes in cold droplets](methods.md). Of 32,768 chemistry cases, 3,569 came within 20% of the original model’s volume gain. None also matched its pH and peak additional ammonium within our [diagnostic tolerances](methods.md). These scenarios test consequences of different growth histories. They cannot identify the chamber chemistry.
 
 ## A larger sulfate difference can produce a smaller count difference
 
 The 64 pairs above use the tabulated water content at the midpoint of a cloud pulse. A skewed pulse can peak earlier or later. For 16 settings from run 1249.09, we instead prescribed the peak water content at three values spanning the rounding interval of the published value. We redistributed water among the seeds to keep the modeled median wet diameter fixed.
 
-In all 16 ammonia-fit pairs, raising peak liquid from 0.85 to 0.95 g/m³ increased the difference in sulfate production but reduced the difference in counts at or above 3 µm. Finer size and time resolution preserved the direction of the [two smallest and two largest decreases](methods.md).
+Comparing the endpoints, 0.85 and 0.95 g/m³, higher peak water increased the difference in sulfate production but reduced the difference in counts at or above 3 µm in all 16 ammonia-fit pairs. In one pair the count difference reached its minimum at 0.90 g/m³. Finer size and time resolution preserved the direction of the [two smallest and two largest decreases](methods.md).
 
-![Across 16 paired comparisons based on run 1249.09, increasing peak water raises the median extra dry volume from 2.54 to 3.10 µm³/cm³ and reduces the median extra count at or above 3 µm from 313 to 170 droplets/cm³.](../../../images/cloud8-sulfur/water.webp)
+![Across 16 paired comparisons based on run 1249.09, increasing peak water raises the median extra dry volume from 2.50 to 3.06 µm³/cm³ and reduces the median extra count at or above 3 µm from 309 to 167 droplets/cm³.](../../../images/cloud8-sulfur/water.webp)
 
 *The two clouds respond differently to higher peak water in the first cloud.* Both panels show paired differences (maintained minus finite SO₂). Thin lines follow individual settings. Heavy lines connect the medians. We counted droplets after 120 m of ascent in the second cloud.
 

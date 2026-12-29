@@ -60,7 +60,7 @@ def constants(temperature):
             1960,
             1500,
             2720,
-            -4353.09,
+            -450,  # NH₃ + H₂O ⇌ NH₄⁺ + OH⁻, Shah et al. (2020), Table 2
             -6710,
             5040 / 1.9872,
             6250 / 1.9872,
