@@ -410,20 +410,21 @@ def _cpu_reference(
         pressure, temperature, qv = state[:3]
         # Normalize squared radii to their initial values for the stiff solver.
         radius = wet * np.sqrt(state[3:])
-        saturation = _saturation_pressure(temperature)
-        rh = pressure * qv / (RD / RV + qv) / saturation
-        dr2 = _water_growth(
-            radius,
-            dry,
-            initial.kappa,
-            temperature,
-            pressure,
-            rh,
-            saturation,
-            mass_accommodation=mass_accommodation,
-            thermal_accommodation=thermal_accommodation,
-        ).dr2
-        if not phase_exchange:
+        if phase_exchange:
+            saturation = _saturation_pressure(temperature)
+            rh = pressure * qv / (RD / RV + qv) / saturation
+            dr2 = _water_growth(
+                radius,
+                dry,
+                initial.kappa,
+                temperature,
+                pressure,
+                rh,
+                saturation,
+                mass_accommodation=mass_accommodation,
+                thermal_accommodation=thermal_accommodation,
+            ).dr2
+        else:
             dr2 = np.zeros_like(radius)
         dliquid = weights @ (1.5 * radius * dr2)
         specific_volume = (RD + qv * RV) * temperature / pressure

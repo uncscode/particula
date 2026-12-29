@@ -200,8 +200,9 @@ Warp and multi-vapor runs reject nonzero rates.
 
 ### Slow vapor and heat transfer at small drops
 
-In the closed ascent above, try adding `mass_accommodation=0.1` and
-`thermal_accommodation=1.0` to `run_parcel`. Each coefficient is a
+Repeat the ten-second ascent called `direct` with `mass_accommodation=0.1`
+and `thermal_accommodation=1.0` in `run_parcel`. Compare the final wet
+radii with the original `direct` result. Each coefficient is a
 dimensionless fraction in (0, 1]. The first describes vapor sticking and
 the second describes heat exchange with air molecules. Omit either one
 or pass `None` to retain continuum transport for that process. **Even 1
@@ -222,7 +223,9 @@ Both options require single-water CPU Radau. They work with wind histories,
 `heating_rate` and `cpu_rtol`. Warp, RK23, ROS3, gradients and multi-vapor
 runs reject them. Multi-vapor `ParcelVapor.accommodation` must remain 1.
 Replay and forced intervals still use continuum growth, so replaying a
-recorded air history does not reproduce these corrections.
+recorded air history does not reproduce these corrections. If you save
+a trace, include both settings in the `provenance` string passed to
+`ParcelTrace.record`. The trace does not store them automatically.
 
 ### Choose a solver for a slow lift
 

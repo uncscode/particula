@@ -642,3 +642,21 @@ def test_accommodation_requires_forward_cpu(initial, name, options):
         run_parcel(
             initial, updraft=1, timestep=1, steps=1, **options, **{name: 1}
         )
+
+
+def test_passive_accommodation_ignores_unused_resistance(initial):
+    """Cooling without phase exchange needs no finite growth resistance."""
+    forcing = dict(
+        updraft=0, heating_rate=-5, timestep=0.5, steps=4, phase_exchange=False
+    )
+    expected = run_parcel(initial, **forcing)
+    passive = run_parcel(
+        initial,
+        **forcing,
+        mass_accommodation=1e-310,
+        thermal_accommodation=1e-310,
+    )
+    for name in ("temperature", "vapor", "liquid", "wet_radius"):
+        np.testing.assert_array_equal(
+            getattr(passive, name), getattr(expected, name)
+        )
