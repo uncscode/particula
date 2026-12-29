@@ -8,6 +8,8 @@ improve readability and testability.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from math import fsum
 from typing import Callable, Literal, Sequence, cast, overload
 
@@ -20,6 +22,16 @@ from particula.util.validate_inputs import validate_inputs
 
 PhaseOutput = tuple[NDArray[np.float64], NDArray[np.float64], float, float]
 SystemOutput = tuple[float, float, NDArray[np.float64], float]
+
+
+@contextmanager
+def _balance_errors() -> Iterator[None]:
+    """Report overflow consistently at both public entry points."""
+    try:
+        with np.errstate(over="raise", invalid="raise", divide="raise"):
+            yield
+    except (FloatingPointError, OverflowError) as error:
+        raise RuntimeError("Unrepresentable liquid-vapor balance.") from error
 
 
 def _calculate_phase(
@@ -147,6 +159,8 @@ def _partition_fractions(
     volatility: NDArray[np.float64], moles: NDArray[np.float64]
 ) -> NDArray[np.float64]:
     """Evaluate the allocation-weighted vapor/liquid ratio in each phase."""
+    if not np.all(np.isfinite(volatility)):
+        raise RuntimeError("Unrepresentable vapor balance terms.")
     # A positive term over an empty phase gives infinite vapor/liquid
     # ratio. Unallocated phases and involatile species contribute zero.
     try:
@@ -190,6 +204,7 @@ def liquid_vapor_obj_function(
 ) -> tuple[PhaseOutput, PhaseOutput, SystemOutput]: ...
 
 
+@_balance_errors()
 def liquid_vapor_obj_function(
     e_j_partition_guess: NDArray[np.float64],
     c_star_j_dry: NDArray[np.float64],
@@ -226,7 +241,7 @@ def liquid_vapor_obj_function(
 
     Raises:
         ValueError: If input shapes are incompatible.
-        RuntimeError: If the vapor-to-liquid ratio overflows.
+        RuntimeError: If a balance term or the residual overflows.
 
     Examples:
         >>> import numpy as np
@@ -437,7 +452,7 @@ def _solve_phase_moles(
             gamma[:, 0] == gamma[:, 1], gamma[:, 0], gamma @ split
         )
         combined = _molar_saturation(dry, weighted, molar_mass)
-        if np.all(np.isfinite(combined)):
+        if np.all(np.isfinite(combined[present])):
             total = _single_phase_moles(
                 inventory / molar_mass * hydration[:, 0], combined
             )
@@ -519,6 +534,7 @@ def _coupled_phase_moles(
         "concentration_organic_matter": "nonnegative",
     }
 )
+@_balance_errors()
 def liquid_vapor_partitioning(
     c_star_j_dry: NDArray[np.float64],
     concentration_organic_matter: NDArray[np.float64],
@@ -630,7 +646,7 @@ def liquid_vapor_partitioning(
     if (
         not np.all(np.isfinite(available) & np.isfinite(volatility))
         or np.any(
-            (available.sum(axis=1) == 0) & (concentration_organic_matter > 0)
+            np.all(available == 0, axis=1) & (concentration_organic_matter > 0)
         )
         or np.any(
             (volatility == 0)

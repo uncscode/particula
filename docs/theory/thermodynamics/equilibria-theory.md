@@ -268,7 +268,9 @@ relative tolerance of $10^{-10}$ with no absolute allowance. A failed
 check raises `RuntimeError` through both interfaces. The tolerance measures
 agreement with the equations. Very close to the onset of condensation,
 roundoff in the inputs or in the two-liquid ratio can dominate the tiny
-mass left after subtracting the vapor.
+mass left after subtracting the vapor. Even with finite inputs, a bracket
+endpoint, phase ratio or residual can exceed the floating-point range.
+If the solver cannot represent the balance, it raises `RuntimeError`.
 
 ### Mass Balance
 
