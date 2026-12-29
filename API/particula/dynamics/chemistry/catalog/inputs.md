@@ -230,6 +230,18 @@ Check standard thermal terms, without assigning a host rate law.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L355-L373)
 
+## particula.dynamics.chemistry.catalog.inputs._eam_conditions
+
+*function*
+
+```python
+def _eam_conditions(evidence)
+```
+
+Share the domain of the two EAM box comparisons.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L775-L792)
+
 ## particula.dynamics.chemistry.catalog.inputs._environment
 
 *function*
@@ -328,7 +340,7 @@ def _ro2_inputs()
 
 Separate diagnostic source quantities from native gas inputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L809-L857)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L841-L889)
 
 ## particula.dynamics.chemistry.catalog.inputs._soap
 
@@ -374,7 +386,7 @@ def channel_inputs(row, consumed)
 
 Yield input and derived quantity contracts without supplying values.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L860-L888)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L892-L920)
 
 ## particula.dynamics.chemistry.catalog.inputs.falloff_inputs
 
@@ -386,7 +398,19 @@ def falloff_inputs(reaction)
 
 Describe the opt-in isolated EAM box separately from generic export.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L775-L806)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L822-L838)
+
+## particula.dynamics.chemistry.catalog.inputs.ho2_self_inputs
+
+*function*
+
+```python
+def ho2_self_inputs(reaction)
+```
+
+Describe the isolated water-enhanced channel, including O2.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L795-L819)
 
 ## particula.dynamics.chemistry.catalog.inputs.photolysis_inputs
 

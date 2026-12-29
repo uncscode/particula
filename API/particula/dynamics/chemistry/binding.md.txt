@@ -29,7 +29,7 @@ Immutable layout and mechanism shared by CPU and device preparation.
 Matrix rows are reactions and columns follow the mechanism species order.
 Concentrations supplied to rate and Jacobian evaluation are mol/m³ of air.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L93-L242)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L93-L280)
 
 ### particula.dynamics.chemistry.binding.BoundMechanism._catalog_fingerprint
 
@@ -161,7 +161,7 @@ Whether this channel needs the locked oxygen-rich approximation.
 requires_falloff
 ```
 
-Whether this binding needs total air pressure as well as kelvin.
+Whether this binding uses EAM HO2NO2 falloff.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L139-L141)
 
@@ -176,6 +176,18 @@ requires_photolysis
 Whether this isolated channel needs the locked study history.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L134-L136)
+
+### particula.dynamics.chemistry.binding.BoundMechanism.requires_pressure
+
+*property*
+
+```python
+requires_pressure
+```
+
+Whether an EAM rate needs the current total air bath.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L144-L149)
 
 ### particula.dynamics.chemistry.binding.BoundMechanism.requires_species_lock
 
@@ -209,7 +221,7 @@ def _check_catalog_binding()
 
 Validate the immutable source binding at public entry points.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L185-L210)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L195-L227)
 
 ### particula.dynamics.chemistry.binding.BoundMechanism._from_gas
 
@@ -221,7 +233,7 @@ def _from_gas(mechanism, gas, overrides)
 
 Compile before attaching the catalog record for restricted laws.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L155-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L165-L182)
 
 ### particula.dynamics.chemistry.binding.BoundMechanism._kinetics
 
@@ -233,7 +245,7 @@ def _kinetics(temperature, *, pressure=None)
 
 Use current conditions after checking the binding at setup.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L217-L242)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L234-L280)
 
 ### particula.dynamics.chemistry.binding.BoundMechanism.from_gas
 
@@ -245,7 +257,7 @@ def from_gas(mechanism, gas, overrides)
 
 Compile layout indices, balance checks and rate parameters.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L143-L153)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L151-L163)
 
 ### particula.dynamics.chemistry.binding.BoundMechanism.kinetics
 
@@ -255,9 +267,9 @@ Compile layout indices, balance checks and rate parameters.
 def kinetics(temperature, *, pressure=None)
 ```
 
-Evaluate at fixed K and, for E3SM falloff, total pressure in Pa.
+Evaluate at fixed K and, for E3SM, total pressure in Pa.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L212-L215)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L229-L232)
 
 ### particula.dynamics.chemistry.binding.BoundMechanism.validate
 
@@ -269,7 +281,7 @@ def validate(gas)
 
 Reject a stale ordered layout or mass before evaluating chemistry.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L174-L183)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L184-L193)
 
 ## particula.dynamics.chemistry.binding.MolarKinetics
 
@@ -281,7 +293,7 @@ class MolarKinetics
 
 Rate of concentration change in mol/m³/s and its state derivative.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L272-L299)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L310-L337)
 
 ### particula.dynamics.chemistry.binding.MolarKinetics.coefficients
 
@@ -291,7 +303,7 @@ Rate of concentration change in mol/m³/s and its state derivative.
 coefficients: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L278-L278)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L316-L316)
 
 ### particula.dynamics.chemistry.binding.MolarKinetics.net
 
@@ -301,7 +313,7 @@ coefficients: np.ndarray
 net: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L276-L276)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L314-L314)
 
 ### particula.dynamics.chemistry.binding.MolarKinetics.orders
 
@@ -311,7 +323,7 @@ net: np.ndarray
 orders: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L277-L277)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L315-L315)
 
 ### particula.dynamics.chemistry.binding.MolarKinetics.__init__
 
@@ -333,7 +345,7 @@ def extent_rates(state)
 
 Return mol/m³/s per reaction for concentrations in mol/m³.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L280-L282)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L318-L320)
 
 ### particula.dynamics.chemistry.binding.MolarKinetics.jacobian
 
@@ -345,7 +357,7 @@ def jacobian(time, state)
 
 Evaluate the rate derivative even at zero concentration.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L288-L299)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L326-L337)
 
 ### particula.dynamics.chemistry.binding.MolarKinetics.rate
 
@@ -357,7 +369,7 @@ def rate(time, state)
 
 Evaluate all reaction extents before summing species tendencies.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L284-L286)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L322-L324)
 
 ## particula.dynamics.chemistry.binding._PhotolysisKinetics
 
@@ -369,7 +381,7 @@ class _PhotolysisKinetics
 
 First-order flux for the single reviewed channel in mol/m³/s.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L245-L269)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L283-L307)
 
 ### particula.dynamics.chemistry.binding._PhotolysisKinetics.duration
 
@@ -379,7 +391,7 @@ First-order flux for the single reviewed channel in mol/m³/s.
 duration: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L252-L252)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L290-L290)
 
 ### particula.dynamics.chemistry.binding._PhotolysisKinetics.net
 
@@ -389,7 +401,7 @@ duration: float
 net: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L249-L249)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L287-L287)
 
 ### particula.dynamics.chemistry.binding._PhotolysisKinetics.reactant
 
@@ -399,7 +411,7 @@ net: np.ndarray
 reactant: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L250-L250)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L288-L288)
 
 ### particula.dynamics.chemistry.binding._PhotolysisKinetics.tolerance
 
@@ -409,7 +421,7 @@ reactant: int
 tolerance: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L251-L251)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L289-L289)
 
 ### particula.dynamics.chemistry.binding._PhotolysisKinetics.__init__
 
@@ -431,7 +443,7 @@ def extent_rates(state, frequency)
 
 Apply a branch frequency in 1/s exactly once to mol/m³.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L254-L269)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L292-L307)
 
 ## particula.dynamics.chemistry.binding._compile_network
 

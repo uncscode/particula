@@ -46,7 +46,7 @@ Add a material-only term to normalized sides, preserving source data.
 def _assemble(species, reactions)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L424-L431)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L447-L454)
 
 ## particula.dynamics.chemistry.catalog.native._balanced_sides
 
@@ -82,7 +82,7 @@ EAM chem_mech.in:217, mo_prod_loss.F90:164,194,211 and
 mo_sim_dat.F90:34-53. Only fixed M cancels. The preprocessor applies
 com_mass to unaliased species (mozpp.main.f:561-565).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L269-L296)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L290-L317)
 
 ## particula.dynamics.chemistry.catalog.native._fixed_columns
 
@@ -95,6 +95,18 @@ def _fixed_columns(record)
 Resolve fixed declarations using the same aliases as gas columns.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L112-L117)
+
+## particula.dynamics.chemistry.catalog.native._ho2_self_mechanism
+
+*function*
+
+```python
+def _ho2_self_mechanism(labels)
+```
+
+Cancel fixed M and explicitly account for evolving oxygen.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L269-L287)
 
 ## particula.dynamics.chemistry.catalog.native._is_titration
 
@@ -116,7 +128,7 @@ def _local_identity_conflicts(rows)
 
 Local declarations identify species within their snapshot only.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L354-L375)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L377-L398)
 
 ## particula.dynamics.chemistry.catalog.native._native_rate
 
@@ -150,7 +162,7 @@ def _photolysis_mechanism(lock)
 
 Resolve only the reviewed primary branch from an inspected lock.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L299-L313)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L320-L334)
 
 ## particula.dynamics.chemistry.catalog.native._reservoir_mechanism
 
@@ -208,7 +220,7 @@ def channel_diagnostic(record, *, close_oxygen=False)
 
 Inspect the selected conversion, validating a local singleton.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L342-L351)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L365-L374)
 
 ## particula.dynamics.chemistry.catalog.native.compile_channel
 
@@ -244,7 +256,7 @@ def native_mechanism(records, *, close_oxygen=False)
 
 Build one validated closed mechanism from a pinned selection.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L378-L421)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L401-L444)
 
 ## particula.dynamics.chemistry.catalog.native.selected_channel
 
@@ -256,4 +268,4 @@ def selected_channel(record, *, close_oxygen=False)
 
 Read a released native reaction or convert a locally imported record.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L316-L339)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L337-L362)
