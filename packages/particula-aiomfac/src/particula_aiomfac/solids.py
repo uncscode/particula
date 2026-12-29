@@ -388,12 +388,17 @@ class _SolidSystem:
         # cation × anion basis guarantees closure for any neutral inventory.
         mass = self.total.copy()
         left = free.copy()
+        # With a single counter-anion, electroneutrality fixes its amount.
+        # Use each cation directly so subtracting a bulk salt from the
+        # anion inventory cannot round away a trace cation such as H+.
+        single_anion = np.count_nonzero(model.charge < 0) == 1
         for slot, lane in enumerate(model.salt_indices):
             if lane >= len(self.total):
                 continue
             nu = model.stoich[slot]
             idx = nu > 0
-            amount = np.min(left[idx] / nu[idx])
+            limiting = idx & (model.charge > 0) if single_anion else idx
+            amount = np.min(left[limiting] / nu[limiting])
             mass[lane] = amount * model.salt_mw[slot] * 1e9
             left[idx] = np.maximum(left[idx] - amount * nu[idx], 0)
         if np.sum(left) > 5e-11 * np.sum(free):
