@@ -271,7 +271,9 @@ D^6      1.111 of the true value
 A model can also let its bins grow with the particles. Each bin keeps its particles and takes on their new size, so growth adds no blur. But new small particles then find no bin waiting for them [[4]](#karl "Karl et al. (2022) · §2.6, pp. 3986–3987 · Splitting between fixed sections causes numerical diffusion. A full moving structure causes problems when new particles form.").
 
 <a id="theory-5.3.3-p10"></a>
-Particula 0.5.0 uses both moving and fixed sizes. Condensation keeps the count of each bin and moves its size, so the blur described next does not arise there. Coagulation keeps the sizes and changes the counts, and the way it assigns widths to its bins loses some volume. We let a million particles per cubic centimetre around 40 nm coagulate for an hour on a grid from 4 to 1000 nm. The [linked issue](https://github.com/uncscode/particula/issues/2283) has the script. The particles lost 13% of their volume with 64 sizes and 3.4% with 256, so check the volume after such a run.
+Particula uses both moving and fixed sizes. Condensation keeps the count of each bin and moves its size, so the blur described next does not arise there. Binned coagulation keeps the sizes and changes the counts. Check the total volume after a run, even when all particles have the same composition.
+
+In [this one-hour calculation](https://github.com/uncscode/particula/issues/2283), a million particles per cubic centimetre around 40 nm in diameter coagulate on a diameter grid from 4 to 1000 nm. Using the distance to the next size as each bin’s width lost 13% of the volume with 64 sizes. Splitting each interval equally between its neighbors reduced the loss to 0.41% with 64 sizes and 0.024% with 256. On a very coarse grid, errors can cancel. Refine the spacing and check for products beyond the largest size separately.
 
 <a id="theory-5.3.4"></a>
 ## 5.3.4 Positivity, numerical diffusion and stiffness

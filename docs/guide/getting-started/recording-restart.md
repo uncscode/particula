@@ -1067,8 +1067,9 @@ to $r/\sqrt[3]{2}$ counts each represented pair once. Gain is zero when
 the upper limit is at or below $r_{\min}$. Converting the other parent's
 density to product radius introduces $dy/dr=r^2/y^2$.
 
-Particula divides the bin concentrations by forward radius spacings,
-repeating the final spacing. It fits a bicubic spline to the kernel times
+Particula splits each radius interval equally between its two nodes.
+For this grid, it divides the bin concentrations by widths of 5, 15, 25
+and 15 nm expressed in metres. It fits a bicubic spline to the kernel times
 both radius densities. The calculation clips negative interpolated values
 to zero, uses trapezoidal quadrature and multiplies by the product bin width.
 These choices approximate the continuum gain. Their publication and

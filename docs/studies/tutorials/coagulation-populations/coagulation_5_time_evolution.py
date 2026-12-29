@@ -366,8 +366,8 @@ plt.show()
 # ## Then compare the fraction remaining
 #
 # Dividing by each initial number removes small initialization offsets from the
-# display. The saved run reports about 95.1% remaining for PMF and 95.2% for PDF
-# and resolved particles after two hours. Those rounded values show similar
+# display. The saved run reports about 95.2% remaining for both PMF and PDF
+# and about 95% for resolved particles after two hours. Those rounded values show similar
 # number decay for this workload, not identical spectra or validated accuracy.
 # The resolved curve is one stochastic realization, with no uncertainty band.
 

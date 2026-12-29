@@ -406,7 +406,7 @@ def test_recipe(client, recipe, provider):
     np.testing.assert_allclose(
         inventory, (counts * masses[..., 0]).sum(-1) / 0.25, rtol=1e-14, atol=0
     )
-    assert np.max(abs(inventory / inventory[0] - 1)) < 3.3e-6
+    assert np.max(abs(inventory / inventory[0] - 1)) < 5.1e-8
 
 
 @pytest.mark.parametrize(

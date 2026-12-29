@@ -286,8 +286,8 @@ existing ambient-pressure convention; this migration does not change its law.
 | Friction factor | kg/s |
 
 PDF quadrature uses the declared radius coordinate; physical kernel radii are
-still derived from material mass and density. PMF gain uses its existing
-conversion to PDF on physical radii. The existing cubic gain interpolation
+still derived from material mass and density. Discrete gain converts bin concentrations
+to a radius density on those physical radii. The cubic gain interpolation
 requires at least four increasing positive nodes for a nonzero population;
 shared container metadata does not supply a lower-order alternative. Zero-work
 rates remain zero. Supplied pair kernels must be real, finite, nonnegative
@@ -299,8 +299,21 @@ the smaller parent ranges from $r_{\min}$ to $r/\sqrt[3]{2}$. Gain is zero
 at and below $\sqrt[3]{2}\,r_{\min}$ because the interval has no width.
 Products larger than the last node leave the grid, so their parents contribute
 to loss without a corresponding gain. Check number and material mass separately
-as you refine the grid and extend the upper limit. The discrete conversion
-uses forward radius spacings and repeats the last spacing.
+as you refine the grid and extend the upper limit.
+
+For discrete gain, split each radius interval equally between its two
+nodes. An interior bin spans the arithmetic midpoints with its neighbors.
+Each endpoint gets half the adjacent interval, so the widths sum to the
+represented radius range. These are the trapezoidal weights for integration
+in radius, including on a logarithmic grid. Divide each bin concentration
+by its width before interpolating the collision density and multiply the
+result by the product bin's width. Loss already sums per-bin concentrations.
+
+Earlier calculations used forward spacings, which can undercount births
+on expanding grids. Rerun affected discrete simulations from their initial
+populations before comparing number or mass histories. The midpoint rule
+still approximates the birth integral. Resolve the peak and both tails,
+especially when the first or last bin carries appreciable material.
 
 Gain/loss/net-rate APIs remain discrete/PDF operations. Native resolved kernel
 support does not introduce deterministic resolved rate APIs. The examples below
@@ -351,10 +364,9 @@ V0.3.0 deliberately preserves this method; conservative species/charge transport
 is deferred and is not part of the supported density-step contract.
 
 For an illustrative two-species, equal-density (1000 kg/m^3), constant-kernel
-(1e-15 m^3/s) lognormal case, the PDF species defects at 1024 radius nodes are
-approximately +7.79% and -12.20% **of gross transferred species mass**, while
-total-mass error converges. The corresponding PMF defects are +7.43% and
--12.49%. These are fixture-specific characterization results, not universal
+(1e-15 m^3/s) lognormal case, the PMF and PDF species defects at 1024 nodes
+are approximately +7.79% and -12.20% **of gross transferred species mass**, while
+total-mass error converges. These are fixture-specific results, not universal
 error bounds or percentages of the starting inventory. The fixture spans
 1e-9 to 1e-6 m, has geometric mean 1e-7 m, log standard deviation .35 and
 number density 1e10 m^-3; its first species fraction is
