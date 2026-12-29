@@ -17,7 +17,7 @@ REQUIRED = {
     "pypi.yml": {
         "release-plan",
         "validate",
-        *(f"testing ({v})" for v in PYTHONS),
+        "ci-tests",
         *(
             f"source-tests ({v}, {suite})"
             for v in PYTHONS

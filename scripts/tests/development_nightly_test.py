@@ -888,7 +888,7 @@ def test_required_push_jobs_match_workflows():
     required = {
         "lint.yml": ("lint",),
         "documentation.yml": ("study-tables", "build"),
-        "pypi.yml": ("release-plan", "validate", "source-tests", "testing"),
+        "pypi.yml": ("release-plan", "validate", "source-tests", "ci-tests"),
     }
     assert required.keys() == nightly.REQUIRED.keys()
     for filename, job_ids in required.items():

@@ -91,3 +91,21 @@ test('use the full commit range, both sides of renames and no working tree edits
     assert.deepEqual(comparison(invalid, cwd), null);
   }
 });
+
+test('sample registered studies and edition metadata, keep unknown changes broad', () => {
+  const study = 'docs/studies/validation/optics.py';
+  const figure = 'website/results/optics/figure-1-1.png';
+  const manifest = 'website/results/optics/manifest.json';
+  const report = { ...inputs, [study]: [optics, climate], [figure]: [optics, climate], [manifest]: [optics, climate] };
+  const sample = files => selectTheoryRoutes(all, report, { files, tree: 'a' }).routes;
+  for (const file of [study, figure, manifest]) {
+    assert.deepEqual(sample([file]), pick(['docs/images/shared.svg']));
+  }
+  const edition = ['website/handbook/README.md', 'website/src/components/handbook-downloads.mjs',
+    'website/scripts/handbook.test.mjs'];
+  assert.deepEqual(sample(edition), pick(['readme.md']));
+  for (const unknown of ['website/results/optics/deleted.png', 'docs/studies/unknown.py',
+    'website/examples.json', 'website/src/components/HandbookDownloads.astro']) {
+    assert.deepEqual(sample([study, ...edition, unknown]), all);
+  }
+});

@@ -127,6 +127,21 @@ def test_queue_reuse_and_replay(push, tmp_path):
         nightly.checked_head(SHA)
 
 
+@pytest.mark.parametrize("missing", ["ci-tests", "source-tests (3.13, remote)"])
+def test_queue_needs_coverage_and_each_shard(push, tmp_path, missing):
+    """Neither the combined result nor the individual jobs suffice alone."""
+    jobs = push["actions/runs/3/jobs?per_page=100"]
+    jobs["jobs"] = [job for job in jobs["jobs"] if job["name"] != missing]
+    jobs["total_count"] = len(jobs["jobs"])
+    (tmp_path / "queue-3-jobs.json").write_text(json.dumps(jobs))
+    queue.main()
+    assert not (tmp_path / "output").read_text()
+    with pytest.raises(ValueError, match="Incomplete queue jobs"):
+        nightly.checked_head(SHA)
+    with pytest.raises(ValueError, match="Incomplete queue jobs"):
+        audit._ci(tmp_path, SHA, 88, datetime.fromisoformat(END))
+
+
 @pytest.mark.parametrize(
     "key, value",
     [

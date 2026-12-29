@@ -337,7 +337,8 @@ def test_offline_runner_blocks_external_access(tmp_path, operation):
 def test_publication_requires_bundle_verification():
     """Both integration tests and exact-artifact checks gate the upload step."""
     workflow = yaml.safe_load((ROOT / ".github/workflows/pypi.yml").read_text())
-    steps = workflow["jobs"]["pyping"]["steps"]
+    plan = workflow["jobs"]["release-plan"]
+    steps = plan["steps"]
     upload = next(
         i
         for i, s in enumerate(steps)
@@ -349,9 +350,16 @@ def test_publication_requires_bundle_verification():
         if "scripts/check_doc_bundle.py" in s.get("run", "")
     )
     assert not verify.get("continue-on-error")
-    assert "if" not in verify
+    assert verify["if"] == (
+        "steps.plan.outputs.build == 'true' || steps.backend.outputs.build == 'true'"
+    )
+    assert verify["id"] == "audit"
+    assert steps[upload]["if"] == "steps.audit.outcome == 'success'"
+    assert steps[upload]["id"] == "upload"
+    assert plan["outputs"]["archives"] == "${{ steps.upload.outcome }}"
     publish = workflow["jobs"]["publish"]
-    assert "pyping" in publish["needs"]
+    assert "release-plan" in publish["needs"]
+    assert "needs.release-plan.result == 'success'" in publish["if"]
     assert not publish.get("continue-on-error")
     download = next(
         s for s in publish["steps"] if "download-artifact" in s.get("uses", "")

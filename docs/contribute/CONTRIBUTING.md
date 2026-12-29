@@ -108,9 +108,9 @@ to see what failed when GitHub combined the change with the latest `main`.
 
 | Check | Jobs that must succeed | Original required checks covered |
 | --- | --- | --- |
-| `ci-tests` | All `source-tests` shards and the `testing` matrix, including combined coverage reporting | `testing (3.12)`, `testing (3.13)`, `testing (3.14)` |
+| `ci-tests` | All 12 `source-tests` shards and combined Python 3.14 coverage reporting | `testing (3.12)`, `testing (3.13)`, `testing (3.14)` |
 | `ci-lint` | Both legs of `lint` | `lint (ruff)`, `lint (mypy)` |
-| `ci-packaging` | `release-plan`, `pyping` archive build and audit, `qualify-candidates` and Linux `cpu-wheel` installs | `pyping` |
+| `ci-packaging` | `release-plan` including archive build and audit, `qualify-candidates` and Linux `cpu-wheel` installs | `pyping` |
 | `ci-docs` | Full site `build` and `study-tables` | None |
 | `ci-plugins` | Plugin packaging and installation in `validate` | None |
 
@@ -119,9 +119,11 @@ to check results even when a prerequisite fails. A cancellation or skip
 also blocks success. For example, a failed release plan can skip both the
 archive build and candidate qualification. The packaging check still fails.
 
-The summaries skip other events, including pushes and releases. They exclude
-timing reports, path-filtered workflows, external CLI discovery, deployment
-and release-only jobs.
+`ci-tests` checks the result of the entire Python 3.12–3.14 matrix before
+combining the four Python 3.14 coverage files. It also runs on pushes and
+releases that run the source tests. The other summaries run only for PRs
+and merge groups. Timing reports, path-filtered workflows, external CLI
+discovery, deployment and release-only jobs remain separate.
 
 On the first upstream `main` push, each workflow checks the exact commit
 and previous `main` SHA against a successful merge group. If all five
@@ -663,10 +665,11 @@ three-part versions; prereleases require a separately designed release policy.
 
 For a version increase, the workflow:
 
-1. Runs the Python 3.12–3.14 test matrix, the additional slow scientific examples
-   on Python 3.12, Python packaging, and plugin validation as parallel jobs.
-   The required `pyping` check builds the wheel and source archive, verifies
-   bundled documentation, rebuilds offline, and checks isolated installations.
+1. Runs the Python 3.12–3.14 test matrix, extra slow scientific examples on
+   Python 3.12, packaging checks and plugin validation. The `release-plan`
+   job builds the wheel and source archive, verifies bundled documentation,
+   rebuilds offline and uploads the audited files. The `qualify-candidates`
+   jobs check isolated installations from those exact files.
 2. Waits for all four checks on the same commit. The publisher downloads the
    verified Python and plugin artifacts from that run and checks their hashes.
    Both artifacts are retained for 30 days. A plugin version bump can publish
@@ -714,7 +717,7 @@ workflow in Actions.
    push workflows for that SHA must succeed, including lint, documentation
    and Python CI. If a push recorded verified merge queue checks, the
    preview independently checks the queue runs, including all source
-   shards and three testing aggregates, and records both sets of run IDs.
+   shards and the combined `ci-tests` result, and records both sets of run IDs.
    Skipped jobs alone do not qualify.
    Missing, pending or ambiguous evidence stops the run. Wait for CI and
    dispatch again on current `main`. The workflow checks upstream and CI

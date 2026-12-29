@@ -13,6 +13,14 @@ const representatives = [
   '/theory/marine/spray-drops/',                 // Dense citations
 ];
 
+// Only the Theory landing page uses the edition links. The browser visits
+// that page at both widths even when sampling numbered articles.
+const handbookFiles = new Set([
+  'website/handbook/README.md',
+  'website/scripts/handbook.test.mjs',
+  'website/src/components/handbook-downloads.mjs',
+]);
+
 // Compare the complete checked-out merge result, including every queued PR.
 // Treat renames as deletion + addition so neither side can escape selection.
 export function comparison(base, cwd = new URL('../../', import.meta.url)) {
@@ -55,7 +63,7 @@ export function selectTheoryRoutes(all, inputs, change) {
         /^(particula|examples_tests|scripts\/tests)\/.+\.py$/.test(file)) continue;
     if (/^docs\/(guide|contribute|studies)\/.+\.md$/.test(file) &&
         !file.startsWith('docs/contribute/templates/')) continue;
-    if (file === 'docs/index.md' || file === 'readme.md') continue;
+    if (file === 'docs/index.md' || file === 'readme.md' || handbookFiles.has(file)) continue;
     return { routes: all, reason: 'shared or unclassified change' };
   }
   // Rank only the remaining pages. Identical Git trees reproduce the same

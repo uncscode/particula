@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { downloads } from '../src/components/handbook-downloads.mjs';
 import { comparison, navigationPage, selectTheoryRoutes, showcase } from './theory-routes.mjs';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
@@ -258,6 +259,9 @@ try {
     assert.ok(box && box.y >= pane.y && box.y + box.height <= settings.y + 1);
     await drawer.getByRole('button', { name: 'Close navigation menu' }).click();
     await page.goto(origin + '/theory/');
+    const editions = await page.locator('main #downloads a').evaluateAll(links =>
+      links.map(link => ({ label: link.textContent.trim(), url: link.href })));
+    assert.deepEqual(editions, downloads(), 'Handbook links must match the verified edition');
     assert.equal(await page.locator('.theory-section, .theory-note').count(), 0);
     await page.close();
     return exercisedShift;

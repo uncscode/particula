@@ -12,7 +12,7 @@ import re
 import shutil
 import subprocess
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from html.parser import HTMLParser
 from pathlib import Path
@@ -625,6 +625,7 @@ class Links(HTMLParser):
         self.downloads = set()
         self.executions = []
         self.study_homes = []
+        self.study_links = set()
         self.feed(text)
 
     def handle_starttag(self, tag, attrs):
@@ -644,6 +645,12 @@ class Links(HTMLParser):
             value = attrs.get("href" if tag in {"a", "link"} else "src")
             if value:
                 self.links.append(value)
+                # The shared menu lists every study on every page. Keep
+                # separate links to the same study in the article itself.
+                if "data-study-home" not in attrs and value.startswith(
+                    ("/studies/", "/downloads/", "/results/")
+                ):
+                    self.study_links.add(value)
 
 
 def redirects(dist):
@@ -1022,14 +1029,43 @@ def _parse_page(path):
     return path, Links(path.read_text())
 
 
+def _study_inputs(dist, links):
+    """Map registered sources and published results to referring articles."""
+    inputs = {}
+    for key, config in registry().items():
+        source = config["source"]
+        if not source.startswith("docs/studies/") or not source.endswith(".py"):
+            continue
+        urls = [
+            f"/{route(source)}",
+            f"/downloads/{key}.py",
+            f"/downloads/{key}.zip",
+        ]
+        # Only index files present in both the checkout and the built site.
+        # Deleted files and unknown result bundles still trigger a full run.
+        results = SITE / "results" / key
+        files = [
+            file
+            for file in results.glob("*")
+            if file.is_file() and (dist / "results" / key / file.name).is_file()
+        ]
+        urls.extend(f"/results/{key}/{file.name}" for file in files)
+        readers = sorted(set().union(*(links.get(url, ()) for url in urls)))
+        inputs[source] = readers
+        for file in files:
+            inputs[f"website/results/{key}/{file.name}"] = readers
+    return inputs
+
+
 def theory_inputs(dist, pages, sections):
-    """Index source pages and local figures for the browser checks."""
+    """Index Theory articles, figures and the studies they reference."""
     routes = set(sections.values())
     inputs = {}
     for page in PAGES:
         if page.startswith("theory/"):
             path = f"/{route(page)}/"
             inputs[f"docs/{page}"] = [path] if path in routes else []
+    links = defaultdict(set)
     for path in sorted(routes):
         article = pages.get(dist / path.strip("/") / "index.html")
         if article is None:
@@ -1041,6 +1077,9 @@ def theory_inputs(dist, pages, sections):
         }
         for figure in sorted(figures):
             inputs.setdefault("docs" + figure, []).append(path)
+        for link in article.study_links:
+            links[unquote(urlsplit(link).path).rstrip("/")].add(path)
+    inputs.update(_study_inputs(dist, links))
     return inputs
 
 
