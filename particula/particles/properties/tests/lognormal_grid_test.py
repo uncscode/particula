@@ -307,3 +307,25 @@ def test_other_modes_cannot_hide_subnormal_input_density(kind):
             number_concentration=[1.0, np.finfo(float).smallest_subnormal],
             volume=1e100,
         )
+
+
+@pytest.mark.parametrize("kind", ["continuous_pdf", "discrete"])
+def test_factory_checks_each_density_before_mixing(kind):
+    """A valid mixture total can hide a lost or rounded density profile."""
+    if kind == "continuous_pdf":
+        # Spreading the small mode over huge panels erases its ordinates.
+        radii = 1e20 * np.arange(1.0, 7.0)
+        modes = [6e20, 2e20]
+    else:
+        # Each narrow bin rounds a little in the same direction.
+        radii = np.r_[1.0, 10.0 + np.arange(20_000) * 2.0**-48]
+        modes = [1.0, 10 * np.exp(np.log(1.13) ** 2)]
+    with pytest.raises(ValueError, match=r"mode\[1\].*number density"):
+        create_lognormal_binned_particle_data(
+            distribution_type=kind,
+            radius_bins=radii,
+            mode=modes,
+            geometric_standard_deviation=[1.003, 1.13],
+            number_concentration=[1.0, np.finfo(float).tiny],
+            volume=1e100,
+        )

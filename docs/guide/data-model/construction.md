@@ -213,8 +213,8 @@ distributing counts over the nodes. It rejects modal number densities or
 represented counts outside the normal float64 range. Both generators check
 that the integrated or summed count matches the request for each mode and
 for the mixture, with a relative tolerance of `1e-12`. The factory also
-checks that reading the stored population back as number density recovers
-the requested total to the same tolerance.
+checks that converting counts back to number density recovers each modal
+concentration and the total to the same tolerance.
 
 Lognormal discrete PMFs require at least three positive, strictly
 increasing nodes because the generator extrapolates the last bin
