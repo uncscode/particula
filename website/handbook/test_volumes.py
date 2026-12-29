@@ -12,6 +12,7 @@ from lxml import html
 from PIL import Image
 from volumes import (
     COVERS,
+    body_links,
     check_archive,
     check_index,
     cover_path,
@@ -23,6 +24,28 @@ from volumes import (
 
 class VolumeTests(unittest.TestCase):
     """Exercise the standalone export boundary."""
+
+    def test_published_drawer(self):
+        """Use actual drawer titles, order and terminal index routes."""
+        nav, _ = build.outline()
+        parts = select(nav, list(COVERS))
+        for part, directory in zip(
+            parts,
+            [
+                "part-i",
+                "weather-climate",
+                "part-ii",
+                "observations-remote-sensing",
+                "part-iii",
+                "part-iv",
+                "part-v",
+            ],
+            strict=True,
+        ):
+            self.assertEqual(
+                list(build.leaves(part))[-1],
+                f"theory/parts/{directory}/subject-index",
+            )
 
     def test_drawer(self):
         """Historical route names do not determine part numbers."""
@@ -98,6 +121,10 @@ class VolumeTests(unittest.TestCase):
             ["s002.xhtml#here", url, "https://example.org/"],
         )
         self.assertEqual(root[1].text_content(), "Other (web)")
+        self.assertEqual(body_links(root), links)
+        root[1].remove(root[1][0])
+        with self.assertRaisesRegex(ValueError, "other"):
+            body_links(root)
         root[0].set("href", "s002.xhtml#missing")
         with self.assertRaises(ValueError):
             localize({"s002": root}, ids)
@@ -154,22 +181,18 @@ class VolumeTests(unittest.TestCase):
                 )
             with self.assertRaisesRegex(ValueError, "missing"):
                 check_archive(
-                    file, {"theory/index": "index"}, "Title", "id", []
+                    file, {"theory/index": "index"}, "Title", "id", [], {}
                 )
 
     def test_export_order(self):
         """Check appended documents and fail on missing navigation."""
-        ids = {"theory/topic": "s001", "credits": "credits"}
+        ids = {"theory/topic": "s001"}
         nav = {"items": [{"slug": route} for route in ids]}
-        articles = {
-            "s001": html.fromstring(
-                '<div><a href="credits.xhtml#figure">Credit</a></div>'
-            ),
-            "credits": html.fromstring('<div><p id="figure">Source</p></div>'),
-        }
-        build.prepare_export(nav, ids, articles)
+        articles = {"s001": html.fromstring("<div><h1>Topic</h1></div>")}
         with self.assertRaisesRegex(ValueError, "spine"):
-            build.prepare_export(nav, ids, dict(reversed(articles.items())))
-        nav["items"].pop()
+            build.prepare_export({"items": list(nav["items"])}, ids.copy(), {})
         with self.assertRaisesRegex(ValueError, "navigation"):
-            build.prepare_export(nav, ids, articles)
+            build.prepare_export({"items": []}, ids.copy(), articles.copy())
+        build.prepare_export(nav, ids, articles)
+        self.assertEqual(list(articles), ["s001", "credits"])
+        self.assertEqual(list(build.leaves(nav)), list(ids))

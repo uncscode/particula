@@ -11,7 +11,7 @@ from zipfile import ZipFile
 
 import pikepdf
 from build import NAME, outline, require
-from check_credits import check_epub, check_pdf, check_text
+from check_credits import check_epub, check_pdf, check_pdf_links, check_text
 from front import FRONT, TITLE
 from lxml import etree
 from playwright.sync_api import sync_playwright
@@ -24,10 +24,11 @@ PROJECT_LINKS = {
 
 def verify_pdf(file, ids=None):
     """Check the running footer and sequence on every physical page."""
+    if ids is None:
+        _, ids = outline()
     with pikepdf.open(file) as doc:
-        if ids is not None:
-            for key in ids.values():
-                require("/" + key in doc.Root.Dests, f"Missing PDF route {key}")
+        for key in ids.values():
+            require("/" + key in doc.Root.Dests, f"Missing PDF route {key}")
         links = {
             str(a.get("/A", {}).get("/URI", ""))
             for a in doc.pages[1].get("/Annots", [])
@@ -37,6 +38,7 @@ def verify_pdf(file, ids=None):
         start = next(
             i for i, page in enumerate(doc.pages) if page.objgen == first
         )
+        check_pdf_links(doc, ids, start)
         credit_links = {
             str(a.get("/A", {}).get("/URI", ""))
             for page in doc.pages[start:]
@@ -50,9 +52,7 @@ def verify_pdf(file, ids=None):
         "Unrendered PDF flowchart",
     )
     pages = text.rstrip("\f").split("\f")
-    check_pdf(
-        file, pages, start, outline()[1] if ids is None else ids, credit_links
-    )
+    check_pdf(file, pages, start, ids, credit_links)
     require(TITLE in " ".join(pages[1].split()), "Missing title page")
     notice = " ".join(Path("license").read_text().split())
     require(notice in " ".join(pages[2].split()), "Missing license text")

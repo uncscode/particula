@@ -48,7 +48,7 @@ class CreditTests(unittest.TestCase):
         for ids in ({CLOUDS: "s19", FOREST: "s02"}, {FOREST: "s02"}, {}):
             with self.subTest(ids=ids):
                 articles = sample(ids)
-                nav = {"items": []}
+                nav = {"items": [{"slug": r} for r in ids]}
                 prepare_export(nav, ids.copy(), articles)
                 page = articles["credits"]
                 self.assertEqual(nav["items"][-1]["slug"], "credits")
@@ -82,13 +82,17 @@ class CreditTests(unittest.TestCase):
             raw = html.tostring(articles["s1"], encoding="unicode")
             articles["s1"] = html.fromstring(raw.replace(original, changed))
             with self.assertRaises(ValueError):
-                prepare_export({"items": []}, ids.copy(), articles)
+                prepare_export(
+                    {"items": [{"slug": r} for r in ids]}, ids.copy(), articles
+                )
 
     def test_missing_reciprocal_link(self):
         """A source entry must link back to its local caption."""
         ids = {CLOUDS: "s1"}
         articles = sample(ids)
-        prepare_export({"items": []}, ids.copy(), articles)
+        prepare_export(
+            {"items": [{"slug": r} for r in ids]}, ids.copy(), articles
+        )
         caption = articles["s1"].find("p")
         caption.find("a").set("href", "credits.xhtml#wrong")
         with ZipFile(BytesIO(), "w") as book:
@@ -102,7 +106,9 @@ class CreditTests(unittest.TestCase):
         """An annotation alone cannot supply printed license text."""
         ids = {CLOUDS: "s1"}
         articles = sample(ids)
-        prepare_export({"items": []}, ids.copy(), articles)
+        prepare_export(
+            {"items": [{"slug": r} for r in ids]}, ids.copy(), articles
+        )
         page = articles["credits"]
         links = set(page.xpath(".//a/@href"))
         text = page.text_content()
