@@ -312,7 +312,8 @@ For an isokinetic calculation, set `wind = speed` before computing the
 Stokes number. Converting the same speed twice through different units
 can put the ratio just below 1, which the entry function rejects.
 The [handbook](../../theory/measurements/inlet-sampling.md#theory-10.1.1-p9)
-uses a narrower aspiration speed range of 0.2–5.
+uses a narrower aspiration speed range of 0.2–5 and allows for unit
+conversion roundoff at equal speeds.
 
 Use the full length of an undisturbed tube in one diffusion calculation.
 Splitting it would assume fresh mixing at each cut. The product assumes
