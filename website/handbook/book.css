@@ -31,3 +31,4 @@ nav li { margin: .4em 0; }
 .titlepage .project { margin-top: 3em; font: .92em/1.45 sans-serif; }
 .titlepage .project img { width: 11em; background: white; padding: .55em; }
 .titlepage .project p { margin: .3em 0; }
+.titlepage .volume-label { font: italic 1.45em serif; }

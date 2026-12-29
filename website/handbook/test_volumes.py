@@ -1,0 +1,138 @@
+"""Selection, metadata and offline navigation of standalone editions."""
+
+import unittest
+from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
+
+import build
+import front
+from lxml import html
+from PIL import Image
+from volumes import (
+    COVERS,
+    check_archive,
+    cover_path,
+    localize,
+    select,
+    volume_pages,
+)
+
+
+class VolumeTests(unittest.TestCase):
+    """Exercise the standalone export boundary."""
+
+    def test_drawer(self):
+        """Historical route names do not determine part numbers."""
+        nav = {
+            "items": [
+                {"label": f"Part {n} · {title}", "items": [{"slug": slug}]}
+                for (n, (title, _)), slug in zip(
+                    COVERS.items(),
+                    [
+                        "part-i",
+                        "weather-climate",
+                        "part-ii",
+                        "observations-remote-sensing",
+                        "part-iii",
+                        "part-iv",
+                        "part-v",
+                    ],
+                    strict=True,
+                )
+            ]
+        }
+        self.assertEqual(
+            [next(build.leaves(p)) for p in select(nav, ["VII", "II", "VI"])],
+            ["part-v", "weather-climate", "part-iv"],
+        )
+        for invalid in ([], ["I", "I"], ["missing"]):
+            with self.assertRaises(ValueError):
+                select(nav, invalid)
+        nav["items"][3]["label"] = "Part IV · Changed"
+        with self.assertRaisesRegex(ValueError, "labels"):
+            select(nav, ["IV"])
+
+    def test_fronts(self):
+        """Check each finished PNG, its alternative, citation and credit."""
+        sums = (build.HERE / "covers/SHA256SUMS").read_text().splitlines()
+        self.assertEqual(len(sums), 7)
+        for number, line in zip(COVERS, sums, strict=True):
+            digest, name = line.split()
+            path = cover_path(number)
+            self.assertEqual(path, build.HERE / name)
+            self.assertEqual(sha256(path.read_bytes()).hexdigest(), digest)
+            with Image.open(path) as image:
+                self.assertEqual(image.size, (1120, 1400))
+                image.verify()
+            title, scene = COVERS[number]
+            pages = volume_pages(number, "v0.2.0")
+            label = f"Part {number} · {title}"
+            self.assertEqual(pages["titlepage"].findtext("h1"), front.TITLE)
+            self.assertEqual(pages["titlepage"].findtext("p"), label)
+            self.assertIn(
+                "Preview edition v0.2.0", pages["titlepage"].text_content()
+            )
+            self.assertIn(scene, pages["cover"][0].get("alt"))
+            self.assertIn(scene, pages["copyright"].text_content())
+            self.assertEqual(
+                pages["copyright"].findtext(".//em"), f"{front.TITLE}. {label}."
+            )
+        self.assertIn(
+            "Sea spray arcs", front.front_pages("v0.2.0")["cover"][0].get("alt")
+        )
+
+    def test_link_scope(self):
+        """Label omitted destinations and keep local anchors strict."""
+        root = html.fromstring("""<div><a href="s002.xhtml#here">Local</a>
+        <a href="s009.xhtml#χ">Other</a><a href="https://example.org/">Ref</a>
+        <p id="here"></p></div>""")
+        ids = {"theory/local": "s002", "theory/other": "s009"}
+        links = localize({"s002": root}, ids)
+        url = "https://particula.science/theory/other/#%CF%87"
+        self.assertEqual(links, {url: 1})
+        self.assertEqual(
+            root.xpath(".//a/@href"),
+            ["s002.xhtml#here", url, "https://example.org/"],
+        )
+        self.assertEqual(root[1].text_content(), "Other (web)")
+        root[0].set("href", "s002.xhtml#missing")
+        with self.assertRaises(ValueError):
+            localize({"s002": root}, ids)
+
+    def test_archive_rejects_bad_fragment(self):
+        """Recheck the packaged links after all conversions."""
+        with TemporaryDirectory() as temp:
+            file = Path(temp) / "sample.epub"
+            with ZipFile(file, "w") as book:
+                book.writestr(
+                    "book.opf",
+                    "<package><title>Title</title><identifier>id</identifier></package>",
+                )
+                book.writestr(
+                    "index.xhtml",
+                    '<div><a href="index.xhtml"/>'
+                    '<a href="index.xhtml#missing"/></div>',
+                )
+            with self.assertRaisesRegex(ValueError, "missing"):
+                check_archive(
+                    file, {"theory/index": "index"}, "Title", "id", []
+                )
+
+    def test_export_order(self):
+        """Check appended documents and fail on missing navigation."""
+        ids = {"theory/topic": "s001", "credits": "credits"}
+        nav = {"items": [{"slug": route} for route in ids]}
+        articles = {
+            "s001": html.fromstring(
+                '<div><a href="credits.xhtml#figure">Credit</a></div>'
+            ),
+            "credits": html.fromstring('<div><p id="figure">Source</p></div>'),
+        }
+        build.prepare_export(nav, ids, articles)
+        with self.assertRaisesRegex(ValueError, "spine"):
+            build.prepare_export(nav, ids, dict(reversed(articles.items())))
+        nav["items"].pop()
+        with self.assertRaisesRegex(ValueError, "navigation"):
+            build.prepare_export(nav, ids, articles)

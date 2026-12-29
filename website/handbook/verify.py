@@ -21,9 +21,12 @@ PROJECT_LINKS = {
 }
 
 
-def verify_pdf(file):
+def verify_pdf(file, ids=None):
     """Check the running footer and sequence on every physical page."""
     with pikepdf.open(file) as doc:
+        if ids is not None:
+            for key in ids.values():
+                require("/" + key in doc.Root.Dests, f"Missing PDF route {key}")
         links = {
             str(a.get("/A", {}).get("/URI", ""))
             for a in doc.pages[1].get("/Annots", [])
@@ -48,9 +51,10 @@ def verify_pdf(file):
     print(f"Checked {len(pages)} pages including the unnumbered cover")
 
 
-def verify_epub(file):
+def verify_epub(file, ids=None):
     """Render offline at phone width with SVG and visual MathML disabled."""
-    _, ids = outline()
+    if ids is None:
+        _, ids = outline()
     with TemporaryDirectory() as temp, sync_playwright() as pw:
         folder = Path(temp)
         with ZipFile(file) as book:
