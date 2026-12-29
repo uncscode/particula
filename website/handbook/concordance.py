@@ -158,11 +158,25 @@ def _page_metadata(source):
         raise ValueError("Reserved Markdown H1 marker in source")
     markdown = MarkdownIt("commonmark")
     tokens = markdown.parse(source)
-    for token in tokens:
+    parser = _ArticleParser()
+    start = 0
+    for end, token in enumerate(tokens, 1):
         if token.type == "heading_open" and token.tag == "h1":
             token.attrSet(_MARKDOWN_H1, "1")
-    parser = _ArticleParser()
-    parser.feed(markdown.renderer.render(tokens, markdown.options, {}))
+        # Astro may expose later blocks as active markup even when the
+        # concatenated CommonMark output still looks like HTML text.
+        if token.type in ("html_block", "inline"):
+            parser.feed(
+                markdown.renderer.render(
+                    tokens[start:end], markdown.options, {}
+                )
+            )
+            if parser.cdata_elem:
+                raise ValueError(
+                    f"Keep <{parser.cdata_elem}> within one Markdown block"
+                )
+            start = end
+    parser.feed(markdown.renderer.render(tokens[start:], markdown.options, {}))
     parser.close()
     if parser.template_depth:
         raise ValueError("Unclosed template")

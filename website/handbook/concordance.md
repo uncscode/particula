@@ -117,7 +117,12 @@ on the selected page, including equation anchors with a tabindex. Each
 target must occur once. Comments, code examples and template contents
 cannot supply a target or title. With scripting enabled, markup inside
 HTML text elements such as `iframe`, `noscript` and `textarea` is text.
-The container's own ID still counts. The validator rejects self-closing
+The container's own ID still counts. Keep the opening tag, text and closing
+tag within one parsed Markdown block. For example, avoid blank lines inside
+an iframe. Astro can expose later blocks as active headings or links, so
+validation rejects text elements that cross block boundaries.
+
+The validator also rejects self-closing
 text elements, `plaintext` and self-closing or unclosed templates.
 
 This check does not run the Astro site pipeline or verify generated headings,

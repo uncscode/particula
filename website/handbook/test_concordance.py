@@ -199,7 +199,7 @@ class ConcordanceTests(unittest.TestCase):
             inert,
             f"{inert}\n\n{raw}",
             f"<template><iframe></template>{raw}</iframe></template>",
-            f"<iframe>\n\n{heading}\n\n</iframe>",
+            f"<iframe>\n{heading}\n</iframe>",
         ):
             with self.subTest(replacement=replacement):
                 changed = source.replace(heading, replacement, 1)
@@ -232,7 +232,7 @@ class ConcordanceTests(unittest.TestCase):
                     ["Visible"],
                 )
                 headings, ids = _page_metadata(
-                    f'<{tag} id="container">\n\n# Hidden\n\n'
+                    f'<{tag} id="container">\n# Hidden\n'
                     f'<a id="hidden"></a></{tag}>\n\n'
                     '# Visible\n\n<a id="active"></a>'
                 )
@@ -242,6 +242,29 @@ class ConcordanceTests(unittest.TestCase):
             _page_metadata("<iframe/>\n\n# Hidden")
         with self.assertRaisesRegex(ValueError, "plaintext"):
             _page_metadata("<plaintext>\n\n# Hidden")
+
+    def test_text_element_block_boundaries(self):
+        """Reject ambiguous Astro targets across parsed Markdown blocks."""
+        source = (DOCS / "theory/chemistry/actinic-flux.md").read_text(
+            encoding="utf-8"
+        )
+        anchor = '<a id="theory-2.2.2"></a>'
+        for fallback in (
+            "Fallback text.",
+            "## Fallback heading",
+            "# 2.2 Actinic flux and photolysis rates",
+        ):
+            with self.subTest(fallback=fallback):
+                mixed = f"<iframe>\n\n{fallback}\n\n{anchor}</iframe>"
+                with self.assertRaisesRegex(ValueError, "one Markdown block"):
+                    _page_metadata(f"{source}\n\n{mixed}")
+                contiguous = f"<iframe>\n{fallback}\n{anchor}</iframe>"
+                self.assertEqual(
+                    _page_metadata(f"{source}\n\n{contiguous}"),
+                    _page_metadata(source),
+                )
+        with self.assertRaisesRegex(ValueError, "one Markdown block"):
+            _page_metadata("Inline <iframe>fallback\n\nNext block</iframe>")
 
     def test_template_headings(self):
         """Only active H1s establish article identity."""
