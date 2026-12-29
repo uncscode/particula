@@ -1,0 +1,68 @@
+"""Shared CPU process controls for settling at volume-equivalent radii."""
+
+from copy import copy
+from typing import Self
+
+import numpy as np
+
+from particula.abc_builder import BuilderABC
+from particula.particles.properties.settling_velocity import (
+    ShapeFactor,
+    _shape_factor,
+)
+
+
+class SettlingShape:
+    """Own a fixed drag ratio for each size bin, or one for all particles."""
+
+    distribution_type: str
+
+    @property
+    def shape_factor(self) -> ShapeFactor:
+        """Return the dimensionless settling drag multiplier."""
+        return self._shape_factor
+
+    @shape_factor.setter
+    def shape_factor(self, value: ShapeFactor) -> None:
+        factor = _shape_factor(value)
+        if isinstance(factor, np.ndarray):
+            if self.distribution_type == "particle_resolved":
+                raise ValueError(
+                    "particle_resolved requires a scalar shape_factor"
+                )
+            factor = factor.copy()
+            factor.flags.writeable = False
+        self._shape_factor = factor
+
+    def _select_bins(self, size: int, selected: np.ndarray) -> Self:
+        """Apply the material mask to χ without changing process state."""
+        factor = self.shape_factor
+        if isinstance(factor, float):
+            return self
+        _shape_factor(factor, bins=size)
+        if self.distribution_type == "particle_resolved":
+            raise ValueError("particle_resolved requires a scalar shape_factor")
+        if np.count_nonzero(selected) == size:
+            return self
+        subset = copy(self)
+        subset.shape_factor = factor[selected]
+        return subset
+
+
+class SettlingBuilder(BuilderABC):
+    """Accept an optional drag ratio alongside required process settings."""
+
+    shape_factor: ShapeFactor = 1.0
+
+    def set_shape_factor(self, shape_factor: ShapeFactor) -> Self:
+        """Set common or per-bin drag relative to equal-volume spheres."""
+        self.shape_factor = _shape_factor(shape_factor)
+        return self
+
+    def set_parameters(self, parameters: dict) -> Self:
+        """Load the dimensionless shape factor and required settings."""
+        settings = parameters.copy()
+        factor = _shape_factor(settings.pop("shape_factor", self.shape_factor))
+        super().set_parameters(settings)
+        self.shape_factor = factor
+        return self

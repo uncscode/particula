@@ -7,6 +7,7 @@ select collisions, mutate a population, or assign it a different representation.
 """
 
 from contextvars import ContextVar
+from copy import copy
 from functools import wraps
 from numbers import Real
 from typing import Any, Callable, TypeVar, cast
@@ -15,6 +16,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from particula._citation_guard import current_witness
+from particula.dynamics._settling import SettlingShape
 from particula.particles._population import slot_density
 from particula.particles.particle_data import ParticleData
 
@@ -157,6 +159,24 @@ def validate_controls(  # noqa: C901
                 )
 
 
+def _select_settling_bins(strategy, selected):
+    """Keep per-bin drag factors aligned through nested material kernels."""
+    if isinstance(strategy, SettlingShape):
+        return strategy._select_bins(selected.size, selected)
+    if hasattr(strategy, "strategies"):
+        children = [
+            _select_settling_bins(child, selected)
+            for child in strategy.strategies
+        ]
+        if any(
+            a is not b
+            for a, b in zip(children, strategy.strategies, strict=True)
+        ):
+            strategy = copy(strategy)
+            strategy.strategies = children
+    return strategy
+
+
 def native_kernel(method: _KernelMethod) -> _KernelMethod:
     """Admit native state and retain the full kernel slot layout."""
 
@@ -172,7 +192,9 @@ def native_kernel(method: _KernelMethod) -> _KernelMethod:
         positive_scalar(temperature, "temperature")
         positive_scalar(pressure, "pressure")
         validate_controls(self, particle.distribution_type)
-        indices = np.flatnonzero(np.sum(particle.masses[0], axis=1) > 0)
+        selected = np.sum(particle.masses[0], axis=1) > 0
+        self = _select_settling_bins(self, selected)
+        indices = np.flatnonzero(selected)
         if indices.size == 0:
             matrix = np.zeros(
                 (particle.n_particles, particle.n_particles), dtype=np.float64

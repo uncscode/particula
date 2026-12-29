@@ -353,6 +353,7 @@ def _plan_coagulation_mechanisms(  # noqa: C901
                 raise ValueError(
                     "prepared sedimentation requires settling_model='stokes'"
                 )
+            _require_spherical_settling(child)
             if child.collision_efficiency is not None:
                 raise ValueError(
                     "prepared sedimentation rejects collision_efficiency"
@@ -416,6 +417,12 @@ def _coupled_wall_plan(strategy, geometry):
     return _ProcessPlan("wall_loss", tuple(values.items()))
 
 
+def _require_spherical_settling(strategy):
+    """Warp kernels cannot apply a dynamic shape factor."""
+    if np.any(np.asarray(getattr(strategy, "shape_factor", 1.0)) != 1):
+        raise ValueError("prepared settling requires shape_factor=1")
+
+
 def _wall_loss_plan(strategy, *, statistical=False):
     """Freeze physical geometry and charge inputs for a native wall strategy.
 
@@ -432,6 +439,7 @@ def _wall_loss_plan(strategy, *, statistical=False):
         SphericalWallLossStrategy,
     )
 
+    _require_spherical_settling(strategy)
     coupled = {
         CoupledSphericalWallLossStrategy: "spherical",
         CoupledRectangularWallLossStrategy: "rectangular",

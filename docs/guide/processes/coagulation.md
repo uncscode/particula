@@ -678,6 +678,38 @@ To compare the two, pass **radii** in metres and per-particle densities to
 for unit efficiency. For externally supplied speeds, use
 `get_sedimentation_kernel_sp2016` with the same efficiency controls.
 
+#### Settling of nonspherical particles
+
+Use `shape_factor` to change the settling speeds in a native CPU
+`SedimentationCoagulationStrategy` or in the system-state kernel.
+The factor χ compares drag with that of an equal-volume sphere at the
+same speed. Pass volume-equivalent radii in metres. The collision area
+and the radii passed to the efficiency function stay unchanged.
+The [wall-loss rules for fixed bins and resolved particles](wall-loss.md#let-nonspherical-grains-settle-more-slowly)
+also apply here, including the builder, factory, restart and Warp limits.
+
+All four `par.particles.get_particle_settling_velocity*` helpers accept
+the same keyword. In Stokes flow, χ divides the speed. With
+`settling_model="drag"`, χ multiplies drag at each trial speed and the
+shape-adjusted Stokes speed determines the slip cutoff. The finite-Re
+extension assumes that χ stays constant over the speeds considered.
+
+To retain slip throughout a separate calculation for dense particles
+in dilute suspension, pass `drag_model="schiller_naumann_dense"` to
+`get_particle_settling_velocity_with_drag`. This option neglects buoyancy,
+uses the Schiller–Naumann factor $1 + 0.15\,\mathrm{Re}^{0.687}$ up to
+Re = 1000 and bypasses the standard slip cutoff. Supply the resulting
+speeds to `get_sedimentation_kernel_sp2016` for this choice of drag.
+
+For example, take a 40 µm volume diameter, grain density 2650 kg/m³,
+air density 1.2 kg/m³, viscosity 1.8 × 10⁻⁵ Pa s, a 66 nm mean free
+path for Cunningham slip and gravity 9.81 m/s². The dense-particle
+option gives 12.06 cm/s for a sphere and 8.73 cm/s for χ = 1.4.
+Dividing the spherical speed by 1.4 gives 8.62 cm/s because it misses
+the change in Reynolds number. The standard law gives 12.29 and
+9.02 cm/s under the same conditions, with buoyancy, no slip above
+the cutoff and interpolated drag.
+
 #### Set the collision efficiency
 
 Set `collision_efficiency` to a constant or a function to scale the geometric

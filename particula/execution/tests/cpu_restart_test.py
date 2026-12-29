@@ -431,3 +431,33 @@ def test_sedimentation_efficiency_restart(tmp_path, efficiency):
         CPUSimulation(initial, process, time_step=dt)
     with pytest.raises(TypeError, match="collision_efficiency"):
         CPUSimulation.resume(loaded, process)
+
+
+@pytest.mark.parametrize("family", ["wall_loss", "coagulation"])
+def test_settling_shape_restart(tmp_path, family):
+    """Spheres keep the old identity and a changed drag ratio blocks resume."""
+    from particula.dynamics import Coagulation, SedimentationCoagulationStrategy
+
+    initial, process, dt = scenario(family)
+    if family == "coagulation":
+        strategy = SedimentationCoagulationStrategy("particle_resolved")
+        process = Coagulation(strategy)
+    else:
+        strategy = process.wall_loss_strategy
+    sphere = CPUSimulation(initial, process, time_step=dt).checkpoint()
+    assert "shape_factor" not in repr(sphere.processes)
+    strategy.shape_factor = 1.0
+    CPUSimulation.resume(sphere, process)
+    strategy.shape_factor = 1.4
+    owner = CPUSimulation(initial, process, time_step=dt)
+    path = tmp_path / "shape.pcr"
+    save_cpu_checkpoint(owner.checkpoint(), path)
+    loaded = load_cpu_checkpoint(path)
+    resumed = CPUSimulation.resume(loaded, process)
+    owner.step(dt)
+    resumed.step(dt)
+    equal_state(owner.snapshot(), resumed.snapshot())
+    assert owner.checkpoint().rng == resumed.checkpoint().rng
+    strategy.shape_factor = 1.5
+    with pytest.raises(ValueError, match="configuration"):
+        CPUSimulation.resume(loaded, process)

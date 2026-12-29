@@ -16,6 +16,7 @@ from particula.dynamics.properties.wall_loss_coefficient import (
 from particula.dynamics.wall_loss.wall_loss_strategies import (
     ChargedWallLossStrategy,
 )
+from particula.particles.properties.settling_velocity import ShapeFactor
 
 
 # pylint: disable=too-many-positional-arguments, too-many-arguments
@@ -27,6 +28,8 @@ def get_spherical_wall_loss_rate(
     temperature: float,
     pressure: float,
     chamber_radius: float,
+    *,
+    shape_factor: ShapeFactor = 1.0,
 ) -> Union[float, NDArray[np.float64]]:
     """Calculate the wall loss rate for a spherical chamber.
 
@@ -44,6 +47,8 @@ def get_spherical_wall_loss_rate(
         temperature: System temperature [K].
         pressure: System pressure [Pa].
         chamber_radius: Radius of the spherical chamber [m].
+        shape_factor: Settling drag ratio ≥ 1 at the volume-equivalent
+            diameter. Scalar or one per bin. Diffusion is unchanged.
 
     Returns:
         Wall loss rate [#/m³·s] as a scalar or array.
@@ -67,6 +72,7 @@ def get_spherical_wall_loss_rate(
     """
     # Step 1: Calculate the wall loss coefficient
     loss_coefficient = get_spherical_wall_loss_coefficient_via_system_state(
+        shape_factor=shape_factor,
         wall_eddy_diffusivity=wall_eddy_diffusivity,
         particle_radius=particle_radius,
         particle_density=particle_density,
@@ -88,6 +94,8 @@ def get_rectangle_wall_loss_rate(
     temperature: float,
     pressure: float,
     chamber_dimensions: Tuple[float, float, float],
+    *,
+    shape_factor: ShapeFactor = 1.0,
 ) -> Union[float, NDArray[np.float64]]:
     """Calculate the wall loss rate for a rectangular chamber.
 
@@ -105,6 +113,8 @@ def get_rectangle_wall_loss_rate(
         temperature: System temperature [K].
         pressure: System pressure [Pa].
         chamber_dimensions: Chamber dimensions ``(length, width, height)`` [m].
+        shape_factor: Settling drag ratio ≥ 1 at the volume-equivalent
+            diameter. Scalar or one per bin. Diffusion is unchanged.
 
     Returns:
         Wall loss rate [#/m³·s] as a scalar or array.
@@ -127,6 +137,7 @@ def get_rectangle_wall_loss_rate(
     """
     # Step 1: Calculate the wall loss coefficient
     loss_coefficient = get_rectangle_wall_loss_coefficient_via_system_state(
+        shape_factor=shape_factor,
         wall_eddy_diffusivity=wall_eddy_diffusivity,
         particle_radius=particle_radius,
         particle_density=particle_density,
@@ -152,6 +163,8 @@ def get_charged_wall_loss_rate(
     chamber_dimensions: Union[Tuple[float, float, float], None] = None,
     wall_potential: float = 0.0,
     wall_electric_field: Union[float, Tuple[float, float, float]] = 0.0,
+    *,
+    shape_factor: ShapeFactor = 1.0,
 ) -> Union[float, NDArray[np.float64]]:
     """Calculate charged wall loss rate for spherical or rectangular chambers.
 
@@ -178,6 +191,8 @@ def get_charged_wall_loss_rate(
             image-charge effects when charge is non-zero.
         wall_electric_field: Electric field magnitude in V/m (scalar for
             spherical or tuple for rectangular). Zero disables drift.
+        shape_factor: Settling drag ratio ≥ 1 at the volume-equivalent
+            diameter. Scalar or one per bin. Diffusion is unchanged.
 
     Returns:
         Charged wall loss rate in #/m³·s as scalar or array matching
@@ -187,6 +202,7 @@ def get_charged_wall_loss_rate(
         ValueError: If geometry arguments are inconsistent or not finite.
     """
     strategy = ChargedWallLossStrategy(
+        shape_factor=shape_factor,
         wall_eddy_diffusivity=wall_eddy_diffusivity,
         chamber_geometry=chamber_geometry,
         chamber_radius=chamber_radius,

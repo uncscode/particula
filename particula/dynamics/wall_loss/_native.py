@@ -75,6 +75,7 @@ def coefficient(
         and not include_inactive
     ):
         selected &= particle.population[0] > 0
+    strategy = strategy._select_bins(particle.n_particles, selected)
     result = np.zeros(particle.n_particles, dtype=np.float64)
     if not np.any(selected):
         return result

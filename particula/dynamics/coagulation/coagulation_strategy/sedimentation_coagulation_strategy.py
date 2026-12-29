@@ -11,7 +11,9 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.dynamics._settling import SettlingShape
 from particula.particles.particle_data import ParticleData
+from particula.particles.properties.settling_velocity import ShapeFactor
 
 from ..sedimentation_kernel import (
     CollisionEfficiency,
@@ -31,19 +33,20 @@ from .coagulation_strategy_abc import (
 logger = logging.getLogger("particula")
 
 
-class SedimentationCoagulationStrategy(CoagulationStrategyABC):
+class SedimentationCoagulationStrategy(SettlingShape, CoagulationStrategyABC):
     """Compute collisions from differential settling and pair efficiency.
 
     Both laws use the arithmetic mean effective density of positive-mass
     particles, independent of population counts. The default slip-corrected
-    Stokes law neglects buoyancy. The CPU drag option uses rigid spheres
+    Stokes law neglects buoyancy. The CPU drag option uses a sphere drag law
     and ideal dry-air density for buoyancy and Reynolds number. Prepared
-    Warp execution supports only Stokes settling with no supplied efficiency.
+    Warp supports spherical Stokes settling with no supplied efficiency.
 
     Attributes:
         distribution_type: Particle representation for this strategy.
         settling_model: "stokes" (default) or "drag". CPU checkpoints
             require the same law on resume.
+        shape_factor: Drag multiplier for settling at equal volume.
         collision_efficiency: Optional constant or radius-pair function.
             CPU checkpoints support constants only.
 
@@ -65,6 +68,7 @@ class SedimentationCoagulationStrategy(CoagulationStrategyABC):
         distribution_type: str,
         *,
         settling_model: str = "stokes",
+        shape_factor: ShapeFactor = 1.0,
         collision_efficiency: CollisionEfficiency | None = None,
     ):
         """Initialize the sedimentation coagulation strategy.
@@ -72,8 +76,10 @@ class SedimentationCoagulationStrategy(CoagulationStrategyABC):
         Args:
             distribution_type: Type of particle distribution ("discrete",
                 "continuous_pdf", or "particle_resolved").
-            settling_model: "stokes" (default) or "drag" for rigid spheres
+            settling_model: "stokes" (default) or "drag" for particles
                 with mean effective density greater than air density.
+            shape_factor: Drag ratio ≥ 1 at the volume-equivalent diameter.
+                Scalar or one per fixed bin. Resolved particles need a scalar.
             collision_efficiency: Dimensionless constant or deterministic
                 function of (smaller radius, larger radius) in metres with
                 finite nonnegative values. None uses unit efficiency.
@@ -84,6 +90,7 @@ class SedimentationCoagulationStrategy(CoagulationStrategyABC):
         super().__init__(distribution_type=distribution_type)
         _validate_settling_model(settling_model)
         self.settling_model = settling_model
+        self.shape_factor = shape_factor
         self.collision_efficiency = collision_efficiency
 
     @property
@@ -160,4 +167,5 @@ class SedimentationCoagulationStrategy(CoagulationStrategyABC):
             calculate_collision_efficiency=efficiency is not None,
             collision_efficiency=efficiency,
             settling_model=self.settling_model,
+            shape_factor=self.shape_factor,
         )
