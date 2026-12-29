@@ -43,9 +43,14 @@ def render_cover(edition, output):
         browser.close()
 
 
-def front_pages(edition):
+def front_pages(edition, *, cover_scene=None):
     """Keep the repository notice intact and avoid invented publication data."""
     label = escape(edition_label(edition))
+    scene = escape(
+        cover_scene
+        or "It depicts sea spray, clouds and planetary dust at different "
+        "scales."
+    )
     license_text = Path("license").read_text().strip()
     paragraphs = "".join(
         f"<p>{escape(p)}</p>" for p in license_text.split("\n\n")
@@ -84,7 +89,7 @@ Particula repository</a>
 contains the Handbook sources. The online text may change between editions.
 The offline editions include the expanded derivations.</p>
 <p>The cover illustration was generated with OpenAI image generation.
-It depicts sea spray, clouds and planetary dust at different scales.
+{scene}
 See the individual sections for figure and data credits. Consult the original
 sources for reuse terms that apply to third-party material.</p>
 <h2>Project license</h2>

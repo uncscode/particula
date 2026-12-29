@@ -248,6 +248,13 @@ def validate_links(articles):
     print(len(links), "distinct internal targets", flush=True)
 
 
+def prepare_export(nav, all_ids, articles):
+    """Check the final reading order and links after volume selection."""
+    require(list(leaves(nav)) == list(all_ids), "Export navigation drift")
+    require(list(all_ids.values()) == list(articles), "Export spine drift")
+    validate_links(articles)
+
+
 def prepare():
     """Collect articles and their referenced public figures."""
     nav, ids = outline()
@@ -402,8 +409,9 @@ def equation(key, xml, bitmap):
     return wrapper
 
 
-def epub(out, edition, nav, ids, articles, images):
+def epub(out, edition, nav, ids, articles, images, *, title=TITLE, part=None):
     """Write a reflowable EPUB 3 archive with semantic math."""
+    identifier = edition if part is None else f"{edition}/part-{part.lower()}"
     images = reader_images(articles, images)
     manifest = []
     spine = []
@@ -460,7 +468,7 @@ def epub(out, edition, nav, ids, articles, images):
             if key == "copyright":
                 add(
                     "nav.xhtml",
-                    xhtml(TITLE, toc),
+                    xhtml(title, toc),
                     "application/xhtml+xml",
                     "nav",
                 )
@@ -470,8 +478,8 @@ def epub(out, edition, nav, ids, articles, images):
             f"""<package xmlns="http://www.idpf.org/2007/opf" version="3.0"
  unique-identifier="uid">
 <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
-<dc:identifier id="uid">{BASE}theory/editions/{edition}</dc:identifier>
-<dc:title>{TITLE} · {edition}</dc:title><dc:language>en</dc:language>
+<dc:identifier id="uid">{BASE}theory/editions/{identifier}</dc:identifier>
+<dc:title>{escape(title)} · {edition}</dc:title><dc:language>en</dc:language>
 <dc:creator>Particula contributors</dc:creator>
 <dc:rights>MIT License</dc:rights>
 <meta property="dcterms:modified">{stamp}</meta>
@@ -519,6 +527,7 @@ def main():
     nav["items"][:0] = [
         {"label": label, "slug": key} for key, label in FRONT.items()
     ]
+    prepare_export(nav, ids, articles)
     print_book(
         args.output / (NAME + ".pdf"),
         TITLE + " · " + args.edition,

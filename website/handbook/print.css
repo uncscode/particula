@@ -33,3 +33,9 @@ nav li:has(> ol) > a { font-weight: bold; }
 .copyright .license { font-size: 9.5pt; }
 .titlepage .project { margin-top: 30mm; font-size: 10pt; }
 .titlepage .project img { width: 49mm; }
+
+/* A standalone front has its own 4:5 page. Keep the entire painted frame. */
+@page volume-front { size: 210mm 262.5mm; margin: 0; }
+.cover.volume { page: volume-front; }
+.cover.volume img { height: 262.4mm; object-fit: contain; }
+.titlepage .volume-label { font-size: 21pt; color: #975222; }
