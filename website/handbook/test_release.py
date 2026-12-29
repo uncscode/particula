@@ -1,5 +1,6 @@
 """Exercise the Handbook release boundary without network access."""
 
+import base64
 import hashlib
 import json
 import os
@@ -21,6 +22,18 @@ ENV = {
 }
 OUTPUT = Path("editions")
 TAG = "handbook-v0.2.0"
+
+
+MAIN = "contents/website/handbook/VERSION?ref=main"
+
+
+def main_file(value):
+    """Match the wrapped base64 file returned by the contents API."""
+    return {
+        "type": "file",
+        "encoding": "base64",
+        "content": base64.encodebytes(value).decode("ascii"),
+    }
 
 
 class ReleaseTests(unittest.TestCase):
@@ -143,17 +156,46 @@ class ReleaseTests(unittest.TestCase):
         """A refused draft POST must be the only attempted write."""
         self.build()
         release.package("v0.2.0", OUTPUT)
-        responses = [[], [], RuntimeError("403 draft refused")]
+        responses = [
+            [],
+            [],
+            main_file(b"v0.2.0"),
+            RuntimeError("403 draft refused"),
+        ]
         with patch.object(release, "api", side_effect=responses) as api:
             with self.assertRaisesRegex(RuntimeError, "403 draft refused"):
                 release.publish(ENV, OUTPUT)
-        self.assertEqual(len(api.call_args_list), 3)
-        refs, releases, draft = api.call_args_list
+        self.assertEqual(len(api.call_args_list), 4)
+        refs, releases, current, draft = api.call_args_list
+        self.assertEqual(current.args, (MAIN,))
         self.assertEqual(refs.args, ("git/matching-refs/tags/" + TAG,))
         self.assertEqual(releases.args, ("releases?per_page=100&page=1",))
         self.assertEqual(draft.args[:2], ("releases", "POST"))
         self.assertTrue(draft.args[2]["draft"])
         self.assertEqual(draft.args[2]["target_commitish"], ENV["GITHUB_SHA"])
+
+    def test_unavailable_version(self):
+        """A failed read or malformed main version must prevent writes."""
+        self.build()
+        release.package("v0.2.0", OUTPUT)
+        for result in (
+            RuntimeError("404 missing"),
+            RuntimeError("503 unreadable"),
+            main_file(b"v0.02.0"),
+            main_file(b"v0.2.0\n\n"),
+            main_file(b""),
+            main_file(b"v0.2.0") | {"content": "!"},
+        ):
+            with (
+                self.subTest(result=result),
+                patch.object(
+                    release, "api", side_effect=[[], [], result]
+                ) as api,
+            ):
+                with self.assertRaises((ValueError, RuntimeError)):
+                    release.publish(ENV, OUTPUT)
+                self.assertEqual(api.call_count, 3)
+                self.assertEqual(api.call_args.args, (MAIN,))
 
     def test_publish(self):
         """Only a complete, matching draft can be promoted by ID."""
@@ -170,6 +212,9 @@ class ReleaseTests(unittest.TestCase):
             "wrong_sha",
             "wrong_ref",
             "promotion",
+            "rollback",
+            "late_rollback",
+            "higher",
             None,
         ):
             with self.subTest(fault=fault):
@@ -181,7 +226,17 @@ class ReleaseTests(unittest.TestCase):
         assets = []
         draft = {"id": 5, "prerelease": False, "assets": assets}
 
+        versions = {
+            "rollback": [b"v0.1.99"],
+            "late_rollback": [b"v0.2.0", b"v0.1.99"],
+            "higher": [b"v0.10.0", b"v1.0.0"],
+        }.get(fault, [b"v0.2.0\n"] * 2)
+
         def fake(path, method="GET", data=None):
+            if path == MAIN:
+                self.assertEqual(method, "GET")
+                events.append("main")
+                return main_file(versions.pop(0))
             if path == "git/matching-refs/tags/" + TAG:
                 self.assertEqual(method, "GET")
                 suffix = "" if fault == "tag" else "1"
@@ -198,11 +253,7 @@ class ReleaseTests(unittest.TestCase):
                 return draft
             if method == "PATCH":
                 events.append("promote")
-                self.assertEqual(path, "releases/5")
-                self.assertEqual(data, {"draft": False, "make_latest": "false"})
-                if fault == "promotion":
-                    raise RuntimeError("promotion failed")
-                return
+                return self.promote(path, data, fault)
             self.assertEqual(method, "POST")
             if path == "releases":
                 events.append("draft")
@@ -216,7 +267,7 @@ class ReleaseTests(unittest.TestCase):
             self.upload(path, data, fault, assets)
 
         with patch.object(release, "api", fake):
-            if fault:
+            if fault not in (None, "higher"):
                 with self.assertRaises((ValueError, RuntimeError)):
                     release.publish(ENV, OUTPUT)
             else:
@@ -225,17 +276,28 @@ class ReleaseTests(unittest.TestCase):
 
     def check_order(self, events, fault):
         """Failed requests leave all remote records intact."""
-        checked = ["draft"] + ["upload"] * 18 + ["inspect"]
+        checked = ["main", "draft"] + ["upload"] * 18 + ["inspect"]
         if fault in ("tag", "draft"):
             self.assertEqual(events, [])
+        elif fault == "rollback":
+            self.assertEqual(events, ["main"])
         elif fault == "upload":
-            self.assertEqual(events, ["draft"] + ["upload"] * 3)
+            self.assertEqual(events, ["main", "draft"] + ["upload"] * 3)
         elif fault in ("missing", "digest"):
             self.assertEqual(events, checked)
+        elif fault == "late_rollback":
+            self.assertEqual(events, checked + ["main"])
         elif fault in ("race", "denied", "wrong_sha", "wrong_ref"):
-            self.assertEqual(events, checked + ["reserve"])
+            self.assertEqual(events, checked + ["main", "reserve"])
         else:
-            self.assertEqual(events, checked + ["reserve", "promote"])
+            self.assertEqual(events, checked + ["main", "reserve", "promote"])
+
+    def promote(self, path, data, fault):
+        """Simulate making the verified draft public."""
+        self.assertEqual(path, "releases/5")
+        self.assertEqual(data, {"draft": False, "make_latest": "false"})
+        if fault == "promotion":
+            raise RuntimeError("promotion failed")
 
     def reserve(self, method, data, fault):
         """Model a competing tag, insufficient permission or a bad response."""
@@ -275,7 +337,17 @@ class ReleaseTests(unittest.TestCase):
 
     def test_upload_transport(self):
         """Stream the actual bytes to the asset host with a known length."""
-        path = Path("asset")
+        for name, mime in (
+            ("particula-handbook.pdf", "application/pdf"),
+            ("particula-handbook-part-v.epub", "application/epub+zip"),
+            ("cover.png", "image/png"),
+            ("SHA256SUMS", "text/plain"),
+        ):
+            with self.subTest(name=name):
+                self.check_transport(Path(name), mime)
+
+    def check_transport(self, path, mime):
+        """Inspect the outgoing request without sending any bytes."""
         path.write_bytes(b"book")
         with (
             patch.dict(os.environ, {"GH_TOKEN": "test"}),
@@ -285,8 +357,9 @@ class ReleaseTests(unittest.TestCase):
             conn = connection.return_value
             conn.getresponse.return_value.status = 201
             conn.getresponse.return_value.read.return_value = b"{}"
-            release.api("releases/5/assets?name=asset", "POST", stream)
+            release.api(f"releases/5/assets?name={path.name}", "POST", stream)
             self.assertEqual(connection.call_args.args[0], "uploads.github.com")
             args = conn.request.call_args.args
             self.assertIs(args[2], stream)
             self.assertEqual(args[3]["Content-Length"], "4")
+            self.assertEqual(args[3]["Content-Type"], mime)

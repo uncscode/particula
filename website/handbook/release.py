@@ -1,5 +1,6 @@
 """Select, package and stage a Handbook release."""
 
+import base64
 import hashlib
 import http.client
 import json
@@ -29,11 +30,26 @@ def version(value):
     return tuple(map(int, value[1:].split(".")))
 
 
-def tracked(path):
+def file_version(raw):
     """Allow a single final line ending in the version file."""
-    value = path.read_text(encoding="ascii").removesuffix("\n")
+    value = raw.decode("ascii").replace("\r\n", "\n").removesuffix("\n")
     version(value)
     return value
+
+
+def tracked(path):
+    """Read the version from a checked-out revision."""
+    return file_version(path.read_bytes())
+
+
+def check_main(edition):
+    """Stop on rollback without retargeting earlier approved builds."""
+    entry = api(f"contents/{VERSION}?ref=main")
+    if entry["type"] != "file" or entry["encoding"] != "base64":
+        raise ValueError("Unreadable Handbook VERSION on main")
+    raw = base64.b64decode(entry["content"].replace("\n", ""), validate=True)
+    if version(file_version(raw)) < version(edition):
+        raise ValueError("Handbook VERSION rolled back on main")
 
 
 def upstream(env):
@@ -134,7 +150,13 @@ def api(path, method="GET", data=None):
     host = "api.github.com"
     if hasattr(data, "read"):
         host = "uploads.github.com"
-        headers["Content-Type"] = "application/octet-stream"
+        asset = Path(data.name)
+        headers["Content-Type"] = {
+            ".pdf": "application/pdf",
+            ".epub": "application/epub+zip",
+            ".png": "image/png",
+            SUMS: "text/plain",
+        }[asset.suffix or asset.name]
         headers["Content-Length"] = str(os.fstat(data.fileno()).st_size)
     elif data is not None:
         headers["Content-Type"] = "application/json"
@@ -176,6 +198,7 @@ def publish(env, folder):
     tag = "handbook-" + env["EDITION"]
     guard(tag)
     print(f"Source {sha}, {SUMS} SHA-256 {files[SUMS][0]}", flush=True)
+    check_main(env["EDITION"])
     draft = api(
         "releases",
         "POST",
@@ -214,6 +237,7 @@ def publish(env, folder):
     # GitHub ignores target_commitish for an existing tag. Create the ref
     # atomically so a competing tag cannot silently select another commit.
     ref = f"refs/tags/{tag}"
+    check_main(env["EDITION"])
     created = api("git/refs", "POST", {"ref": ref, "sha": sha})
     if (
         created["ref"] != ref
