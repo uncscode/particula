@@ -16,7 +16,7 @@ ARM_AEROSOL_INSTRUMENTS = (ArmAerosolInstrument('aossmps.b1', 'Scanning mobility
 
 Re-exported from: `particula.instruments.arm_aerosol_catalog`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L94-L304)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L103-L313)
 
 ## particula.instruments.ArmAerosolInstrument
 
@@ -30,7 +30,7 @@ Re-exported from: `particula.instruments.arm_aerosol_catalog`
 
 One instrument configuration with its local measurement processing.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L30-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L30-L62)
 
 ### particula.instruments.ArmAerosolInstrument.axis
 
@@ -107,15 +107,147 @@ def __init__(stream: str, name: str, revision: str, channels: tuple[Channel, ...
 *method*
 
 ```python
-def read(path: str | Path, *, keep_indeterminate: bool = False) -> Measurement
+def read(path: str | Path, *, keep_indeterminate: bool = False, pops_calibration: str | None = None) -> Measurement
 ```
 
-Read the matching file with optional ACSM screening.
+Read the matching file with ACSM screening or POPS calibration.
 
 Set keep_indeterminate=True for ACSM to retain flagged readings
 when every set QC bit is assessed as Indeterminate.
+For POPS, select "psl" (default) or "ammonium_sulfate" with
+pops_calibration.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L41-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L41-L62)
+
+## particula.instruments.ImmersionActivity
+
+*class* · *dataclass*
+
+```python
+class ImmersionActivity
+```
+
+Re-exported from: `particula.instruments.frozen_wells`
+
+Signed result at one temperature, with air at 0 °C and 101.32 kPa.
+
+**Attributes**
+
+- `sample_status` (`_Status`) — "missing", "censored", "zero", "partial" or "saturated".
+- `blank_status` (`_Status`) — Same flags for the independent matched blank. A saturated blank leaves the comparison unresolved.
+- `gross_mean_per_well` (`float | None`) — Sample equivalents per well, including background.
+- `blank_mean_per_well` (`float | None`) — Background equivalents per well.
+- `standard_l_per_well` (`float`) — Sampled standard liters represented by one well.
+- `equivalents_per_standard_l` (`float | None`) — Signed excess per standard liter.
+- `lower_per_standard_l` (`float | None`) — Lower pointwise count limit in the same units.
+- `upper_per_standard_l` (`float | None`) — Upper limit, infinite for a saturated sample with an unsaturated measured blank.
+- `compatible_with_zero` (`bool | None`) — Whether the signed interval contains zero.
+
+Unavailable values are None, including means at saturation. A missing or
+censored report on either side, or a saturated blank, leaves both limits
+and compatibility unavailable.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/frozen_wells.py#L21-L51)
+
+### particula.instruments.ImmersionActivity.blank_mean_per_well
+
+*attribute* · *instance attribute*
+
+```python
+blank_mean_per_well: float | None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/frozen_wells.py#L46-L46)
+
+### particula.instruments.ImmersionActivity.blank_status
+
+*attribute* · *instance attribute*
+
+```python
+blank_status: _Status
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/frozen_wells.py#L44-L44)
+
+### particula.instruments.ImmersionActivity.compatible_with_zero
+
+*attribute* · *instance attribute*
+
+```python
+compatible_with_zero: bool | None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/frozen_wells.py#L51-L51)
+
+### particula.instruments.ImmersionActivity.equivalents_per_standard_l
+
+*attribute* · *instance attribute*
+
+```python
+equivalents_per_standard_l: float | None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/frozen_wells.py#L48-L48)
+
+### particula.instruments.ImmersionActivity.gross_mean_per_well
+
+*attribute* · *instance attribute*
+
+```python
+gross_mean_per_well: float | None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/frozen_wells.py#L45-L45)
+
+### particula.instruments.ImmersionActivity.lower_per_standard_l
+
+*attribute* · *instance attribute*
+
+```python
+lower_per_standard_l: float | None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/frozen_wells.py#L49-L49)
+
+### particula.instruments.ImmersionActivity.sample_status
+
+*attribute* · *instance attribute*
+
+```python
+sample_status: _Status
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/frozen_wells.py#L43-L43)
+
+### particula.instruments.ImmersionActivity.standard_l_per_well
+
+*attribute* · *instance attribute*
+
+```python
+standard_l_per_well: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/frozen_wells.py#L47-L47)
+
+### particula.instruments.ImmersionActivity.upper_per_standard_l
+
+*attribute* · *instance attribute*
+
+```python
+upper_per_standard_l: float | None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/frozen_wells.py#L50-L50)
+
+### particula.instruments.ImmersionActivity.__init__
+
+*method*
+
+```python
+def __init__(sample_status: _Status, blank_status: _Status, gross_mean_per_well: float | None, blank_mean_per_well: float | None, standard_l_per_well: float, equivalents_per_standard_l: float | None, lower_per_standard_l: float | None, upper_per_standard_l: float | None, compatible_with_zero: bool | None) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/frozen_wells.py#L0-L0)
 
 ## particula.instruments.Instrument
 
@@ -710,12 +842,57 @@ Other species' saturation ratios follow model order with water removed.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_met.py#L37-L78)
 
+## particula.instruments.infer_immersion_activity
+
+*function*
+
+```python
+def infer_immersion_activity(sample_frozen: _Count, sample_wells: int | np.integer | None, blank_frozen: _Count, blank_wells: int | np.integer | None, well_volume_ul: float, suspension_volume_ml: float, air_volume_standard_l: float, dilution_factor: float = 1.0) -> ImmersionActivity
+```
+
+Re-exported from: `particula.instruments.frozen_wells`
+
+Infer cumulative immersion-active equivalents at one temperature.
+
+Use independent, equal-volume wells with Poisson allocation and a matched
+additive background under the same dilution and temperature history.
+Transform each frozen fraction f to -ln(1-f) before subtraction. Negative
+differences diagnose excess blank activity. No aerosol state is involved.
+
+Subtracting opposite endpoints of two exact 97.5% binomial intervals
+bounds the chance of reporting an interval that misses the true
+difference at 5% across all repeats at one temperature. This bound need
+not hold conditional on an unsaturated blank. It covers counting alone,
+excluding volume, recovery and blank variability across filters.
+
+**Parameters**
+
+- `sample_frozen` (`_Count`) — Cumulative frozen count, None for missing or "censored" for a report without an exact count.
+- `sample_wells` (`int | np.integer | None`) — Positive integer total, optional for unavailable counts.
+- `blank_frozen` (`_Count`) — Matched blank count with the same reporting conventions.
+- `blank_wells` (`int | np.integer | None`) — Independent blank total, which may differ from the sample.
+- `well_volume_ul` (`float`) — Liquid volume of one well in microliters.
+- `suspension_volume_ml` (`float`) — Represented suspension before dilution in mL.
+- `air_volume_standard_l` (`float`) — Air sampled in standard liters at 0 °C and 101.32 kPa. Convert ambient volumes before calling.
+- `dilution_factor` (`float`) (default: `1.0`) — Final liquid volume divided by original volume.
+
+**Returns**
+
+- (`ImmersionActivity`) — Separate means and signed excess per standard liter.
+
+**Raises**
+
+- `ValueError` — For invalid counts, totals or nonpositive or nonfinite
+volumes or dilution factor, or unrepresentable results.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/frozen_wells.py#L109-L186)
+
 ## particula.instruments.read_arm_aerosol
 
 *function*
 
 ```python
-def read_arm_aerosol(path: str | Path, *, stream: str | None = None, keep_indeterminate: bool = False) -> Measurement
+def read_arm_aerosol(path: str | Path, *, stream: str | None = None, keep_indeterminate: bool = False, pops_calibration: str | None = None) -> Measurement
 ```
 
 Re-exported from: `particula.instruments.arm_aerosol`
@@ -730,6 +907,11 @@ channel. By default any nonzero QC code also masks the observation.
 - `path` (`str | Path`) — Local file to read into memory.
 - `stream` (`str | None`) (default: `None`) — Catalog ID for a renamed file without a datastream identifier.
 - `keep_indeterminate` (`bool`) (default: `False`) — For ACSM species only, retain a flagged reading if its QC variable assesses every set bit as Indeterminate.
+- `pops_calibration` (`str | None`) (default: `None`) — For microaospops1m.b1 only, select "psl" (default) or "ammonium_sulfate". Each uses its own optical diameter bounds. The selected source calibration attributes remain in the profile.
+
+**Raises**
+
+- `ValueError` — The requested calibration is invalid or unavailable.
 
 **Returns**
 
@@ -740,7 +922,7 @@ channel. By default any nonzero QC code also masks the observation.
 - (`Measurement`) — bounds remain beside each scan, with averaging and QC metadata
 - (`Measurement`) — in the profile.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L411-L542)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L458-L599)
 
 ## particula.instruments.read_arm_environment
 
@@ -892,6 +1074,7 @@ Read a particle counter export and verify its count-rate field.
 - `particula.instruments.earthdata_optics`
 - `particula.instruments.earthdata_station`
 - `particula.instruments.earthdata_surface`
+- `particula.instruments.frozen_wells`
 - `particula.instruments.instrument`
 - `particula.instruments.mobility_sizer`
 - `particula.instruments.particle_counter`
