@@ -170,6 +170,19 @@ combining the four Python 3.14 coverage files. It also runs on pushes and
 releases that run the source tests. The other summaries run only for PRs
 and merge groups. Timing reports, path-filtered workflows, external CLI
 discovery, deployment and release-only jobs remain separate.</p>
+<p>On PRs and merge groups, the package, execution and remote jobs use sparse
+checkouts. Their shared directory list in <code dir="auto">source-tests</code> includes test
+fixtures, the editable documentation tree used by the tests and the Python
+files that determine the Warp cache key. When adding a fixture outside
+those directories, update <code dir="auto">SOURCE_PATHS</code> and compare the collected pytest
+IDs with a full checkout using the same suite arguments. The examples and
+scripts job, wheel builds, release builds and full site checks retain all
+files. Nightly checks also keep their full inputs.</p>
+<p>During checkout, the PR workflows tell Git to abort an HTTP transfer that
+stays below 1 KiB/s for 90 seconds. The three-minute queue verification
+job uses 30 seconds. The checkout action retries failed fetches. Partial
+clones can download files later while populating the working directory,
+so those jobs retry the whole checkout once. A second failure stops the job.</p>
 <p>On the first upstream <code dir="auto">main</code> push, each workflow checks the exact commit
 and previous <code dir="auto">main</code> SHA against a successful merge group. If all five
 checks and their required test jobs passed, the push skips the source
