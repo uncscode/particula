@@ -478,3 +478,24 @@ def test_oblique_tangent_and_just_above_stop(left, right, before, after, scale):
             )
             np.testing.assert_allclose(surf.emitted.sum(), expected, rtol=1e-14)
             assert surf.moving[-1, 0] == (stop < 0.40625)
+
+
+@pytest.mark.parametrize("drag", [0.0, 1.0])
+def test_mixed_patch_modes_and_zero_drag(drag):
+    """Only the patches with memory respond to their prior motion."""
+    forcing, flow = setup([1.5, 1.5], [0, 1])
+    patch = replace(PATCH, name="sand", start_threshold=2.0)
+    surf = SurfaceEmission(
+        forcing,
+        flow,
+        [PATCH, patch, replace(patch, name="toe", initially_moving=True)],
+        CLASSES,
+        LAYOUT.materials,
+        reference_height=2.0,
+        ejection_height=0.25,
+        drag_coefficient=drag,
+        representation="binned",
+    )
+    expected = np.array([[2.0, 2.5], [0.0, 0.0], [2.0, 2.5]]) * drag
+    np.testing.assert_array_equal(surf.emitted[0], expected)
+    np.testing.assert_array_equal(surf.moving, [[False, False, drag > 0]] * 2)
