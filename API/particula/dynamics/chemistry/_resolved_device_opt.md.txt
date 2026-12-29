@@ -26,7 +26,7 @@ Implements ``algorithm_mode="optimized"`` for ``StatisticalChemistry`` and
 BLOCK_DIM = 256
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L35-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L36-L36)
 
 ## particula.dynamics.chemistry._resolved_device_opt._C2
 
@@ -36,7 +36,7 @@ BLOCK_DIM = 256
 _C2 = wp.constant(wp.float64(2.0 / 9.0))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L39-L39)
 
 ## particula.dynamics.chemistry._resolved_device_opt._C3
 
@@ -46,7 +46,7 @@ _C2 = wp.constant(wp.float64(2.0 / 9.0))
 _C3 = wp.constant(wp.float64(1.0 / 3.0))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L39-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L40-L40)
 
 ## particula.dynamics.chemistry._resolved_device_opt._C4
 
@@ -56,7 +56,7 @@ _C3 = wp.constant(wp.float64(1.0 / 3.0))
 _C4 = wp.constant(wp.float64(4.0 / 9.0))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L40-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L41-L41)
 
 ## particula.dynamics.chemistry._resolved_device_opt._E1
 
@@ -66,7 +66,7 @@ _C4 = wp.constant(wp.float64(4.0 / 9.0))
 _E1 = wp.constant(wp.float64(-5.0 / 72.0))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L41-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L42-L42)
 
 ## particula.dynamics.chemistry._resolved_device_opt._E2
 
@@ -76,7 +76,7 @@ _E1 = wp.constant(wp.float64(-5.0 / 72.0))
 _E2 = wp.constant(wp.float64(1.0 / 12.0))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L42-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L43-L43)
 
 ## particula.dynamics.chemistry._resolved_device_opt._E3
 
@@ -86,7 +86,7 @@ _E2 = wp.constant(wp.float64(1.0 / 12.0))
 _E3 = wp.constant(wp.float64(1.0 / 9.0))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L43-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L44-L44)
 
 ## particula.dynamics.chemistry._resolved_device_opt._E4
 
@@ -96,7 +96,7 @@ _E3 = wp.constant(wp.float64(1.0 / 9.0))
 _E4 = wp.constant(wp.float64(-0.125))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L44-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L45-L45)
 
 ## particula.dynamics.chemistry._resolved_device_opt._FOUR_PI
 
@@ -106,7 +106,7 @@ _E4 = wp.constant(wp.float64(-0.125))
 _FOUR_PI = wp.constant(wp.float64(4.0 * math.pi))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L37-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L38-L38)
 
 ## particula.dynamics.chemistry._resolved_device_opt._INV_SPHERE
 
@@ -116,7 +116,7 @@ _FOUR_PI = wp.constant(wp.float64(4.0 * math.pi))
 _INV_SPHERE = wp.constant(wp.float64(3.0 / 4.0 * math.pi))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L36-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L37-L37)
 
 ## particula.dynamics.chemistry._resolved_device_opt._evaluate_fast_serial
 
@@ -128,7 +128,7 @@ def _evaluate_fast_serial(m: Network, w: Stages, b: int, target: int) -> bool
 
 Single-thread FSAL-ready evaluator (for slots == 1 independent_bulk).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L60-L122)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L61-L124)
 
 ## particula.dynamics.chemistry._resolved_device_opt._int_pow
 
@@ -140,7 +140,7 @@ def _int_pow(x: wp.float64, order: int) -> wp.float64
 
 Fast exact power for small positive integer reaction orders.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L47-L57)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L48-L58)
 
 ## particula.dynamics.chemistry._resolved_device_opt._stage_and_evaluate_tiled
 
@@ -157,7 +157,7 @@ stg=1: k2 (target=3, v[1]=v[0] + 0.5*h*v[2])
 stg=2: k3 (target=4, v[1]=v[0] + 0.75*h*v[3])
 stg=3: k4 (target=5, v[1]=v[0] + h*(2/9*v[2] + 1/3*v[3] + 4/9*v[4]))
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L251-L400)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L253-L404)
 
 ## particula.dynamics.chemistry._resolved_device_opt.chem_mb_commit_fsal
 
@@ -169,7 +169,7 @@ def chem_mb_commit_fsal(w: Stages, accepted_arr: wp.array(dtype=wp.int32))
 
 Commit accepted candidate state and carry FSAL k1 <- k4 across boxes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L1111-L1121)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L1121-L1131)
 
 ## particula.dynamics.chemistry._resolved_device_opt.chem_mb_decide
 
@@ -181,7 +181,7 @@ def chem_mb_decide(m: Network, w: Stages, dt: wp.float64, elapsed: wp.array(dtyp
 
 Evaluate gas error norm and advance per-box RK23 step controller.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L1010-L1108)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L1020-L1118)
 
 ## particula.dynamics.chemistry._resolved_device_opt.chem_mb_gas_stage
 
@@ -193,7 +193,7 @@ def chem_mb_gas_stage(m: Network, w: Stages, h_arr: wp.array(dtype=wp.float64), 
 
 Advance gas stage coordinates and evaluate kind==0 gas reactions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L788-L838)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L796-L846)
 
 ## particula.dynamics.chemistry._resolved_device_opt.chem_mb_init_box
 
@@ -205,7 +205,7 @@ def chem_mb_init_box(m: Network, w: Stages, gas: wp.array2d(dtype=wp.float64), t
 
 Initialize per-box rates, gas state, and multi-block RK23 control.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L578-L656)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L582-L660)
 
 ## particula.dynamics.chemistry._resolved_device_opt.chem_mb_init_slots_tiled
 
@@ -217,7 +217,7 @@ def chem_mb_init_slots_tiled(m: Network, w: Stages, particles: wp.array3d(dtype=
 
 Multi-block init of particle slots and initial FSAL k1 across all SMs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L659-L785)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L663-L793)
 
 ## particula.dynamics.chemistry._resolved_device_opt.chem_mb_reduce_gas_partials
 
@@ -229,7 +229,7 @@ def chem_mb_reduce_gas_partials(w: Stages, gas_partials: wp.array3d(dtype=wp.flo
 
 Deterministically sum per-block uptake gas derivatives in block order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L989-L1007)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L999-L1017)
 
 ## particula.dynamics.chemistry._resolved_device_opt.chem_mb_slots_stage_tiled
 
@@ -241,7 +241,7 @@ def chem_mb_slots_stage_tiled(m: Network, w: Stages, molar_vol: wp.array(dtype=w
 
 Multi-block 1-pass slot stage, reactions, and stage-3 error norm.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L841-L986)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L849-L996)
 
 ## particula.dynamics.chemistry._resolved_device_opt.stage_independent_optimized
 
@@ -253,7 +253,7 @@ def stage_independent_optimized(m: Network, w: Stages, gas: wp.array2d(dtype=wp.
 
 FSAL RK23 with wp.cbrt and fast integer powers for independent_bulk.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L125-L248)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L127-L250)
 
 ## particula.dynamics.chemistry._resolved_device_opt.stage_optimized_tiled
 
@@ -265,4 +265,4 @@ def stage_optimized_tiled(m: Network, w: Stages, gas: wp.array2d(dtype=wp.float6
 
 Block-cooperative 256-thread 1-pass FSAL RK23 for coupled chemistry.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L403-L575)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/_resolved_device_opt.py#L407-L579)

@@ -18,8 +18,10 @@ Reaction columns follow all gas lanes, then all particle material lanes.
 
 Densities are kg/m³ of material and molar masses are kg/mol. Unmapped
 material contributes to geometry without participating in any reaction.
+When diffusion is enabled, transport holds (D in m²/s, summed gamma)
+per gas lane. Zero D denotes a lane without a diffusion correction.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L71-L203)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L84-L222)
 
 ### particula.dynamics.chemistry.resolved_binding.ResolvedBinding.density
 
@@ -29,7 +31,7 @@ material contributes to geometry without participating in any reaction.
 density: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L82-L82)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L97-L97)
 
 ### particula.dynamics.chemistry.resolved_binding.ResolvedBinding.gas_masses
 
@@ -39,7 +41,7 @@ density: tuple
 gas_masses: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L81-L81)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L96-L96)
 
 ### particula.dynamics.chemistry.resolved_binding.ResolvedBinding.gas_names
 
@@ -49,7 +51,7 @@ gas_masses: tuple
 gas_names: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L80-L80)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L95-L95)
 
 ### particula.dynamics.chemistry.resolved_binding.ResolvedBinding.indices
 
@@ -59,7 +61,7 @@ gas_names: tuple
 indices: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L84-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L99-L99)
 
 ### particula.dynamics.chemistry.resolved_binding.ResolvedBinding.kinds
 
@@ -69,7 +71,7 @@ indices: tuple
 kinds: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L88-L88)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L103-L103)
 
 ### particula.dynamics.chemistry.resolved_binding.ResolvedBinding.mechanism
 
@@ -79,7 +81,7 @@ kinds: tuple
 mechanism: ReactionMechanism
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L79-L79)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L94-L94)
 
 ### particula.dynamics.chemistry.resolved_binding.ResolvedBinding.net
 
@@ -89,7 +91,7 @@ mechanism: ReactionMechanism
 net: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L85-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L100-L100)
 
 ### particula.dynamics.chemistry.resolved_binding.ResolvedBinding.orders
 
@@ -99,7 +101,7 @@ net: tuple
 orders: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L86-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L101-L101)
 
 ### particula.dynamics.chemistry.resolved_binding.ResolvedBinding.parameters
 
@@ -109,7 +111,7 @@ orders: tuple
 parameters: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L87-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L102-L102)
 
 ### particula.dynamics.chemistry.resolved_binding.ResolvedBinding.particle_masses
 
@@ -119,7 +121,7 @@ parameters: tuple
 particle_masses: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L83-L83)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L98-L98)
 
 ### particula.dynamics.chemistry.resolved_binding.ResolvedBinding.sources
 
@@ -129,14 +131,24 @@ particle_masses: tuple
 sources: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L89-L89)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L104-L104)
+
+### particula.dynamics.chemistry.resolved_binding.ResolvedBinding.transport
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+transport: tuple = ()
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L105-L105)
 
 ### particula.dynamics.chemistry.resolved_binding.ResolvedBinding.__init__
 
 *method*
 
 ```python
-def __init__(mechanism: ReactionMechanism, gas_names: tuple, gas_masses: tuple, density: tuple, particle_masses: tuple, indices: tuple, net: tuple, orders: tuple, parameters: tuple, kinds: tuple, sources: tuple) -> None
+def __init__(mechanism: ReactionMechanism, gas_names: tuple, gas_masses: tuple, density: tuple, particle_masses: tuple, indices: tuple, net: tuple, orders: tuple, parameters: tuple, kinds: tuple, sources: tuple, transport: tuple = ()) -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L0-L0)
@@ -151,7 +163,7 @@ def create(mechanism, aerosol, particle_columns, gas_overrides)
 
 Resolve names once and check units, stoichiometry and collisions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L91-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L107-L115)
 
 ### particula.dynamics.chemistry.resolved_binding.ResolvedBinding.from_materials
 
@@ -175,7 +187,7 @@ Compile shared gas and wet material metadata without solver nodes.
 
 - Immutable reaction tables in solver column order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L101-L169)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L117-L188)
 
 ### particula.dynamics.chemistry.resolved_binding.ResolvedBinding.validate
 
@@ -187,7 +199,7 @@ def validate(aerosol)
 
 Require the ordered metadata used at binding.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L171-L203)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L190-L222)
 
 ## particula.dynamics.chemistry.resolved_binding._reaction_kinds
 
@@ -197,7 +209,7 @@ Require the ordered metadata used at binding.
 def _reaction_kinds(mechanism, species, lanes, n_gas)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L52-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L52-L81)
 
 ## particula.dynamics.chemistry.resolved_binding._resolve_columns
 

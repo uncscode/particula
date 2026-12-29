@@ -89,7 +89,7 @@ Inherited from: `particula.dynamics.chemistry.resolved_adapter.ResolvedChemistry
 
 Bind native storage and allocate per-box trial workspace.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_adapter.py#L111-L482)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_adapter.py#L112-L488)
 
 ## particula.dynamics.chemistry.statistical_adapter.get_chemistry_nodes
 

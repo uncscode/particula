@@ -2,7 +2,7 @@
 
 *module*
 
-Closed gas, bulk particle and collision-limited uptake in resolved boxes.
+Closed gas, bulk particle and reactive uptake in resolved boxes.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L1-L1)
 
@@ -19,11 +19,12 @@ Bases: `particula.box_process.BoxProcess`
 Couple a version-2 mechanism across gas and resolved particle masses.
 
 Bulk rates use mol/m³ of instantaneous particle material. Uptake uses
-a spherical collision area, prescribed net uptake probability and mean
-molecular speed. RK23 absolute tolerances use mol/m³ of air for gas
+a spherical collision area and mean molecular speed. An optional gas
+diffusivity (m²/s) limits the combined uptake at each current radius.
+RK23 absolute tolerances use mol/m³ of air for gas
 and mol/m³ of the initial particle volume for each process interval.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L120-L207)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L131-L219)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry._namespace
 
@@ -33,7 +34,7 @@ and mol/m³ of the initial particle volume for each process interval.
 _namespace = 'resolved_chemistry'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L129-L129)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L141-L141)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry.algorithm_mode
 
@@ -43,7 +44,7 @@ _namespace = 'resolved_chemistry'
 algorithm_mode = algorithm_mode
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L157-L157)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L169-L169)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry.bound
 
@@ -53,7 +54,7 @@ algorithm_mode = algorithm_mode
 bound = bound
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L155-L155)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L167-L167)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry.solver
 
@@ -63,7 +64,7 @@ bound = bound
 solver = solver
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L156-L156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L168-L168)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry.extension_id
 
@@ -171,7 +172,7 @@ def __init__(bound: ResolvedBinding, solver=_DEFAULT_SOLVER, *, name='resolved_c
 
 Select the immutable layout and per-box adaptive controls.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L131-L174)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L143-L186)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry.advance
 
@@ -183,7 +184,7 @@ def advance(aerosol, *, time, time_step, context)
 
 Integrate one simultaneous closed material balance within a box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L197-L207)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L209-L219)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry.configuration
 
@@ -195,7 +196,7 @@ def configuration()
 
 Return restart identity including densities, mappings and solver.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L176-L191)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L188-L203)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry.validate
 
@@ -207,7 +208,7 @@ def validate(aerosol)
 
 Validate current representation, layout and inventories.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L193-L195)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L205-L207)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry.execute
 
@@ -464,7 +465,7 @@ class _BoxKinetics
 
 Scale each particle's integrated moles by its initial volume.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L25-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L25-L128)
 
 ### particula.dynamics.chemistry.resolved._BoxKinetics.active
 
@@ -594,6 +595,16 @@ sources = bound.sources
 speed = np.sqrt(8 * GAS_CONSTANT * temp / np.pi * self.gm)
 ```
 
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L57-L57)
+
+### particula.dynamics.chemistry.resolved._BoxKinetics.transport
+
+*attribute* · *instance attribute*
+
+```python
+transport = bound.transport
+```
+
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L56-L56)
 
 ### particula.dynamics.chemistry.resolved._BoxKinetics.weights
@@ -614,7 +625,7 @@ weights = slot_density(particles)[0]
 def __init__(bound, aerosol)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L28-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L28-L59)
 
 ### particula.dynamics.chemistry.resolved._BoxKinetics.admissible
 
@@ -626,7 +637,7 @@ def admissible(state)
 
 Reject a negative concentration or an emptied active slot.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L60-L67)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L61-L68)
 
 ### particula.dynamics.chemistry.resolved._BoxKinetics.publish
 
@@ -638,7 +649,7 @@ def publish(aerosol, final)
 
 Publish changed lanes and preserve inactive and inert values.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L106-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L117-L128)
 
 ### particula.dynamics.chemistry.resolved._BoxKinetics.rate
 
@@ -650,4 +661,4 @@ def rate(time, state)
 
 Return gas mol/m³-air/s and material mol/m³-initial-particle/s.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L69-L104)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved.py#L70-L115)
