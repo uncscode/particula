@@ -98,9 +98,10 @@ def test_aerodynamic_length_broadcasts_slip_and_density() -> None:
     [
         ("sphere", 1.0),
         ("cube", 1.08),
-        ("cylinder_avg_aspect_2", 1.1),
-        ("cylinder_avg_aspect_5", 1.35),
-        ("cylinder_avg_aspect_10", 1.68),
+        # Hinds, Table 3.2, Cylinder / Orientation averaged.
+        ("cylinder_avg_aspect_2", 1.09),
+        ("cylinder_avg_aspect_5", 1.23),
+        ("cylinder_avg_aspect_10", 1.43),
         ("spheres_cluster_3", 1.15),
         ("spheres_cluster_4", 1.17),
         ("bituminous_coal", 1.08),
@@ -113,6 +114,22 @@ def test_get_aerodynamic_shape_factor(shape_key, expected_factor):
     """Test the get_aerodynamic_shape_factor function."""
     actual_factor = get_aerodynamic_shape_factor(shape_key)
     assert actual_factor == expected_factor, "The shape factor does not match."
+
+
+def test_cylinder_diameter_at_matching_density_ratio() -> None:
+    """At equal slip, a density ratio equal to χ preserves the diameter."""
+    diameter = 5e-6  # Volume-equivalent diameter in metres.
+    result = get_aerodynamic_length(
+        physical_length=diameter,
+        physical_slip_correction_factor=1.0,
+        aerodynamic_slip_correction_factor=1.0,
+        density=1430.0,
+        reference_density=1000.0,
+        aerodynamic_shape_factor=get_aerodynamic_shape_factor(
+            " CYLINDER_AVG_ASPECT_10 "
+        ),
+    )
+    np.testing.assert_allclose(result, diameter, rtol=1e-15, atol=0)
 
 
 def test_get_aerodynamic_shape_factor_invalid():
