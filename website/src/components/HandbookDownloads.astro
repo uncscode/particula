@@ -1,14 +1,19 @@
 ---
-import { downloads } from './handbook-downloads.mjs';
+import { downloads, numberingNote } from './handbook-downloads.mjs';
 const files = downloads();
+const note = numberingNote();
 ---
 <aside id="downloads" aria-label="Offline editions">
-  {files.length ? files.map(({ label, url }) => <a href={url}>{label}</a>) :
+  {files.length ? files.map(({ label, url }) => (
+    <a href={url} aria-describedby={note ? 'edition-numbering' : undefined}>{label}</a>
+  )) :
     <p>PDF and EPUB downloads are temporarily unavailable.</p>}
+  {note && <p id="edition-numbering">{note}</p>}
 </aside>
 <style>
   aside { margin-block: 1rem; display: flex; flex-wrap: wrap; gap: 1rem; }
   a { font-weight: 600; }
+  p { flex-basis: 100%; margin: 0; }
   @media print { aside { display: none; } }
 </style>
 <script>

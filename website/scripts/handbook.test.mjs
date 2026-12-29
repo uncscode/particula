@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { downloads } from '../src/components/handbook-downloads.mjs';
+import { downloads, numberingNote } from '../src/components/handbook-downloads.mjs';
 import accessibleMath from './accessible-math.mjs';
 
 test('only advertise a published Handbook edition', () => {
@@ -14,6 +14,16 @@ test('only advertise a published Handbook edition', () => {
   const base = 'https://github.com/uncscode/particula/releases/download/handbook-v0.1.1/';
   assert.deepEqual(downloads('v0.1.1').map(file => file.url),
     [base + 'particula-handbook.pdf', base + 'particula-handbook.epub']);
+});
+
+test('only the five-part v0.1.1 downloads need the numbering note', () => {
+  assert.match(numberingNote('v0.1.1'), /five parts.*seven.*permanent key.*6\.1/);
+  assert.equal(numberingNote(), numberingNote('v0.1.1'));
+  for (const edition of ['', 'v0.1.0', 'v0.1.10', 'v0.2.0', 'v1.0.0']) {
+    assert.equal(numberingNote(edition), '');
+  }
+  assert.deepEqual(downloads().map(file => file.label),
+    ['Download PDF · v0.1.1', 'Download EPUB · v0.1.1']);
 });
 
 test('each generated inline and display SVG keeps its own TeX', () => {

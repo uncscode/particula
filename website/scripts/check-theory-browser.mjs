@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { downloads } from '../src/components/handbook-downloads.mjs';
+import { downloads, numberingNote } from '../src/components/handbook-downloads.mjs';
 import { comparison, navigationPage, selectTheoryRoutes, showcase } from './theory-routes.mjs';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
@@ -267,6 +267,13 @@ try {
     const editions = await page.locator('main #downloads a').evaluateAll(links =>
       links.map(link => ({ label: link.textContent.trim(), url: link.href })));
     assert.deepEqual(editions, downloads(), 'Handbook links must match the verified edition');
+    const note = page.locator('main #downloads #edition-numbering');
+    assert.equal(await note.count(), numberingNote() ? 1 : 0);
+    if (numberingNote()) {
+      assert.ok(await note.isVisible());
+      assert.equal(await note.innerText(), numberingNote());
+      assert.equal(await page.locator('main #downloads a[aria-describedby="edition-numbering"]').count(), 2);
+    }
     assert.equal(await page.locator('.theory-section, .theory-note').count(), 0);
     // The observations application shares its aliases with measurement.
     // Follow the alias locally, then cross to the original subject URL.
