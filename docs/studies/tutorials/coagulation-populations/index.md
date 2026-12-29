@@ -21,7 +21,7 @@ For a controlled comparison, start with the
 bin and resolved tutorials use different initial populations. To isolate a
 volume error, try the [two-volume replay](brownian_recipe.py). Doubling
 both counts and volume leaves the density unchanged. After 10 s the two
-boxes should show the same fractional number loss, about 72 parts per million.
+boxes should show the same fractional number loss, about 70 parts per million.
 
 ## Choose a calculation
 

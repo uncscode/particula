@@ -315,6 +315,14 @@ populations before comparing number or mass histories. The midpoint rule
 still approximates the birth integral. Resolve the peak and both tails,
 especially when the first or last bin carries appreciable material.
 
+A peak confined to one endpoint can produce spurious mass gain. For
+example, put all 10¹² particles per m³ at the first of eight log-spaced
+radii from 10 to 100 nm. With a constant kernel of 10⁻¹⁵ m³/s, one 10 s
+step adds about 5.6% to total particle volume even though every collision
+product fits on the grid. The narrow endpoint cell amplifies interpolation
+error for this unresolved peak. Extend the grid and resolve the distribution
+before interpreting the result.
+
 Gain/loss/net-rate APIs remain discrete/PDF operations. Native resolved kernel
 support does not introduce deterministic resolved rate APIs. The examples below
 use native state. Independent native fixtures are in

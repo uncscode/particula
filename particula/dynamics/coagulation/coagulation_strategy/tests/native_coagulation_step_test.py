@@ -651,11 +651,17 @@ def test_discrete_brownian_pair_budget_and_hourly_drift():
             atol=0,
         )
 
+        # Sizes and temperature stay fixed. Accumulate the independent
+        # out-of-grid pair budget as the population evolves.
+        initial_volume = number @ volume
+        escape_kernel = 0.5 * kernel * products * escaped
+        escaped_volume = 0.0
         for _ in range(360):
+            current = particle.population[0]
+            escaped_volume += 10.0 * (current @ escape_kernel @ current)
             strategy.step(particle, 298.15, 101325.0, 10.0)
-        drift.append(
-            abs(particle.population[0] @ volume / (number @ volume) - 1)
-        )
+        assert escaped_volume < 1e-6 * initial_volume
+        drift.append(abs(particle.population[0] @ volume / initial_volume - 1))
     assert drift[1] < 0.005
     assert drift[1] < 0.3 * drift[0]
 
