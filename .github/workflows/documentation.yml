@@ -89,6 +89,7 @@ jobs:
         run: |
           npm --prefix website run test:js
           python scripts/check_docs_structure.py
+          python -m unittest discover -s website/handbook -p test_concordance.py
       - name: Check saved results and changed examples
         if: needs.queue.result != 'success' || needs.queue.outputs.reuse != 'true'
         env:
