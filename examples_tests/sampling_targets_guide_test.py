@@ -12,7 +12,8 @@ def test_ambient_sampling_guide(capsys):
         Path(__file__).resolve().parents[1]
         / "docs/guide/data-model/measurements.md"
     )
-    blocks = re.findall(r"```python\n(.*?)\n```", page.read_text(), re.DOTALL)
+    content = page.read_text(encoding="utf-8")
+    blocks = re.findall(r"```python\n(.*?)\n```", content, re.DOTALL)
     (snippet,) = [
         block for block in blocks if "get_respirable_fraction" in block
     ]

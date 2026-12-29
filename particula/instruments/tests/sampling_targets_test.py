@@ -112,6 +112,11 @@ def test_extended_precision_limits(target):
         -np.inf,
         np.nan,
         1e-6 + 1j,
+        4e-6 + 0j,
+        None,
+        True,
+        "1e-6",
+        np.ma.masked,
     ],
 )
 def test_invalid_diameter(target, invalid):
@@ -120,3 +125,12 @@ def test_invalid_diameter(target, invalid):
         target(invalid)
     with pytest.raises(ValueError, match="aerodynamic_diameter"):
         target([4e-6, invalid])
+
+
+@pytest.mark.parametrize("target", _TARGETS)
+def test_masked_diameter(target):
+    """Do not use the hidden value of a missing size, even in a sequence."""
+    masked = np.ma.array([1e-6, 2e-6], mask=[True, False])
+    for invalid in (masked, [masked], (masked,)):
+        with pytest.raises(ValueError, match="masked"):
+            target(invalid)
