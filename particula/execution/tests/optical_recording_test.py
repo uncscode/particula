@@ -1,5 +1,7 @@
 """Live bulk optics sampled without copying the native particle state."""
 
+from contextlib import nullcontext
+
 import numpy as np
 import numpy.testing as npt
 import pytest
@@ -19,6 +21,52 @@ from particula.execution.tests.prepared_restart_capture_test import (
 )
 from particula.optics import get_mie_efficiencies
 from particula.optics.state import OpticalConfig, mix_refractive_index
+from particula.util.constants import GAS_CONSTANT
+
+
+@pytest.mark.parametrize("backend", ["numpy", "cpu", "cuda:0"])
+@pytest.mark.parametrize(
+    "temperature,condensation_phase,saturation_pa",
+    [
+        # Buck ice at 222 K and the ice/liquid intercepts at 0 °C.
+        (222.0, "liquid", 3.415257812732265),
+        (np.nextafter(273.15, 0.0), "liquid", 611.15),
+        (273.15, "ice", 611.21),
+        (np.nextafter(273.15, np.inf), "ice", 611.21),
+    ],
+)
+def test_optical_humidity_uses_temperature_switch(
+    backend, temperature, condensation_phase, saturation_pa, tmp_path
+):
+    """Record Buck RH even when condensation uses the opposite surface."""
+    if backend == "cuda:0" and not wp.is_cuda_available():
+        pytest.skip("CUDA unavailable")
+    initial, process, dt = scenario("condensation")
+    # In this scenario gas A is the water vapor coupled to particle lane 0.
+    water = initial.gas.name.index("A")
+    laws = process.condensation_strategy.vapor_pressure_strategy
+    laws[water].phase = condensation_phase
+    initial.environment.temperature[:] = temperature
+    vapor_pa = 4.098
+    initial.gas.concentration[:, water] = (
+        vapor_pa * initial.gas.molar_mass[water] / (GAS_CONSTANT * temperature)
+    )
+    path = tmp_path / "humidity.sqlite"
+    config = OpticalConfig([550e-9], particle_index=1.5 + 0.02j)
+    history = OpticalHistory(path, config, water_vapor="A")
+    simulation = (
+        nullcontext(CPUSimulation(initial, process, time_step=dt))
+        if backend == "numpy"
+        else process.prepare(initial, time_step=dt, device=backend)
+    )
+    with simulation as owner:
+        observer = OpticalObserver(owner, history)
+        observer.record()
+        observer.flush()
+    [(_, row)] = read_optical_history(path)
+    npt.assert_allclose(
+        row["relative_humidity"], [[vapor_pa / saturation_pa]], rtol=1e-13
+    )
 
 
 @pytest.mark.parametrize("backend", ["numpy", "cpu", "cuda:0"])
