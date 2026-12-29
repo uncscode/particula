@@ -410,3 +410,14 @@ def test_forced_interval_guide(device, ceiling):
     np.testing.assert_array_equal(
         trial.samples[-1].temperature, namespace["next_temp"]
     )
+
+
+def test_ccn_retrieval_equilibrium_examples(capsys):
+    """The guide prints a dry cutoff and converts the peak ratio to percent."""
+    page, blocks = snippets("ccn_retrieval")
+    for block in blocks:
+        exec(compile(block, str(page), "exec"), {})  # noqa: S102
+    assert capsys.readouterr().out.splitlines() == [
+        "104.53745 nm",
+        "0.14994% at 934.46 nm",
+    ]

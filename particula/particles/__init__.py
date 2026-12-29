@@ -110,6 +110,9 @@ from particula.particles.properties.inertia_time import (
 from particula.particles.properties.kappa_kohler import (
     get_kappa_kohler_critical_dry_diameter,
 )
+from particula.particles.properties.kappa_kohler_peak import (
+    get_kappa_kohler_critical_saturation_ratio,
+)
 from particula.particles.properties.kelvin_effect_module import (
     get_kelvin_radius,
     get_kelvin_term,
