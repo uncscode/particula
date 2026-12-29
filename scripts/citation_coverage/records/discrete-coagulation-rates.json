@@ -74,6 +74,7 @@
       "calls": {
         "_current": {"status": "reviewed", "reason": "Skip masked or foreign calls and read the current accepted uses."},
         "_gain_per_radius": {"status": "reviewed", "reason": "Integrate the pair density over represented parents before restoring the product bin width."},
+        "ValueError": {"status": "reviewed", "reason": "Reject too few nodes for the cubic fit before dividing by bin widths."},
         "_native_gain": {"status": "reviewed", "reason": "Evaluate the original gain under suppression, including conversions and spline evaluation."},
         "_record_rate": {"status": "reviewed", "reason": "Check the returned per-bin rate before marking its implementation."},
         "isinstance": {"status": "reviewed", "reason": "Keep the original scalar wrapping for non-array arguments."},

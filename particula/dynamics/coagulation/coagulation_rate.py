@@ -138,6 +138,9 @@ def get_coagulation_gain_rate_discrete(
     Returns:
         Approximate births per bin [m⁻³ s⁻¹], shape (n,).
 
+    Raises:
+        ValueError: If fewer than four radius nodes are supplied.
+
     Examples:
         ```py
         import numpy as np
@@ -172,6 +175,9 @@ def get_coagulation_gain_rate_discrete(
         radius = np.asarray([radius])
     if not isinstance(concentration, np.ndarray):
         concentration = np.asarray([concentration])
+
+    if radius.size < 4:
+        raise ValueError("Cubic gain requires at least four radius nodes.")
 
     # Each interval contributes half its length to each adjacent node.
     # Difference first so close nodes cannot round to the same midpoint.
