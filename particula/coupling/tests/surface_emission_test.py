@@ -612,3 +612,27 @@ def test_replay_ends_inside_a_near_miss():
         surf = source(forcing, wind, "binned", patches=[patch])
         assert surf.moving[1, 0]
         np.testing.assert_allclose(surf.emitted[0], 0.5625, rtol=1e-14)
+
+
+def test_equal_threshold_constant_contact_reserves_no_records():
+    """Interpolation roundoff at a replay knot must not create dust slots."""
+    _, flow = setup([9.0, 9.0], [0, 1])
+    patch = replace(PATCH, start_threshold=9 / 32)
+    classes = [replace(d, threshold=9 / 32) for d in CLASSES]
+    for times in ([0, 1], [0, 0.059, 1]):
+        forcing, _ = setup([0] * len(times), times)
+        surf = SurfaceEmission(
+            forcing,
+            flow,
+            [patch],
+            classes,
+            LAYOUT.materials,
+            reference_height=2.0,
+            ejection_height=0.25,
+            drag_coefficient=1 / 1024,
+            representation="resolved",
+            capacity=0,
+        )
+        assert not surf.moving.any()
+        assert not surf.emitted.any()
+        assert len(surf.records) == 0
