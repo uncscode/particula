@@ -270,12 +270,18 @@ def test_equal_substeps(tmp_path):
     np.testing.assert_array_equal(result.arrays["gas_concentration"], gases)
 
 
+# For this water box the diffusion path leaves 2.31e-21 kg after 133
+# native updates and exhausts the smallest bin on the next update.
+_DEPLETION_STEP = 134
+
+
 @pytest.mark.parametrize(
     ("steps", "sub_steps", "stride"),
     [
-        (121, 1, 1),
+        (135, 1, 1),
         (200, 1, 100),
-        (61, 2, 61),
+        (68, 2, 68),
+        (45, 3, 45),  # Depletion within the final outer step.
     ],
 )
 def test_depletion_stops_before_next_native_update(
@@ -300,7 +306,7 @@ def test_depletion_stops_before_next_native_update(
     with patch.object(par.dynamics.CondensationIsothermal, "step", record_step):
         with pytest.raises(ValueError, match="depleted"):
             run_simulation(json.dumps(config), aerosol=binding, output=output)
-    assert len(masses) == 119
+    assert len(masses) == _DEPLETION_STEP
     assert masses[-2] > 0 and masses[-1] == 0
     assert output.read_bytes() == b"previous"
 
@@ -311,13 +317,15 @@ def test_terminal_depletion_preserves_native_result(tmp_path):
     state = water_box(ratio=0.98)
     save_aerosol(state, binding)
     config = json.loads(WATER)
-    config["integration"].update(time_step_s=1e-4, steps=119)
-    config["observations"]["every_steps"] = 119
+    config["integration"].update(time_step_s=1e-4, steps=_DEPLETION_STEP)
+    config["observations"]["every_steps"] = _DEPLETION_STEP
     result = run_simulation(
         json.dumps(config), aerosol=binding, output=tmp_path / "history"
     )
     native = _direct_runnable()
-    native.execute(state, time_step=119 * 1e-4, sub_steps=119)
+    native.execute(
+        state, time_step=_DEPLETION_STEP * 1e-4, sub_steps=_DEPLETION_STEP
+    )
     assert state.particles.masses[0, 0, 0] == 0
     for key, expected in (
         ("particle_population", state.particles.population),

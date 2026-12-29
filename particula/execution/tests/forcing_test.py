@@ -75,10 +75,7 @@ def table_for(mode):
 
 def radius_reference(mode):
     """Integrate an independent radius/closed-reservoir equation by segments."""
-    temperatures, pressures = (
-        [298.15, 330.0, 285.0],
-        [101325.0, 90000.0, 105000.0],
-    )
+    temperatures = [298.15, 330.0, 285.0]
     knots = [0, 0.2, 0.5, 1.0]
     answers = []
     for method in ("DOP853", "Radau"):
@@ -95,23 +92,11 @@ def radius_reference(mode):
                 temperature = temperatures[index] + fraction * (
                     temperatures[min(index + 1, 2)] - temperatures[index]
                 )
-                pressure = pressures[index] + fraction * (
-                    pressures[min(index + 1, 2)] - pressures[index]
+                # The supplied diffusivity stays fixed across pressure knots.
+                speed = np.sqrt(
+                    8 * 8.31446261815324 * temperature / (np.pi * 0.018)
                 )
-                viscosity = (
-                    1.716e-5
-                    * (temperature / 273.15) ** 1.5
-                    * 383.55
-                    / (temperature + 110.4)
-                )
-                mean_free_path = (
-                    2
-                    * viscosity
-                    / pressure
-                    / np.sqrt(
-                        8 * 0.018 / (np.pi * 8.31446261815324 * temperature)
-                    )
-                )
+                mean_free_path = 3 * 2e-5 / speed
                 x = state[0]
                 kn = mean_free_path / (1e-6 * x)
                 correction = 0.75 * (1 + kn) / (kn**2 + 1.283 * kn + 0.75)
