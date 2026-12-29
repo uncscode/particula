@@ -2,6 +2,7 @@
 
 import re
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import particula as par
@@ -364,4 +365,40 @@ def test_foundations_complete_snippet_sequence():
     assert namespace["gpu_gas"].partitioning.shape == (1, 2)
     np.testing.assert_array_equal(
         namespace["restored_environment"].saturation_ratio, [[0.5, 0.2]]
+    )
+
+
+@pytest.mark.parametrize(
+    "device",
+    [
+        "cpu",
+        pytest.param("warp:cpu", marks=pytest.mark.warp),
+        pytest.param("cuda:0", marks=[pytest.mark.warp, pytest.mark.cuda]),
+    ],
+)
+@pytest.mark.parametrize("ceiling", ["0.002", "0.0033333333"])
+def test_forced_interval_guide(device, ceiling):
+    """Apply each published chamber call, also with a near-divisor step."""
+    if device != "cpu":
+        wp = pytest.importorskip("warp")
+        if device == "cuda:0" and not wp.is_cuda_available():
+            pytest.skip("Requires a CUDA device")
+    page, blocks = snippets("parcels")
+    cpu, warp, cuda = [b for b in blocks if "advance_forced_interval(" in b]
+    code = cpu
+    if device != "cpu":
+        setup = cpu[: cpu.index("trial = ")]
+        apply = cpu[cpu.index("next_q = ") :]
+        call = warp if device == "warp:cpu" else cuda
+        code = f"{setup}{call}\n{apply}"
+    assert "max_step_s=0.002" in code
+    code = code.replace("max_step_s=0.002", f"max_step_s={ceiling}")
+    namespace: dict[str, Any] = {}
+    exec(compile(code, str(page), "exec"), namespace)  # noqa: S102
+    trial = namespace["trial"]
+    assert trial.device == device
+    assert {0.01, 0.02} <= {s.end_s for s in trial.steps}
+    np.testing.assert_array_equal(trial.samples[-1].q, namespace["next_q"])
+    np.testing.assert_array_equal(
+        trial.samples[-1].temperature, namespace["next_temp"]
     )

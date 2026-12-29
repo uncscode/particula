@@ -228,6 +228,9 @@ feedback and serves as a diagnostic.
 For the next interval, add the next blank temperature and vapor changes
 to the accepted `next_temp` and `next_q`. Start at `batch.time_s`, match its
 new epoch and recompute pressure. Keep `event_state` with the particles.
+Reuse `next_temp` exactly at the resumed clock. Even one binary64 spacing
+of temperature change can invalidate the stored crossing history.
+Preserve the accepted particle masses, class IDs, counts and dry air mass.
 A class is active strictly above its local κ-Köhler critical wet radius.
 `trial.activation` records the initial and accepted endpoint diagnostics.
 `trial.events` gives interpolated crossings numbered per class across both
@@ -263,11 +266,14 @@ unchanged.
   evaporation toward demand. Exact depletion of a positive donor
   requires refinement. This includes condensation that leaves zero
   vapor after applying the cumulative feedback to the current blank.
-  If a cell starts with bare cores and zero vapor,
-  RK23 can exhaust its retries as the blank humidity rises. The first
-  step cannot spend vapor added during that step, even on a finer mesh.
+  If a cell starts with bare cores and zero vapor, RK23 can exhaust its
+  retries when vapor arrives from the blank or from evaporating neighbors.
+  Even on a finer mesh the first step cannot spend newly supplied vapor.
   The whole proposal then fails and the initial state stays unchanged.
-  Use elapsed seconds from a nearby origin. Policy
+  Use elapsed seconds from a nearby origin. At 1,000 s the spacing
+  between binary64 clocks is about 1.14 × 10⁻¹³ s. Short intervals can
+  lose precision at that origin. RK23 can shorten the penultimate step
+  to leave room for the final stages before a required clock. Policy
   version 1 rejects steps or RK23 stage offsets whose recorded duration
   differs from the requested duration by more than one part in a billion.
 - `trial.steps` records actual changes in kg by packed class. The carrier
@@ -310,7 +316,8 @@ Warp backend supports gradients.
 
 ### Run the interval on CUDA
 
-With Warp installed and a CUDA device, replace the chamber call with
+The CUDA path supports only `cuda:0`. Select the visible GPU before
+initializing Warp. With Warp installed, replace the chamber call with
 
 ```python
 from particula.dynamics.forced_parcel import to_cuda_batch

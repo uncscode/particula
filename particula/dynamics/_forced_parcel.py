@@ -253,6 +253,7 @@ def _initial_rates(
 ) -> tuple[_CellRates | None, ...]:
     """Read native CPU boxes with physical volumes and dry air masses (kg).
 
+    This test diagnostic probes the law independently of interval stepping.
     Validate the whole batch, then return one detached rate record per box
     in input order. Empty boxes return None and never enter the growth law.
     No state is advanced or written. The caller owns the air history.
