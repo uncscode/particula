@@ -170,17 +170,27 @@ def test_dry_ammonium_chloride_from_ions(ammonium_chloride):
         )
 
 
-def test_wet_ammonium_chloride_exchange(ammonium_chloride):
+@pytest.mark.parametrize("fraction", [1.0, 0.5, 0.0])
+def test_wet_ammonium_chloride_exchange(ammonium_chloride, fraction):
     """Both gases partition into water with separate N and Cl closure."""
+    feed = SpeciesInventory(
+        liquid_neutrals={"water": 1000.0},
+        gases={"NH3": 17.030 * fraction, "HCl": 36.461 * fraction},
+        solids={"NH4Cl": 53.491 * (1 - fraction)},
+    )
+    original = deepcopy(feed)
     out = ammonium_chloride.equilibrate_species(
-        species_inventory=SpeciesInventory(
-            liquid_neutrals={"water": 1000.0},
-            gases={"NH3": 17.030, "HCl": 36.461},
-        ),
+        species_inventory=feed,
         temperature=298.15,
         gas_reactions={"NH3": NH3_298, "HCl": HCL_298},
     )
+    assert feed == original
     inv = out.inventory
+    # The original all-gas solution in µg/m³ is independent of the split.
+    assert inv.gases == pytest.approx(
+        {"NH3": 0.943975821685, "HCl": 1.80378628438}, rel=1e-8
+    )
+    assert inv.liquid_neutrals["water"] == pytest.approx(1000.0, rel=1e-10)
     assert out.residual < 1e-7
     assert out.mass_balance_error < 1e-8
     assert abs(out.charge_balance_mol_m3) < 1e-15
@@ -205,6 +215,43 @@ def test_wet_ammonium_chloride_exchange(ammonium_chloride):
     assert pressures["NH3"] * pressures["HCl"] == pytest.approx(
         expected, rel=1e-8, abs=0.0
     )
+    acid_product = liquid.ion_activity_products[
+        liquid.electrolyte_ids.index((205, 242))
+    ]
+    assert pressures["HCl"] == pytest.approx(
+        101325 * acid_product / 1.971e6, rel=1e-8, abs=0.0
+    )
+
+
+def test_wet_ammonium_chloride_with_remaining_crystal(ammonium_chloride):
+    """Two wet starts converge to the same saturated brine and vapor."""
+    gas, solid = (
+        ammonium_chloride.equilibrate_species(
+            species_inventory=feed,
+            temperature=298.15,
+            phase_mode="single_liquid",
+            gas_reactions={"acid": HCL_298, "base": NH3_298},
+        ).inventory
+        for feed in (
+            SpeciesInventory(
+                liquid_neutrals={"water": 50.0},
+                gases={"base": 17.030, "acid": 36.461},
+            ),
+            SpeciesInventory(
+                liquid_neutrals={"water": 50.0}, solids={"NH4Cl": 53.491}
+            ),
+        )
+    )
+    assert solid.solids["NH4Cl"] > 0.0
+    assert solid.solids == pytest.approx(gas.solids, rel=1e-8)
+    assert solid.gases == pytest.approx(gas.gases, rel=1e-8)
+    assert solid.liquid_ions == pytest.approx(gas.liquid_ions, rel=1e-8)
+    # A present crystal fixes the aqueous ion product at the supplied Ksp.
+    factor = R * 298.15 * 1e-9
+    p_base = solid.gases["base"] / 0.017030 * factor
+    p_acid = solid.gases["acid"] / 0.036461 * factor
+    expected = 22.1 * 101325**2 * np.exp(-NH3_298.log_k - HCL_298.log_k)
+    assert p_base * p_acid == pytest.approx(expected, rel=1e-8, abs=0.0)
 
 
 def test_neutral_acid_gas_uses_two_aqueous_activities():
