@@ -16,6 +16,7 @@ from ._equilibrium import ConvergenceError
 from .model import _tables
 
 FARADAY = Avogadro * elementary_charge
+_WET_LOG_LIMIT = 100.0
 
 
 @dataclass(frozen=True)
@@ -83,6 +84,7 @@ class SpeciesEquilibrium:
     """Physical mass and charge balances plus the condensed equilibrium.
 
     `residual` reports the dimensionless error of the gas or surface solve.
+    For direct wet gas exchange it includes the returned component balances.
     It is zero when no such equations are evaluated. Mass and charge closure
     are checked separately and do not establish dry gas-solid equilibrium.
     """
@@ -429,6 +431,11 @@ def _validate_surface(surface, surface0, reactions, ions):
         )
 
 
+def _solid_ions(masses, formulas, ion_mw):
+    """Convert solid masses in µg/m³ to constituent ions in mol/m³."""
+    return (masses * 1e-9 / (formulas @ ion_mw)) @ formulas
+
+
 @dataclass
 class _SpeciesBudget:
     initial: SpeciesInventory
@@ -442,6 +449,22 @@ class _SpeciesBudget:
     dry: np.ndarray
     surface0: np.ndarray
     conserved: np.ndarray
+    formulas: np.ndarray
+
+    def condensed_moles(self, result):
+        """Recount the physical liquid and solid reservoirs in mol/m³."""
+        n = len(self.model.neutrals)
+        amounts = (
+            np.r_[
+                result.neutral_masses.sum(axis=0), result.ion_masses.sum(axis=0)
+            ]
+            * 1e-9
+            / self.mw
+        )
+        amounts[n:] += _solid_ions(
+            result.solid_masses, self.formulas, self.mw[n:]
+        )
+        return amounts
 
     def assemble(self, result, gas, adsorbed, residue, phi, psi, err):
         p = self.model
@@ -531,8 +554,7 @@ def _prepare_budget(provider, inventory, reactions, temperature, solids):
     # Input salts carry physical mass only while solid.
     solid_masses = _mass_vector(inventory.solids, list(solids))
     _, formulas = solid_parameters(provider, solids)
-    if len(formulas):
-        aqueous[n:] += (solid_masses * 1e-9 / (formulas @ mw[n:])) @ formulas
+    aqueous[n:] += _solid_ions(solid_masses, formulas, mw[n:])
     conserved = aqueous + matrix @ gas0
     conserved[n:] += dry + surface0
 
@@ -548,6 +570,7 @@ def _prepare_budget(provider, inventory, reactions, temperature, solids):
         dry,
         surface0,
         conserved,
+        formulas,
     )
 
 
@@ -597,6 +620,9 @@ def equilibrate_species(
 
     Raises:
         ValueError: If dry NH4Cl exchange with NH3 and HCl is requested.
+        ConvergenceError: If direct wet exchange cannot close each active
+            component to 1e-7 relative error (absolute log ratio of the
+            two sides for balances with negative gas coefficients).
     """
     from .solids import solve_ionic_solid_liquid
 
@@ -710,12 +736,14 @@ def _surface_lanes(surface, ions, n, active):
 
 
 def _wet_exchange_start(budget, gas_active, keys):
-    """Choose molar scales, initial amounts and any coupled proton row."""
+    """Choose molar scales and initial amounts for direct wet exchange."""
     totals = np.maximum(
         np.abs(budget.conserved), np.abs(budget.matrix) @ budget.gas0
     )
     floor = max(totals.max(), 1e-300) * 1e-10
-    scale = np.maximum(totals, floor)
+    # Every positive inventory sets its own scale, even when some of
+    # that component can enter the gas. Only zero totals need a seed.
+    scale = np.where(totals > 0, totals, floor)
     active = [
         reaction.aqueous
         for reaction, enabled in zip(
@@ -724,15 +752,7 @@ def _wet_exchange_start(budget, gas_active, keys):
         if enabled
     ]
     if NH3_298.aqueous not in active or HCL_298.aqueous not in active:
-        return scale, np.maximum(budget.aqueous, scale * 0.05), None
-
-    # Ions absent from active gas reactions have no signed gas terms to
-    # cancel. Scale their balances by their own positive inventories so
-    # a water-based floor cannot hide the loss of a trace ion.
-    exchanging = np.any(budget.matrix[:, gas_active], axis=1)
-    fixed = (budget.conserved > 0) & ~exchanging
-    fixed[: len(budget.model.neutrals)] = False
-    scale[fixed] = budget.conserved[fixed]
+        return scale, np.maximum(budget.aqueous, scale * 0.05)
 
     # NH3 consumes H+ and HCl supplies it. Their net proton inventory
     # can vanish even when both exchanges are large. Use the paired molar
@@ -744,25 +764,22 @@ def _wet_exchange_start(budget, gas_active, keys):
     scale[proton] = max(budget.conserved[proton], paired, floor)
     baseline = np.maximum(budget.aqueous, scale * 0.05)
     baseline[ammonium] = max(baseline[ammonium], paired)
-    return scale, baseline, proton
+    return scale, baseline
 
 
-def _wet_balance(budget, condensed, gas, ads, scale, proton):
-    """Scale component residuals, including the signed H+ balance."""
-    n = len(budget.model.neutrals)
-    remainder = condensed + budget.matrix @ gas - budget.conserved
-    remainder[n:] += ads
-    residual = remainder / scale
-    if proton is not None:
-        # Compare the two positive sides in mol/m³. A fixed scale based
-        # on water or starting gas can mask a large relative error when
-        # both gases dissolve almost completely.
-        amount = condensed[proton] + ads[proton - n]
-        row = budget.matrix[proton]
-        total = budget.conserved[proton]
-        positive = amount + np.maximum(row, 0) @ gas + max(-total, 0)
+def _wet_balance(budget, condensed, gas, ads, scale, signed):
+    """Compare each component to its inventory or its opposing source terms."""
+    amounts = condensed.copy()
+    amounts[len(budget.model.neutrals) :] += ads
+    residual = (amounts + budget.matrix @ gas - budget.conserved) / scale
+    # A signed balance (e.g. H+ consumed by NH3) can have zero net
+    # inventory. Compare its two positive sides even for a single gas.
+    for i in signed:
+        row = budget.matrix[i]
+        total = budget.conserved[i]
+        positive = amounts[i] + np.maximum(row, 0) @ gas + max(-total, 0)
         negative = np.maximum(-row, 0) @ gas + max(total, 0)
-        residual[proton] = np.log(max(positive, 1e-300)) - np.log(
+        residual[i] = np.log(max(positive, 1e-300)) - np.log(
             max(negative, 1e-300)
         )
     return residual
@@ -781,7 +798,29 @@ def _wet_exchange_guess(baseline, scale, independent, neg, z, charged):
     ]
     if charged:
         guess = np.r_[guess, 0.0, 0.0]
+    if not np.all(np.abs(guess) <= _WET_LOG_LIMIT):
+        raise ConvergenceError(
+            "unresolved wet component: initial log amount or anion charge "
+            "ratio outside solver bounds"
+        )
     return guess
+
+
+def _checked_wet_residual(residual, balances, selected, keys):
+    """Reject unresolved components even when the fitted equations close."""
+    tolerance = 1e-7
+    for i in selected:
+        if not np.isfinite(balances[i]) or abs(balances[i]) > tolerance:
+            raise ConvergenceError(
+                f"unresolved wet component {keys[i]}: "
+                f"scaled residual {balances[i]:g}"
+            )
+    err = float(np.max(np.abs(np.r_[residual, balances[selected]])))
+    if not np.isfinite(err) or err > tolerance:
+        raise ConvergenceError(
+            f"unresolved gas/surface/solid equilibrium: scaled residual {err:g}"
+        )
+    return err
 
 
 def _aqueous_gas_exchange(budget, surface, temperature, liquid):
@@ -813,8 +852,9 @@ def _aqueous_gas_exchange(budget, surface, temperature, liquid):
         )
     surface_idx = _surface_lanes(surface, ions, n, active)
     charged = bool(len(surface_idx))
-    scale, baseline, proton = _wet_exchange_start(budget, gas_active, keys)
-    if proton is not None and not charged:
+    scale, baseline = _wet_exchange_start(budget, gas_active, keys)
+    signed = np.flatnonzero(np.any(matrix[:, gas_active] < 0, axis=1))
+    if not charged:
         # Leave the largest anion inventory (in charge equivalents) to
         # electroneutrality. Dropping a trace anion's balance can let
         # its fitted amount vanish while bulk residuals remain small.
@@ -849,7 +889,7 @@ def _aqueous_gas_exchange(budget, surface, temperature, liquid):
             ads[surface_idx - n] = surface.sites_mol_m3 * np.exp(
                 logs - logsumexp(np.r_[0.0, logs])
             )
-        constraints = _wet_balance(budget, b, gas, ads, scale, proton)[selected]
+        constraints = _wet_balance(budget, b, gas, ads, scale, signed)[selected]
         if charged:
             qcap = surface.capacitance_f_m3 * R * temperature / FARADAY**2
             constraints = np.r_[
@@ -865,7 +905,7 @@ def _aqueous_gas_exchange(budget, surface, temperature, liquid):
     fit = least_squares(
         lambda v: evaluate(v)[0],
         guess,
-        bounds=(-100.0, 100.0),
+        bounds=(-_WET_LOG_LIMIT, _WET_LOG_LIMIT),
         xtol=1e-12,
         gtol=1e-12,
         ftol=1e-12,
@@ -873,11 +913,12 @@ def _aqueous_gas_exchange(budget, surface, temperature, liquid):
         x_scale="jac",
     )
     residual, result, gas, ads, phi, psi = evaluate(fit.x)
-    err = float(np.max(abs(residual)))
-    if not np.isfinite(err) or err > 1e-7:
-        raise ConvergenceError(
-            f"unresolved gas/surface/solid equilibrium: scaled residual {err:g}"
-        )
+    # Check the returned reservoirs, including the anion omitted from
+    # the fit. Bulk mass and charge cannot certify a trace inventory.
+    balances = _wet_balance(
+        budget, budget.condensed_moles(result), gas, ads, scale, signed
+    )
+    err = _checked_wet_residual(residual, balances, selected, keys)
     return assemble(
         result,
         gas,
