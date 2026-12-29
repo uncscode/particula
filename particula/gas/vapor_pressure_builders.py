@@ -47,11 +47,9 @@ logger = logging.getLogger("particula")
 class AntoineVaporPressureBuilder(BuilderABC):
     """Builder class for AntoineVaporPressureStrategy.
 
-    It allows setting the coefficients 'a', 'b', and 'c' separately and then
-    building the strategy object.
-    Follows the general form of the Antoine equation in
-
-        log₁₀(P) = a − b / (T − c)
+    The strategy uses log10(P / mmHg) = a - b / (T - c) for T in K
+    and returns pressure in Pa. Both examples use the water fit for
+    1–100 °C with c = 273.15 - 233.426 = 39.724 K.
 
     Attributes:
         a: Coefficient "a" of the Antoine equation (dimensionless).
@@ -66,23 +64,31 @@ class AntoineVaporPressureBuilder(BuilderABC):
 
     Example:
         ``` py title="AntoineVaporPressureBuilder"
+        import particula as par
+
         strategy = (
-            AntoineVaporPressureBuilder()
+            par.gas.AntoineVaporPressureBuilder()
             .set_a(8.07131)
             .set_b(1730.63)
-            .set_c(233.426)
+            .set_c(39.724)
             .build()
         )
+        pressure_pa = strategy.pure_vapor_pressure(temperature=373.15)
+        print(round(pressure_pa), "Pa")  # 101337 Pa
         ```
 
         ``` py title="AntoineVaporPressureBuilder with units"
+        import particula as par
+
         strategy = (
-            AntoineVaporPressureBuilder()
+            par.gas.AntoineVaporPressureBuilder()
             .set_a(8.07131)
             .set_b(1730.63, "K")
-            .set_c(233.426, "K")
+            .set_c(39.724, "K")
             .build()
         )
+        pressure_pa = strategy.pure_vapor_pressure(temperature=373.15)
+        print(round(pressure_pa), "Pa")  # 101337 Pa
         ```
 
     References:
