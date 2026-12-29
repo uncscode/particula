@@ -250,6 +250,73 @@ Eqs. 11.7, 11.10–11 and 11.15–16. They do not predict individual deposition,
 inlet losses or actual instrument response, or provide regulatory guidance.
 See how the [respirable convention compares with cyclone measurements](../../theory/properties/equivalent-diameters.md#theory-3.4.3-eq2).
 
+## Predict what reaches the counter
+
+How much coarse dust reaches a counter through a horizontal sampling line?
+Consider three point classes of dry spheres at 298.15 K and 101325 Pa.
+A thin-walled inlet faces the wind directly. Its outer diameter is less
+than 1.1 times its inner diameter. The straight round tube has absorbing
+walls. Assume a fully developed laminar profile and no change in size.
+
+Check the Reynolds number yourself before using the tube functions.
+Use actual flow at tube conditions to calculate the mean tube speed.
+For the inlet Stokes number, use **wind speed** and the slip-corrected
+relaxation time (particle mass times mobility). Multiply the ratios at
+each size before summing the concentrations.
+
+```python
+import numpy as np
+from particula import gas, particles
+from particula.instruments import sampling_line
+
+diameter = np.array([7, 8, 10]) * 1e-6  # m
+ambient = np.array([100, 50, 10])  # particles per litre in each class
+temperature, air_density, density = 298.15, 1.184, 1000.0  # K, kg/m³, kg/m³
+tube, length, wind = 0.010, 5.0, 4.0  # m, m, m/s
+flow = 8 / 60000  # actual 8 L/min in m³/s
+speed = flow / (np.pi * tube**2 / 4)
+viscosity = gas.get_dynamic_viscosity(temperature)
+if air_density * speed * tube / viscosity >= 2000:
+    raise ValueError("The tube models require laminar flow.")
+
+radius = diameter / 2
+path = gas.get_molecule_mean_free_path(temperature=temperature)
+slip = particles.get_cunningham_slip_correction(
+    particles.get_knudsen_number(path, radius)
+)
+mobility = particles.get_aerodynamic_mobility(radius, slip, viscosity)
+stokes = density * np.pi * diameter**3 / 6 * mobility * wind / tube
+settling = particles.get_particle_settling_velocity(
+    radius, density, slip, viscosity, fluid_density=air_density
+)
+diffusivity = particles.get_diffusion_coefficient(temperature, mobility)
+aspiration = sampling_line.get_inlet_aspiration_ratio(stokes, wind, speed)
+entry = sampling_line.get_inlet_entry_ratio(stokes, wind, speed)
+gravity = sampling_line.get_tube_settling_ratio(settling, length, tube, speed)
+diffusion = sampling_line.get_tube_diffusion_ratio(diffusivity, length, flow)
+delivered = ambient * aspiration * entry * gravity * diffusion
+print(delivered.round(2), delivered.sum().round(2))
+```
+
+About **81 of 160 particles per litre** reach the counter (56.61, 22.35
+and 2.01 per litre). At 10 µm aspiration raises the concentration by 30%,
+but settling alone removes 82%. An enriched concentration ratio can exceed
+one. Apply it to the spectrum before modelling detection, since
+`get_counter_response` accepts probabilities only.
+
+Both inlet functions raise `ValueError` if any input falls outside the
+ranges in [von der Weiden et al. (2009), Eqs. 5 and 12](https://doi.org/10.5194/amt-2-479-2009).
+Aspiration requires Stokes numbers 0.05–2.03 and wind/tube speed ratios
+0.17–5.6. Entry requires 0.01–100 and 1–10, respectively.
+The [handbook](../../theory/measurements/inlet-sampling.md#theory-10.1.1-p9)
+uses a narrower aspiration speed range of 0.2–5.
+
+Use the full length of an undisturbed tube in one diffusion calculation.
+Splitting it would assume fresh mixing at each cut. The product assumes
+weak interaction between settling and diffusion. Here diffusion is small
+at every size. These calculations exclude bends, charge losses and
+detector response.
+
 ## Work with spectra and matrices
 
 Within one grid, `number_spectrum` is a fixed-shape Polars Array column.

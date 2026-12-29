@@ -225,7 +225,7 @@ Each formula has its own limits. Check them before trusting the product. The siz
 | [Diffusion](#theory-10.1.1-eq7) | Reynolds number below 2000, no remixing. Short-tube formula for ξ below 0.02, long-tube formula from there up | Short-tube formula above 5.6 nm, long-tube formula below. Flow could reach 14.6 L min⁻¹ | Faster flow: measure the line |
 
 <a id="theory-10.1.1-p21"></a>
-Now combine the factors. Multiply settling by diffusion to get $\eta_{\text{line}}$. Both act in the same tube, but at every size here one of the two losses is small, so the product is safe. Then multiply by the inlet factor. Particula supplies the slip correction, settling speed and diffusivity. It has no function for aspiration, entry or tube losses, so the code writes them out. As in [Section 3.3](../properties/drag-inertia-settling.md#theory-3.3.2-eq1), the relaxation time is mass times mobility. Enter the actual flow through the tube, and [convert a standard-flow reading first](#theory-10.1.3-p5). The function stops if the wind is slower than the tube air or the Reynolds number reaches 2000.
+Now combine the factors. Multiply settling by diffusion to get $\eta_{\text{line}}$. Both act in the same tube, but at every size here one of the two losses is small, so we approximate their joint effect by the product. Then multiply by the inlet factor. The [measurement guide](../../guide/data-model/measurements.md#predict-what-reaches-the-counter) uses Particula’s sampling functions inside their fitted ranges. Here we write the equations out to show what happens at smaller sizes. We explicitly allow extrapolation below each Stokes range and cap the entry fraction at 1. As in [Section 3.3](../properties/drag-inertia-settling.md#theory-3.3.2-eq1), the relaxation time is mass times mobility. Enter the actual flow through the tube, and [convert a standard-flow reading first](#theory-10.1.3-p5). The function stops if the speed ratio lies outside either range above or the Reynolds number reaches 2000. For example, halving the flow and doubling the wind together gives a speed ratio of 9.425. Entry still applies at 7 µm, but the speed ratio exceeds our aspiration limit of 5.
 
 ```python
 import numpy as np
@@ -253,7 +253,9 @@ def particle_properties(diameter):
     return particle_mass * mobility, settling_speed, diffusivity
 
 
-def sampling_factors(diameter, tube_length=5.0, flow=8.0, wind_speed=4.0):
+def sampling_factors(
+    diameter, tube_length=5.0, flow=8.0, wind_speed=4.0, *, extrapolate_small=False
+):
     """Return aspiration, entry, settling, diffusion factors.
 
     Units: m, m, actual (volumetric) L/min, m/s.
@@ -261,13 +263,25 @@ def sampling_factors(diameter, tube_length=5.0, flow=8.0, wind_speed=4.0):
     relaxation_time, settling_speed, diffusivity = particle_properties(diameter)
     volumetric_flow = flow / 60000  # m³/s
     tube_speed = volumetric_flow / (np.pi * tube_diameter**2 / 4)
-    if wind_speed < tube_speed * (1 - 1e-9):
-        raise ValueError("The entry fit needs wind_speed >= tube speed.")
+    if not tube_speed > 0:
+        raise ValueError("Use a positive actual flow.")
+    ratio = wind_speed / tube_speed
+    if not 0.2 <= ratio <= 5:
+        raise ValueError("Aspiration needs a wind/tube speed ratio of 0.2 to 5.")
+    if not 1 <= ratio <= 10:
+        raise ValueError("Entry needs a wind/tube speed ratio of 1 to 10.")
     viscosity = gas.get_dynamic_viscosity(temperature)
     if air_density * tube_speed * tube_diameter / viscosity >= 2000:
         raise ValueError("The tube formulas need a Reynolds number below 2000.")
     stokes = relaxation_time * wind_speed / tube_diameter
-    excess = wind_speed / tube_speed - 1
+    if not np.all((stokes > 0) & (stokes <= 2.03)):
+        raise ValueError("Use positive Stokes numbers up to 2.03 for aspiration.")
+    if not extrapolate_small:
+        if np.any(stokes < 0.01):
+            raise ValueError("Below both entry and aspiration Stokes ranges.")
+        if np.any(stokes < 0.05):
+            raise ValueError("Below the aspiration Stokes range.")
+    excess = ratio - 1
     inertia = (2 + 0.617 * tube_speed / wind_speed) * stokes
     aspiration = 1 + excess * inertia / (1 + inertia)
     entry = (1 + excess / (1 + 2.66 * stokes ** (-2 / 3))) / (
@@ -287,7 +301,7 @@ def sampling_factors(diameter, tube_length=5.0, flow=8.0, wind_speed=4.0):
 
 
 diameters = np.array([0.003, 0.01, 0.1, 1, 3, 5, 10])  # µm
-factors = np.array(sampling_factors(diameters * 1e-6))
+factors = np.array(sampling_factors(diameters * 1e-6, extrapolate_small=True))
 print("D (µm)  aspiration  entry  settling  diffusion  product")
 for size, row in zip(diameters, np.vstack([factors, factors.prod(axis=0)]).T):
     print("{:6g}{:12.3f}{:7.3f}{:10.3f}{:11.3f}{:9.3f}".format(size, *row))
@@ -518,8 +532,10 @@ Gaps distort an average. A changed line can invent a trend. Suppose someone move
 
 ```python
 diameters = np.array([0.003, 1, 3, 5, 7])  # µm
-short_line = np.prod(sampling_factors(diameters * 1e-6), axis=0)
-long_line = np.prod(sampling_factors(diameters * 1e-6, tube_length=15), axis=0)
+short = sampling_factors(diameters * 1e-6, extrapolate_small=True)
+long = sampling_factors(diameters * 1e-6, tube_length=15, extrapolate_small=True)
+short_line = np.prod(short, axis=0)
+long_line = np.prod(long, axis=0)
 print("after/before:", np.round(long_line / short_line, 3))
 ```
 
