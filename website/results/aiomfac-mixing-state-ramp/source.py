@@ -37,8 +37,8 @@
 # The helper also checks each retained solute and the water budget across
 # particles, vapor and the imposed changes.
 #
-# Use the complete example download to obtain the simulation helper. A
-# source checkout also works. Install from the feature checkout using
+# Use the complete ZIP for the two helpers. Install the model and Warp
+# from the root of a Particula checkout with
 # `python -m pip install -e "./packages/particula-aiomfac[cuda]" -e ".[plot]"`.
 # On an NVIDIA GPU, run `python example.py --cuda` from the extracted ZIP. The
 # calculation returns one row per saved time and one column per particle for
@@ -97,6 +97,16 @@ def simulate():
 # initialization checks that all 1,000 droplets begin with one liquid.
 # The first-split statistic and the fraction currently split answer
 # different questions if a droplet subsequently returns to one liquid.
+#
+# To trace one droplet in the saved data, find ID 0 in `particle_id`.
+# It occupies column 0 of `phase_count`, even though the phase map
+# sorts rows by salt content. At zero-based rows 17 and 18 the
+# count changes from one to two. Read those same rows in `time_s` and
+# `rh`. The split falls between 102 and 108 ms, as gas RH falls from
+# about 85.75% to 85.50%. The color of the point in the
+# composition plot gives the first two-liquid reading, 85.50%.
+# Using `imposed_rh` would miss the water returned to the gas during
+# each plateau.
 # %%
 def first_splits(phase_count):
     """Classify first observation, bracketed onset and unobserved onset."""

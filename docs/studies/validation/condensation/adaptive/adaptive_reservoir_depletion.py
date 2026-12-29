@@ -324,17 +324,17 @@ def plot_results(report):
 # an almost depleted denominator cannot exaggerate a tiny absolute difference.
 # Work counters explain the accuracy cost without treating unequal CPU/GPU
 # timings as a speedup. In the retained CPU comparison, reducing the fixed step
-# from 0.5 s to 0.005 s reduces the maximum radius error from 1.31% to 0.0122%.
-# RK23 at relative tolerance 10⁻⁷ reaches a radius error of 2.57×10⁻⁸ with
-# 430 accepted steps; the initial-vapor-normalized error is 9.15×10⁻⁸. ROS2
-# also meets the targets but takes 2,574 accepted steps at tolerance 10⁻⁵.
+# from 0.5 s to 0.005 s reduces the maximum radius error from 0.861% to 0.00821%.
+# RK23 at relative tolerance 10⁻⁷ reaches a radius error of 2.10×10⁻⁸ with
+# 325 accepted steps. The initial-vapor-normalized error is 7.92×10⁻⁸. ROS2
+# also meets the targets but takes 1,915 accepted steps at tolerance 10⁻⁵.
 #
 # Read the vapor panel at 2 s to see the consequence for the gas phase.
-# The 0.5 s fixed step leaves 232.35 µg/m³, while the independent reference
-# gives 284.07 µg/m³. The 0.005 s step leaves 283.60 µg/m³ at that same
-# time. The coarse step therefore transfers about 51.7 µg/m³ too much
+# The 0.5 s fixed step leaves 393.64 µg/m³, while the independent reference
+# gives 422.15 µg/m³. The 0.005 s step leaves 421.87 µg/m³ at that same
+# time. The coarse step therefore transfers about 28.5 µg/m³ too much
 # vapor to the particles by 2 s, even though its final radius is within
-# 0.02 nm of the reference at 10 s.
+# 0.09 nm of the reference at 10 s.
 #
 # This nonstiff case therefore does not justify choosing a stiff method solely
 # because it is available. For a new compound, change its declared properties and

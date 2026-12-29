@@ -1,23 +1,24 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 6.843119595956523,
-  "package_source_sha256": "390ce6bc1c3764792390c18facb9a382fa7d0c8f0a963fb3d1a870ce66ca41fe",
-  "scientific_source_sha256": "a64d8c8715e3901b1cc5c628ef5e14d8a32eadeb169d014dcb6e1b8f69828d30",
+  "elapsed_seconds": 18.110783454030752,
+  "package_source_sha256": "32305c661d5bdd92b0716ac25ff440f53a636a9acd41e630d1eb0c623e8430b0",
+  "scientific_source_sha256": "329bc5905ca065f416803d587f31a46e722dab374f8fe5ba55dd89062dc93983",
   "input_sha256": {
-    "docs/studies/validation/condensation/adaptive/adaptive_cloud_relaxation.py": "bba8af2d065dc0a221a6e673a36a95e5d68d1896ddd6d007b1a8e43dda18b722"
+    "docs/studies/validation/condensation/adaptive/adaptive_cloud_relaxation.py": "30646b0236b52e7edb3e50dfe0ae1ac066b52d196aab99ebe931724e58e363c3"
   },
   "example": "adaptive-cloud-relaxation-cuda",
-  "fingerprint": "54775721f07518e4cc129b7ee2018feff244bf2a8729fe02490fddbabd38201f",
+  "fingerprint": "e6f267698cdbbcbed244bf9314354177074ee43f503676767e73967febf19eba",
   "source": "docs/studies/validation/condensation/adaptive/adaptive_cloud_relaxation_cuda.py",
-  "revision": "c1f55788e0bfcdecf5a9a287a41f9c7713556076",
+  "revision": "ff0c6b26ed4df76ebc50e87d9dbd0c60d662f9fb",
   "package_dirty": false,
-  "executed_at": "2026-12-10T20:08:26.515728+00:00",
+  "executed_at": "2026-12-29T09:47:15.910265+00:00",
   "device": "cuda:0: NVIDIA GeForce RTX 5060",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.4.1",
+    "particula": "0.5.0",
     "numpy": "2.3.4",
+    "polars": "2.2.0",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
     "nbclient": "0.10.2",
@@ -34,10 +35,10 @@
         "text": "Warp 1.11.1 initialized:\n   CUDA Toolkit 12.9, Driver 13.5\n   Devices:\n     \"cpu\"      : \"CPU\"\n     \"cuda:0\"   : \"NVIDIA GeForce RTX 5060\" (8 GiB, sm_120, mempool enabled)\n   Kernel cache:\n     ~/.cache/warp/1.11.1\n"
       },
       {
-        "text": "Module particula.execution._condensation_ode_kernels 4ed7171 load on device 'cuda:0' took 1.32 ms  (cached)\nModule particula.gpu.kernels.thermodynamics 10b2126 load on device 'cuda:0' took 0.47 ms  (cached)\nModule particula.gpu.kernels.condensation ad8087d load on device 'cuda:0' took 0.39 ms  (cached)\nModule particula.execution._adaptive_condensation_physics 09aa03a load on device 'cuda:0' took 0.55 ms  (cached)\nModule particula.execution._condensation_reservoirs 5b70dc2 load on device 'cuda:0' took 0.90 ms  (cached)\nModule particula.execution._condensation_ros3_kernels ca76cae load on device 'cuda:0' took 1.26 ms  (cached)\n"
+        "text": "Module particula.gpu.kernels.thermodynamics 52fb186 load on device 'cuda:0' took 2.64 ms  (cached)\nModule particula.execution._adaptive_condensation_physics 20b62cd load on device 'cuda:0' took 2.09 ms  (cached)\nModule particula.execution._condensation_ode_opt f9bfc83 load on device 'cuda:0' took 7.87 ms  (cached)\nModule particula.execution._condensation_ros3_kernels ca76cae load on device 'cuda:0' took 2.55 ms  (cached)\n"
       },
       {
-        "text": "CUDA device: NVIDIA GeForce RTX 5060\nCUDA ROS3 1e-05 max radius error: 4.06940316399762e-06 mass residual: 7.090447494683783e-16 work: {'accepted': 330, 'rejected': 0, 'domain_rejected': 0, 'rate_calls': 1980, 'jacobian_calls': 330, 'time_derivative_calls': 0, 'factorizations': 0, 'linear_solves': 990, 'control_readbacks': 6270}\nCUDA ROS3 1e-07 max radius error: 3.4004336013637726e-08 mass residual: 5.495096808556928e-15 work: {'accepted': 1247, 'rejected': 2, 'domain_rejected': 0, 'rate_calls': 7494, 'jacobian_calls': 1249, 'time_derivative_calls': 0, 'factorizations': 0, 'linear_solves': 3747, 'control_readbacks': 23731}\n"
+        "text": "CUDA device: NVIDIA GeForce RTX 5060\nCUDA ROS3 1e-05 max radius error: 3.7619294475099707e-06 mass residual: 2.1271362188580465e-15 work: {'accepted': 326, 'rejected': 0, 'domain_rejected': 0, 'rate_calls': 652, 'jacobian_calls': 326, 'time_derivative_calls': 0, 'factorizations': 0, 'linear_solves': 978, 'control_readbacks': 2608}\nCUDA ROS3 1e-07 max radius error: 3.183031416220672e-08 mass residual: 3.013442976809489e-15 work: {'accepted': 1239, 'rejected': 1, 'domain_rejected': 0, 'rate_calls': 2480, 'jacobian_calls': 1240, 'time_derivative_calls': 0, 'factorizations': 0, 'linear_solves': 3720, 'control_readbacks': 9920}\n"
       },
       {
         "image": "figure-4-1.png"
@@ -45,9 +46,9 @@
     ]
   ],
   "files": {
-    "source.py": "aed517f1d4afd01e555552fa774182d2c82ac26921cb6167091cfef705c7022a",
-    "data.json": "3ba3e84b6104bcc2f1de0cb13a14d7046447fb039a4c662472178ae36af9e9df",
-    "figure-4-1.png": "81a0f9af6f773828e1b5c0caef7f7fc5b00ed9d7b9ed5778ed5479c4792a6960"
+    "source.py": "9f19af751507a0306d0845e971168f47edf37897cba0a8e89f25c457bade8f75",
+    "data.json": "001f42592dfbd119d7ba5c354a304fae95e3a1fd9b1de900740b84c413d6b1df",
+    "figure-4-1.png": "ef11ced82ad1de1a34d1d96857ff59191f1f4be7208baf9d376d4cc84f3bc423"
   },
-  "simulation_fingerprint": "a88fefa2455bd9d4189594a60383579253c9330ac20101fe61989af24f9f1d97"
+  "simulation_fingerprint": "e50f5bc062578651aeb9cefbf81f9fdf4c17c96012ffe6c7d0521d7fef9af78f"
 }

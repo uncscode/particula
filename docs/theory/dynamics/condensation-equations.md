@@ -168,11 +168,23 @@ Kn = λᵢ / radius_particle
 - **λᵢ**: Mean free path of gas molecules for species **i**.
 - **radius_particle**: Particle radius.
 
-For a very small particle, Equation 3 gives the rate at which molecules strike and
-stick only if λᵢ = 3Dᵢ/c̄ᵢ, where c̄ᵢ is the mean molecular speed of the vapor
-([§4.4.1](../thermodynamics/condensation-kinetics.md#theory-4.4.1)). The condensation
-strategies instead calculate λᵢ from the viscosity of air and the vapor’s molar
-mass, so their λᵢ does not change with the Dᵢ you supply.
+The default condensation strategies take $\lambda_i=3D_i/\bar c_i$,
+where $\bar c_i=\sqrt{8RT/(\pi M_i)}$ is the mean molecular speed
+([§4.4.1](../thermodynamics/condensation-kinetics.md#theory-4.4.1),
+[Shiraiwa and Pöschl, 2021, Eqs. 1–2](https://doi.org/10.5194/acp-21-1565-2021)).
+For positive accommodation the ratio of the per-particle coefficient
+to the collision limit is
+
+$$
+\frac{K_i}{\pi r^2 \bar c_i \alpha_i}
+=\frac{\mathrm{Kn}_i(1+\mathrm{Kn}_i)}
+{\mathrm{Kn}_i(1+\mathrm{Kn}_i)+\alpha_i(0.283\mathrm{Kn}_i+0.75)}.
+$$
+
+It approaches one from below as the radius shrinks. For large radii,
+the correction tends to one and $K_i$ approaches $4\pi r D_i$.
+The [explicit CPU viscosity override](../../guide/processes/condensation.md#vapor-diffusivity-and-the-collision-limit)
+uses a different path and need not satisfy the collision bound.
 
 **Description:**
 
@@ -260,8 +272,8 @@ The [moist parcel example](../../studies/examples/thermodynamics/moist_parcel.py
 
 3. **Mean Free Path (λᵢ):**
 
-   - Average distance a gas molecule travels before colliding with another molecule.
-   - Inversely proportional to pressure; decreases as pressure increases.
+   - Effective diffusion length for the vapor.
+   - Its pressure dependence comes through the supplied diffusivity.
    - Important for calculating the Knudsen number and determining the appropriate flow regime.
 
 4. **Knudsen Number (Kn):**

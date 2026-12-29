@@ -1,21 +1,22 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 11.188644053065218,
-  "package_source_sha256": "1e49dd9483c562209be46f56e8819d719b9a61ef9293575023e748e935367106",
-  "scientific_source_sha256": "c491d38a0f3b014be11117e77bf7f5ed27e4a834ba024ddbac813c1eefd5b6db",
+  "elapsed_seconds": 2.8086613030172884,
+  "package_source_sha256": "32305c661d5bdd92b0716ac25ff440f53a636a9acd41e630d1eb0c623e8430b0",
+  "scientific_source_sha256": "329bc5905ca065f416803d587f31a46e722dab374f8fe5ba55dd89062dc93983",
   "input_sha256": {},
   "example": "adaptive-reservoir-depletion",
-  "fingerprint": "82fb4972cfa78fe382e5b824a616affe4c5630b70c3bab5628db7e511404ba35",
-  "source": "docs/examples/simulations/adaptive_reservoir_depletion.py",
-  "revision": "6af97152d1570464ac5ccae56e3110001657e170",
+  "fingerprint": "4ee11db8c4b63a82919bfd0e13f578a391da7e389d62a3672ee7aa3cd10fc6cc",
+  "source": "docs/studies/validation/condensation/adaptive/adaptive_reservoir_depletion.py",
+  "revision": "ff0c6b26ed4df76ebc50e87d9dbd0c60d662f9fb",
   "package_dirty": false,
-  "executed_at": "2026-11-19T14:34:33.128120+00:00",
+  "executed_at": "2026-12-29T09:47:20.679819+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.3.2",
+    "particula": "0.5.0",
     "numpy": "2.3.4",
+    "polars": "2.2.0",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
     "nbclient": "0.10.2",
@@ -29,7 +30,7 @@
     [],
     [
       {
-        "text": "Fixed 0.5 s radius error: 0.013104491968154663 vapor error / initial vapor: 0.051724928104230926 mass residual: 1.3348093070485667e-16 work: {'fixed_steps': 20}\nFixed 0.005 s radius error: 0.00012153195858566335 vapor error / initial vapor: 0.00047126688190263693 mass residual: 5.339237228194267e-16 work: {'fixed_steps': 2000}\nCPU RK23 1e-4 radius error: 1.820119292772482e-05 vapor error / initial vapor: 6.736678437977377e-05 mass residual: 4.0044279211457e-16 work: {'accepted': 62, 'rejected': 1, 'domain_rejected': 0, 'rate_calls': 252, 'jacobian_calls': 0, 'time_derivative_calls': 0, 'factorizations': 0, 'linear_solves': 0}\nCPU RK23 1e-7 radius error: 2.573387414273043e-08 vapor error / initial vapor: 9.152069530558079e-08 mass residual: 8.0088558422914e-16 work: {'accepted': 430, 'rejected': 2, 'domain_rejected': 0, 'rate_calls': 1728, 'jacobian_calls': 0, 'time_derivative_calls': 0, 'factorizations': 0, 'linear_solves': 0}\nCPU ROS2 1e-5 radius error: 7.743971802698368e-07 vapor error / initial vapor: 2.8580766376794065e-06 mass residual: 2.2691758219825635e-15 work: {'accepted': 2574, 'rejected': 1, 'domain_rejected': 0, 'rate_calls': 5150, 'jacobian_calls': 2575, 'time_derivative_calls': 2575, 'factorizations': 2575, 'linear_solves': 15450}\n"
+        "text": "Fixed 0.5 s radius error: 0.008614115979540982 vapor error / initial vapor: 0.03421806629321551 mass residual: 2.6696186140971333e-16 work: {'fixed_steps': 20}\nFixed 0.005 s radius error: 8.205312378684049e-05 vapor error / initial vapor: 0.00032244229243157027 mass residual: 2.6696186140971333e-16 work: {'fixed_steps': 2000}\nCPU RK23 1e-4 radius error: 1.3870784642211476e-05 vapor error / initial vapor: 5.233441539273945e-05 mass residual: 2.6696186140971333e-16 work: {'accepted': 41, 'rejected': 1, 'domain_rejected': 0, 'rate_calls': 127, 'jacobian_calls': 0, 'time_derivative_calls': 0, 'factorizations': 0, 'linear_solves': 0}\nCPU RK23 1e-7 radius error: 2.099823070977891e-08 vapor error / initial vapor: 7.922514381447412e-08 mass residual: 1.60177116845828e-15 work: {'accepted': 325, 'rejected': 2, 'domain_rejected': 0, 'rate_calls': 982, 'jacobian_calls': 0, 'time_derivative_calls': 0, 'factorizations': 0, 'linear_solves': 0}\nCPU ROS2 1e-5 radius error: 7.699259900739719e-07 vapor error / initial vapor: 2.846784652359454e-06 mass residual: 3.870946990440843e-15 work: {'accepted': 1915, 'rejected': 0, 'domain_rejected': 0, 'rate_calls': 3830, 'jacobian_calls': 1915, 'time_derivative_calls': 1915, 'factorizations': 1915, 'linear_solves': 11490}\n"
       },
       {
         "image": "figure-4-1.png"
@@ -37,9 +38,9 @@
     ]
   ],
   "files": {
-    "figure-4-1.png": "aa89fa06278bc4390c2c9cfa0bea3aa315f4872ba44d9ec91c4aa106351c72a2",
-    "data.json": "0a2d354fde18add4a11107b9d2d984b3de724cf507f158e777c9765fc62ede0f",
-    "source.py": "b92f76d6fecb5e2e342687a7cf40a2d7e938271cb6f1ce023a2fbab45c2b3f86"
+    "source.py": "146bbda52fd1983eae5263e6853384566618920242806ad4bfbe303350df119b",
+    "data.json": "1a5217c833d8bf5ca9a4225e19bb030aeae9f2a27d4b9b3402220af24cdf0da8",
+    "figure-4-1.png": "0ac746ad6be5530ef624c4f20c266859e974773646e21ce14edee3e6bc7b77ab"
   },
-  "simulation_fingerprint": "2001bee1d1842cb053684cf951a3925a19685d98c413b8074b3f9e0e678bd304"
+  "simulation_fingerprint": "aff119b40e38c7f3cf50cf1f3544d0c49260417a9708ac54e82e8bf8be187eaf"
 }

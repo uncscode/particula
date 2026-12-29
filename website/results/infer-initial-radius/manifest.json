@@ -1,27 +1,28 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 20.202823090949096,
-  "package_source_sha256": "1e49dd9483c562209be46f56e8819d719b9a61ef9293575023e748e935367106",
-  "scientific_source_sha256": "c491d38a0f3b014be11117e77bf7f5ed27e4a834ba024ddbac813c1eefd5b6db",
+  "elapsed_seconds": 10.862021005013958,
+  "package_source_sha256": "32305c661d5bdd92b0716ac25ff440f53a636a9acd41e630d1eb0c623e8430b0",
+  "scientific_source_sha256": "329bc5905ca065f416803d587f31a46e722dab374f8fe5ba55dd89062dc93983",
   "input_sha256": {
-    "scripts/assess_native_condensation.py": "041f93deb8732c3200193c0aa0ba4005ba2a46cabcd31bb23df77c451cdc45b7",
-    "scripts/assess_native_adaptive.py": "b012bc43a8be6253aa19ccb60e95e29f0d5d6850d23e3a8ba1077978f2312b38",
+    "scripts/assess_native_condensation.py": "66d8cbcfb13aa4c826ccdbe6f26a95b7e666ff5f23b6f0a3773dadff9620147c",
+    "scripts/assess_native_adaptive.py": "97dbb56d480809fef372479757608442e8f2f5f5d9314a90be5c1f95c48ca641",
     "scripts/inverse_studies/distribution.py": "70adbdda612388fd2a798be3b5cb867d67aa4b834e2328ff6a70b80069d9e848",
-    "scripts/inverse_studies/scalar_campaign.py": "6f6d5400323231fb4cc2404cda0aebc49145155c4e56d6673b74abef4ecaf0d8",
+    "scripts/inverse_studies/scalar_campaign.py": "9f5d4844876136b1f774d7a1d4a42c2cce80c6b17bca9c464c88be323c18b0c7",
     "scripts/inverse_studies/scalar_reference.py": "00b118758d61cd58e2470ff55730892ba52e7cdaa2be38b2e0d97baccbc4eed6"
   },
   "example": "infer-initial-radius",
-  "fingerprint": "9e98b6e8c70c485cd7e131ab6f08f17c7a3ed7f8b9c76f6d7c120a01fb12f4a7",
-  "source": "docs/examples/processes/condensation/infer_initial_radius.py",
-  "revision": "9ab2fa66ef3d5e94551cc8942cc955990b732397",
+  "fingerprint": "cc4e19be6ec58538c73b4cab677fe012f85089360aba4210befa4f82c6896cdc",
+  "source": "docs/studies/validation/condensation/initial-size/infer_initial_radius.py",
+  "revision": "ff0c6b26ed4df76ebc50e87d9dbd0c60d662f9fb",
   "package_dirty": false,
-  "executed_at": "2026-11-19T15:00:04.815360+00:00",
+  "executed_at": "2026-12-29T09:45:19.464195+00:00",
   "device": "cuda:0: NVIDIA GeForce RTX 5060",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.3.2",
+    "particula": "0.5.0",
     "numpy": "2.3.4",
+    "polars": "2.2.0",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
     "nbclient": "0.10.2",
@@ -35,7 +36,7 @@
     [],
     [
       {
-        "text": "Warp 1.11.1 initialized:\n   CUDA Toolkit 12.9, Driver 13.4\n   Devices:\n     \"cpu\"      : \"CPU\"\n     \"cuda:0\"   : \"NVIDIA GeForce RTX 5060\" (8 GiB, sm_120, mempool enabled)\n   Kernel cache:\n     ~/.cache/warp/1.11.1\nModule particula.execution.inverse_condensation 9d6d8ab load on device 'cuda:0' took 3.51 ms  (cached)\n"
+        "text": "Warp 1.11.1 initialized:\n   CUDA Toolkit 12.9, Driver 13.5\n   Devices:\n     \"cpu\"      : \"CPU\"\n     \"cuda:0\"   : \"NVIDIA GeForce RTX 5060\" (8 GiB, sm_120, mempool enabled)\n   Kernel cache:\n     ~/.cache/warp/1.11.1\nModule particula.execution.inverse_condensation 9d6d8ab load on device 'cuda:0' took 1.47 ms  (cached)\n"
       },
       {
         "image": "figure-4-1.png"
@@ -43,9 +44,9 @@
     ]
   ],
   "files": {
-    "figure-4-1.png": "0f954b9d1a80f412dc5b55b962fd644991900206614be69027570990a3fe4fb0",
-    "data.json": "fdb89e1dbd9f8a6f885f1c1a2f27187804639cc7e393d91d2bed98418e2b7041",
-    "source.py": "ec82c79feeb292b06aaad32ed9e92bc57f4f1249830282d8d744eea3977821c1"
+    "source.py": "ec82c79feeb292b06aaad32ed9e92bc57f4f1249830282d8d744eea3977821c1",
+    "data.json": "105e4460fbd9c8ee3c44b4e674e9ca9da831b3d885f37e786fb7c63dac98ffba",
+    "figure-4-1.png": "0f954b9d1a80f412dc5b55b962fd644991900206614be69027570990a3fe4fb0"
   },
-  "simulation_fingerprint": "eefa48988995b54fd6df5184c388e76510a241b42d5e19affd27f9a1daf7f909"
+  "simulation_fingerprint": "28f8cee6a4b14d08ed467beeee17097c4202f323ab345fa01d48bc4aa51a9020"
 }

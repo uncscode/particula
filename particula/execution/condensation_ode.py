@@ -73,7 +73,9 @@ class CondensationODE:
             time: Initial absolute integration time (s).
             method: Adaptive RK23, ROS2 or ROS3 method, specified in lowercase.
             forcing: Optional absolute-time temperature and pressure forcing.
-            dynamic_viscosity: Optional gas viscosity (Pa s), scalar or per box.
+            dynamic_viscosity: Optional viscosity (Pa s), scalar or per box.
+                Selects the legacy viscosity path, which can exceed the
+                collision limit. Omit for each vapor’s diffusion path.
             statistical_water_index: Material lane of liquid water in the
                 statistical solver. The default puts water after dry materials.
             statistical_flank_intervals: Minimum number of integration

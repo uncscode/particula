@@ -40,15 +40,15 @@ def run_cuda():
 # CPU/GPU agreement alone as validation. A heterogeneous chamber adds stiffness,
 # shared-controller constraints and stochastic scheduling that this case excludes.
 # In the retained RTX 5060 run, tightening CUDA RK23 tolerance from 10⁻⁴ to
-# 10⁻⁷ reduces maximum relative radius error from 1.82×10⁻⁵ to 2.57×10⁻⁸.
-# The corresponding initial-vapor-normalized errors are 6.74×10⁻⁵ and 9.15×10⁻⁸;
+# 10⁻⁷ reduces maximum relative radius error from 1.39×10⁻⁵ to 2.10×10⁻⁸.
+# The corresponding initial-vapor-normalized errors are 5.23×10⁻⁵ and 7.92×10⁻⁸;
 # relative mass residuals remain below 2×10⁻¹⁵. These checks support the stated
 # accuracy for this case, without claiming GPU performance from a tiny population.
 #
 # To choose a tolerance for a vapor measurement, express the error in
 # concentration units. Multiplying the normalized maxima by the initial
-# 1,000 µg/m³ gives about 0.0674 µg/m³ for the looser CUDA run and
-# 0.0000915 µg/m³ for the tighter one. For an illustrative error allowance
+# 1,000 µg/m³ gives about 0.0523 µg/m³ for the looser CUDA run and
+# 0.0000792 µg/m³ for the tighter one. For an illustrative error allowance
 # of 0.01 µg/m³, only the tighter run meets it at every saved time. Apply
 # this check to the times and concentrations that your instrument samples.
 
