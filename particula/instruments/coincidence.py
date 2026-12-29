@@ -5,6 +5,8 @@ Poisson model and Lambert W inversion see Collins, Dick and Romay (2013),
 Aerosol Science and Technology 47, 177–182, doi:10.1080/02786826.2012.737049.
 """
 
+from decimal import Context, Decimal, localcontext
+
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.special import lambertw
@@ -25,6 +27,26 @@ def _counter_inputs(
     return counts, duration
 
 
+def _peak_rate(
+    duration: NDArray[np.float64], recorded: NDArray[np.float64]
+) -> NDArray[np.float64]:
+    """Round exp(−1)/t only once where rounding can change the branch."""
+    peak = (1 / np.e) / duration
+    # A float64 approximation to 1/e can shift the peak by one float.
+    # Refine only near ties, once per distinct pulse time.
+    near = np.isclose(recorded, peak, rtol=8 * np.finfo(float).eps, atol=0)
+    if np.any(near):
+        times, indices = np.unique(
+            np.broadcast_to(duration, near.shape)[near], return_inverse=True
+        )
+        with localcontext(Context(prec=50)):
+            maximum = Decimal(-1).exp()
+            values = [float(maximum / Decimal(float(t))) for t in times]
+        peak = np.broadcast_to(peak, near.shape).copy()
+        peak[near] = np.asarray(values)[indices]
+    return peak
+
+
 def get_coincidence_recorded_rate(
     true_rate: ArrayLike, pulse_time: ArrayLike
 ) -> float | NDArray[np.float64]:
@@ -32,8 +54,8 @@ def get_coincidence_recorded_rate(
 
     For independent Poisson arrivals at a steady rate λ, a pulse is recorded
     only after a gap of at least t seconds. The mean rate λ exp(−λt) falls
-    again above λ = 1/t. An instrument using live-time correction already
-    reports a corrected concentration. Do not correct it a second time.
+    again above λ = 1/t. Keep raw pulses separate from a live-time-corrected
+    concentration reported by the same instrument. Never correct it twice.
 
     Args:
         true_rate: Finite nonnegative arrival rate (s⁻¹) before coincidence,
@@ -57,7 +79,7 @@ def get_coincidence_recorded_rate(
         recorded = rate * attenuation * attenuation
         # At the maximum, independent rounding of the two factors can
         # otherwise put a forward result outside the inverse domain.
-        peak = (1 / np.e) / duration
+        peak = _peak_rate(duration, recorded)
         result = np.where(
             rate == 1 / duration, peak, np.minimum(recorded, peak)
         )
@@ -73,8 +95,8 @@ def get_coincidence_corrected_rate(
     For a positive recorded rate m below 1/(et), two true rates are possible.
     The principal Lambert W solution −W₀(−mt)/t selects the smaller one.
     At the peak the unique solution is 1/t. Above it no solution exists.
-    An instrument using live-time correction already reports a corrected
-    concentration. Do not apply this correction to it.
+    Use raw pulses only. Never apply this correction to a concentration
+    that the instrument has already corrected for live time.
 
     Args:
         recorded_rate: Finite nonnegative raw pulse rate m (s⁻¹).
@@ -91,7 +113,7 @@ def get_coincidence_corrected_rate(
     """
     rate, duration = _counter_inputs(recorded_rate, pulse_time)
     with np.errstate(over="ignore", under="ignore"):
-        peak = (1 / np.e) / duration
+        peak = _peak_rate(duration, rate)
         if np.any(rate > peak):
             raise ValueError(
                 "Recorded rate exceeds the two-solution limit 1/(e * "

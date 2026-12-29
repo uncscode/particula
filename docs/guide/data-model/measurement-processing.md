@@ -185,8 +185,9 @@ evidence. For instruments with different sampling schedules, see
 
 ## Correct raw pulse rates for coincidence
 
-Check which output you recorded. **Skip this correction if the instrument
-already reports a live-time-corrected concentration.** For raw pulses from
+Check which output you recorded. A counter can provide raw pulses and a
+live-time-corrected concentration at the same time. **Never correct that
+concentration a second time.** For raw pulses from
 an extending (paralyzable) counter, each arrival restarts the dead time,
 even when the detector misses that particle. Supply the effective pulse
 time $t$ in seconds for the instrument and threshold you used.
@@ -202,7 +203,7 @@ inferred rate. [Collins, Dick and Romay (2013)](https://doi.org/10.1080/02786826
 
 For example, convert a raw reading of 10,000 cm⁻³ to pulses per second
 using the counted flow, correct the rate, then divide by the same flow.
-The [TSI 3772/3771 manual, revision F, p. 6-3](https://www.kenelec.com.au/wp-content/uploads/2016/06/TSI_3771_3772_Manual.pdf#page=69)
+The [TSI 3772/3771 manual, revision C, p. 6-3](https://wccap.wmo-gaw-wcc-aerosol-physics.org/files/cpc_3772-3771.pdf#page=71)
 gives a nominal 0.35 µs pulse time for this example.
 
 ```python
