@@ -22,9 +22,6 @@ class TestWorkflow(unittest.TestCase):
         )
 
     def test_permuted_pressure_and_flux(self):
-        from particula.gas.properties.mean_free_path import (
-            get_molecule_mean_free_path,
-        )
         from particula.util.constants import GAS_CONSTANT
 
         for permuted in (False, True):
@@ -34,10 +31,10 @@ class TestWorkflow(unittest.TestCase):
             radius = particle.radii[0, 0]
             mw = gas.molar_mass[source]
             temperature = self.demo["TEMPERATURE"]
-            mfp = get_molecule_mean_free_path(
-                molar_mass=mw, temperature=temperature, pressure=101325.0
-            )
-            kn = mfp / radius
+            # Water diffusivity in closed_water.setup, in m²/s.
+            diffusivity = 2.5e-5
+            mean_speed = np.sqrt(8 * GAS_CONSTANT * temperature / (np.pi * mw))
+            kn = 3 * diffusivity / (mean_speed * radius)
             # Fuchs-Sutugin correction for accommodation equal to one.
             transition = 0.75 * (1 + kn) / (kn**2 + 1.283 * kn + 0.75)
             pressure = (
@@ -47,7 +44,7 @@ class TestWorkflow(unittest.TestCase):
                 4
                 * np.pi
                 * radius
-                * 2.5e-5
+                * diffusivity
                 * transition
                 * (pressure - expected)
                 * mw
