@@ -16,6 +16,7 @@ class Channel:
     quantity: str
     unit: str
     qc: bool = True
+    optional: bool = False
 
     @property
     def is_spectrum(self) -> bool:
@@ -64,6 +65,9 @@ class ArmAerosolInstrument:
 
 _TOTAL = Channel("total_N_conc", "number_concentration", "1/cm^3")
 _CPC = Channel("concentration", "number_concentration", "1/cm^3")
+_CAPS_TEMPERATURE = Channel(
+    "ambient_temperature", "temperature", "K", qc=False, optional=True
+)
 _SPECTRUM = Channel("dN_dlogDp", "number_per_log10_diameter", "1/cm^3")
 _CCN = (
     Channel("N_CCN", "ccn_number_concentration", "1/cm^3"),
@@ -97,6 +101,23 @@ def _neph(condition: str) -> tuple[Channel, ...]:
             for color in ("B", "G", "R")
         ),
         Channel(f"RH_Neph_{condition}", "relative_humidity", "%"),
+        Channel(
+            f"P_Neph_{condition}", "pressure", "hPa", qc=False, optional=True
+        ),
+        Channel(
+            f"T_Neph_{condition}",
+            "temperature",
+            "degC",
+            qc=False,
+            optional=True,
+        ),
+        Channel(
+            "density_correction_factor",
+            "density_correction_factor",
+            "1",
+            qc=False,
+            optional=True,
+        ),
     )
 
 
@@ -223,9 +244,15 @@ ARM_AEROSOL_INSTRUMENTS = (
         "aoscaps3w.b1",
         "Three-wavelength cavity attenuated phase shift monitor",
         "1.2",
-        tuple(
-            Channel(f"Bext_{color}", "extinction_coefficient", "Mm-1")
-            for color in ("B", "G", "R")
+        (
+            *(
+                Channel(f"Bext_{color}", "extinction_coefficient", "Mm-1")
+                for color in ("B", "G", "R")
+            ),
+            Channel(
+                "internal_pressure", "pressure", "torr", qc=False, optional=True
+            ),
+            _CAPS_TEMPERATURE,
         ),
     ),
     ArmAerosolInstrument(
@@ -294,6 +321,8 @@ ARM_AEROSOL_INSTRUMENTS = (
         (
             Channel("Bext_R", "extinction_coefficient", "Mm-1"),
             Channel("impactor_state", "impactor_state", "1"),
+            Channel("caps_pressure", "pressure", "Pa", qc=False, optional=True),
+            _CAPS_TEMPERATURE,
         ),
     ),
     ArmAerosolInstrument(

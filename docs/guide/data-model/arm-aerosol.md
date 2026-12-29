@@ -231,6 +231,42 @@ Interpret the codes with the source metadata. Filter transmittance is
 dimensionless. Estimating a light absorption coefficient from it requires
 additional calibration and corrections.
 
+### Check air density before subtracting scattering from extinction
+
+Both coefficients are in m⁻¹, but the air volumes they describe can differ.
+Inspect each coefficient by `name` in `measurement.manifest["profile"]["fields"]`.
+The reader keeps the file's own comments and leaves the density correction
+to you. A missing comment leaves the reference conditions unconfirmed.
+
+| ARM definition | Reference conditions | Optional scan fields in the measurement |
+| --- | --- | --- |
+| [Three-wavelength CAPS 1.2](https://pcm.arm.gov/pcm/api/dods/aoscaps3w.b1) | `comment_conditions` describes internal temperature and pressure | `internal_pressure` (torr to Pa), `ambient_temperature` (K) |
+| [Single-wavelength CAPS 1.1](https://pcm.arm.gov/pcm/api/dods/aoscaps.b1) | Same internal conditions convention | `caps_pressure` (Pa), `ambient_temperature` (K) |
+| [Dry nephelometer 3.5](https://pcm.arm.gov/pcm/api/dods/aosnephdry.b1) | `density_correction_comment` reports scattering at 0 °C and 1013.25 hPa | `P_Neph_Dry` (hPa to Pa), `T_Neph_Dry` (°C to K), `density_correction_factor` (dimensionless) |
+| [Wet nephelometer 3.4](https://pcm.arm.gov/pcm/api/dods/aosnephwet.b1) | Same density reference, at the sample's measured humidity | `P_Neph_Wet` (hPa to Pa), `T_Neph_Wet` (°C to K), `density_correction_factor` (dimensionless) |
+
+Each optional field uses its own QC when supplied. A flagged pressure
+leaves valid scattering intact. CAPS measures `ambient_temperature` near
+the instrument. Establish whether it represents the cell temperature
+before using it. Check the direction of any supplied density factor and
+avoid correcting an already standardized value twice.
+
+In a **synthetic** sample at 97500 Pa and 298.15 K, extinction is 30 Mm⁻¹
+and scattering is 27 Mm⁻¹ at the same wavelength and humidity. Assume
+only the number per unit air volume changes with ideal-gas density.
+Reporting scattering at the reference density multiplies it by
+`(101325 / 97500) × (298.15 / 273.15)`, giving about 30.6 Mm⁻¹. Direct
+subtraction gives −0.6 Mm⁻¹. Divide the reported scattering by that factor
+before subtracting to recover **3.0 Mm⁻¹**.
+
+For real scans, also match time, inlet size cut, humidity and wavelength.
+The green channels in these definitions are 532 nm for three-wavelength
+CAPS and 550 nm for the nephelometers. Check `measured_wavelength` and
+[the limits of extinction minus scattering](../../theory/measurements/cavity-extinction.md).
+The reference fields were tested with synthetic NetCDF files. Reimport
+original files to add missing information to older snapshots. The added
+profile entries change the product ID.
+
 ### Compare SP2 black carbon with a filter sample
 
 Before comparing refractory black carbon mass with filter elemental carbon,
