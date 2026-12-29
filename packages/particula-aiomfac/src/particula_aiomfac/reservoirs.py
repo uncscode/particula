@@ -757,17 +757,24 @@ def _fit_wet_exchange(evaluate, guess):
         )
         residual, result, gas, ads, phi, psi = evaluate(fit.x, final=True)
         err = float(np.max(abs(residual)))
-        if np.isfinite(err) and err <= 1e-7:
-            return result, gas, ads, phi, psi, err
-        # An apparently converged step can still miss a trace proton
-        # balance when the two vapors are much smaller than the salt feed.
+        # A change of scale can hide a trace proton imbalance even just
+        # below the acceptance threshold. Aim for the optimizer tolerance
+        # on the final scale if the first pass converged on the fit scale.
         remaining -= fit.nfev
-        if remaining <= 0 or np.max(abs(fit.fun)) > 1e-7:
+        if (
+            final
+            or remaining <= 0
+            or err <= 1e-12
+            or np.array_equal(residual, fit.fun)
+            or np.max(abs(fit.fun)) > 1e-7
+        ):
             break
         guess = fit.x
-    raise ConvergenceError(
-        f"unresolved gas/surface/solid equilibrium: scaled residual {err:g}"
-    )
+    if not np.isfinite(err) or err > 1e-7:
+        raise ConvergenceError(
+            f"unresolved gas/surface/solid equilibrium: scaled residual {err:g}"
+        )
+    return result, gas, ads, phi, psi, err
 
 
 def _aqueous_gas_exchange(budget, surface, temperature, liquid):
