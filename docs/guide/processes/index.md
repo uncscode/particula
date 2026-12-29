@@ -353,6 +353,7 @@ breakup = par.dynamics.Breakup(
     mass=mass,
     breakup_rate=mass / mass[-1],
     daughter_density=lambda daughter, parent: 2 / parent,
+    daughter_yield=np.full_like(mass, 2.0),
 )
 breakup.execute(sample, time_step=99.0, sub_steps=396)
 remaining = particles.species_mass_inventory.sum(axis=1)
@@ -371,9 +372,14 @@ refill the bin. Decrease the substep until your result stabilizes.
 The daughter function receives a 2-D array of sample masses and a scalar
 parent mass in kg. Return a scalar or a matching array of pieces per kg.
 Use a smooth density. Eight-point Gauss–Legendre quadrature on each mass
-interval, including the one from zero to the first bin, must recover the
-parent mass within a relative tolerance of 10⁻¹². Narrow peaks can escape
-the samples. Check the yield independently and refine the grid.
+interval must recover the parent mass within a relative tolerance of 10⁻¹².
+Below the cutoff the calculation halves the interval repeatedly down to
+2⁻⁵² times the cutoff and integrates the last interval to zero.
+Even then, narrow peaks can escape the samples. One missed fine fragment
+can change the count without noticeably changing the mass. Supply
+`daughter_yield` when you know the expected number of pieces per burst
+for each parent. The process then checks that integral to the same relative
+tolerance. Use a grid and cutoff that resolve the features of your law.
 
 Each resolved piece contributes to the two neighboring bins in proportions
 that preserve its mass and count. Smaller pieces leave the simulation.
