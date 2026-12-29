@@ -75,12 +75,26 @@ class SedimentationCoagulationBuilder(
         self.settling_model = settling_model
         return self
 
+    def check_keys(self, parameters: dict) -> None:
+        """Allow the optional unitless model alongside distribution settings."""
+        valid = {
+            "distribution_type",
+            "distribution_type_units",
+            "settling_model",
+        }
+        if unknown := parameters.keys() - valid:
+            raise ValueError(
+                f"Unknown parameters {sorted(unknown)}. "
+                f"Valid keys are {sorted(valid)}."
+            )
+        if "distribution_type" not in parameters:
+            raise ValueError("Missing required parameter(s): distribution_type")
+
     def set_parameters(self, parameters: dict) -> Self:
         """Load the distribution type and optional settling model."""
-        options = parameters.copy()
-        model = options.pop("settling_model", self.settling_model)
+        model = parameters.get("settling_model", self.settling_model)
         _validate_settling_model(model)
-        super().set_parameters(options)
+        super().set_parameters(parameters)
         self.settling_model = model
         return self
 

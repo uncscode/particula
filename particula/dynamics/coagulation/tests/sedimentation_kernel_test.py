@@ -240,3 +240,20 @@ def test_empty_sedimentation_efficiency_request(model):
     assert kernel(*args, False, settling_model=model).shape == (0, 0)
     with pytest.raises(NotImplementedError, match="efficiency"):
         kernel(*args, settling_model=model)
+
+
+@pytest.mark.parametrize(
+    "density", [np.nan, np.inf, np.array([np.nan]), np.array([1000 + 1j])]
+)
+@pytest.mark.parametrize("size", [0, 2])
+def test_drag_rejects_invalid_common_density_before_empty_return(density, size):
+    """A common material density must be real and finite for any grid."""
+    with pytest.raises(ValueError, match="finite real particle_density"):
+        get_sedimentation_kernel_sp2016_via_system_state(
+            np.full(size, 1e-6),
+            density,
+            273.15,
+            60000.0,
+            False,
+            settling_model="drag",
+        )

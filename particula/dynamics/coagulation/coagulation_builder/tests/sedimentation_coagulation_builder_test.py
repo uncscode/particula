@@ -61,3 +61,8 @@ def test_builder_and_factory_settling_choice():
         factory.get_strategy(
             "sedimentation", dict(parameters, settling_model="other")
         )
+    builder.check_keys(parameters)
+    with pytest.raises(ValueError, match="Valid keys.*'settling_model'"):
+        builder.set_parameters(dict(parameters, settling_model_units="m/s"))
+    with pytest.raises(ValueError, match="distribution_type"):
+        builder.set_parameters({"settling_model": "drag"})
