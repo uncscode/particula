@@ -123,7 +123,7 @@ def test_external_mixture_scattering_per_metre():
     Counts per m³ are (4,12) and (2.5,1). The same O(x²) relative
     correction applies to this positive sum at x<0.0008. Lossless
     dipoles absorb nothing. Radar backscatter is 4π times the backward
-    phase density 3/(8π) times scattering (Eqs. 8.4.2.2–3).
+    phase density 3/(8π) times scattering (Eq. 8.4.2.2).
     https://github.com/uncscode/particula/blob/8b537d55cbeb33d4441d10395b0655f9c78b92a3/docs/theory/optics/phase-functions.md#theory-8.4.2-eq2
     https://github.com/uncscode/particula/blob/8b537d55cbeb33d4441d10395b0655f9c78b92a3/docs/guide/optics/population-extinction.md#use-areas-from-a-nonspherical-calculation
 
