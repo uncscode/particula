@@ -80,11 +80,16 @@ def test_salt_changes_mass_owner_and_dry_residue_redissolves():
 @pytest.fixture
 def ammonium_chloride():
     """Use a synthetic NH4Cl dissolution product at 298.15 K."""
+    return _ammonium_chloride()
+
+
+def _ammonium_chloride(**extra):
     groups = {
         "water": {16: 1},
         "NH4Cl": {204: 1, 242: 1},
         "HCl": {205: 1, 242: 1},
         "NaCl": {202: 1, 242: 1},
+        **extra,
     }
     return ActivityFactory().get_strategy(
         "aiomfac",
@@ -223,6 +228,28 @@ def test_wet_ammonium_chloride_exchange(ammonium_chloride, fraction):
     )
 
 
+def test_wet_ammonium_chloride_with_excess_ammonia(ammonium_chloride):
+    """Keep the ammonia-rich solution when only 1 nmol/m³ of Cl is present."""
+    inv = ammonium_chloride.equilibrate_species(
+        species_inventory=SpeciesInventory(
+            liquid_neutrals={"water": 10.0},
+            gases={"NH3": 17.030},
+            solids={"NH4Cl": 0.053491},
+        ),
+        temperature=298.15,
+        phase_mode="single_liquid",
+        gas_reactions={"NH3": NH3_298, "HCl": HCL_298},
+    ).inventory
+    assert inv.solids["NH4Cl"] == 0.0
+    assert inv.gases["HCl"] == pytest.approx(0.00163421848417, rel=1e-8)
+    assert inv.gases["NH3"] / 0.017030 + inv.liquid_ions[204] / 0.018038 == (
+        pytest.approx(1001, rel=1e-8)
+    )
+    assert inv.gases["HCl"] / 0.036461 + inv.liquid_ions[242] / 0.035453 == (
+        pytest.approx(1, rel=1e-8)
+    )
+
+
 def test_wet_ammonium_chloride_with_remaining_crystal(ammonium_chloride):
     """Two wet starts converge to the same saturated brine and vapor."""
     gas, solid = (
@@ -267,8 +294,10 @@ def test_wet_ammonium_chloride_with_remaining_crystal(ammonium_chloride):
 @pytest.mark.parametrize(
     "start, shift", [("ions", 45), ("gas", 45), ("solid", 40), ("solid", 50)]
 )
-def test_wet_ammonium_chloride_trace_exchange(ammonium_chloride, start, shift):
-    """Large synthetic dissolution constants leave only trace vapor."""
+@pytest.mark.parametrize("extra", [{}, {"NaNO3": {202: 1, 245: 1}}])
+def test_wet_ammonium_chloride_trace_exchange(start, shift, extra):
+    """Trace closure must hold even with unused ions in the recipe."""
+    ammonium_chloride = _ammonium_chloride(**extra)
     feed = SpeciesInventory(liquid_neutrals={"water": 1000.0})
     ammonium, proton, chloride = _ion_mw([204, 205, 242])
     if start == "gas":

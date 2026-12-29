@@ -388,23 +388,28 @@ class _SolidSystem:
         # cation × anion basis guarantees closure for any neutral inventory.
         mass = self.total.copy()
         left = free.copy()
-        # With a single counter-anion, electroneutrality fixes its amount.
-        # Use each cation directly so subtracting a bulk salt from the
-        # anion inventory cannot round away a trace cation such as H+.
-        single_anion = np.count_nonzero(model.charge < 0) == 1
         for slot, lane in enumerate(model.salt_indices):
             if lane >= len(self.total):
                 continue
             nu = model.stoich[slot]
             idx = nu > 0
-            limiting = idx & (model.charge > 0) if single_anion else idx
-            amount = np.min(left[limiting] / nu[limiting])
+            amount = np.min(left[idx] / nu[idx])
             mass[lane] = amount * model.salt_mw[slot] * 1e9
             left[idx] = np.maximum(left[idx] - amount * nu[idx], 0)
         if np.sum(left) > 5e-11 * np.sum(free):
             raise ValueError(
                 "remaining ions cannot be expressed by the declared ion basis"
             )
+        # Subtracting a bulk salt can exhaust the counter-ion to machine
+        # precision before a trace cation (e.g. H+) has been paired. After
+        # the closure check above, put that roundoff on the most abundant
+        # anion rather than discarding the remaining cation inventory.
+        for cation in np.flatnonzero(left[: model.ncation] > 0):
+            anion = model.ncation + np.argmax(free[model.ncation :])
+            slots = (model.stoich[:, cation] > 0) & (model.stoich[:, anion] > 0)
+            slot = np.flatnonzero(slots)[0]
+            extra = left[cation] / model.stoich[slot, cation]
+            mass[model.salt_indices[slot]] += extra * model.salt_mw[slot] * 1e9
         return mass
 
     def liquid(self, free, stable):
