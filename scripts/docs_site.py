@@ -191,10 +191,26 @@ def example_downloads(key, config, source):
     return docs_studies.download_links(key, bool(config.get("inputs")), BASE)
 
 
+# Script fingerprints omit most library code. Only flag the specific
+# pre-correction executions, so a fresh run automatically loses the notice.
+_VISCOSITY_RUNS = json.loads(
+    (SITE / "condensation-viscosity-runs.json").read_text()
+)
+
+
+def _viscosity_run(manifest):
+    """Identify saved condensation runs made before issue #2208 was fixed."""
+    return manifest.get("example") in _VISCOSITY_RUNS.get(
+        manifest.get("revision"), ()
+    )
+
+
 def result_notice(state, manifest):
     """Describe the evidence behind the displayed figures."""
     if state != "current":
         return "Results from an earlier run—refresh needed", "caution"
+    if _viscosity_run(manifest):
+        return "Earlier condensation results with the viscosity path", "caution"
     if manifest.get("historical_run"):
         return "Historical simulation, updated figures", "caution"
     return "Matching saved results", "note"
@@ -214,6 +230,14 @@ def render_credit(manifest):
             f"Plots rendered from saved data on {manifest['rendered_at'][:10]} "
             f"UTC (revision `{manifest['render_revision'][:9]}`); "
             "simulation not rerun.\n\n"
+        )
+    if _viscosity_run(manifest):
+        credit += (
+            "This run used the earlier viscosity-based condensation law. "
+            "Current defaults use each vapor’s diffusivity and thermal speed. "
+            "Rerun before comparing growth or evaporation rates. "
+            "[See what changed](/guide/processes/condensation/"
+            "#vapor-diffusivity-and-the-collision-limit).\n\n"
         )
     return credit
 
