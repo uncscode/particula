@@ -156,3 +156,9 @@ def test_freeze_and_reject_unsupported_layouts():
         replace(state.vapors[0], accommodation=0.5)
     with pytest.raises(ValueError):
         state.vapor[0] = 0.01
+
+
+def test_reject_external_heating():
+    """Multi-vapor Radau does not implement the single-water heat budget."""
+    with pytest.raises(ValueError, match="heating_rate"):
+        run_parcel(parcel(), updraft=0, timestep=1, steps=1, heating_rate=-5)

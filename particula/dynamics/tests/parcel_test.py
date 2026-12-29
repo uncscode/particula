@@ -17,6 +17,7 @@ from particula.dynamics.parcel import (
     run_parcel,
 )
 from particula.flow.kinematic.parcel_wind import TabulatedUpdraft
+from particula.util.constants import STANDARD_GRAVITY
 from scipy.integrate import solve_ivp
 from scipy.optimize import minimize_scalar
 
@@ -392,4 +393,133 @@ def test_reject_cpu_rtol_on_warp(initial, device, adaptive):
             device=device,
             adaptive=adaptive,
             cpu_rtol=2e-10,
+        )
+
+
+@pytest.mark.parametrize("cpu_rtol", [None, 1e-7])
+def test_zero_heating_preserves_ascent(initial, cpu_rtol):
+    """Neither zero form changes Radau steps or the trajectory."""
+    args = dict(updraft=1.0, steps=8, timestep=2.5, cpu_rtol=cpu_rtol)
+    reference = run_parcel(initial, **args)
+    for rate in (0.0, np.zeros(8)):
+        path = run_parcel(initial, heating_rate=rate, **args)
+        for name in (
+            "time",
+            "height",
+            "pressure",
+            "temperature",
+            "volume",
+            "vapor",
+            "liquid",
+            "supersaturation",
+            "wet_radius",
+        ):
+            np.testing.assert_array_equal(
+                getattr(path, name), getattr(reference, name)
+            )
+
+
+@pytest.mark.parametrize("rate", [-20.1, 20.1])
+def test_fixed_pressure_heat_capacity(initial, rate):
+    """20.1 W/kg changes temperature by 0.02 K/s for any dry mass."""
+    state = replace(initial, dry_air_mass=0.35)
+    path = run_parcel(
+        state,
+        updraft=0,
+        steps=4,
+        timestep=2.5,
+        phase_exchange=False,
+        heating_rate=rate,
+    )
+    np.testing.assert_array_equal(path.pressure, state.pressure)
+    np.testing.assert_array_equal(path.height, state.height)
+    np.testing.assert_array_equal(path.vapor, state.vapor)
+    np.testing.assert_allclose(
+        path.temperature - state.temperature,
+        np.sign(rate) * 0.02 * path.time,
+        atol=1e-12,
+        rtol=0,
+    )
+
+
+def test_fixed_pressure_condensation_and_evaporation():
+    """Cool a near-saturated parcel and reheat the same droplets."""
+    state = ParcelInitialState(
+        dry_radius=np.array([60e-9]),
+        number=np.array([4e7]),
+        kappa=0.3,
+        pressure=100_000,
+        temperature=281.15,
+        vapor=0.00662,
+        dry_air_mass=0.4,
+    )
+    rates = np.repeat([-10.0, 10.0], 20)
+    path = run_parcel(
+        state,
+        updraft=0,
+        steps=40,
+        timestep=5,
+        heating_rate=rates,
+    )
+    np.testing.assert_array_equal(path.pressure, state.pressure)
+    assert path.liquid[20] - path.liquid[0] > 1e-4
+    assert path.liquid[20] - path.liquid[-1] > 1e-4
+    np.testing.assert_allclose(
+        path.vapor + path.liquid,
+        state.vapor + path.liquid[0],
+        atol=1e-13,
+        rtol=0,
+    )
+    # Dilute enthalpy per kg dry air referenced to the initial state.
+    delta_h = 1005 * (path.temperature - state.temperature) + 2.5e6 * (
+        path.vapor - state.vapor
+    )
+    np.testing.assert_allclose(
+        delta_h[1:], 5 * np.cumsum(rates), atol=1e-8, rtol=0
+    )
+
+
+def test_heating_and_wind_knots(initial):
+    """Wind knots between samples must not advance the heat schedule."""
+    wind = TabulatedUpdraft(
+        np.array([0, 1, 2, 5, 6]), np.array([0, 2, 0, -2, 0])
+    )
+    path = run_parcel(
+        replace(initial, vapor=0),
+        updraft=wind,
+        timestep=2,
+        steps=3,
+        phase_exchange=False,
+        heating_rate=np.array([-5.0, 3.0, 7.0]),
+        cpu_rtol=1e-7,
+    )
+    np.testing.assert_allclose(
+        CP * (path.temperature - initial.temperature)
+        + STANDARD_GRAVITY * path.height,
+        [0, -10, -4, 10],
+        atol=1e-8,
+        rtol=0,
+    )
+
+
+@pytest.mark.parametrize(
+    "rate", [True, "1", 1j, np.inf, [0, np.nan], [1], [[1, 2]]]
+)
+def test_invalid_heating_rate(initial, rate):
+    """Require one finite real rate or a vector aligned with intervals."""
+    with pytest.raises(ValueError, match="heating_rate"):
+        run_parcel(initial, updraft=0, steps=2, timestep=1, heating_rate=rate)
+
+
+@pytest.mark.parametrize("device", ["warp:cpu", "cuda:0"])
+def test_warp_rejects_heating_before_dispatch(initial, device):
+    """Even a delayed heat pulse must not be silently discarded."""
+    with pytest.raises(ValueError, match="heating_rate"):
+        run_parcel(
+            initial,
+            updraft=0,
+            steps=2,
+            timestep=1,
+            device=device,
+            heating_rate=np.array([0.0, 1.0]),
         )

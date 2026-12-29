@@ -161,6 +161,43 @@ periodic speed, `CirrusWave(amplitude=0.3, period=600)` starts at peak ascent.
 The scalar updraft remains available for adaptive Warp and gradients.
 [Activation and dry cirrus controls](../../studies/examples/thermodynamics/parcel-experiments/transient_parcel.py)
 
+### Cool and reheat at fixed pressure
+
+Set `updraft=0` to hold pressure fixed. Pass `heating_rate` in watts per
+kilogram of **dry air**. Positive values heat the parcel and negative
+values cool it. A scalar applies for the whole run. The default is zero.
+For a changing rate, supply one value per output interval. Entry `i`
+applies from `i * timestep` to `(i + 1) * timestep` in elapsed seconds.
+
+Here a parcel starts near 98% relative humidity. Remove 10 W/kg for 100 s,
+then add it back for 100 s. Use one run so the second half starts with the
+droplets and vapor left by the first.
+
+```python
+import numpy as np
+from particula.dynamics.parcel import ParcelInitialState, run_parcel
+
+fog = ParcelInitialState(
+    dry_radius=np.array([60e-9]), number=np.array([4e7]), kappa=0.3,
+    pressure=100_000, temperature=281.15, vapor=0.00662, dry_air_mass=0.4,
+)
+rates = np.repeat([-10.0, 10.0], 20)
+cycle = run_parcel(fog, updraft=0, heating_rate=rates, timestep=5, steps=40)
+print(cycle.liquid[::20] * 1000)  # g/kg dry air at 0, 100 and 200 s
+```
+
+Liquid rises to about 0.14 g/kg at 100 s and falls back below 0.001 g/kg.
+Condensation releases heat during cooling and evaporation absorbs heat
+during reheating. At fixed pressure, the change in `1005 * temperature +
+2.5e6 * vapor` equals the accumulated heat in J/kg dry air. With
+`phase_exchange=False`, only temperature responds to the heat in this
+budget. Divide the accumulated heat by 1005 J/(kg K) to get the change in K.
+Parcel volume can change even though pressure is fixed.
+
+Nonzero rates require single-water CPU Radau. With a scalar or changing
+wind, the solver adds the external heat to pressure work and latent heat.
+Warp and multi-vapor runs reject nonzero rates.
+
 ### Choose a solver for a slow lift
 
 The default `run_parcel` solver is a high-accuracy CPU reference. SciPy's
