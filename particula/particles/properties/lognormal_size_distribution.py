@@ -36,7 +36,7 @@ def get_lognormal_pdf_distribution(
                  exp(- [ln(x) - ln(modeᵢ)]² / [2 · (ln(gsdᵢ))² ])
 
     Args:
-        x_values: 1D array of the size points at which the PDF is evaluated.
+        x_values: At least two strictly increasing size points (1D).
         mode: Array of lognormal mode (scale) values for each mode.
         geometric_standard_deviation: Array of GSD values for each mode.
         number_of_particles: Number of particles in each mode.
@@ -97,7 +97,7 @@ def get_lognormal_pmf_distribution(
     requested particle count.
 
     Args:
-        x_values: 1D array of size points at which the PMF is evaluated.
+        x_values: At least three strictly increasing size points (1D).
         mode: Array of lognormal mode (scale) values for each mode.
         geometric_standard_deviation: Array of GSD values for each mode.
         number_of_particles: Number of particles in each mode.
@@ -175,8 +175,8 @@ def _lognormal_grid_distribution(
     with np.errstate(
         under="ignore", over="ignore", invalid="ignore", divide="ignore"
     ):
-        density = lognorm.pdf(nodes, s=sigma, scale=scales)
-        area = np.trapezoid(density, x=nodes, axis=0)
+        log_density = lognorm.logpdf(nodes, s=sigma, scale=scales)
+        area = np.trapezoid(np.exp(log_density), x=nodes, axis=0)
         invalid = np.flatnonzero(~np.isfinite(area) | (area <= 0))
         if invalid.size:
             i = invalid[0]
@@ -186,16 +186,10 @@ def _lognormal_grid_distribution(
                 "extend or refine the grid."
             )
 
-        # Subnormal areas lose precision even before division. Recover the
-        # relative shape in log space only for these representable tails.
-        tiny = area < np.finfo(np.float64).tiny
-        if np.any(tiny):
-            log_density = lognorm.logpdf(
-                nodes, s=sigma[tiny], scale=scales[tiny]
-            )
-            density[:, tiny] = np.exp(log_density - log_density.max(axis=0))
-            area[tiny] = np.trapezoid(density[:, tiny], x=nodes, axis=0)
-
+        # Only the relative shape matters after admission. Shifting before
+        # exponentiation preserves tail weights even if rounding the density
+        # would distort them before integration.
+        density = np.exp(log_density - log_density.max(axis=0))
         if discrete:
             # The converter expects bins on the last axis. A single rescaling
             # after summing would transfer counts between clipped modes.
@@ -203,12 +197,18 @@ def _lognormal_grid_distribution(
                 x_values, density.T, to_pdf=False
             ).T
             area = density.sum(axis=0)
+        else:
+            area = np.trapezoid(density, x=nodes, axis=0)
 
         contributions = (density / area) * number_of_particles.ravel()
         population = contributions.sum(axis=1)
-    if not np.all(np.isfinite(population)) or not np.all(
-        np.any(contributions > 0, axis=0)
-    ):
+    lost = np.flatnonzero(~np.any(contributions > 0, axis=0))
+    if lost.size:
+        raise ValueError(
+            f"Lognormal mode[{lost[0]}] has no representable population "
+            "on this grid."
+        )
+    if not np.all(np.isfinite(population)):
         raise ValueError(
             "Lognormal population cannot be represented on this grid."
         )
