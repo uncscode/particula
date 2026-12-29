@@ -581,11 +581,11 @@ display(percent_errors_sv_df)
 #
 # **Which input deserves a closer look?**
 #
-# The largest Table 2 discrepancy is the particle Reynolds number at 40 µm.
-# Particula gives 0.947 against the tabulated 0.851, about 11.3% higher.
-# At that radius its settling speed is 17.79 cm/s against the reconstructed
-# 18.25 cm/s, about 2.5% lower. Start with the two drag calculations above
-# if those discrepancies matter for a subsequent collision calculation.
+# At 40 µm radius, the iterative solution gives a particle Reynolds number
+# of 0.8365 against the tabulated 0.851, about 1.7% lower. This falls in
+# the range where Particula interpolates between Stokes and Schiller–Naumann
+# drag. The inertia-based speed uses the Schiller–Naumann factor at that
+# Reynolds number and gives 17.98 cm/s against the reconstructed 18.25 cm/s.
 #
 # Table 3 puts the 40 µm droplet near a change in response regime. At
 # 400 cm²/s³ its calculated Stokes number is 1.001 (tabulated 1.014), so

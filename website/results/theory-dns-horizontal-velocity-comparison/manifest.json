@@ -1,21 +1,22 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 10.79494786199939,
-  "package_source_sha256": "dda9f771d7dba775ec8eff3790eab4f737822d66f62129d589af2ddc615c7e3f",
-  "scientific_source_sha256": "a7e98c2b354bfaeda771f76b298b00c6364276ab0f0d2bd6e62dbe5fe26d4f23",
+  "elapsed_seconds": 1.9937669858336449,
+  "package_source_sha256": "9470c281c445f1ec762f1285d70375c1dd4ff81b33fcf17d981431c55a4d04c1",
+  "scientific_source_sha256": "6a3ac688902c011348f87f65e399286999118d6e30d35536541c0d4974e7c53b",
   "input_sha256": {},
   "example": "theory-dns-horizontal-velocity-comparison",
   "fingerprint": "1221117db7590b15425e324e74caaacb2ddd9242a939ae1d5dfd70f312936263",
   "source": "docs/studies/validation/cloud-droplet-collisions/dns-horizontal-velocity-comparison.py",
-  "revision": "34e35d802bd0711fddc1377da36162b385b2447a",
+  "revision": "c0335162b78b10f528d7e7da79429e812d22238d",
   "package_dirty": false,
-  "executed_at": "2026-12-06T20:52:23.450787+00:00",
+  "executed_at": "2026-12-29T00:43:45.092834+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.4.1",
+    "particula": "0.5.0",
     "numpy": "2.3.4",
+    "polars": "2.2.0",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
     "nbclient": "0.10.2",
@@ -37,7 +38,7 @@
     ]
   ],
   "files": {
-    "figure-7-1.png": "0a84b3efe9116e00c8505530d08ebcce5e20c099a6dfde5d0c3d6d7e28918eba",
-    "source.py": "e120c27efae44d1f03d16e890f3654f00f0303a2ba8040d3e2d360f840c991c7"
+    "source.py": "efc7b112615b2c8dffddd30b3ac2cee0ac305b6454dac207f199de48db36a70d",
+    "figure-7-1.png": "34d2663877107cf0d1190635a6bd14ebf6b919f69f6eb4a9d403b5452d5f05b9"
   }
 }
