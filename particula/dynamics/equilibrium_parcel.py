@@ -8,7 +8,7 @@ to obtain mixing ratios. Exported liquid no longer contributes to that mass.
 """
 
 from dataclasses import dataclass
-from math import ceil, exp, log
+from math import ceil, exp, log, log1p
 from typing import Literal
 
 import numpy as np
@@ -114,6 +114,15 @@ def _onset(
     return onset if onset >= pressure[-1] else None
 
 
+def _accumulate(
+    value: float, increment: float, correction: float
+) -> tuple[float, float]:
+    """Use Kahan summation to retain changes smaller than one output ulp."""
+    change = increment - correction
+    updated = value + change
+    return updated, (updated - value) - change
+
+
 def _saturated_ascent(
     pressure: NDArray[np.float64],
     temperature: NDArray[np.float64],
@@ -147,10 +156,12 @@ def _saturated_ascent(
 
     temp = temperature[0] * (onset / pressure[0]) ** exponent
     water = initial
+    temp_error = water_error = 0.0
     previous = onset
     for i in np.flatnonzero(pressure < onset):
         # RK4 with a bounded log-pressure step even for sparse output.
-        span = log(pressure[i] / previous)
+        # Preserve pressure changes even between adjacent floating values.
+        span = -log1p((previous - pressure[i]) / pressure[i])
         steps = ceil(-span / max_log_step)
         step = span / steps
         for _ in range(steps):
@@ -158,8 +169,12 @@ def _saturated_ascent(
             b, bv = slope(temp + step * a / 2, water + step * av / 2)
             c, cv = slope(temp + step * b / 2, water + step * bv / 2)
             d, dv = slope(temp + step * c, water + step * cv)
-            temp += step * (a + 2 * b + 2 * c + d) / 6
-            water += step * (av + 2 * bv + 2 * cv + dv) / 6
+            temp, temp_error = _accumulate(
+                temp, step * (a + 2 * b + 2 * c + d) / 6, temp_error
+            )
+            water, water_error = _accumulate(
+                water, step * (av + 2 * bv + 2 * cv + dv) / 6, water_error
+            )
             if temp < _T0 - _REFINE_MARGIN:
                 raise ValueError("ascent leaves the warm range below 273.15 K")
         temperature[i], vapor[i] = temp, water
