@@ -185,3 +185,38 @@ def test_shape_rejection_precedes_mutation(wall):
     with pytest.raises(ValueError, match="one value per bin"):
         strategy.step(particle, 298.15, 101325, 0.1)
     np.testing.assert_array_equal(particle.population, before)
+
+
+@pytest.mark.parametrize("wall", [False, True])
+@pytest.mark.parametrize("duration", [None, 0.0, 0.01])
+def test_statistical_shape_preflight_even_without_material(wall, duration):
+    """A mutated bin configuration cannot advance empty statistical boxes."""
+    from particula.particles.tests.statistical_particle_data_test import (
+        _build_test_aerosol,
+        _fit_test_population,
+        _make_singleton_fixture,
+    )
+
+    source = _make_singleton_fixture()
+    source.masses.fill(0)
+    source.population.fill(0)
+    source.charge.fill(0)
+    aerosol = _build_test_aerosol(
+        _fit_test_population(source, capacity=2, buffer_capacity=1)
+    )
+    if wall:
+        strategy = par.dynamics.SphericalWallLossStrategy(
+            0.1, 1.0, shape_factor=np.ones(2)
+        )
+        process = par.dynamics.WallLoss(strategy)
+    else:
+        strategy = par.dynamics.SedimentationCoagulationStrategy(
+            "discrete", shape_factor=np.ones(2)
+        )
+        process = par.dynamics.Coagulation(strategy)
+    strategy.distribution_type = "particle_resolved"
+    with pytest.raises(ValueError, match="scalar shape_factor"):
+        if duration is None:
+            process.rate(aerosol)
+        else:
+            process.execute(aerosol, duration)

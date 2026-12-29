@@ -207,7 +207,8 @@ class WallLossStrategy(SettlingShape, ABC):
         self.random_generator = np.random.default_rng()
 
     def _validate_configuration(self) -> None:
-        """Check the shared wall-mixing input before evaluating or preparing."""
+        """Check mixing and settling before evaluating or preparing."""
+        self._validate_shape_mode()
         _native._scalar(
             self.wall_eddy_diffusivity, "wall_eddy_diffusivity", positive=True
         )

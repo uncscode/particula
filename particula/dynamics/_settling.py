@@ -17,14 +17,17 @@ class SettlingShape:
 
     distribution_type: str
 
-    @property
-    def shape_factor(self) -> ShapeFactor:
-        """Return the dimensionless settling drag multiplier."""
-        # Distribution controls are mutable, even after construction.
+    def _validate_shape_mode(self) -> None:
+        """Recheck mutable distribution controls even for empty populations."""
         if self.distribution_type == "particle_resolved" and isinstance(
             self._shape_factor, np.ndarray
         ):
             raise ValueError("particle_resolved requires a scalar shape_factor")
+
+    @property
+    def shape_factor(self) -> ShapeFactor:
+        """Return the dimensionless settling drag multiplier."""
+        self._validate_shape_mode()
         return self._shape_factor
 
     @shape_factor.setter
