@@ -40,6 +40,15 @@ def sample(ids):
     return {k: html.fromstring(sources[r]) for r, k in ids.items()}
 
 
+class Page(dict):
+    """Stand in for a PDF page with named link annotations."""
+
+    def __init__(self, n, *links):
+        """Assign the page object number and outgoing links."""
+        super().__init__({"/Annots": [{"/Dest": x} for x in links]})
+        self.objgen = (n, 0)
+
+
 class CreditTests(unittest.TestCase):
     """Test the shared export hook with and without third-party sources."""
 
@@ -139,12 +148,6 @@ class CreditTests(unittest.TestCase):
 
     def test_pdf_link_origins(self):
         """Swaps preserve book-wide sets but break both local relations."""
-
-        class Page(dict):
-            def __init__(self, n, *links):
-                super().__init__({"/Annots": [{"/Dest": x} for x in links]})
-                self.objgen = (n, 0)
-
         ref = "/credits-mignani"
         caption = ref + "-caption"
         forest = "/credits-ewing"
@@ -188,11 +191,49 @@ class CreditTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "mignani-caption"):
             check_pdf_links(*args)
 
+    def test_shared_origin_markers(self):
+        """Each link needs a distinct occurrence even with a shared start."""
+        ref = "/credits-mignani"
+        caption = ref + "-caption"
+        source = "/s1-credit-mignani-0"
+        figure = "/s1-credit-mignani-1"
+        first = Page(1, caption)
+        second = Page(2, ref)
+        back = Page(3, source, figure)
+        dests = {
+            "/s1": [first],
+            source: [first],
+            figure: [first],
+            ref: [back],
+            caption: [back],
+        }
+        doc = SimpleNamespace(
+            pages=[first, second, back], Root=SimpleNamespace(Dests=dests)
+        )
+        args = doc, {CLOUDS: "s1"}, 2
+        # Both paragraphs begin on page one. Only the reference continues.
+        text = ["[Credit 1] Reference\n1", "[Credit 1]\n2"]
+        check_pdf_links(*args, text)
+        first["/Annots"].append({"/Dest": ref})
+        check_pdf_links(*args, ["[Credit 1] Reference [Credit\n1", "1]\n2"])
+        # Both links now point from page one, but only one marker is there.
+        second["/Annots"].clear()
+        with self.assertRaises(ValueError):
+            check_pdf_links(*args, text)
+        for count in (1, 2, 3):
+            with self.subTest(count=count):
+                same = ["[Credit 1]" * count + "\n1", "Other text\n2"]
+                if count == 2:
+                    check_pdf_links(*args, same)
+                else:
+                    with self.assertRaises(ValueError):
+                        check_pdf_links(*args, same)
+
     def test_pdf_marker_across_pages(self):
         """Permit a line wrap across a footer only for the matching marker."""
-        self.assertEqual(marker_pages(["[Credit", "12]"], 0, 12), {0, 1})
-        with self.assertRaisesRegex(ValueError, "Missing credit"):
-            marker_pages(["[Credit", "13]"], 0, 12)
+        spans = marker_pages(["[Credit12]", "[Credit", "12]"], 1)
+        self.assertEqual(spans["[Credit12]"], [{1, 2}])
+        self.assertNotIn("[Credit13]", spans)
 
     def test_missing_reciprocal_link(self):
         """A source entry must link back to its local caption."""
