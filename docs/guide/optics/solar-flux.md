@@ -83,7 +83,9 @@ To sample one direction, pass `include_sky_radiance=True` to the CPU solver.
 Measure `view_zenith_deg` from the upward normal at the ground, from 0°
 straight up to just under 90° at the horizon. Measure `relative_azimuth_deg`
 from the Sun. At the solar zenith angle, zero relative azimuth looks
-straight at the Sun.
+straight at the Sun. Avoid angles so close to 90° that the zenith cosine
+approaches machine precision. Roundoff in the slant path calculation can
+then affect both radiances and fluxes.
 
 Try a thin, nonabsorbing layer over black ground at 870 nm. Keep the Sun
 and the view 60° from vertical. Turn 30° away from the Sun in azimuth.
@@ -116,8 +118,10 @@ For strongly forward-scattering particles, exclude views inside the
 unresolved peak around the Sun. Delta-M puts that peak into the scaled
 beam. Its energy contributes to `diffuse_down`, but integrating the
 resolved sky radiance alone misses it. There is no near-Sun correction
-or universal cutoff angle. Check each angle by increasing both the stream
-count and the number of phase moments. For example, change `g` to 0.9
+or universal cutoff angle. Truncating the phase function can also distort
+radiance far from the Sun. Check each angle by increasing the stream
+count and supplying moments through at least order `2 * streams`.
+For example, change `g` to 0.9
 and the azimuth to 0° above. With the same 65 moments, increasing from
 16 to 32 streams changes the radiance from 0.00201 to 0.00292 W m⁻² sr⁻¹ m⁻¹.
 That direction remains unresolved.
