@@ -373,13 +373,17 @@ class _CoupledFieldBuilder(BuilderABC):
         self.field_axis: str | None = None
         self.wall_electric_field: float | None = None
 
+    def check_keys(self, parameters: dict) -> None:
+        """Reject neutral mobility before any field or geometry setter runs."""
+        if "mobility_diameter" in parameters:
+            raise ValueError("coupled walls do not support mobility_diameter")
+        super().check_keys(parameters)
+
     def set_mobility_diameter(
         self, mobility_diameter: MassMobility | None
     ) -> Self:
         """Reject a neutral transport law on an electric film."""
-        if mobility_diameter is not None:
-            raise ValueError("coupled walls do not support mobility_diameter")
-        return self
+        raise ValueError("coupled walls do not support mobility_diameter")
 
     def set_field_axis(self, field_axis: str) -> Self:
         """Select the direction of the uniform field.

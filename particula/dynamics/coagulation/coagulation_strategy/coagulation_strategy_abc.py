@@ -650,6 +650,10 @@ class CoagulationStrategyABC(ABC):
             algorithm_mode=algorithm_mode,
         )
 
+    def _transport_radius(self, particle: ParticleData) -> NDArray[np.float64]:
+        """Return radii [m] for friction and diffusive contact diagnostics."""
+        return _get_radius(particle)
+
     def diffusive_knudsen(
         self,
         particle: ParticleData,
@@ -696,7 +700,7 @@ class CoagulationStrategyABC(ABC):
         return _unqualified_diffusive_knudsen(
             particles.get_diffusive_knudsen_number
         )(
-            particle_radius=_get_radius(particle),
+            particle_radius=self._transport_radius(particle),
             particle_mass=_get_mass(particle),
             friction_factor=friction_factor,
             coulomb_potential_ratio=coulomb_potential_ratio,
@@ -785,15 +789,16 @@ class CoagulationStrategyABC(ABC):
             pressure=pressure,
             dynamic_viscosity=dynamic_viscosity,
         )
+        radius = self._transport_radius(particle)
         knudsen_number = particles.get_knudsen_number(
             mean_free_path=mean_free_path,
-            particle_radius=_get_radius(particle),
+            particle_radius=radius,
         )
         slip_correction = particles.get_cunningham_slip_correction(
             knudsen_number=knudsen_number
         )
         return _unqualified_friction(particles.get_friction_factor)(
-            particle_radius=_get_radius(particle),
+            particle_radius=radius,
             dynamic_viscosity=dynamic_viscosity,
             slip_correction=slip_correction,
         )  # type: ignore

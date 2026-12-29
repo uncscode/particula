@@ -306,3 +306,77 @@ def test_invalid_mass_and_unrepresentable_radius():
         wall.loss_coefficient_for_particles(
             np.array([-1e-7]), np.array([-1800.0]), T, P
         )
+
+
+@pytest.mark.parametrize("law", [None, LAW])
+def test_transport_diagnostics(law):
+    """Friction and neutral diffusive Knudsen use the kernel's drag and contact."""
+    p = _soot()
+    b = par.dynamics.BrownianCoagulationStrategy(
+        RESOLVED, mobility_diameter=law
+    )
+    diameter = DIAMETER if law else (6 * MASS / (pi * 1800)) ** (1 / 3)
+    kt = 1.380649e-23 * T
+    friction = kt / _transport(MASS, diameter)[0]
+    kn = sqrt(2 * kt * MASS) / (friction * diameter)
+    np.testing.assert_allclose(
+        b.friction_factor(p, T, P), friction, rtol=1e-13, atol=0
+    )
+    np.testing.assert_allclose(
+        b.diffusive_knudsen(p, T, P), kn, rtol=1e-13, atol=0
+    )
+    p.charge[0] = [1, -1]
+    plain = par.dynamics.BrownianCoagulationStrategy(RESOLVED)
+    np.testing.assert_array_equal(
+        b.coulomb_potential_ratio(p, T), plain.coulomb_potential_ratio(p, T)
+    )
+
+
+@pytest.mark.parametrize(
+    "geometry", ["spherical", "rectangular", "cylindrical"]
+)
+def test_coupled_builder_rejects_mobility_before_any_setters(geometry):
+    """An electric film must reject even an explicit null option atomically."""
+    builder = par.dynamics.WallLossFactory().get_builders()[
+        "coupled_" + geometry
+    ]
+    options = dict(
+        wall_eddy_diffusivity=0.1, field_axis="x", wall_electric_field=10.0
+    )
+    if geometry == "rectangular":
+        options["chamber_dimensions"] = (1.0, 2.0, 3.0)
+    else:
+        options["chamber_radius"] = 1.0
+    if geometry == "cylindrical":
+        options["chamber_height"] = 2.0
+    builder.set_parameters(options)
+    before = vars(builder).copy()
+    for relation in (LAW, None, 123):
+        invalid = dict(
+            options,
+            wall_eddy_diffusivity=0.5,
+            field_axis="y",
+            mobility_diameter=relation,
+        )
+        for method in [builder.check_keys, builder.set_parameters]:
+            with pytest.raises(ValueError, match="mobility_diameter"):
+                method(invalid)
+            assert vars(builder) == before
+        with pytest.raises(ValueError, match="mobility_diameter"):
+            builder.set_mobility_diameter(relation)
+
+
+@pytest.mark.parametrize("wall", [False, True])
+def test_fluent_mobility_builder_reset(wall):
+    """The relation is already in SI and can be cleared between builds."""
+    if wall:
+        builder = par.dynamics.WallLossFactory().get_builders()["spherical"]
+        options = dict(wall_eddy_diffusivity=0.1, chamber_radius=1.0)
+    else:
+        builder = par.dynamics.CoagulationFactory().get_builders()["brownian"]
+        options = dict(distribution_type=RESOLVED)
+    builder.set_parameters(options)
+    assert builder.set_mobility_diameter(LAW).build().mobility_diameter == LAW
+    assert builder.set_mobility_diameter(None).build().mobility_diameter is None
+    with pytest.raises(ValueError, match="mobility_diameter_units"):
+        builder.set_parameters(dict(options, mobility_diameter_units="nm"))

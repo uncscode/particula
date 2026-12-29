@@ -567,6 +567,11 @@ diameter in the Fuchs collection term and adds the two mobility radii
 for contact. This is a geometric assumption. A drag measurement alone
 cannot establish the collision distance of two open aggregates.
 
+For positive-mass rows, `friction_factor` and `diffusive_knudsen` use
+the same mobility radius. Omit empty slots before calling these two
+diagnostics. The separate Coulomb potential calculation still uses the
+material radius. The Brownian kernel itself ignores charge.
+
 The CPU strategy recalculates mobility from current per-particle mass,
 including after growth or a collision. Fixed bins and PDFs retain their
 material coordinates. Resolved sampling uses a matrix of all active
