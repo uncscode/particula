@@ -53,6 +53,12 @@ with the example because it supplies the mixture definitions.
 python examples/closed_water.py
 ```
 
+The [saved trajectories](examples/closed_water.csv) use the vapor diffusion
+path from [Particula #2208](https://github.com/uncscode/particula/issues/2208).
+With water diffusivity 2.5 × 10⁻⁵ m²/s and initial saturation 1.02, the
+particle phase holds 51.602 mg of water at 2 ms. The earlier viscosity
+calculation gave 51.685 mg for the same initial state.
+
 Each CSV row describes one water reservoir at one time point. Compare
 `water_activity` across time within each run. Gas and particle water change,
 but their sum, `water_budget_kg`, stays constant. When adapting the example,
