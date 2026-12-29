@@ -18,7 +18,7 @@
     <text x="101" y="65" font-size="15">After dry-air injection</text>
     <path d="M17 89H283" stroke="#617679" stroke-opacity=".55"/>
     <text x="17" y="112" font-size="16" font-weight="bold">Change in cloud droplets per cm³</text>
-    <g font-size="14"><rect x="17" y="124" width="14" height="12"/><text x="36" y="135">Measured</text><rect x="136" y="124" width="14" height="12" fill="url(#fit)" stroke="#135963"/><text x="156" y="135">Prescribed flow</text></g>
+    <g font-size="14"><rect x="17" y="124" width="14" height="12"/><text x="36" y="135">Reconstructed</text><rect x="160" y="124" width="14" height="12" fill="url(#fit)" stroke="#135963"/><text x="180" y="135">Fitted model</text></g>
     <line x1="135" y1="146" x2="135" y2="270" stroke="#617679" stroke-width="1.2"/>
     <text x="17" y="163" font-size="15" font-weight="bold">2–8 µm</text>
     <text x="17" y="229" font-size="15" font-weight="bold">Above 8 µm</text>
