@@ -143,7 +143,7 @@ def infer_immersion_activity(
         dilution_factor: Final liquid volume divided by original volume.
 
     Returns:
-        ImmersionActivity: Separate means and signed excess per standard liter.
+        Separate means and signed excess per standard liter.
 
     Raises:
         ValueError: For invalid counts, totals or nonpositive or nonfinite
