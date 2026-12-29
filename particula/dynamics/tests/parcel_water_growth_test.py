@@ -3,7 +3,9 @@
 import numpy as np
 import pytest
 from particula.dynamics.parcel import (
+    CP,
     LATENT,
+    RD,
     RHO_W,
     RV,
     SIGMA,
@@ -104,3 +106,58 @@ def test_closed_history(phase_exchange):
     np.testing.assert_allclose(
         result.temperature, temperature, rtol=0, atol=1e-10
     )
+
+
+@pytest.mark.parametrize("mass, thermal", [(0.1, None), (None, 0.6), (1, 1)])
+def test_interfacial_resistances(mass, thermal):
+    """Build independent surface resistances from incident molecular flux."""
+    radius = np.array([0.1, 0.3, 1, 5]) * 1e-6
+    temperature = np.array([288.15, 280, 295, 300])
+    pressure = np.array([85000, 70000, 95000, 101325])
+    saturation = np.array([1700, 990, 2600, 3500])
+    rh = np.array([1.01, 0.8, 1.01, 0.8])
+    args = (
+        radius,
+        np.full(4, 50e-9),
+        0.61,
+        temperature,
+        pressure,
+        rh,
+        saturation,
+    )
+    bulk = _water_growth(*args)
+    corrected = _water_growth(
+        *args, mass_accommodation=mass, thermal_accommodation=thermal
+    )
+    # The one-sided collision flux is number density times mean speed / 4.
+    inv_d = 1 / bulk.diffusion
+    inv_k = 1 / bulk.conductivity
+    if mass is not None:
+        vapor_speed = np.sqrt(8 * RV * temperature / np.pi)
+        inv_d += 4 / (mass * vapor_speed * radius)
+    if thermal is not None:
+        air_speed = np.sqrt(8 * RD * temperature / np.pi)
+        heat_capacity = CP * pressure / (RD * temperature)
+        inv_k += 4 / (thermal * air_speed * radius * heat_capacity)
+    np.testing.assert_allclose(corrected.diffusion, 1 / inv_d, rtol=2e-15)
+    np.testing.assert_allclose(corrected.conductivity, 1 / inv_k, rtol=2e-15)
+    np.testing.assert_array_equal(corrected.equilibrium, bulk.equilibrium)
+    vapor = RV * temperature * inv_d / saturation
+    heat = LATENT / temperature * (LATENT / (RV * temperature) - 1) * inv_k
+    expected = 2 * (rh - bulk.equilibrium) / (RHO_W * (vapor + heat))
+    np.testing.assert_allclose(corrected.dr2, expected, rtol=3e-15)
+    np.testing.assert_array_equal(np.sign(corrected.dr2), [1, -1, 1, -1])
+
+
+@pytest.mark.parametrize("mass, tolerance", [(1, 0.011), (0.1, 0.036)])
+def test_large_drop_limit(mass, tolerance):
+    """At 288.15 K and 850 hPa the kinetic lengths are 0.20 and 0.74 µm."""
+    radius = np.array([20, 50, 100]) * 1e-6
+    args = (radius, np.full(3, 75e-9), 0.61, 288.15, 85000, 1.01, 1700)
+    bulk = _water_growth(*args)
+    corrected = _water_growth(
+        *args, mass_accommodation=mass, thermal_accommodation=1
+    )
+    # The relative deficit is length / (radius + length), largest at 20 µm.
+    deficit = 1 - corrected.dr2 / bulk.dr2
+    assert tolerance > deficit[0] > deficit[1] > deficit[2] > 0

@@ -4,7 +4,9 @@ Mixing ratios use kg per kg dry air. Hydrostatic balance includes suspended
 liquid loading. The dilute first law uses constant dry-air heat capacity and
 latent heat, and neglects condensate volume, dry aerosol loading, sensible
 heat of water, fallout and entrainment. Diffusion and thermal resistances act
-in series (continuum growth with unit ventilation). See Rothenberg & Wang
+in series with unit ventilation. Growth defaults to continuum transport.
+Single-water CPU Radau can include interfacial resistances for vapor and
+heat independently. See Rothenberg & Wang
 (2016), doi:10.1175/JAS-D-15-0223.1, and Petters & Kreidenweis (2007),
 doi:10.5194/acp-7-1961-2007. The concrete runner operates on parcel counts
 and physical volume. Its binned number densities are counts divided by volume.
@@ -297,6 +299,40 @@ class _WaterGrowth:
     kelvin: FloatArray
 
 
+def _water_transport(
+    radius,
+    temperature,
+    pressure,
+    saturation,
+    mass_accommodation,
+    thermal_accommodation,
+):
+    """Return vapor diffusivity, heat conductivity and resistance (s/m²)."""
+    diffusion = 2.11e-5 * (temperature / 273.15) ** 1.94 * (101325 / pressure)
+    conductivity = get_thermal_conductivity(temperature)
+    if mass_accommodation is not None:
+        length = diffusion * np.sqrt(2 * np.pi / (RV * temperature))
+        diffusion = diffusion / (1 + length / (mass_accommodation * radius))
+    if thermal_accommodation is not None:
+        # Dilute air density, consistent with the dry-air heat capacity.
+        density = pressure / (RD * temperature)
+        length = (
+            conductivity
+            / (density * CP)
+            * np.sqrt(2 * np.pi / (RD * temperature))
+        )
+        conductivity = conductivity / (
+            1 + length / (thermal_accommodation * radius)
+        )
+    resistance = RHO_W * (
+        RV * temperature / (diffusion * saturation)
+        + LATENT
+        / (conductivity * temperature)
+        * (LATENT / (RV * temperature) - 1)
+    )
+    return diffusion, conductivity, resistance
+
+
 def _water_growth(
     radius: FloatArray,
     dry: FloatArray,
@@ -307,6 +343,8 @@ def _water_growth(
     saturation: float | FloatArray,
     *,
     water_r3: FloatArray | None = None,
+    mass_accommodation: float | None = None,
+    thermal_accommodation: float | None = None,
 ) -> _WaterGrowth:
     """Evaluate squared-radius growth before phase switching or scaling.
 
@@ -316,14 +354,27 @@ def _water_growth(
     Optional per-class water_r3 (liquid volume divided by 4π/3, m³) preserves
     thin films when the wet radius rounds to the dry radius.
     """
-    diffusion = 2.11e-5 * (temperature / 273.15) ** 1.94 * (101325 / pressure)
-    conductivity = get_thermal_conductivity(temperature)
-    resistance = RHO_W * (
-        RV * temperature / (diffusion * saturation)
-        + LATENT
-        / (conductivity * temperature)
-        * (LATENT / (RV * temperature) - 1)
+    transport = (
+        radius,
+        temperature,
+        pressure,
+        saturation,
+        mass_accommodation,
+        thermal_accommodation,
     )
+    if mass_accommodation is None and thermal_accommodation is None:
+        diffusion, conductivity, resistance = _water_transport(*transport)
+    else:
+        # An infinite resistance would silently disable phase exchange.
+        try:
+            with np.errstate(over="raise", divide="raise"):
+                diffusion, conductivity, resistance = _water_transport(
+                    *transport
+                )
+        except FloatingPointError as error:
+            raise ValueError(
+                "accommodation gives unrepresentable transport resistance"
+            ) from error
     activity, kelvin = _equilibrium_factors(
         radius, dry, temperature, kappa, water_r3=water_r3
     )
@@ -343,6 +394,8 @@ def _cpu_reference(
     *,
     heating_rate=0.0,
     rtol=_REFERENCE_RTOL,
+    mass_accommodation=None,
+    thermal_accommodation=None,
 ):
     """Integrate pressure, temperature, vapor and squared radii."""
     dry = np.asarray(initial.dry_radius)
@@ -360,7 +413,15 @@ def _cpu_reference(
         saturation = _saturation_pressure(temperature)
         rh = pressure * qv / (RD / RV + qv) / saturation
         dr2 = _water_growth(
-            radius, dry, initial.kappa, temperature, pressure, rh, saturation
+            radius,
+            dry,
+            initial.kappa,
+            temperature,
+            pressure,
+            rh,
+            saturation,
+            mass_accommodation=mass_accommodation,
+            thermal_accommodation=thermal_accommodation,
         ).dr2
         if not phase_exchange:
             dr2 = np.zeros_like(radius)
@@ -524,6 +585,20 @@ def _parcel_heating_rate(heating_rate, steps, initial, device):
     return values
 
 
+def _accommodation(value, name):
+    """Require one dimensionless coefficient representable in float64."""
+    if value is None:
+        return None
+    if (
+        isinstance(value, (bool, np.bool_))
+        or not isinstance(value, (int, float, np.integer, np.floating))
+        or not 0 < value <= 1
+        or float(value) == 0
+    ):
+        raise ValueError(f"{name} must be a real scalar in (0, 1]")
+    return float(value)
+
+
 def run_parcel(
     initial: ParcelInitialState | MultiVaporParcelInitialState,
     *,
@@ -536,6 +611,8 @@ def run_parcel(
     adaptive: ParcelRK23 | ParcelROS3 | None = None,
     cpu_rtol: float | None = None,
     heating_rate: float | FloatArray = 0.0,
+    mass_accommodation: float | None = None,
+    thermal_accommodation: float | None = None,
 ) -> ParcelTrajectory | MultiVaporParcelTrajectory:
     """Advance a parcel under prescribed vertical velocity and external heat.
 
@@ -544,6 +621,17 @@ def run_parcel(
     single-water parcels with a constant updraft, try device="warp:cpu",
     adaptive=ParcelROS3().
     Wind histories support CPU Radau and forward fixed-step Warp only.
+
+    Single-water CPU Radau optionally uses the zero-jump-length corrections
+    in the pyrcel model (Rothenberg & Wang, 2016, doi:10.1175/JAS-D-15-0223.1).
+    See https://pyrcel.readthedocs.io/en/latest/user_guide/sci_descr/.
+    For wet radius r (m), temperature T (K) and pressure p (Pa), replace
+    vapor diffusivity D (m²/s) and air conductivity K (W/(m K)) by
+    D / (1 + D sqrt(2π/(Rv T)) / (αm r)) and
+    K / (1 + K sqrt(2π/(Rd T)) / (αt r ρ cp)), respectively.
+    Use dilute air density ρ = p/(Rd T) (kg/m³), vapor and dry-air gas
+    constants Rv and Rd, and dry-air heat capacity cp (all J/(kg K)).
+    Each None keeps its bulk coefficient. A value of 1 still adds resistance.
 
     Args:
         initial: A subsaturated κ parcel or explicit multi-vapor wet classes.
@@ -575,6 +663,10 @@ def run_parcel(
             single-water CPU Radau. External heat adds to pressure work and
             latent heating. Disabling phase exchange removes only the latent
             term. Use zero updraft for fixed pressure.
+        mass_accommodation: Vapor sticking coefficient αm, dimensionless
+            in (0, 1], or None for continuum vapor diffusion.
+        thermal_accommodation: Heat exchange coefficient αt, dimensionless
+            in (0, 1], or None for continuum heat conduction.
 
     Returns:
         State histories and the requested Warp derivative.
@@ -582,6 +674,24 @@ def run_parcel(
     Raises:
         ValueError: Invalid state, backend, integration interval or trajectory.
     """
+    if (
+        mass_accommodation is not None or thermal_accommodation is not None
+    ) and (
+        device != "cpu"
+        or not isinstance(initial, ParcelInitialState)
+        or adaptive is not None
+        or gradient
+    ):
+        raise ValueError(
+            "accommodation requires single-water CPU Radau "
+            "without Warp, RK23, ROS3 or gradients"
+        )
+    mass_accommodation = _accommodation(
+        mass_accommodation, "mass_accommodation"
+    )
+    thermal_accommodation = _accommodation(
+        thermal_accommodation, "thermal_accommodation"
+    )
     rtol = _radau_rtol(initial, device, cpu_rtol)
     time = _parcel_output_times(steps, timestep, updraft)
     _check_history(updraft, time[-1], initial, adaptive, gradient)
@@ -617,6 +727,8 @@ def run_parcel(
             phase_exchange,
             heating_rate=rates,
             rtol=rtol,
+            mass_accommodation=mass_accommodation,
+            thermal_accommodation=thermal_accommodation,
         )
     elif device == "warp:cpu" or device == "cuda" or device.startswith("cuda:"):
         warp_device = "cpu" if device == "warp:cpu" else device

@@ -35,7 +35,8 @@ class ParcelVapor:
     name and material_index bind the gas to an analytical particle material.
     molar_mass is kg/mol, reference_pressure is Pa at reference_temperature
     (K), latent_heat is J/kg and diffusivity is m²/s at 273.15 K/101325 Pa.
-    Unit accommodation applies to this continuum model. With enabled=False
+    This continuum model requires accommodation=1. The kinetic corrections
+    in run_parcel apply only to single-water CPU Radau. With enabled=False
     the vapor remains part of the gas law and its condensed material still
     contributes to AIOMFAC activities and wet radius.
     """
