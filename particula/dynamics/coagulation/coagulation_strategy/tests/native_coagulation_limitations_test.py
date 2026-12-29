@@ -110,11 +110,25 @@ def test_size_dependent_composition_defect_persists_under_refinement(
         )
         npt.assert_array_equal(particle.masses[0], masses)
     errors, total_errors = np.array(errors), np.array(total_errors)
-    assert np.all(total_errors[1:] < 0.6 * total_errors[:-1])
-    assert total_errors[-1] < (0.004 if kind == "discrete" else 1e-5)
-    if kind == "continuous_pdf":
-        assert 0.077 < errors[-1, 0] < 0.079
-        assert -0.123 < errors[-1, 1] < -0.121
-    else:
-        assert 0.073 < errors[-1, 0] < 0.076
-        assert -0.127 < errors[-1, 1] < -0.123
+    assert np.all(total_errors[1:] < 0.3 * total_errors[:-1])
+    assert total_errors[-1] < 1e-5
+    # Independently give each pair's combined volume the composition at
+    # its exact product radius. The fixed grid approaches this assignment
+    # even though it does not preserve the two parents' species inventories.
+    products = radius[:, None] ** 3 + radius**3
+    product_fraction = np.clip(
+        0.5 + 0.3 * np.log(np.cbrt(products) / 1e-7), 0.05, 0.95
+    )
+    weights = np.exp(-0.5 * (np.log(radius / 1e-7) / 0.35) ** 2)
+    weights /= weights.sum()  # Equal log-radius intervals, negligible tails.
+    transferred = 0.5 * np.outer(weights, weights) * products
+    expected = [
+        (transferred * destination).sum() / (weights @ (radius**3 * parent)) - 1
+        for parent, destination in (
+            (fraction, product_fraction),
+            (1 - fraction, 1 - product_fraction),
+        )
+    ]
+    npt.assert_allclose(errors[-1], expected, rtol=0, atol=1e-5)
+    assert 0.077 < errors[-1, 0] < 0.079
+    assert -0.123 < errors[-1, 1] < -0.121

@@ -285,10 +285,11 @@ plt.show()
 # ## From matching plots to a scientific test
 #
 # Measure the loss from each original array. After 200 s,
-# `number_pmf - pmf_after.sum()` gives about 74,871 m⁻³ and
-# `number_pdf - trapezoid(pdf_after, x=radius_bins)` gives about 73,671 m⁻³.
-# The gap between the two losses is about 1,200 m⁻³, much smaller than the
-# initial difference introduced by summing the converted PDF.
+# `number_pmf - pmf_after.sum()` and
+# `number_pdf - trapezoid(pdf_after, x=radius_bins)` both give about
+# 73,671 m⁻³. Discrete gain now splits each radius interval equally between
+# adjacent nodes, matching the PDF integration weights. The forward widths
+# used for the plot conversion above serve a different purpose.
 #
 # To test accuracy, refine the grid and timestep separately. The
 # [constant-kernel reference](../../../../validation/material-properties/process-references.md#constant-kernel-coagulation)

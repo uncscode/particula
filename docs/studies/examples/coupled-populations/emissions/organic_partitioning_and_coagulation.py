@@ -27,7 +27,7 @@
 # Condensation creates size-dependent composition. The subsequent binned
 # coagulation changes bin populations without transporting donor species into
 # destination bins. Its saved per-species inventory changes range from about
-# −59% to +35%. Those are observed defects, not acceptable tolerances, and a
+# −59% to +33%. Those are observed defects, not acceptable tolerances, and a
 # smaller timestep cannot supply the missing species transport.
 #
 # Read the [coagulation contract](../../../../guide/processes/coagulation.md). Use a

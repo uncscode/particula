@@ -350,11 +350,11 @@ plt.show()
 # %% [markdown]
 # ## Turn a rate decomposition into a causal comparison
 #
-# Over the hour, total number falls from 5.50 × 10¹⁰ to 4.51 × 10¹⁰ m⁻³.
+# Over the hour, total number falls from 5.50 × 10¹⁰ to 4.52 × 10¹⁰ m⁻³.
 # To reconstruct the decrease, sum each rate matrix over bins and update rows
 # (`matrix[1:].sum() * dt`). On this trajectory coagulation accounts for
-# a net decrease of 5.67 × 10⁹ m⁻³, wall deposition for 3.84 × 10⁹ m⁻³,
-# and dilution for 0.358 × 10⁹ m⁻³. Their sum matches the endpoint decrease
+# a net decrease of 5.61 × 10⁹ m⁻³, wall deposition for 3.84 × 10⁹ m⁻³,
+# and dilution for 0.359 × 10⁹ m⁻³. Their sum matches the endpoint decrease
 # to rounding. Removing any one process would also change the concentrations
 # used to compute the other rates at later steps.
 #

@@ -111,7 +111,7 @@ def test_two_volumes(tmp_path):
         npt.assert_allclose(number[0], 1e10, rtol=1e-14, atol=0)
         assert 7e-5 < 1 - number[-1, 0] / number[0, 0] < 7.3e-5
         # Fixture-specific discretization envelope, see the recipe guide.
-        assert np.max(abs(mass / mass[0] - 1)) < 3.3e-6
+        assert np.max(abs(mass / mass[0] - 1)) < 5.1e-8
         histories.append((counts / volume, number, mass))
         rho = metadata["science"]["material_density_kg_m3"][0]
         r = np.cbrt(

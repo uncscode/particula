@@ -95,7 +95,7 @@ def test_replay_lost_response(client, recipe):
     np.testing.assert_allclose(
         arrays["particle_mass_density"][..., 0], inventory, rtol=1e-14, atol=0
     )
-    assert np.max(abs(inventory / inventory[0] - 1)) < 3.3e-6
+    assert np.max(abs(inventory / inventory[0] - 1)) < 5.1e-8
     assert not client.request("fetch", run_id=ref["run_id"])["ok"]
     assert not client.request("status", run_id=ref["run_id"], attempt="wrong")[
         "ok"

@@ -31,8 +31,8 @@ root. Matplotlib is optional.
 python docs/studies/tutorials/coagulation-populations/brownian_recipe.py
 ```
 
-Expect relative changes of about −7.17 × 10⁻⁵ in number density and
-−3.24 × 10⁻⁶ in particle mass density. The tutorial compares the full
+Expect relative changes of about −7.01 × 10⁻⁵ in number density and
+−4.98 × 10⁻⁸ in particle mass density. The tutorial compares the full
 0.25 and 0.50 m³ histories and removes its temporary files on exit.
 
 To keep one run, load the tutorial in the checkout and use a fresh
@@ -226,22 +226,23 @@ mode, geometric standard deviation 1.5, 10¹⁰ m⁻³ and material density
 
 | Log-spaced radii from 10 nm to 10 µm | Relative mass change at 10 s |
 | --- | --- |
-| 150 | −3.2412 × 10⁻⁶ |
-| 299 | −1.6248 × 10⁻⁶ |
-| 597 | −8.1182 × 10⁻⁷ |
+| 150 | −4.9754 × 10⁻⁸ |
+| 299 | −1.2342 × 10⁻⁸ |
+| 597 | −3.0691 × 10⁻⁹ |
 
 At 0.1 s per step, halving the log spacing reduced the error by about
-half twice. Twice the 299-node drift predicts about 3.25 × 10⁻⁶ on
-the original grid. Rounding up gives a **3.3 × 10⁻⁶** regression bound
-for this ten-second case. Adding 50 nodes above 10 µm at the original
+a factor of four each time. We use **5.1 × 10⁻⁸** as a regression bound
+for the 150-node, ten-second case. Adding 50 nodes above 10 µm at the original
 spacing changed each density by less than 7 × 10⁻¹⁰ relative at matched
 times. Separately, halving then quartering the step reduced successive
 differences. Comparing 0.025 s against 0.1 s changed number by less than
 5 × 10⁻¹¹ and mass by less than 2 × 10⁻¹² relative.
 
-These checks apply only to this distribution and interval. A separate
-40-bin trial at 10¹² m⁻³ over 600 s failed its 10⁻⁶ mass criterion with
-about 1.3% error. Its cause remains unresolved.
+These checks apply only to this distribution and interval. An earlier
+40-bin trial at 10¹² m⁻³ over 600 s had about 1.3% mass error with forward
+widths. That separate case has not been revalidated. Rerun recipes
+that used forward spacings for discrete gain, including any local references
+for remote comparisons. See the [bin convention and grid limits](../processes/coagulation.md).
 
 ## Check closed water transfer
 
