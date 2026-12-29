@@ -154,33 +154,30 @@ def _moving_integral(u0, u1, stop, start, cd, moving, right):
         return 0.0, False
 
     d = u1 - u0
-    length = np.linalg.norm(d)
-    if length == 0:
+    length_squared = d @ d
+    if length_squared == 0:
         return _excess_integral(u0, u1, stop, cd), moving
 
-    # Project onto the wind line. At distance x from its nearest point
-    # to the origin, friction speed squared is minimum² + Cd * x².
-    direction = d / length
-    center = -(u0 @ direction)
-    # Evaluate friction speed as at a forcing knot. Rounding a tangent
-    # upward can incorrectly keep motion through the entire rising leg.
-    minimum = scale * np.linalg.norm(u0 + center * direction)
-    if (
-        moving
-        and right > stop
-        and not (0 < center < length and minimum <= stop)
-    ):
+    # Project in segment time, without rounding the direction to a unit
+    # vector. Evaluate the nearest wind just as at an explicit knot. A
+    # missed tangent would keep the patch moving through the rising leg.
+    center = -(u0 @ d) / length_squared
+    closest = u0 + center * d
+    minimum = scale * np.sqrt(np.sum(closest**2))
+    if moving and right > stop and not (0 < center < 1 and minimum <= stop):
         return _excess_integral(u0, u1, stop, cd), True
 
-    def distance(level):
-        return np.sqrt(max(0.0, (level - minimum) * (level + minimum))) / scale
+    def time_offset(level):
+        # Friction speed² = minimum² + Cd |d|² (time - center)².
+        excess = max(0.0, (level - minimum) * (level + minimum))
+        return np.sqrt(excess / (cd * length_squared))
 
     total = 0.0
     if moving:
-        off = np.clip((center - distance(stop)) / length, 0.0, 1.0)
+        off = np.clip(center - time_offset(stop), 0.0, 1.0)
         total = off * _excess_integral(u0, u0 + off * d, stop, cd)
     if right > start:
-        on = np.clip((center + distance(start)) / length, 0.0, 1.0)
+        on = np.clip(center + time_offset(start), 0.0, 1.0)
         total += (1 - on) * _excess_integral(u0 + on * d, u1, stop, cd)
     return total, right >= start
 
