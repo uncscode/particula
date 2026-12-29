@@ -222,6 +222,35 @@ def test_near_freezing(mode, freezing_pressure, size):
         )
 
 
+@pytest.mark.parametrize(
+    "mode,freezing_pressure",
+    [("retain", 60224.94524933587), ("remove", 60341.97316889538)],
+)
+def test_tiny_cooling_increments_cross_freezing(mode, freezing_pressure):
+    """Many cooling increments below half a temperature ulp still add up."""
+    levels = np.r_[
+        100000,
+        np.linspace(freezing_pressure + 1e-7, freezing_pressure - 1e-7, 10001),
+    ]
+    with pytest.raises(ValueError, match="273.15"):
+        get_equilibrium_parcel(
+            levels, temperature=300, dew_point=290, liquid=mode
+        )
+
+
+def test_short_saturated_lift_above_freezing():
+    """A dense grid must not turn a warm arrival into a cold one."""
+    for size in (2, 2401):
+        path = get_equilibrium_parcel(
+            np.geomspace(100000, 99999.9806678203, size),
+            temperature=273.15001,
+            dew_point=273.15001,
+            liquid="retain",
+        )
+        # Reversible entropy conservation gives 5e-12 K above freezing.
+        assert path.temperature[-1] - 273.15 == pytest.approx(5e-12, abs=1e-13)
+
+
 @pytest.mark.parametrize("dew_point", [None, 273.15, 290, 300])
 def test_cold_endpoint(dew_point):
     """Reject exiting the warm range before or after saturation."""
