@@ -192,7 +192,7 @@ room = par.Aerosol(
         temperature=[298.15], pressure=[101325.0], saturation_ratio=[[0.0, 0.0]],
     ),
 )
-gas = room.gas.concentration
+room_conc = room.gas.concentration
 vapor = 1
 stored = 1200e-9  # kg
 exhaust = 0.0
@@ -200,8 +200,8 @@ dt = 10.0  # s
 flush = par.dynamics.Dilution(par.dynamics.DilutionStrategy(0.5 / 3600))
 
 def exchange(mass):
-    gas[0, vapor], mass = par.dynamics.get_material_vapor_exchange_step(
-        gas[0, vapor], mass, volume=volume, area=10.0,
+    room_conc[0, vapor], mass = par.dynamics.get_material_vapor_exchange_step(
+        room_conc[0, vapor], mass, volume=volume, area=10.0,
         uptake_velocity=10.0 / 3600, return_coefficient=0.25 / 3600,
         time_step=dt / 2,
     )
@@ -209,14 +209,14 @@ def exchange(mass):
 
 for _ in range(360):
     stored = exchange(stored)
-    before = gas[0, vapor]
+    before = room_conc[0, vapor]
     flush.execute(room, time_step=dt)
-    exhaust += volume * (before - gas[0, vapor])
+    exhaust += volume * (before - room_conc[0, vapor])
     stored = exchange(stored)
 
-np.testing.assert_allclose(volume * gas[0, vapor] + stored + exhaust,
+np.testing.assert_allclose(volume * room_conc[0, vapor] + stored + exhaust,
                            1300e-9, rtol=1e-12, atol=0)
-print(gas[0, vapor] * 1e9, stored / volume * 1e9, exhaust * 1e9)
+print(room_conc[0, vapor] * 1e9, stored / volume * 1e9, exhaust * 1e9)
 ```
 
 After one hour, the vapor reaches about 1.656864 µg/m³. The remaining
