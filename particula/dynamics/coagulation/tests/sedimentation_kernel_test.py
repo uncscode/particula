@@ -259,7 +259,7 @@ def test_drag_rejects_invalid_common_density_before_empty_return(density, size):
         )
 
 
-@pytest.mark.parametrize("factor", [0, 0.5, 1.0])
+@pytest.mark.parametrize("factor", [0, 0.5, 1.0, 1.01, 1.04])
 def test_prescribed_efficiency_scales_fixed_speed_kernel(factor):
     """Scalar and pair function scale the entire geometric matrix."""
     radius = np.array([3e-6, 1e-6, 3e-6])
@@ -295,7 +295,8 @@ def test_pair_efficiency_uses_ordered_radii_and_permuted_speeds():
 
 
 @pytest.mark.parametrize(
-    "invalid", [-0.01, 1.01, np.inf, np.nan, True, 1j, "0.5", np.array([0.5])]
+    "invalid",
+    [-0.01, 10**500, np.inf, np.nan, True, 1j, "0.5", np.array([0.5])],
 )
 def test_invalid_efficiency_or_pair_result(invalid):
     """Reject invalid factors even if the geometric rate vanishes."""

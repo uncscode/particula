@@ -68,7 +68,7 @@ class SedimentationCoagulationBuilder(
     def set_collision_efficiency(
         self, collision_efficiency: CollisionEfficiency | None
     ) -> Self:
-        """Set a fraction in [0, 1] or a function of ordered radii [m].
+        """Set a nonnegative factor or a function of ordered radii [m].
 
         Pass None to restore geometric collisions.
         """

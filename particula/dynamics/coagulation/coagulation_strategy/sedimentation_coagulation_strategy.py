@@ -76,7 +76,7 @@ class SedimentationCoagulationStrategy(CoagulationStrategyABC):
                 with mean effective density greater than air density.
             collision_efficiency: Dimensionless constant or deterministic
                 function of (smaller radius, larger radius) in metres with
-                values in [0, 1]. None uses unit efficiency.
+                finite nonnegative values. None uses unit efficiency.
 
         Raises:
             ValueError: Invalid distribution, settling law or constant.
@@ -88,7 +88,7 @@ class SedimentationCoagulationStrategy(CoagulationStrategyABC):
 
     @property
     def collision_efficiency(self) -> CollisionEfficiency | None:
-        """Return the configured collision fraction or radius-pair law."""
+        """Return the configured collision efficiency or radius-pair law."""
         return self._collision_efficiency
 
     @collision_efficiency.setter
