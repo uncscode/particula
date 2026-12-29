@@ -358,6 +358,8 @@ ax2.set_xlim(ax.get_xlim())
 ax2.set_xticks(np.arange(0, 7201, 1800))
 ax2.set_xticklabels([f"{t / 3600:.1f}" for t in np.arange(0, 7201, 1800)])
 ax2.set_xlabel("Time (hours)")
+# Leave room for the number axis multiplier above the first tick.
+ax2.tick_params(axis="x", pad=16)
 
 plotting.fit(fig)
 plt.show()
