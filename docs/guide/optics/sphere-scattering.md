@@ -72,11 +72,13 @@ extinction cross section of 2.758 × 10⁻¹³ m². Use this sum for
 [direct beam attenuation](population-extinction.md) and only the
 absorption term for [particle heating](optical-heating.md).
 
-The efficiency result also contains asymmetry `g`, radar-convention
-backscatter, radiation pressure and a scattering-validity mask. Multiplying
-the backscatter efficiency by the projected area gives a radar cross
-section in m². For a detector measuring light per steradian, use the
-differential cross sections below.
+The efficiency result also contains asymmetry `g`, radar backscatter,
+radiation pressure and a scattering-validity mask. Multiplying
+`q.backscatter` by the projected area $\pi r^2$ gives the radar cross
+section `cross.backscatter` in m². This is $4\pi$ times the differential
+scattering cross section at 180° for unpolarized light. To get the value
+per steradian straight back toward the source, divide `cross.backscatter`
+by $4\pi$ or use the differential cross sections below.
 
 Inputs follow NumPy broadcasting. For a spectrum for each particle, use
 `radius[:, None]` and `wavelength[None, :]`. Coefficients append an order axis;

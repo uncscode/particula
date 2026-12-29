@@ -15,7 +15,9 @@ class OpticalCrossSections(NamedTuple):
         extinction: Extinction cross section [m²].
         scattering: Scattering cross section [m²].
         absorption: Absorption cross section [m²].
-        backscatter: Radar backscatter cross section [m²], not m²/sr.
+        backscatter: Radar backscatter cross section [m²], 4π times the
+            differential scattering cross section [m² sr⁻¹] at 180° for
+            unpolarized light.
         radiation_pressure: Radiation-pressure cross section [m²].
     """
 

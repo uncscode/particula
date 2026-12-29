@@ -21,7 +21,11 @@ class PopulationOptics(NamedTuple):
         extinction: Extinction coefficient [m⁻¹].
         scattering: Scattering coefficient [m⁻¹].
         absorption: Absorption coefficient [m⁻¹].
-        backscatter: Radar backscatter coefficient [m⁻¹].
+        backscatter: Radar backscatter coefficient [m⁻¹], 4π times the
+            differential scattering coefficient at 180° for unpolarized
+            light. The lidar backscatter coefficient is
+            `backscatter / (4 * np.pi)` [m⁻¹ sr⁻¹]. Where `backscatter > 0`,
+            the lidar ratio is `4 * np.pi * extinction / backscatter` [sr].
         radiation_pressure: Radiation-pressure coefficient [m⁻¹].
         single_scattering_albedo: Scattering/extinction, zero if undefined.
         asymmetry: Scattering-weighted cosine, zero if undefined.
