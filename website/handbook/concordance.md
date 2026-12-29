@@ -1,0 +1,63 @@
+# Resolve a handbook citation
+
+Use a string key and an exact page-local fragment for a durable citation.
+Printed numbers require an edition. For example, II.1.1 means inlet sampling
+in December (key 10.1) and Köhler activation in January (key 6.1). The names
+`december` and `january` identify the five-part and seven-part arrangements.
+They imply no release status.
+
+From the repository root, run `python website/handbook/concordance.py` to
+validate the tables and `python -m unittest discover -s website/handbook -p
+test_concordance.py` for regression checks. Both use the standard library.
+A script in this directory can translate a passage as follows.
+
+```python
+import concordance
+
+book = concordance.load()
+section = book.lookup("december", "II.4.2")
+assert section.key == "10.24"
+assert section.january == "IV.1.2"
+assert section.chapter_key_december == "10d"
+url = book.url("key", section.key, "theory-10.24.1")
+assert book.lookup("route", section.route) == section
+rows = [r for r in book.index_rows("january") if r["selected_part"] == "IV"]
+```
+
+## Tracked inputs
+
+Both CSV files use UTF-8, a header, comma separators and standard CSV quoting.
+Read all columns as strings. A numeric conversion can collapse distinct keys.
+
+- [sections.csv](sections.csv) lists 145 sections in January reading order.
+  Each row gives the permanent key, historical chapter key, December and
+  January numbers, title and route relative to the site root without edge
+  slashes. The source is `docs/{route}.md` and the section ID is `theory-{key}`.
+  Preserve the historical chapter key even where a chapter splits. Chapter 6
+  contributes to both I.6 and II.1 in January.
+- [index.csv](index.csv) lists 587 source occurrences. Keep the preferred
+  term, aliases, December part, permanent section key, fragment without
+  `#`, raw entry type and related terms. Empty optional cells are empty
+  strings. Semicolons separate multiple aliases. Keep capitalization and
+  example variants until the renderer groups terms and locations.
+- [concordance.py](concordance.py) exposes both tables as `book.sections`
+  and `book.entries`. Each joined index row retains the original fields
+  and adds `december`, `january`, `january_part`, `url`, `selected_number`
+  and `selected_part`. Group by the selected part. Resolve offline filenames
+  from the destination route in the target volume and retain the fragment.
+
+## Maintaining compatibility
+
+For a move, change the new edition label and reading order together.
+Update the chapter sizes in `LAYOUTS` if chapter boundaries change. Preserve
+the key, old number, route and passage IDs. The regression digest pins the
+sorted December key, chapter key, number and route tuples, so a plausible
+swap of two historical labels still fails. Compare historical citations
+before considering any change to that baseline.
+
+Validation checks explicit Markdown anchors in the handbook's
+`<a id="…"></a>` form on the selected page. It does not verify generated
+headings, rendered links, pagination or surrounding prose. The registry
+covers numbered articles. Keep supplementary pages, old part landing pages
+and their indexes accessible separately. A former part can span several
+new parts, so its old links cannot all redirect to one new part.

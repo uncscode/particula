@@ -1,0 +1,188 @@
+"""Resolve handbook citations without using page order as identity."""
+
+import csv
+import re
+from collections import Counter
+from dataclasses import asdict, dataclass, fields
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+DOCS = HERE.parents[1] / "docs"
+PARTS = ("I", "II", "III", "IV", "V", "VI", "VII")
+# Section counts in chapter order, grouped by part.
+LAYOUTS = {
+    "december": (
+        (5, 5, 6, 4, 5, 7, 5, 5, 7),
+        (8, 8, 4, 3, 7, 5),
+        (4, 4, 5, 5, 4, 4),
+        (4, 5, 4, 5),
+        (4, 4, 4, 5),
+    ),
+    "january": (
+        (5, 5, 6, 4, 5, 2),
+        (5, 5, 5, 7),
+        (8, 8, 4),
+        (3, 7, 5),
+        (4, 4, 5, 5, 4, 4),
+        (4, 5, 4, 5),
+        (4, 4, 4, 5),
+    ),
+}
+
+
+@dataclass(frozen=True)
+class Section:
+    """One permanent destination with two printed labels."""
+
+    key: str
+    chapter_key_december: str
+    december: str
+    january: str
+    title: str
+    route: str
+
+
+@dataclass(frozen=True)
+class Entry:
+    """One source index occurrence, before editorial grouping."""
+
+    preferred_term: str
+    aliases: str
+    part: str
+    permanent_key: str
+    anchor: str
+    entry_type: str
+    related_terms: str
+
+
+def _read(path, record):
+    with path.open(encoding="utf-8", newline="") as stream:
+        reader = csv.reader(stream, strict=True)
+        if next(reader, None) != [field.name for field in fields(record)]:
+            raise ValueError(f"Unexpected columns in {path}")
+        rows = []
+        for row in reader:
+            if len(row) != len(fields(record)):
+                raise ValueError(f"Invalid row at {path}:{reader.line_num}")
+            rows.append(record(*row))
+        return tuple(rows)
+
+
+def _labels(layout):
+    return [
+        f"{PARTS[p]}.{chapter}.{section}"
+        for p, counts in enumerate(layout)
+        for chapter, count in enumerate(counts, 1)
+        for section in range(1, count + 1)
+    ]
+
+
+class Concordance:
+    """Validate the two edition maps against explicit Markdown anchors."""
+
+    def __init__(self, sections, entries, docs=DOCS):
+        """Check identities, edition layouts and passage targets."""
+        self.sections = tuple(sections)
+        self.entries = tuple(entries)
+        self._maps = {name: {} for name in ("key", "route", *LAYOUTS)}
+        self._anchors = {}
+        self._validate_sections(docs)
+        self._validate_entries()
+
+    def _validate_sections(self, docs):
+        chapters = {}
+        for section in self.sections:
+            for name, mapping in self._maps.items():
+                value = getattr(section, name)
+                if not value or value in mapping:
+                    raise ValueError(f"Empty or duplicate {name}: {value}")
+                mapping[value] = section
+            chapter = section.december.rsplit(".", 1)[0]
+            code = section.chapter_key_december
+            if not code or chapters.setdefault(chapter, code) != code:
+                raise ValueError(f"Inconsistent chapter key for {chapter}")
+            if not section.title or not re.fullmatch(
+                r"theory/(?:[a-z0-9-]+/)*[a-z0-9-]+", section.route
+            ):
+                raise ValueError(f"Invalid title or route for {section.key}")
+            source = docs / f"{section.route}.md"
+            anchors = Counter(
+                re.findall(
+                    r'<a id="([^"]+)"></a>', source.read_text(encoding="utf-8")
+                )
+            )
+            self._anchors[section.key] = anchors
+            self.url("key", section.key)
+        if len(set(chapters.values())) != len(chapters):
+            raise ValueError("Reused December chapter key")
+        for edition, layout in LAYOUTS.items():
+            if set(self._maps[edition]) != set(_labels(layout)):
+                raise ValueError(f"Incomplete or invalid {edition} numbering")
+        if list(self._maps["january"]) != _labels(LAYOUTS["january"]):
+            raise ValueError("Expected January reading order")
+
+    def _validate_entries(self):
+        seen = set()
+        for entry in self.entries:
+            section = self.lookup("key", entry.permanent_key)
+            identity = (entry.preferred_term, section.key, entry.anchor)
+            if identity in seen:
+                raise ValueError(f"Duplicate index target {identity}")
+            seen.add(identity)
+            if (
+                not entry.preferred_term.strip()
+                or not entry.entry_type.strip()
+                or entry.part != section.december.split(".")[0]
+            ):
+                raise ValueError(f"Invalid index metadata for {identity}")
+            self.url("key", section.key, entry.anchor)
+        if len(seen) != 587:
+            raise ValueError(f"Expected 587 index entries, found {len(seen)}")
+
+    def lookup(self, namespace, value):
+        """Resolve an exact key, route or edition-qualified number."""
+        try:
+            return self._maps[namespace][value]
+        except KeyError as exc:
+            raise ValueError(f"Unknown {namespace}: {value}") from exc
+
+    def url(self, namespace, value, anchor=None):
+        """Return a canonical section or page-local passage URL."""
+        section = self.lookup(namespace, value)
+        if anchor is None:
+            anchor = f"theory-{section.key}"
+        if self._anchors[section.key][anchor] != 1:
+            raise ValueError(f"Missing or ambiguous {section.route}#{anchor}")
+        return f"https://particula.science/{section.route}/#{anchor}"
+
+    def index_rows(self, edition):
+        """Join raw occurrences to both editions and select a part."""
+        if edition not in LAYOUTS:
+            raise ValueError(f"Unknown edition: {edition}")
+        for entry in self.entries:
+            section = self.lookup("key", entry.permanent_key)
+            number = getattr(section, edition)
+            yield {
+                **asdict(entry),
+                "december": section.december,
+                "january": section.january,
+                "january_part": section.january.split(".")[0],
+                "url": self.url("key", section.key, entry.anchor),
+                "selected_number": number,
+                "selected_part": number.split(".")[0],
+            }
+
+
+def load():
+    """Read the tracked registry relative to this module."""
+    return Concordance(
+        _read(HERE / "sections.csv", Section),
+        _read(HERE / "index.csv", Entry),
+    )
+
+
+if __name__ == "__main__":
+    book = load()
+    print(
+        f"Validated {len(book.sections)} sections, {len(book.entries)} entries"
+    )
