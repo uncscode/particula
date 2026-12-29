@@ -783,19 +783,19 @@ def _check_history(updraft, stop, initial, adaptive, gradient)
 
 Validate coverage and the available forward integrations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L464-L475)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L480-L491)
 
 ## particula.dynamics.parcel._cpu_reference
 
 *function*
 
 ```python
-def _cpu_reference(initial, wet, time, updraft, phase_exchange, *, rtol=_REFERENCE_RTOL)
+def _cpu_reference(initial, wet, time, updraft, phase_exchange, *, heating_rate=0.0, rtol=_REFERENCE_RTOL)
 ```
 
 Integrate pressure, temperature, vapor and squared radii.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L337-L414)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L337-L430)
 
 ## particula.dynamics.parcel._equilibrium
 
@@ -831,6 +831,18 @@ def _initial_radii(initial)
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L230-L284)
 
+## particula.dynamics.parcel._parcel_heating_rate
+
+*function*
+
+```python
+def _parcel_heating_rate(heating_rate, steps, initial, device)
+```
+
+Validate signed dry-air-specific power before dispatch.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L507-L524)
+
 ## particula.dynamics.parcel._parcel_output_times
 
 *function*
@@ -841,7 +853,7 @@ def _parcel_output_times(steps, timestep, updraft)
 
 Validate common parcel forcing and construct the output time grid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L417-L436)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L433-L452)
 
 ## particula.dynamics.parcel._radau_rtol
 
@@ -853,7 +865,7 @@ def _radau_rtol(initial, device, cpu_rtol)
 
 Limit relaxation to the single-water reference before dispatch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L478-L488)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L494-L504)
 
 ## particula.dynamics.parcel._run_multivapor
 
@@ -865,7 +877,7 @@ def _run_multivapor(initial, time, updraft, device, adaptive, phase_exchange, gr
 
 Dispatch the explicit wet-state parcel after validating its controls.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L439-L461)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L455-L477)
 
 ## particula.dynamics.parcel._saturation_pressure
 
@@ -902,10 +914,10 @@ thin films when the wet radius rounds to the dry radius.
 *function*
 
 ```python
-def run_parcel(initial: ParcelInitialState | MultiVaporParcelInitialState, *, updraft: float | TabulatedUpdraft | CirrusWave, timestep: float, steps: int, device: str = 'cpu', gradient: bool = False, phase_exchange: bool = True, adaptive: ParcelRK23 | ParcelROS3 | None = None, cpu_rtol: float | None = None) -> ParcelTrajectory | MultiVaporParcelTrajectory
+def run_parcel(initial: ParcelInitialState | MultiVaporParcelInitialState, *, updraft: float | TabulatedUpdraft | CirrusWave, timestep: float, steps: int, device: str = 'cpu', gradient: bool = False, phase_exchange: bool = True, adaptive: ParcelRK23 | ParcelROS3 | None = None, cpu_rtol: float | None = None, heating_rate: float | FloatArray = 0.0) -> ParcelTrajectory | MultiVaporParcelTrajectory
 ```
 
-Advance a parcel under prescribed signed vertical velocity.
+Advance a parcel under prescribed vertical velocity and external heat.
 
 The default high-accuracy CPU Radau reference can take many internal
 steps on slow lifts with many particles per kilogram of dry air. For
@@ -924,6 +936,7 @@ Wind histories support CPU Radau and forward fixed-step Warp only.
 - `phase_exchange` (`bool`) (default: `True`) — Enable signed condensation and latent feedback. A passive run retains the initial equilibrium water on each class.
 - `adaptive` (`ParcelRK23 | ParcelROS3 | None`) (default: `None`) — Optional Warp RK23 or ROS3 controls. Internal steps end at the requested output times. The gradient follows the accepted discrete schedule.
 - `cpu_rtol` (`float | None`) (default: `None`) — Relative local error tolerance for single-water CPU Radau, including wind histories. None retains 2e-10. The value after conversion to float64 must lie in [2e-10, 1e-7]. Component absolute tolerances scale in proportion to this value. Check the trajectory and water budget against the default.
+- `heating_rate` (`float | FloatArray`) (default: `0.0`) — External power (W per kg dry air), positive for heating and negative for cooling. A finite scalar applies throughout. For a vector of shape (steps,), entry i applies from i * timestep to (i + 1) * timestep in elapsed seconds. Nonzero rates require single-water CPU Radau. External heat adds to pressure work and latent heating. Disabling phase exchange removes only the latent term. Use zero updraft for fixed pressure.
 
 **Returns**
 
@@ -933,4 +946,4 @@ Wind histories support CPU Radau and forward fixed-step Warp only.
 
 - `ValueError` — Invalid state, backend, integration interval or trajectory.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L491-L623)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L527-L674)
