@@ -125,7 +125,7 @@ def _select_pops_calibration(instrument, variables, profile, requested):
     profile["pops_calibration"] = {
         "material": calibration,
         "source": {
-            key: _text(variables[key].calibration)
+            key: _attribute_value(variables[key].calibration)
             for key in (spectrum.variable, axis, bounds)
             if hasattr(variables[key], "calibration")
         },
