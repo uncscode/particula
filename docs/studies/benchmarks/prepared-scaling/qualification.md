@@ -52,9 +52,11 @@ warmed. Graph recording and its first replay have distinct costs.
 
 "Direct" refers to retained low-level kernel calls without repeated public
 wrapper preflight. The [original Brownian worker](https://github.com/uncscode/particula/blob/464738b147526193709ba206e51c9b946d375494/scripts/gpu_studies/worker.py#L68-L78)
-set `brownian_parallel=None` on the prepared CUDA call. This selected pairs
-serially in each box for the full timestep, without recording or replaying a
-substep schedule.
+set `brownian_parallel=None` on the prepared CUDA call. One thread per box
+computed particle properties, found the maximum pair collision rate and
+selected pairs for the full timestep. The [prepared implementation](https://github.com/uncscode/particula/blob/464738b147526193709ba206e51c9b946d375494/particula/gpu/kernels/_brownian_parallel.py#L1-L7)
+parallelized the first two tasks and kept pair selection sequential. Neither
+mode recorded or replayed a substep schedule.
 
 Native NumPy comparisons are limited to matching condensation
 and dilution semantics. Condensation workloads include exponential dilution and

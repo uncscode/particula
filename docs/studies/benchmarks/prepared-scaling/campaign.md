@@ -50,8 +50,10 @@ For one Brownian step in one box of 16,384 particles, the RTX 5060
 [resident medians](https://github.com/uncscode/particula/blob/255fa651f912a6ce9a64a8e807a5aa20d43e85bd/docs/data/gpu/rtx5060.json#L1401-L1450)
 were 161.555709 s for legacy CUDA and 0.137832 s for prepared CUDA.
 Their ratio (about **1,172×**) compares two GPU implementations at
-`464738b14`. The legacy worker disabled parallel pair selection and ran the
-serial selector once for the full step. The [later substep replay method](qualification.md#brownian-substep-replay)
+`464738b14`. The legacy selector ran once for the full step. Prepared CUDA
+parallelized particle property calculations and the search for the highest
+pair collision rate. Both modes selected collision pairs sequentially within
+each box. The [later substep replay method](qualification.md#brownian-substep-replay)
 has no timing result in this campaign.
 
 All four CUDA modes produced the same final aerosol state hash. Pair work
