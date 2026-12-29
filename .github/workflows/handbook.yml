@@ -96,6 +96,6 @@ jobs:
             flags+=(--prerelease)
           fi
           gh release create "$tag" "${flags[@]}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "The Particula Handbook of Aerosol Science · $EDITION" --latest=false \
+            --title "The Particula Handbook · $EDITION" --latest=false \
             --notes "Complete offline edition from $GITHUB_SHA. The EPUB includes embedded equation images, structured MathML and offline figures." \
             particula-handbook.epub particula-handbook.pdf cover.png SHA256SUMS

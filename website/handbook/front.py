@@ -7,8 +7,7 @@ from pathlib import Path
 from lxml import html
 from playwright.sync_api import sync_playwright
 
-TITLE = "The Particula Handbook of Aerosol Science"
-SUBTITLE = "A Universe in Suspension"
+TITLE = "The Particula Handbook"
 FRONT = {
     "cover": "Cover",
     "titlepage": "Title page",
@@ -59,7 +58,6 @@ and a ringed planet."/></div>"""),
         "titlepage": html.fragment_fromstring(f"""
 <div class="titlepage">
 <h1>{TITLE}</h1>
-<p class="subtitle">{SUBTITLE}</p>
 <p class="byline">Particula contributors</p>
 <p>{label}</p>
 <div class="project">
@@ -75,7 +73,7 @@ github.com/uncscode/particula</a></p>
 <h1>Copyright and citation</h1>
 <p>{label} · Particula contributors</p>
 <h2>Suggested citation</h2>
-<p>Particula contributors. <em>{TITLE}. {SUBTITLE}.</em>
+<p>Particula contributors. <em>{TITLE}.</em>
 {label}. <a href="https://particula.science/theory/">
 https://particula.science/theory/</a></p>
 <p>For a specific result, include the section number and cite the original

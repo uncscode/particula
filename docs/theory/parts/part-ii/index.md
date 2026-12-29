@@ -1,5 +1,5 @@
 ---
-description: Follow a particle from the inlet to a reported concentration, compare instruments and find the symbols and methods used in Part II of The Particula Handbook of Aerosol Science.
+description: Follow a particle from the inlet to a reported concentration, compare instruments and find the symbols and methods used in Part II of The Particula Handbook.
 ---
 
 # Part II · Aerosol Measurement and Characterization
