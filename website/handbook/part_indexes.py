@@ -53,9 +53,24 @@ def names(terms):
     return set(terms).union(*(term["aliases"] for term in terms.values()))
 
 
+def moved_names(book, part):
+    """Map old bookmarks to destinations of passages from that same part."""
+    old = {"I": "I", "III": "II"}.get(part)
+    if not old:
+        return {}
+    moved = {}
+    for term, data in book.volume_index("december", old).items():
+        targets = {row["january_part"] for row in data["locations"]} - {part}
+        if targets:
+            for name in (term, *data["aliases"]):
+                moved[name] = sorted(targets)
+    return moved
+
+
 def entries(book, part):
     """Yield local locations, aliases and redirects for older bookmarks."""
     terms = book.volume_index("january", part)
+    moved = moved_names(book, part)
     for term, data in terms.items():
         fields = [f"**{term}**"]
         for row in data["locations"]:
@@ -65,6 +80,9 @@ def entries(book, part):
             fields.append(
                 f"{label} [{section.january}](../../{path}.md#{row['anchor']})"
             )
+        # Keep the local passages and point to the rest of this same entry.
+        for target in moved.get(term, ()):
+            fields.append(reference(part, target, term))
         related = []
         for name, targets in data["see_also"].items():
             for target in (part,) if part in targets else targets:
@@ -75,12 +93,12 @@ def entries(book, part):
         for alias in data["aliases"]:
             yield alias, f"{alias} · see {reference(part, part, term)}"
 
-    # Measurement bookmarks must still resolve after the split. Foundations
-    # also keeps its letter headings where all terms moved to weather.
-    if part in ("I", "III"):
-        old, new = ("I", "II") if part == "I" else ("II", "IV")
-        for name in names(book.volume_index("december", old)) - names(terms):
-            yield name, reference(part, new, name)
+    # A completely relocated term or alias only needs an onward link.
+    for name in moved.keys() - names(terms):
+        yield (
+            name,
+            " · ".join(reference(part, target, name) for target in moved[name]),
+        )
 
 
 def render(book, part):

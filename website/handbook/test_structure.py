@@ -16,7 +16,7 @@ class StructureTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        """Load the registry once for the three consistency checks."""
+        """Load the registry once for the consistency checks."""
         cls.book = concordance.load()
 
     def test_frozen_occurrences(self):
@@ -57,6 +57,38 @@ class StructureTests(unittest.TestCase):
             "(../part-ii/subject-index.md#hygroscopicity)",
             observations,
         )
+
+    def test_split_bookmarks(self):
+        """An old entry still reaches both its local and moved passages."""
+
+        def entry(part, anchor):
+            marker = f'<a id="{anchor}"></a>'
+            rows = index_path(part).read_text().splitlines()
+            matches = [row for row in rows if marker in row]
+            self.assertEqual(len(matches), 1, (part, anchor))
+            return matches[0]
+
+        splits = {
+            "activity-water": ("I", "II", "4.1.2", "6.1.1-p2"),
+            "mixing-state": ("I", "II", "3.2.4", "9.1.2"),
+            "cloud-probes": ("III", "IV", "10.22.1", "10.29.2-p43"),
+            "growth-factor": ("III", "IV", "10.19.1-p2", "10.23.2-p3"),
+            "inlet-efficiency": ("III", "IV", "10.1.1-p3", "10.33.1"),
+            "time-alignment": ("III", "IV", "10.7.3", "10.33.1-p22"),
+        }
+        for anchor, (part, target, local, moved) in splits.items():
+            with self.subTest(bookmark=anchor):
+                source = entry(part, anchor)
+                directory = index_path(target).parent.name
+                self.assertIn(f"#theory-{local})", source)
+                self.assertIn(
+                    f"in Part {target}]"
+                    f"(../{directory}/subject-index.md#{anchor})",
+                    source,
+                )
+                self.assertIn(f"#theory-{moved})", entry(target, anchor))
+        # The separate December measurement entry never split.
+        self.assertNotIn("#mixing-state)", entry("III", "mixing-state"))
 
     def test_reading_order_and_indexes(self):
         """Check the ordered menu and every local and global index target."""
