@@ -523,6 +523,20 @@ def test_wet_mixed_salt_starts(execution, water):
         assert base * acid * pressure**2 == pytest.approx(
             22.1 * np.exp(-NH3_298.log_k - HCL_298.log_k), rel=1e-8, abs=0
         )
+        # Check each pressure too. The ratio of activity products gives
+        # a(NH4+) / a(H+) because both products contain chloride.
+        acid_product = liquid.ion_activity_products[
+            liquid.electrolyte_ids.index((205, 242))
+        ]
+        np.testing.assert_allclose(
+            [base * pressure, acid * pressure],
+            [
+                product / acid_product * np.exp(-NH3_298.log_k),
+                acid_product * np.exp(-HCL_298.log_k),
+            ],
+            rtol=1e-8,
+            atol=0,
+        )
         amounts = [base, acid, salt, ammonium, chloride, proton]
         if crystal == 0:
             reference = amounts
