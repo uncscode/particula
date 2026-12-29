@@ -121,6 +121,46 @@ it is not total flux transmission through a multiply scattering cloud.
 
 To include light scattered back into the radiation field, continue to [solar flux through a parcel or column](solar-flux.md).
 
+### Integrate a lidar return over range gates
+
+Reversing a column leaves its direct transmission unchanged. A lidar
+echo depends on layer order because the light crosses all nearer material
+twice. For each gate, `get_lidar_gate_integral` integrates the
+[single-scattering term](../../theory/measurements/elastic-lidar.md#theory-10.27.1-eq2)
+$\beta(r) T^2(r)$, including loss inside the gate. Here $T(r)$ is one-way
+transmission from the instrument to range $r$.
+
+For one wavelength, supply constant extinction (m⁻¹) and differential
+backscatter (m⁻¹ sr⁻¹) per layer, nearest first. Divide particle
+`PopulationOptics.backscatter` by $4\pi$ to convert from the radar
+convention. Add [molecular backscatter](solar-flux.md#calculate-molecular-scattering-at-one-altitude)
+directly and include molecular scattering in extinction.
+
+Measure all distances along the beam in metres, starting the layer edges
+at zero. Each gate is a pair of increasing ranges within the profile.
+Gates can cross layer boundaries, overlap or leave gaps. Try two 1 km
+layers with lidar ratios of 40 and 50 sr.
+
+```python
+import numpy as np
+from particula.optics import get_lidar_gate_integral
+
+alpha = np.array([0.00015, 0.00004])
+beta = alpha / np.array([40, 50])
+edges = [0, 1000, 2000]
+gates = np.array([[0, 1000], [1000, 2000]])
+integral = get_lidar_gate_integral(alpha, beta, edges, gates)
+mean = integral / (gates[:, 1] - gates[:, 0])
+```
+
+The integrals are 0.003240 and 0.000570 sr⁻¹ in the requested order.
+Dividing by each gate width gives the mean in m⁻¹ sr⁻¹. Reverse both
+coefficient arrays to view these equal-width layers from the other end.
+The integrals become 0.000769 and 0.002991 sr⁻¹. For unequal layers,
+also rebuild the edges from the reversed thicknesses. These values
+exclude geometric spreading, detector response, overlap and multiple
+scattering.
+
 ### Use areas from a nonspherical calculation
 
 Particula's own optical solvers assume spheres. If another program or formula

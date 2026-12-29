@@ -18,6 +18,7 @@ from particula.optics.cross_sections import (
     get_differential_mueller_matrix,
     get_phase_matrix,
 )
+from particula.optics.lidar import get_lidar_gate_integral
 from particula.optics.mie import (
     MieCoefficients,
     MieEfficiencies,
@@ -82,6 +83,7 @@ __all__ = [
     "ocean_surface",
     "ross_li_surface",
     "get_column_optics",
+    "get_lidar_gate_integral",
     "get_mass_specific_opacity",
     "PopulationOptics",
     "get_population_weights",
