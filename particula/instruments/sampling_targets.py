@@ -20,16 +20,21 @@ def _sampling_fraction(
         aerodynamic_diameter
     ):
         raise ValueError("aerodynamic_diameter must contain real numbers")
-    diameter = diameter.astype(np.float64, copy=False)
-    if not np.all((diameter > 0) & (diameter <= 100e-6)):
+    if not np.all((diameter > 0) & (diameter <= np.float64(100e-6))):
         raise ValueError("aerodynamic_diameter must be in (0, 100e-6] m")
 
-    diameter_um = diameter * 1e6
+    # Keep wider inputs through the logarithm so tiny diameters stay positive.
+    diameter_um = diameter * np.float64(1e6)
     fraction = 0.5 * (1 + np.exp(-0.06 * diameter_um))
     if offset is not None:
         # Phi(-x) avoids cancellation in 1 - Phi(x) for large diameters.
-        fraction *= ndtr(offset - 2.466 * np.log(diameter_um))
-    return float(fraction) if fraction.ndim == 0 else fraction
+        argument = offset - 2.466 * np.log(diameter_um)
+        fraction *= ndtr(np.asarray(argument, dtype=np.float64))
+    return (
+        float(fraction)
+        if fraction.ndim == 0
+        else np.asarray(fraction, dtype=np.float64)
+    )
 
 
 def get_inhalable_fraction(

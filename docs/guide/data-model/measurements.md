@@ -235,8 +235,9 @@ fraction = get_respirable_fraction(diameter_um * 1e-6)
 for n in (4, 3):
     count = count_cm3[:n]
     mass = count * diameter_um[:n] ** 3
-    print(np.average(fraction[:n], weights=count),
-          np.average(fraction[:n], weights=mass))
+    by_count = np.average(fraction[:n], weights=count)
+    by_mass = np.average(fraction[:n], weights=mass)
+    print(by_count, by_mass)
 ```
 
 The target selects **99.53% by count and 2.52% by mass**. The 10 µm class
@@ -247,6 +248,7 @@ These historical targets use the printed coefficients in
 [Hinds, *Aerosol Technology*, 2nd ed. (1999), pp. 246, 250–251 and 254](https://ftp.cdc.gov/pub/Documents/OEL/02.%20Kuempel/References/Hinds_1999-Aerosol%20technology.pdf#page=15),
 Eqs. 11.7, 11.10–11 and 11.15–16. They do not predict individual deposition,
 inlet losses or actual instrument response, or provide regulatory guidance.
+See how the [respirable convention compares with cyclone measurements](../../theory/properties/equivalent-diameters.md#theory-3.4.3-eq2).
 
 ## Work with spectra and matrices
 
