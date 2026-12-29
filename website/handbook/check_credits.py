@@ -3,6 +3,7 @@
 import re
 import shutil
 import subprocess
+from collections import defaultdict
 from unicodedata import normalize
 
 from credits import (
@@ -82,29 +83,61 @@ def check_epub(book, ids):
                 raise ValueError(f"Broken credit link for {anchor}")
 
 
-def check_pdf_links(doc, ids, start):
-    """Require PDF destinations in both directions, separate from the TOC."""
+def marker_pages(pages, origin, number):
+    """Locate the printed marker at the end of a possibly split paragraph."""
+    marker = f"[Credit{number}]"
+    if marker in pages[origin]:
+        return {origin}
+    if origin + 1 < len(pages):
+        if marker in pages[origin + 1]:
+            return {origin + 1}
+        if marker in pages[origin] + pages[origin + 1]:
+            return {origin, origin + 1}
+    raise ValueError(f"Missing credit {number} near page {origin + 1}")
+
+
+def pdf_link_origins(doc):
+    """A wrapped annotation can occupy multiple rectangles on one page."""
+    origins = defaultdict(set)
+    for i, page in enumerate(doc.pages):
+        for annotation in page.get("/Annots", []):
+            if "/Dest" in annotation:
+                origins[str(annotation["/Dest"])].add(i)
+    return origins
+
+
+def check_pdf_links(doc, ids, start, pages):
+    """Check each link from its own source page, ignoring line wraps."""
     boundaries = {page.objgen: i for i, page in enumerate(doc.pages)}
-    first = boundaries[doc.Root.Dests["/" + next(iter(ids.values()))][0].objgen]
-    forward = {
-        str(a.Dest)
-        for page in doc.pages[first:start]
-        for a in page.get("/Annots", [])
-        if "/Dest" in a
-    }
-    back = {
-        str(a.Dest)
-        for page in doc.pages[start:]
-        for a in page.get("/Annots", [])
-        if "/Dest" in a
-    }
-    for key, anchor, _, _ in records(ids):
+
+    def page_for(name):
+        return boundaries[doc.Root.Dests[name][0].objgen]
+
+    origins = pdf_link_origins(doc)
+    # Remove the running footer before joining a marker across a page break.
+    body = [
+        compact("".join(p.rstrip().splitlines()[:-1])) for p in pages[:start]
+    ]
+    first = page_for("/" + next(iter(ids.values())))
+    articles = "".join(body[first:])
+    for n, (key, anchor, _, _) in enumerate(records(ids), 1):
+        if articles.count(f"[Credit{n}]") != 1 + (anchor in CAPTIONS):
+            raise ValueError(f"Missing printed credit marker for {anchor}")
         for i in range(1 + (anchor in CAPTIONS)):
             target = anchor + "-caption" if i else anchor
-            if f"/credits-{target}" not in forward:
-                raise ValueError(f"Missing PDF link to {target}")
-            if f"/{key}-credit-{anchor}-{i}" not in back:
-                raise ValueError(f"Missing PDF return link to {anchor}")
+            forward = f"/credits-{target}"
+            back = f"/{key}-credit-{anchor}-{i}"
+            source, credit = page_for(back), page_for(forward)
+            if not first <= source < start <= credit:
+                raise ValueError(f"Misplaced PDF destination for {target}")
+            if origins[forward] != marker_pages(body, source, n):
+                raise ValueError(
+                    f"Missing PDF link to {target} from its marker"
+                )
+            if origins[back] != {credit}:
+                raise ValueError(
+                    f"Missing PDF return link to {anchor} on page {credit + 1}"
+                )
 
 
 def check_pdf(file, pages, start, ids, links):
@@ -127,7 +160,14 @@ def check_pdf(file, pages, start, ids, links):
     if not credits.lstrip().startswith(TITLE):
         raise ValueError("Missing PDF credits heading")
     check_text(credits, ids, links)
-    articles = compact("".join(pages[:start]))
-    for n, (_, anchor, _, _) in enumerate(records(ids), 1):
-        if articles.count(f"[Credit{n}]") != 1 + (anchor in CAPTIONS):
-            raise ValueError(f"Missing printed credit marker for {anchor}")
+
+
+if __name__ == "__main__":
+    # Run against the rendered drawer without starting Chromium or printing.
+    from build import prepare, prepare_export
+
+    nav, ids, _, articles = prepare()
+    prepare_export(nav, ids, articles)
+    page = articles["credits"]
+    check_text(page.text_content(), ids, set(page.xpath(".//a/@href")))
+    print(f"Verified {len(records(ids))} Handbook source credits")

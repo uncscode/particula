@@ -7,7 +7,13 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 from build import outline, prepare_export, xhtml
-from check_credits import check_epub, check_pdf, check_pdf_links, check_text
+from check_credits import (
+    check_epub,
+    check_pdf,
+    check_pdf_links,
+    check_text,
+    marker_pages,
+)
 from credits import LICENSES, records
 from lxml import etree, html
 from print_book import print_section
@@ -131,30 +137,62 @@ class CreditTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Misplaced license"):
             prepare_export({"items": [{"slug": FOREST}]}, ids.copy(), wrong)
 
-    def test_pdf_wrapped_link(self):
-        """Two pieces of one annotation cannot replace a caption link."""
-
-        class Annotation(dict):
-            def __init__(self, dest):
-                super().__init__({"/Dest": dest})
-                self.Dest = dest
+    def test_pdf_link_origins(self):
+        """Swaps preserve book-wide sets but break both local relations."""
 
         class Page(dict):
             def __init__(self, n, *links):
-                super().__init__({"/Annots": [Annotation(x) for x in links]})
+                super().__init__({"/Annots": [{"/Dest": x} for x in links]})
                 self.objgen = (n, 0)
 
         ref = "/credits-mignani"
         caption = ref + "-caption"
-        body = Page(1, ref, ref)
-        back = Page(2, "/s1-credit-mignani-0", "/s1-credit-mignani-1")
-        doc = SimpleNamespace(
-            pages=[body, back], Root=SimpleNamespace(Dests={"/s1": [body]})
-        )
+        forest = "/credits-ewing"
+        source = "/s1-credit-mignani-0"
+        figure = "/s1-credit-mignani-1"
+        table = "/s2-credit-ewing-0"
+        # One wrapped marker, then a reference that ends on the next page.
+        pages = [
+            Page(1, caption),
+            Page(2, ref, ref),
+            Page(3),
+            Page(4, forest),
+            Page(5, source, figure),
+            Page(6, table),
+        ]
+        dests = {
+            "/s1": [pages[0]],
+            "/s2": [pages[2]],
+            figure: [pages[0]],
+            source: [pages[1]],
+            table: [pages[2]],
+            ref: [pages[4]],
+            caption: [pages[4]],
+            forest: [pages[5]],
+        }
+        doc = SimpleNamespace(pages=pages, Root=SimpleNamespace(Dests=dests))
+        text = ["[Credit 1]\n1", "[Credit\n1]\n2", "Ewing\n3", "[Credit 2]\n4"]
+        args = doc, {CLOUDS: "s1", FOREST: "s2"}, 4, text
+        check_pdf_links(*args)
+
+        for a, b in [(1, 3), (4, 5)]:
+            with self.subTest(swap=(a, b)):
+                # Keep the named destinations fixed and swap only annotations.
+                first, second = pages[a]["/Annots"], pages[b]["/Annots"]
+                first[0], second[0] = second[0], first[0]
+                with self.assertRaisesRegex(ValueError, "Missing PDF"):
+                    check_pdf_links(*args)
+                first[0], second[0] = second[0], first[0]
+
+        pages[0]["/Annots"].clear()
         with self.assertRaisesRegex(ValueError, "mignani-caption"):
-            check_pdf_links(doc, {CLOUDS: "s1"}, 1)
-        body["/Annots"].append(Annotation(caption))
-        check_pdf_links(doc, {CLOUDS: "s1"}, 1)
+            check_pdf_links(*args)
+
+    def test_pdf_marker_across_pages(self):
+        """Permit a line wrap across a footer only for the matching marker."""
+        self.assertEqual(marker_pages(["[Credit", "12]"], 0, 12), {0, 1})
+        with self.assertRaisesRegex(ValueError, "Missing credit"):
+            marker_pages(["[Credit", "13]"], 0, 12)
 
     def test_missing_reciprocal_link(self):
         """A source entry must link back to its local caption."""

@@ -110,6 +110,7 @@ jobs:
           python -m unittest discover -s website/handbook -p test_concordance.py
           python -m unittest discover -s website/handbook -p test_structure.py
           python -m unittest discover -s website/handbook -p test_volumes.py
+          python -m unittest discover -s website/handbook -p test_credits.py
       - name: Check saved results and changed examples
         if: needs.queue.result != 'success' || needs.queue.outputs.reuse != 'true'
         env:
@@ -129,6 +130,8 @@ jobs:
         env:
           PUBLIC_GA4_MEASUREMENT_ID: ${{ github.repository == 'uncscode/particula' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.PUBLIC_GA4_MEASUREMENT_ID || '' }}
         run: npm --prefix website run build
+      - name: Verify Handbook credits against the built site
+        run: python website/handbook/check_credits.py
       - name: Check Theory sections in Chrome
         if: needs.queue.result != 'success' || needs.queue.outputs.reuse != 'true'
         env:
