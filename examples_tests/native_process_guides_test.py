@@ -122,6 +122,10 @@ def test_condensation_guide_all_snippets():
     for block in blocks:
         if "particula.gpu" not in block:
             exec(compile(block, str(page), "exec"), namespace)  # noqa: S102
+    pressure = namespace["pressure_pa"]
+    assert pressure == pytest.approx(191.41, abs=0.005)
+    for name in ("law", "factory_law"):
+        assert namespace[name].pure_vapor_pressure(258.15) == pressure
     aerosol = namespace["aerosol"]
     assert aerosol.particles.distribution_type == "particle_resolved"
     assert aerosol.gas.concentration[0, 1] == 1e-6
@@ -132,9 +136,13 @@ def test_condensation_guide_all_snippets():
 def test_condensation_recipe_inventories(index):
     """Each closed recipe conserves mapped extensive particle-plus-gas mass."""
     page, blocks = snippets("condensation")
+    # Recipe indices are relative to the shared setup, after standalone examples.
+    setup = next(
+        i for i, block in enumerate(blocks) if "def make_example(" in block
+    )
     namespace = {}
-    exec(compile(blocks[0], str(page), "exec"), namespace)  # noqa: S102
-    prefix, body = blocks[index].split(
+    exec(compile(blocks[setup], str(page), "exec"), namespace)  # noqa: S102
+    prefix, body = blocks[setup + index].split(
         "particle, gas = aerosol.particles, aerosol.gas\n", 1
     )
     exec(compile(prefix, str(page), "exec"), namespace)  # noqa: S102
