@@ -58,21 +58,25 @@ def test_mixed_dielectric_preserves_complex_volume_response():
     assert_allclose(index**2 - 1, mean * (index**2 + 2), rtol=4e-15, atol=0)
 
 
-def _mixed_spheres():
+def _mixed_spheres(medium_index=1.0):
     """Synthetic mixed and pure spheres with the same two radii."""
     volume = 4 * np.pi / 3 * np.array([2.5e-9, 5e-9]) ** 3
     density = np.array([1000.0, 3000.0])
     masses = volume[:, None] * np.array([[3, 1], [1, 3]]) / 4 * density
     particles = ParticleData(
-        masses=np.stack([masses, np.diag(volume * density)]),
+        masses=np.pad(
+            np.stack([masses, np.diag(volume * density)]),
+            ((0, 0), (0, 1), (0, 0)),
+        ),
         density=density,
-        population=np.array([[1.0, 3.0], [5.0, 2.0]]),
-        charge=np.zeros((2, 2)),
+        population=np.array([[1.0, 3.0, 0.0], [5.0, 2.0, 0.0]]),
+        charge=np.zeros((2, 3)),
         volume=np.array([0.25, 2.0]),
         distribution_type="particle_resolved",
     )
     config = OpticalConfig(
         [40e-6, 80e-6],
+        medium_index=medium_index,
         species_index=[[np.sqrt(2), 2], [2, np.sqrt(2)]],
     )
     return particles, config
@@ -84,18 +88,26 @@ def test_internal_mixture_dipole_area():
     Zhang et al. (2020), Eqs. 6–8, https://doi.org/10.5194/acp-20-12795-2020
     give factors 1/4 and 1/2, hence 5/16 and 7/16 by volume, reversed
     at the second wavelength. The other box contains pure materials.
-    Particula (2026), Eq. 8.2.2.3 in vacuum
-    gives C_sca = (2 pi^5/3) D^6 L² / wavelength^4 in m². Here x<0.0008
-    and |m|x<0.0016, so allow a few x² for the first omitted terms.
+    This gives absolute dielectric constants 26/11, 10/3, 2 and 4.
+    For a lossless host h=1.25, contrast is (epsilon-h²)/(epsilon+2h²).
+    Particula (2026), Eq. 8.2.2.3 gives scattering area in m² proportional
+    to h⁴ D⁶ contrast² / wavelength⁴. Here x<0.001 and |m_rel|x<0.0016,
+    so allow a few x² for the first omitted terms. Empty slots give zero.
     https://github.com/uncscode/particula/blob/8b537d55cbeb33d4441d10395b0655f9c78b92a3/docs/theory/optics/sphere-limits.md#theory-8.2.2-eq3
     """
-    particles, config = _mixed_spheres()
+    particles, config = _mixed_spheres(medium_index=1.25)
     _, areas = particle_optics(particles, config)
-    unit = 2 * np.pi**5 / 3 * (5e-9) ** 6 / (40e-6) ** 4 / 16**2
-    # Doubling D gives 64 times the area, doubling wavelength gives 1/16.
-    mixed = np.array([[25, 49 * 64], [49 / 16, 25 * 4]])
-    pure = np.array([[16, 64 * 64], [64 / 16, 16 * 4]])
-    expected = unit * np.stack([mixed, pure])
+    mixed = [[47 / 322, 17 / 62, 0], [17 / 62, 47 / 322, 0]]
+    pure = [[7 / 82, 13 / 38, 0], [13 / 38, 7 / 82, 0]]
+    contrast = np.array([mixed, pure])
+    diameter = np.array([5e-9, 10e-9, 0])
+    wavelength = np.array([40e-6, 80e-6])[:, None]
+    expected = (
+        (2 * np.pi**5 / 3)
+        * (1.25 / wavelength) ** 4
+        * diameter**6
+        * contrast**2
+    )
     assert_allclose(areas.scattering, expected, rtol=2e-6, atol=0)
 
 
@@ -109,7 +121,12 @@ def test_external_mixture_scattering_per_metre():
     mixed areas are (25,3136), then (49/16,100) at 80 µm. Pure
     factors 1/4 and 1/2 give (16,4096), then (4,64).
     Counts per m³ are (4,12) and (2.5,1). The same O(x²) relative
-    correction applies to this positive sum at x<0.0008.
+    correction applies to this positive sum at x<0.0008. Lossless
+    dipoles absorb nothing. By symmetry g tends to zero (absolute
+    O(x²) correction), and radar backscatter is 4π times the backward
+    phase density 3/(8π) times scattering (Eqs. 8.4.2.2–3).
+    https://github.com/uncscode/particula/blob/8b537d55cbeb33d4441d10395b0655f9c78b92a3/docs/theory/optics/phase-functions.md#theory-8.4.2-eq2
+    https://github.com/uncscode/particula/blob/8b537d55cbeb33d4441d10395b0655f9c78b92a3/docs/guide/optics/population-extinction.md#use-areas-from-a-nonspherical-calculation
     """
     particles, config = _mixed_spheres()
     bulk = population_optics(particles, config)
@@ -119,6 +136,9 @@ def test_external_mixture_scattering_per_metre():
     expected = unit * np.array([[37732, 1212.25], [4136, 74]])
     assert_allclose(bulk.scattering, expected, rtol=2e-6, atol=0)
     assert_allclose(bulk.extinction, expected, rtol=2e-6, atol=0)
+    assert_array_equal(bulk.absorption, 0)
+    assert_allclose(bulk.backscatter, 1.5 * expected, rtol=2e-6, atol=0)
+    assert_allclose(bulk.asymmetry, 0, rtol=0, atol=2e-6)
 
 
 def test_area_channels_preserve_momentum_and_radar_units():
@@ -181,19 +201,26 @@ def test_absorbing_limit_distinguishes_zero_from_undefined():
     https://github.com/uncscode/particula/blob/8b537d55cbeb33d4441d10395b0655f9c78b92a3/docs/guide/optics/sphere-scattering.md#particle-spectra-and-retained-absorption
     With extinction but no scattering, albedo is exactly zero and g
     undefined. With a trace of isotropic scattering, g is defined and
-    zero. In vacuum neither ratio exists. Coefficients are in m⁻¹.
+    zero. In vacuum neither ratio exists. A lossless population at
+    10⁻¹⁸ m⁻¹ still has unit albedo and retains its particle g. The
+    arbitrary g inputs for zero scattering carry no weight.
     """
-    scattering = np.array([[0.0], [1e-27], [0.0]])  # m²
-    extinction = np.array([[1e-15], [1e-15], [0.0]])
+    scattering = np.array([[0.0], [1e-27], [0.0], [1e-27]])  # m²
+    extinction = np.array([[1e-15], [1e-15], [0.0], [1e-27]])
+    g = np.array([[0.5], [0.0], [0.5], [0.5]])
     areas = OpticalCrossSections(
-        extinction, scattering, extinction - scattering, scattering, extinction
+        extinction,
+        scattering,
+        extinction - scattering,
+        scattering,
+        extinction - g * scattering,
     )
-    bulk = get_population_optics(areas, 0, 1e9)
-    assert_array_equal(bulk.extinction_valid, [True, True, False])
-    assert_array_equal(bulk.scattering_valid, [False, True, False])
-    assert_array_equal(bulk.asymmetry, 0)
+    bulk = get_population_optics(areas, g, 1e9)
+    assert_array_equal(bulk.extinction_valid, [True, True, False, True])
+    assert_array_equal(bulk.scattering_valid, [False, True, False, True])
+    assert_allclose(bulk.asymmetry, [0, 0, 0, 0.5], rtol=4e-15, atol=0)
     assert_allclose(
-        bulk.single_scattering_albedo, [0, 1e-12, 0], rtol=4e-15, atol=0
+        bulk.single_scattering_albedo, [0, 1e-12, 0, 1], rtol=4e-15, atol=0
     )
 
 
@@ -252,7 +279,7 @@ def test_incoherent_sum_cancels_opposite_retardances():
     https://github.com/uncscode/particula/blob/8b537d55cbeb33d4441d10395b0655f9c78b92a3/docs/guide/optics/population-extinction.md#population-coefficients-and-path-geometry
     Synthetic quarter-wave retarders convert U to opposite V at one
     angle. The second has twice the differential area. At densities
-    (2,1) and (1,3) in 10⁹ m⁻³, intensity weights sum to 4 and 7
+    (2,1) and (3,4) in 10⁹ m⁻³, intensity weights sum to 4 and 11
     while signed weights differ by 0 and -5, in 10⁻⁶ m⁻¹ sr⁻¹.
     """
     positive = np.array(
@@ -260,14 +287,14 @@ def test_incoherent_sum_cancels_opposite_retardances():
     )
     matrices = 1e-15 * np.stack([positive, 2 * positive.T])[:, None, None, :, :]
     bulk = get_population_mueller_matrix(
-        matrices, 1e9 * np.array([[2, 1], [1, 3]]), particle_axis=0
+        matrices, 1e9 * np.array([[2, 3], [1, 4]]), particle_axis=-2
     )
     assert bulk.shape == (2, 1, 4, 4)
     assert_array_equal(bulk[:, 0, :2, 2:], 0)
     assert_array_equal(bulk[:, 0, 2:, :2], 0)
     assert_allclose(
         bulk[:, 0, :2, :2],
-        1e-6 * np.array([4 * np.eye(2), 7 * np.eye(2)]),
+        1e-6 * np.array([4 * np.eye(2), 11 * np.eye(2)]),
         rtol=4e-15,
         atol=0,
     )
