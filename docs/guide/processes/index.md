@@ -9,6 +9,7 @@ isolated, fixed-volume box.
 | Particle number falls while larger particles appear | [Coagulation](coagulation.md) | Collisions redistribute particle material among survivors. Compare the total particle mass before and after the step. |
 | Particle number and an inert gas tracer decay together | [Dilution](dilution.md) | At fixed clean-air flow Q and chamber volume V, both fractions follow exp(−Qt/V). Check that the material mass per surviving particle stays fixed. |
 | Suspended particles disappear at rates that depend on size | [Wall loss](wall-loss.md) | Deposition removes suspended particle mass. Check the chamber geometry and compare decay across sizes. |
+| Settled dust returns to the air | [Surface particle exchange](wall-loss.md#return-settled-particles-to-the-air) | In a closed room, add the airborne count to the stock per square metre times the surface area for each size. |
 | Particles gain material as vapor concentration falls | [Condensation](condensation.md) | In a closed box, compare the particle mass gain with the vapor mass lost over the represented volume. |
 | New small particles appear as precursor gas is consumed | [Nucleation](nucleation.md) | Check the number formed, the mass assigned to new particles and the available precursor inventory. |
 
@@ -40,9 +41,8 @@ for its process and receives the containers it needs at each step.
 
 Per-particle species mass is kg. Resolved number density is count/V. Gas
 concentration is kg/m^3 in complete gas order, including inert lanes. CPU
-strategies require one box. The five dynamics runnables handle multiple boxes
-through the shared `RunnableABC` driver; strategy methods keep their existing
-single-box inputs and outputs.
+strategies require one box. The [batched CPU runnables](#batched-cpu-runnable-execution)
+handle multiple boxes through the shared `RunnableABC` driver.
 
 ### Pool observations from unequal box volumes
 
@@ -270,10 +270,10 @@ its inventory. Two-snapshot diagnostics do not require a mass map.
 
 ## Batched CPU runnable execution
 
-`MassCondensation`, `Coagulation`, `WallLoss`, `Dilution`, and `Nucleation`
-use the shared `RunnableABC` box loop. Each process substep stages independent
-state, invokes its single-box strategy for every box, and publishes into the
-original arrays only after every box succeeds. Earlier completed substeps and
+`MassCondensation`, `Coagulation`, `WallLoss`, `SurfaceParticleExchange`,
+`Dilution`, and `Nucleation` use the shared `RunnableABC` box loop. Each
+process substep stages independent state, advances each box, and publishes
+into the original arrays only after every box succeeds. Earlier completed substeps and
 processes remain committed if a later one fails. Concurrent mutation is not
 supported. A `RunnableSequence` orders work as substep, process, then boxes.
 
@@ -290,7 +290,7 @@ Runnable rates preserve the box axis even when B=1:
 | Runnable | Rate shape |
 |---|---|
 | Mass condensation | `(B, N, Sp)` |
-| Coagulation (PMF/PDF), wall loss, dilution | `(B, N)` |
+| Coagulation (PMF/PDF), wall loss, surface particle exchange (discrete), dilution | `(B, N)` |
 | Nucleation | `(B,)` |
 
 Direct strategy rates and kernels keep their single-box shapes. Resolved

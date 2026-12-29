@@ -223,6 +223,59 @@ combined = coagulation | wall_loss
 aerosol = combined.execute(aerosol, time_step=60.0, sub_steps=240)
 ```
 
+### Return settled particles to the air
+
+Use `SurfaceParticleExchange` on the CPU when deposited grains can return
+to the same well-mixed box. Give it a deposition coefficient and a return
+rate for each discrete bin, both in s⁻¹. For settling alone, multiply the
+fall speed in m s⁻¹ by the floor area in m² and divide by the air volume in
+m³. For wall deposition, use the strategy's positive `loss_coefficient`.
+Running `WallLoss` as well would count that deposition twice.
+
+Here a closed spherical chamber starts with clean walls. Reuse the strategy,
+gas and environment above. The return rate is illustrative. Check that each
+bin keeps its total count as grains move between air and wall.
+
+```python
+radius = 0.5  # chamber radius in m
+area = 4 * np.pi * radius**2
+volume = area * radius / 3
+sample = par.particles.create_lognormal_binned_particle_data(
+    distribution_type="discrete", volume=volume,
+)
+chamber = par.Aerosol(particles=sample, gas=gas, environment=environment)
+down = wall_loss_strategy.loss_coefficient(sample, 298.15, 101325.0)
+exchange = par.dynamics.SurfaceParticleExchange(
+    surface_area=area,
+    initial_stock=np.zeros_like(down),
+    deposition_rate=down,
+    return_rate=np.full_like(down, 1e-5),
+)
+initial = sample.population.copy()
+for _ in range(3):
+    exchange.execute(chamber, time_step=600.0)
+    on_wall = area * exchange.surface_stock
+    np.testing.assert_allclose(
+        sample.population + on_wall, initial, atol=0, rtol=1e-12,
+    )
+```
+
+`population` already counts grains in the box. Divide by `volume` for
+grains m⁻³. The process reports `rate(chamber)` in grains m⁻³ s⁻¹ and
+`surface_stock` as a detached array in grains m⁻², both shaped
+`(boxes, bins)`. Reuse the process to carry the stock forward. For a batch,
+supply a separate initial stock row for each box and keep the row order
+fixed. All boxes share the area and coefficients. Even empty airborne bins
+need a positive mass per grain. The first positive step fixes each bin's
+component masses, material densities and charge so returning grains retain
+their composition.
+
+The step solves [Equation 5.4.3.1](../../theory/dynamics/surface-reservoirs.md#theory-5.4.3-eq1)
+with constant rates and the primary source off. To include clean-air
+exhaust, set `ventilation_rate` to the flow divided by volume in s⁻¹.
+Only airborne particles leave. Gas stays unchanged. Leave this rate at zero
+if a separate dilution process already removes those particles.
+
 ## Direct GPU charged wall loss
 
 The GPU boundary is a low-level, caller-managed fixed-capacity slot operation. It is
