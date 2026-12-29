@@ -229,12 +229,13 @@ def get_equilibrium_parcel(
     onset = _onset(levels, float(temperature), dew_point, exponent)
     # Check the endpoint before forming ratios that could underflow.
     # Saturation requires positive dry-air pressure plus at least 611.2 Pa
-    # of vapor. Otherwise the analytic adiabat sets the pressure floor.
+    # of vapor. On the analytic adiabat leave near-boundary decisions to
+    # the final temperature check so inverse rounding cannot reject them.
     if onset is not None:
         outside = levels[-1] <= _E0
     else:
         outside = levels[-1] < float(levels[0]) * (
-            (_T0 - _ROUND_OFF) / float(temperature)
+            (_T0 - _REFINE_MARGIN) / float(temperature)
         ) ** (1 / exponent)
     if outside:
         raise ValueError("ascent leaves the warm range below 273.15 K")
