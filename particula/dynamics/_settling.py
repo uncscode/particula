@@ -65,10 +65,17 @@ class SettlingBuilder(BuilderABC):
         self.shape_factor = copy(_shape_factor(shape_factor))
         return self
 
+    def check_keys(self, parameters: dict) -> None:
+        """Allow the optional dimensionless setting alongside required keys."""
+        settings = parameters.copy()
+        settings.pop("shape_factor", None)
+        super().check_keys(settings)
+
     def set_parameters(self, parameters: dict) -> Self:
         """Load the dimensionless shape factor and required settings."""
-        settings = parameters.copy()
-        factor = _shape_factor(settings.pop("shape_factor", self.shape_factor))
-        super().set_parameters(settings)
+        factor = _shape_factor(
+            parameters.get("shape_factor", self.shape_factor)
+        )
+        super().set_parameters(parameters)
         self.shape_factor = copy(factor)
         return self

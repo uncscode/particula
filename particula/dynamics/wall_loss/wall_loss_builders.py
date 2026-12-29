@@ -184,22 +184,8 @@ class ChargedWallLossBuilder(
         self.chamber_geometry = normalized
         return self
 
-    def set_parameters(self, parameters: dict):
-        """Set required and optional parameters from mapping.
-
-        Args:
-            parameters: Mapping containing required ``wall_eddy_diffusivity``
-                and ``chamber_geometry`` plus optional geometry size,
-                ``wall_potential``, and ``wall_electric_field`` entries with
-                optional ``*_units`` keys.
-
-        Returns:
-            result (ChargedWallLossBuilder): This instance for method chaining.
-
-        Raises:
-            ValueError: If required keys are missing or unexpected keys are
-                provided.
-        """
+    def check_keys(self, parameters: dict) -> None:
+        """Check charged geometry, field and optional settling settings."""
         required = {"wall_eddy_diffusivity", "chamber_geometry"}
         optional = {
             "chamber_radius",
@@ -222,6 +208,24 @@ class ChargedWallLossBuilder(
             raise ValueError(
                 f"Trying to set an invalid parameter(s) '{invalid}'."
             )
+
+    def set_parameters(self, parameters: dict):
+        """Set required and optional parameters from mapping.
+
+        Args:
+            parameters: Mapping containing required ``wall_eddy_diffusivity``
+                and ``chamber_geometry`` plus optional geometry size,
+                ``wall_potential``, and ``wall_electric_field`` entries with
+                optional ``*_units`` keys.
+
+        Returns:
+            result (ChargedWallLossBuilder): This instance for method chaining.
+
+        Raises:
+            ValueError: If required keys are missing or unexpected keys are
+                provided.
+        """
+        self.check_keys(parameters)
         self.set_wall_eddy_diffusivity(
             parameters["wall_eddy_diffusivity"],
             parameters.get("wall_eddy_diffusivity_units", "1/s"),
