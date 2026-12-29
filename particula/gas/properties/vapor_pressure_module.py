@@ -25,18 +25,17 @@ def get_antoine_vapor_pressure(
 ) -> Union[float, NDArray[np.float64]]:
     """Calculate vapor pressure using the Antoine equation.
 
-    The Antoine equation relates the logarithm of vapor pressure to
-    temperature for a pure substance.
+    Use coefficients for log10(P / mmHg) = a - b / (T - c), with T in K.
+    The function converts the resulting mmHg to Pa (1 mmHg ≈ 133.3224 Pa).
 
-    - P = 10^(a - b / (T - c)) × 133.322
-        - P is Vapor pressure [Pa].
-        - a, b, c is Antoine equation parameters (dimensionless).
-        - T is Temperature [K].
+    For the water fit at 1–100 °C, the denominator is T_C + 233.426.
+    Since T_C = T_K - 273.15, this becomes T_K - 39.724. The temperature
+    interval b keeps its numerical value of 1730.63 K.
 
     Args:
         a: Antoine parameter a (dimensionless).
-        b: Antoine parameter b (dimensionless).
-        c: Antoine parameter c (dimensionless).
+        b: Antoine temperature coefficient [K].
+        c: Temperature offset subtracted from T [K].
         temperature: Temperature in Kelvin [K].
 
     Returns:
@@ -45,13 +44,16 @@ def get_antoine_vapor_pressure(
     Examples:
         ```py title="Example usage"
         import particula as par
-        par.gas.get_antoine_vapor_pressure(
-            8.07131, 1730.63, 233.426, 373.15
+        pressure_pa = par.gas.get_antoine_vapor_pressure(
+            8.07131, 1730.63, 39.724, 373.15
         )
-        # Output: ~101325 Pa (roughly 1 atm)
+        print(round(pressure_pa), "Pa")  # 101337 Pa
         ```
 
     References:
+        - Water coefficients in °C and mmHg, Table 1.1, University of Maribor,
+          Laboratory Manual for Thermodynamics.
+          https://www.fkkt.um.si/egradiva/fajli/english/laboratory_manual_for_thermodynamics.pdf#page=8
         - https://en.wikipedia.org/wiki/Antoine_equation
         - Kelvin conversion details:
           https://onlinelibrary.wiley.com/doi/pdf/10.1002/9781118135341.app1
@@ -80,7 +82,7 @@ def get_clausius_clapeyron_vapor_pressure(
 
     This function calculates the final vapor pressure based on an initial
     temperature/pressure pair and the latent heat of vaporization,
-    assuming ideal gas behavior.
+    assuming an ideal vapor and constant molar heat of vaporization.
 
     - P_final = P_initial × exp( (L / R) × (1 / T_initial - 1 / T_final) )
         - P_final is Final vapor pressure [Pa].
@@ -103,10 +105,10 @@ def get_clausius_clapeyron_vapor_pressure(
     Examples:
         ```py title="Example usage"
         import particula as par
-        par.gas.get_clausius_clapeyron_vapor_pressure(
+        pressure_pa = par.gas.get_clausius_clapeyron_vapor_pressure(
             40660, 373.15, 101325, 300
         )
-        # Output: ~35307 Pa
+        print(round(pressure_pa), "Pa")  # 4149 Pa
         ```
 
     References:

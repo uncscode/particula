@@ -36,10 +36,11 @@ def test_strategy_concentration_pressure_limits():
 def test_antoine_vapor_pressure_strategy():
     """Test the Antoine vapor pressure strategy."""
     # Example coefficients for water
-    a, b, c = 8.07131, 1730.63, 233.426
+    a, b, c = 8.07131, 1730.63, 39.724
     strategy = AntoineVaporPressureStrategy(a=a, b=b, c=c)
     temperature = 100 + 273.15  # Convert 100°C to Kelvin
-    expected_pressure = 10 ** (a - (b / (temperature - c))) * 133.32238741499998
+    # Evaluate the original Celsius fit and convert mmHg to Pa.
+    expected_pressure = 10 ** (a - b / (100 + 233.426)) * 133.3224
     assert strategy.pure_vapor_pressure(temperature) == pytest.approx(
         expected_pressure
     )
