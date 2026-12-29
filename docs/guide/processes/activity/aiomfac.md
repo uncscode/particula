@@ -182,6 +182,17 @@ The supplied `HCL_298` and `NH3_298` reactions in
 specifies stoichiometry, the natural logarithm of the equilibrium constant,
 temperature, reference pressure and signed gas charge.
 
+These reactions need a liquid reference. In a completely dry parcel with
+NH₄Cl declared as a solid, both reactions enabled and positive totals of
+ammonium and chloride equivalents, `equilibrate_species` raises `ValueError`.
+This applies whether the material starts as NH₃ and HCl gas, solid NH₄Cl
+or a mixture of both. The solver does not evaluate dry gas–solid exchange.
+
+Read `state.residual` as the dimensionless error in the gas or surface
+equations evaluated by the solver. If it skips those equations, the value
+is zero. For example, a dry salt inventory without gas reactions can close
+its mass and charge balances without testing a gas pressure product.
+
 Charged transfer also requires an `IonSurface` with measured or explicitly
 assumed binding constants, site capacity in mol/m³ of air and capacitance in
 F/m³ of air. The equilibrium gas-ion amount depends on these electrochemical

@@ -337,7 +337,11 @@ class AIOMFACActivity(ActivityStrategy):
         return apply_species_equilibrium(aerosol, self, layout, **options)
 
     def equilibrate_species(self, **kwargs):
-        """Return dissolved, crystalline, interfacial and gas inventories."""
+        """Return dissolved, crystalline, interfacial and gas inventories.
+
+        Dry NH4Cl exchange with NH3 and HCl raises ValueError. A zero
+        residual on a dry inventory does not establish gas-solid equilibrium.
+        """
         from .reservoirs import equilibrate_species
 
         kwargs.setdefault("solids", self.solids)

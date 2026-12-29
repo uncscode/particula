@@ -1,20 +1,21 @@
 """Verify exclusive reservoirs, individual ion budgets and native publication."""
 
+import os
 from copy import deepcopy
 from dataclasses import replace
-import os
 
 import numpy as np
 import pytest
-from scipy.constants import Avogadro, R
 from particula_aiomfac import (
     GasReaction,
     IonSurface,
     MixtureSpec,
+    SolidSalt,
     SpeciesInventory,
     SpeciesLayout,
 )
-from particula_aiomfac.reservoirs import HCL_298, _ion_mw
+from particula_aiomfac.reservoirs import HCL_298, NH3_298, _ion_mw
+from scipy.constants import Avogadro, R
 
 pytest.importorskip("particula")
 from particula.equilibria import Equilibria, EquilibriaFactory
@@ -74,6 +75,99 @@ def test_salt_changes_mass_owner_and_dry_residue_redissolves():
     )
     assert back.inventory.liquid_ions == pytest.approx(wet.liquid_ions)
     assert back.mass_balance_error < 1e-12
+
+
+@pytest.fixture
+def ammonium_chloride():
+    """Use a synthetic NH4Cl dissolution product at 298.15 K."""
+    groups = {
+        "water": {16: 1},
+        "NH4Cl": {204: 1, 242: 1},
+        "HCl": {205: 1, 242: 1},
+    }
+    return ActivityFactory().get_strategy(
+        "aiomfac",
+        {
+            "mixture": MixtureSpec(groups),
+            "material_mapping": dict(enumerate(groups)),
+            "phase_mode": "stable",
+            "solids": {"NH4Cl": SolidSalt(np.log10(22.1))},
+        },
+    )
+
+
+@pytest.mark.parametrize("gas", [1000.0, 0.0, 500.0])
+def test_dry_ammonium_chloride_exchange_is_unsupported(ammonium_chloride, gas):
+    """Hold N and Cl at 1000 nmol/m³ each across initial phase splits."""
+    # nmol/m³ times kg/mol gives µg/m³. Use the model's ion masses.
+    feed = SpeciesInventory(
+        gases={"NH3": gas * 0.017030, "HCl": gas * 0.036461},
+        solids={"NH4Cl": (1000 - gas) * 0.053491},
+    )
+    original = deepcopy(feed)
+    with pytest.raises(ValueError, match="dry NH4Cl gas-solid exchange"):
+        ammonium_chloride.equilibrate_species(
+            species_inventory=feed,
+            temperature=298.15,
+            gas_reactions={"NH3": NH3_298, "HCl": HCL_298},
+        )
+    assert feed == original
+
+
+def test_dry_ammonium_chloride_uses_declared_chemistry(ammonium_chloride):
+    """Gas aliases preserve the reaction, disabling the crystal removes it."""
+    feed = SpeciesInventory(gases={"base": 17.030, "acid": 36.461})
+    options = {
+        "species_inventory": feed,
+        "temperature": 298.15,
+        "gas_reactions": {"acid": HCL_298, "base": NH3_298},
+    }
+    with pytest.raises(ValueError, match="dry NH4Cl gas-solid exchange"):
+        ammonium_chloride.equilibrate_species(**options)
+    out = ammonium_chloride.equilibrate_species(**options, solids={})
+    assert out.inventory.gases == pytest.approx(feed.gases)
+    assert out.inventory.solids == {}
+
+
+def test_dry_ammonium_chloride_without_exchange(ammonium_chloride):
+    """Dry crystal accounting and an isolated gas remain available."""
+    dry = ammonium_chloride.equilibrate_species(
+        species_inventory=SpeciesInventory(solids={"NH4Cl": 1.0}),
+        temperature=298.15,
+    )
+    assert dry.inventory.solids == pytest.approx({"NH4Cl": 1.0})
+    gas = ammonium_chloride.equilibrate_species(
+        species_inventory=SpeciesInventory(gases={"NH3": 1.0}),
+        temperature=298.15,
+        gas_reactions={"NH3": NH3_298, "HCl": HCL_298},
+    )
+    assert gas.inventory.gases == pytest.approx({"NH3": 1.0, "HCl": 0.0})
+    assert gas.inventory.solids["NH4Cl"] == 0.0
+
+
+def test_wet_ammonium_chloride_exchange(ammonium_chloride):
+    """Both gases partition into water with separate N and Cl closure."""
+    out = ammonium_chloride.equilibrate_species(
+        species_inventory=SpeciesInventory(
+            liquid_neutrals={"water": 1000.0},
+            gases={"NH3": 17.030, "HCl": 36.461},
+        ),
+        temperature=298.15,
+        gas_reactions={"NH3": NH3_298, "HCl": HCL_298},
+        phase_mode="single_liquid",
+    )
+    inv = out.inventory
+    assert out.residual < 1e-7
+    assert inv.solids["NH4Cl"] == 0.0
+    for gas, ion, gas_mw, ion_mw in (
+        ("NH3", 204, 0.017030, 0.018038),
+        ("HCl", 242, 0.036461, 0.035453),
+    ):
+        vapor = inv.gases[gas] / gas_mw
+        assert 0 < vapor < 1000
+        assert vapor + inv.liquid_ions[ion] / ion_mw == pytest.approx(
+            1000, rel=1e-8
+        )
 
 
 def test_neutral_acid_gas_uses_two_aqueous_activities():
