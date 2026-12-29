@@ -273,6 +273,18 @@ def test_pressure_floor(pressure, dew_point):
         )
 
 
+def test_dry_pressure_preflight_preserves_roundoff():
+    """Avoid a second cutoff from rounding the inverse dry adiabat."""
+    # The analytic endpoint is 273.149999999998000659 K.
+    path = get_equilibrium_parcel(
+        [100000, 87574.54864882572],
+        temperature=283.7,
+        dew_point=None,
+        liquid="retain",
+    )
+    assert path.temperature[-1] == 273.15
+
+
 def test_freezing_launch():
     """Even the shortest ascent from freezing must leave the warm range."""
     with pytest.raises(ValueError, match="273.15"):
