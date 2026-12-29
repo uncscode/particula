@@ -1,5 +1,6 @@
 """Particle settling velocity in a fluid."""
 
+from math import log
 from typing import Union
 
 import numpy as np
@@ -262,7 +263,7 @@ def get_particle_settling_velocity_with_drag(
     max_iter: int = 100,
 ) -> Union[float, NDArray[np.float64]]:
     # pylint: disable=too-many-arguments, too-many-locals, too-many-positional-arguments
-    """Calculate terminal settling velocity with full drag model.
+    """Calculate the terminal speed of a rigid sphere denser than the fluid.
 
     The switch uses the particle diameter (2r) and the slip-corrected
     Stokes velocity to calculate the Reynolds number. If its magnitude
@@ -272,12 +273,20 @@ def get_particle_settling_velocity_with_drag(
 
     At or above the threshold, the magnitude of the Stokes velocity sets
     the upper search bound. The numerical force balance omits the slip
-    correction. For a sphere denser than the fluid, the solver uses a drag
-    coefficient of 24/Re when the trial speed gives 0 < Re < 1. The positive
-    root in this regime is the no-slip Stokes speed. A slip factor below one
-    puts this root above the search bound. With a slip factor above one, a
-    slightly larger particle can settle more slowly as it crosses the
-    default threshold.
+    correction. For trial speeds with 0 < Re ≤ 0.2, the drag coefficient
+    is 24/Re and the positive root in this regime is the no-slip Stokes
+    speed. A slip factor below one puts this root above the search bound.
+    With a slip factor above one, a slightly larger particle can settle
+    more slowly as it crosses the default threshold.
+
+    For 0.2 < Re < 1, Particula interpolates the drag relative to Stokes
+    on log-log axes, from 1 at Re = 0.2 to 1.15 at Re = 1. This continuous
+    approximation joins the low-Re limit to the Schiller–Naumann factor
+    1 + 0.15 Re^0.687 used for 1 ≤ Re < 1000. At Re ≥ 1000 the model
+    uses a constant drag coefficient of 0.44. Rerun saved calculations
+    with terminal Re between 0.2 and 1, including speeds pinned near 1
+    by the former abrupt switch. The interpolation is a modeling choice,
+    independent of the slip switch controlled by `re_threshold`.
 
     - vₛ = fminbound(mismatch, 0, v_upper)
         - mismatch = (v_pred - v)²
@@ -318,8 +327,11 @@ def get_particle_settling_velocity_with_drag(
         ```
 
     References:
-        - "Drag Coefficient," Wikipedia,
-          https://en.wikipedia.org/wiki/Drag_coefficient
+        - Holdich, R. G., Fundamentals of Particle Technology, ch. 5,
+          p. 46, exercise 5.1 (approximate Stokes limit).
+          https://particles.org.uk/particle_technology_book/chapter_5.pdf
+        - Schiller, L. and Naumann, A. (1933), VDI-Zeitschrift 77,
+          318–320 (finite-Re sphere drag).
         - Seinfeld, J. H., & Pandis, S. N. (2016). *Atmospheric Chemistry
           and Physics*, 3rd ed., John Wiley & Sons.
     """
@@ -410,9 +422,14 @@ def _drag_coefficient(reynolds_number: float) -> float:
     Returns:
         Drag coefficient c_d [-].
     """
-    if reynolds_number < 1.0:
+    if reynolds_number <= 0.2:
         # Guard against re = 0 => use a large number for drag_coefficient
         return 24.0 / reynolds_number if reynolds_number > 0 else np.inf
+    if reynolds_number < 1.0:
+        # Match both endpoint forces. Drag grows as speed^(1 + exponent)
+        # and terminal speed as diameter^((2 - exponent) / (1 + exponent)).
+        exponent = log(1.15) / log(1.0 / 0.2)
+        return (24.0 / reynolds_number) * (reynolds_number / 0.2) ** exponent
     if reynolds_number < 1000.0:
         return (24.0 / reynolds_number) * (
             1.0 + 0.15 * (reynolds_number**0.687)

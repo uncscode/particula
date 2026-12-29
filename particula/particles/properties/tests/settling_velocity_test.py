@@ -5,8 +5,9 @@ import pytest
 from particula.particles.properties.settling_velocity import (
     get_particle_settling_velocity,
     get_particle_settling_velocity_via_inertia,
-    get_particle_settling_velocity_with_drag,  # Add this line
+    get_particle_settling_velocity_with_drag,
 )
+from scipy.optimize import brentq
 
 
 def test_calculate_settling_velocity_with_floats():
@@ -344,6 +345,73 @@ def test_get_particle_settling_velocity_with_drag_transition(slip):
     np.testing.assert_allclose(
         velocities, [corrected[0], no_slip[1]], rtol=1e-7, atol=0
     )
+
+
+@pytest.mark.parametrize("tol", [1e-6, 1e-12])
+def test_sphere_speed_increases_through_reynolds_one(tol):
+    """The three scalar speeds used to decrease along the Re = 1 jump."""
+    diameters = np.array([58.4e-6, 60e-6, 61e-6])
+    speeds = [
+        get_particle_settling_velocity_with_drag(
+            float(d / 2), 2500.0, 1.2, 1.8e-5, 1.0, tol=tol
+        )
+        for d in diameters
+    ]
+    assert all(isinstance(speed, float) for speed in speeds)
+    assert speeds[0] < speeds[1] < speeds[2]
+    _check_sphere_balance(diameters, speeds, rtol=3e-6 if tol == 1e-6 else 5e-8)
+
+
+def test_sphere_drag_balance_across_both_ends_of_transition():
+    """Bracket both joins and include Stokes and finite-Re controls."""
+    # Re * (drag / Stokes drag) equals the no-slip Stokes Reynolds number.
+    joins = np.cbrt(
+        np.array([0.2, 1.15])
+        * 18
+        * (1.8e-5) ** 2
+        / (1.2 * (2500 - 1.2) * 9.80665)
+    )
+    diameters = np.sort(
+        np.concatenate(
+            (
+                np.linspace(20e-6, 90e-6, 141),
+                joins,
+                joins * 0.99999,
+                joins * 1.00001,
+            )
+        )
+    )
+    speeds = get_particle_settling_velocity_with_drag(
+        diameters / 2, 2500.0, 1.2, 1.8e-5, 1.0, tol=1e-12
+    )
+    assert speeds.shape == diameters.shape
+    assert np.all(np.diff(speeds) > 0)
+    _check_sphere_balance(diameters, speeds, rtol=5e-8)
+
+
+def _check_sphere_balance(diameters, speeds, rtol):
+    """Solve dimensional drag minus net weight independently in SI units."""
+    viscosity = 1.8e-5
+    fluid_density = 1.2
+    log_re = np.log([0.2, 1.0])
+    log_factor = np.log([1.0, 1.15])
+
+    def residual(speed, diameter):
+        re = fluid_density * diameter * speed / viscosity
+        if re <= 0.2:
+            factor = 1.0
+        elif re < 1:
+            factor = np.exp(np.interp(np.log(re), log_re, log_factor))
+        else:
+            factor = 1 + 0.15 * re**0.687
+        drag = 3 * np.pi * viscosity * diameter * speed * factor
+        weight = np.pi * diameter**3 / 6 * (2500 - fluid_density) * 9.80665
+        return drag / weight - 1
+
+    for diameter, speed in zip(diameters, speeds, strict=True):
+        root = brentq(residual, 0, 1, args=(diameter,), xtol=1e-14)
+        assert speed == pytest.approx(root, rel=rtol, abs=0)
+        assert abs(residual(speed, diameter)) < rtol
 
 
 def test_get_particle_settling_velocity_with_drag_invalid_inputs():
