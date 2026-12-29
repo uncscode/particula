@@ -14,7 +14,7 @@ from typing import Literal, NamedTuple
 import numpy as np
 from scipy.special import betaincinv
 
-_Count = int | Literal["censored"] | None
+_Count = int | np.integer | Literal["censored"] | None
 _Status = Literal["missing", "censored", "zero", "partial", "saturated"]
 
 
@@ -57,7 +57,7 @@ class _Wells(NamedTuple):
     limits: tuple[float, float] | None
 
 
-def _integer(value: int, name: str) -> int:
+def _integer(value: int | np.integer, name: str) -> int:
     if isinstance(value, (bool, np.timedelta64)) or not isinstance(
         value, (int, np.integer)
     ):
@@ -65,7 +65,7 @@ def _integer(value: int, name: str) -> int:
     return int(value)
 
 
-def _wells(frozen: _Count, total: int | None, name: str) -> _Wells:
+def _wells(frozen: _Count, total: int | np.integer | None, name: str) -> _Wells:
     """Transform a 97.5% equal-tailed Clopper-Pearson interval to means."""
     if total is not None:
         total = _integer(total, f"{name}_wells")
@@ -109,9 +109,9 @@ def _positive(value: float, name: str) -> float:
 def infer_immersion_activity(
     *,
     sample_frozen: _Count,
-    sample_wells: int | None,
+    sample_wells: int | np.integer | None,
     blank_frozen: _Count,
-    blank_wells: int | None,
+    blank_wells: int | np.integer | None,
     well_volume_ul: float,
     suspension_volume_ml: float,
     air_volume_standard_l: float,
@@ -123,6 +123,12 @@ def infer_immersion_activity(
     additive background under the same dilution and temperature history.
     Transform each frozen fraction f to -ln(1-f) before subtraction. Negative
     differences diagnose excess blank activity. No aerosol state is involved.
+
+    Subtracting opposite endpoints of two exact 97.5% binomial intervals
+    bounds the chance of reporting an interval that misses the true
+    difference at 5% across all repeats at one temperature. This bound need
+    not hold conditional on an unsaturated blank. It covers counting alone,
+    excluding volume, recovery and blank variability across filters.
 
     Args:
         sample_frozen: Cumulative frozen count, None for missing or
@@ -137,12 +143,7 @@ def infer_immersion_activity(
         dilution_factor: Final liquid volume divided by original volume.
 
     Returns:
-        Separate means and signed excess per standard liter. Subtracting
-        opposite endpoints of two exact 97.5% binomial intervals bounds
-        the chance of reporting an interval that misses the true difference
-        at 5% across all repeats at one temperature. This bound need not
-        hold conditional on an unsaturated blank. It covers counting alone,
-        excluding volume, recovery and blank variability across filters.
+        ImmersionActivity: Separate means and signed excess per standard liter.
 
     Raises:
         ValueError: For invalid counts, totals or nonpositive or nonfinite

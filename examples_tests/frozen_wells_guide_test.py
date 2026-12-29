@@ -9,7 +9,9 @@ def test_frozen_wells_guide():
         Path(__file__).resolve().parents[1]
         / "docs/guide/data-model/measurements.md"
     )
-    section = page.read_text().split("## Interpret frozen wells", 1)[1]
+    section = page.read_text(encoding="utf-8").split(
+        "## Interpret frozen wells", 1
+    )[1]
     snippet = section.split("```python\n", 1)[1].split("```", 1)[0]
     namespace = {}
     exec(compile(snippet, str(page), "exec"), namespace)  # noqa: S102
