@@ -3,7 +3,9 @@
 import re
 import shutil
 import subprocess
+from bisect import bisect_right
 from collections import defaultdict
+from itertools import accumulate
 from unicodedata import normalize
 
 from credits import (
@@ -83,17 +85,16 @@ def check_epub(book, ids):
                 raise ValueError(f"Broken credit link for {anchor}")
 
 
-def marker_pages(pages, origin, number):
-    """Locate the printed marker at the end of a possibly split paragraph."""
-    marker = f"[Credit{number}]"
-    if marker in pages[origin]:
-        return {origin}
-    if origin + 1 < len(pages):
-        if marker in pages[origin + 1]:
-            return {origin + 1}
-        if marker in pages[origin] + pages[origin + 1]:
-            return {origin, origin + 1}
-    raise ValueError(f"Missing credit {number} near page {origin + 1}")
+def marker_pages(pages, first):
+    """Record the pages occupied by each printed marker occurrence."""
+    articles = pages[first:]
+    ends = list(accumulate(map(len, articles)))
+    spans = defaultdict(list)
+    for match in re.finditer(r"\[Credit[0-9]+\]", "".join(articles)):
+        left = first + bisect_right(ends, match.start())
+        right = first + bisect_right(ends, match.end() - 1)
+        spans[match[0]].append(set(range(left, right + 1)))
+    return spans
 
 
 def pdf_link_origins(doc):
@@ -119,9 +120,10 @@ def check_pdf_links(doc, ids, start, pages):
         compact("".join(p.rstrip().splitlines()[:-1])) for p in pages[:start]
     ]
     first = page_for("/" + next(iter(ids.values())))
-    articles = "".join(body[first:])
+    markers = marker_pages(body, first)
     for n, (key, anchor, _, _) in enumerate(records(ids), 1):
-        if articles.count(f"[Credit{n}]") != 1 + (anchor in CAPTIONS):
+        spans = markers[f"[Credit{n}]"]
+        if len(spans) != 1 + (anchor in CAPTIONS):
             raise ValueError(f"Missing printed credit marker for {anchor}")
         for i in range(1 + (anchor in CAPTIONS)):
             target = anchor + "-caption" if i else anchor
@@ -130,10 +132,13 @@ def check_pdf_links(doc, ids, start, pages):
             source, credit = page_for(back), page_for(forward)
             if not first <= source < start <= credit:
                 raise ValueError(f"Misplaced PDF destination for {target}")
-            if origins[forward] != marker_pages(body, source, n):
+            actual = origins[forward]
+            if actual not in spans or not actual <= {source, source + 1}:
                 raise ValueError(
                     f"Missing PDF link to {target} from its marker"
                 )
+            # A caption and reference can share a number and start page.
+            spans.remove(actual)
             if origins[back] != {credit}:
                 raise ValueError(
                     f"Missing PDF return link to {anchor} on page {credit + 1}"
