@@ -42,6 +42,8 @@ from particula.dynamics.dilution import (
     get_volume_dilution_coefficient,
 )
 
+from particula.dynamics.material_vapor import get_material_vapor_exchange_step
+
 from particula.dynamics.nucleation import (
     ActivationNucleationBuilder,
     ActivationNucleationStrategy,
