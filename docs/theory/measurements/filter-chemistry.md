@@ -49,7 +49,7 @@ Three samplers run side by side. Each draws 24.0 m³ of the same air in 24 hours
 
 | Filter | Analysis | It reports | Its strength and its limit |
 | --- | --- | --- | --- |
-| PTFE (Teflon) | Weighing, then X-ray fluorescence | Total mass, elements | Takes up little vapour, but can lose nitrate |
+| PTFE (Teflon) | Weighing, then X-ray fluorescence | Total mass, elements | Takes up little vapour, but can lose nitrate before weighing or [during drying](mass-closure.md#theory-10.3.2-p14) |
 | Nylon | Ion chromatography | Sulfate, nitrate and other ions | [Holds on to nitrate](filter-gravimetry.md#theory-10.12.2-p21), but is itself organic |
 | Quartz fiber | Thermal-optical analysis | Organic and elemental carbon | Withstands heating to 840 °C, but takes up organic vapour |
 
@@ -455,7 +455,7 @@ No. The weighed mass changes with [water and nitrate](filter-gravimetry.md#theor
 **Figure 10.14.3.1.** Three of these seven cases reach 100%, and only the first is right. The yellow line with dark edges is the weighed mass. Hatching marks assigned mass, in the first bar only. Cross-hatching marks a second count of sulfur, 87 µg as sulfate in the third bar and 29 µg as the element in the sixth. All values are calculated.
 
 <a id="theory-10.14.3-p21"></a>
-In the second bar, sulfate collected in humid air can still be a solution when the filter is weighed at 40% relative humidity. If all of it is, our 120 µg of salt [holds 35 µg of water](filter-gravimetry.md#theory-10.12.2-p5). Crystallized, it would hold none. No analysis reports water, so the sum is 92% and the detected 315 µg only 74% of this weighed mass. In the fourth bar nylon kept all its ammonium nitrate and PTFE lost it. The sum is 131% of the weighed mass with no analytical error. In the fifth, the ions came from a second PTFE filter, and both lost the nitrate. The match is perfect, and 92 µg has gone unnoticed. In the sixth, a multiplier of 1.4 removes 30.0 µg, and sulfur added as an element puts back 29.1 µg.
+In the second bar, sulfate collected in humid air can still be a solution when the filter is weighed at 40% relative humidity. If all of it is, our 120 µg of salt [holds 35 µg of water](filter-gravimetry.md#theory-10.12.2-p5). Crystallized, it would hold none. No analysis reports water, so the sum is 92% and the detected 315 µg only 74% of this weighed mass. In the fourth bar nylon retained the nitrate and PTFE lost the ammonium nitrate before weighing. A deficit measured only after drying cannot establish that timing. The sum is 131% of the weighed mass with no analytical error. In the fifth, the ions came from a second PTFE filter, and both lost the nitrate. The match is perfect, and 92 µg has gone unnoticed. In the sixth, a multiplier of 1.4 removes 30.0 µg, and sulfur added as an element puts back 29.1 µg.
 
 <a id="theory-10.14.3-p22"></a>
 The last bar is a new case. Let 40 µg of sea salt, treated as sodium chloride, join the same deposit, which now has a dry mass of 432 µg. The sum is still 392 µg, or 91%, and the balance of the three ions is still 1.00. Raising $k$ to 2.33 would close the gap for the wrong reason. Add 15.7 µg of sodium and 24.3 µg of chloride to $m_{\mathrm{ions}}$, and the sum is 432 µg. Take sodium from the ions, because XRF sees it poorly.
