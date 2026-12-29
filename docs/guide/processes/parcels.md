@@ -9,6 +9,58 @@ water budgets and frame conventions for closed parcels, replay and transport.
 Before adding droplet growth,
 [follow the temperature and density of an ideal rising parcel](../../theory/thermodynamics/hydrostatic-balance.md).
 
+## Compare two equilibrium ascents
+
+Can a warmer parcel be denser? Lift the same air twice and compare its
+**density temperature** at 70,000 Pa. This is the temperature dry air
+would need to have the parcel's density at the same pressure. A lower
+value means a denser parcel.
+
+In this synthetic example, launch at 300 K with a dew point of 290 K and
+no liquid. Once vapor saturates over plane liquid water, either carry all
+the drops or let each drop leave at the temperature where it formed.
+
+```python
+from particula.dynamics import get_equilibrium_parcel
+
+for mode in ("retain", "remove"):
+    path = get_equilibrium_parcel(
+        [100_000, 90_000, 80_000, 70_000],  # Pa
+        temperature=300, dew_point=290, liquid=mode,
+    )
+    print(mode, f"onset at {path.saturation_pressure:.2f} Pa")
+    print(f"{path.temperature[-1]:.4f} K, "
+          f"density temperature {path.density_temperature[-1]:.4f} K")
+    print(f"{path.liquid[-1]:.8f} suspended, {path.exported[-1]:.8f} exported")
+```
+
+Both paths reach saturation at 86,335.64 Pa, between samples. The parcel
+that keeps its drops arrives slightly warmer (279.4450 versus 279.4198 K).
+The suspended water weighs enough to reverse the density comparison.
+Density temperature is **279.9022 K** with the drops and **280.8648 K**
+without them.
+
+Each water amount is in kg per kg of dry air. At every level, `vapor`,
+`liquid` and cumulative `exported` sum to the launch vapor amount.
+Retaining liquid adds 0.00356903 kg to the suspended load. Immediate
+removal exports 0.00358415 kg. The amounts differ because the drops that
+leave carry their enthalpy away and no longer contribute heat capacity
+as the parcel cools.
+
+Supply at least two strictly decreasing positive pressures in Pa. Use
+`dew_point=temperature` for a saturated launch or `dew_point=None` for dry
+air. If the lift ends before saturation, `saturation_pressure` is `None`.
+Keep the dew point at or below launch temperature. This warm-cloud
+diagnostic limits both the dew point and parcel temperatures to
+273.15–308.15 K (0–35 °C), excluding subfreezing and hotter conditions.
+It raises `ValueError` if the ascent leaves that range.
+
+The diagnostic uses ideal gases and the
+[constant heat capacities and temperature-dependent latent heat](../../theory/thermodynamics/hydrostatic-balance.md#theory-1.4.3)
+of the equilibrium calculation. It neglects liquid volume, ice, entrainment
+and external heating. It has no aerosol or time axis. For finite droplet
+growth rates, use the closed parcel below.
+
 ## Record a closed ascent and replay it
 
 Start with a subsaturated parcel. Give each dry-radius class its represented
