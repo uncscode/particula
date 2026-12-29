@@ -426,3 +426,40 @@ def test_scaled_tangent_stops_before_band():
         # wind is too weak to restart the patch.
         np.testing.assert_allclose(surf.emitted.sum(), 8.5**3 / 3, rtol=1e-14)
         assert not surf.moving[-1, 0]
+
+
+def test_oblique_tangent_and_just_above_stop():
+    """A rotated minimum at (6, 2.5) must agree with an explicit knot."""
+    patch = BedPatch(
+        "sand", 0, 1.0, (100.0,), start_threshold=0.6, initially_moving=True
+    )
+    profiles = tuple(
+        Sounding(
+            [0, 5], [288, 288], [1e5, 0.99e5], [0.01, 0.01], [u, u], [v, v]
+        )
+        for u, v in [(8.5, -3.5), (3.5, 8.5), (3.5, 8.5)]
+    )
+    wind = ChangingSoundingFlow(
+        SoundingSequence((0, 2, 62), profiles, "0 s", "oblique tangent")
+    )
+    # Excess is (t-1)² on the turn. Only a patch that misses the
+    # stop can emit during the following minute in the band.
+    for times in ([0, 62], [0, 1, 2, 62]):
+        forcing, _ = setup([0] * len(times), times)
+        for stop, expected in (
+            (0.40625, 1 / 3),
+            (np.nextafter(0.40625, 0), 60 + 2 / 3),
+        ):
+            surf = SurfaceEmission(
+                forcing,
+                wind,
+                [patch],
+                [replace(CLASSES[0], threshold=stop)],
+                LAYOUT.materials,
+                reference_height=2.0,
+                ejection_height=0.25,
+                drag_coefficient=1 / 256,
+                representation="binned",
+            )
+            np.testing.assert_allclose(surf.emitted.sum(), expected, rtol=1e-14)
+            assert surf.moving[-1, 0] == (stop < 0.40625)
