@@ -182,6 +182,8 @@ def test_drag_vector_shape_and_domain():
     args = 273.15, 60000.0, False
     radius = np.array([1e-6, 2e-6])
     density = np.full(2, 1000.0)
+    with pytest.raises(TypeError, match="particle_radius"):
+        kernel(radius.tolist(), density, *args, settling_model="drag")
     with pytest.raises(ValueError, match="positive particle radii"):
         kernel(radius * 0, density, *args, settling_model="drag")
     with pytest.raises(ValueError, match="matching"):

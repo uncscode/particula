@@ -157,6 +157,8 @@ def _drag_speeds(
     pressure: float,
 ) -> NDArray[np.float64]:
     """Return terminal speeds [m/s] of rigid spheres in ideal dry air."""
+    if not isinstance(radius, np.ndarray):
+        raise TypeError("drag requires particle_radius as a NumPy array")
     if np.ndim(temperature) or np.ndim(pressure):
         raise ValueError("drag requires scalar temperature and pressure")
     air_density = pressure * MOLECULAR_WEIGHT_AIR / (GAS_CONSTANT * temperature)
@@ -219,6 +221,7 @@ def get_sedimentation_kernel_sp2016_via_system_state(
         Sedimentation kernel matrix [m³/s], shape (n, n).
 
     Raises:
+        TypeError: If drag is requested without a NumPy array of radii.
         ValueError: For an unknown settling model or invalid drag inputs.
         NotImplementedError: The default (True) requests a collision
             efficiency calculation that is not yet implemented.

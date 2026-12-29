@@ -59,7 +59,18 @@ class SedimentationCoagulationBuilder(
         self.settling_model = "stokes"
 
     def set_settling_model(self, settling_model: str) -> Self:
-        """Choose slip-corrected Stokes (default) or rigid-sphere drag."""
+        """Choose the settling law for the next strategy.
+
+        Args:
+            settling_model: "stokes" (default) for slip-corrected Stokes
+                settling or "drag" for rigid spheres on native CPU.
+
+        Returns:
+            This builder for method chaining.
+
+        Raises:
+            ValueError: If the settling model is unknown.
+        """
         _validate_settling_model(settling_model)
         self.settling_model = settling_model
         return self
