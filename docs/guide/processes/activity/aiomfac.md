@@ -184,10 +184,12 @@ temperature, reference pressure and signed gas charge.
 
 With liquid water present, the NH₃ and HCl reactions consume and release
 H⁺, respectively. Their proton contributions can cancel even when both
-gas amounts are appreciable. For this reaction pair, the wet solver uses
-the smaller of the total ammonium and chloride inventories (mol/m³) to
-initialize the fit. It checks the natural log of the ratio of total H⁺
-sources to sinks, so trace amounts still contribute to the residual.
+gas amounts are appreciable. For this pair, the direct aqueous gas
+exchange solver uses the smaller of the total ammonium and chloride
+inventories (mol/m³) to initialize the fit. It checks the natural log
+of the ratio of total H⁺ sources to sinks, so trace amounts still
+contribute to the residual. Mixtures with sulfate or carbonate chemistry
+use a separate reactive solver.
 To check a wet NH₄Cl calculation, compare nitrogen and chloride
 inventories separately across the gas, liquid and solid phases.
 
