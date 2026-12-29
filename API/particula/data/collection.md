@@ -23,7 +23,7 @@ Named products from a campaign with independent clocks, grids and QC.
 - `members` (`Mapping[str, Measurement]`) — Unique logical instrument names mapped to measurements.
 - `events` (`Sequence[CampaignEvent]`) (default: `()`) — Time-bounded annotations scoped to a member or one field.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/collection.py#L27-L248)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/collection.py#L27-L254)
 
 ### particula.data.collection.MeasurementCollection._bounds
 
@@ -113,6 +113,12 @@ def average(every: str | timedelta, origin: datetime, weighting: str, fields: di
 
 Aggregate each selected field on one origin-anchored UTC grid.
 
+With verified exposure, each field's ``.coverage`` is its
+``.exposure_s`` divided by the window duration inside the selection,
+in seconds. A partial edge window can therefore have coverage 1.0.
+For a fully sampled 24-hour window, require 86,400 seconds of
+exposure.
+
 **Parameters**
 
 - `every` (`str | timedelta`) — Fixed window width, e.g. '1m'.
@@ -129,7 +135,7 @@ Aggregate each selected field on one origin-anchored UTC grid.
 - (`WindowComparison`) — A comparison with aggregation provenance and a lazy aligned table.
 - (`WindowComparison`) — Empty scalar windows have zero contributors and a null value.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/collection.py#L95-L144)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/collection.py#L95-L150)
 
 ### particula.data.collection.MeasurementCollection.match_nearest
 
@@ -146,7 +152,7 @@ Match to the nearest right timestamp within an explicit tolerance.
 - (`pl.LazyFrame`) — All left observations with qualified columns, nullable right
 - (`pl.LazyFrame`) — observations and signed right-minus-left offset in nanoseconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/collection.py#L146-L190)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/collection.py#L152-L196)
 
 ### particula.data.collection.MeasurementCollection.open
 
@@ -158,7 +164,7 @@ def open(destination: str | PathLike[str]) -> Self
 
 Reopen a relocated campaign and verify each referenced member ID.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/collection.py#L219-L248)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/collection.py#L225-L254)
 
 ### particula.data.collection.MeasurementCollection.save
 
@@ -170,7 +176,7 @@ def save(destination: str | PathLike[str]) -> None
 
 Save the campaign and its members atomically under one root.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/collection.py#L192-L217)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/collection.py#L198-L223)
 
 ### particula.data.collection.MeasurementCollection.select_time
 
