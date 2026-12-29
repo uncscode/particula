@@ -525,6 +525,32 @@ def test_actual_detector_counts_add_within_window(tmp_path):
         )
 
 
+def test_full_coverage_at_partial_day_edges(tmp_path):
+    """Only seven noon-to-noon windows fit in eight complete UTC days."""
+    midnight = START - timedelta(hours=12)
+    readings = [((hour - 12) * 3600, 10, 3600) for hour in range(8 * 24)]
+    inlet = _counter(tmp_path, "inlet", readings)
+    selected = MeasurementCollection({"inlet": inlet}).select_time(
+        midnight, midnight + timedelta(days=8)
+    )
+    windows = selected.average(
+        every="1d",
+        origin=START,
+        weighting="sample",
+        fields={"inlet": ["count_rate"]},
+        exposure={"inlet": "live_seconds"},
+    )
+    daily = windows["inlet"].collect()
+    assert daily["inlet.count_rate.coverage"].to_list() == [1.0] * 9
+    assert daily["inlet.count_rate.exposure_s"].to_list() == (
+        [43_200] + [86_400] * 7 + [43_200]
+    )
+    complete = daily.filter(daily["inlet.count_rate.exposure_s"] == 86_400)
+    assert complete["window_start"].to_list() == [
+        START + timedelta(days=day) for day in range(7)
+    ]
+
+
 def test_offset_grid_round_trip_with_verified_coverage(tmp_path):
     """Preserve a shifted window origin, clipped coverage and scalar units."""
     from particula.data import WindowComparison
