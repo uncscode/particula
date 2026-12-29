@@ -87,6 +87,21 @@ def test_shape_and_scalar_agreement(target):
 
 
 @pytest.mark.parametrize("target", _TARGETS)
+def test_extended_precision_limits(target):
+    """Validate before narrowing, including on platforms with wide floats."""
+    upper = np.longdouble(100e-6)
+    above = np.nextafter(upper, np.longdouble(np.inf))
+    tiny = np.nextafter(np.longdouble(0), upper)
+    for invalid in (above, np.finfo(np.longdouble).max):
+        with pytest.raises(ValueError, match="aerodynamic_diameter"):
+            target(invalid)
+    assert target(tiny) == 1.0
+    result = target(np.array([tiny, upper]))
+    assert result.dtype == np.float64
+    np.testing.assert_allclose(result, [1, target(100e-6)], rtol=5e-14, atol=0)
+
+
+@pytest.mark.parametrize("target", _TARGETS)
 @pytest.mark.parametrize(
     "invalid",
     [
