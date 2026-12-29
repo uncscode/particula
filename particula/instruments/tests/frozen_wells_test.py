@@ -107,6 +107,11 @@ def test_saturated_sample():
     assert saturated.upper_per_standard_l == math.inf
     assert saturated.compatible_with_zero is False
 
+    high_blank = _infer(sample_frozen=32, blank_frozen=31)
+    assert high_blank.lower_per_standard_l < 0
+    assert high_blank.upper_per_standard_l == math.inf
+    assert high_blank.compatible_with_zero is True
+
 
 def _assert_unresolved(result):
     assert result.equivalents_per_standard_l is None
@@ -119,6 +124,9 @@ def _assert_unresolved(result):
 def test_saturated_blank(sample):
     """Even two saturated sets cannot identify the background."""
     result = _infer(sample_frozen=sample, blank_frozen=32)
+    original = _infer(sample_frozen=sample)
+    assert result.sample_status == original.sample_status
+    assert result.gross_mean_per_well == original.gross_mean_per_well
     assert result.blank_status == "saturated"
     assert result.blank_mean_per_well is None
     _assert_unresolved(result)
