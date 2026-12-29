@@ -9,6 +9,8 @@ All input precisions share the inclusive float64 endpoint 100e-6 m so
 promoting a valid float64 diameter to a wider type preserves its validity.
 """
 
+from collections.abc import Sequence
+
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.special import ndtr
@@ -16,7 +18,9 @@ from scipy.special import ndtr
 
 def _has_masked_diameter(value: ArrayLike) -> bool:
     """Check masks before NumPy can discard them in a nested sequence."""
-    if isinstance(value, (list, tuple)):
+    if isinstance(value, Sequence) and not isinstance(
+        value, (str, bytes, memoryview)
+    ):
         return any(_has_masked_diameter(item) for item in value)
     return np.ma.is_masked(value)
 

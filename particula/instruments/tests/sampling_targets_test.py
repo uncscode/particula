@@ -1,6 +1,7 @@
 """Check historical ambient sampling targets against Hinds (1999)."""
 
 import math
+from collections import UserList, deque
 
 import numpy as np
 import pytest
@@ -131,6 +132,12 @@ def test_invalid_diameter(target, invalid):
 def test_masked_diameter(target):
     """Do not use the hidden value of a missing size, even in a sequence."""
     masked = np.ma.array([1e-6, 2e-6], mask=[True, False])
-    for invalid in (masked, [masked], (masked,)):
+    for invalid in (
+        masked,
+        [masked],
+        (masked,),
+        UserList([masked]),
+        deque([masked]),
+    ):
         with pytest.raises(ValueError, match="masked"):
             target(invalid)
