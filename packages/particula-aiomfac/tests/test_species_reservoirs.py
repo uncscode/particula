@@ -259,16 +259,20 @@ def test_wet_ammonium_chloride_with_excess_ammonia(ammonium_chloride):
         (1000.0, 1000, 1000, 1, 65),
     ],
 )
+@pytest.mark.parametrize("inactive_gas", [False, True])
 def test_wet_ammonium_chloride_with_nitrate(
-    water, nitrogen, chloride, sodium_nitrate, shift
+    water, nitrogen, chloride, sodium_nitrate, shift, inactive_gas
 ):
     """Conserve dissolved NaNO3 even at trace amounts in acid or base excess."""
-    model = _ammonium_chloride(NaNO3={202: 1, 245: 1})
+    model = _ammonium_chloride(NaNO3={202: 1, 245: 1}, KNO3={203: 1, 245: 1})
     na, nitrate, nh4, h, cl = _ion_mw([202, 245, 204, 205, 242])
     reactions = {
         name: replace(reaction, log_k=reaction.log_k + shift)
         for name, reaction in (("NH3", NH3_298), ("HCl", HCL_298))
     }
+    if inactive_gas:
+        # No potassium is present, so this synthetic gas cannot form.
+        reactions["KNO3"] = GasReaction({203: 1, 245: 1}, 0.0, 298.15)
     for crystal in (0, 500, 1000):
         feed = SpeciesInventory(
             liquid_neutrals={"water": water},
@@ -288,6 +292,7 @@ def test_wet_ammonium_chloride_with_nitrate(
             phase_mode="single_liquid",
             gas_reactions=reactions,
         ).inventory
+        assert inv.gases.get("KNO3", 0.0) == 0.0
         for ion in (202, 245):
             assert inv.liquid_ions[ion] == pytest.approx(
                 feed.liquid_ions[ion], rel=1e-8, abs=0.0
