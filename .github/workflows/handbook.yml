@@ -1,35 +1,64 @@
 name: Handbook editions
 
 on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - '.github/workflows/handbook.yml'
+      - 'website/handbook/**'
   workflow_dispatch:
     inputs:
       edition:
-        description: 'Handbook version (vMAJOR.MINOR.PATCH)'
-        default: 'v0.1.1'
-        required: true
+        description: 'Verification only (vMAJOR.MINOR.PATCH, defaults to VERSION)'
+        required: false
         type: string
-      publish:
-        description: Publish the verified files as a Handbook release
-        type: boolean
-        default: false
 
 permissions:
   contents: read
 
-concurrency:
-  group: handbook-${{ inputs.edition }}
-  cancel-in-progress: false
-
-env:
-  EDITION: ${{ inputs.edition }}
-
 jobs:
-  verify:
+  select:
+    if: >-
+      github.event_name != 'push' ||
+      (github.repository == 'uncscode/particula' && !github.event.created &&
+       !github.event.deleted && !github.event.forced)
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    outputs:
+      edition: ${{ steps.select.outputs.edition }}
     steps:
-      - name: Validate edition
-        run: '[[ "$EDITION" =~ ^v(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){2}$ ]]'
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /website/handbook/VERSION
+            /website/handbook/release.py
+            /website/handbook/test_release.py
+      - name: Test release automation
+        run: python3 -m unittest discover -s website/handbook -p test_release.py
+      - uses: actions/checkout@v7
+        if: github.event_name == 'push'
+        with:
+          ref: ${{ github.event.before }}
+          path: previous
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /website/handbook/VERSION
+      - id: select
+        env:
+          REQUESTED: ${{ inputs.edition }}
+        run: python3 website/handbook/release.py select >> "$GITHUB_OUTPUT"
+
+  verify:
+    needs: select
+    if: needs.select.outputs.edition != ''
+    env:
+      EDITION: ${{ needs.select.outputs.edition }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -57,45 +86,52 @@ jobs:
           node --test website/scripts/handbook.test.mjs
           python -m unittest discover -s website/handbook
           npm --prefix website run build
-          python website/handbook/build.py "$EDITION" --output editions
-          python website/handbook/verify.py editions
-          java -Xmx3g -jar epubcheck-5.3.0/epubcheck.jar editions/particula-handbook.epub --failonwarnings
-          cd editions
-          sha256sum particula-handbook.{epub,pdf} cover.png > SHA256SUMS
+          python website/handbook/build.py "$EDITION" --output combined
+          python website/handbook/verify.py combined
+          python website/handbook/volumes.py "$EDITION" --output volumes
+          python website/handbook/release.py package
+          for file in editions/*.epub; do
+            java -Xmx3g -jar epubcheck-5.3.0/epubcheck.jar "$file" --failonwarnings
+          done
       - uses: actions/upload-artifact@v7
+        id: upload
         with:
-          name: handbook-${{ inputs.edition }}
+          name: handbook-${{ env.EDITION }}-${{ github.run_attempt }}
           path: editions/
+          compression-level: 0
+          retention-days: 7
           if-no-files-found: error
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
 
   publish:
-    needs: verify
-    if: inputs.publish && github.repository == 'uncscode/particula' && github.ref == 'refs/heads/main'
+    needs: [select, verify]
+    if: >-
+      github.event_name == 'push' && github.repository == 'uncscode/particula' &&
+      github.ref == 'refs/heads/main' && needs.select.outputs.edition != '' &&
+      needs.verify.outputs.artifact != ''
+    concurrency:
+      group: handbook-publish-${{ needs.select.outputs.edition }}
+      cancel-in-progress: false
     permissions:
       contents: write
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /website/handbook/VERSION
+            /website/handbook/release.py
       - uses: actions/download-artifact@v8
         with:
-          name: handbook-${{ inputs.edition }}
+          artifact-ids: ${{ needs.verify.outputs.artifact }}
+          merge-multiple: true
           path: editions
-      - name: Create a separate edition without changing the latest package release
+      - name: Check files, upload a draft and publish only after remote verification
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          cd editions
-          sha256sum --check SHA256SUMS
-          tag="handbook-$EDITION"
-          refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" --jq '.[].ref')
-          if grep -Fxq "refs/tags/$tag" <<< "$refs"; then
-            echo "Edition already tagged" >&2
-            exit 1
-          fi
-          flags=()
-          if [[ "$EDITION" == v0.* ]]; then
-            flags+=(--prerelease)
-          fi
-          gh release create "$tag" "${flags[@]}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "The Particula Handbook · $EDITION" --latest=false \
-            --notes "Complete offline edition from $GITHUB_SHA. The EPUB includes embedded equation images, structured MathML and offline figures." \
-            particula-handbook.epub particula-handbook.pdf cover.png SHA256SUMS
+          EDITION: ${{ needs.select.outputs.edition }}
+        run: python3 website/handbook/release.py publish
