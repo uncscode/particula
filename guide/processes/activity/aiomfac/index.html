@@ -146,6 +146,15 @@ The supplied <code dir="auto">HCL_298</code> and <code dir="auto">NH3_298</code>
 <code dir="auto">particula_aiomfac.reservoirs</code> apply at 298.15 K. Each <code dir="auto">GasReaction</code>
 specifies stoichiometry, the natural logarithm of the equilibrium constant,
 temperature, reference pressure and signed gas charge.</p>
+<p>These reactions need a liquid reference. With both reactions enabled and
+NH₄Cl declared as a solid, <code dir="auto">equilibrate_species</code> raises <code dir="auto">ValueError</code> in a
+completely dry parcel if both gases are present or if NH₄Cl is supplied
+or forms from dry ions. The solver does not evaluate dry gas–solid exchange.
+Chloride in halite alone does not count as HCl gas.</p>
+<p>Read <code dir="auto">state.residual</code> as the dimensionless error in the gas or surface
+equations evaluated by the solver. If it skips those equations, the value
+is zero. For example, a dry salt inventory without gas reactions can close
+its mass and charge balances without testing a gas pressure product.</p>
 <p>Charged transfer also requires an <code dir="auto">IonSurface</code> with measured or explicitly
 assumed binding constants, site capacity in mol/m³ of air and capacitance in
 F/m³ of air. The equilibrium gas-ion amount depends on these electrochemical
