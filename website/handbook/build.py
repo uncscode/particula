@@ -483,7 +483,8 @@ def epub(out, edition, nav, ids, articles, images, *, title=TITLE, part=None):
 <dc:identifier id="uid">{BASE}theory/editions/{identifier}</dc:identifier>
 <dc:title>{escape(title)} · {edition}</dc:title><dc:language>en</dc:language>
 <dc:creator>Particula contributors</dc:creator>
-<dc:rights>MIT License</dc:rights>
+<dc:rights>MIT License for Particula material. For third-party terms,
+see Sources and permissions.</dc:rights>
 <meta property="dcterms:modified">{stamp}</meta>
 <meta property="schema:accessMode">textual</meta>
 <meta property="schema:accessMode">visual</meta>
