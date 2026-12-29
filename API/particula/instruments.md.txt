@@ -16,7 +16,7 @@ ARM_AEROSOL_INSTRUMENTS = (ArmAerosolInstrument('aossmps.b1', 'Scanning mobility
 
 Re-exported from: `particula.instruments.arm_aerosol_catalog`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L86-L296)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L94-L304)
 
 ## particula.instruments.ArmAerosolInstrument
 
@@ -30,7 +30,7 @@ Re-exported from: `particula.instruments.arm_aerosol_catalog`
 
 One instrument configuration with its local measurement processing.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L30-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L30-L53)
 
 ### particula.instruments.ArmAerosolInstrument.axis
 
@@ -107,12 +107,15 @@ def __init__(stream: str, name: str, revision: str, channels: tuple[Channel, ...
 *method*
 
 ```python
-def read(path: str | Path) -> Measurement
+def read(path: str | Path, *, keep_indeterminate: bool = False) -> Measurement
 ```
 
-Process the matching local ARM data product from this instrument.
+Read the matching file with optional ACSM screening.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L41-L45)
+Set keep_indeterminate=True for ACSM to retain flagged readings
+when every set QC bit is assessed as Indeterminate.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L41-L53)
 
 ## particula.instruments.Instrument
 
@@ -712,20 +715,29 @@ Other species' saturation ratios follow model order with water removed.
 *function*
 
 ```python
-def read_arm_aerosol(path: str | Path, *, stream: str | None = None) -> Measurement
+def read_arm_aerosol(path: str | Path, *, stream: str | None = None, keep_indeterminate: bool = False) -> Measurement
 ```
 
 Re-exported from: `particula.instruments.arm_aerosol`
 
 Process one local NetCDF file from a supported ARM aerosol stream.
 
-Select the profile from the declared datastream or archive filename. Use
-stream (e.g. "aosaps.b1") for a renamed file without an identifier.
-Source fill values and nonzero/missing QC become null per channel. UTC
-scan rows, original QC codes, measured diameter bounds and the SHA-256
-remain available on the returned Measurement. Reads one file into memory.
+Source fill values, invalid ranges and missing QC become null per
+channel. By default any nonzero QC code also masks the observation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L258-L367)
+**Parameters**
+
+- `path` (`str | Path`) — Local file to read into memory.
+- `stream` (`str | None`) (default: `None`) — Catalog ID for a renamed file without a datastream identifier.
+- `keep_indeterminate` (`bool`) (default: `False`) — For ACSM species only, retain a flagged reading if its QC variable assesses every set bit as Indeterminate.
+
+**Returns**
+
+- (`Measurement`) — Measurement with UTC scans, source QC codes, file SHA-256 and
+- (`Measurement`) — measured diameter bounds where applicable. ACSM mass concentrations
+- (`Measurement`) — are in kg/m³ and the profile retains the source QC attributes.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L348-L472)
 
 ## particula.instruments.read_arm_environment
 
