@@ -61,53 +61,6 @@ of the equilibrium calculation. It neglects liquid volume, ice, entrainment
 and external heating. It has no aerosol or time axis. For finite droplet
 growth rates, use the closed parcel below.
 
-## Choose a solver for a slow lift
-
-The default `run_parcel` solver is a high-accuracy CPU reference. SciPy's
-Radau solver chooses internal steps to meet tight error tolerances.
-A slow ascent with high particle counts can take many such steps even
-when you request few samples. For a constant updraft in a single-water
-parcel, try adaptive ROS3 on the CPU with Warp installed. Its first call
-can include kernel compilation, so time a second call separately.
-
-Here two classes of five billion particles each rise 1 km at 0.067 m/s.
-Sample every 10 m and compare the final liquid water in g/kg of dry air.
-Allow extra time for the reference run.
-
-```python
-import numpy as np
-from particula.dynamics.parcel import ParcelInitialState, ParcelROS3, run_parcel
-
-start = ParcelInitialState(
-    dry_radius=np.array([60e-9, 120e-9]),  # m
-    number=np.array([5e9, 5e9]),           # particles per parcel
-    kappa=0.5, pressure=100_000, temperature=288.15,  # Pa, K
-    vapor=0.0075, dry_air_mass=1.0,        # kg/kg dry air, kg
-)
-speed = 0.067  # m/s
-lift = dict(updraft=speed, timestep=10 / speed, steps=100)
-reference = run_parcel(start, **lift)
-ros3 = run_parcel(start, **lift, device="warp:cpu", adaptive=ParcelROS3())
-relaxed = run_parcel(start, **lift, cpu_rtol=1e-7)
-for path in (reference, ros3, relaxed):
-    print(f"{path.liquid[-1] * 1000:.5f} g/kg")
-```
-
-All three runs give **0.57662 g/kg** to the precision shown. Check the
-full wet-radius histories, peak sampled supersaturation and drift in
-`vapor + liquid` against the reference before adopting a faster setting
-for your aerosol. Agreement at the endpoint can hide differences during
-activation.
-
-For a [changing updraft](#prescribe-a-changing-updraft) (`TabulatedUpdraft`
-or `CirrusWave`), use CPU Radau or forward fixed-step Warp. Adaptive ROS3
-cannot follow these wind histories. With single-water CPU Radau, you can
-raise `cpu_rtol` from the default `2e-10` up to `1e-7` for either a constant
-or a changing wind. This relaxes the relative and component absolute
-error tolerances by the same factor. These control local error and do
-not guarantee accuracy over the whole lift. Warp and multi-vapor runs
-reject `cpu_rtol`.
-
 ## Record a closed ascent and replay it
 
 Start with a subsaturated parcel. Give each dry-radius class its represented
@@ -207,6 +160,52 @@ output timestep that resolves changes in droplet activation. For an exact
 periodic speed, `CirrusWave(amplitude=0.3, period=600)` starts at peak ascent.
 The scalar updraft remains available for adaptive Warp and gradients.
 [Activation and dry cirrus controls](../../studies/examples/thermodynamics/parcel-experiments/transient_parcel.py)
+
+### Choose a solver for a slow lift
+
+The default `run_parcel` solver is a high-accuracy CPU reference. SciPy's
+Radau solver chooses internal steps to meet tight error tolerances.
+A slow ascent with many particles per kilogram of dry air can take many
+such steps even when you request few samples. For a constant updraft in
+a single-water parcel, try adaptive ROS3 on the CPU with Warp installed.
+Its first call can include kernel compilation, so time a second call
+separately.
+
+Here two classes of five billion particles each rise 1 km at 0.067 m/s.
+Sample every 10 m and compare the final liquid water in g/kg of dry air.
+Allow extra time for the reference run.
+
+```python
+import numpy as np
+from particula.dynamics.parcel import ParcelInitialState, ParcelROS3, run_parcel
+
+start = ParcelInitialState(
+    dry_radius=np.array([60e-9, 120e-9]),  # m
+    number=np.array([5e9, 5e9]),           # particles per parcel
+    kappa=0.5, pressure=100_000, temperature=288.15,  # Pa, K
+    vapor=0.0075, dry_air_mass=1.0,        # kg/kg dry air, kg
+)
+speed = 0.067  # m/s
+lift = dict(updraft=speed, timestep=10 / speed, steps=100)
+reference = run_parcel(start, **lift)
+ros3 = run_parcel(start, **lift, device="warp:cpu", adaptive=ParcelROS3())
+relaxed = run_parcel(start, **lift, cpu_rtol=1e-7)
+for path in (reference, ros3, relaxed):
+    print(f"{path.liquid[-1] * 1000:.5f} g/kg")
+```
+
+All three runs give **0.57662 g/kg** to the precision shown. Check the
+full wet-radius histories, peak sampled supersaturation and drift in
+`vapor + liquid` against the reference before adopting a faster setting
+for your aerosol. Agreement at the endpoint can hide differences during
+activation.
+
+Adaptive ROS3 cannot follow a `TabulatedUpdraft` or `CirrusWave`. With
+single-water CPU Radau, you can raise `cpu_rtol` from the default `2e-10`
+up to `1e-7` for a constant or changing wind. This relaxes the relative
+and component absolute error tolerances by the same factor. These control
+local error and do not guarantee accuracy over the whole lift. Warp and
+multi-vapor runs reject `cpu_rtol`.
 
 ### Read or supply a trace
 

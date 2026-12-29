@@ -503,8 +503,9 @@ def run_parcel(
     """Advance a parcel under prescribed signed vertical velocity.
 
     The default high-accuracy CPU Radau reference can take many internal
-    steps on slow lifts with high particle counts. For a constant updraft
-    with a single water species, try device="warp:cpu", adaptive=ParcelROS3().
+    steps on slow lifts with many particles per kilogram of dry air. For
+    single-water parcels with a constant updraft, try device="warp:cpu",
+    adaptive=ParcelROS3().
     Wind histories support CPU Radau and forward fixed-step Warp only.
 
     Args:
@@ -526,8 +527,9 @@ def run_parcel(
             the requested output times. The gradient follows the accepted
             discrete schedule.
         cpu_rtol: Relative local error tolerance for single-water CPU Radau,
-            including wind histories. None retains 2e-10. Values from 2e-10
-            to 1e-7 scale the component absolute tolerances proportionally.
+            including wind histories. None retains 2e-10. The value after
+            conversion to float64 must lie in [2e-10, 1e-7]. Component
+            absolute tolerances scale in proportion to this value.
             Check the trajectory and water budget against the default.
 
     Returns:

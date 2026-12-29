@@ -295,22 +295,10 @@ def test_reject_invalid_run(initial, changes):
         run_parcel(initial, **(options | changes))
 
 
-@pytest.mark.parametrize(
-    "speed", [pytest.param(0.067, marks=pytest.mark.slow), 1.0]
-)
-def test_cpu_rtol_cloud_ascent(speed):
-    """Compare all 101 samples through activation over a kilometre of lift."""
-    state = ParcelInitialState(
-        dry_radius=np.array([60e-9, 120e-9]),
-        number=np.array([5e9, 5e9]),
-        kappa=0.5,
-        pressure=1e5,
-        temperature=288.15,
-        vapor=0.0075,
-    )
-    lift = dict(updraft=speed, timestep=10 / speed, steps=100)
-    reference = run_parcel(state, **lift)
-    relaxed = run_parcel(state, **lift, cpu_rtol=1e-7)
+def _check_relaxed_trajectory(state, **forcing):
+    """Compare all samples through activation and check the water budget."""
+    reference = run_parcel(state, **forcing)
+    relaxed = run_parcel(state, **forcing, cpu_rtol=1e-7)
     assert reference.supersaturation.max() > 0
     for field, atol in (
         ("temperature", 1e-7),  # K
@@ -331,6 +319,35 @@ def test_cpu_rtol_cloud_ascent(speed):
         atol=1e-10,
         rtol=0,
     )
+    return relaxed
+
+
+@pytest.mark.parametrize(
+    "speed", [pytest.param(0.067, marks=pytest.mark.slow), 1.0]
+)
+def test_cpu_rtol_cloud_ascent(speed):
+    """Sample the same kilometre of lift every ten metres at both speeds."""
+    state = ParcelInitialState(
+        dry_radius=np.array([60e-9, 120e-9]),
+        number=np.array([5e9, 5e9]),
+        kappa=0.5,
+        pressure=1e5,
+        temperature=288.15,
+        vapor=0.0075,
+    )
+    _check_relaxed_trajectory(
+        state, updraft=speed, timestep=10 / speed, steps=100
+    )
+
+
+def test_cpu_rtol_reversing_wind(initial):
+    """Follow condensation and evaporation with a reversal between samples."""
+    wind = TabulatedUpdraft(np.array([0, 100, 200]), np.array([2, 0, -2]))
+    path = _check_relaxed_trajectory(
+        initial, updraft=wind, timestep=8, steps=25
+    )
+    assert path.liquid.max() > 1e-4
+    assert path.liquid[-1] < 1e-8
 
 
 @pytest.mark.parametrize("cpu_rtol", [None, 2e-10, 1e-8])
