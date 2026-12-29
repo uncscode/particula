@@ -49,15 +49,30 @@ For a single flat liquid phase and ideal vapor, the equilibrium gas mass concent
 
 ### Volatility Basis Set
 
-The **Volatility Basis Set (VBS)** framework bins organic compounds by their $C^*$ values, typically using logarithmic bins (e.g., 0.01, 0.1, 1, 10, 100 $\mu$g/m$^3$). This simplifies the treatment of complex organic mixtures by grouping compounds with similar volatility.
+The **Volatility Basis Set (VBS)** groups organic compounds by their
+effective saturation concentration $C^*$ in the absorbing mixture.
+For example, 1, 10 and 100 µg/m³ are centers of three logarithmic bins.
+All three fall in the same semi-volatile class.
 
-| $C^*$ Range ($\mu$g/m$^3$) | Classification |
-|---------------------------|----------------|
-| < 0.01 | Extremely Low Volatility (ELVOC) |
-| 0.01 - 1 | Low Volatility (LVOC) |
-| 1 - 100 | Semi-Volatile (SVOC) |
-| 100 - 10000 | Intermediate Volatility (IVOC) |
-| > 10000 | Volatile (VOC) |
+Use 300 K as the reference temperature for the examples here. This is the
+reference in [Donahue et al. (2012), §2.1, Eq. (2)](https://doi.org/10.5194/acp-12-615-2012)
+for the temperature dependence of pure-component volatility. A compound's
+vapor pressure changes with temperature, so its effective $C^*$ can cross
+a class boundary. Report the temperature with the class.
+
+The limits below follow [Donahue et al. (2012), §3.1, p. 620](https://doi.org/10.5194/acp-12-615-2012).
+Their strict inequalities leave values exactly on a boundary unassigned.
+
+| Effective $C^*$ at 300 K (µg/m³ of air) | Volatility class |
+| --- | --- |
+| $C^* < 3 \times 10^{-4}$ | Extremely low volatility organic compounds (ELVOC) |
+| $3 \times 10^{-4} < C^* < 0.3$ | Low volatility organic compounds (LVOC) |
+| $0.3 < C^* < 300$ | Semi-volatile organic compounds (SVOC) |
+| $300 < C^* < 3 \times 10^6$ | Intermediate volatility organic compounds (IVOC) |
+| $C^* > 3 \times 10^6$ | Volatile organic compounds (VOC) |
+
+For example, at 300 K a compound with $C^* = 10^5$ µg/m³ falls in the
+intermediate volatility class (IVOC).
 
 ## Partition Coefficient
 
