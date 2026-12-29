@@ -147,24 +147,27 @@ def get_mass_transfer_rate(
     Examples:
         ```py title="Single value input"
         import particula as par
-        par.dynamics.mass_transfer_rate(
+        rate = par.dynamics.get_mass_transfer_rate(
             pressure_delta=10.0,
             first_order_mass_transport=1e-17,
             temperature=300.0,
             molar_mass=0.02897
         )
-        # Output: 1.16143004e-21
+        print(f"{rate:.8e} kg/s")
+        # Output: 1.16143004e-21 kg/s
         ```
 
         ```py title="Array input"
+        import numpy as np
         import particula as par
-        par.dynamics.mass_transfer_rate(
+        rate = par.dynamics.get_mass_transfer_rate(
             pressure_delta=np.array([10.0, 15.0]),
             first_order_mass_transport=np.array([1e-17, 2e-17]),
             temperature=300.0,
             molar_mass=0.02897
         )
-        # Output: array([1.16143004e-21, 3.48429013e-21])
+        print(rate)  # kg/s
+        # Output: [1.16143004e-21 3.48429013e-21]
         ```
 
     References:
@@ -432,22 +435,25 @@ def get_radius_transfer_rate(
     Examples:
         ```py title="Single value input"
         import particula as par
-        par.dynamics.radius_transfer_rate(
+        rate = par.dynamics.get_radius_transfer_rate(
             mass_rate=1e-21,
             particle_radius=1e-6,
             density=1000
         )
-        # Output: 7.95774715e-14
+        print(f"{rate:.8e} m/s")
+        # Output: 7.95774715e-14 m/s
         ```
 
         ```py title="Array input"
+        import numpy as np
         import particula as par
-        par.dynamics.radius_transfer_rate(
+        rate = par.dynamics.get_radius_transfer_rate(
             mass_rate=np.array([1e-21, 2e-21]),
             particle_radius=np.array([1e-6, 2e-6]),
             density=1000
         )
-        # Output: array([7.95774715e-14, 1.98943679e-14])
+        print(rate)  # m/s
+        # Output: [7.95774715e-14 3.97887358e-14]
         ```
     """
     # Type narrowing: handle 2D mass_rate with array particle_radius

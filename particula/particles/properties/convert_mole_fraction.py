@@ -42,9 +42,10 @@ def get_mass_fractions_from_moles(
         import numpy as np
         import particula as par
         x_1d = np.array([0.2, 0.5, 0.3])    # mole fractions
-        mw_1d = np.array([18.0, 44.0, 28.0])  # molecular weights
-        par.get_mass_fractions_from_moles(x_1d, mw_1d)
-        # Output: ([0.379..., 0.620..., 0.0])
+        mw_1d = np.array([0.018, 0.044, 0.028])  # kg/mol
+        w = par.particles.get_mass_fractions_from_moles(x_1d, mw_1d)
+        print(w)
+        # Output: [0.10588235 0.64705882 0.24705882]
         ```
 
         ``` py title="Example 2: 2D"
@@ -54,8 +55,9 @@ def get_mass_fractions_from_moles(
             [0.2, 0.5, 0.3],
             [0.3, 0.3, 0.4]
         ])
-        mw_2d = np.array([18.0, 44.0, 28.0])
-        par.get_mass_fractions_from_moles(x_2d, mw_2d)
+        mw_2d = np.array([0.018, 0.044, 0.028])  # kg/mol
+        w = par.particles.get_mass_fractions_from_moles(x_2d, mw_2d)
+        np.testing.assert_allclose(w.sum(axis=1), [1.0, 1.0])
         ```
 
     References:

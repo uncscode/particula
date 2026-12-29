@@ -37,9 +37,9 @@ def get_effective_refractive_index(
     Examples:
         ``` py title="Example"
         import particula as par
-        n_mix = par.get_effective_refractive_index(1.33, 1.50, 2.0, 1.0)
-        print(n_mix)
-        # Output: ~1.382
+        n_mix = par.util.get_effective_refractive_index(1.33, 1.50, 2.0, 1.0)
+        print(f"{n_mix:.5f}")
+        # Output: 1.38480
         ```
 
     References:
