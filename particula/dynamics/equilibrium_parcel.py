@@ -133,10 +133,6 @@ def _saturated_ascent(
     max_log_step: float = 0.005,
 ) -> None:
     """Advance T and vapor together from saturation in log pressure."""
-    # A warm saturated parcel needs positive dry-air pressure in addition
-    # to at least 611.2 Pa of vapor. Reject before taking pressure ratios.
-    if pressure[-1] <= _E0:
-        raise ValueError("ascent leaves the warm range below 273.15 K")
     initial = vapor[0]
 
     def slope(temp: float, water: float) -> tuple[float, float]:
@@ -231,6 +227,17 @@ def get_equilibrium_parcel(
     initial = _launch_water(temperature, dew_point, float(levels[0]))
     exponent = (_RD + initial * _RV) / (_CPD + initial * _CPV)
     onset = _onset(levels, float(temperature), dew_point, exponent)
+    # Check the endpoint before forming ratios that could underflow.
+    # Saturation requires positive dry-air pressure plus at least 611.2 Pa
+    # of vapor. Otherwise the analytic adiabat sets the pressure floor.
+    if onset is not None:
+        outside = levels[-1] <= _E0
+    else:
+        outside = levels[-1] < float(levels[0]) * (
+            (_T0 - _ROUND_OFF) / float(temperature)
+        ) ** (1 / exponent)
+    if outside:
+        raise ValueError("ascent leaves the warm range below 273.15 K")
     temp = float(temperature) * (levels / levels[0]) ** exponent
     vapor = np.full_like(levels, initial)
     retain = liquid == "retain"
