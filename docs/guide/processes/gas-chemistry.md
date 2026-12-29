@@ -2197,11 +2197,12 @@ The box needs the integral of radiance over **all directions** without
 cosine weighting, including direct, scattered and reflected light.
 [Planar irradiance weights directions by the incidence cosine](https://acp.copernicus.org/articles/21/4869/2021/acp-21-4869-2021-supplement.pdf#page=3).
 `particula.optics.solar.solar_irradiance` supplies extraterrestrial direct-normal
-spectral irradiance. The [shortwave solver](../optics/solar-flux.md)
-reports horizontal direct-down, diffuse-down and upward irradiances
-(W m⁻² m⁻¹), with optional radiance for one top-of-column view.
-Neither their sum nor a broadband value determines the required spectrum.
-Converting energy to photons leaves that angular problem unchanged.
+spectral irradiance. The CPU shortwave solver returns `actinic_flux` in
+W m⁻² m⁻¹ at every interface. Select the box height and
+[convert the spectrum to photons](../optics/solar-flux.md#convert-actinic-flux-to-photons)
+using vacuum wavelength. The solver supplies no photolysis cross sections
+or quantum yields. Modeled atmospheric spectra remain outside the synthetic
+helper's scope. Summing horizontal irradiances loses the angular information.
 [Compare a beam and a uniform sky](../../theory/chemistry/actinic-flux.md#theory-2.2.2)
 at the same horizontal irradiance.
 

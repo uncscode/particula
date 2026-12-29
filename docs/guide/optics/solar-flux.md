@@ -12,9 +12,9 @@ parcel, prescribe the light at its upper face. Specify the height of any
 irradiance measurement and supply direct-normal and diffuse-horizontal
 irradiance separately in `SolarInput`.
 
-The solver reports horizontal irradiances. Photolysis needs
-[actinic flux](../../theory/chemistry/actinic-flux.md#theory-2.2.2),
-which counts light from every direction without weighting it by the angle
+Use horizontal irradiances for the energy budget. For photolysis, the CPU
+solver also returns [actinic flux](#convert-actinic-flux-to-photons).
+It counts light from every direction without weighting it by the angle
 at which it strikes a plane.
 
 To see how the fluxes at the top and bottom give the heating rate, start with
@@ -76,6 +76,48 @@ To check angular convergence, increase the stream count while holding the
 spectral grid fixed. A satellite sees a directional radiance. Match its
 viewing direction and resolve its spectral response before comparing a sensor
 measurement. [Surface and sensor geometry](../../theory/optics/surface-and-sensor.md)
+
+## Convert actinic flux to photons
+
+`solve_shortwave` returns `actinic_flux` in W m⁻² m⁻¹ with shape
+`(interface, wavelength)`, from the top down. It includes the direct-normal
+beam and diffuse light from above and below. With delta-M scaling, the
+scaled beam counts the unresolved forward light once. At or below the
+horizon, set `mu0=0` to remove the beam. A prescribed diffuse sky can
+still light the column. Warp downloads leave `actinic_flux` as `None`.
+
+Try a beam at 60° from vertical above a transparent layer and black ground.
+Divide the energy spectrum at the ground by the photon energy $hc/\lambda$
+using vacuum wavelength in metres. Multiply by $10^{-4}$ for each square
+centimetre and $10^{-9}$ for each nanometre of wavelength.
+
+```python
+import numpy as np
+from scipy.constants import c, h
+from particula.optics import (
+    SolarInput, SpectralColumn, lambertian_surface, solve_shortwave,
+)
+
+vacuum_m = np.array([350e-9, 400e-9])
+clear = SpectralColumn(
+    vacuum_m, [1000, 0], [[0, 0]], [[0, 0]], np.ones((1, 2, 1))
+)
+beam = SolarInput(vacuum_m, 0.5, 2e9, 0.0)
+flux = solve_shortwave(clear, beam, lambertian_surface(vacuum_m, 0.0))
+photons_cm2_s_nm = flux.actinic_flux[-1] * vacuum_m / (h * c) * 1e-13
+print(photons_cm2_s_nm)
+```
+
+The horizontal irradiance is half the actinic energy flux at both
+wavelengths. Each joule buys more photons at 400 nm, so the two values
+are 3.52 × 10¹⁴ and 4.03 × 10¹⁴ photons cm⁻² s⁻¹ nm⁻¹, respectively.
+[Compare the beam with a uniform sky](../../theory/chemistry/actinic-flux.md#theory-2.2.2).
+
+These are spectral densities. For a photolysis rate, resolve the spectrum
+across the absorption and yield features. The solver supplies no molecular
+absorption cross sections or quantum yields for photolysis. The
+[spectral chemistry helper](../processes/gas-chemistry.md#calculate-a-synthetic-branch-frequency)
+accepts synthetic tests only. Keep modeled atmospheric spectra out of it.
 
 ## Isolate the effect of adding particles
 
