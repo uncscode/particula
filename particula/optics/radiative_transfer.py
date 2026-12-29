@@ -432,10 +432,12 @@ def solve_shortwave(
         view_zenith_deg (float | None): Optional angle [degrees] from the
             upward normal in [0, 90). A zero-weight ordinate resolves the
             direction toward the top observer and the ground observer's
-            line of sight into the sky.
-        relative_azimuth_deg (float): Azimuth [degrees] from the Sun to
-            the viewing direction. At 180 the top observer lies across the
-            surface normal from the Sun, in the specular plane.
+            line of sight into the sky. Extremely close to 90 degrees,
+            roundoff can affect radiances and fluxes.
+        relative_azimuth_deg (float): Azimuth of that upward direction
+            [degrees] measured from the direction toward the Sun. At 180
+            the top observer lies across the surface normal from the Sun,
+            in the specular plane.
         fourier_order (int | None): Highest azimuthal harmonic for a
             directional solve, 0–64. The default is 2 * streams - 1. Flux alone
             uses order zero.
@@ -445,8 +447,9 @@ def solve_shortwave(
             at the ground. Requires view_zenith_deg. At zero relative
             azimuth and equal solar and view zeniths the observer looks
             at the Sun. The direct beam and any unresolved delta-M peak
-            are excluded. Avoid near-Sun views of strongly forward-scattering
-            layers unless angular convergence has been established.
+            are excluded. For strongly forward-scattering layers, check
+            angular convergence at every view and exclude directions
+            within the unresolved peak around the Sun.
 
     Returns:
         (ShortwaveFlux): Spectral irradiances and actinic energy flux
