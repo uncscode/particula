@@ -11,16 +11,6 @@ improve readability and testability.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L1-L1)
 
-## particula.equilibria.partitioning.EPSILON
-
-*attribute* · *module attribute*
-
-```python
-EPSILON = 1e-16
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L20-L20)
-
 ## particula.equilibria.partitioning.PhaseOutput
 
 *attribute* · *module attribute*
@@ -29,7 +19,7 @@ EPSILON = 1e-16
 PhaseOutput = tuple[NDArray[np.float64], NDArray[np.float64], float, float]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L22-L22)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L23-L23)
 
 ## particula.equilibria.partitioning.SystemOutput
 
@@ -39,7 +29,19 @@ PhaseOutput = tuple[NDArray[np.float64], NDArray[np.float64], float, float]
 SystemOutput = tuple[float, float, NDArray[np.float64], float]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L23-L23)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L24-L24)
+
+## particula.equilibria.partitioning._balance_errors
+
+*function*
+
+```python
+def _balance_errors() -> Iterator[None]
+```
+
+Report overflow consistently at both public entry points.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L27-L34)
 
 ## particula.equilibria.partitioning._calculate_alpha_phase
 
@@ -51,7 +53,7 @@ def _calculate_alpha_phase(c_j_liquid: NDArray[np.float64], q_ab: NDArray[np.flo
 
 Wrapper to compute alpha-phase concentrations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L73-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L85-L99)
 
 ## particula.equilibria.partitioning._calculate_beta_phase
 
@@ -63,43 +65,7 @@ def _calculate_beta_phase(c_j_liquid: NDArray[np.float64], q_ab: NDArray[np.floa
 
 Wrapper to compute beta-phase concentrations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L90-L104)
-
-## particula.equilibria.partitioning._calculate_cstar
-
-*function*
-
-```python
-def _calculate_cstar(c_star_j_dry: NDArray[np.float64], gamma_organic_phase: NDArray[np.float64], q_phase: NDArray[np.float64], c_liquid_total: float, molar_mass: NDArray[np.float64], mass_weighted_molar_mass: float) -> NDArray[np.float64]
-```
-
-Calculate phase-specific C* with zero protection.
-
-Implements:
-
-.. math::
-
-    C^*_j = C^*_{j,\mathrm{dry}} \cdot \gamma_{j,\mathrm{phase}} \cdot
-    q_{\mathrm{phase}} \cdot \frac{C_{\mathrm{liq}}}
-    {M_j \cdot n_{\mathrm{phase}}}
-
-Here n_phase is the molar concentration of the phase. In a single liquid,
-C_liq / n_phase is its number-mean molar mass.
-
-**Parameters**
-
-- `c_star_j_dry` (`NDArray[np.float64]`) — Pure-liquid saturation concentrations [µg/m³].
-- `gamma_organic_phase` (`NDArray[np.float64]`) — Activity coefficients for the phase [-].
-- `q_phase` (`NDArray[np.float64]`) — Phase fraction for the target phase [-].
-- `c_liquid_total` (`float`) — Total liquid concentration across phases [µg/m³].
-- `molar_mass` (`NDArray[np.float64]`) — Species molar masses [g/mol].
-- `mass_weighted_molar_mass` (`float`) — Molar concentration of the phase, the sum of mass concentration over molar mass including water [µmol/m³].
-
-**Returns**
-
-- (`NDArray[np.float64]`) — Phase-specific C* array [µg/m³]; zeros if the phase is empty.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L107-L149)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L102-L116)
 
 ## particula.equilibria.partitioning._calculate_phase
 
@@ -124,9 +90,121 @@ Compute phase concentrations, aqueous content, and totals.
 - `c_j_aq_phase` (`float`) — Aqueous concentrations per species in the phase [µg/m³].
 - `c_phase_total` (`float`) — Total concentration (organic + water) in the phase [µg/m³].
 - `c_aq_total` (`NDArray[np.float64]`) — Total aqueous concentration in the phase [µg/m³].
-- `denominator` (`tuple[NDArray[np.float64], NDArray[np.float64], float, float, NDArray[np.float64]]`) — Stabilized denominator ``(1 - mass_fraction_water)`` inverse with zero-fill when the mass fraction is one.
+- `denominator` (`tuple[NDArray[np.float64], NDArray[np.float64], float, float, NDArray[np.float64]]`) — Denominator ``(1 - mass_fraction_water)`` inverse with zero-fill when the mass fraction is one.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L26-L70)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L37-L82)
+
+## particula.equilibria.partitioning._coupled_phase_moles
+
+*function*
+
+```python
+def _coupled_phase_moles(available: NDArray[np.float64], volatility: NDArray[np.float64]) -> NDArray[np.float64]
+```
+
+Bracket the beta-to-alpha ratio inside the alpha balance.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L481-L528)
+
+## particula.equilibria.partitioning._molar_saturation
+
+*function*
+
+```python
+def _molar_saturation(dry: NDArray[np.float64], gamma: NDArray[np.float64], molar_mass: NDArray[np.float64], allocation: NDArray[np.float64] | None = None) -> NDArray[np.float64]
+```
+
+Convert activity-weighted saturation to µmol/m³ with optional split.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L119-L138)
+
+## particula.equilibria.partitioning._partition_fractions
+
+*function*
+
+```python
+def _partition_fractions(volatility: NDArray[np.float64], moles: NDArray[np.float64]) -> NDArray[np.float64]
+```
+
+Evaluate the allocation-weighted vapor/liquid ratio in each phase.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L158-L176)
+
+## particula.equilibria.partitioning._positive_root
+
+*function*
+
+```python
+def _positive_root(balance: Callable[[float], float], upper: float) -> float
+```
+
+Solve a decreasing, divided mole balance, including extinction.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L336-L354)
+
+## particula.equilibria.partitioning._single_phase_moles
+
+*function*
+
+```python
+def _single_phase_moles(available: NDArray[np.float64], volatility: NDArray[np.float64]) -> float
+```
+
+Solve sum(available / (moles + volatility)) = 1 for one liquid.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L357-L384)
+
+## particula.equilibria.partitioning._single_vapor_moles
+
+*function*
+
+```python
+def _single_vapor_moles(seed: NDArray[np.float64], available: NDArray[np.float64], vapor_limit: NDArray[np.float64], inventory: float) -> NDArray[np.float64]
+```
+
+Solve for one volatile fraction with any number of seed species.
+
+Each phase's vapor contribution [µg/m³] is its seed-free limit
+times the fraction of moles supplied by the volatile and its water.
+Subtract the limits first to preserve trace
+seed at exact saturation, where the two large terms cancel.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L387-L415)
+
+## particula.equilibria.partitioning._solve_phase_moles
+
+*function*
+
+```python
+def _solve_phase_moles(available: NDArray[np.float64], volatility: NDArray[np.float64], inventory: NDArray[np.float64], dry: NDArray[np.float64], molar_mass: NDArray[np.float64], gamma: NDArray[np.float64], allocation: NDArray[np.float64], hydration: NDArray[np.float64]) -> NDArray[np.float64]
+```
+
+Find the largest fixed point in liquid µmol/m³, including water.
+
+With a, b the fully condensed contributions and u, v the volatility
+terms, each fraction is 1 / (1 + u/A + v/B) for phase totals A, B.
+Divide each balance by its own total to remove the trivial zero root.
+For fixed A, solve sum(b / (v + (u + A) * B/A)) = 1. As A grows,
+B/A can only decrease, so sum(a / (A + u + v / (B/A))) decreases.
+The right limits at zero distinguish extinction from a positive root.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L418-L478)
+
+## particula.equilibria.partitioning._volatility_terms
+
+*function*
+
+```python
+def _volatility_terms(c_star_j_dry: NDArray[np.float64], molar_mass: NDArray[np.float64], gamma_organic_ab: NDArray[np.float64], q_ab: NDArray[np.float64]) -> NDArray[np.float64]
+```
+
+Return phase contributions to the vapor/liquid ratio [µmol/m³].
+
+One allocation factor sets the solute mole fraction, the other
+weights the phase-specific vapor concentrations. The common total
+liquid mass cancels before division by each phase's molar amount.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L141-L155)
 
 ## particula.equilibria.partitioning.get_properties_for_liquid_vapor_partitioning
 
@@ -159,7 +237,7 @@ Get activity and phase properties for liquid-vapor partitioning.
 be broadcast to the species dimension, or a target is outside
 [0, 1] or cannot be resolved between BAT interpolation ranges.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L466-L563)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L711-L808)
 
 ## particula.equilibria.partitioning.liquid_vapor_obj_function
 
@@ -194,6 +272,7 @@ Objective function for liquid-vapor partitioning.
 **Raises**
 
 - `ValueError` — If input shapes are incompatible.
+- `RuntimeError` — If a balance term or the residual overflows.
 
 **Examples**
 
@@ -213,7 +292,7 @@ Objective function for liquid-vapor partitioning.
 True
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L180-L337)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L207-L333)
 
 ## particula.equilibria.partitioning.liquid_vapor_partitioning
 
@@ -233,18 +312,19 @@ Thermodynamic equilibrium between liquid and vapor phases.
 - `gamma_organic_ab` (`NDArray[np.float64]`) — Activity coefficients, shape (n, 2) [-].
 - `mass_fraction_water_ab` (`NDArray[np.float64]`) — Water mass fractions, shape (n, 2) [-].
 - `q_ab` (`NDArray[np.float64]`) — Phase fractions for alpha/beta, shape (n, 2) [-].
-- `partition_coefficient_guess` (`NDArray[np.float64] | None`) (default: `None`) — Optional initial partition coefficients (bounds [0, 1]); defaults to 0.5 for each species when None.
+- `partition_coefficient_guess` (`NDArray[np.float64] | None`) (default: `None`) — Optional length-n array retained for compatibility. The bracketed solve needs no initial guess.
 
 **Returns**
 
 - (`PhaseOutput`) — Tuple ``(alpha, beta, system, fit_result)`` where ``alpha`` and ``beta``
 - (`PhaseOutput`) — are phase outputs from :func:`liquid_vapor_obj_function`, ``system``
 - (`SystemOutput`) — contains aggregate system values, and ``fit_result`` is the SciPy
-- (`OptimizeResult`) — optimization result.
+- (`OptimizeResult`) — OptimizeResult with the balanced coefficients and squared residual.
 
 **Raises**
 
 - `ValueError` — If array lengths are inconsistent or guess length mismatches
-the number of species.
+the number of species, or phase properties are invalid.
+- `RuntimeError` — If the liquid mole or organic mass balances fail.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L340-L463)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L531-L708)

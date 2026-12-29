@@ -99,8 +99,14 @@ and the organic molar masses in g/mol for this interface.</p>
 concentrations, more than 99.97% of each organic inventory condenses. Water
 supplied by the reservoir is separate from each organic species’ mass balance.
 This calculation operates on the supplied inventories without constructing
-an aerosol or advancing it in time.
-<a href="/theory/thermodynamics/equilibria-theory/">Liquid–vapor partitioning theory</a></p>
+an aerosol or advancing it in time.</p>
+<p>The built-in BAT solver selects the largest balanced liquid inventory
+independently of the optional initial guess. It raises <code dir="auto">RuntimeError</code> if
+the returned masses fail the balance check. If a previous calculation
+used little or no involatile seed, rerun it before interpreting dilution or
+evaporation. The former optimizer could report success with too little
+condensed material, even with a small residual.</p>
+<p><a href="/theory/thermodynamics/equilibria-theory/">Liquid–vapor partitioning theory</a></p>
 <div class="sl-heading-wrapper level-h2"><h2 id="related-studies">Related studies</h2><a class="sl-anchor-link" href="#related-studies"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Related studies”</span></a></div>
 <ul>
 <li><a href="/studies/benchmarks/bat-humidity-pulse/">BAT humidity-pulse ensemble on CPU and CUDA</a></li>

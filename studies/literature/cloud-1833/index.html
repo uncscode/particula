@@ -82,7 +82,40 @@
 <p>Does the preference for attractive capture persist when few particles are growing? The final lamp sequence offered a test within the same run. During stage 20 the chamber was cleaned. We restarted each model from the first spectrum measured after cleaning and applied the same three growth laws, with their settings fixed. The upper panel places this period in the full 33-hour record. The lower panel enlarges the count scale so that the final hours are visible.</p>
 <p><img src="/images/cloud-1833/count-comparison.png" alt="Full count series with all three frozen growth laws and both published model segments, followed by an enlarged view of the final low-count sequence."></p>
 <p>Just before cleaning, during LED stage 19, the small-particle instrument was unavailable, but the instrument covering 9.7–64.7 nm still measured an average of <strong>4,255 particles/cm³</strong>. Ordinary, hard-sphere and attractive capture predicted <strong>2,786, 3,365 and 4,971 particles/cm³</strong>, respectively. Holding the last observed inlet instead of setting missing entry to zero changed the attractive stage mean by less than one particle/cm³. The missing inlet still prevents a complete size-distribution comparison. <a href="https://github.com/uncscode/particula/blob/main/studies/cloud-1833/full-transfer/stage-scores.csv">Stage 19 results</a></p>
-<p>In the 198 scored mixed-light samples of stages 21–25, the measured tail averaged only <strong>12.5 particles/cm³</strong>. The three models averaged <strong>8.59–8.68 particles/cm³</strong>, with mean absolute errors of <strong>5.16–5.19 particles/cm³</strong>. Their spectral error factors were <strong>2.72, 2.73 and 2.81</strong> in order of increasing collision enhancement. On the 177 samples with a measurable nonzero distribution, attraction still gave the smallest shape mismatch (74% versus 78% for ordinary transfer), but all three missed much of the shape. Raising the offset for small signals from 1 to 10 reduced the three factors to <strong>1.48–1.49</strong>. That narrow spread in predicted counts makes the quiet period a weak test of sulfuric acid capture. Donahue’s archived fitted particle spectra end in stage 18, so the late comparison uses CLOUD measurements and the three Particula runs. <a href="https://github.com/uncscode/particula/blob/main/studies/cloud-1833/full-transfer/stage-scores.csv">Full late-window comparison</a></p>
+<p>In the 198 scored mixed-light samples of stages 21–25, the measured tail averaged only <strong>12.5 particles/cm³</strong>. The three models averaged <strong>8.59–8.68 particles/cm³</strong>, with mean absolute errors of <strong>5.16–5.19 particles/cm³</strong>. On the 177 samples with a measurable nonzero distribution, attraction still gave the smallest shape mismatch (74% versus 78% for ordinary transfer), but all three missed much of the shape. Donahue’s archived fitted spectra end in stage 18. <a href="https://github.com/uncscode/particula/blob/main/studies/cloud-1833/full-transfer/stage-scores.csv">Full late-window comparison</a></p>
+<p>How much does the archive’s treatment of zeros affect the spectral comparison? Of 12,078 size–time bins, <strong>11,143</strong> decode to zero. A zero can represent no detections or an unresolved density up to and including 1 particle/cm³ per decade of diameter. In 6,325 of those bins, attractive capture predicted a positive density at or below 1. The cutoff of 1 comes from decoding the plotted logarithms. The smallest positive reading in these scans was 10.94 in the same units. Neither value establishes an instrument detection limit.</p>
+<p>The primary score compares continuous predictions with the decoded values, adding 1 to both before taking their ratio. A small positive prediction therefore incurs an error against a decoded zero. The matched cutoff sets every prediction at or below 1 to zero and keeps the same offset. The last column keeps predictions continuous and raises only the offset to 10. All three scores weight bins by log-diameter width and give each two-minute spectrum equal weight. <a href="https://github.com/uncscode/particula/blob/main/studies/cloud-1833/full-transfer/late_scores.py">Reproduce the factors from saved spectra</a></p>
+<table>
+<thead>
+<tr>
+<th>Growth law, 288 cells</th>
+<th align="right">Primary factor</th>
+<th align="right">Matched cutoff</th>
+<th align="right">Offset of 10</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ordinary vapor transfer</td>
+<td align="right">2.72</td>
+<td align="right">2.59</td>
+<td align="right">1.48</td>
+</tr>
+<tr>
+<td>Hard sphere</td>
+<td align="right">2.73</td>
+<td align="right">2.61</td>
+<td align="right">1.48</td>
+</tr>
+<tr>
+<td>Attraction</td>
+<td align="right">2.81</td>
+<td align="right">2.67</td>
+<td align="right">1.49</td>
+</tr>
+</tbody>
+</table>
+<p>Matching the cutoff preserves the ordering, yet each factor falls by more than the entire spread between the three primary scores. Neither sensitivity recovers the unknown densities behind the zeros. Together with the narrow spread in predicted counts, this makes the quiet period a weak test of sulfuric acid capture.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="why-did-particula-take-too-long-to-build-up-larger-particles">Why did Particula take too long to build up larger particles?</h2><a class="sl-anchor-link" href="#why-did-particula-take-too-long-to-build-up-larger-particles"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Why did Particula take too long to build up larger particles?”</span></a></div>
 <p>The earlier excimer buildup offers a sharper test. CLOUD took <strong>98 minutes</strong> to rise from 1,000 to 5,000 particles/cm³ in the 9.7–64.7 nm range. With attraction, Particula reached the first count two minutes early and the second 34 minutes late. In the growth-law comparison we had prescribed the supply at 2.9 nm and held water uptake and wall loss fixed. We varied those assumptions in follow-up simulations to see which could change the buildup while preserving the measured sizes. <a href="https://github.com/uncscode/particula/blob/main/studies/cloud-1833/checks.json">Observed and modeled crossings</a></p>
 <p><strong>Water affects the diameter the instrument sees.</strong> A sulfate particle can grow larger by taking up water in the chamber and shrink again if it dries during sizing. We used AIOMFAC to calculate equilibrium water uptake and tested how much water the particles retained during measurement. With wet sizing, hard-sphere capture reached 5,000 particles/cm³ <strong>126 minutes late</strong> and attractive capture reached it <strong>32 minutes late</strong>. Partial drying improved the overall spectrum but delayed that crossing further. <a href="/studies/literature/cloud-1833/water-and-sizing/">Water uptake and instrument sizing</a></p>
