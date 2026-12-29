@@ -102,6 +102,15 @@ def test_attenuated_integral_fits_despite_large_unattenuated_return():
     np.testing.assert_allclose(result, [expected], rtol=2e-15, atol=0)
 
 
+def test_integral_survives_underflow_of_one_way_transmission():
+    """A very large source can offset even an unrepresentable exp(-750)."""
+    result = get_lidar_gate_integral(
+        [750, 0], [0, 1e308], [0, 1, 1e24], [[1, 1e24]]
+    )
+    # 1e308 × (1e24 - 1) × exp(-1500), rounded to float64.
+    np.testing.assert_array_equal(result, [3.6166e-320])
+
+
 def test_material_beyond_last_gate_does_not_overflow():
     """Do not accumulate unneeded optical depths beyond the gate."""
     result = get_lidar_gate_integral([1, 1e308], [1, 1], [0, 1, 3], [[0, 1]])

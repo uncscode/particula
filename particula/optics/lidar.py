@@ -33,16 +33,18 @@ def _profile_array(values: ArrayLike, name: str) -> NDArray[np.float64]:
 def _sum_gate_returns(
     backscatter: NDArray[np.float64],
     path: NDArray[np.float64],
-    transmission: NDArray[np.float64],
+    half_transmission: NDArray[np.float64],
 ) -> float:
     """Sum β × effective path × T² before rounding faint layer returns."""
     # Keep powers of two separate so the product need not fit in float64
     # before attenuation, or each individual return after attenuation.
     beta, beta_exp = np.frexp(backscatter)
     length, length_exp = np.frexp(path)
-    trans, trans_exp = np.frexp(transmission)
-    fractions = beta * length * trans * trans
-    powers = beta_exp + length_exp + 2 * trans_exp
+    # T² = exp(-τ/2)⁴. Even two maximum float64 factors (β and path)
+    # cannot rescue a return if exp(-τ/2) itself underflows.
+    trans, trans_exp = np.frexp(half_transmission)
+    fractions = beta * length * np.square(np.square(trans))
+    powers = beta_exp + length_exp + 4 * trans_exp
     # Layers with zero return must not set the gate scale.
     active = fractions > 0
     if not np.any(active):
@@ -114,18 +116,18 @@ def get_lidar_gate_integral(
             # contribute to the optical depths at layer entrances.
             prior = np.max(stop, initial=1) - 1
             depth = np.cumsum(alpha[:prior] * np.diff(edges[: prior + 1]))
-            transmission = np.r_[1.0, np.exp(-depth)]
+            half_transmission = np.r_[1.0, np.exp(-0.5 * depth)]
             for i, (start, end) in enumerate(zip(first, stop, strict=True)):
                 layers = slice(start, end)
                 left = np.maximum(edges[layers], near[i])
                 width = np.minimum(edges[1:][layers], far[i]) - left
                 offset = left - edges[layers]
                 # Keep small local losses separate from large earlier depths.
-                local = np.exp(-alpha[layers] * offset)
-                one_way = transmission[layers] * local
+                local = np.exp(-0.5 * (alpha[layers] * offset))
+                half = half_transmission[layers] * local
                 # exprel(-x) = (1 - exp(-x)) / x, including its limit at 0.
                 path = width * exprel(-2 * (alpha[layers] * width))
-                result[i] = _sum_gate_returns(beta[layers], path, one_way)
+                result[i] = _sum_gate_returns(beta[layers], path, half)
     except FloatingPointError as exc:
         raise ValueError("Lidar calculation overflow") from exc
     return result
