@@ -26,6 +26,14 @@ def verify_pdf(file, ids=None):
     """Check the running footer and sequence on every physical page."""
     if ids is None:
         _, ids = outline()
+    text = subprocess.check_output(  # noqa: S603 - local PDF, no shell
+        [shutil.which("pdftotext"), "-layout", file, "-"], text=True
+    )
+    require(
+        not re.search(r"(?m)^\s*flowchart\s+(TD|LR|TB|RL|BT)\b", text),
+        "Unrendered PDF flowchart",
+    )
+    pages = text.rstrip("\f").split("\f")
     with pikepdf.open(file) as doc:
         for key in ids.values():
             require("/" + key in doc.Root.Dests, f"Missing PDF route {key}")
@@ -38,20 +46,12 @@ def verify_pdf(file, ids=None):
         start = next(
             i for i, page in enumerate(doc.pages) if page.objgen == first
         )
-        check_pdf_links(doc, ids, start)
+        check_pdf_links(doc, ids, start, pages)
         credit_links = {
             str(a.get("/A", {}).get("/URI", ""))
             for page in doc.pages[start:]
             for a in page.get("/Annots", [])
         }
-    text = subprocess.check_output(  # noqa: S603 - local PDF, no shell
-        [shutil.which("pdftotext"), "-layout", file, "-"], text=True
-    )
-    require(
-        not re.search(r"(?m)^\s*flowchart\s+(TD|LR|TB|RL|BT)\b", text),
-        "Unrendered PDF flowchart",
-    )
-    pages = text.rstrip("\f").split("\f")
     check_pdf(file, pages, start, ids, credit_links)
     require(TITLE in " ".join(pages[1].split()), "Missing title page")
     notice = " ".join(Path("license").read_text().split())
