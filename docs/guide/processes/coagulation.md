@@ -324,6 +324,33 @@ product fits on the grid. The narrow endpoint cell amplifies interpolation
 error for this unresolved peak. Extend the grid and resolve the distribution
 before interpreting the result.
 
+To check a broader peak, repeat the [one-hour Brownian simulation](https://github.com/uncscode/particula/issues/2283)
+with the midpoint widths. Start with 10¹² particles per m³, a lognormal mode
+at 20 nm radius, geometric standard deviation 1.5 and density 1,000 kg/m³.
+Use log-spaced radii from 2 to 500 nm and take 360 steps of 10 s at 298.15 K
+and 101325 Pa. At this uniform density, mass and volume change by the same
+fraction.
+
+| Radius nodes | Volume change after one hour |
+| ---: | ---: |
+| 16 | −1.212% |
+| 32 | −1.783% |
+| 64 | −0.408% |
+| 128 | −0.0983% |
+| 256 | −0.0242% |
+
+Why does the 16-node grid look better than the 32-node grid? Estimate how
+much volume would leave the grid along each simulated trajectory. Before
+each step, select pairs whose combined volume exceeds the largest node's
+volume. Multiply the kernel by both bin concentrations, the combined volume
+and the step duration. Sum over all ordered pairs in that selection,
+including same-bin pairs, and divide by two.
+
+Over the hour, that estimate reaches 21% of the initial volume on the
+16-node grid. Spurious volume gain masks much of the loss. At 32 nodes
+and above the estimate is below 0.00003%, and the volume error falls
+roughly fourfold with each doubling.
+
 Gain/loss/net-rate APIs remain discrete/PDF operations. Native resolved kernel
 support does not introduce deterministic resolved rate APIs. The examples below
 use native state. Independent native fixtures are in

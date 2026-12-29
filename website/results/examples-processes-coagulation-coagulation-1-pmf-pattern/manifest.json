@@ -1,16 +1,16 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 2.9439463070593774,
-  "package_source_sha256": "6e468eff802fa781ebf843ea2b8b8119d46df28cb1007b83b0ed96129b96d359",
-  "scientific_source_sha256": "a086134b0e7f4d92cdfd54ad275a50b7562ef97c764b795cca7ef25aed9c6c15",
+  "elapsed_seconds": 3.1642978622112423,
+  "package_source_sha256": "6a34481077df23b13fde3a6960d09ce27de10019cb3aa4ec2f0dfc9568d04fd1",
+  "scientific_source_sha256": "4797b502bf0cd0fba05f08d2b7f31e711bc4f924d89a47b34ceef44fa326d52e",
   "input_sha256": {},
   "example": "examples-processes-coagulation-coagulation-1-pmf-pattern",
   "fingerprint": "d62845dab822ae65f2624879201672bac574c3c5546a98e080764784f074805d",
   "source": "docs/studies/tutorials/coagulation-populations/coagulation_1_pmf_pattern.py",
-  "revision": "a09ba4376912629383d011490e592ea1bffe7721",
+  "revision": "6dee295c0593c40e8cf0ec5cdb38b245d8fafde3",
   "package_dirty": false,
-  "executed_at": "2026-12-29T06:10:45.882035+00:00",
+  "executed_at": "2026-12-29T12:41:15.777106+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
@@ -33,7 +33,7 @@
     [],
     [
       {
-        "text": "<particula.dynamics.particle_process.Coagulation object at 0x7fa340139520>\n"
+        "text": "<particula.dynamics.particle_process.Coagulation object at 0x7f204602c710>\n"
       }
     ],
     [],

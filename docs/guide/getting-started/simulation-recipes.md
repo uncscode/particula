@@ -239,11 +239,18 @@ times. Separately, halving then quartering the step reduced successive
 differences. Comparing 0.025 s against 0.1 s changed number by less than
 5 × 10⁻¹¹ and mass by less than 2 × 10⁻¹² relative.
 
-These checks apply only to this distribution and interval. An earlier
-40-bin trial at 10¹² m⁻³ over 600 s had about 1.3% mass error with forward
-widths. That separate case has not been revalidated. Rerun recipes
-that used forward spacings for discrete gain, including any local references
-for remote comparisons. See the [bin convention and grid limits](../processes/coagulation.md).
+The ten-second bound does not carry over to denser, longer runs. For a
+second check, keep the same mode, spread, radius limits and air conditions.
+Start with 10¹² particles per m³ in 0.25 m³ and take 6,000 native Brownian
+steps of 0.1 s. With 40 log-spaced radii, number fell by 28.83% and mass
+fell by 0.371% over 600 s. Halving the log spacing to 79 radii reduced
+the mass loss to 0.0883%. Halving it again to 157 reduced it to 0.0217%.
+
+An earlier 40-bin trial reported about 1.3% mass error with forward widths.
+Its full inputs were not recorded in this guide, so the second check is
+a separate calculation. Rerun recipes that used forward spacings for
+discrete gain, including any local references for remote comparisons.
+See the [bin convention and grid limits](../processes/coagulation.md).
 
 ## Check closed water transfer
 
