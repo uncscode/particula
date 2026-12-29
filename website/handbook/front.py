@@ -81,8 +81,9 @@ github.com/uncscode/particula</a></p>
 <p>Particula contributors. <em>{TITLE}.</em>
 {label}. <a href="https://particula.science/theory/">
 https://particula.science/theory/</a></p>
-<p>Cite the edition and the permanent key in the article heading. Roman
-numerals in the contents locate sections within an edition and may change.
+<p>Cite the edition and the permanent key in the article heading. If the
+heading has no key, cite the edition and article title. Roman numerals in
+the contents may change between editions.
 For a specific result, also cite the original research in that section.</p>
 <h2>Sources and credits</h2>
 <p>The <a href="https://github.com/uncscode/particula">
@@ -91,8 +92,9 @@ contains the Handbook sources. The online text may change between editions.
 The offline editions include the expanded derivations.</p>
 <p>The cover illustration was generated with OpenAI image generation.
 {scene}
-See the individual sections for figure and data credits. Consult the original
-sources for reuse terms that apply to third-party material.</p>
+For figure and data credits, see the individual sections and
+<em>Sources and permissions</em> at the back of the book.
+Check the original sources for third-party reuse terms.</p>
 <h2>Project license</h2>
 <div class="license">{paragraphs}</div>
 </div>"""),
