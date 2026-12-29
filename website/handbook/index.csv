@@ -1,0 +1,588 @@
+preferred_term,aliases,part,permanent_key,anchor,entry_type,related_terms
+Actinic flux,,I,2.2,theory-2.2.2,main,Photolysis
+Actinic flux,,I,2.2,theory-2.2.3,example,
+"Activity, water",Water activity,I,4.1,theory-4.1.2,main,Köhler activation
+"Activity, water",,I,6.1,theory-6.1.1-p2,application,
+Adsorption and absorption,,I,4.3,theory-4.3.1,main,
+Aerodynamic diameter,,I,3.4,theory-3.4.2-p1,main,Mobility diameter
+Aerodynamic diameter,,I,3.4,theory-3.4.2-p12,worked example,
+Air composition,,I,1.1,theory-1.1.1,main,
+Air composition,,I,1.1,theory-1.1-p1,example,
+Air masses,,I,7.4,theory-7.4.1,main,
+Air masses,,I,7.4,theory-7.4.3,example,
+Albedo,,I,9.1,theory-9.1.2,main,
+Albedo,,I,9.1,theory-9.1-p1,example,
+Aqueous chemistry,,I,2.5,theory-2.5.3,main,Cloud processing
+Aqueous chemistry,,I,2.5,theory-2.5-p1,example,
+Asymmetry parameter,,I,8.4,theory-8.4.2,main,
+Attribution,,I,9.5,theory-9.5.2,main,
+Attribution,,I,9.5,theory-9.5-p1,example,
+Boundary layer,,I,7.2,theory-7.2-p2,main,
+Boundary layer,,I,7.2,theory-7.2-p1,example,
+Breakup,Fragmentation,I,5.5,theory-5.5.1,main,
+Breakup,,I,5.5,theory-5.5-p1,example,
+Brownian motion,Random walk,I,3.5,theory-3.5.2,main,
+Brownian motion,,I,3.5,theory-3.5.2-p18,worked example,
+Chamber losses,Wall losses,I,9.6,theory-9.6.2,main,
+Chamber losses,,I,9.6,theory-9.6-p1,example,
+Charge states,,I,3.6,theory-3.6.1,main,
+Charge states,,I,3.6,theory-3.6-p1,example,
+Climate feedback,,I,9.2,theory-9.2.2,main,
+Climate variability,,I,9.5,theory-9.5.1,main,
+Climate variability,,I,9.5,theory-9.5-p1,example,
+Cloud adjustments,,I,9.1,theory-9.1.3-p9,main,
+Cloud processing,,I,6.4,theory-6.4.1,main,
+Cloud processing,,I,6.4,theory-6.4.2-p1,example,
+Cloud seeding,,I,6.6,theory-6.6.1,main,
+Cloud seeding,,I,6.6,theory-6.6-p1,example,
+Coagulation,,I,5.2,theory-5.2.2,main,Collision kernel
+Coagulation,,I,5.2,theory-5.2-p1,example,
+Collection efficiency,,I,6.2,theory-6.2.3,main,
+Collection efficiency,,I,6.4,theory-6.4.3,application,
+Collision kernel,,I,5.2,theory-5.2.1,main,Collection efficiency
+Collision kernel,,I,5.2,theory-5.2.5,example,
+"Concentration, gas",,I,1.1,theory-1.1.3,main,Mole fraction
+"Concentration, gas",,I,1.1,theory-1.1-p1,example,
+Condensation and evaporation,Evaporation,I,4.4,theory-4.4.1,main,Vapor pressure
+Condensation and evaporation,,I,4.4,theory-4.4-p1,example,
+"Deposition, dry",Dry deposition,I,6.5,theory-6.5.1-p3,main,Settling
+"Deposition, dry",,I,6.5,theory-6.5.3-p1,worked example,
+"Deposition, wet",Wet deposition,I,6.4,theory-6.4.3,main,
+"Deposition, wet",,I,6.4,theory-6.4-p1,example,
+"Diffusivity, particle",,I,3.5,theory-3.5.1-p3,main,
+"Diffusivity, particle",,I,3.5,theory-3.5-p1,example,
+Dispersion,Puff,I,7.3,theory-7.3.2,main,Plume
+Dispersion,,I,7.3,theory-7.3-p1,example,
+Droplet spectra,,I,6.2,theory-6.2.1,main,
+Droplet spectra,,I,6.2,theory-6.2-p1,example,
+E-folding time,,I,1.2,theory-1.2.3-p3,main,Residence time
+E-folding time,,I,1.2,theory-1.2.3-p11,example,
+Eddy diffusivity,,I,7.3,theory-7.3.2-p5,main,Dispersion
+Electrical mobility,,I,3.6,theory-3.6.3-p2,main,Mobility diameter
+Electrical mobility,,I,3.6,theory-3.6-p1,example,
+Electrification,,I,6.6,theory-6.6.2,main,
+Elemental budgets,,I,1.3,theory-1.3.1,main,
+Elemental budgets,,I,1.3,theory-1.3-p1,example,
+Emissions,,I,5.4,theory-5.4.1,main,
+Emissions,,I,5.4,theory-5.4-p1,example,
+Entrainment,,I,6.2,theory-6.2.2,main,
+Entrainment,,I,7.2,theory-7.2.3,application,
+Equivalent diameters,,I,3.4,theory-3.4.1,main,Aerodynamic diameter
+Equivalent diameters,,I,3.4,theory-3.4-p1,example,
+Extinction coefficient,,I,8.3,theory-8.3.1-p2,main,Optical depth
+Extinction coefficient,,I,8.3,theory-8.3.2-p1,worked example,
+Extinction cross section,,I,8.1,theory-8.1.2,main,
+Extinction cross section,,I,8.1,theory-8.1-p1,example,
+Filter bypass,,I,6.7,theory-6.7.3-p6,main,Filtration
+Filtration,Particle capture,I,6.7,theory-6.7.2,main,
+Filtration,,I,6.7,theory-6.7-p1,example,
+"Forcing, radiative",Radiative forcing,I,9.2,theory-9.2.1,main,
+Formation rate,,I,5.1,theory-5.1.2-p5,main,"Nucleation, molecular clusters"
+General dynamic equation,GDE,I,5.3,theory-5.3.2,main,
+General dynamic equation,,I,5.3,theory-5.3-p1,example,
+Geostrophic wind,,I,7.1,theory-7.1.2,main,
+Geostrophic wind,,I,7.1,theory-7.1-p1,example,
+Humidity,,I,1.1,theory-1.1.2-p5,main,Supersaturation
+Humidity,,I,1.5,theory-1.5-p1,application,
+Hydrostatic balance,,I,1.4,theory-1.4.1,main,
+Hydrostatic balance,,I,1.4,theory-1.4-p1,example,
+Ice nucleation,,I,6.3,theory-6.3.2,main,
+Ice nucleation,,I,6.3,theory-6.3-p1,example,
+Inverse problems,Retrieval,I,9.7,theory-9.7.1,main,Source apportionment
+Inverse problems,,I,9.7,theory-9.7-fig2,worked example,
+Köhler activation,Cloud activation,I,6.1,theory-6.1.2,main,Supersaturation
+Köhler activation,,I,6.1,theory-6.1-p1,example,
+Lidar and radar,Radar,I,8.5,theory-8.5.5,main,
+Local circulation,Sea breeze,I,7.5,theory-7.5.2,main,
+Local circulation,,I,7.5,theory-7.5-p1,example,
+Mean-square displacement,MSD,I,3.5,theory-3.5.2,main,
+Mean-square displacement,,I,3.5,theory-3.5.2-p18,worked example,
+"Mixed layer, daytime",,I,7.2,theory-7.2.3-p1,main,Boundary layer
+"Mixed layer, daytime",,I,7.2,theory-7.2.3-p19,example,
+Mixing state,,I,3.2,theory-3.2.4,main,
+Mixing state,,I,9.1,theory-9.1.2,application,
+Mobility classifier,,I,3.4,theory-3.4.4-p1,main,Electrical mobility
+Mobility classifier,,I,3.4,theory-3.4.4-p11,example,
+Mobility diameter,,I,3.4,theory-3.4.2-p10,main,Single-charge diameter
+Mobility diameter,,I,3.4,theory-3.4.2-p12,worked example,
+Mole fraction,,I,1.1,theory-1.1.2-p1,main,
+Mole fraction,,I,1.1,theory-1.1-p3,example,
+"Moments, size distribution",,I,3.2,theory-3.2.1,main,Size distribution
+"Moments, size distribution",,I,3.2,theory-3.2-p1,example,
+"Nucleation, molecular clusters",,I,5.1,theory-5.1.1,main,
+"Nucleation, molecular clusters",,I,5.1,theory-5.1.3,example,
+Optical depth,,I,8.3,theory-8.3.3-p1,main,Extinction coefficient
+Optical depth,,I,8.3,theory-8.3.3-fig1,example,
+Organic partitioning,,I,4.3,theory-4.3.2,main,
+Organic partitioning,,I,4.3,theory-4.3-p1,example,
+Oxidation products,,I,2.4,theory-2.4.2,main,
+Oxidation products,,I,2.4,theory-2.4-p1,example,
+Ozone,,I,2.3,theory-2.3.2,main,
+Ozone,,I,2.3,theory-2.3-p1,example,
+Parcel ascent,,I,1.4,theory-1.4.3,main,
+Parcel ascent,,I,1.4,theory-1.4-p1,example,
+Phase function,,I,8.4,theory-8.4.1,main,
+Phase function,,I,8.4,theory-8.4-p1,example,
+Phase separation,,I,4.2,theory-4.2.3,main,
+Phase separation,,I,4.2,theory-4.2-p1,example,
+Photolysis,,I,2.2,theory-2.2.3,main,Actinic flux
+Photolysis,,I,2.2,theory-2.2-p1,example,
+Plume,,I,7.3,theory-7.3.3,main,
+Plume,,I,7.3,theory-7.3-p1,example,
+Prior,,I,9.7,theory-9.7.2-p1,main,Inverse problems
+Prior,,I,9.7,theory-9.7-fig2,example,
+"Radiative effects, aerosol",,I,9.1,theory-9.1.1,main,
+"Radiative effects, aerosol",,I,9.1,theory-9.1-p1,example,
+Radiative transfer,,I,8.5,theory-8.5.2,main,
+Radiative transfer,,I,8.5,theory-8.5-p1,example,
+Reaction rates,Kinetics,I,2.1,theory-2.1.1,main,
+Reaction rates,,I,2.1,theory-2.1-p1,example,
+Regularization,,I,9.7,theory-9.7.2,main,
+Residence time,,I,1.2,theory-1.2.3,main,
+Residence time,,I,1.2,theory-1.2-p1,example,
+Resuspension,,I,5.4,theory-5.4.3,main,
+Resuspension,,I,5.4,theory-5.4-p1,example,
+Settling,,I,3.3,theory-3.3.3,main,
+Settling,,I,3.3,theory-3.3-p1,example,
+Single-charge diameter,,I,3.4,theory-3.4.2-p11,main,
+Single-charge diameter,,I,3.4,theory-3.4.2-p12,worked example,
+Size distribution,Size spectrum,I,3.1,theory-3.1.1,main,"Moments, size distribution"
+Size distribution,,I,3.1,theory-3.1.3-p6,worked example,
+Size parameter,,I,8.2,theory-8.2.1-p4,main,
+Size parameter,,I,8.2,theory-8.2-p1,example,
+Source apportionment,Receptor models,I,9.4,theory-9.4.1,main,
+Source apportionment,,I,9.4,theory-9.4-p1,example,
+Supersaturation,,I,6.1,theory-6.1.1-p1,main,
+Supersaturation,,I,6.1,theory-6.1-p1,example,
+Transport models,,I,9.3,theory-9.3.2,main,
+Transport models,,I,9.3,theory-9.3-p1,example,
+Vapor pressure,,I,4.1,theory-4.1.1,main,
+Vapor pressure,,I,4.1,theory-4.1-p1,example,
+Visibility,,I,8.3,theory-8.3.4,main,
+Warm rain,Drizzle,I,6.2,theory-6.2.4,main,
+Warm rain,,I,6.2,theory-6.2-p1,example,
+Absorption,Light absorption,II,10.24,theory-10.24.1,main,Extinction
+Absorption,,II,10.25,theory-10.25.2-p2,worked example,
+Activated fraction,,II,10.20,theory-10.20.2-p2,main,Cloud condensation nuclei
+Activated fraction,,II,10.20,theory-10.20.2-p5,worked example,Counted fraction
+Aerodynamic diameter,Aerodynamic time of flight,II,10.8,theory-10.8.1,main,Mobility diameter
+Aerodynamic diameter,,II,10.17,theory-10.17.2-p19,worked example,
+Aerosol chemical speciation monitor,ACSM,II,10.15,theory-10.15.2-p7,main,Aerosol mass spectrometry
+Aerosol mass spectrometry,AMS,II,10.15,theory-10.15.1,main,Single-particle mass spectra
+Aerosol optical depth,AOD,II,10.26,theory-10.26.1-p3,main,Sun photometry
+Aerosol optical depth,,II,10.4,theory-10.4-p1,worked example,
+Aircraft profiles,Mobile sampling,II,10.33,theory-10.33.1,main,Collocation
+Aircraft profiles,,II,10.33,theory-10.33-p1,worked example,
+Angular truncation,,II,10.23,theory-10.23-p1,main,Nephelometers
+Backscatter,,II,10.27,theory-10.27.1-p3,main,Lidar ratio
+Beta attenuation,,II,10.13,theory-10.13.1,main,Continuous mass monitors
+"Black carbon, equivalent",eBC,II,10.24,theory-10.24.1-p38,main,"Black carbon, refractory"
+"Black carbon, refractory",rBC,II,10.18,theory-10.18.1,main,Thermal-optical carbon
+"Black carbon, refractory",,II,10.18,theory-10.18-p1,worked example,
+Blank correction,Blanks,II,10.1,theory-10.1.4,main,Filter gravimetry
+Blank correction,,II,10.21,theory-10.21.1,application,
+Calibration transfer,Field calibration,II,10.35,theory-10.35.2-p1,main,Sensor networks
+Calibration transfer,,II,10.35,theory-10.35-p1,worked example,
+Calibration transfer,,II,10.35,theory-10.35.2-p35,application,
+Cavity extinction,,II,10.25,theory-10.25.1,main,Optical closure
+Ceilometers,,II,10.27,theory-10.27-p2,main,Elastic lidar
+Chemical mass closure,Mass balance;Mass closure,II,10.3,theory-10.3.1,main,Field closure
+Chemical mass closure,,II,10.3,theory-10.3-p1,worked example,
+Cloud condensation nuclei,CCN,II,10.20,theory-10.20.1,main,Activated fraction
+Cloud condensation nuclei,,II,10.20,theory-10.20-p1,worked example,
+Cloud probes,Hydrometeor imaging,II,10.22,theory-10.22.1,main,Cloud radar
+Cloud probes,,II,10.22,theory-10.22-p1,worked example,
+Cloud probes,,II,10.29,theory-10.29.2-p43,application,
+Cloud radar,,II,10.29,theory-10.29.2,main,Doppler lidar
+Cloud radar,,II,10.29,theory-10.29-p1,worked example,
+Coincidence,Pulse overlap,II,10.6,theory-10.6.2-p2,main,Optical particle counters
+Coincidence,,II,10.10,theory-10.10.2-p15,application,
+Collocation,,II,10.4,theory-10.4.3,main,Aircraft profiles
+Collocation,,II,10.33,theory-10.33.2,application,
+Collocation,,II,10.35,theory-10.35-p2,application,
+Column representativeness,Surface and column comparison,II,10.4,theory-10.4.1,main,Vertical resolution
+Column representativeness,,II,10.4,theory-10.4-p1,worked example,
+Condensation particle counters,CPC,II,10.6,theory-10.6.1,main,Coincidence
+Continuous mass monitors,,II,10.13,theory-10.13.3,main,Filter gravimetry
+Counted flow,,II,10.6,theory-10.6.2-p1,main,Sample volume
+Counted fraction,,II,10.20,theory-10.20.2-p15,main,Activated fraction
+Counting uncertainty,,II,10.6,theory-10.6.2-p10,main,Blank correction
+Cyclones,,II,10.9,theory-10.9.1-p5,main,Impactors
+Cyclones,,II,10.12,theory-10.12.1-p16,application,
+Deposition,,II,10.34,theory-10.34.2,main,Eddy covariance
+Differential mobility analyzer,DMA,II,10.7,theory-10.7.1,main,Mobility diameter
+Differential mobility analyzer,,II,10.19,theory-10.19.1-p1,application,
+Doppler lidar,,II,10.29,theory-10.29.1,main,Cloud radar
+Eddy covariance,Turbulent fluxes,II,10.34,theory-10.34.1,main,Deposition
+Eddy covariance,,II,10.34,theory-10.34-p1,worked example,
+Effective density,,II,10.17,theory-10.17.2-p1,main,Particle mass classifiers
+Effective density,,II,10.17,theory-10.17-p1,worked example,
+Elastic lidar,,II,10.27,theory-10.27.1,main,Backscatter
+Electrical low-pressure impactor,ELPI,II,10.9,theory-10.9.2-p13,main,Impactors
+Electrical mobility,,II,10.7,theory-10.7.1-p2,main,Differential mobility analyzer
+Equivalent diameters,,II,10.1,theory-10.1.1-p2,main,Optical diameter
+Extinction,,II,10.25,theory-10.25.1-p1,main,Cavity extinction
+Extinction,,II,10.26,theory-10.26.1-p4,application,
+Field closure,Independent observations,II,10.5,theory-10.5.3,main,Shared errors
+Field closure,,II,10.5,theory-10.5-p1,worked example,
+Filter chemistry,,II,10.14,theory-10.14.1,main,X-ray fluorescence
+Filter gravimetry,Gravimetric mass,II,10.12,theory-10.12.1,main,Chemical mass closure
+Growth factor,Hygroscopic growth,II,10.19,theory-10.19.1-p2,main,Hygroscopicity
+Growth factor,,II,10.19,theory-10.19-p1,worked example,
+Growth factor,,II,10.23,theory-10.23.2-p3,application,
+Half size,,II,10.6,theory-10.6-p1,main,Condensation particle counters
+Half size,,II,10.6,theory-10.6.1-p13,worked example,
+High-spectral-resolution lidar,HSRL,II,10.28,theory-10.28.2,main,Raman lidar
+Humidity history,Hysteresis,II,10.19,theory-10.19.2,main,Growth factor
+Hygroscopicity,,II,10.19,theory-10.19.1-p5,main,Activated fraction
+Hygroscopicity,,II,10.20,theory-10.20.2,application,
+Ice-nucleating particles,INP,II,10.21,theory-10.21.1,main,Cloud probes
+Ice-nucleating particles,,II,10.21,theory-10.21-p1,worked example,
+Impactors,Cascade impactors,II,10.9,theory-10.9.1-p1,main,Cyclones
+Impactors,,II,10.9,theory-10.9-p1,worked example,
+Incandescence,,II,10.18,theory-10.18.1,main,"Black carbon, refractory"
+Inlet efficiency,Sampling losses;Line losses,II,10.1,theory-10.1.1-p3,main,Shared errors
+Inlet efficiency,,II,10.1,theory-10.1-p1,worked example,
+Inlet efficiency,,II,10.33,theory-10.33.1,application,
+Ion chromatography,,II,10.14,theory-10.14.1,main,Filter chemistry
+"Kappa, hygroscopicity parameter (dimensionless)",,II,10.19,theory-10.19.1-p5,main,Hygroscopicity
+"Kappa, particle diffusivity (m² s⁻¹)","Diffusivity, particle",II,10.1,theory-10.1.1-p17,main,Inlet efficiency
+Layer detection,Spaceborne lidar,II,10.32,theory-10.32.1,main,Elastic lidar
+Layer detection,,II,10.32,theory-10.32.2-p49,worked example,
+Lidar ratio,,II,10.27,theory-10.27.2-p1,main,Layer detection
+Lidar ratio,,II,10.32,theory-10.32.2,application,
+Microscopy,Particle images,II,10.11,theory-10.11.1,main,Projected area
+Microscopy,,II,10.11,theory-10.11-p1,worked example,
+Mixing state,,II,10.16,theory-10.16.3-p1,main,Single-particle mass spectra
+Mixing state,,II,10.16,theory-10.16-p1,worked example,
+Mixing-state index (χ),,II,10.16,theory-10.16.3-p7,main,Mixing state
+Mobility diameter,,II,10.7,theory-10.7.1-p3,main,Aerodynamic diameter
+Mobility diameter,,II,10.17,theory-10.17.1-p14,application,
+Multiangle imaging,,II,10.31,theory-10.31.1,main,Polarimetry
+Multiangle imaging,,II,10.31,theory-10.31-p1,worked example,
+Nephelometers,Scattering measurements,II,10.23,theory-10.23.1,main,Angular truncation
+Nephelometers,,II,10.23,theory-10.23-p1,worked example,
+Optical closure,,II,10.25,theory-10.25.2,main,Field closure
+Optical closure,,II,10.5,theory-10.5-p1,application,
+Optical diameter,,II,10.10,theory-10.10.1-eq3,main,Mobility diameter
+Optical diameter,,II,10.10,theory-10.10.2-p8,worked example,
+Optical particle counters,OPC,II,10.10,theory-10.10.1-p1,main,Optical diameter
+Optical particle counters,,II,10.22,theory-10.22.1-p1,application,
+Overlapping size bins,Bin matching;Held-out bin,II,10.2,theory-10.2.4,main,Scanning mobility particle sizer
+Overlapping size bins,,II,10.2,theory-10.2.4-p3,worked example,
+Particle mass classifiers,,II,10.17,theory-10.17.1,main,Effective density
+Particulate matter,PM;PM₂.₅,II,10.12,theory-10.12.1-p1,main,Filter gravimetry
+Particulate matter,,II,10.12,theory-10.12.1-p7,worked example,
+Photoacoustic absorption,,II,10.24,theory-10.24.2,main,Absorption
+Polarimetry,Stokes parameters,II,10.31,theory-10.31.1,main,Multiangle imaging
+Projected area,,II,10.11,theory-10.11.2,main,Microscopy
+Raman lidar,,II,10.28,theory-10.28.1,main,High-spectral-resolution lidar
+Sample volume,Sampled air volume,II,10.12,theory-10.12.1-p9,main,Cloud probes
+Sample volume,,II,10.22,theory-10.22.2,application,
+Satellite radiometers,Aerosol maps,II,10.30,theory-10.30.1,main,Multiangle imaging
+Satellite radiometers,,II,10.30,theory-10.30-p1,worked example,
+Scanning mobility particle sizer,SMPS,II,10.7,theory-10.7.2,main,Overlapping size bins
+Scanning mobility particle sizer,,II,10.2,theory-10.2.4-p3,worked example,
+Sensor networks,,II,10.35,theory-10.35.2-p30,main,Calibration transfer
+Shared errors,Common errors,II,10.5,theory-10.5.2,main,Field closure
+Shared errors,,II,10.5,theory-10.5-p1,worked example,
+Single-charge diameter,,II,10.7,theory-10.7.1-p3,main,Mobility diameter
+Single-particle mass spectra,"Mass spectrometry, single particles",II,10.16,theory-10.16.1,main,Mixing state
+Sun photometry,Sun photometers,II,10.26,theory-10.26.1,main,Aerosol optical depth
+Supersaturation,,II,10.20,theory-10.20.1-p1,main,Activated fraction
+Tapered element oscillating microbalance,TEOM,II,10.13,theory-10.13.2-p1,main,Continuous mass monitors
+Tapered element oscillating microbalance,,II,10.13,theory-10.13.2-p9,worked example,
+Thermal-optical carbon,Elemental carbon,II,10.14,theory-10.14.3,main,"Black carbon, refractory"
+Time alignment,Time lag,II,10.7,theory-10.7.3,main,Aircraft profiles
+Time alignment,,II,10.33,theory-10.33.1-p22,application,
+Vertical resolution,,II,10.28,theory-10.28.2-p12,main,Column representativeness
+Vertical resolution,,II,10.4,theory-10.4.2,application,
+Volatility,Thermal conditioning,II,10.19,theory-10.19.2-p28,main,Filter gravimetry
+Volatility,,II,10.12,theory-10.12.2,application,
+Water uptake,,II,10.19,theory-10.19.1-p5,main,Growth factor
+X-ray fluorescence,XRF,II,10.14,theory-10.14.2,main,Filter chemistry
+"Activation, marine particles",,III,11.4,theory-11.4.2-p11,main,Cloud condensation nuclei
+"Activation, marine particles",,III,11.4,theory-11.4.1-p12,worked example,
+"Albedo, snow",Snow reflectance,III,14.5,theory-14.5.2,main,
+Arctic haze,,III,14.4,theory-14.4.1,main,Sea salt
+Ash aggregates,Volcanic ash,III,15.1,theory-15.1.2-p1,main,Fallout
+Ash aggregates,,III,15.1,theory-15.1-p1,worked example,
+Blowing snow,,III,14.4,theory-14.4.2,main,Sea salt
+Bubble bursting,Jet drops;Film drops,III,11.2,theory-11.2.1,main,Whitecaps
+Cloud condensation nuclei,CCN,III,11.4,theory-11.4-p1,main,"Activation, marine particles"
+Cloud ice,Mixed-phase clouds,III,16.4,theory-16.4.2,main,Ice residuals
+Collector selectivity,,III,12.4,theory-12.4.1,main,Fallout
+Column burden,,III,12.4,theory-12.4-p4,main,Optical depth
+Column burden,,III,12.4,theory-12.4.2-p1,worked example,
+Combustion phases,,III,13.1,theory-13.1.1,main,Emission factors
+Combustion phases,,III,13.1,theory-13.1-p1,worked example,
+Dimethyl sulfide,DMS,III,11.4,theory-11.4.1-p14,main,"Activation, marine particles"
+Dilution of smoke,,III,13.3,theory-13.3.1,main,Smoke aging
+Dilution of smoke,,III,13.3,theory-13.3.1-p5,worked example,
+Dust emission,,III,12.2,theory-12.2.2-p1,main,Saltation
+Dust transport,,III,12.3,theory-12.3.1,main,Mineral coatings
+Eddy covariance,,III,11.3,theory-11.3.2-p12,main,Effective spray flux
+Effective spray flux,First arrivals,III,11.3,theory-11.3.1-p3,main,Net spray flux
+Effective spray flux,,III,11.3,theory-11.3-p1,worked example,
+Emission factors,EF,III,13.1,theory-13.1.1-p2,main,Mixed fuels
+Emission factors,,III,13.1,theory-13.1-p1,worked example,
+Emission factors,,III,13.5,theory-13.5.1,application,
+Entrainment,,III,13.2,theory-13.2.1,main,Injection profile
+Equivalent diameters,Apparent size,III,16.2,theory-16.2.2-p1,main,Pollen hydration
+Equivalent diameters,,III,16.2,theory-16.2-p1,worked example,
+Fallout,Dust deposition,III,12.4,theory-12.4.1-p3,main,Ash aggregates
+Fallout,,III,12.4,theory-12.4.2-p1,worked example,
+Fallout,,III,15.1,theory-15.1.2,application,
+Fog,,III,14.1,theory-14.1.1,main,Visibility
+Fog,,III,14.1,theory-14.1-p1,worked example,
+Friction velocity,,III,12.1,theory-12.1.1-p4,main,Wind stress
+Friction velocity,,III,12.1,theory-12.1.1-p15,worked example,
+Friction velocity,,III,11.1,theory-11.1.1-p6,application,
+Ice residuals,,III,16.4,theory-16.4.2-p1,main,Cloud ice
+Injection profile,Smoke injection,III,13.2,theory-13.2.2-p2,main,Lofting of smoke
+Injection profile,,III,15.3,theory-15.3.2-p1,application,
+Lidar,"CALIOP;Centroid, laser signal;Laser profiles",III,13.2,theory-13.2.2-p4,main,Injection profile
+Lidar,,III,15.3,theory-15.3.1-p14,worked example,
+Lidar,,III,15.3,theory-15.3.2-p2,application,
+Radar,,III,14.3,theory-14.3.2-p12,main,Storm electricity
+Lofting of smoke,Stratospheric smoke,III,15.3,theory-15.3.2-p1,main,Injection profile
+Lofting of smoke,,III,15.3,theory-15.3.2-p2,worked example,
+Mineral coatings,,III,12.3,theory-12.3.2,main,Dust transport
+Mixed fuels,Wildland–urban interface,III,13.5,theory-13.5.1,main,Emission factors
+Mixed fuels,,III,13.5,theory-13.5-p1,worked example,
+Net spray flux,,III,11.3,theory-11.3.2,main,Effective spray flux
+Optical depth,,III,15.2,theory-15.2.2-p1,main,Column burden
+Optical depth,,III,12.4,theory-12.4.2-p1,worked example,
+Optical depth,,III,15.4,theory-15.4.1,application,
+"Ozone chemistry, polar",,III,15.4,theory-15.4.1,main,Volcanic sulfate
+Plume rise,,III,13.2,theory-13.2.1,main,Injection profile
+Pollen counts,Grain counts,III,16.1,theory-16.1.2,main,Pollen seasons
+Pollen counts,,III,16.1,theory-16.1-p1,worked example,
+Pollen hydration,,III,16.2,theory-16.2.1,main,Equivalent diameters
+Pollen seasons,Flowering calendars,III,16.3,theory-16.3.1,main,Pollen counts
+Pollen seasons,,III,16.3,theory-16.3-p1,worked example,
+Precipitation scavenging,Rain scavenging,III,14.2,theory-14.2.1,main,
+Precipitation scavenging,,III,14.2,theory-14.2-p1,worked example,
+Pyrocumulonimbus,Fire-driven thunderstorms,III,15.3,theory-15.3.2-p1,main,Lofting of smoke
+Pyrocumulonimbus,,III,13.2,theory-13.2.2-p21,application,
+Radiative forcing,,III,15.4,theory-15.4.2,main,Volcanic sulfate
+Saltation,Hopping sand,III,12.2,theory-12.2.1,main,Dust emission
+Saltation,,III,12.1,theory-12.1.1-p13,application,
+Sea salt,,III,14.4,theory-14.4.2,main,Blowing snow
+Sea salt,,III,11.2,theory-11.2.3,application,
+Sea spray,,III,11.2,theory-11.2.2,main,Effective spray flux
+Smoke aging,,III,13.3,theory-13.3.2,main,Dilution of smoke
+Snow impurities,Black carbon in snow,III,14.5,theory-14.5.1,main,"Albedo, snow"
+Soiling,Dust on solar panels,III,12.4,theory-12.4.3,main,Fallout
+Storm electricity,Charge separation,III,14.3,theory-14.3.1,main,
+Storm electricity,,III,14.3,theory-14.3-p1,worked example,
+Storm electricity,,III,14.3,theory-14.3.2,application,
+Stratospheric residence,,III,15.3,theory-15.3.2-p5,main,Lofting of smoke
+Visibility,Meteorological optical range (MOR),III,14.1,theory-14.1.2-p2,main,Fog
+Visibility,,III,13.4,theory-13.4.2,application,
+Volcanic sulfate,,III,15.2,theory-15.2.1,main,Optical depth
+Wave age,,III,11.1,theory-11.1.1,main,Whitecaps
+Whitecaps,Sea foam,III,11.1,theory-11.1.2,main,Bubble bursting
+Whitecaps,,III,11.1,theory-11.1-p1,worked example,
+Wind stress,,III,12.1,theory-12.1.1-p1,main,Friction velocity
+Aggregation,,IV,18.2,theory-18.2-p2,Main,Sintering
+Aggregation,,IV,18.2,theory-18.2.2-p6,Application,
+Air exchange,Ventilation,IV,19.1,theory-19.1.1-p2,Main,Recirculation
+Air exchange,,IV,19.1,theory-19.1-p1,Worked example,
+Air exchange,,IV,20.2,theory-20.2.2-p3,Application,
+"Airborne concentration, cleanroom",,IV,18.5,theory-18.5.1-p3,Main,Witness wafer
+"Airborne concentration, cleanroom",,IV,18.5,theory-18.5.2-p13,Worked example,
+Ammonia,NH₃,IV,17.4,theory-17.4-p1,Main,Ammonium nitrate
+Ammonium nitrate,,IV,17.4,theory-17.4.2-p1,Main,Ammonia
+Ammonium nitrate,,IV,17.4,theory-17.4.2-p6,Worked example,
+Brake wear,,IV,20.2,theory-20.2.1-p1,Main,Resuspension
+Brake wear,,IV,20.2,theory-20.2.1-p3,Worked example,
+Bypass,,IV,19.3,theory-19.3.1-p3,Main,Collector efficiency
+Bypass,,IV,19.3,theory-19.3.1-p5,Worked example,
+Bypass,,IV,18.4,theory-18.4.2-p6,Application,
+Canopy flux,,IV,17.1,theory-17.1.1-p6,Main,Leaf stock
+Canopy flux,,IV,17.1,theory-17.1-p1,Worked example,
+Carbon dioxide tracer,CO₂ tracer|CO2 tracer,IV,20.1,theory-20.1.1-p1,Main,Exhaust dilution
+Carbon dioxide tracer,,IV,20.4,theory-20.4.1-p3,Application,
+Clean-air flow,,IV,18.5,theory-18.5.2-p11,Main,Recirculation
+Cleanrooms,,IV,18.5,theory-18.5-p1,Main,Recirculation|Witness wafer
+Cleanrooms,,IV,18.5,theory-18.5.2-p9,Worked example,
+Collector efficiency,,IV,18.4,theory-18.4.1-p2,Main,Stack discharge
+Collector efficiency,,IV,18.4,theory-18.4.2-p1,Worked example,
+Collision kernel,,IV,18.2,theory-18.2.1-p6,Main,Aggregation
+Comminution,Grinding,IV,18.3,theory-18.3.1-p1,Main,Stack discharge
+Connected rooms,Interroom transfer,IV,19.3,theory-19.3.2-p1,Main,Return duct
+Connected rooms,,IV,19.3,theory-19.3.2-p12,Worked example,
+Contrail formation,,IV,20.5,theory-20.5.2-p3,Main,Contrail persistence
+Contrail formation,,IV,20.5,theory-20.5.2-p7,Worked example,
+Contrail persistence,,IV,20.5,theory-20.5.2-p15,Main,Ice saturation
+Contrail persistence,,IV,20.5,theory-20.5.3-p1,Application,
+Deposition speed,Deposition velocity,IV,18.5,theory-18.5.1-p4,Main,Witness wafer
+Deposition speed,,IV,18.5,theory-18.5.2-p18,Application,
+"Deposition velocity, crop",,IV,17.1,theory-17.1.1-p6,Main,Canopy flux|Deposition speed
+Dust inventories,,IV,17.3,theory-17.3.2-p3,Main,Resuspension
+Dust inventories,,IV,17.3,theory-17.3.2-p21,Worked example,
+Dust inventories,,IV,20.2,theory-20.2.1-p3,Application,
+Exhaust dilution,,IV,20.1,theory-20.1.1-p1,Main,Carbon dioxide tracer
+Exhaust dilution,,IV,20.1,theory-20.1-p1,Worked example,
+Filter capture,,IV,19.3,theory-19.3.1-p3,Main,Bypass
+Filter capture,,IV,19.3,theory-19.3.1-p5,Worked example,
+"Fines, mineral",,IV,18.3,theory-18.3-p3,Main,Comminution
+"Fines, mineral",,IV,18.3,theory-18.3.2-p3,Worked example,
+"Fuel, distance and work",,IV,20.1,theory-20.1.2-p1,Main,
+"Fuel, distance and work",,IV,20.1,theory-20.1.2-p4,Worked example,
+Hood capture,,IV,18.4,theory-18.4-p1,Main,Bypass
+Hood capture,,IV,18.4,theory-18.4.2-p1,Worked example,
+Ice saturation,,IV,20.5,theory-20.5.2-p1,Main,
+Ice saturation,,IV,20.5,theory-20.5.2-p15,Worked example,
+Indoor chemistry,,IV,19.2,theory-19.2.2-p1,Main,Surface storage
+Indoor chemistry,,IV,19.2,theory-19.2.2-p4,Worked example,
+Inhalable fraction,,IV,19.4,theory-19.4.1-p5,Main,Physical deposition
+Inhalable fraction,,IV,19.4,theory-19.4.1-fig1,Worked example,
+Leaf stock,,IV,17.1,theory-17.1-p1,Main,Canopy flux
+Leaf stock,,IV,17.1,theory-17.1.2-p6,Worked example,
+Marine background,,IV,20.4,theory-20.4.2-p1,Main,Ship plumes
+Marine background,,IV,20.4,theory-20.4-p1,Worked example,
+Marine background,,IV,20.4,theory-20.4.2-p9,Application,
+Particle counters,,IV,18.5,theory-18.5.1-p3,Main,
+Particle counters,,IV,18.5,theory-18.5.1-p14,Worked example,
+Particle counters,,IV,20.1,theory-20.1-p1,Application,
+"Particle size, drop populations",,IV,18.1,theory-18.1.1-p1,Main,Volume median diameter
+"Particle size, drop populations",,IV,18.1,theory-18.1.2-p3,Worked example,
+"Penetration, building envelope",,IV,19.1,theory-19.1.1-p1,Main,Air exchange
+"Penetration, building envelope",,IV,19.3,theory-19.3.1-p2,Application,
+"Penetration, collector",,IV,18.4,theory-18.4.1-p2,Main,Collector efficiency
+Physical deposition,Airway deposition,IV,19.4,theory-19.4.2-p3,Main,Inhalable fraction
+Physical deposition,,IV,19.4,theory-19.4.2-p11,Worked example,
+Plume age,,IV,20.5,theory-20.5.1-p1,Main,Ship plumes
+Plume age,,IV,20.4,theory-20.4.1-p10,Worked example,
+Poisson model,Zero counts,IV,18.5,theory-18.5.1-p7,Main,Witness wafer
+Poisson model,,IV,18.5,theory-18.5.1-p13,Worked example,
+Rail platforms,,IV,20.2,theory-20.2.2-p1,Main,Air exchange
+Rail platforms,,IV,20.2,theory-20.2.2-p3,Worked example,
+Recirculation,Filtered return flow,IV,19.3,theory-19.3.1-p3,Main,Street canyon
+Recirculation,,IV,19.3,theory-19.3.1-p5,Worked example,
+Recirculation,,IV,18.5,theory-18.5.2-p10,Application,
+Respirable fraction,,IV,19.4,theory-19.4.1-p5,Main,Inhalable fraction
+Respirable fraction,,IV,19.4,theory-19.4.1-p7,Worked example,
+Resuspension,Dust lifting,IV,20.2,theory-20.2.1-p1,Main,Dust inventories
+Resuspension,,IV,20.2,theory-20.2.1-p3,Worked example,
+Resuspension,,IV,19.2,theory-19.2.1-p27,Application,
+Return duct,,IV,19.3,theory-19.3.1-p6,Main,Connected rooms
+Return duct,,IV,19.4,theory-19.4.2-p18,Application,
+Road dust,,IV,20.2,theory-20.2.1-p1,Main,Brake wear|Resuspension
+Road dust,,IV,20.2,theory-20.2.1-p3,Worked example,
+Ship plumes,,IV,20.4,theory-20.4.1-p3,Main,Marine background
+Ship plumes,,IV,20.4,theory-20.4.2-p2,Worked example,
+Sintering,,IV,18.2,theory-18.2.2-p1,Main,
+Sintering,,IV,18.2,theory-18.2.2-p3,Worked example,
+Spray drift,,IV,17.2,theory-17.2.2-p12,Main,Dust inventories
+Spray drift,,IV,17.2,theory-17.2.2-p15,Worked example,
+Spray drying,,IV,18.1,theory-18.1.2-p1,Main,Volume median diameter
+Spray drying,,IV,18.1,theory-18.1.2-p10,Worked example,
+Stack discharge,,IV,18.3,theory-18.3.1-p5,Main,Collector efficiency
+Stack discharge,,IV,18.3,theory-18.3.2-p3,Worked example,
+Street canyon,,IV,20.3,theory-20.3.1-p1,Main,Air exchange
+Street canyon,,IV,20.3,theory-20.3.2-p4,Worked example,
+Surface residues,,IV,17.3,theory-17.3.2-p1,Main,Dust inventories
+Surface residues,,IV,17.3,theory-17.3.2-p21,Worked example,
+Surface storage,,IV,19.2,theory-19.2.1-p1,Main,Connected rooms
+Surface storage,,IV,19.2,theory-19.2.2-p8,Worked example,
+Thoracic fraction,,IV,19.4,theory-19.4.1-p5,Main,Inhalable fraction
+Thoracic fraction,,IV,19.4,theory-19.4.1-p12,Worked example,
+Tillage and harvest,,IV,17.3,theory-17.3.1-p1,Main,Dust inventories
+Tire wear,,IV,20.2,theory-20.2.1-p1,Main,Brake wear
+Tire wear,,IV,20.2,theory-20.2.3-p1,Application,
+Vapor rebound,,IV,19.2,theory-19.2-p1,Main,Surface storage
+Vapor rebound,,IV,19.2,theory-19.2.2-p8,Worked example,
+Volume median diameter,VMD,IV,17.2,theory-17.2.1-p1,Main,Spray drift
+Volume median diameter,,IV,17.2,theory-17.2.2-p1,Worked example,
+Witness wafer,,IV,18.5,theory-18.5-p1,Main,Deposition speed
+Witness wafer,,IV,18.5,theory-18.5.1-p7,Worked example,
+Adhesion,Sticking to a surface,V,24.1,theory-24.1.1-p2,main,Regolith
+Airlock,,V,24.4,theory-24.4-p3,application,Cabin air
+Airlock,,V,24.4,theory-24.4-fig3,example,
+"Albedo, geometric",,V,24.5,theory-24.5.1-p15,main,Limiting magnitude
+"Albedo, ground",,V,21.2,theory-21.2.2-p2,main,Martian dust
+Apollo solar cells,Solar cells,V,24.2,theory-24.2.1-p1,main,Cleaning control
+Ballistic motion,Free flight,V,24.1,theory-24.1.2-p1,main,Flight time
+Bennu,OSIRIS-REx,V,24.5,theory-24.5.1-p1,application,Range
+Bouncing,,V,23.2,theory-23.2.1-p5,application,Collision outcomes
+Cabin air,,V,24.4,theory-24.4.1-p1,main,Released mass
+Camera selection,Detection threshold,V,24.5,theory-24.5.1-p18,example,Inclusion probability
+"Charge, grain",Grain charging,V,22.2,theory-22.2.2-p2,main,Surface potential
+"Charge, impact",Impact charge,V,24.3,theory-24.3.1-p2,main,Image charge
+Cleaning control,,V,24.2,theory-24.2.1-p31,example,Apollo solar cells
+Cloud height,Cloud top,V,21.4,theory-21.4.2-p37,main,Equivalent height
+Collection bias,Sampling bias,V,22.1,theory-22.1.2-p9,example,Camera selection
+Collision outcomes,Sticking and breakup,V,23.2,theory-23.2.1-p1,main,Fragmentation
+Coupling to gas,Gas drag,V,23.1,theory-23.1.1-p1,main,Stopping time
+Diffraction,,V,22.3,theory-22.3.1-p1,main,Occultation
+Disk brightness,Bright rings,V,23.4,theory-23.4.2-p1,example,Pressure trap
+Dust mixing ratio,,V,21.1,theory-21.1.2-p6,main,Suspension
+Ejecta,,V,24.5,theory-24.5-p1,main,Bennu
+Equivalent height,Transit height,V,21.4,theory-21.4.2-p3,main,Cloud height
+Escape speed,Escape velocity,V,24.5,theory-24.5.2-p2,main,Reference frame
+"Extinction, interstellar",,V,22.4,theory-22.4.1-p2,main,Reddening
+Filling factor,Solid fraction,V,23.2,theory-23.2.1-p4,main,Void fraction
+Filtration,Workshop dust,V,24.4,theory-24.4.2-p28,example,Released mass
+Flight time,Time of flight,V,24.1,theory-24.1.2-p9,example,Ballistic motion
+Fragmentation,Breakup,V,23.2,theory-23.2.2-p1,example,Growth barriers
+GJ 1214 b,,V,21.4,theory-21.4.2-p26,application,WASP-17 b
+Growth barriers,,V,23.3,theory-23.3.2-p1,main,Radial drift
+Hansen and Hovenier (1974),,V,21.4,theory-21.4.1-p11,application,Venus
+Image charge,,V,24.3,theory-24.3.1-p2,main,"Charge, impact"
+Image charge,,V,24.3,theory-24.3.1-p19,example,
+Impact speed,,V,24.3,theory-24.3.1-p3,main,Launch speed
+Inclusion probability,,V,22.1,theory-22.1.2-p8,main,Collection bias
+Infrared emission,Thermal glow,V,22.4,theory-22.4.2-p18,example,Opacity
+Knudsen number,,V,21.1,theory-21.1.2-p1,main,Suspension
+LADEE,Lunar Atmosphere and Dust Environment Explorer,V,24.3,theory-24.3-p5,application,LDEX
+Launch speed,,V,24.1,theory-24.1.2-p2,main,Reference frame
+LDEX,Lunar Dust Experiment,V,24.3,theory-24.3.1-p1,main,Swept volume
+LEAM,Lunar Ejecta and Meteorites experiment,V,24.2,theory-24.2.2-p1,main,Apollo solar cells
+Limiting magnitude,Magnitude limit,V,24.5,theory-24.5.1-p20,example,Camera selection
+Lorentz force,,V,22.2,theory-22.2.2-p16,main,"Charge, grain"
+Lunar radius,Moon radius,V,24.1,theory-24.1.2-p22,main,Escape speed
+Martian dust,Mars,V,21.2,theory-21.2.2-p9,example,"Albedo, ground"
+Occultation,Ring occultation,V,22.3,theory-22.3-p1,main,Diffraction
+Occultation,,V,22.3,theory-22.3.2-p3,example,
+Opacity,Absorption opacity,V,23.4,theory-23.4.1-p3,main,Infrared emission
+Optical depth,Vertical optical depth,V,21.3,theory-21.3.1-p3,main,Slant column
+Orbital drift,,V,23.1,theory-23.1.1-p15,main,Radial drift
+Polarization,,V,21.4,theory-21.4.1-p5,main,Venus
+Pressure crest,,V,23.4,theory-23.4-p2,main,Pressure trap
+Pressure trap,Dust trap,V,23.4,theory-23.4-p2,main,Disk brightness
+Pressure trap,,V,23.4,theory-23.4.2-p25,application,
+"Prior, nine-pair retrieval",,V,21.4,theory-21.4.2-p13,example,"Retrieval, nine pairs"
+Projected area,Silhouette,V,22.1,theory-22.1.1-p8,main,Void fraction
+Radial drift,Tagged packets,V,23.3,theory-23.3.2-p15,example,Pressure trap
+Radiation pressure,Sunlight force,V,22.2,theory-22.2.1-p2,main,Projected area
+Range,Camera distance,V,24.5,theory-24.5.1-p15,main,Range and speed
+Range and speed,Distance ambiguity,V,24.5,theory-24.5.1-p13,example,Reference frame
+Reddening,Stellar color,V,22.4,theory-22.4.1-p6,example,"Extinction, interstellar"
+Reference frame,Moving ground,V,24.5,theory-24.5.2-p1,example,Escape speed
+Regolith,Lunar soil,V,24.1,theory-24.1-p1,main,Adhesion
+"Relative speed, pebble and gas",,V,23.1,theory-23.1.1-p3,main,Coupling to gas
+Released mass,Airborne release,V,24.4,theory-24.4.1-p9,main,Cabin air
+Residual current,,V,24.3,theory-24.3.2-p25,main,LDEX
+Residual current,,V,24.3,theory-24.3.2-p5,application,
+"Retrieval, nine pairs",Joint retrieval,V,21.4,theory-21.4.2-p13,example,Cloud height
+"Scale height, atmosphere",Atmospheric scale height,V,21.1,theory-21.1.1-p1,main,"Scale height, disk"
+"Scale height, disk",Disk scale height,V,23.1,theory-23.1-p2,main,"Scale height, atmosphere"
+"Scale height, disk",,V,23.1,theory-23.1.2-p6,application,
+Settling speed,Terminal speed,V,24.4,theory-24.4.2-p3,main,Suspension
+Slant column,,V,21.3,theory-21.3.2-p5,application,Titan haze
+Stokes number,Orbital Stokes number,V,23.1,theory-23.1.1-p6,main,Coupling to gas
+Stopping time,,V,23.1,theory-23.1.1-p2,main,Stokes number
+Surface potential,,V,22.2,theory-22.2.2-p10,main,"Charge, grain"
+Suspension,,V,21.1,theory-21.1.2-p24,main,"Scale height, atmosphere"
+Swept volume,Sampling volume,V,24.3,theory-24.3.1-p7,main,Residual current
+Titan haze,Detached haze,V,21.3,theory-21.3.2-p1,main,Slant column
+Titan haze,,V,21.3,theory-21.3.2-p7,example,
+Tracking,Fourth image,V,24.5,theory-24.5.1-p3,example,Range
+UVS,Ultraviolet and Visible Spectrometer,V,24.3,theory-24.3.2-p14,main,LADEE
+UVS,,V,24.3,theory-24.3.2-p20,application,
+Venus,Pressure at optical depth one,V,21.4,theory-21.4.1-p12,application,Cloud height
+Void fraction,Porosity,V,22.1,theory-22.1.2-p1,main,Filling factor
+WASP-17 b,Quartz,V,21.4,theory-21.4.2-p29,application,"Retrieval, nine pairs"

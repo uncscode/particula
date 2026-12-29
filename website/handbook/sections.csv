@@ -1,0 +1,146 @@
+key,chapter_key_december,december,january,title,route
+1.1,1,I.1.1,I.1.1,Air composition and concentration measures,theory/thermodynamics/air-composition
+1.2,1,I.1.2,I.1.2,"Trace constituents, sources and residence times",theory/thermodynamics/residence-times
+1.3,1,I.1.3,I.1.3,Elemental budgets and biogeochemical cycles,theory/thermodynamics/elemental-budgets
+1.4,1,I.1.4,I.1.4,Hydrostatic balance and parcel thermodynamics,theory/thermodynamics/hydrostatic-balance
+1.5,1,I.1.5,I.1.5,Atmospheric structure and Earth-system reservoirs,theory/thermodynamics/atmospheric-structure
+2.1,2,I.2.1,I.2.1,Reaction kinetics and chemical families,theory/chemistry/reaction-kinetics
+2.2,2,I.2.2,I.2.2,Actinic flux and photolysis rates,theory/chemistry/actinic-flux
+2.3,2,I.2.3,I.2.3,Tropospheric and stratospheric ozone chemistry,theory/chemistry/ozone-chemistry
+2.4,2,I.2.4,I.2.4,Oxidation pathways and aerosol precursors,theory/chemistry/oxidation-precursors
+2.5,2,I.2.5,I.2.5,Aqueous chemistry and mass-transfer limits,theory/chemistry/aqueous-chemistry
+3.1,3,I.3.1,I.3.1,Size distributions and coordinate transformations,theory/properties/size-distributions
+3.2,3,I.3.2,I.3.2,"Modes, moments and composition",theory/properties/modes-moments
+3.3,3,I.3.3,I.3.3,"Drag, inertia and settling",theory/properties/drag-inertia-settling
+3.4,3,I.3.4,I.3.4,Equivalent diameters and size-selective sampling,theory/properties/equivalent-diameters
+3.5,3,I.3.5,I.3.5,Brownian motion and particle diffusion,theory/properties/brownian-motion
+3.6,3,I.3.6,I.3.6,Particle charge and electrical mobility,theory/properties/electrical-mobility
+4.1,4,I.4.1,I.4.1,"Vapor pressure, activity and curvature",theory/thermodynamics/vapor-pressure
+4.2,4,I.4.2,I.4.2,Nonideal mixtures and phase separation,theory/thermodynamics/nonideal-mixtures
+4.3,4,I.4.3,I.4.3,Organic aerosol partitioning,theory/thermodynamics/organic-partitioning
+4.4,4,I.4.4,I.4.4,Condensation and evaporation kinetics,theory/thermodynamics/condensation-kinetics
+5.1,5,I.5.1,I.5.1,Nucleation and survival of molecular clusters,theory/dynamics/nucleation-survival
+5.2,5,I.5.2,I.5.2,Coagulation kernels and collision statistics,theory/dynamics/coagulation-statistics
+5.3,5,I.5.3,I.5.3,General dynamic equation and size discretization,theory/dynamics/general-dynamic-equation
+5.4,5,I.5.4,I.5.4,Primary particle emissions and surface reservoirs,theory/dynamics/surface-reservoirs
+5.5,5,I.5.5,I.5.5,Breakup and fragment distributions,theory/dynamics/breakup-fragments
+6.5,6,I.6.5,I.6.1,Dry deposition and surface resistance,theory/clouds/dry-deposition
+6.7,6,I.6.7,I.6.2,Particle capture and filtration,theory/clouds/particle-capture-filtration
+6.1,6,I.6.1,II.1.1,Köhler theory and cloud activation,theory/clouds/kohler-activation
+6.2,6,I.6.2,II.1.2,"Droplet spectra, entrainment and warm rain",theory/clouds/droplet-spectra-warm-rain
+6.3,6,I.6.3,II.1.3,Mixed-phase clouds and ice microphysics,theory/clouds/mixed-phase-clouds
+6.4,6,I.6.4,II.1.4,"Cloud processing, scavenging and wet deposition",theory/clouds/cloud-processing-wet-deposition
+6.6,6,I.6.6,II.1.5,Cloud modification and electrification,theory/clouds/cloud-modification-electrification
+7.1,7,I.7.1,II.2.1,"Forces, balanced flow and general circulation",theory/dynamics/balanced-flow
+7.2,7,I.7.2,II.2.2,Boundary-layer turbulence and entrainment,theory/dynamics/boundary-layer
+7.3,7,I.7.3,II.2.3,Atmospheric diffusion and plume dispersion,theory/dynamics/plume-dispersion
+7.4,7,I.7.4,II.2.4,Air-mass histories and weather systems,theory/dynamics/air-mass-histories
+7.5,7,I.7.5,II.2.5,Surface heterogeneity and local circulation,theory/dynamics/surface-contrasts
+8.1,8,I.8.1,II.3.1,"Optical constants, efficiencies and cross sections",theory/optics/cross-sections
+8.2,8,I.8.2,II.3.2,"Sphere scattering, asymptotic limits and morphology",theory/optics/sphere-limits
+8.3,8,I.8.3,II.3.3,"Population extinction, optical depth and visibility",theory/optics/population-extinction
+8.4,8,I.8.4,II.3.4,Phase functions and angular scattering,theory/optics/phase-functions
+8.5,8,I.8.5,II.3.5,"Radiative transfer, heating and remote sensing",theory/optics/radiative-transfer
+9.1,9,I.9.1,II.4.1,Aerosol radiative effects and cloud adjustments,theory/climate/aerosol-radiative-effects
+9.2,9,I.9.2,II.4.2,"Climate forcing, sensitivity and feedback",theory/climate/forcing-sensitivity-feedback
+9.3,9,I.9.3,II.4.3,Chemical transport models and numerical methods,theory/climate/transport-models
+9.4,9,I.9.4,II.4.4,Receptor models and concentration statistics,theory/climate/receptor-models
+9.5,9,I.9.5,II.4.5,"Climate variability, attribution and prediction",theory/climate/climate-variability
+9.6,9,I.9.6,II.4.6,Chamber budgets and independent model tests,theory/climate/chamber-budgets
+9.7,9,I.9.7,II.4.7,"Inverse problems, resolution and uncertainty",theory/climate/inverse-problems
+10.1,10,II.1.1,III.1.1,From ambient population to instrument inlet,theory/measurements/inlet-sampling
+10.6,10,II.1.2,III.1.2,Condensation particle counters and ultrafine counts,theory/measurements/condensation-counters
+10.7,10,II.1.3,III.1.3,Electrical mobility and scanning size distributions,theory/measurements/mobility-scans
+10.8,10,II.1.4,III.1.4,Aerodynamic time of flight,theory/measurements/aerodynamic-time-of-flight
+10.9,10,II.1.5,III.1.5,"Impactors, cyclones and electrical collection stages",theory/measurements/impactors-cyclones-and-electrical-collection-stages
+10.10,10,II.1.6,III.1.6,Optical counters and spectrometers,theory/measurements/optical-counters-and-spectrometers
+10.11,10,II.1.7,III.1.7,"Microscopy, morphology and particle images",theory/measurements/microscopy-morphology-and-particle-images
+10.2,10,II.1.8,III.1.8,Electrical and optical sizing,theory/measurements/electrical-and-optical-sizing
+10.12,10b,II.2.1,III.2.1,Filter gravimetry and reference particulate mass,theory/measurements/filter-gravimetry
+10.13,10b,II.2.2,III.2.2,Continuous mass monitors,theory/measurements/continuous-mass-monitors
+10.14,10b,II.2.3,III.2.3,Filter chemistry and online soluble ions,theory/measurements/filter-chemistry
+10.15,10b,II.2.4,III.2.4,Aerosol mass spectrometry and chemical speciation monitors,theory/measurements/aerosol-mass-spectrometry
+10.16,10b,II.2.5,III.2.5,Single-particle mass spectra and mixing state,theory/measurements/single-particle-mass-spectra
+10.17,10b,II.2.6,III.2.6,Particle mass classifiers and effective density,theory/measurements/particle-mass-classifiers
+10.18,10b,II.2.7,III.2.7,Incandescence and refractory black carbon,theory/measurements/incandescence
+10.3,10b,II.2.8,III.2.8,Chemical composition and mass closure,theory/measurements/mass-closure
+10.19,10c,II.3.1,III.3.1,Hygroscopic growth and volatility measurements,theory/measurements/hygroscopic-growth
+10.20,10c,II.3.2,III.3.2,Cloud condensation nuclei counters,theory/measurements/ccn-counters
+10.21,10c,II.3.3,III.3.3,Ice-nucleating particle measurements,theory/measurements/ice-nucleating-particles
+10.22,10c,II.3.4,III.3.4,Airborne cloud probes and hydrometeor imaging,theory/measurements/airborne-cloud-probes
+10.23,10d,II.4.1,IV.1.1,Integrating and humidified nephelometers,theory/measurements/nephelometers
+10.24,10d,II.4.2,IV.1.2,Filter absorption and photoacoustic measurements,theory/measurements/filter-absorption
+10.25,10d,II.4.3,IV.1.3,Cavity extinction and optical closure,theory/measurements/cavity-extinction
+10.26,10e,II.5.1,IV.2.1,Sun photometers and sky radiance,theory/measurements/sun-photometers
+10.27,10e,II.5.2,IV.2.2,Elastic lidar and ceilometers,theory/measurements/elastic-lidar
+10.28,10e,II.5.3,IV.2.3,Raman and high-spectral-resolution lidar,theory/measurements/raman-hsrl-lidar
+10.29,10e,II.5.4,IV.2.4,Doppler lidar and cloud radar,theory/measurements/doppler-lidar-cloud-radar
+10.30,10e,II.5.5,IV.2.5,Satellite radiometers and aerosol maps,theory/measurements/satellite-radiometers
+10.31,10e,II.5.6,IV.2.6,Multiangle imaging and polarimetry,theory/measurements/multiangle-polarimetry
+10.32,10e,II.5.7,IV.2.7,Spaceborne lidar and layer classification,theory/measurements/spaceborne-lidar
+10.33,10f,II.6.1,IV.3.1,"Aircraft, tethered profiles and mobile sampling",theory/measurements/mobile-profiles
+10.34,10f,II.6.2,IV.3.2,Turbulent fluxes and deposition measurements,theory/measurements/turbulent-fluxes
+10.35,10f,II.6.3,IV.3.3,Sensor networks and field calibration,theory/measurements/sensor-calibration
+10.4,10f,II.6.4,IV.3.4,"Surface, profile and column representativeness",theory/measurements/column-representativeness
+10.5,10f,II.6.5,IV.3.5,Independent tests of field closure,theory/measurements/field-closure
+11.1,11,III.1.1,V.1.1,Wave breaking and active source area,theory/marine/wave-breaking
+11.2,11,III.1.2,V.1.2,"Bubbles, jets and spray drops",theory/marine/spray-drops
+11.3,11,III.1.3,V.1.3,Production and effective sea-spray flux,theory/marine/spray-flux
+11.4,11,III.1.4,V.1.4,Marine precursors and cloud-active particles,theory/marine/marine-precursors
+12.1,12,III.2.1,V.2.1,Wind stress and soil supply,theory/dynamics/wind-erosion
+12.2,12,III.2.2,V.2.2,Saltation and fine dust emission,theory/dynamics/dust-emission
+12.3,12,III.2.3,V.2.3,Transport and atmospheric processing of dust,theory/dynamics/dust-transport
+12.4,12,III.2.4,V.2.4,"Fallout, optical depth and surface soiling",theory/dynamics/dust-deposition
+13.1,13,III.3.1,V.3.1,"Fuel, combustion phase and particle yields",theory/dynamics/fire-emissions
+13.2,13,III.3.2,V.3.2,"Plume rise, entrainment and injection",theory/dynamics/plume-rise
+13.3,13,III.3.3,V.3.3,Smoke aging and secondary material,theory/dynamics/smoke-aging
+13.4,13,III.3.4,V.3.4,"Smoke, visibility and boundary-layer feedback",theory/dynamics/smoke-visibility
+13.5,13,III.3.5,V.3.5,Fires at the wildland–urban interface,theory/dynamics/interface-fires
+14.1,14,III.4.1,V.4.1,"Fog onset, visibility and clearing",theory/dynamics/fog-visibility
+14.2,14,III.4.2,V.4.2,Precipitation and event attribution,theory/dynamics/precipitation-attribution
+14.3,14,III.4.3,V.4.3,Storm electricity and mixed-phase structure,theory/dynamics/storm-electricity
+14.4,14,III.4.4,V.4.4,"Arctic haze, blowing snow and sea salt",theory/dynamics/arctic-haze
+14.5,14,III.4.5,V.4.5,Light-absorbing impurities in snow and ice,theory/dynamics/snow-impurities
+15.1,15,III.5.1,V.5.1,Eruption columns and ash fallout,theory/dynamics/ash-fallout
+15.2,15,III.5.2,V.5.2,From volcanic sulfur to sulfate,theory/chemistry/volcanic-sulfate
+15.3,15,III.5.3,V.5.3,Persistent layers and stratospheric smoke,theory/dynamics/stratospheric-layers
+15.4,15,III.5.4,V.5.4,Polar chemistry and radiative perturbations,theory/chemistry/polar-ozone-particles
+16.1,16,III.6.1,V.6.1,"Pollen, fragments and environmental particle classes",theory/biosphere/pollen-classes
+16.2,16,III.6.2,V.6.2,"Hydration, shape and apparent size",theory/biosphere/pollen-hydration
+16.3,16,III.6.3,V.6.3,Interpreting seasonal environmental records,theory/biosphere/pollen-seasons
+16.4,16,III.6.4,V.6.4,Biological material in Earth-system observations,theory/biosphere/biological-cloud-ice
+17.1,17,IV.1.1,VI.1.1,The canopy as a receiving surface,theory/agriculture/canopy-exchange
+17.2,17,IV.1.2,VI.1.2,Agricultural spray spectra and drift observations,theory/agriculture/spray-spectra
+17.3,17,IV.1.3,VI.1.3,"Tillage, harvest and delayed release",theory/agriculture/delayed-release
+17.4,17,IV.1.4,VI.1.4,Agricultural ammonia and secondary particles,theory/agriculture/agricultural-ammonia
+18.1,18,IV.2.1,VI.2.1,Industrial sprays and drying,theory/industry/industrial-sprays-and-drying
+18.2,18,IV.2.2,VI.2.2,High-temperature particle synthesis,theory/industry/high-temperature-particle-synthesis
+18.3,18,IV.2.3,VI.2.3,Mining and mineral processing,theory/industry/mining-and-mineral-processing
+18.4,18,IV.2.4,VI.2.4,Industrial collectors and emissions accounting,theory/industry/industrial-collectors-and-emissions-accounting
+18.5,18,IV.2.5,VI.2.5,Cleanrooms and surface contamination,theory/industry/cleanrooms-and-surface-contamination
+19.1,19,IV.3.1,VI.3.1,Entry and air exchange,theory/indoor/entry-air-exchange
+19.2,19,IV.3.2,VI.3.2,Indoor chemistry and surface reservoirs,theory/indoor/indoor-chemistry-surface-reservoirs
+19.3,19,IV.3.3,VI.3.3,Recirculation and connected rooms,theory/indoor/recirculation-connected-rooms
+19.4,19,IV.3.4,VI.3.4,Inhalable fractions and physical deposition,theory/indoor/inhalable-fractions-physical-deposition
+20.1,20,IV.4.1,VI.4.1,Exhaust particles and early dilution,theory/transportation/exhaust-particles
+20.2,20,IV.4.2,VI.4.2,"Brake, tire, rail and road dust",theory/transportation/road-dust
+20.3,20,IV.4.3,VI.4.3,Street canyons and urban source mixtures,theory/transportation/street-canyons
+20.4,20,IV.4.4,VI.4.4,Ship plumes and marine background,theory/transportation/ship-plumes
+20.5,20,IV.4.5,VI.4.5,Aircraft particles and contrail persistence,theory/transportation/aircraft-contrails
+21.1,21,V.1.1,VII.1.1,Suspension in other atmospheres,theory/planetary/suspension
+21.2,21,V.1.2,VII.1.2,Martian dust cycles,theory/planetary/martian-dust-cycles
+21.3,21,V.1.3,VII.1.3,Venus clouds and Titan haze,theory/planetary/venus-clouds-and-titan-haze
+21.4,21,V.1.4,VII.1.4,Retrieving layers on distant worlds,theory/planetary/retrieving-layers-on-distant-worlds
+22.1,22,V.2.1,VII.2.1,Cosmic dust collections and inferred populations,theory/grains/cosmic-dust
+22.2,22,V.2.2,VII.2.2,Radiation forces and charged grains,theory/grains/radiation-forces
+22.3,22,V.2.3,VII.2.3,"Rings, scattered light and occultation",theory/grains/ring-occultation
+22.4,22,V.2.4,VII.2.4,Interstellar extinction and emission,theory/grains/interstellar-extinction
+23.1,23,V.3.1,VII.3.1,Coupling to orbiting gas,theory/disks/coupling-to-orbiting-gas
+23.2,23,V.3.2,VII.3.2,"Sticking, bouncing and fragmentation",theory/disks/collision-outcomes
+23.3,23,V.3.3,VII.3.3,Growth barriers and radial drift,theory/disks/growth-barriers-and-drift
+23.4,23,V.3.4,VII.3.4,What disk images constrain,theory/disks/what-disk-images-constrain
+24.1,24,V.4.1,VII.4.1,"Regolith, adhesion and ballistic motion",theory/airless/regolith-and-ballistic-motion
+24.2,24,V.4.2,VII.4.2,Apollo surface dust observations,theory/airless/apollo-surface-dust-observations
+24.3,24,V.4.3,VII.4.3,LADEE impact measurements and optical limits,theory/airless/ladee-impact-optical-limits
+24.4,24,V.4.4,VII.4.4,From the lunar surface to cabin air,theory/airless/lunar-surface-to-cabin-air
+24.5,24,V.4.5,VII.4.5,Comparing lunar ejecta with asteroid particles,theory/airless/lunar-ejecta-and-asteroid-particles
