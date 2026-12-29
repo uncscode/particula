@@ -62,8 +62,13 @@ CI always builds and verifies the full site. A push to upstream <code dir="auto"
 can reuse the Chrome result from a verified merge group at the same head
 and base commits. Routine pull requests, merge groups and pushes without
 that proof run Chrome on six fixed pages, all affected numbered
-articles (including those using changed figures) and two more pages drawn
-from the rest. The Git tree determines the two rotating pages, so retrying
+articles and two more pages drawn from the rest. Affected articles include
+those using changed figures or linking to a changed registered study, its
+downloads or its published results. Shared menu entries do not count as
+article references. Chrome also verifies the Handbook download links on
+the Theory landing page at both widths. Changes confined to the edition
+metadata, its test or the Handbook README can use the shorter selection.</p>
+<p>The Git tree determines the two rotating pages, so retrying
 the same content repeats the selection. Chrome logs both picks. Article
 registrations can include navigation and topic entries. Standalone catalog
 edits, shared rendering changes, version bumps, uncertain comparisons,

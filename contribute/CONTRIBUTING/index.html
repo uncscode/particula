@@ -136,7 +136,7 @@ to see what failed when GitHub combined the change with the latest <code dir="au
 <tbody>
 <tr>
 <td><code dir="auto">ci-tests</code></td>
-<td>All <code dir="auto">source-tests</code> shards and the <code dir="auto">testing</code> matrix, including combined coverage reporting</td>
+<td>All 12 <code dir="auto">source-tests</code> shards and combined Python 3.14 coverage reporting</td>
 <td><code dir="auto">testing (3.12)</code>, <code dir="auto">testing (3.13)</code>, <code dir="auto">testing (3.14)</code></td>
 </tr>
 <tr>
@@ -146,7 +146,7 @@ to see what failed when GitHub combined the change with the latest <code dir="au
 </tr>
 <tr>
 <td><code dir="auto">ci-packaging</code></td>
-<td><code dir="auto">release-plan</code>, <code dir="auto">pyping</code> archive build and audit, <code dir="auto">qualify-candidates</code> and Linux <code dir="auto">cpu-wheel</code> installs</td>
+<td><code dir="auto">release-plan</code> including archive build and audit, <code dir="auto">qualify-candidates</code> and Linux <code dir="auto">cpu-wheel</code> installs</td>
 <td><code dir="auto">pyping</code></td>
 </tr>
 <tr>
@@ -165,9 +165,11 @@ to see what failed when GitHub combined the change with the latest <code dir="au
 to check results even when a prerequisite fails. A cancellation or skip
 also blocks success. For example, a failed release plan can skip both the
 archive build and candidate qualification. The packaging check still fails.</p>
-<p>The summaries skip other events, including pushes and releases. They exclude
-timing reports, path-filtered workflows, external CLI discovery, deployment
-and release-only jobs.</p>
+<p><code dir="auto">ci-tests</code> checks the result of the entire Python 3.12–3.14 matrix before
+combining the four Python 3.14 coverage files. It also runs on pushes and
+releases that run the source tests. The other summaries run only for PRs
+and merge groups. Timing reports, path-filtered workflows, external CLI
+discovery, deployment and release-only jobs remain separate.</p>
 <p>On the first upstream <code dir="auto">main</code> push, each workflow checks the exact commit
 and previous <code dir="auto">main</code> SHA against a successful merge group. If all five
 checks and their required test jobs passed, the push skips the source
@@ -721,10 +723,11 @@ Forks and other branches cannot publish. This automation supports stable
 three-part versions; prereleases require a separately designed release policy.</p>
 <p>For a version increase, the workflow:</p>
 <ol>
-<li>Runs the Python 3.12–3.14 test matrix, the additional slow scientific examples
-on Python 3.12, Python packaging, and plugin validation as parallel jobs.
-The required <code dir="auto">pyping</code> check builds the wheel and source archive, verifies
-bundled documentation, rebuilds offline, and checks isolated installations.</li>
+<li>Runs the Python 3.12–3.14 test matrix, extra slow scientific examples on
+Python 3.12, packaging checks and plugin validation. The <code dir="auto">release-plan</code>
+job builds the wheel and source archive, verifies bundled documentation,
+rebuilds offline and uploads the audited files. The <code dir="auto">qualify-candidates</code>
+jobs check isolated installations from those exact files.</li>
 <li>Waits for all four checks on the same commit. The publisher downloads the
 verified Python and plugin artifacts from that run and checks their hashes.
 Both artifacts are retained for 30 days. A plugin version bump can publish
@@ -768,7 +771,7 @@ workflow in Actions.</p>
 push workflows for that SHA must succeed, including lint, documentation
 and Python CI. If a push recorded verified merge queue checks, the
 preview independently checks the queue runs, including all source
-shards and three testing aggregates, and records both sets of run IDs.
+shards and the combined <code dir="auto">ci-tests</code> result, and records both sets of run IDs.
 Skipped jobs alone do not qualify.
 Missing, pending or ambiguous evidence stops the run. Wait for CI and
 dispatch again on current <code dir="auto">main</code>. The workflow checks upstream and CI
