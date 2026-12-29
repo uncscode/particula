@@ -19,9 +19,19 @@ References:
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity
+from particula.gas.properties.mean_free_path import _unobserved_path
+from particula.particles.properties.knudsen_number_module import (
+    get_knudsen_number,
+)
 from particula.particles.properties.settling_velocity import (
     get_particle_settling_velocity_via_system_state,
+    get_particle_settling_velocity_with_drag,
 )
+from particula.particles.properties.slip_correction_module import (
+    get_cunningham_slip_correction,
+)
+from particula.util.constants import GAS_CONSTANT, MOLECULAR_WEIGHT_AIR
 from particula.util.validate_inputs import validate_inputs
 
 
@@ -131,6 +141,51 @@ def get_sedimentation_kernel_sp2016(
     )
 
 
+def _validate_settling_model(settling_model: str) -> None:
+    """Reject unknown laws before computing or translating a kernel."""
+    if not isinstance(settling_model, str) or settling_model not in (
+        "stokes",
+        "drag",
+    ):
+        raise ValueError("settling_model must be 'stokes' or 'drag'")
+
+
+def _drag_speeds(
+    radius: NDArray[np.float64],
+    density: NDArray[np.float64],
+    temperature: float,
+    pressure: float,
+) -> NDArray[np.float64]:
+    """Return terminal speeds [m/s] of rigid spheres in ideal dry air."""
+    if np.ndim(temperature) or np.ndim(pressure):
+        raise ValueError("drag requires scalar temperature and pressure")
+    air_density = pressure * MOLECULAR_WEIGHT_AIR / (GAS_CONSTANT * temperature)
+    if radius.ndim != 1 or np.shape(density) not in ((), (1,), radius.shape):
+        raise ValueError(
+            "drag requires 1D radii and matching or common density"
+        )
+    if np.any(radius <= 0):
+        raise ValueError("drag requires positive particle radii")
+    if np.any(density <= air_density):
+        raise ValueError("drag requires particles denser than air")
+    if not radius.size:
+        return np.empty(0, dtype=np.float64)
+    viscosity = _unobserved_viscosity(temperature=temperature)
+    path = _unobserved_path(
+        temperature=temperature, pressure=pressure, dynamic_viscosity=viscosity
+    )
+    slip = get_cunningham_slip_correction(get_knudsen_number(path, radius))
+    speed = get_particle_settling_velocity_with_drag(
+        particle_radius=radius,
+        particle_density=density,
+        fluid_density=air_density,
+        dynamic_viscosity=viscosity,
+        slip_correction_factor=slip,
+    )
+    # The solver returns a scalar even for a one-element vector.
+    return np.atleast_1d(speed)
+
+
 @validate_inputs({"temperature": "positive", "pressure": "positive"})
 def get_sedimentation_kernel_sp2016_via_system_state(
     particle_radius: NDArray[np.float64],
@@ -138,25 +193,33 @@ def get_sedimentation_kernel_sp2016_via_system_state(
     temperature: float,
     pressure: float,
     calculate_collision_efficiency: bool = True,
+    *,
+    settling_model: str = "stokes",
 ) -> NDArray[np.float64]:
     """Calculate the sedimentation kernel (Equation 13A.4) via system state.
 
-    This function first derives settling velocities using the system state
-    (particle radius, density, temperature, pressure), then calls
-    get_sedimentation_kernel_sp2016.
+    The default uses slip-corrected Stokes speeds at all sizes and neglects
+    buoyancy. Both laws use pressure for the mean free path. The rigid-sphere
+    drag solver also uses ideal dry-air density p M_air / (R T) for buoyancy
+    and Reynolds number. It retains slip for Stokes Re below 0.1 and solves
+    the no-slip drag balance otherwise. Unit efficiency gives a geometric
+    swept volume per second, not a measured collection rate.
 
     Args:
         particle_radius: Array of particle radii [m].
-        particle_density: Array of particle densities [kg/m³].
+        particle_density: Particle densities [kg/m³], one per radius.
         temperature: Temperature [K].
         pressure: Pressure [Pa].
         calculate_collision_efficiency: Set to False to assume unit collision
             efficiency (Eᵢⱼ = 1) for every pair. Defaults to True.
+        settling_model: "stokes" (default) or "drag" for positive-radius
+            rigid spheres denser than air.
 
     Returns:
         Sedimentation kernel matrix [m³/s], shape (n, n).
 
     Raises:
+        ValueError: For an unknown settling model or invalid drag inputs.
         NotImplementedError: The default (True) requests a collision
             efficiency calculation that is not yet implemented.
 
@@ -183,12 +246,19 @@ def get_sedimentation_kernel_sp2016_via_system_state(
         - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry
           and physics (3rd ed.). John Wiley & Sons. Chapter 13, Equation 13A.4.
     """
-    settling_velocities = get_particle_settling_velocity_via_system_state(
-        particle_radius=particle_radius,
-        particle_density=particle_density,
-        temperature=temperature,
-        pressure=pressure,
-    )
+    _validate_settling_model(settling_model)
+    settling_velocities: float | NDArray[np.float64]
+    if settling_model == "drag":
+        settling_velocities = _drag_speeds(
+            particle_radius, particle_density, temperature, pressure
+        )
+    else:
+        settling_velocities = get_particle_settling_velocity_via_system_state(
+            particle_radius=particle_radius,
+            particle_density=particle_density,
+            temperature=temperature,
+            pressure=pressure,
+        )
 
     return get_sedimentation_kernel_sp2016(
         particle_radius=particle_radius,

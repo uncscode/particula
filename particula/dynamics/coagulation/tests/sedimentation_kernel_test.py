@@ -11,10 +11,13 @@ from particula.dynamics.coagulation.sedimentation_kernel import (
     get_sedimentation_kernel_sp2016_via_system_state,
 )
 from particula.util.constants import (
+    GAS_CONSTANT,
+    MOLECULAR_WEIGHT_AIR,
     REF_TEMPERATURE_STP,
     REF_VISCOSITY_AIR_STP,
     STANDARD_GRAVITY,
 )
+from scipy.optimize import brentq
 
 
 @pytest.mark.parametrize(
@@ -80,3 +83,117 @@ def test_sedimentation_system_state_resolves_equal_size_density_contrast():
     # Re < 0.02 and Kn < 0.007. Allow the sub-percent slip correction.
     expected = swept_volume * np.array([[0.0, 1.0], [1.0, 0.0]])
     np.testing.assert_allclose(kernel, expected, rtol=0.012, atol=0.0)
+
+
+def _sphere_speed(diameter, density, air, viscosity):
+    """Solve submerged weight = drag at terminal Re between 0.2 and 1000."""
+    weight = np.pi / 6 * diameter**3 * (density - air) * STANDARD_GRAVITY
+
+    def balance(speed):
+        reynolds = air * diameter * speed / viscosity
+        # Join the Stokes and Schiller–Naumann endpoints on log-log axes.
+        if reynolds < 1:
+            factor = max(1.0, (5 * reynolds) ** (np.log(1.15) / np.log(5)))
+        else:
+            factor = 1 + 0.15 * reynolds**0.687
+        return 3 * np.pi * viscosity * diameter * speed * factor - weight
+
+    return brentq(balance, 0, 20)
+
+
+def test_settling_choice_through_reynolds_one_and_millimetre_drops():
+    """Compare swept volumes at 600 hPa across the continuous drag join."""
+    diameter = np.array([90, 93, 94, 100, 1000]) * 1e-6
+    radius = diameter / 2
+    density = np.full_like(radius, 1000.0)
+    air = 60000 / (287.057996 * 273.15)
+    mu = REF_VISCOSITY_AIR_STP
+    speed = np.array([_sphere_speed(d, 1000, air, mu) for d in diameter])
+    reynolds = air * diameter * speed / mu
+    assert 0.2 < reynolds[0] < reynolds[1] < 1 < reynolds[2]
+    args = radius, density, 273.15, 60000.0, False
+    drag = get_sedimentation_kernel_sp2016_via_system_state(
+        *args, settling_model="drag"
+    )
+    expected = get_sedimentation_kernel_sp2016(radius, speed, False)
+    # Two terminal speeds, each solved to 1e-6 m/s absolute tolerance.
+    area = np.pi * (radius[:, None] + radius[None, :]) ** 2
+    np.testing.assert_allclose(drag / area, expected / area, rtol=0, atol=2e-6)
+    np.testing.assert_array_equal(drag, drag.T)
+    np.testing.assert_array_equal(np.diag(drag), 0)
+    default = get_sedimentation_kernel_sp2016_via_system_state(*args)
+    explicit = get_sedimentation_kernel_sp2016_via_system_state(
+        *args, settling_model="stokes"
+    )
+    np.testing.assert_array_equal(default, explicit)
+    assert default[-2, -1] == pytest.approx(2.98772724e-5, rel=1e-8, abs=0)
+    assert drag[-2, -1] == pytest.approx(4.14752647e-6, rel=1e-6, abs=0)
+
+
+@pytest.mark.parametrize("pressure", [60000.0, 101325.0])
+def test_small_spheres_retain_slip_and_include_buoyancy_only_with_drag(
+    pressure,
+):
+    """Resolve small pressure and material effects in the Stokes regime."""
+    radius = np.array([0.2, 1.0, 1.0]) * 1e-6
+    density = np.array([1000.0, 1000.0, 1250.0])
+    mu = REF_VISCOSITY_AIR_STP
+    thermal = GAS_CONSTANT * 273.15 / MOLECULAR_WEIGHT_AIR
+    path = mu / pressure * np.sqrt(np.pi * thermal / 2)
+    slip = 1 + path / radius * (1.257 + 0.4 * np.exp(-1.1 * radius / path))
+    for model, air in (("stokes", 0.0), ("drag", pressure / thermal)):
+        speed = (
+            2 * radius**2 * (density - air) * STANDARD_GRAVITY * slip / (9 * mu)
+        )
+        expected = get_sedimentation_kernel_sp2016(radius, speed, False)
+        actual = get_sedimentation_kernel_sp2016_via_system_state(
+            radius, density, 273.15, pressure, False, settling_model=model
+        )
+        np.testing.assert_allclose(actual, expected, rtol=1e-13, atol=0)
+
+
+def test_drag_singleton_and_invalid_inputs():
+    """Keep one-lane shape and reject unsupported physics explicitly."""
+    radius = np.array([50e-6])
+    args = radius, np.array([1000.0]), 273.15, 60000.0
+    kernel = get_sedimentation_kernel_sp2016_via_system_state
+    np.testing.assert_array_equal(
+        kernel(*args, False, settling_model="drag"), [[0]]
+    )
+    with pytest.raises(NotImplementedError, match="efficiency"):
+        kernel(*args, settling_model="drag")
+    with pytest.raises(ValueError, match="denser"):
+        kernel(
+            radius,
+            np.array([0.7]),
+            273.15,
+            60000.0,
+            False,
+            settling_model="drag",
+        )
+    for invalid in ("automatic", None, np.array(["stokes"])):
+        with pytest.raises(ValueError, match="settling_model"):
+            kernel(*args, False, settling_model=invalid)
+
+
+def test_drag_vector_shape_and_domain():
+    """Avoid implicit outer products and division by zero before slip."""
+    kernel = get_sedimentation_kernel_sp2016_via_system_state
+    args = 273.15, 60000.0, False
+    radius = np.array([1e-6, 2e-6])
+    density = np.full(2, 1000.0)
+    with pytest.raises(ValueError, match="positive particle radii"):
+        kernel(radius * 0, density, *args, settling_model="drag")
+    with pytest.raises(ValueError, match="matching"):
+        kernel(radius, density[:, None], *args, settling_model="drag")
+    with pytest.raises(ValueError, match="scalar"):
+        kernel(
+            radius,
+            density,
+            np.array([273.15]),
+            60000,
+            False,
+            settling_model="drag",
+        )
+    empty = kernel(radius[:0], density[:0], *args, settling_model="drag")
+    assert empty.shape == (0, 0)

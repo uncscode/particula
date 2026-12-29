@@ -105,6 +105,10 @@ def validate_controls(  # noqa: C901
                 zero_allowed=name == "turbulent_dissipation"
                 and not hasattr(strategy, "reynolds_lambda"),
             )
+    if hasattr(strategy, "settling_model"):
+        from ..sedimentation_kernel import _validate_settling_model
+
+        _validate_settling_model(strategy.settling_model)
     if hasattr(strategy, "hamaker_constant"):
         from particula.dynamics.coagulation.van_der_waals_kernel import (
             validate_material,

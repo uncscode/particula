@@ -137,6 +137,13 @@ def _excluded_attributes(value):
     if type(value) is vp.WaterBuckStrategy and value.phase == "auto":
         # The original temperature switch had no configuration attributes.
         excluded.add("_phase")
+    if (
+        type(value) is SedimentationCoagulationStrategy
+        and isinstance(value.settling_model, str)
+        and value.settling_model == "stokes"
+    ):
+        # Existing sedimentation checkpoints always used Stokes speeds.
+        excluded.add("settling_model")
     if type(value) in (WallLoss, Dilution, Nucleation):
         # Native NumPy CPU execution is identical across modes;
         # algorithm_mode only selects Warp/GPU kernels for these runnables.

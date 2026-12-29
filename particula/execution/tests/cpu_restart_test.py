@@ -364,3 +364,29 @@ def test_rk23_derivative_is_detached_and_validated():
     for bad in (None, saved.fsal_k1[:-1], np.full_like(saved.fsal_k1, np.nan)):
         with pytest.raises(ValueError, match="RK23 derivative"):
             resume_condensation(replace(saved, fsal_k1=bad), strategy)
+
+
+@pytest.mark.parametrize("model", ["stokes", "drag"])
+def test_sedimentation_restart_retains_settling_model(model, tmp_path):
+    """Stokes keeps its old identity and drag cannot resume as Stokes."""
+    from particula.dynamics import Coagulation, SedimentationCoagulationStrategy
+
+    initial, _, dt = scenario("coagulation")
+    strategy = SedimentationCoagulationStrategy(
+        "particle_resolved", settling_model=model
+    )
+    process = Coagulation(strategy)
+    original = CPUSimulation(initial, process, time_step=dt)
+    path = tmp_path / "sedimentation.pcr"
+    save_cpu_checkpoint(original.checkpoint(), path)
+    loaded = load_cpu_checkpoint(path)
+    if model == "stokes":
+        assert "settling_model" not in repr(loaded.processes)
+    resumed = CPUSimulation.resume(loaded, process)
+    original.step(dt)
+    resumed.step(dt)
+    equal_state(original.snapshot(), resumed.snapshot())
+    assert original.checkpoint().rng == resumed.checkpoint().rng
+    strategy.settling_model = "drag" if model == "stokes" else "stokes"
+    with pytest.raises(ValueError, match="configuration"):
+        CPUSimulation.resume(loaded, process)

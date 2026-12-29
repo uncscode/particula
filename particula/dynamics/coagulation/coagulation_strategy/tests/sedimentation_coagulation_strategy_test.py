@@ -18,6 +18,7 @@ from particula.particles import (
     create_lognormal_resolved_particle_data,
 )
 from particula.particles.particle_data import ParticleData
+from particula.util.constants import GAS_CONSTANT, MOLECULAR_WEIGHT_AIR
 
 
 class TestSedimentationCoagulationStrategy(unittest.TestCase):
@@ -185,3 +186,82 @@ class TestSedimentationCoagulationStrategy(unittest.TestCase):
                     np.testing.assert_array_equal(
                         getattr(particle, field), getattr(before, field)
                     )
+
+
+def test_drag_uses_mean_material_density_and_restores_free_slots():
+    """Different composition and counts still give one mean density, 1000."""
+    from particula.dynamics import CombineCoagulationStrategy
+
+    radius = np.array([50e-6, 500e-6])
+    density = np.array([800.0, 1200.0])
+    masses = np.zeros((1, 3, 2))
+    masses[0, :2] = np.diag(4 * np.pi / 3 * radius**3 * density)
+    particle = ParticleData(
+        masses=masses,
+        density=density,
+        population=np.array([[2.0, 1.0, 0.0]]),
+        volume=np.ones(1),
+        charge=np.zeros((1, 3)),
+        distribution_type="particle_resolved",
+    )
+    default = SedimentationCoagulationStrategy("particle_resolved")
+    drag = SedimentationCoagulationStrategy(
+        "particle_resolved", settling_model="drag"
+    )
+    combined = CombineCoagulationStrategy([drag, default])
+    for strategy, value in (
+        (default, 2.98772724e-5),
+        (drag, 4.14752647e-6),
+        (combined, 2.98772724e-5 + 4.14752647e-6),
+    ):
+        expected = np.zeros((3, 3))
+        expected[0, 1] = expected[1, 0] = value
+        np.testing.assert_allclose(
+            strategy.kernel(particle, 273.15, 60000.0),
+            expected,
+            rtol=1e-6,
+            atol=0,
+        )
+
+
+def test_invalid_settling_choice_rejected_even_on_empty_material():
+    """A mutated selector must not silently become the default on a no-op."""
+    with np.testing.assert_raises_regex(ValueError, "settling_model"):
+        SedimentationCoagulationStrategy("discrete", settling_model="unknown")
+    strategy = SedimentationCoagulationStrategy("particle_resolved")
+    particle = ParticleData(
+        masses=np.zeros((1, 1, 1)),
+        density=np.array([1000.0]),
+        population=np.zeros((1, 1)),
+        volume=np.ones(1),
+        charge=np.zeros((1, 1)),
+        distribution_type="particle_resolved",
+    )
+    strategy.settling_model = "unknown"
+    with np.testing.assert_raises_regex(ValueError, "settling_model"):
+        strategy.kernel(particle, 273.15, 60000.0)
+
+
+def test_binned_drag_rates_include_buoyancy_in_both_algorithm_modes():
+    """At low Re the same density contrast scales every pair and net rate."""
+    for kind in ("discrete", "continuous_pdf"):
+        particle = create_lognormal_binned_particle_data(
+            distribution_type=kind,
+            radius_bins=np.geomspace(1e-7, 1e-6, 32),
+            mode=[4e-7],
+            geometric_standard_deviation=[1.5],
+            number_concentration=[1e8],
+        )
+        stokes = SedimentationCoagulationStrategy(kind)
+        drag = SedimentationCoagulationStrategy(kind, settling_model="drag")
+        air = 60000 * MOLECULAR_WEIGHT_AIR / (GAS_CONSTANT * 273.15)
+        ratio = 1 - air / particle.effective_density[0].mean()
+        for mode in ("reference", "optimized"):
+            baseline = stokes.net_rate(
+                particle, 273.15, 60000, algorithm_mode=mode
+            )
+            actual = drag.net_rate(particle, 273.15, 60000, algorithm_mode=mode)
+            assert np.any(baseline != 0)
+            np.testing.assert_allclose(
+                actual, baseline * ratio, rtol=1e-11, atol=0
+            )

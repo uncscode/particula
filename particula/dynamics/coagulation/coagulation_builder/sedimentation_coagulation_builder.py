@@ -1,5 +1,7 @@
 """Sedimentation Coagulation builder class."""
 
+from typing import Self
+
 from particula.abc_builder import BuilderABC
 from particula.dynamics.coagulation.coagulation_builder import (
     coagulation_builder_mixin,
@@ -11,6 +13,7 @@ from ..coagulation_strategy.coagulation_strategy_abc import (
 from ..coagulation_strategy.sedimentation_coagulation_strategy import (
     SedimentationCoagulationStrategy,
 )
+from ..sedimentation_kernel import _validate_settling_model
 
 
 class SedimentationCoagulationBuilder(
@@ -26,17 +29,19 @@ class SedimentationCoagulationBuilder(
     Attributes:
         distribution_type: Representation of the particle
             size distribution.
+        settling_model: "stokes" (default) or "drag" for rigid spheres.
 
     Methods:
     - set_distribution_type : Set the distribution type.
+    - set_settling_model : Select the settling law.
     - build : Validate parameters and return a
       SedimentationCoagulationStrategy instance.
 
     Examples:
         ```py title="Example of using SedimentationCoagulationBuilder"
         import particula as par
-        builder = SedimentationCoagulationBuilder()
-        builder.set_distribution_type("discrete")
+        builder = par.dynamics.SedimentationCoagulationBuilder()
+        builder.set_distribution_type("discrete").set_settling_model("drag")
         strategy = builder.build()
         # strategy is now a SedimentationCoagulationStrategy instance
         ```
@@ -51,10 +56,27 @@ class SedimentationCoagulationBuilder(
         required_parameters = ["distribution_type"]
         BuilderABC.__init__(self, required_parameters)
         coagulation_builder_mixin.BuilderDistributionTypeMixin.__init__(self)
+        self.settling_model = "stokes"
+
+    def set_settling_model(self, settling_model: str) -> Self:
+        """Choose slip-corrected Stokes (default) or rigid-sphere drag."""
+        _validate_settling_model(settling_model)
+        self.settling_model = settling_model
+        return self
+
+    def set_parameters(self, parameters: dict) -> Self:
+        """Load the distribution type and optional settling model."""
+        options = parameters.copy()
+        model = options.pop("settling_model", self.settling_model)
+        _validate_settling_model(model)
+        super().set_parameters(options)
+        self.settling_model = model
+        return self
 
     def build(self) -> CoagulationStrategyABC:
         """Validate and return SedimentationCoagulationStrategy object."""
         self.pre_build_check()
         return SedimentationCoagulationStrategy(
             distribution_type=self.distribution_type,
+            settling_model=self.settling_model,
         )

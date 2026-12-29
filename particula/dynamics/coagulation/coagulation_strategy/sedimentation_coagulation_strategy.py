@@ -14,6 +14,9 @@ from numpy.typing import NDArray
 from particula.particles.particle_data import ParticleData
 
 from ..sedimentation_kernel import (
+    _validate_settling_model,
+)
+from ..sedimentation_kernel import (
     get_sedimentation_kernel_sp2016_via_system_state as get_kernel_sp2016,
 )
 from ._native_validation import native_kernel
@@ -27,35 +30,20 @@ logger = logging.getLogger("particula")
 
 
 class SedimentationCoagulationStrategy(CoagulationStrategyABC):
-    """Sedimentation coagulation strategy for aerosol particles.
+    """Compute collisions from differential settling at unit efficiency.
 
-    Implements the Seinfeld & Pandis (2016) sedimentation kernel as part of
-    the CoagulationStrategyABC. This approach models collisions driven by
-    gravitational settling.
-
-    Attributes:
-        distribution_type: The particle distribution type ("discrete",
-            "continuous_pdf", or "particle_resolved").
-
-    Methods:
-    - dimensionless_kernel : Raises NotImplementedError for this strategy.
-    - kernel : Return the sedimentation coagulation kernel [m^3/s].
-    - loss_rate : (Inherited) Calculate coagulation loss rate.
-    - gain_rate : (Inherited) Calculate coagulation gain rate.
-    - net_rate : (Inherited) Calculate net coagulation rate.
-    - step : Perform a single step of coagulation.
-    - diffusive_knudsen : Calculate the diffusive Knudsen number.
-    - coulomb_potential_ratio : Compute Coulomb potential ratio.
-    - friction_factor : Compute the effective friction factor.
+    Both laws use the arithmetic mean effective density of positive-mass
+    particles, independent of population counts. The default slip-corrected
+    Stokes law neglects buoyancy. The CPU drag option uses rigid spheres
+    and ideal dry-air density for buoyancy and Reynolds number. Prepared
+    Warp execution supports only Stokes settling.
 
     Examples:
-        ```py title="Sedimentation Coagulation Strategy Example"
+        ```py
         import particula as par
-        strategy = SedimentationCoagulationStrategy(
-            distribution_type="discrete"
+        strategy = par.dynamics.SedimentationCoagulationStrategy(
+            "discrete", settling_model="drag"
         )
-        # Use strategy.kernel(aerosol_particle, 298.15, 101325) to get the
-        # sedimentation kernel.
         ```
 
     References:
@@ -63,14 +51,20 @@ class SedimentationCoagulationStrategy(CoagulationStrategyABC):
           Physics, Chapter 13, Equation 13A.4, Wiley.
     """
 
-    def __init__(self, distribution_type: str):
+    def __init__(
+        self, distribution_type: str, *, settling_model: str = "stokes"
+    ):
         """Initialize the sedimentation coagulation strategy.
 
         Args:
             distribution_type: Type of particle distribution ("discrete",
                 "continuous_pdf", or "particle_resolved").
+            settling_model: "stokes" (default) or "drag" for rigid spheres
+                with mean effective density greater than air density.
         """
         super().__init__(distribution_type=distribution_type)
+        _validate_settling_model(settling_model)
+        self.settling_model = settling_model
 
     def dimensionless_kernel(
         self,
@@ -134,4 +128,5 @@ class SedimentationCoagulationStrategy(CoagulationStrategyABC):
             temperature=temperature,
             pressure=pressure,
             calculate_collision_efficiency=False,
+            settling_model=self.settling_model,
         )

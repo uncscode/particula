@@ -614,7 +614,43 @@ turb_dns = factory.get_strategy(
 
 ### Sedimentation coagulation
 
-`SedimentationCoagulationStrategy` models gravitational-settling-driven collisions (Seinfeld & Pandis, 2016) and works across supported distribution types. No extra parameters beyond `distribution_type` are required.
+The faster particle sweeps out a volume of air relative to the slower one.
+At unit collision efficiency the kernel is $\pi(r_i+r_j)^2 |v_i-v_j|$ in
+m³/s (Seinfeld & Pandis, 2016, Eq. 13A.4). This geometric estimate alone
+cannot establish a measured collection rate.
+
+`SedimentationCoagulationStrategy("discrete")` keeps the original
+`settling_model="stokes"` at every size. This slip-corrected law neglects
+buoyancy and is best suited to small Reynolds numbers. For rigid spheres
+denser than air, use
+`par.dynamics.SedimentationCoagulationStrategy("discrete", settling_model="drag")`.
+The builder accepts `set_settling_model("drag")` and the `"sedimentation"`
+factory accepts the same `settling_model` key.
+
+Both laws use temperature (K) for viscosity and pressure (Pa) for the mean
+free path. Drag also uses ideal dry-air density $p M_{air}/(R T)$ for buoyancy
+and Reynolds number. The existing `get_particle_settling_velocity_with_drag`
+solver keeps slip below a diameter-based Stokes Reynolds number of 0.1.
+At or above that threshold it solves a no-slip force balance, with a
+continuous drag transition from Re = 0.2 to 1.
+
+For 0.1 and 1 mm **diameter** drops of density 1000 kg/m³ at 273.15 K
+and 60,000 Pa, the Stokes kernel is 2.988 × 10⁻⁵ m³/s. Drag gives
+4.148 × 10⁻⁶ m³/s. The Stokes estimate is 7.20 times as large.
+To compare the two, pass **radii** in metres and per-particle densities to
+`get_sedimentation_kernel_sp2016_via_system_state` in
+`particula.dynamics.coagulation.sedimentation_kernel`. Use the same
+`settling_model` keyword and set `calculate_collision_efficiency=False`
+for unit efficiency. The standalone default requests an unimplemented
+efficiency model. For externally supplied speeds, use
+`get_sedimentation_kernel_sp2016` with the same efficiency flag.
+
+The strategy always uses unit efficiency and the arithmetic mean effective
+density of positive-mass entries in the kernel calculation. Native CPU
+supports both laws for discrete, continuous PDF and particle-resolved
+strategies, including statistical full-pair evaluation. Resume CPU checkpoints
+with the same settling law. Warp CPU and CUDA support only Stokes settling.
+Preparing a drag strategy, alone or in a combination, raises `ValueError`.
 
 For a worked check of the geometric kernel, see [how much air a falling drop sweeps through](../../theory/dynamics/precipitation-attribution.md#theory-14.2.1-p29). The example supplies the collection efficiency separately.
 
@@ -951,7 +987,7 @@ and 1 or clustered at 1. Use the diameter and speed through the fluid
 to calculate $\mathrm{Re}=\rho_f D v/\mu$. For example, at 60 µm
 diameter, particle and air densities of 2500 and 1.2 kg/m³, viscosity
 of 1.8 × 10⁻⁵ Pa s and unit slip, the speed changes from 0.2500 to
-0.2378 m/s. The Stokes-only sedimentation kernel is unaffected.
+0.2378 m/s. The default Stokes sedimentation calculation is unaffected.
 
 For an isolated rigid sphere, Particula connects the
 [approximate Stokes limit](https://particles.org.uk/particle_technology_book/chapter_5.pdf)
