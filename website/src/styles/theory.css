@@ -98,22 +98,6 @@ details.theory-proof mjx-container[display="true"] > svg { max-width: 100%; heig
   }
 }
 @media print {
-  /* Paper is white in either theme, so use the light reading colors. */
-  .theory-section {
-    --sl-color-text: var(--particula-ink);
-    --sl-color-gray-2: #252e2a;
-    --sl-color-accent-low: var(--particula-pale-mint);
-    --sl-color-accent: var(--particula-teal);
-    --sl-color-accent-high: #154b43;
-    --sl-color-text-accent: var(--sl-color-accent);
-    color: var(--sl-color-text);
-  }
-  .theory-section .expressive-code {
-    --ec-codeBg: #f6f7f9;
-    --ec-codeFg: #403f53;
-    /* Expressive Code stores each token's light color in --1. */
-    .ec-line :where(span[style^='--']:not([class])) { color: var(--1, inherit); }
-  }
   .theory-note { display: none; }
   details.theory-proof :is(summary, p:has(+ mjx-container)) { break-after: avoid; }
   details.theory-proof mjx-container[display="true"] { break-inside: avoid; }

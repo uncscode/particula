@@ -119,14 +119,58 @@ async function checkContrast(article) {
         backgrounds.unshift(getComputedStyle(node).backgroundColor);
       const style = getComputedStyle(item);
       const color = item.matches('svg *') ? style.fill : style.color;
-      const [low, high] = [paint(backgrounds), paint([...backgrounds, color])].sort((a, b) => a - b);
-      const ratio = (high + .05) / (low + .05);
-      if (ratio < 4.5)
-        errors.add('Low print contrast ' + ratio.toFixed(2) + ' in ' + item.localName + ' ' + color);
+      // A reader can disable background graphics. Require readable ink on
+      // bare paper too, without relying on a browser to darken pale text.
+      for (const stack of [backgrounds, []]) {
+        const [low, high] = [paint(stack), paint([...stack, color])].sort((a, b) => a - b);
+        const ratio = (high + .05) / (low + .05);
+        if (ratio < 4.5) {
+          const surface = stack.length ? 'with backgrounds' : 'on white';
+          errors.add(`${document.documentElement.dataset.theme} print contrast ` +
+            `${ratio.toFixed(2)} ${surface} in ${item.localName} ${color}`);
+        }
+      }
     }
     return [...errors];
   });
-  assert.deepEqual(errors, []);
+  assert.ok(!errors.length, `${article.page().url()}\n${errors.join('\n')}`);
+}
+
+async function checkPrintThemes(page) {
+  const appearance = () => page.evaluate(() => ({
+    theme: document.documentElement.dataset.theme,
+    preference: localStorage.getItem('starlight-theme'),
+    scheme: getComputedStyle(document.documentElement).colorScheme,
+    color: getComputedStyle(document.body).color,
+    background: getComputedStyle(document.body).backgroundColor,
+  }));
+  for (const [path, selectors] of [
+    ['/guide/getting-started/first-simulation/', ['.expressive-code .ec-line span']],
+    ['/studies/tutorials/first_cpu_workflow/', ['.starlight-aside--note', '.scientific-figure figcaption']],
+    ['/API/particula/util/convert_units/', ['.pyd-tok', '.pyd-aside-title']],
+    ['/theory/properties/size-distributions/', ['.theory-equation > a', '.theory-equation > p']],
+  ]) {
+    await page.goto(origin + path);
+    const main = page.locator('main');
+    for (const theme of ['dark', 'light']) {
+      await page.locator('.header-tools starlight-theme-select select').selectOption(theme);
+      const before = await appearance();
+      assert.equal(before.theme, theme);
+      assert.equal(before.preference, theme);
+      assert.equal(before.scheme, theme);
+      await page.emulateMedia({ media: 'print' });
+      await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+      for (const selector of selectors)
+        assert.ok(await main.locator(selector).first().isVisible(), path + ' missing ' + selector);
+      await checkContrast(main);
+      const print = await appearance();
+      assert.equal(print.scheme, 'light', path);
+      assert.equal(print.background, 'rgb(255, 255, 255)', path);
+      await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+      await page.emulateMedia({ media: 'screen' });
+      assert.deepEqual(await appearance(), before, path + ' should restore ' + theme);
+    }
+  }
 }
 
 try {
@@ -144,6 +188,8 @@ try {
       return route.fulfill({ path });
     });
 
+    // The theme picker is visible in the desktop header.
+    if (width === 1280) await checkPrintThemes(page);
     for (const path of routes) {
       await page.goto(origin + path);
       const article = page.locator('.theory-section');

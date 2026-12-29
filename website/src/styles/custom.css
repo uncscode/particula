@@ -4,27 +4,31 @@
 @import '../../../brand/typography.css';
 
 :root {
-  --sl-color-accent-low: #123c3b;
-  --sl-color-accent: var(--particula-mint);
-  --sl-color-accent-high: #b5eee6;
-  --sl-color-text: #eef1f3;
-  --sl-color-gray-2: #e0e5e8;
   --sl-font-mono: var(--particula-font-mono);
   --sl-font: var(--particula-font-sans);
   --sl-content-width: 52rem;
   --toc-corner-radius: .85rem;
 }
-:root[data-theme='light'] {
-  --sl-color-accent-low: var(--particula-pale-mint);
-  --sl-color-accent: var(--particula-teal);
-  --sl-color-accent-high: #154b43;
-  --sl-color-white: var(--particula-forest);
-  --sl-color-gray-1: #29463f;
-  --sl-color-text: var(--particula-ink);
-  --sl-color-gray-2: #252e2a;
-  --sl-color-gray-3: var(--particula-gray);
-  --sl-color-gray-6: #eaf0ec;
-  --sl-color-bg: var(--particula-cloud);
+@media screen {
+  :root {
+    --sl-color-accent-low: #123c3b;
+    --sl-color-accent: var(--particula-mint);
+    --sl-color-accent-high: #b5eee6;
+    --sl-color-text: #eef1f3;
+    --sl-color-gray-2: #e0e5e8;
+  }
+  :root[data-theme='light'] {
+    --sl-color-accent-low: var(--particula-pale-mint);
+    --sl-color-accent: var(--particula-teal);
+    --sl-color-accent-high: #154b43;
+    --sl-color-white: var(--particula-forest);
+    --sl-color-gray-1: #29463f;
+    --sl-color-text: var(--particula-ink);
+    --sl-color-gray-2: #252e2a;
+    --sl-color-gray-3: var(--particula-gray);
+    --sl-color-gray-6: #eaf0ec;
+    --sl-color-bg: var(--particula-cloud);
+  }
 }
 .hero { padding-block: 3rem 2rem; }
 .hero h1 { letter-spacing: -.045em; line-height: 1.05; max-width: 16ch; }
@@ -186,6 +190,27 @@ mobile-starlight-toc > nav { translate: 0 var(--toc-offset, 0px); }
   }
 }
 @media print {
+  /* Paper is white in either theme, so use the light reading colors. */
+  :root {
+    color-scheme: light;
+    --sl-color-bg: white;
+    --sl-color-text: var(--particula-ink);
+    --sl-color-gray-2: #252e2a;
+    --sl-color-accent-low: var(--particula-pale-mint);
+    --sl-color-accent: var(--particula-teal);
+    --sl-color-accent-high: #154b43;
+    --sl-color-text-accent: var(--sl-color-accent);
+  }
+  .sl-markdown-content .expressive-code {
+    --ec-codeBg: #f6f7f9;
+    --ec-codeFg: #403f53;
+    /* Expressive Code stores each token's light color in --1. */
+    .ec-line :where(span[style^='--']:not([class])) { color: var(--1, inherit); }
+  }
+  /* Pydocs uses screen-specific syntax colors and white-on-accent badges. */
+  .pyd-tok, .pyd-aside-title, .pyd-badge { color: var(--sl-color-text); }
+  /* Keep reference links off the tinted API note background. */
+  .pyd-aside, .pyd-badge { background: transparent; }
   .page-header, .navigation-drawer, .page-menu { display: none !important; }
   .main-frame { padding: 0; }
   .reading-layout.has-page-menu { display: block; }
