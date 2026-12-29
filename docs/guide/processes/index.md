@@ -371,10 +371,11 @@ refill the bin. Decrease the substep until your result stabilizes.
 
 The daughter function receives a 2-D array of sample masses and a scalar
 parent mass in kg. Return a scalar or a matching array of pieces per kg.
-Use a smooth density. Eight-point Gauss–Legendre quadrature on each mass
+Use a smooth density. 64-point Gauss–Legendre quadrature on each mass
 interval must recover the parent mass within a relative tolerance of 10⁻¹².
-Below the cutoff the calculation halves the interval repeatedly down to
-2⁻⁵² times the cutoff and integrates the last interval to zero.
+Below the cutoff the calculation uses 16 equal intervals, then halves
+the lowest interval repeatedly down to 2⁻¹⁰⁴ times the cutoff and
+integrates the last interval to zero.
 Even then, narrow peaks can escape the samples. One missed fine fragment
 can change the count without noticeably changing the mass. Supply
 `daughter_yield` when you know the expected number of pieces per burst
