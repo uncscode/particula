@@ -32,9 +32,9 @@ for line in _FIXTURE.read_text().splitlines():
     )
 
 
-def _write(path, stream):
+def _write(path, stream, writer=netcdf_file):
     schema = _SCHEMAS[stream]
-    with netcdf_file(path, "w") as ds:
+    with writer(path, "w") as ds:
         ds.datastream = "sgp" + stream.replace(".", "E13.")
         dims = {d for coordinates, _, _ in schema.values() for d in coordinates}
         for dim in dims | {"time"}:
@@ -282,6 +282,159 @@ def test_htdma_growth_factor_and_kappa_keep_independent_qc(tmp_path):
     np.testing.assert_allclose(frame["dma_rh_avg"], [0.85, 0.90])
     assert frame["growth_factor_calculated"].to_list() == [1.4, 1.5]
     assert frame["kappa_calculated"].to_list() == [0.2, None]
+
+
+@pytest.mark.parametrize("storage", ["classic", "netcdf4"])
+def test_optical_reference_conditions(tmp_path, storage):
+    """Undo the synthetic density change explicitly after saving each scan."""
+    writer = (
+        netcdf_file
+        if storage == "classic"
+        else pytest.importorskip("netCDF4").Dataset
+    )
+    caps_note = (
+        "Values are reported at ambient internal temperature and pressure"
+    )
+    neph_note = "Corrected for density at 0 degrees C and 1013.25 hPa"
+    factor = (1013.25 / 975) * (298.15 / 273.15)
+    green = {}
+    for stream, revision, name, attr, note, value in (
+        ("aoscaps3w.b1", "1.2", "Bext_G", "comment_conditions", caps_note, 30),
+        (
+            "aosnephdry.b1",
+            "3.5",
+            "Bs_G_Dry_Neph3W",
+            "density_correction_comment",
+            neph_note,
+            27 * factor,
+        ),
+    ):
+        path = tmp_path / f"{stream}.nc"
+        _write(path, stream, writer)
+        with writer(path, "a") as ds:
+            ds.dod_version = stream.replace(".", "-") + "-" + revision
+            ds.variables[name][:] = value
+            ds.variables["qc_" + name][:] = 0
+            setattr(ds.variables[name], attr, note)
+            red = name.replace("_G", "_R")
+            setattr(ds.variables[red], attr, "Separate red channel note")
+            if stream == "aoscaps3w.b1":
+                pressure = ds.createVariable(
+                    "internal_pressure", "f", ("time",)
+                )
+                pressure.units = "torr"
+                pressure[:] = 731.3
+            else:
+                pressure = ds.createVariable("P_Neph_Dry", "f", ("time",))
+                pressure.units = "hPa"
+                pressure[:] = 975
+                ds.createVariable("qc_P_Neph_Dry", "i", ("time",))[:] = [0, 4]
+                temp = ds.createVariable("T_Neph_Dry", "f", ("time",))
+                temp.units = "degC"
+                temp[:] = 25
+        product = read_arm_aerosol(path)
+        saved = save_measurement(product, tmp_path / stream)
+        assert saved.product_id == product.product_id
+        fields = {f["name"]: f for f in saved.manifest["profile"]["fields"]}
+        assert fields[name][attr] == note
+        assert fields[red][attr] == "Separate red channel note"
+        assert attr not in fields[name.replace("_G", "_B")]
+        frame = saved.frame
+        np.testing.assert_allclose(frame[name], value * 1e-6, rtol=1e-7)
+        green[stream] = frame[name][0] * 1e6
+        if stream == "aoscaps3w.b1":
+            assert fields["internal_pressure"]["source_unit"] == "torr"
+            assert fields["internal_pressure"]["output_unit"] == "Pa"
+            assert frame["internal_pressure"][0] == pytest.approx(
+                731.3 * 101325 / 760
+            )
+            assert "ambient_temperature" not in fields
+        else:
+            assert frame["P_Neph_Dry"].to_list() == [97500, None]
+            assert frame["qc_P_Neph_Dry"].to_list() == [0, 4]
+            assert frame["T_Neph_Dry"].to_list() == [298.15, 298.15]
+            assert fields["T_Neph_Dry"]["output_unit"] == "K"
+            assert "density_correction_factor" not in fields
+            to_standard = (101325 / frame["P_Neph_Dry"][0]) * (
+                frame["T_Neph_Dry"][0] / 273.15
+            )
+    extinction, scattering = green["aoscaps3w.b1"], green["aosnephdry.b1"]
+    assert round(extinction - scattering, 1) == -0.6
+    assert extinction - scattering / to_standard == pytest.approx(3, abs=2e-6)
+
+
+@pytest.mark.parametrize(
+    "stream, pressure, unit, value",
+    [
+        ("aoscaps.b1", "caps_pressure", "Pa", 101325),
+        ("aoscaps3w.b1", "internal_pressure", "torr", 760),
+    ],
+)
+def test_caps_ambient_temperature(tmp_path, stream, pressure, unit, value):
+    """The nearby thermometer and pressure sensor have independent QC."""
+    path = tmp_path / "caps.nc"
+    _write(path, stream)
+    with netcdf_file(path, "a") as ds:
+        p = ds.createVariable(pressure, "d", ("time",))
+        p.units = unit
+        p[:] = value
+        t = ds.createVariable("ambient_temperature", "d", ("time",))
+        t.units = "K"
+        t.long_name = "Ambient temperature near instrument"
+        t[:] = 290
+        ds.createVariable("qc_ambient_temperature", "i", ("time",))[:] = [4, 0]
+    product = read_arm_aerosol(path)
+    fields = {f["name"]: f for f in product.manifest["profile"]["fields"]}
+    assert (
+        fields["ambient_temperature"]["long_name"]
+        == "Ambient temperature near instrument"
+    )
+    assert product.frame["ambient_temperature"].to_list() == [None, 290]
+    assert product.frame[pressure].to_list() == pytest.approx([101325, 101325])
+    assert product.frame["Bext_R"].to_list() == [2e-6, None]
+    assert "comment_conditions" not in fields["Bext_R"]
+
+
+@pytest.mark.parametrize("condition, unit", [("Wet", "unitless"), ("Dry", "1")])
+def test_neph_density_factor(tmp_path, condition, unit):
+    """Keep supplied factors independently of temperature and scattering."""
+    path = tmp_path / "neph.nc"
+    _write(path, f"aosneph{condition.lower()}.b1")
+    pressure, temp = f"P_Neph_{condition}", f"T_Neph_{condition}"
+    with netcdf_file(path, "a") as ds:
+        p = ds.createVariable(pressure, "d", ("time",))
+        p.units = "hPa"
+        p[:] = 975
+        t = ds.createVariable(temp, "d", ("time",))
+        t.units = "degC"
+        t[:] = [-5, 25]
+        ds.createVariable("qc_" + temp, "i", ("time",))[:] = [0, 4]
+        factor = ds.createVariable("density_correction_factor", "d", ("time",))
+        factor.units = unit
+        factor[:] = 1.13
+        ds.createVariable("qc_density_correction_factor", "i", ("time",))[:] = [
+            1,
+            0,
+        ]
+    frame = read_arm_aerosol(path).frame
+    assert frame[pressure].to_list() == [97500, 97500]
+    assert frame[temp].to_list() == [268.15, None]
+    assert frame["density_correction_factor"].to_list() == [None, 1.13]
+    assert frame[f"Bs_G_{condition}_Neph3W"].to_list() == [2e-6, None]
+
+
+@pytest.mark.parametrize("unit, dims", [("K", ("time",)), ("degC", ("other",))])
+def test_reject_malformed_neph_temperature(tmp_path, unit, dims):
+    """Do not silently convert a field outside the DOD contract."""
+    path = tmp_path / "wet.nc"
+    _write(path, "aosnephwet.b1")
+    with netcdf_file(path, "a") as ds:
+        ds.createDimension("other", 2)
+        t = ds.createVariable("T_Neph_Wet", "d", dims)
+        t.units = unit
+        t[:] = 25
+    with pytest.raises(ValueError, match="T_Neph_Wet"):
+        read_arm_aerosol(path)
 
 
 def test_clap_size_cut_survives_snapshot(tmp_path):

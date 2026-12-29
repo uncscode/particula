@@ -9,6 +9,7 @@ from pathlib import Path
 
 import numpy as np
 import polars as pl
+from scipy.constants import torr, zero_Celsius
 from scipy.io import netcdf_file
 
 from particula.data.measurement import Measurement, measurement
@@ -25,20 +26,25 @@ _PROFILES = {item.stream: item for item in ARM_AEROSOL_INSTRUMENTS}
 _ACSM_STREAMS = {"aosacsm.b1", "aosacsmtofspec.b1"}
 _SP2_STREAM = "aossp2bc60s.b1"
 _POPS_STREAM = "microaospops1m.b1"
-# ARM uses both spellings of inverse megametre and ng per cubic metre.
+# Output unit, scale and offset after unpacking. Equal triples are aliases.
 _UNITS = {
-    "m-3": ("1/m^3", 1.0),
-    "1/cm^3": ("1/m^3", 1e6),
-    "ug/m^3": ("kg/m^3", 1e-9),
-    "ng/m^3": ("kg/m^3", 1e-12),
-    "ng m-3": ("kg/m^3", 1e-12),
-    "1/Mm": ("1/m", 1e-6),
-    "Mm-1": ("1/m", 1e-6),
-    "%": ("1", 0.01),
-    "nm": ("m", 1e-9),
-    "s": ("s", 1.0),
-    "unitless": ("1", 1.0),
-    "1": ("1", 1.0),
+    "m-3": ("1/m^3", 1.0, 0.0),
+    "1/cm^3": ("1/m^3", 1e6, 0.0),
+    "ug/m^3": ("kg/m^3", 1e-9, 0.0),
+    "ng/m^3": ("kg/m^3", 1e-12, 0.0),
+    "ng m-3": ("kg/m^3", 1e-12, 0.0),
+    "1/Mm": ("1/m", 1e-6, 0.0),
+    "Mm-1": ("1/m", 1e-6, 0.0),
+    "%": ("1", 0.01, 0.0),
+    "nm": ("m", 1e-9, 0.0),
+    "s": ("s", 1.0, 0.0),
+    "unitless": ("1", 1.0, 0.0),
+    "1": ("1", 1.0, 0.0),
+    "Pa": ("Pa", 1.0, 0.0),
+    "hPa": ("Pa", 100.0, 0.0),
+    "torr": ("Pa", torr, 0.0),
+    "K": ("K", 1.0, 0.0),
+    "degC": ("K", 1.0, zero_Celsius),
 }
 _LENGTH = {"nm": 1e-9, "um": 1e-6, "m": 1.0}
 
@@ -436,12 +442,12 @@ def _read_channel(
         raise ValueError(f"Missing {name} in {instrument.stream} product")
     v = variables[name]
     dims, index = _channel_slice(channel, instrument, variables)
-    unit = _text(v.units)
+    unit = _text(getattr(v, "units", ""))
     if v.dimensions != dims or _UNITS.get(unit) != _UNITS[channel.unit]:
         raise ValueError(
             f"Unexpected units or dimensions for {name}: {unit}, {v.dimensions}"
         )
-    target, factor = _UNITS[unit]
+    target, factor, offset = _UNITS[unit]
     qc_name = f"qc_{name}"
     metadata = {}
     allowed_bits = 0
@@ -458,6 +464,8 @@ def _read_channel(
         allowed_bits=allowed_bits,
     )
     values *= factor
+    if offset:
+        values += offset
     quantity = channel.quantity
     if quantity == "number_per_bin" and instrument.stream != _SP2_STREAM:
         quantity = "number_per_log10_diameter"
@@ -499,12 +507,18 @@ def _flag_metadata(variable):
 
 
 def _channel_metadata(variable, channel):
-    """Preserve wavelength selectors and the meanings of instrument states."""
+    """Keep source wavelengths, reference conditions and instrument states."""
     metadata = _flag_metadata(variable)
     if channel.quantity == "aerosol_optical_depth":
         band = channel.variable.removeprefix("aod_")
         metadata["nominal_wavelength_nm"] = int(band)
         metadata["wavelength_variable"] = f"wavelength_{band}"
+    if channel.quantity in ("extinction_coefficient", "scattering_coefficient"):
+        for key in ("comment_conditions", "density_correction_comment"):
+            if hasattr(variable, key):
+                metadata[key] = _text(getattr(variable, key))
+    if channel.optional and hasattr(variable, "long_name"):
+        metadata["long_name"] = _text(variable.long_name)
     if hasattr(variable, "measured_wavelength"):
         metadata["measured_wavelength"] = _text(variable.measured_wavelength)
     return metadata
@@ -556,6 +570,10 @@ def read_arm_aerosol(
         bounds remain beside each scan, with averaging and QC metadata
         in the profile. SP2 retains reported number per bin (m⁻³), size
         limits (m), calibration attributes and time bounds when supplied.
+        CAPS extinction and nephelometer scattering retain their reported
+        reference conditions. Optional pressure (Pa), temperature (K) and
+        density factors are screened separately. No density correction is
+        applied. CAPS ambient temperature is measured near the instrument.
     """
     path = Path(path)
     with path.open("rb") as f:
@@ -587,7 +605,12 @@ def read_arm_aerosol(
             grid_id = digest(grid)
             grids[grid_id] = grid
             columns["grid_id"] = pl.lit(grid_id)
-        for channel in instrument.channels:
+        channels = (
+            ch
+            for ch in instrument.channels
+            if not ch.optional or ch.variable in variables
+        )
+        for channel in channels:
             field, data = _read_channel(
                 variables,
                 instrument,
