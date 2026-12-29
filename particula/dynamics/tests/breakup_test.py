@@ -1,5 +1,7 @@
 """Independent moment and finite-step checks for discrete breakup."""
 
+from math import erf, pi, sqrt
+
 import numpy as np
 import pytest
 from numpy.testing import assert_allclose, assert_array_equal
@@ -280,3 +282,56 @@ def test_rate_normalizes_before_projecting_large_populations():
     )
     # Integrating 6(1-u)^2/(1-x) from x=0.01 to 1 gives 2(1-x)^2.
     assert_allclose(process.rate(aerosol)[0, 0], 9.801e307, rtol=1e-14)
+
+
+@pytest.mark.parametrize("sigma", [0.01, 0.1, 0.25])
+def test_symmetric_gaussian_daughters(sigma):
+    """A truncated symmetric law puts half its count below half mass."""
+    normalizer = sqrt(2 * pi) * sigma * erf(0.5 / (sqrt(2) * sigma))
+
+    def density(m, parent):
+        u = (m / parent - 0.5) / sigma
+        return 2 * np.exp(-0.5 * u**2) / (normalizer * parent)
+
+    mass = [1e-18, 2e-18]
+    process = Breakup(
+        mass=mass,
+        breakup_rate=[1, 1],
+        daughter_density=density,
+        daughter_yield=[2, 2],
+    )
+    aerosol = _state(mass, [1, 1])
+    process.execute(aerosol, 1.0)
+    assert_allclose(process.fines_number, [3], rtol=1e-12)
+    assert_allclose(aerosol.particles.population.sum(), 1, rtol=1e-12)
+
+
+def test_integrable_power_law_near_zero():
+    """Integrate 1.5/sqrt(m M) all the way down to zero."""
+    mass = [1e-18, 4e-18]
+    process = Breakup(
+        mass=mass,
+        breakup_rate=[1, 1],
+        daughter_density=lambda m, parent: 1.5 / np.sqrt(m * parent),
+        daughter_yield=[3, 3],
+    )
+    aerosol = _state(mass, [0, 1])
+    process.execute(aerosol, 1.0)
+    assert_allclose(process.fines_number, [1.5], rtol=1e-12)
+    assert_allclose(process.fines_mass, [0.5e-18], rtol=1e-12)
+
+
+@pytest.mark.parametrize(
+    ("count", "volume", "rate", "expected"),
+    [
+        (1e308, 0.25, 0.1, -4e307),
+        (1e308, 0.25, 0, 0),
+        (1e-100, 1e270, 1e300, -1e-70),
+        (1e308, 100.0, 10.0, -1e307),
+    ],
+)
+def test_rate_avoids_intermediate_range_loss(count, volume, rate, expected):
+    """An intermediate product or quotient may not fit in float64."""
+    aerosol = _state([1e-18], [count], (volume,))
+    process = _binary([1e-18], [rate])
+    assert_allclose(process.rate(aerosol), [[expected]], rtol=1e-14, atol=0)

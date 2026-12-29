@@ -25,12 +25,19 @@ def _nonnegative(name: str, values: ArrayLike) -> NDArray[np.float64]:
 def _yields(mass, density):
     """Integrate one column per parent, keeping both daughter moments."""
     # A fine mode may contribute many pieces but almost no mass. Halve
-    # the cutoff down to machine precision to sample near zero even when
-    # the resolved grid is coarse. Integrate the remaining tail to zero.
-    fine_edges = np.ldexp(mass[0], np.arange(-np.finfo(float).nmant, 1))
+    # the cutoff to eps² so even a density proportional to 1/sqrt(m)
+    # has only order eps of its count in the final interval to zero.
+    # Limit the largest span to 1/16 of the cutoff. Refining the
+    # resolved bins cannot improve quadrature for the first parent.
+    fine_edges = np.concatenate(
+        (
+            np.ldexp(mass[0], np.arange(-2 * np.finfo(float).nmant, -4)),
+            mass[0] * (np.arange(1, 17) / 16),
+        )
+    )
     split = fine_edges.size
     edges = np.concatenate(([0.0], fine_edges, mass[1:]))
-    nodes, weights = np.polynomial.legendre.leggauss(8)
+    nodes, weights = np.polynomial.legendre.leggauss(64)
     fraction = (nodes + 1) / 2
     width = np.diff(edges)[:, None]
     samples = edges[:-1, None] + width * fraction
@@ -79,7 +86,7 @@ class Breakup(RunnableABC):
             a scalar parent mass (both kg). Return nonnegative pieces per
             kg as a scalar or matching array. Use a smooth density whose
             mass integral recovers each parent to 1e-12 relative accuracy
-            with eight-point Gauss–Legendre quadrature per interval.
+            with 64-point Gauss–Legendre quadrature per interval.
         daughter_yield: Optional independent expected pieces per burst,
             shape (bins,). Supply this to reject a mismatch in the number
             integral, which the mass check alone cannot detect.
@@ -158,7 +165,13 @@ class Breakup(RunnableABC):
     def _rate_box(self, aerosol):
         particles = aerosol.particles
         with np.errstate(over="raise", invalid="raise"):
-            events = self._rates * particles.slot_concentration_density[0]
+            # Combine exponents before scaling. Either count * rate or
+            # count / volume alone can overflow or underflow even when
+            # the event density rate is representable.
+            count, nc = np.frexp(particles.population[0])
+            rate, nr = np.frexp(self._rates)
+            volume, nv = np.frexp(particles.volume[0])
+            events = np.ldexp(count * rate / volume, nc + nr - nv)
             return self._resolved @ events - events
 
     def _execute_box(self, aerosol, time_step, sub_steps=1):
