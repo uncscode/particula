@@ -1334,6 +1334,43 @@ Convert unnormalized angular Mueller values to m²/sr.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L62-L97)
 
+## particula.optics.get_lidar_gate_integral
+
+*function*
+
+```python
+def get_lidar_gate_integral(extinction: ArrayLike, backscatter: ArrayLike, layer_edges_m: ArrayLike, gate_bounds_m: ArrayLike) -> NDArray[np.float64]
+```
+
+Re-exported from: `particula.optics.lidar`
+
+Integrate attenuated differential backscatter over each range gate.
+
+At one wavelength, take both coefficients as constant within each
+layer, nearest layer first. At range r the integrand is backscatter
+times exp(-2 τ(r)), where τ integrates extinction from zero to r.
+Material before and within the gate attenuates the return.
+
+**Parameters**
+
+- `extinction` (`ArrayLike`) — Nonnegative extinction [m⁻¹], shape (layers,).
+- `backscatter` (`ArrayLike`) — Nonnegative 180° differential backscatter [m⁻¹ sr⁻¹], shape (layers,). Divide radar-convention PopulationOptics.backscatter by 4π before use.
+- `layer_edges_m` (`ArrayLike`) — Strictly increasing ranges [m] from the instrument, starting at zero, shape (layers + 1,) with at least one layer.
+- `gate_bounds_m` (`ArrayLike`) — Pairs of near and far ranges [m], shape (gates, 2). Gates must have positive width and lie within the profile. They may overlap and appear in any order.
+
+**Returns**
+
+- (`NDArray[np.float64]`) — Integrals [sr⁻¹], shape (gates,), in input order. Divide each by
+- (`NDArray[np.float64]`) — its width [m] for the gate mean [m⁻¹ sr⁻¹]. No geometric spreading,
+- (`NDArray[np.float64]`) — instrument response or multiple scattering is included.
+
+**Raises**
+
+- `ValueError` — Inputs are masked, nonfinite, nonreal, outside the
+stated domains or shapes, or the calculation overflows.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/lidar.py#L57-L133)
+
 ## particula.optics.get_mass_specific_opacity
 
 *function*
@@ -1992,6 +2029,7 @@ geometry or Fourier order is invalid.
 - `particula.optics.cross_sections`
 - `particula.optics.gpu`
 - `particula.optics.humidity`
+- `particula.optics.lidar`
 - `particula.optics.mie`
 - `particula.optics.polarization`
 - `particula.optics.population`

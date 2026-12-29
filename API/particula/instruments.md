@@ -1078,3 +1078,4 @@ Read a particle counter export and verify its count-rate field.
 - `particula.instruments.instrument`
 - `particula.instruments.mobility_sizer`
 - `particula.instruments.particle_counter`
+- `particula.instruments.sampling_targets`
