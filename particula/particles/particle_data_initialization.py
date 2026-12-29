@@ -259,14 +259,8 @@ def create_lognormal_binned_particle_data(
         if distribution_type == "continuous_pdf"
         else get_lognormal_pmf_distribution
     )
-    population_density = generator(
-        x_values=radius,
-        mode=modes,
-        geometric_standard_deviation=deviations,
-        number_of_particles=numbers,
-    )
-    # Check modal totals separately before a larger mode can hide a loss
-    # of precision in the represented counts.
+    # Convert to represented counts before distributing over nodes.
+    # Rounding a concentration profile first can erase a whole mode.
     with np.errstate(over="ignore", under="ignore"):
         counts = result.volume[0] * numbers
         invalid = np.flatnonzero(
@@ -277,7 +271,12 @@ def create_lognormal_binned_particle_data(
                 f"Lognormal mode[{invalid[0]}] count is outside the normal "
                 "float64 range at this volume."
             )
-        result.population[0] = result.volume[0] * population_density
+    result.population[0] = generator(
+        x_values=radius,
+        mode=modes,
+        geometric_standard_deviation=deviations,
+        number_of_particles=counts,
+    )
     result.validate_representation()
     return result
 
