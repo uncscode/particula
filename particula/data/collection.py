@@ -106,6 +106,12 @@ class MeasurementCollection(Mapping[str, Measurement]):
     ) -> WindowComparison:
         """Aggregate each selected field on one origin-anchored UTC grid.
 
+        With verified exposure, each field's ``.coverage`` is its
+        ``.exposure_s`` divided by the window duration inside the selection,
+        in seconds. A partial edge window can therefore have coverage 1.0.
+        For a fully sampled 24-hour window, require 86,400 seconds of
+        exposure.
+
         Args:
             every: Fixed window width, e.g. '1m'.
             origin: Offset-aware instant anchoring window boundaries.

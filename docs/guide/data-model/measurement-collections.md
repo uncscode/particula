@@ -171,6 +171,25 @@ time lies outside sample exposure. An incomplete mobility scan's nominal scan
 duration cannot establish its actual exposure or an individual channel's dwell
 time.
 
+### Keep only complete 24-hour windows
+
+For each field, `.coverage` is the verified exposure in `.exposure_s`
+divided by the window duration **inside the selected interval**, in seconds.
+
+Suppose you select eight UTC days from midnight to midnight. The `inlet`
+counter records one `count_rate` reading at the start of every hour with
+3,600 seconds of verified exposure in `live_seconds`. Use `every="1d"` with
+an origin at noon UTC. With `weighting="sample"`, passing
+`exposure={"inlet": "live_seconds"}` adds exposure and coverage while
+giving each reading equal weight.
+
+All nine windows have full coverage. The selection includes only midnight
+to noon in the first window and noon to midnight in the last. Each edge
+has 43,200 seconds of exposure, so its coverage is 43,200 / 43,200 = 1.0.
+If `daily` is the collected table, use
+`daily.filter(daily["inlet.count_rate.exposure_s"] == 86_400)` to keep
+only the seven complete noon-to-noon windows.
+
 ## Keep field warnings and campaign events distinct
 
 To exclude a vendor condition, give the member name and the exact flag in
