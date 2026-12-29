@@ -726,6 +726,13 @@ def _wet_exchange_start(budget, gas_active, keys):
     if NH3_298.aqueous not in active or HCL_298.aqueous not in active:
         return scale, np.maximum(budget.aqueous, scale * 0.05), None
 
+    # Ions absent from all gas reactions have no signed gas terms to
+    # cancel. Scale their balances by their own positive inventories so
+    # a water-based floor cannot hide the loss of a trace ion.
+    fixed = (budget.conserved > 0) & ~np.any(budget.matrix, axis=1)
+    fixed[: len(budget.model.neutrals)] = False
+    scale[fixed] = budget.conserved[fixed]
+
     # NH3 consumes H+ and HCl supplies it. Their net proton inventory
     # can vanish even when both exchanges are large. Use the paired molar
     # inventory to condition this row and start on the condensed side.

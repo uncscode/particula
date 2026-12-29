@@ -251,11 +251,18 @@ def test_wet_ammonium_chloride_with_excess_ammonia(ammonium_chloride):
 
 
 @pytest.mark.parametrize(
-    "water, nitrogen, chloride, shift",
-    [(10.0, 2000, 1000, 0), (1e6, 1000, 2000, 0), (1000.0, 1000, 1000, 65)],
+    "water, nitrogen, chloride, sodium_nitrate, shift",
+    [
+        (10.0, 2000, 1000, 1, 0),
+        (1e6, 1000, 2000, 1, 0),
+        (1e6, 1000, 2000, 1e-9, 0),
+        (1000.0, 1000, 1000, 1, 65),
+    ],
 )
-def test_wet_ammonium_chloride_with_nitrate(water, nitrogen, chloride, shift):
-    """Conserve 1 nmol/m³ of dissolved NaNO3 in acid and base excess."""
+def test_wet_ammonium_chloride_with_nitrate(
+    water, nitrogen, chloride, sodium_nitrate, shift
+):
+    """Conserve dissolved NaNO3 even at trace amounts in acid or base excess."""
     model = _ammonium_chloride(NaNO3={202: 1, 245: 1})
     na, nitrate, nh4, h, cl = _ion_mw([202, 245, 204, 205, 242])
     reactions = {
@@ -265,7 +272,10 @@ def test_wet_ammonium_chloride_with_nitrate(water, nitrogen, chloride, shift):
     for crystal in (0, 500, 1000):
         feed = SpeciesInventory(
             liquid_neutrals={"water": water},
-            liquid_ions={202: na, 245: nitrate},
+            liquid_ions={
+                202: sodium_nitrate * na,
+                245: sodium_nitrate * nitrate,
+            },
             solids={"NH4Cl": crystal * (nh4 + cl)},
             gases={
                 "NH3": (nitrogen - crystal) * (nh4 - h),
@@ -278,8 +288,10 @@ def test_wet_ammonium_chloride_with_nitrate(water, nitrogen, chloride, shift):
             phase_mode="single_liquid",
             gas_reactions=reactions,
         ).inventory
-        assert inv.liquid_ions[202] == pytest.approx(na, rel=1e-8)
-        assert inv.liquid_ions[245] == pytest.approx(nitrate, rel=1e-8)
+        for ion in (202, 245):
+            assert inv.liquid_ions[ion] == pytest.approx(
+                feed.liquid_ions[ion], rel=1e-8, abs=0.0
+            )
         salt = inv.solids["NH4Cl"] / (nh4 + cl)
         base = inv.gases["NH3"] / (nh4 - h)
         acid = inv.gases["HCl"] / (h + cl)
