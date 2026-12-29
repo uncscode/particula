@@ -146,6 +146,16 @@ The supplied <code dir="auto">HCL_298</code> and <code dir="auto">NH3_298</code>
 <code dir="auto">particula_aiomfac.reservoirs</code> apply at 298.15 K. Each <code dir="auto">GasReaction</code>
 specifies stoichiometry, the natural logarithm of the equilibrium constant,
 temperature, reference pressure and signed gas charge.</p>
+<p>With liquid water present, the NH₃ and HCl reactions consume and release
+H⁺, respectively. Their proton contributions can cancel even when both
+gas amounts are appreciable. For this pair, the direct aqueous gas
+exchange solver uses the smaller of the total ammonium and chloride
+inventories (mol/m³) to initialize the fit. It checks the natural log
+of the ratio of total H⁺ sources to sinks, so trace amounts still
+contribute to the residual. Mixtures with sulfate or carbonate chemistry
+use a separate reactive solver.
+To check a wet NH₄Cl calculation, compare nitrogen and chloride
+inventories separately across the gas, liquid and solid phases.</p>
 <p>These reactions need a liquid reference. With both reactions enabled and
 NH₄Cl declared as a solid, <code dir="auto">equilibrate_species</code> raises <code dir="auto">ValueError</code> in a
 completely dry parcel if both gases are present or if NH₄Cl is supplied
