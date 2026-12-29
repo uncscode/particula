@@ -200,8 +200,15 @@ Binned defaults are `logspace(-9, -4, 250)` metre nodes, modal scale radii
 material density 1000 kg/m³, and zero charge. Supplied nodes/modes use
 `radius_units`; omitted defaults remain SI. GSD must exceed one, because the
 existing finite-width lognormal generator does not represent a delta function.
-The existing PDF and PMF algorithms retain their normalization on the supplied
-grid. Lognormal discrete PMFs require at least three positive, strictly
+Each mode keeps its requested number concentration on the supplied grid,
+even if the grid covers only a tail. The PDF uses the trapezoid integral
+over radius. The PMF weights each mode by bin width and normalizes its bin
+counts before adding the modes. If a mode's sampled density has zero or
+nonfinite trapezoid area, both generators and the binned factory raise
+`ValueError` with the zero-based mode index. Extend the grid to cover the
+mode or add nodes near its scale radius.
+
+Lognormal discrete PMFs require at least three positive, strictly
 increasing nodes because the retained converter extrapolates its last bin
 width from two intervals. Lognormal PDFs require two nodes. Direct radius
 initialization still accepts two discrete bins with caller-supplied weights.

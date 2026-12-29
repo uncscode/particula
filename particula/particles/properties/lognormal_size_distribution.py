@@ -44,6 +44,10 @@ def get_lognormal_pdf_distribution(
     Returns:
         1D array of the total PDF values summed across all modes.
 
+    Raises:
+        ValueError: If a mode has zero or nonfinite area on the supplied
+            grid, or the population cannot be represented.
+
     Examples:
         ```py title="Example"
         import numpy as np
@@ -63,32 +67,13 @@ def get_lognormal_pdf_distribution(
         - [Probability Density Function Wikipedia](https://en.wikipedia.org/wiki/Probability_density_function)
         - [Scipy Lognorm Documentation](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.lognorm.html)
     """
-    if not (
-        x_values.ndim == 1
-        and geometric_standard_deviation.shape
-        == mode.shape
-        == number_of_particles.shape
-    ):
-        raise ValueError(
-            "The shapes of geometric_standard_deviation, "
-            "mode, and number_of_particles must match."
-        )
-
-    # Keep scipy.stats out of processes that never use a distribution.
-    from scipy.stats import lognorm
-
-    distribution = lognorm.pdf(
-        x=x_values[:, np.newaxis],
-        s=np.log(geometric_standard_deviation),
-        scale=mode,
+    return _lognormal_grid_distribution(
+        x_values,
+        mode,
+        geometric_standard_deviation,
+        number_of_particles,
+        discrete=False,
     )
-
-    area = np.trapezoid(distribution, x=x_values[:, np.newaxis], axis=0)
-    area[area == 0] = np.nan
-
-    scaled_distribution = distribution * (number_of_particles / area)
-
-    return np.nansum(scaled_distribution, axis=1)
 
 
 @validate_inputs(
@@ -107,10 +92,9 @@ def get_lognormal_pmf_distribution(
 ) -> NDArray[np.float64]:
     """Compute a lognormal probability mass function (PMF) for given modes.
 
-    This function first calculates the lognormal PDF using
-    get_lognormal_pdf_distribution(), then converts it to a PMF by
-    integrating (or summing) over x_values. The result reflects discrete mass
-    (probability) distribution across the given size points.
+    Each mode contributes bin counts in proportion to its density times
+    the bin widths. The modes are summed after weighting each to its
+    requested particle count.
 
     Args:
         x_values: 1D array of size points at which the PMF is evaluated.
@@ -120,6 +104,10 @@ def get_lognormal_pmf_distribution(
 
     Returns:
         1D array of the total PMF values summed across all modes.
+
+    Raises:
+        ValueError: If a mode has zero or nonfinite area on the supplied
+            grid, or the population cannot be represented.
 
     Examples:
         ```py title="Example"
@@ -140,28 +128,91 @@ def get_lognormal_pmf_distribution(
         - [Probability Mass Function Wikipedia](https://en.wikipedia.org/wiki/Probability_mass_function)
         - [Scipy Lognorm Documentation](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.lognorm.html)
     """
-    distribution_pdf = get_lognormal_pdf_distribution(
-        x_values=x_values,
-        mode=mode,
-        geometric_standard_deviation=geometric_standard_deviation,
-        number_of_particles=number_of_particles,
+    return _lognormal_grid_distribution(
+        x_values,
+        mode,
+        geometric_standard_deviation,
+        number_of_particles,
+        discrete=True,
     )
 
-    # convert PDF to PMF
-    distribution_pmf = get_pdf_distribution_in_pmf(
-        x_array=x_values,
-        distribution=distribution_pdf,
-        to_pdf=False,
-    )
 
-    # check total number of particles
-    distribution_pmf_sum = np.sum(distribution_pmf)
-    return distribution_pmf * np.divide(
-        np.sum(number_of_particles),
-        distribution_pmf_sum,
-        out=np.ones_like(distribution_pmf_sum),
-        where=distribution_pmf_sum != 0,
-    )
+def _lognormal_grid_distribution(
+    x_values: NDArray[np.float64],
+    mode: NDArray[np.float64],
+    geometric_standard_deviation: NDArray[np.float64],
+    number_of_particles: NDArray[np.float64],
+    *,
+    discrete: bool,
+) -> NDArray[np.float64]:
+    """Normalize each column in the requested measure before mixing modes."""
+    if not (
+        x_values.ndim == 1
+        and geometric_standard_deviation.shape
+        == mode.shape
+        == number_of_particles.shape
+    ):
+        raise ValueError(
+            "The shapes of geometric_standard_deviation, "
+            "mode, and number_of_particles must match."
+        )
+
+    x_values = np.asarray(x_values, dtype=np.float64)
+    if x_values.size < (3 if discrete else 2) or np.any(np.diff(x_values) <= 0):
+        raise ValueError(
+            "Lognormal distributions require an increasing grid "
+            "with at least three PMF nodes or two PDF nodes."
+        )
+
+    # Keep scipy.stats out of processes that never use a distribution.
+    from scipy.stats import lognorm
+
+    nodes = x_values[:, None]
+    scales = mode.ravel()
+    sigma = np.log(geometric_standard_deviation.ravel())
+    # Check each result explicitly, including nonfinite values from extreme
+    # scales and underflow in the tails.
+    with np.errstate(
+        under="ignore", over="ignore", invalid="ignore", divide="ignore"
+    ):
+        density = lognorm.pdf(nodes, s=sigma, scale=scales)
+        area = np.trapezoid(density, x=nodes, axis=0)
+        invalid = np.flatnonzero(~np.isfinite(area) | (area <= 0))
+        if invalid.size:
+            i = invalid[0]
+            raise ValueError(
+                f"Lognormal mode[{i}] (scale={scales[i]}) has no finite "
+                "positive area on the supplied grid. Check the GSD and "
+                "extend or refine the grid."
+            )
+
+        # Subnormal areas lose precision even before division. Recover the
+        # relative shape in log space only for these representable tails.
+        tiny = area < np.finfo(np.float64).tiny
+        if np.any(tiny):
+            log_density = lognorm.logpdf(
+                nodes, s=sigma[tiny], scale=scales[tiny]
+            )
+            density[:, tiny] = np.exp(log_density - log_density.max(axis=0))
+            area[tiny] = np.trapezoid(density[:, tiny], x=nodes, axis=0)
+
+        if discrete:
+            # The converter expects bins on the last axis. A single rescaling
+            # after summing would transfer counts between clipped modes.
+            density = get_pdf_distribution_in_pmf(
+                x_values, density.T, to_pdf=False
+            ).T
+            area = density.sum(axis=0)
+
+        contributions = (density / area) * number_of_particles.ravel()
+        population = contributions.sum(axis=1)
+    if not np.all(np.isfinite(population)) or not np.all(
+        np.any(contributions > 0, axis=0)
+    ):
+        raise ValueError(
+            "Lognormal population cannot be represented on this grid."
+        )
+    return population
 
 
 @validate_inputs(
