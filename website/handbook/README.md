@@ -1,7 +1,8 @@
 # Handbook editions
 
-The manual **Handbook editions** workflow builds the complete Handbook from the
-public site at the selected revision. The Handbook drawer supplies reading
+The **Handbook editions** workflow builds the complete Handbook and seven
+standalone parts from the public site at the selected revision.
+The Handbook drawer supplies reading
 order, including supplementary readings. A mismatch with the Markdown inventory
 stops the build. Keep cited publications and private working materials out of
 the repository. Include only original or licensed figures under `docs/images`
@@ -13,10 +14,11 @@ For individual parts, follow the [standalone build instructions](volumes.md).
 ## Edition policy
 
 The [v0.1.1 preview](https://github.com/uncscode/particula/releases/tag/handbook-v0.1.1)
-is available as PDF and EPUB. The first stable edition is planned for **v1.0.0**.
-The Handbook uses its own three-component version. The workflow marks
-all `v0.*` releases as prereleases. An edition tag such as `handbook-v0.1.0`
-does not change the Python package version. Publishing stays manual.
+remains available as PDF and EPUB. [VERSION](VERSION) starts at that issued
+edition. Future increases produce regular GitHub releases, including for
+`v0.*`. Handbook tags use `handbook-vMAJOR.MINOR.PATCH`. Each points to the
+exact source commit and leaves the Python package version and latest release
+unchanged. Historical editions retain their original status.
 
 Both formats open with a cover, a title page and a copyright and citation
 page. The build typesets the edition over the original generated illustration
@@ -26,8 +28,9 @@ with the printer before preparing a physical jacket.
 
 ## Verify without publishing
 
-In Actions, choose a revision and enter an edition such as `v0.1.1`.
-Leave **Publish** unchecked. Download the workflow artifact and run
+In Actions, run **Handbook editions** at the desired revision. Leave the
+edition blank to use VERSION or enter a candidate such as `v0.2.0`. Manual
+runs only verify. Download and extract the workflow artifact and run
 `sha256sum --check SHA256SUMS` inside it. This path has read-only repository
 access. There is no scheduled publication or Pages deployment.
 
@@ -46,10 +49,22 @@ export CHROMIUM_EXECUTABLE="$(command -v chromium || command -v google-chrome)"
 node --test website/scripts/handbook.test.mjs
 python -m unittest discover -s website/handbook
 npm --prefix website run build
-python website/handbook/build.py v0.1.1 --output .artifacts/editions
-python website/handbook/verify.py .artifacts/editions
-java -Xmx3g -jar epubcheck-5.3.0/epubcheck.jar .artifacts/editions/particula-handbook.epub --failonwarnings
+export EDITION=v0.2.0
+(
+set -e
+python website/handbook/build.py "$EDITION" --output combined
+python website/handbook/verify.py combined
+python website/handbook/volumes.py "$EDITION" --output volumes
+python website/handbook/release.py package
+for file in editions/*.epub; do
+  java -Xmx3g -jar epubcheck-5.3.0/epubcheck.jar "$file" --failonwarnings
+done
+cd editions && sha256sum --check SHA256SUMS
+)
 ```
+
+Use fresh output directories. Stop on any failure. The standalone builder
+verifies each part before writing its report. Run all eight EPUB checks.
 
 Both editions expand derivations and embed Mermaid diagrams as static PNGs.
 Include an `accDescr` in each diagram for its text alternative.
@@ -67,17 +82,25 @@ build, even when the edition and sources match.
 
 ## Publish an approved edition
 
-1. Verify the intended revision and edition on upstream main. Use a fresh
-   `vMAJOR.MINOR.PATCH` identifier. Check the source revision, permissions and reader
-   results. Recheck if main changes.
-2. Run **Handbook editions** from upstream main with the same identifier and
-   **Publish** enabled. It rebuilds and verifies before the write job downloads
-   the checked files and verifies their checksums. It creates the tag
-   `handbook-vMAJOR.MINOR.PATCH` at the dispatch SHA and leaves the package release
-   marked latest. No package version change or PyPI credential is involved.
-3. Check both books and the cover against `SHA256SUMS` and open them offline. Keep
-   existing tags and URLs intact. Investigate any failed or partial upload
-   before retrying. Use a new edition for corrections.
+1. Review rights, reader results and the candidate artifact before merging a
+   separate increase to [VERSION](VERSION). Use a fresh identifier with three
+   decimal components and no leading zeroes. A normal push to upstream
+   `uncscode/particula` main compares the version before the entire push with
+   the final version. Introducing the file, retaining or lowering the version,
+   PRs, forks and manual builds cannot publish.
+2. A strict increase rebuilds and verifies the books. Only the publication
+   job has write access. It checks the artifact again, refuses an existing
+   tag or draft, uploads to a new draft and compares all 18 asset names,
+   sizes and SHA-256 digests before making it public. A failed upload can
+   leave a draft. Inspect the run, tag and draft before retrying. If a
+   maintainer confirms an unpublished failed draft belongs to this run,
+   remove that draft before rerunning the original push. Never replace a
+   published edition. Use a new version for corrections.
+3. Download all public assets and run `sha256sum --check SHA256SUMS`. Expect
+   `cover.png`, the combined `particula-handbook.pdf` and
+   `particula-handbook.epub`, and seven pairs named
+   `particula-handbook-part-i.pdf` and `particula-handbook-part-i.epub`
+   through `part-vii`. Check the books offline.
 4. In a reviewed site change, set the default edition in
    [handbook-downloads.mjs](../src/components/handbook-downloads.mjs) to the
    verified identifier. The empty default hides both links when no
