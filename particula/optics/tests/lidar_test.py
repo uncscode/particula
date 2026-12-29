@@ -78,6 +78,19 @@ def test_faint_integral_survives_underflow_per_metre():
     np.testing.assert_array_equal(result, [2.1616e-323])
 
 
+@pytest.mark.parametrize("scale", [2.0**-1000, 1.0, 2.0**1000])
+def test_length_scale_cancels_before_attenuation(scale):
+    """Keep depth and lidar ratio fixed over a wide floating-point range."""
+    result = get_lidar_gate_integral(
+        [100 / scale, 0.125 / scale],
+        [0, 0.015625 / scale],
+        [0, scale, 2 * scale],
+        [[scale, 2 * scale]],
+    )
+    expected = exp(-200) * (1 - exp(-0.25)) / 16
+    np.testing.assert_allclose(result, [expected], rtol=2e-15)
+
+
 def test_material_beyond_last_gate_does_not_overflow():
     """Do not accumulate unneeded optical depths beyond the gate."""
     result = get_lidar_gate_integral([1, 1e308], [1, 1], [0, 1, 3], [[0, 1]])
