@@ -27,7 +27,7 @@ Local equivalents of the source CI selections:
 pytest -Werror -m "not slow and not performance" --ignore=particula/remote/tests
 pytest particula/dynamics/wall_loss/tests/*_test.py -Werror -m "not slow and not performance"
 pytest examples_tests -Werror -m "not slow and not performance"
-pytest scripts/tests -Werror --ignore=scripts/tests/remote_skill_test.py -k "not (slow and catalog_uptake_test)"
+pytest scripts/tests -Werror --ignore=scripts/tests/remote_skill_test.py -k "not (slow and (catalog_uptake_test or test_all_peroxy_boxes))"
 pytest particula/remote/tests scripts/tests/remote_skill_test.py -Werror -m "not slow and not performance and not remote_integration"
 ruff check particula/ examples_tests/ scripts/ --no-fix
 ruff format particula/ examples_tests/ scripts/ --check
@@ -40,10 +40,18 @@ the base package and checks the offline Compute interface using two
 pytest-xdist workers. The required `testing` checks aggregate the results and
 combine Python 3.14 coverage without rerunning pytest.
 
-Routine scripts check the complete oxygen uptake inventory and simulate
-11 representative reactions. Release validation simulates all 1,452.
-Run `python -m pytest scripts/tests/catalog_uptake_test.py -Werror -m slow`
-to reproduce the full sweep locally. Other slow script tests remain in CI.
+Routine scripts check both complete inventories and simulate 11 representative
+oxygen uptake reactions. The peroxy smoke test simulates six reactions covering
+R4, R6a and R6d in both catalogs at both volumes with prescribed and freely
+evolving O₂. The separate peroxy branch checks still run on every PR.
+Extended oxygen product and SIMBA checks remain in routine CI. Release
+validation runs all 1,452 uptake reactions and 2,278 peroxy boxes. Reproduce
+the full sweeps locally with these commands.
+
+```bash
+python -m pytest scripts/tests/catalog_uptake_test.py -Werror -m slow
+python -m pytest scripts/tests/catalog_peroxy_test.py::test_all_peroxy_boxes -Werror -m slow
+```
 
 Compute checks planning, approval, queueing, cancellation, provider errors,
 and transfer integrity with local fixtures. One real CPU recipe goes through

@@ -466,7 +466,7 @@ def test_workflow_requires_same_run_tests_and_verified_artifacts():
             "scripts",
             "-n 2 --dist=loadfile --max-worker-restart=0 "
             "scripts/tests --ignore=scripts/tests/remote_skill_test.py -Werror "
-            '-k "not (slow and catalog_uptake_test)"',
+            '-k "not (slow and (catalog_uptake_test or test_all_peroxy_boxes))"',
         ),
         (
             "Test remote Compute interface",
@@ -498,6 +498,11 @@ def test_workflow_requires_same_run_tests_and_verified_artifacts():
     assert any(
         "pytest scripts/tests/catalog_uptake_test.py -Werror -m slow"
         in step.get("run", "")
+        for step in slow["steps"]
+    )
+    assert any(
+        "pytest scripts/tests/catalog_peroxy_test.py::test_all_peroxy_boxes "
+        "-Werror -m slow" in step.get("run", "")
         for step in slow["steps"]
     )
     # GitHub's default success() gate requires every dependency to succeed;
