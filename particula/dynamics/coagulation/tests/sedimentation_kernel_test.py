@@ -381,3 +381,28 @@ def test_efficiency_cannot_overflow_the_kernel(efficiency):
             np.array([0.0, 1.0]),
             collision_efficiency=efficiency,
         )
+
+
+def test_fixed_speed_efficiency_requires_a_boolean_choice():
+    """Omission requests a model, while numeric flag values are ambiguous."""
+    args = np.array([1e-6, 2e-6]), np.array([0.0, 0.01])
+    with pytest.raises(NotImplementedError, match="collision efficiency"):
+        get_sedimentation_kernel_sp2016(*args)
+    for flag in (0, 1, None):
+        with pytest.raises(ValueError, match="boolean"):
+            get_sedimentation_kernel_sp2016(*args, flag)
+
+
+@pytest.mark.parametrize("model", ["stokes", "drag"])
+def test_pair_law_preserves_density_contrast(model):
+    """Equal radii with distinct densities still admit a nonzero pair rate."""
+    args = np.full(2, 9e-6), np.array([500.0, 1000.0]), 298.15, 101325
+    kernel = get_sedimentation_kernel_sp2016_via_system_state
+    geometric = kernel(*args, False, settling_model=model)
+    assert geometric[0, 1] > 0
+    reduced = kernel(
+        *args,
+        collision_efficiency=lambda small, large: 0.5,
+        settling_model=model,
+    )
+    np.testing.assert_array_equal(reduced, geometric * 0.5)
