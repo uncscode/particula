@@ -513,7 +513,11 @@ def _channel_metadata(variable, channel):
         band = channel.variable.removeprefix("aod_")
         metadata["nominal_wavelength_nm"] = int(band)
         metadata["wavelength_variable"] = f"wavelength_{band}"
-    if channel.quantity in ("extinction_coefficient", "scattering_coefficient"):
+    if channel.quantity in (
+        "extinction_coefficient",
+        "scattering_coefficient",
+        "hemispheric_backscattering_coefficient",
+    ):
         for key in ("comment_conditions", "density_correction_comment"):
             if hasattr(variable, key):
                 metadata[key] = _attribute_value(getattr(variable, key))
@@ -577,8 +581,9 @@ def read_arm_aerosol(
         bounds remain beside each scan, with averaging and QC metadata
         in the profile. SP2 retains reported number per bin (m⁻³), size
         limits (m), calibration attributes and time bounds when supplied.
-        CAPS extinction and nephelometer scattering retain their reported
-        reference conditions. Optional pressure (Pa), temperature (K) and
+        CAPS extinction, nephelometer total scattering and optional
+        hemispheric backscattering (m⁻¹) retain their reported reference
+        conditions. Optional pressure (Pa), temperature (K) and
         density factors are screened separately. No density correction is
         applied. CAPS ambient temperature is measured near the instrument.
     """
