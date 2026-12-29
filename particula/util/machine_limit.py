@@ -29,7 +29,7 @@ def get_safe_exp(value: ArrayLike) -> np.ndarray:
         import particula as par
 
         arr = np.array([0, 10, 1000])
-        print(par.get_safe_exp(arr))
+        print(par.util.get_safe_exp(arr))
         # Output: [1.00000000e+000 2.20264658e+004 1.79769313e+308]
         ```
 
@@ -91,8 +91,8 @@ def get_safe_log10(value: ArrayLike) -> np.ndarray:
         import particula as par
 
         arr = np.array([1e-320, 1.0, 1000.0])
-        print(par.get_safe_log10(arr))
-        # Output: [-320.           0.           3.        ]
+        print(par.util.get_safe_log10(arr))
+        # Output: [-320.00000483    0.            3.        ]
         ```
 
     References:
@@ -126,11 +126,11 @@ def get_safe_power(base: ArrayLike, exponent: ArrayLike) -> np.ndarray:
     Examples:
         ``` py title="Example Usage"
         import numpy as np
-        import particula as par
+        from particula.util.machine_limit import get_safe_power
 
         base = np.array([1, 2, 3])
         exponent = np.array([1, 2, 3])
-        print(par.get_safe_power(base, exponent))
+        print(get_safe_power(base, exponent))
         # Output: [ 1.  4. 27.]
         ```
 
