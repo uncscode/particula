@@ -347,7 +347,7 @@ def _resolved_stages(start, end):
     return True
 
 
-def _split_anchors(start, target, nominal, minimum):
+def _split_anchors(start, target, nominal, minimum, growth):
     """Locate the step bounds and changes in the RK23 stage spacing."""
     remaining = target - start
     lower = max(minimum, remaining - nominal)
@@ -371,12 +371,21 @@ def _split_anchors(start, target, nominal, minimum):
             if last < remaining:
                 yield target - last
 
+    # For a first step h, the remaining time must fit in growth * h.
+    if lower < remaining / (1 + growth):
+        yield start + remaining / (1 + growth)
+
 
 def _rk23_split(start, target, nominal, minimum):
     """Check neighboring clocks at the step bounds and stage transitions."""
+    # Even a zero error estimate limits the next proposal. Prefer a
+    # split that can reach the target on that proposal. Keep a shorter
+    # valid prefix for further adaptive steps if no such pair exists.
+    growth = _step_factor("rk23", 0.0)
+    fallback = None
     # Quarter stages repeat every four spacings on a uniform grid.
     # Check eight neighbors when spacing can double.
-    for anchor in _split_anchors(start, target, nominal, minimum):
+    for anchor in _split_anchors(start, target, nominal, minimum, growth):
         left = right = anchor
         for _ in range(9):
             for mid in (left, right):
@@ -386,10 +395,13 @@ def _rk23_split(start, target, nominal, minimum):
                     and _resolved_stages(start, mid)
                     and _resolved_stages(mid, target)
                 ):
-                    return mid
+                    if target - mid <= growth * (mid - start):
+                        return mid
+                    if fallback is None:
+                        fallback = mid
             left = math.nextafter(left, start)
             right = math.nextafter(right, target)
-    return None
+    return fallback
 
 
 def _planned_clock(start, target, nominal, carry, origin, rk):

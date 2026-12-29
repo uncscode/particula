@@ -272,11 +272,14 @@ unchanged.
   The whole proposal then fails and the initial state stays unchanged.
   Use elapsed seconds from a nearby origin. At 1,000 s the spacing
   between binary64 clocks is about 1.14 × 10⁻¹³ s. Short intervals can
-  lose precision at that origin. RK23 can split the remaining time into
-  two steps to resolve the stage clocks. Only the final step to a knot or
-  requested output may be shorter than `min_step_s`. Policy version 1
-  rejects steps or RK23 stage offsets whose recorded duration
-  differs from the requested duration by more than one part in a billion.
+  lose precision at that origin. RK23 can shorten a step to resolve the
+  stage clocks. It prefers a split that can reach the next required time
+  within the controller’s fivefold growth limit. Error control can still
+  require additional steps. The proposed duration may be shorter than
+  `min_step_s` only to reach a knot or requested output. Clock rounding
+  can slightly shorten or lengthen the recorded duration. Policy version 1
+  rejects a step or RK23 stage offset if its recorded duration differs
+  from the requested duration by more than one part in a billion.
 - `trial.steps` records actual changes in kg by packed class. The carrier
   contribution `background_change_kg` comes from the prescribed knots.
   `residual_kg` records any remaining vapor imbalance. Inspect
