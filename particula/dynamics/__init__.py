@@ -85,6 +85,8 @@ from particula.dynamics.particle_process import (
     WallLoss,
 )
 
+from particula.dynamics.surface_particle_exchange import SurfaceParticleExchange
+
 # particula.dynamics.properties
 from particula.dynamics.properties.wall_loss_coefficient import (
     get_spherical_wall_loss_coefficient,
