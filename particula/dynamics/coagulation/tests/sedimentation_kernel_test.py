@@ -7,6 +7,7 @@ from textwrap import dedent
 import numpy as np
 import pytest
 from particula.dynamics.coagulation.sedimentation_kernel import (
+    _drag_speeds,
     get_sedimentation_kernel_sp2016,
     get_sedimentation_kernel_sp2016_via_system_state,
 )
@@ -191,6 +192,8 @@ def test_drag_kernel_across_existing_slip_cutoff():
     # Only the smaller sphere retains slip. The larger one falls slower.
     difference = no_slip[0] * slip[0] - no_slip[1]
     assert difference > 3e-4
+    speeds = _drag_speeds(radius, 1000.0, 273.15, 60000.0)
+    assert speeds[0] - speeds[1] == pytest.approx(difference, abs=1e-6)
     kernel = get_sedimentation_kernel_sp2016_via_system_state(
         radius,
         1000.0,

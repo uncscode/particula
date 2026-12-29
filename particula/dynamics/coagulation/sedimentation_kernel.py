@@ -1,7 +1,7 @@
 """Sedimentation kernel for aerosol particles.
 
-Used for calculating collisions due to gravitational settling, where heavier
-particles fall faster and may collide with slower ones. The kernel follows
+Differential settling lets faster particles overtake slower ones and
+potentially collide with them. The kernel follows
 Equation 13A.4 from Seinfeld and Pandis (2016), proportional to the difference
 in settling velocities and the combined projected area of two particles.
 
@@ -77,10 +77,9 @@ def get_sedimentation_kernel_sp2016(
 ) -> NDArray[np.float64]:
     """Calculate sedimentation kernel for aerosol particles (Eq 13A.4).
 
-    This function computes the coagulation kernel due to gravitational
-    settling, where larger particles settle faster and overtake smaller
-    ones. The kernel is based on the combined diameters, the settling
-    velocity difference, and the collision efficiency.
+    A faster particle can overtake a slower one. The kernel depends on
+    the combined diameters, the absolute difference in supplied settling
+    velocities and the collision efficiency.
 
     Equation:
     - K(i, j) = (π / 4) × (Dᵢ + Dⱼ)² × |vᵢ - vⱼ| × Eᵢⱼ
