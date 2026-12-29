@@ -217,7 +217,8 @@ def create_lognormal_binned_particle_data(
         ValueError: If inputs do not define a valid distribution. Discrete PMFs
             require at least three positive, strictly increasing nodes; PDFs
             require at least two. The existing PMF converter needs two
-            intervals to extrapolate its last bin width.
+            intervals to extrapolate its last bin width. Both generators
+            reject a mode with zero or nonfinite area on the radius grid.
     """
     radius = (
         np.logspace(-9, -4, 250)
@@ -256,12 +257,19 @@ def create_lognormal_binned_particle_data(
         if distribution_type == "continuous_pdf"
         else get_lognormal_pmf_distribution
     )
-    result.population[0] = result.volume[0] * generator(
+    population_density = generator(
         x_values=radius,
         mode=modes,
         geometric_standard_deviation=deviations,
         number_of_particles=numbers,
     )
+    with np.errstate(over="raise"):
+        try:
+            result.population[0] = result.volume[0] * population_density
+        except FloatingPointError as exc:
+            raise ValueError(
+                "Lognormal population overflows at this volume."
+            ) from exc
     result.validate_representation()
     return result
 
