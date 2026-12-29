@@ -427,6 +427,66 @@ scattering: NDArray[np.float64]
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L23-L23)
 
+## particula.optics.PolarizedRayleighResult
+
+*class* · *dataclass*
+
+```python
+class PolarizedRayleighResult
+```
+
+Re-exported from: `particula.optics.polarized_rayleigh`
+
+Radiance and hemispheric fluxes divided by incident irradiance.
+
+**Attributes**
+
+- `stokes` (`NDArray[np.float64]`) — Top outgoing (I, Q, U, V) radiance [sr⁻¹], shape (4,).
+- `reflectance` (`float`) — Upward irradiance fraction at the layer top.
+- `transmittance` (`float`) — Downward irradiance fraction reaching black ground, including the unscattered beam.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarized_rayleigh.py#L17-L30)
+
+### particula.optics.PolarizedRayleighResult.reflectance
+
+*attribute* · *instance attribute*
+
+```python
+reflectance: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarized_rayleigh.py#L29-L29)
+
+### particula.optics.PolarizedRayleighResult.stokes
+
+*attribute* · *instance attribute*
+
+```python
+stokes: NDArray[np.float64]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarized_rayleigh.py#L28-L28)
+
+### particula.optics.PolarizedRayleighResult.transmittance
+
+*attribute* · *instance attribute*
+
+```python
+transmittance: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarized_rayleigh.py#L30-L30)
+
+### particula.optics.PolarizedRayleighResult.__init__
+
+*method*
+
+```python
+def __init__(stokes: NDArray[np.float64], reflectance: float, transmittance: float) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarized_rayleigh.py#L0-L0)
+
 ## particula.optics.PopulationOptics
 
 *class*
@@ -1992,6 +2052,41 @@ Calculate geometric solar position and Earth–Sun distance at an instant.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L145-L215)
 
+## particula.optics.solve_polarized_rayleigh
+
+*function*
+
+```python
+def solve_polarized_rayleigh(optical_depth: float, view_zenith_deg: float, *, streams: int = 16) -> PolarizedRayleighResult
+```
+
+Re-exported from: `particula.optics.polarized_rayleigh`
+
+Calculate top polarized radiance for an unpolarized overhead beam.
+
+Assumes one plane-parallel, nonabsorbing layer of ideal Rayleigh
+scatterers (zero depolarization) over black ground. In the outgoing
+ray's vertical plane, Q is parallel minus perpendicular radiance.
+U and V vanish by symmetry. Multiply the returned values by incident
+irradiance [W m⁻²] to obtain radiance [W m⁻² sr⁻¹] and fluxes [W m⁻²].
+
+**Parameters**
+
+- `optical_depth` (`float`) — Vertical scattering optical depth, 0 to 100.
+- `view_zenith_deg` (`float`) — Outgoing angle from upward vertical, 0 to 89.99 degrees. Zero is a nadir view.
+- `streams` (`int`) (default: `16`) — Gauss–Legendre nodes per hemisphere, 2 to 32.
+
+**Returns**
+
+- (`PolarizedRayleighResult`) — Irradiance-normalized Stokes radiance and reflected and transmitted
+- (`PolarizedRayleighResult`) — fractions for the same layer.
+
+**Raises**
+
+- `ValueError` — If a scalar input is invalid or outside its range.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarized_rayleigh.py#L92-L138)
+
 ## particula.optics.solve_shortwave
 
 *function*
@@ -2046,6 +2141,7 @@ geometry or Fourier order is invalid.
 - `particula.optics.lidar`
 - `particula.optics.mie`
 - `particula.optics.polarization`
+- `particula.optics.polarized_rayleigh`
 - `particula.optics.population`
 - `particula.optics.radiative_transfer`
 - `particula.optics.retrieval`
