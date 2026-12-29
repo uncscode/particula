@@ -358,6 +358,8 @@ ax2.set_xlim(ax.get_xlim())
 ax2.set_xticks(np.arange(0, 7201, 1800))
 ax2.set_xticklabels([f"{t / 3600:.1f}" for t in np.arange(0, 7201, 1800)])
 ax2.set_xlabel("Time (hours)")
+# Leave room for the number axis multiplier above the first tick.
+ax2.tick_params(axis="x", pad=16)
 
 plotting.fit(fig)
 plt.show()
@@ -366,8 +368,8 @@ plt.show()
 # ## Then compare the fraction remaining
 #
 # Dividing by each initial number removes small initialization offsets from the
-# display. The saved run reports about 95.1% remaining for PMF and 95.2% for PDF
-# and resolved particles after two hours. Those rounded values show similar
+# display. The saved run reports about 95.2% remaining for both PMF and PDF
+# and about 95% for resolved particles after two hours. Those rounded values show similar
 # number decay for this workload, not identical spectra or validated accuracy.
 # The resolved curve is one stochastic realization, with no uncertainty band.
 

@@ -1,20 +1,20 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 16.12858942791354,
-  "package_source_sha256": "cdc38cb651641b0a7701c1eab385e2ca9c9db1f45ee0cc6bce0b2da1f0d3c114",
-  "scientific_source_sha256": "9ccd4e777e1987db076b9ac5b19f8cd1c309a0a8e54f496c0a8bbdfe42a87a5d",
+  "elapsed_seconds": 16.53849680488929,
+  "package_source_sha256": "a71140125f558325b9a4f141825587d41e06da354f0588704d2490c2cafb5240",
+  "scientific_source_sha256": "b41f346e78dee6cc3ff22885dfe3ae8e408e04570ba34fc3b6e82fc866411251",
   "input_sha256": {},
   "example": "examples-processes-wall-loss-chamber-forward-simulation",
   "fingerprint": "56401936a37ab773fce126032fcf30e9a280f7b12b94f6a2c6543cc84e218a83",
-  "source": "docs/examples/processes/wall-loss/chamber_forward_simulation.py",
-  "revision": "f5be504b2ecb3d768eb5a41a2be1be19b0d2d96d",
+  "source": "docs/studies/examples/particle-processes/wall-loss/chamber_forward_simulation.py",
+  "revision": "1ae4b0fa6b1f309f089a04fb3a1eeecc9eea8189",
   "package_dirty": false,
-  "executed_at": "2026-11-19T19:37:33.720226+00:00",
+  "executed_at": "2026-12-29T05:59:09.259054+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.3.2",
+    "particula": "0.5.0",
     "numpy": "2.3.4",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
@@ -52,10 +52,10 @@
     ]
   ],
   "files": {
-    "figure-6-1.png": "8a4248312891e8b40698a4df9cfc342ac95e61db6b9eeac90b0cc47381393d5f",
-    "figure-5-1.png": "8f4c6adc4f588b28bdf37184c1589b80cb4b0b07e026a6112a642c6ec5edaf47",
-    "figure-3-1.png": "a47814ae681e865104ba847cfe6f85e1f33309e03be72315c7f99f49cff42be8",
+    "source.py": "1abb491cf9ed9e67a620584a5bd86b1c771dfc3013f3ec66eb14be8babfcbbb6",
     "figure-2-1.png": "323656c26080291540edadc5595a54dad7f9c5a099a2249a3b74fc6a81765af0",
-    "source.py": "40d18de5c1eeaf161f03de26776a8a2fd68253d4378106c300def6a78152bd44"
+    "figure-3-1.png": "a2d0be7b298bc1e23d7aab69011a1ae77120f44f6a49c18fa24d50197411e496",
+    "figure-5-1.png": "90d6b4e534dce3f987027d83cfe3da2b520975e219a39633445ad24322447543",
+    "figure-6-1.png": "d780c294a932efcb5d1bcad168617acd57ec6801e79f370136375ef6b44fb996"
   }
 }

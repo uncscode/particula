@@ -1,20 +1,20 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 329.2509758868255,
-  "package_source_sha256": "142dc45c78857a370342e7331e40670f99125a47f20f328815752098c59941a3",
-  "scientific_source_sha256": "02156f28723d5f1efd3cdd1cc740489c33c6744dfd5d4e3cec8f8d5b9ddf17f3",
+  "elapsed_seconds": 68.54485874203965,
+  "package_source_sha256": "a71140125f558325b9a4f141825587d41e06da354f0588704d2490c2cafb5240",
+  "scientific_source_sha256": "b41f346e78dee6cc3ff22885dfe3ae8e408e04570ba34fc3b6e82fc866411251",
   "input_sha256": {},
   "example": "examples-simulations-organic-partitioning-and-coagulation",
   "fingerprint": "fafa218bf59f1ef5b5a3b2b3a3447e21c3a9dbfd483dd5a90cc1e732a9435737",
   "source": "docs/studies/examples/coupled-populations/emissions/organic_partitioning_and_coagulation.py",
-  "revision": "bba19575e4040ba2f09df07295cdd1c04fb5b668",
+  "revision": "1ae4b0fa6b1f309f089a04fb3a1eeecc9eea8189",
   "package_dirty": false,
-  "executed_at": "2026-11-28T13:33:33.426044+00:00",
+  "executed_at": "2026-12-29T05:59:25.668773+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.4.0",
+    "particula": "0.5.0",
     "numpy": "2.3.4",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
@@ -41,1825 +41,385 @@
         "text": "\rExecuting Runnable:   0%|          | 0/100000 [00:00<?, ?it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   0%|          | 154/100000 [00:00<05:25, 306.64it/s]"
+        "text": "\rExecuting Runnable:   1%|          | 732/100000 [00:00<01:07, 1463.83it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   0%|          | 341/100000 [00:01<04:48, 345.70it/s]"
+        "text": "\rExecuting Runnable:   1%|\u258f         | 1464/100000 [00:01<01:08, 1437.34it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   1%|          | 531/100000 [00:01<04:35, 360.99it/s]"
+        "text": "\rExecuting Runnable:   2%|\u258f         | 2293/100000 [00:01<01:03, 1536.71it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   1%|          | 721/100000 [00:02<04:29, 368.04it/s]"
+        "text": "\rExecuting Runnable:   3%|\u258e         | 3062/100000 [00:02<01:03, 1525.80it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   1%|          | 906/100000 [00:02<04:42, 350.66it/s]"
+        "text": "\rExecuting Runnable:   4%|\u258d         | 3826/100000 [00:02<01:04, 1500.72it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   1%|          | 1083/100000 [00:03<04:57, 332.84it/s]"
+        "text": "\rExecuting Runnable:   5%|\u258d         | 4626/100000 [00:03<01:02, 1533.66it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   1%|\u258f         | 1251/100000 [00:03<04:59, 329.64it/s]"
+        "text": "\rExecuting Runnable:   5%|\u258c         | 5394/100000 [00:03<01:02, 1504.59it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   1%|\u258f         | 1445/100000 [00:04<04:43, 347.22it/s]"
+        "text": "\rExecuting Runnable:   6%|\u258c         | 6148/100000 [00:04<01:04, 1451.07it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   2%|\u258f         | 1639/100000 [00:04<04:33, 359.38it/s]"
+        "text": "\rExecuting Runnable:   7%|\u258b         | 6876/100000 [00:04<01:04, 1446.84it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   2%|\u258f         | 1821/100000 [00:05<04:32, 360.54it/s]"
+        "text": "\rExecuting Runnable:   8%|\u258a         | 7606/100000 [00:05<01:03, 1450.70it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   2%|\u258f         | 2007/100000 [00:05<04:29, 363.77it/s]"
+        "text": "\rExecuting Runnable:   8%|\u258a         | 8333/100000 [00:05<01:04, 1421.96it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   2%|\u258f         | 2190/100000 [00:06<04:49, 337.70it/s]"
+        "text": "\rExecuting Runnable:   9%|\u2589         | 9185/100000 [00:06<01:00, 1504.83it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   2%|\u258f         | 2361/100000 [00:06<04:51, 335.43it/s]"
+        "text": "\rExecuting Runnable:  10%|\u2589         | 9940/100000 [00:06<01:03, 1417.42it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   3%|\u258e         | 2554/100000 [00:07<04:38, 349.66it/s]"
+        "text": "\rExecuting Runnable:  11%|\u2588         | 10655/100000 [00:07<01:04, 1380.62it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   3%|\u258e         | 2731/100000 [00:07<04:42, 344.78it/s]"
+        "text": "\rExecuting Runnable:  11%|\u2588\u258f        | 11396/100000 [00:07<01:03, 1403.17it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   3%|\u258e         | 2905/100000 [00:08<04:42, 344.01it/s]"
+        "text": "\rExecuting Runnable:  12%|\u2588\u258f        | 12102/100000 [00:08<01:03, 1394.88it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   3%|\u258e         | 3078/100000 [00:09<05:01, 321.51it/s]"
+        "text": "\rExecuting Runnable:  13%|\u2588\u258e        | 12802/100000 [00:08<01:02, 1390.77it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   3%|\u258e         | 3241/100000 [00:09<05:13, 308.76it/s]"
+        "text": "\rExecuting Runnable:  14%|\u2588\u258e        | 13503/100000 [00:09<01:02, 1393.95it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   3%|\u258e         | 3397/100000 [00:10<05:25, 296.87it/s]"
+        "text": "\rExecuting Runnable:  14%|\u2588\u258d        | 14241/100000 [00:09<01:00, 1417.78it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   4%|\u258e         | 3549/100000 [00:10<05:22, 298.73it/s]"
+        "text": "\rExecuting Runnable:  15%|\u2588\u258d        | 14951/100000 [00:10<01:00, 1404.43it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   4%|\u258e         | 3729/100000 [00:11<05:04, 315.70it/s]"
+        "text": "\rExecuting Runnable:  16%|\u2588\u258c        | 15697/100000 [00:10<00:58, 1429.66it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   4%|\u258d         | 3919/100000 [00:11<04:47, 333.96it/s]"
+        "text": "\rExecuting Runnable:  16%|\u2588\u258b        | 16436/100000 [00:11<00:57, 1443.72it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   4%|\u258d         | 4112/100000 [00:12<04:34, 348.98it/s]"
+        "text": "\rExecuting Runnable:  17%|\u2588\u258b        | 17162/100000 [00:11<00:57, 1446.10it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   4%|\u258d         | 4301/100000 [00:12<04:27, 357.16it/s]"
+        "text": "\rExecuting Runnable:  18%|\u2588\u258a        | 17916/100000 [00:12<00:56, 1464.11it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   4%|\u258d         | 4481/100000 [00:13<04:29, 354.33it/s]"
+        "text": "\rExecuting Runnable:  19%|\u2588\u258a        | 18649/100000 [00:13<01:00, 1346.94it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   5%|\u258d         | 4659/100000 [00:13<04:38, 342.69it/s]"
+        "text": "\rExecuting Runnable:  19%|\u2588\u2589        | 19400/100000 [00:13<00:57, 1390.44it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   5%|\u258d         | 4832/100000 [00:14<04:47, 331.56it/s]"
+        "text": "\rExecuting Runnable:  20%|\u2588\u2588        | 20104/100000 [00:14<00:59, 1346.82it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   5%|\u258d         | 4999/100000 [00:14<04:49, 327.70it/s]"
+        "text": "\rExecuting Runnable:  21%|\u2588\u2588        | 20798/100000 [00:14<00:58, 1358.30it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   5%|\u258c         | 5164/100000 [00:15<05:07, 308.19it/s]"
+        "text": "\rExecuting Runnable:  22%|\u2588\u2588\u258f       | 21517/100000 [00:15<00:56, 1381.17it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   5%|\u258c         | 5344/100000 [00:15<04:53, 322.35it/s]"
+        "text": "\rExecuting Runnable:  22%|\u2588\u2588\u258f       | 22290/100000 [00:15<00:54, 1428.56it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   6%|\u258c         | 5531/100000 [00:16<04:40, 336.82it/s]"
+        "text": "\rExecuting Runnable:  23%|\u2588\u2588\u258e       | 23008/100000 [00:16<00:54, 1423.08it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   6%|\u258c         | 5720/100000 [00:16<04:30, 348.53it/s]"
+        "text": "\rExecuting Runnable:  24%|\u2588\u2588\u258e       | 23722/100000 [00:16<00:54, 1389.16it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   6%|\u258c         | 5911/100000 [00:17<04:22, 358.19it/s]"
+        "text": "\rExecuting Runnable:  24%|\u2588\u2588\u258d       | 24419/100000 [00:17<00:55, 1367.59it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   6%|\u258c         | 6109/100000 [00:17<04:14, 368.83it/s]"
+        "text": "\rExecuting Runnable:  25%|\u2588\u2588\u258c       | 25169/100000 [00:17<00:53, 1405.76it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   6%|\u258b         | 6295/100000 [00:18<04:26, 351.71it/s]"
+        "text": "\rExecuting Runnable:  26%|\u2588\u2588\u258c       | 25935/100000 [00:18<00:51, 1442.62it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   6%|\u258b         | 6473/100000 [00:19<04:50, 321.79it/s]"
+        "text": "\rExecuting Runnable:  27%|\u2588\u2588\u258b       | 26708/100000 [00:18<00:49, 1473.00it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   7%|\u258b         | 6664/100000 [00:19<04:36, 337.85it/s]"
+        "text": "\rExecuting Runnable:  27%|\u2588\u2588\u258b       | 27446/100000 [00:19<00:49, 1461.66it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   7%|\u258b         | 6862/100000 [00:20<04:23, 354.01it/s]"
+        "text": "\rExecuting Runnable:  28%|\u2588\u2588\u258a       | 28178/100000 [00:19<00:50, 1420.95it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   7%|\u258b         | 7059/100000 [00:20<04:14, 365.36it/s]"
+        "text": "\rExecuting Runnable:  29%|\u2588\u2588\u2589       | 28948/100000 [00:20<00:48, 1455.11it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   7%|\u258b         | 7244/100000 [00:21<04:13, 365.34it/s]"
+        "text": "\rExecuting Runnable:  30%|\u2588\u2588\u2589       | 29712/100000 [00:20<00:47, 1476.48it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   7%|\u258b         | 7435/100000 [00:21<04:10, 369.89it/s]"
+        "text": "\rExecuting Runnable:  30%|\u2588\u2588\u2588       | 30452/100000 [00:21<00:49, 1417.50it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   8%|\u258a         | 7628/100000 [00:22<04:06, 374.51it/s]"
+        "text": "\rExecuting Runnable:  31%|\u2588\u2588\u2588       | 31211/100000 [00:21<00:47, 1446.36it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   8%|\u258a         | 7817/100000 [00:22<04:19, 355.75it/s]"
+        "text": "\rExecuting Runnable:  32%|\u2588\u2588\u2588\u258f      | 31938/100000 [00:22<00:48, 1408.18it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   8%|\u258a         | 7997/100000 [00:23<04:25, 346.06it/s]"
+        "text": "\rExecuting Runnable:  33%|\u2588\u2588\u2588\u258e      | 32645/100000 [00:22<00:49, 1370.30it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   8%|\u258a         | 8182/100000 [00:23<04:20, 352.76it/s]"
+        "text": "\rExecuting Runnable:  33%|\u2588\u2588\u2588\u258e      | 33392/100000 [00:23<00:47, 1405.56it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   8%|\u258a         | 8372/100000 [00:24<04:14, 360.54it/s]"
+        "text": "\rExecuting Runnable:  34%|\u2588\u2588\u2588\u258d      | 34100/100000 [00:23<00:46, 1408.31it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   9%|\u258a         | 8561/100000 [00:24<04:10, 365.33it/s]"
+        "text": "\rExecuting Runnable:  35%|\u2588\u2588\u2588\u258d      | 34806/100000 [00:24<00:47, 1376.23it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   9%|\u2589         | 8750/100000 [00:25<04:07, 368.57it/s]"
+        "text": "\rExecuting Runnable:  36%|\u2588\u2588\u2588\u258c      | 35537/100000 [00:24<00:46, 1400.54it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   9%|\u2589         | 8936/100000 [00:25<04:06, 369.58it/s]"
+        "text": "\rExecuting Runnable:  36%|\u2588\u2588\u2588\u258c      | 36239/100000 [00:25<00:45, 1397.55it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   9%|\u2589         | 9122/100000 [00:26<04:09, 364.66it/s]"
+        "text": "\rExecuting Runnable:  37%|\u2588\u2588\u2588\u258b      | 36939/100000 [00:25<00:45, 1396.34it/s]"
       },
       {
-        "text": "\rExecuting Runnable:   9%|\u2589         | 9313/100000 [00:26<04:05, 369.52it/s]"
+        "text": "\rExecuting Runnable:  38%|\u2588\u2588\u2588\u258a      | 37715/100000 [00:26<00:43, 1442.03it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  10%|\u2589         | 9512/100000 [00:27<03:59, 377.89it/s]"
+        "text": "\rExecuting Runnable:  39%|\u2588\u2588\u2588\u258a      | 38529/100000 [00:26<00:41, 1497.19it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  10%|\u2589         | 9702/100000 [00:27<04:11, 358.51it/s]"
+        "text": "\rExecuting Runnable:  39%|\u2588\u2588\u2588\u2589      | 39342/100000 [00:27<00:39, 1535.25it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  10%|\u2589         | 9883/100000 [00:28<04:11, 357.90it/s]"
+        "text": "\rExecuting Runnable:  40%|\u2588\u2588\u2588\u2588      | 40146/100000 [00:27<00:38, 1556.42it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  10%|\u2588         | 10063/100000 [00:29<04:15, 351.39it/s]"
+        "text": "\rExecuting Runnable:  41%|\u2588\u2588\u2588\u2588      | 40957/100000 [00:28<00:37, 1575.50it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  10%|\u2588         | 10252/100000 [00:29<04:10, 358.62it/s]"
+        "text": "\rExecuting Runnable:  42%|\u2588\u2588\u2588\u2588\u258f     | 41814/100000 [00:28<00:35, 1616.60it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  10%|\u2588         | 10444/100000 [00:30<04:04, 365.73it/s]"
+        "text": "\rExecuting Runnable:  43%|\u2588\u2588\u2588\u2588\u258e     | 42629/100000 [00:29<00:35, 1620.44it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  11%|\u2588         | 10630/100000 [00:30<04:03, 367.29it/s]"
+        "text": "\rExecuting Runnable:  43%|\u2588\u2588\u2588\u2588\u258e     | 43440/100000 [00:30<00:36, 1556.55it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  11%|\u2588         | 10814/100000 [00:31<04:33, 326.59it/s]"
+        "text": "\rExecuting Runnable:  44%|\u2588\u2588\u2588\u2588\u258d     | 44267/100000 [00:30<00:35, 1584.83it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  11%|\u2588         | 10982/100000 [00:31<04:34, 324.11it/s]"
+        "text": "\rExecuting Runnable:  45%|\u2588\u2588\u2588\u2588\u258c     | 45062/100000 [00:31<00:34, 1585.22it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  11%|\u2588         | 11175/100000 [00:32<04:20, 341.12it/s]"
+        "text": "\rExecuting Runnable:  46%|\u2588\u2588\u2588\u2588\u258c     | 45889/100000 [00:31<00:33, 1604.99it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  11%|\u2588\u258f        | 11349/100000 [00:32<04:19, 341.57it/s]"
+        "text": "\rExecuting Runnable:  47%|\u2588\u2588\u2588\u2588\u258b     | 46718/100000 [00:32<00:32, 1620.70it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  12%|\u2588\u258f        | 11522/100000 [00:33<04:40, 315.24it/s]"
+        "text": "\rExecuting Runnable:  48%|\u2588\u2588\u2588\u2588\u258a     | 47578/100000 [00:32<00:31, 1649.87it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  12%|\u2588\u258f        | 11683/100000 [00:34<05:00, 293.53it/s]"
+        "text": "\rExecuting Runnable:  48%|\u2588\u2588\u2588\u2588\u258a     | 48404/100000 [00:33<00:31, 1638.11it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  12%|\u2588\u258f        | 11854/100000 [00:34<04:47, 306.38it/s]"
+        "text": "\rExecuting Runnable:  49%|\u2588\u2588\u2588\u2588\u2589     | 49224/100000 [00:33<00:31, 1628.71it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  12%|\u2588\u258f        | 12044/100000 [00:35<04:29, 326.32it/s]"
+        "text": "\rExecuting Runnable:  50%|\u2588\u2588\u2588\u2588\u2588     | 50039/100000 [00:34<00:30, 1616.55it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  12%|\u2588\u258f        | 12211/100000 [00:35<04:36, 317.98it/s]"
+        "text": "\rExecuting Runnable:  51%|\u2588\u2588\u2588\u2588\u2588     | 50850/100000 [00:34<00:30, 1618.03it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  12%|\u2588\u258f        | 12373/100000 [00:36<04:51, 300.98it/s]"
+        "text": "\rExecuting Runnable:  52%|\u2588\u2588\u2588\u2588\u2588\u258f    | 51660/100000 [00:35<00:29, 1613.78it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  13%|\u2588\u258e        | 12526/100000 [00:36<04:49, 302.09it/s]"
+        "text": "\rExecuting Runnable:  52%|\u2588\u2588\u2588\u2588\u2588\u258f    | 52485/100000 [00:35<00:29, 1624.09it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  13%|\u2588\u258e        | 12723/100000 [00:37<04:26, 327.80it/s]"
+        "text": "\rExecuting Runnable:  53%|\u2588\u2588\u2588\u2588\u2588\u258e    | 53305/100000 [00:36<00:28, 1628.64it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  13%|\u2588\u258e        | 12914/100000 [00:37<04:14, 342.70it/s]"
+        "text": "\rExecuting Runnable:  54%|\u2588\u2588\u2588\u2588\u2588\u258d    | 54145/100000 [00:36<00:27, 1643.59it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  13%|\u2588\u258e        | 13087/100000 [00:38<04:22, 331.02it/s]"
+        "text": "\rExecuting Runnable:  55%|\u2588\u2588\u2588\u2588\u2588\u258d    | 54967/100000 [00:37<00:27, 1635.14it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  13%|\u2588\u258e        | 13254/100000 [00:38<04:22, 330.27it/s]"
+        "text": "\rExecuting Runnable:  56%|\u2588\u2588\u2588\u2588\u2588\u258c    | 55785/100000 [00:37<00:27, 1614.15it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  13%|\u2588\u258e        | 13444/100000 [00:39<04:11, 344.30it/s]"
+        "text": "\rExecuting Runnable:  57%|\u2588\u2588\u2588\u2588\u2588\u258b    | 56625/100000 [00:38<00:26, 1633.42it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  14%|\u2588\u258e        | 13643/100000 [00:39<04:00, 359.58it/s]"
+        "text": "\rExecuting Runnable:  57%|\u2588\u2588\u2588\u2588\u2588\u258b    | 57467/100000 [00:38<00:25, 1648.33it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  14%|\u2588\u258d        | 13824/100000 [00:40<04:02, 355.01it/s]"
+        "text": "\rExecuting Runnable:  58%|\u2588\u2588\u2588\u2588\u2588\u258a    | 58292/100000 [00:39<00:25, 1648.28it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  14%|\u2588\u258d        | 14003/100000 [00:40<04:16, 335.79it/s]"
+        "text": "\rExecuting Runnable:  59%|\u2588\u2588\u2588\u2588\u2588\u2589    | 59120/100000 [00:39<00:24, 1650.33it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  14%|\u2588\u258d        | 14174/100000 [00:41<04:14, 337.42it/s]"
+        "text": "\rExecuting Runnable:  60%|\u2588\u2588\u2588\u2588\u2588\u2589    | 59972/100000 [00:40<00:24, 1666.10it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  14%|\u2588\u258d        | 14350/100000 [00:41<04:10, 341.61it/s]"
+        "text": "\rExecuting Runnable:  61%|\u2588\u2588\u2588\u2588\u2588\u2588    | 60806/100000 [00:40<00:23, 1657.38it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  15%|\u2588\u258d        | 14542/100000 [00:42<04:01, 353.84it/s]"
+        "text": "\rExecuting Runnable:  62%|\u2588\u2588\u2588\u2588\u2588\u2588\u258f   | 61635/100000 [00:41<00:23, 1648.54it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  15%|\u2588\u258d        | 14728/100000 [00:42<03:57, 358.62it/s]"
+        "text": "\rExecuting Runnable:  62%|\u2588\u2588\u2588\u2588\u2588\u2588\u258f   | 62468/100000 [00:41<00:22, 1653.49it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  15%|\u2588\u258d        | 14908/100000 [00:43<03:58, 356.69it/s]"
+        "text": "\rExecuting Runnable:  63%|\u2588\u2588\u2588\u2588\u2588\u2588\u258e   | 63298/100000 [00:42<00:22, 1655.28it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  15%|\u2588\u258c        | 15087/100000 [00:44<04:01, 351.76it/s]"
+        "text": "\rExecuting Runnable:  64%|\u2588\u2588\u2588\u2588\u2588\u2588\u258d   | 64126/100000 [00:42<00:21, 1654.99it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  15%|\u2588\u258c        | 15264/100000 [00:44<04:19, 326.85it/s]"
+        "text": "\rExecuting Runnable:  65%|\u2588\u2588\u2588\u2588\u2588\u2588\u258d   | 64956/100000 [00:43<00:21, 1656.47it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  15%|\u2588\u258c        | 15445/100000 [00:45<04:11, 336.69it/s]"
+        "text": "\rExecuting Runnable:  66%|\u2588\u2588\u2588\u2588\u2588\u2588\u258c   | 65785/100000 [00:43<00:20, 1645.72it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  16%|\u2588\u258c        | 15615/100000 [00:45<04:11, 335.99it/s]"
+        "text": "\rExecuting Runnable:  67%|\u2588\u2588\u2588\u2588\u2588\u2588\u258b   | 66619/100000 [00:44<00:20, 1652.27it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  16%|\u2588\u258c        | 15785/100000 [00:46<04:10, 336.26it/s]"
+        "text": "\rExecuting Runnable:  67%|\u2588\u2588\u2588\u2588\u2588\u2588\u258b   | 67451/100000 [00:44<00:19, 1655.25it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  16%|\u2588\u258c        | 15954/100000 [00:46<04:14, 329.64it/s]"
+        "text": "\rExecuting Runnable:  68%|\u2588\u2588\u2588\u2588\u2588\u2588\u258a   | 68279/100000 [00:45<00:19, 1639.43it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  16%|\u2588\u258c        | 16134/100000 [00:47<04:07, 338.41it/s]"
+        "text": "\rExecuting Runnable:  69%|\u2588\u2588\u2588\u2588\u2588\u2588\u2589   | 69099/100000 [00:45<00:19, 1584.61it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  16%|\u2588\u258b        | 16311/100000 [00:47<04:04, 342.47it/s]"
+        "text": "\rExecuting Runnable:  70%|\u2588\u2588\u2588\u2588\u2588\u2588\u2589   | 69894/100000 [00:46<00:19, 1577.76it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  16%|\u2588\u258b        | 16483/100000 [00:48<04:03, 342.55it/s]"
+        "text": "\rExecuting Runnable:  71%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588   | 70710/100000 [00:46<00:18, 1593.33it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  17%|\u2588\u258b        | 16676/100000 [00:48<03:54, 354.96it/s]"
+        "text": "\rExecuting Runnable:  72%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f  | 71548/100000 [00:47<00:17, 1617.36it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  17%|\u2588\u258b        | 16874/100000 [00:49<03:46, 367.09it/s]"
+        "text": "\rExecuting Runnable:  72%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f  | 72374/100000 [00:47<00:16, 1627.12it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  17%|\u2588\u258b        | 17070/100000 [00:49<03:41, 374.11it/s]"
+        "text": "\rExecuting Runnable:  73%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e  | 73196/100000 [00:48<00:16, 1631.69it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  17%|\u2588\u258b        | 17258/100000 [00:50<03:54, 352.47it/s]"
+        "text": "\rExecuting Runnable:  74%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d  | 74024/100000 [00:48<00:15, 1638.58it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  17%|\u2588\u258b        | 17436/100000 [00:50<04:06, 334.76it/s]"
+        "text": "\rExecuting Runnable:  75%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d  | 74844/100000 [00:49<00:15, 1634.21it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  18%|\u2588\u258a        | 17606/100000 [00:51<04:14, 324.10it/s]"
+        "text": "\rExecuting Runnable:  76%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c  | 75662/100000 [00:49<00:14, 1626.99it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  18%|\u2588\u258a        | 17770/100000 [00:52<04:18, 317.74it/s]"
+        "text": "\rExecuting Runnable:  77%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b  | 76512/100000 [00:50<00:14, 1648.73it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  18%|\u2588\u258a        | 17930/100000 [00:52<04:18, 317.40it/s]"
+        "text": "\rExecuting Runnable:  77%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b  | 77344/100000 [00:50<00:13, 1653.27it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  18%|\u2588\u258a        | 18106/100000 [00:53<04:10, 327.14it/s]"
+        "text": "\rExecuting Runnable:  78%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a  | 78171/100000 [00:51<00:13, 1646.54it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  18%|\u2588\u258a        | 18297/100000 [00:53<03:58, 342.77it/s]"
+        "text": "\rExecuting Runnable:  79%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589  | 78995/100000 [00:51<00:12, 1629.53it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  18%|\u2588\u258a        | 18474/100000 [00:54<03:55, 346.02it/s]"
+        "text": "\rExecuting Runnable:  80%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589  | 79813/100000 [00:52<00:12, 1630.89it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  19%|\u2588\u258a        | 18648/100000 [00:54<04:03, 333.70it/s]"
+        "text": "\rExecuting Runnable:  81%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588  | 80630/100000 [00:52<00:11, 1631.70it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  19%|\u2588\u2589        | 18816/100000 [00:55<04:07, 327.68it/s]"
+        "text": "\rExecuting Runnable:  81%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f | 81446/100000 [00:53<00:12, 1509.85it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  19%|\u2588\u2589        | 18981/100000 [00:55<04:18, 313.90it/s]"
+        "text": "\rExecuting Runnable:  82%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f | 82210/100000 [00:53<00:12, 1449.09it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  19%|\u2588\u2589        | 19158/100000 [00:56<04:08, 325.13it/s]"
+        "text": "\rExecuting Runnable:  83%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e | 83014/100000 [00:54<00:11, 1493.15it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  19%|\u2588\u2589        | 19322/100000 [00:56<04:21, 308.04it/s]"
+        "text": "\rExecuting Runnable:  84%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d | 83768/100000 [00:55<00:10, 1483.84it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  19%|\u2588\u2589        | 19478/100000 [00:57<04:21, 308.07it/s]"
+        "text": "\rExecuting Runnable:  85%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d | 84575/100000 [00:55<00:10, 1520.83it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  20%|\u2588\u2589        | 19658/100000 [00:57<04:08, 322.70it/s]"
+        "text": "\rExecuting Runnable:  85%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c | 85391/100000 [00:56<00:09, 1552.75it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  20%|\u2588\u2589        | 19821/100000 [00:58<04:18, 310.69it/s]"
+        "text": "\rExecuting Runnable:  86%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c | 86171/100000 [00:56<00:08, 1550.66it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  20%|\u2588\u2589        | 19978/100000 [00:58<04:31, 295.15it/s]"
+        "text": "\rExecuting Runnable:  87%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b | 86990/100000 [00:57<00:08, 1576.00it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  20%|\u2588\u2588        | 20127/100000 [00:59<04:33, 291.97it/s]"
+        "text": "\rExecuting Runnable:  88%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a | 87815/100000 [00:57<00:07, 1597.39it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  20%|\u2588\u2588        | 20297/100000 [01:00<04:21, 305.30it/s]"
+        "text": "\rExecuting Runnable:  89%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a | 88620/100000 [00:58<00:07, 1600.67it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  20%|\u2588\u2588        | 20451/100000 [01:00<04:26, 298.08it/s]"
+        "text": "\rExecuting Runnable:  89%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589 | 89429/100000 [00:58<00:06, 1605.42it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  21%|\u2588\u2588        | 20640/100000 [01:01<04:07, 320.75it/s]"
+        "text": "\rExecuting Runnable:  90%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588 | 90233/100000 [00:59<00:06, 1586.04it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  21%|\u2588\u2588        | 20832/100000 [01:01<03:53, 338.67it/s]"
+        "text": "\rExecuting Runnable:  91%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588 | 91058/100000 [00:59<00:05, 1604.55it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  21%|\u2588\u2588        | 21003/100000 [01:02<03:57, 332.46it/s]"
+        "text": "\rExecuting Runnable:  92%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f| 91861/100000 [01:00<00:05, 1601.14it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  21%|\u2588\u2588        | 21171/100000 [01:02<04:05, 321.16it/s]"
+        "text": "\rExecuting Runnable:  93%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e| 92699/100000 [01:00<00:04, 1623.39it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  21%|\u2588\u2588\u258f       | 21333/100000 [01:03<04:10, 313.85it/s]"
+        "text": "\rExecuting Runnable:  94%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e| 93521/100000 [01:01<00:03, 1629.11it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  22%|\u2588\u2588\u258f       | 21530/100000 [01:03<03:53, 336.37it/s]"
+        "text": "\rExecuting Runnable:  94%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d| 94394/100000 [01:01<00:03, 1663.51it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  22%|\u2588\u2588\u258f       | 21726/100000 [01:04<03:42, 352.25it/s]"
+        "text": "\rExecuting Runnable:  95%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c| 95227/100000 [01:02<00:02, 1662.87it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  22%|\u2588\u2588\u258f       | 21918/100000 [01:04<03:36, 361.46it/s]"
+        "text": "\rExecuting Runnable:  96%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c| 96059/100000 [01:02<00:02, 1650.36it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  22%|\u2588\u2588\u258f       | 22105/100000 [01:05<03:33, 364.51it/s]"
+        "text": "\rExecuting Runnable:  97%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b| 96897/100000 [01:03<00:01, 1657.69it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  22%|\u2588\u2588\u258f       | 22289/100000 [01:05<03:32, 364.91it/s]"
+        "text": "\rExecuting Runnable:  98%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a| 97727/100000 [01:03<00:01, 1645.81it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  22%|\u2588\u2588\u258f       | 22472/100000 [01:06<03:58, 324.89it/s]"
+        "text": "\rExecuting Runnable:  99%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a| 98551/100000 [01:04<00:00, 1636.82it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  23%|\u2588\u2588\u258e       | 22639/100000 [01:06<03:58, 323.92it/s]"
+        "text": "\rExecuting Runnable:  99%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589| 99370/100000 [01:04<00:00, 1590.72it/s]"
       },
       {
-        "text": "\rExecuting Runnable:  23%|\u2588\u2588\u258e       | 22804/100000 [01:07<04:12, 305.98it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  23%|\u2588\u2588\u258e       | 22979/100000 [01:08<04:02, 317.69it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  23%|\u2588\u2588\u258e       | 23141/100000 [01:08<04:06, 312.15it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  23%|\u2588\u2588\u258e       | 23299/100000 [01:09<04:11, 304.66it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  23%|\u2588\u2588\u258e       | 23453/100000 [01:09<04:18, 295.70it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  24%|\u2588\u2588\u258e       | 23602/100000 [01:10<04:24, 288.35it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  24%|\u2588\u2588\u258e       | 23747/100000 [01:10<04:24, 287.92it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  24%|\u2588\u2588\u258d       | 23892/100000 [01:11<04:37, 274.55it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  24%|\u2588\u2588\u258d       | 24030/100000 [01:11<04:42, 269.01it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  24%|\u2588\u2588\u258d       | 24165/100000 [01:12<04:44, 266.92it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  24%|\u2588\u2588\u258d       | 24299/100000 [01:12<04:53, 258.22it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  24%|\u2588\u2588\u258d       | 24429/100000 [01:13<04:52, 257.94it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  25%|\u2588\u2588\u258d       | 24559/100000 [01:14<04:59, 251.92it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  25%|\u2588\u2588\u258d       | 24686/100000 [01:14<05:00, 250.93it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  25%|\u2588\u2588\u258d       | 24842/100000 [01:15<04:39, 268.44it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  25%|\u2588\u2588\u258c       | 25032/100000 [01:15<04:09, 300.89it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  25%|\u2588\u2588\u258c       | 25199/100000 [01:16<04:01, 310.35it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  25%|\u2588\u2588\u258c       | 25370/100000 [01:16<03:53, 319.60it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  26%|\u2588\u2588\u258c       | 25555/100000 [01:17<03:42, 334.25it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  26%|\u2588\u2588\u258c       | 25733/100000 [01:17<03:38, 340.20it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  26%|\u2588\u2588\u258c       | 25920/100000 [01:18<03:31, 349.98it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  26%|\u2588\u2588\u258c       | 26101/100000 [01:18<03:29, 353.41it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  26%|\u2588\u2588\u258b       | 26278/100000 [01:19<03:38, 337.51it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  26%|\u2588\u2588\u258b       | 26448/100000 [01:19<03:55, 312.56it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  27%|\u2588\u2588\u258b       | 26607/100000 [01:20<04:06, 297.29it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  27%|\u2588\u2588\u258b       | 26758/100000 [01:20<04:14, 287.94it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  27%|\u2588\u2588\u258b       | 26904/100000 [01:21<04:24, 276.53it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  27%|\u2588\u2588\u258b       | 27044/100000 [01:22<04:30, 270.00it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  27%|\u2588\u2588\u258b       | 27180/100000 [01:22<04:32, 267.09it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  27%|\u2588\u2588\u258b       | 27323/100000 [01:23<04:27, 272.19it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  27%|\u2588\u2588\u258b       | 27480/100000 [01:23<04:15, 283.66it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  28%|\u2588\u2588\u258a       | 27633/100000 [01:24<04:09, 289.75it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  28%|\u2588\u2588\u258a       | 27823/100000 [01:24<03:48, 315.72it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  28%|\u2588\u2588\u258a       | 28018/100000 [01:25<03:33, 337.44it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  28%|\u2588\u2588\u258a       | 28204/100000 [01:25<03:26, 347.27it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  28%|\u2588\u2588\u258a       | 28379/100000 [01:26<03:36, 331.02it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  29%|\u2588\u2588\u258a       | 28549/100000 [01:26<03:34, 333.40it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  29%|\u2588\u2588\u258a       | 28735/100000 [01:27<03:26, 344.59it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  29%|\u2588\u2588\u2589       | 28910/100000 [01:27<03:25, 345.43it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  29%|\u2588\u2588\u2589       | 29084/100000 [01:28<03:33, 332.54it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  29%|\u2588\u2588\u2589       | 29252/100000 [01:28<03:40, 320.55it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  29%|\u2588\u2588\u2589       | 29414/100000 [01:29<03:43, 315.76it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  30%|\u2588\u2588\u2589       | 29589/100000 [01:29<03:36, 325.11it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  30%|\u2588\u2588\u2589       | 29767/100000 [01:30<03:30, 333.63it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  30%|\u2588\u2588\u2589       | 29948/100000 [01:30<03:25, 341.43it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  30%|\u2588\u2588\u2588       | 30129/100000 [01:31<03:21, 347.20it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  30%|\u2588\u2588\u2588       | 30313/100000 [01:31<03:17, 353.07it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  30%|\u2588\u2588\u2588       | 30490/100000 [01:32<03:45, 308.61it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  31%|\u2588\u2588\u2588       | 30650/100000 [01:33<03:57, 291.62it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  31%|\u2588\u2588\u2588       | 30800/100000 [01:33<04:06, 280.64it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  31%|\u2588\u2588\u2588       | 30944/100000 [01:34<04:18, 267.62it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  31%|\u2588\u2588\u2588       | 31080/100000 [01:35<04:27, 257.84it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  31%|\u2588\u2588\u2588       | 31211/100000 [01:35<04:29, 254.99it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  31%|\u2588\u2588\u2588\u258f      | 31344/100000 [01:36<04:26, 257.54it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  31%|\u2588\u2588\u2588\u258f      | 31480/100000 [01:36<04:22, 261.21it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  32%|\u2588\u2588\u2588\u258f      | 31637/100000 [01:37<04:07, 276.19it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  32%|\u2588\u2588\u2588\u258f      | 31799/100000 [01:37<03:55, 289.97it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  32%|\u2588\u2588\u2588\u258f      | 31975/100000 [01:38<03:40, 307.85it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  32%|\u2588\u2588\u2588\u258f      | 32155/100000 [01:38<03:30, 323.02it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  32%|\u2588\u2588\u2588\u258f      | 32338/100000 [01:39<03:21, 335.26it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  33%|\u2588\u2588\u2588\u258e      | 32530/100000 [01:39<03:13, 349.29it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  33%|\u2588\u2588\u2588\u258e      | 32706/100000 [01:40<03:14, 345.31it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  33%|\u2588\u2588\u2588\u258e      | 32880/100000 [01:40<03:33, 313.85it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  33%|\u2588\u2588\u2588\u258e      | 33040/100000 [01:41<03:52, 287.90it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  33%|\u2588\u2588\u2588\u258e      | 33188/100000 [01:42<04:08, 269.33it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  33%|\u2588\u2588\u2588\u258e      | 33326/100000 [01:42<04:16, 259.89it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  33%|\u2588\u2588\u2588\u258e      | 33458/100000 [01:43<04:19, 256.73it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  34%|\u2588\u2588\u2588\u258e      | 33588/100000 [01:43<04:18, 257.20it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  34%|\u2588\u2588\u2588\u258e      | 33719/100000 [01:44<04:16, 258.49it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  34%|\u2588\u2588\u2588\u258d      | 33863/100000 [01:44<04:08, 266.54it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  34%|\u2588\u2588\u2588\u258d      | 34020/100000 [01:45<03:55, 280.03it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  34%|\u2588\u2588\u2588\u258d      | 34198/100000 [01:45<03:37, 302.17it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  34%|\u2588\u2588\u2588\u258d      | 34381/100000 [01:46<03:24, 320.37it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  35%|\u2588\u2588\u2588\u258d      | 34567/100000 [01:46<03:15, 335.28it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  35%|\u2588\u2588\u2588\u258d      | 34740/100000 [01:47<03:12, 338.32it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  35%|\u2588\u2588\u2588\u258d      | 34914/100000 [01:47<03:11, 340.62it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  35%|\u2588\u2588\u2588\u258c      | 35101/100000 [01:48<03:05, 350.23it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  35%|\u2588\u2588\u2588\u258c      | 35283/100000 [01:48<03:02, 354.21it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  35%|\u2588\u2588\u2588\u258c      | 35467/100000 [01:49<03:00, 357.89it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  36%|\u2588\u2588\u2588\u258c      | 35653/100000 [01:49<02:57, 361.72it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  36%|\u2588\u2588\u2588\u258c      | 35834/100000 [01:50<03:00, 355.12it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  36%|\u2588\u2588\u2588\u258c      | 36019/100000 [01:50<02:58, 359.03it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  36%|\u2588\u2588\u2588\u258c      | 36199/100000 [01:51<03:04, 345.89it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  36%|\u2588\u2588\u2588\u258b      | 36373/100000 [01:51<03:06, 342.00it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  37%|\u2588\u2588\u2588\u258b      | 36545/100000 [01:52<03:20, 317.03it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  37%|\u2588\u2588\u2588\u258b      | 36716/100000 [01:52<03:15, 323.42it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  37%|\u2588\u2588\u2588\u258b      | 36880/100000 [01:53<03:17, 318.91it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  37%|\u2588\u2588\u2588\u258b      | 37054/100000 [01:54<03:12, 326.82it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  37%|\u2588\u2588\u2588\u258b      | 37235/100000 [01:54<03:06, 336.68it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  37%|\u2588\u2588\u2588\u258b      | 37420/100000 [01:55<03:00, 345.99it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  38%|\u2588\u2588\u2588\u258a      | 37606/100000 [01:55<02:56, 353.20it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  38%|\u2588\u2588\u2588\u258a      | 37784/100000 [01:56<02:56, 351.70it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  38%|\u2588\u2588\u2588\u258a      | 37961/100000 [01:56<03:02, 339.67it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  38%|\u2588\u2588\u2588\u258a      | 38132/100000 [01:57<03:15, 316.42it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  38%|\u2588\u2588\u2588\u258a      | 38293/100000 [01:57<03:18, 310.98it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  38%|\u2588\u2588\u2588\u258a      | 38450/100000 [01:58<03:19, 308.92it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  39%|\u2588\u2588\u2588\u258a      | 38641/100000 [01:58<03:06, 329.12it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  39%|\u2588\u2588\u2588\u2589      | 38807/100000 [01:59<03:12, 318.60it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  39%|\u2588\u2588\u2588\u2589      | 38968/100000 [01:59<03:24, 298.98it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  39%|\u2588\u2588\u2588\u2589      | 39120/100000 [02:00<03:26, 294.52it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  39%|\u2588\u2588\u2588\u2589      | 39300/100000 [02:01<03:14, 312.58it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  39%|\u2588\u2588\u2588\u2589      | 39486/100000 [02:01<03:03, 329.28it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  40%|\u2588\u2588\u2588\u2589      | 39653/100000 [02:02<03:02, 330.15it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  40%|\u2588\u2588\u2588\u2589      | 39820/100000 [02:02<03:02, 329.30it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  40%|\u2588\u2588\u2588\u2588      | 40003/100000 [02:03<02:56, 339.82it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  40%|\u2588\u2588\u2588\u2588      | 40188/100000 [02:03<02:51, 348.27it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  40%|\u2588\u2588\u2588\u2588      | 40363/100000 [02:04<02:59, 333.00it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  41%|\u2588\u2588\u2588\u2588      | 40531/100000 [02:04<03:02, 325.29it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  41%|\u2588\u2588\u2588\u2588      | 40721/100000 [02:05<02:54, 340.53it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  41%|\u2588\u2588\u2588\u2588      | 40915/100000 [02:05<02:46, 354.21it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  41%|\u2588\u2588\u2588\u2588      | 41107/100000 [02:06<02:42, 362.70it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  41%|\u2588\u2588\u2588\u2588\u258f     | 41296/100000 [02:06<02:40, 366.83it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  41%|\u2588\u2588\u2588\u2588\u258f     | 41485/100000 [02:07<02:38, 369.85it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  42%|\u2588\u2588\u2588\u2588\u258f     | 41673/100000 [02:07<02:36, 371.58it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  42%|\u2588\u2588\u2588\u2588\u258f     | 41861/100000 [02:08<02:36, 372.56it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  42%|\u2588\u2588\u2588\u2588\u258f     | 42048/100000 [02:08<02:35, 372.41it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  42%|\u2588\u2588\u2588\u2588\u258f     | 42236/100000 [02:09<02:34, 373.13it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  42%|\u2588\u2588\u2588\u2588\u258f     | 42425/100000 [02:09<02:33, 374.08it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  43%|\u2588\u2588\u2588\u2588\u258e     | 42613/100000 [02:10<02:35, 368.73it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  43%|\u2588\u2588\u2588\u2588\u258e     | 42798/100000 [02:10<02:39, 358.77it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  43%|\u2588\u2588\u2588\u2588\u258e     | 42978/100000 [02:11<02:43, 348.00it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  43%|\u2588\u2588\u2588\u2588\u258e     | 43167/100000 [02:11<02:39, 356.43it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  43%|\u2588\u2588\u2588\u2588\u258e     | 43346/100000 [02:12<02:47, 339.01it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  44%|\u2588\u2588\u2588\u2588\u258e     | 43517/100000 [02:13<03:02, 308.80it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  44%|\u2588\u2588\u2588\u2588\u258e     | 43675/100000 [02:13<03:12, 292.65it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  44%|\u2588\u2588\u2588\u2588\u258d     | 43842/100000 [02:14<03:04, 303.62it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  44%|\u2588\u2588\u2588\u2588\u258d     | 44033/100000 [02:14<02:52, 324.89it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  44%|\u2588\u2588\u2588\u2588\u258d     | 44209/100000 [02:15<02:47, 332.21it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  44%|\u2588\u2588\u2588\u2588\u258d     | 44396/100000 [02:15<02:41, 343.98it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  45%|\u2588\u2588\u2588\u2588\u258d     | 44585/100000 [02:16<02:36, 353.41it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  45%|\u2588\u2588\u2588\u2588\u258d     | 44764/100000 [02:16<02:44, 336.79it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  45%|\u2588\u2588\u2588\u2588\u258d     | 44944/100000 [02:17<02:40, 342.91it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  45%|\u2588\u2588\u2588\u2588\u258c     | 45133/100000 [02:17<02:35, 352.79it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  45%|\u2588\u2588\u2588\u2588\u258c     | 45326/100000 [02:18<02:31, 361.95it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  46%|\u2588\u2588\u2588\u2588\u258c     | 45513/100000 [02:18<02:29, 365.35it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  46%|\u2588\u2588\u2588\u2588\u258c     | 45699/100000 [02:19<02:28, 366.80it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  46%|\u2588\u2588\u2588\u2588\u258c     | 45883/100000 [02:19<02:29, 362.42it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  46%|\u2588\u2588\u2588\u2588\u258c     | 46065/100000 [02:20<02:28, 361.98it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  46%|\u2588\u2588\u2588\u2588\u258c     | 46247/100000 [02:20<02:31, 353.76it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  46%|\u2588\u2588\u2588\u2588\u258b     | 46429/100000 [02:21<02:30, 356.66it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  47%|\u2588\u2588\u2588\u2588\u258b     | 46619/100000 [02:21<02:26, 363.51it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  47%|\u2588\u2588\u2588\u2588\u258b     | 46811/100000 [02:22<02:24, 369.19it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  47%|\u2588\u2588\u2588\u2588\u258b     | 46996/100000 [02:22<02:26, 363.02it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  47%|\u2588\u2588\u2588\u2588\u258b     | 47179/100000 [02:23<02:25, 363.41it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  47%|\u2588\u2588\u2588\u2588\u258b     | 47366/100000 [02:23<02:23, 366.53it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  48%|\u2588\u2588\u2588\u2588\u258a     | 47550/100000 [02:24<02:23, 366.59it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  48%|\u2588\u2588\u2588\u2588\u258a     | 47734/100000 [02:24<02:23, 363.46it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  48%|\u2588\u2588\u2588\u2588\u258a     | 47916/100000 [02:25<02:26, 355.69it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  48%|\u2588\u2588\u2588\u2588\u258a     | 48095/100000 [02:25<02:26, 353.96it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  48%|\u2588\u2588\u2588\u2588\u258a     | 48282/100000 [02:26<02:23, 359.47it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  48%|\u2588\u2588\u2588\u2588\u258a     | 48475/100000 [02:26<02:20, 367.15it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  49%|\u2588\u2588\u2588\u2588\u258a     | 48659/100000 [02:27<02:27, 347.34it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  49%|\u2588\u2588\u2588\u2588\u2589     | 48834/100000 [02:28<02:43, 313.60it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  49%|\u2588\u2588\u2588\u2588\u2589     | 48995/100000 [02:28<02:49, 300.48it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  49%|\u2588\u2588\u2588\u2588\u2589     | 49158/100000 [02:29<02:45, 307.11it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  49%|\u2588\u2588\u2588\u2588\u2589     | 49314/100000 [02:29<02:52, 294.06it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  49%|\u2588\u2588\u2588\u2588\u2589     | 49465/100000 [02:30<02:50, 295.90it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  50%|\u2588\u2588\u2588\u2588\u2589     | 49615/100000 [02:30<02:53, 289.61it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  50%|\u2588\u2588\u2588\u2588\u2589     | 49761/100000 [02:31<02:57, 283.41it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  50%|\u2588\u2588\u2588\u2588\u2589     | 49922/100000 [02:32<02:50, 293.88it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  50%|\u2588\u2588\u2588\u2588\u2588     | 50109/100000 [02:32<02:37, 316.48it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  50%|\u2588\u2588\u2588\u2588\u2588     | 50269/100000 [02:33<02:38, 312.88it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  50%|\u2588\u2588\u2588\u2588\u2588     | 50427/100000 [02:33<02:41, 306.58it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  51%|\u2588\u2588\u2588\u2588\u2588     | 50612/100000 [02:34<02:32, 324.74it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  51%|\u2588\u2588\u2588\u2588\u2588     | 50805/100000 [02:34<02:23, 342.58it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  51%|\u2588\u2588\u2588\u2588\u2588     | 50999/100000 [02:35<02:17, 355.88it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  51%|\u2588\u2588\u2588\u2588\u2588     | 51189/100000 [02:35<02:14, 362.80it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  51%|\u2588\u2588\u2588\u2588\u2588\u258f    | 51371/100000 [02:36<02:14, 362.50it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  52%|\u2588\u2588\u2588\u2588\u2588\u258f    | 51560/100000 [02:36<02:12, 366.32it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  52%|\u2588\u2588\u2588\u2588\u2588\u258f    | 51746/100000 [02:37<02:11, 367.94it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  52%|\u2588\u2588\u2588\u2588\u2588\u258f    | 51931/100000 [02:37<02:13, 359.63it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  52%|\u2588\u2588\u2588\u2588\u2588\u258f    | 52112/100000 [02:38<02:28, 322.16it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  52%|\u2588\u2588\u2588\u2588\u2588\u258f    | 52277/100000 [02:38<02:38, 301.86it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  52%|\u2588\u2588\u2588\u2588\u2588\u258f    | 52432/100000 [02:39<02:45, 288.23it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  53%|\u2588\u2588\u2588\u2588\u2588\u258e    | 52579/100000 [02:40<02:50, 278.65it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  53%|\u2588\u2588\u2588\u2588\u2588\u258e    | 52768/100000 [02:40<02:34, 304.83it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  53%|\u2588\u2588\u2588\u2588\u2588\u258e    | 52955/100000 [02:41<02:25, 323.46it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  53%|\u2588\u2588\u2588\u2588\u2588\u258e    | 53129/100000 [02:41<02:21, 330.36it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  53%|\u2588\u2588\u2588\u2588\u2588\u258e    | 53316/100000 [02:42<02:16, 342.47it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  53%|\u2588\u2588\u2588\u2588\u2588\u258e    | 53489/100000 [02:42<02:18, 336.85it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  54%|\u2588\u2588\u2588\u2588\u2588\u258e    | 53659/100000 [02:43<02:21, 326.57it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  54%|\u2588\u2588\u2588\u2588\u2588\u258d    | 53824/100000 [02:43<02:31, 305.78it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  54%|\u2588\u2588\u2588\u2588\u2588\u258d    | 53979/100000 [02:44<02:38, 290.09it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  54%|\u2588\u2588\u2588\u2588\u2588\u258d    | 54126/100000 [02:45<02:40, 285.30it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  54%|\u2588\u2588\u2588\u2588\u2588\u258d    | 54270/100000 [02:45<02:41, 282.44it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  54%|\u2588\u2588\u2588\u2588\u2588\u258d    | 54412/100000 [02:46<02:43, 278.38it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  55%|\u2588\u2588\u2588\u2588\u2588\u258d    | 54552/100000 [02:46<02:43, 278.25it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  55%|\u2588\u2588\u2588\u2588\u2588\u258d    | 54692/100000 [02:47<02:43, 276.46it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  55%|\u2588\u2588\u2588\u2588\u2588\u258d    | 54831/100000 [02:47<02:45, 273.66it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  55%|\u2588\u2588\u2588\u2588\u2588\u258d    | 54971/100000 [02:48<02:43, 275.47it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  55%|\u2588\u2588\u2588\u2588\u2588\u258c    | 55110/100000 [02:48<02:42, 275.71it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  55%|\u2588\u2588\u2588\u2588\u2588\u258c    | 55258/100000 [02:49<02:39, 281.32it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  55%|\u2588\u2588\u2588\u2588\u2588\u258c    | 55403/100000 [02:49<02:37, 283.64it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  56%|\u2588\u2588\u2588\u2588\u2588\u258c    | 55551/100000 [02:50<02:34, 286.80it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  56%|\u2588\u2588\u2588\u2588\u2588\u258c    | 55695/100000 [02:50<02:37, 282.18it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  56%|\u2588\u2588\u2588\u2588\u2588\u258c    | 55837/100000 [02:51<02:39, 277.67it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  56%|\u2588\u2588\u2588\u2588\u2588\u258c    | 56012/100000 [02:51<02:27, 298.66it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  56%|\u2588\u2588\u2588\u2588\u2588\u258c    | 56191/100000 [02:52<02:18, 315.89it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  56%|\u2588\u2588\u2588\u2588\u2588\u258b    | 56377/100000 [02:52<02:11, 332.41it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  57%|\u2588\u2588\u2588\u2588\u2588\u258b    | 56557/100000 [02:53<02:07, 340.24it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  57%|\u2588\u2588\u2588\u2588\u2588\u258b    | 56741/100000 [02:53<02:04, 347.77it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  57%|\u2588\u2588\u2588\u2588\u2588\u258b    | 56916/100000 [02:54<02:03, 347.87it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  57%|\u2588\u2588\u2588\u2588\u2588\u258b    | 57091/100000 [02:54<02:11, 326.76it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  57%|\u2588\u2588\u2588\u2588\u2588\u258b    | 57256/100000 [02:55<02:18, 308.69it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  57%|\u2588\u2588\u2588\u2588\u2588\u258b    | 57413/100000 [02:56<02:23, 295.91it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  58%|\u2588\u2588\u2588\u2588\u2588\u258a    | 57563/100000 [02:56<02:25, 291.78it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  58%|\u2588\u2588\u2588\u2588\u2588\u258a    | 57710/100000 [02:57<02:28, 284.05it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  58%|\u2588\u2588\u2588\u2588\u2588\u258a    | 57853/100000 [02:57<02:31, 278.44it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  58%|\u2588\u2588\u2588\u2588\u2588\u258a    | 58003/100000 [02:58<02:27, 284.36it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  58%|\u2588\u2588\u2588\u2588\u2588\u258a    | 58179/100000 [02:58<02:18, 302.92it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  58%|\u2588\u2588\u2588\u2588\u2588\u258a    | 58332/100000 [02:59<02:24, 288.55it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  58%|\u2588\u2588\u2588\u2588\u2588\u258a    | 58492/100000 [02:59<02:19, 297.19it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  59%|\u2588\u2588\u2588\u2588\u2588\u258a    | 58672/100000 [03:00<02:11, 315.05it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  59%|\u2588\u2588\u2588\u2588\u2588\u2589    | 58831/100000 [03:00<02:15, 303.37it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  59%|\u2588\u2588\u2588\u2588\u2588\u2589    | 58984/100000 [03:01<02:20, 292.45it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  59%|\u2588\u2588\u2588\u2588\u2588\u2589    | 59166/100000 [03:01<02:10, 312.33it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  59%|\u2588\u2588\u2588\u2588\u2588\u2589    | 59347/100000 [03:02<02:04, 326.39it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  60%|\u2588\u2588\u2588\u2588\u2588\u2589    | 59538/100000 [03:02<01:58, 342.34it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  60%|\u2588\u2588\u2588\u2588\u2588\u2589    | 59711/100000 [03:03<02:05, 320.75it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  60%|\u2588\u2588\u2588\u2588\u2588\u2589    | 59874/100000 [03:04<02:13, 299.55it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  60%|\u2588\u2588\u2588\u2588\u2588\u2588    | 60027/100000 [03:04<02:19, 286.61it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  60%|\u2588\u2588\u2588\u2588\u2588\u2588    | 60173/100000 [03:05<02:24, 275.69it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  60%|\u2588\u2588\u2588\u2588\u2588\u2588    | 60313/100000 [03:05<02:27, 268.87it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  60%|\u2588\u2588\u2588\u2588\u2588\u2588    | 60472/100000 [03:06<02:20, 282.19it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  61%|\u2588\u2588\u2588\u2588\u2588\u2588    | 60662/100000 [03:06<02:07, 309.28it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  61%|\u2588\u2588\u2588\u2588\u2588\u2588    | 60832/100000 [03:07<02:03, 317.44it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  61%|\u2588\u2588\u2588\u2588\u2588\u2588    | 60993/100000 [03:07<02:02, 317.98it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  61%|\u2588\u2588\u2588\u2588\u2588\u2588    | 61154/100000 [03:08<02:03, 314.64it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  61%|\u2588\u2588\u2588\u2588\u2588\u2588\u258f   | 61313/100000 [03:08<02:08, 301.85it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  61%|\u2588\u2588\u2588\u2588\u2588\u2588\u258f   | 61481/100000 [03:09<02:03, 311.29it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  62%|\u2588\u2588\u2588\u2588\u2588\u2588\u258f   | 61669/100000 [03:09<01:56, 329.94it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  62%|\u2588\u2588\u2588\u2588\u2588\u2588\u258f   | 61851/100000 [03:10<01:52, 339.44it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  62%|\u2588\u2588\u2588\u2588\u2588\u2588\u258f   | 62031/100000 [03:10<01:50, 345.16it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  62%|\u2588\u2588\u2588\u2588\u2588\u2588\u258f   | 62217/100000 [03:11<01:47, 352.65it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  62%|\u2588\u2588\u2588\u2588\u2588\u2588\u258f   | 62400/100000 [03:11<01:45, 356.29it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  63%|\u2588\u2588\u2588\u2588\u2588\u2588\u258e   | 62579/100000 [03:12<01:45, 353.73it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  63%|\u2588\u2588\u2588\u2588\u2588\u2588\u258e   | 62761/100000 [03:13<01:44, 356.45it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  63%|\u2588\u2588\u2588\u2588\u2588\u2588\u258e   | 62948/100000 [03:13<01:42, 361.64it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  63%|\u2588\u2588\u2588\u2588\u2588\u2588\u258e   | 63131/100000 [03:14<01:41, 362.69it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  63%|\u2588\u2588\u2588\u2588\u2588\u2588\u258e   | 63315/100000 [03:14<01:40, 363.74it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  63%|\u2588\u2588\u2588\u2588\u2588\u2588\u258e   | 63497/100000 [03:15<01:46, 343.96it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  64%|\u2588\u2588\u2588\u2588\u2588\u2588\u258e   | 63680/100000 [03:15<01:43, 350.26it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  64%|\u2588\u2588\u2588\u2588\u2588\u2588\u258d   | 63857/100000 [03:16<01:44, 345.12it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  64%|\u2588\u2588\u2588\u2588\u2588\u2588\u258d   | 64031/100000 [03:16<01:46, 336.72it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  64%|\u2588\u2588\u2588\u2588\u2588\u2588\u258d   | 64210/100000 [03:17<01:44, 342.54it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  64%|\u2588\u2588\u2588\u2588\u2588\u2588\u258d   | 64382/100000 [03:17<01:46, 334.61it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  65%|\u2588\u2588\u2588\u2588\u2588\u2588\u258d   | 64550/100000 [03:18<01:50, 321.53it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  65%|\u2588\u2588\u2588\u2588\u2588\u2588\u258d   | 64712/100000 [03:18<01:51, 315.89it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  65%|\u2588\u2588\u2588\u2588\u2588\u2588\u258d   | 64888/100000 [03:19<01:47, 325.73it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  65%|\u2588\u2588\u2588\u2588\u2588\u2588\u258c   | 65061/100000 [03:19<01:45, 331.15it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  65%|\u2588\u2588\u2588\u2588\u2588\u2588\u258c   | 65245/100000 [03:20<01:41, 341.74it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  65%|\u2588\u2588\u2588\u2588\u2588\u2588\u258c   | 65417/100000 [03:20<01:41, 341.31it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  66%|\u2588\u2588\u2588\u2588\u2588\u2588\u258c   | 65589/100000 [03:21<01:47, 319.63it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  66%|\u2588\u2588\u2588\u2588\u2588\u2588\u258c   | 65751/100000 [03:22<01:52, 305.30it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  66%|\u2588\u2588\u2588\u2588\u2588\u2588\u258c   | 65914/100000 [03:22<01:49, 310.94it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  66%|\u2588\u2588\u2588\u2588\u2588\u2588\u258c   | 66095/100000 [03:23<01:44, 325.17it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  66%|\u2588\u2588\u2588\u2588\u2588\u2588\u258b   | 66281/100000 [03:23<01:39, 338.58it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  66%|\u2588\u2588\u2588\u2588\u2588\u2588\u258b   | 66452/100000 [03:24<01:42, 328.23it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  67%|\u2588\u2588\u2588\u2588\u2588\u2588\u258b   | 66618/100000 [03:24<01:42, 325.18it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  67%|\u2588\u2588\u2588\u2588\u2588\u2588\u258b   | 66800/100000 [03:25<01:38, 336.10it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  67%|\u2588\u2588\u2588\u2588\u2588\u2588\u258b   | 66977/100000 [03:25<01:36, 340.68it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  67%|\u2588\u2588\u2588\u2588\u2588\u2588\u258b   | 67148/100000 [03:26<01:42, 320.91it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  67%|\u2588\u2588\u2588\u2588\u2588\u2588\u258b   | 67312/100000 [03:26<01:41, 322.84it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  67%|\u2588\u2588\u2588\u2588\u2588\u2588\u258b   | 67499/100000 [03:27<01:36, 337.19it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  68%|\u2588\u2588\u2588\u2588\u2588\u2588\u258a   | 67680/100000 [03:27<01:33, 344.26it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  68%|\u2588\u2588\u2588\u2588\u2588\u2588\u258a   | 67855/100000 [03:28<01:33, 345.33it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  68%|\u2588\u2588\u2588\u2588\u2588\u2588\u258a   | 68029/100000 [03:28<01:37, 327.06it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  68%|\u2588\u2588\u2588\u2588\u2588\u2588\u258a   | 68213/100000 [03:29<01:33, 338.65it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  68%|\u2588\u2588\u2588\u2588\u2588\u2588\u258a   | 68393/100000 [03:29<01:31, 344.70it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  69%|\u2588\u2588\u2588\u2588\u2588\u2588\u258a   | 68577/100000 [03:30<01:29, 351.04it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  69%|\u2588\u2588\u2588\u2588\u2588\u2588\u2589   | 68754/100000 [03:30<01:31, 343.09it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  69%|\u2588\u2588\u2588\u2588\u2588\u2588\u2589   | 68937/100000 [03:31<01:28, 349.70it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  69%|\u2588\u2588\u2588\u2588\u2588\u2588\u2589   | 69116/100000 [03:31<01:27, 352.13it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  69%|\u2588\u2588\u2588\u2588\u2588\u2588\u2589   | 69303/100000 [03:32<01:25, 358.29it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  69%|\u2588\u2588\u2588\u2588\u2588\u2588\u2589   | 69483/100000 [03:32<01:26, 352.03it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  70%|\u2588\u2588\u2588\u2588\u2588\u2588\u2589   | 69660/100000 [03:33<01:26, 350.30it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  70%|\u2588\u2588\u2588\u2588\u2588\u2588\u2589   | 69846/100000 [03:33<01:24, 356.59it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  70%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588   | 70025/100000 [03:34<01:30, 332.52it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  70%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588   | 70193/100000 [03:35<01:38, 303.76it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  70%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588   | 70360/100000 [03:35<01:35, 311.51it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  71%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588   | 70519/100000 [03:36<01:39, 295.60it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  71%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588   | 70670/100000 [03:36<01:42, 286.98it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  71%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588   | 70840/100000 [03:37<01:36, 301.32it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  71%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588   | 71022/100000 [03:37<01:30, 318.59it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  71%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588   | 71184/100000 [03:38<01:30, 317.31it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  71%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f  | 71358/100000 [03:38<01:27, 325.81it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  72%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f  | 71527/100000 [03:39<01:26, 329.02it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  72%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f  | 71695/100000 [03:39<01:25, 330.56it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  72%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f  | 71861/100000 [03:40<01:31, 308.61it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  72%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f  | 72018/100000 [03:41<01:35, 293.77it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  72%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f  | 72167/100000 [03:41<01:40, 278.27it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  72%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f  | 72327/100000 [03:42<01:35, 289.39it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  72%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f  | 72474/100000 [03:42<01:36, 283.88it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  73%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e  | 72618/100000 [03:43<01:40, 272.53it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  73%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e  | 72764/100000 [03:43<01:38, 277.40it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  73%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e  | 72954/100000 [03:44<01:28, 305.99it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  73%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e  | 73132/100000 [03:44<01:23, 320.11it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  73%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e  | 73294/100000 [03:45<01:27, 304.70it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  73%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e  | 73448/100000 [03:46<01:31, 289.39it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  74%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e  | 73595/100000 [03:46<01:36, 272.64it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  74%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e  | 73733/100000 [03:47<01:39, 265.19it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  74%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d  | 73867/100000 [03:47<01:43, 253.39it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  74%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d  | 73998/100000 [03:48<01:41, 255.25it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  74%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d  | 74127/100000 [03:48<01:44, 248.35it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  74%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d  | 74252/100000 [03:49<01:45, 243.60it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  74%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d  | 74380/100000 [03:49<01:43, 246.77it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  75%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d  | 74505/100000 [03:50<01:43, 247.47it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  75%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d  | 74629/100000 [03:50<01:42, 246.78it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  75%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d  | 74755/100000 [03:51<01:41, 248.04it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  75%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d  | 74880/100000 [03:51<01:41, 248.55it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  75%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c  | 75013/100000 [03:52<01:38, 253.48it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  75%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c  | 75180/100000 [03:52<01:29, 277.36it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  75%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c  | 75363/100000 [03:53<01:21, 303.39it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  76%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c  | 75540/100000 [03:53<01:16, 318.12it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  76%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c  | 75718/100000 [03:54<01:13, 329.08it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  76%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c  | 75889/100000 [03:54<01:12, 332.45it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  76%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c  | 76077/100000 [03:55<01:09, 345.40it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  76%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b  | 76262/100000 [03:55<01:07, 352.27it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  76%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b  | 76439/100000 [03:56<01:06, 351.73it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  77%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b  | 76626/100000 [03:56<01:05, 358.00it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  77%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b  | 76806/100000 [03:57<01:12, 318.75it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  77%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b  | 76970/100000 [03:58<01:21, 283.52it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  77%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b  | 77118/100000 [03:59<01:26, 265.11it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  77%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b  | 77255/100000 [03:59<01:28, 258.45it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  77%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b  | 77388/100000 [04:00<01:29, 252.02it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  78%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a  | 77516/100000 [04:00<01:31, 246.15it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  78%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a  | 77641/100000 [04:01<01:31, 243.57it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  78%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a  | 77765/100000 [04:01<01:30, 244.34it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  78%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a  | 77888/100000 [04:02<01:33, 237.61it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  78%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a  | 78013/100000 [04:02<01:31, 240.79it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  78%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a  | 78140/100000 [04:03<01:29, 244.49it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  78%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a  | 78267/100000 [04:03<01:28, 246.84it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  78%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a  | 78391/100000 [04:04<01:28, 245.26it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  79%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a  | 78514/100000 [04:04<01:27, 244.80it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  79%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a  | 78637/100000 [04:05<01:28, 241.00it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  79%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589  | 78758/100000 [04:05<01:30, 234.35it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  79%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589  | 78876/100000 [04:06<01:30, 233.86it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  79%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589  | 78994/100000 [04:06<01:30, 233.01it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  79%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589  | 79111/100000 [04:07<01:31, 229.07it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  79%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589  | 79227/100000 [04:08<01:30, 229.44it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  79%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589  | 79342/100000 [04:08<01:30, 229.11it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  79%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589  | 79457/100000 [04:09<01:30, 227.64it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  80%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589  | 79573/100000 [04:09<01:29, 228.62it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  80%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589  | 79688/100000 [04:10<01:29, 225.90it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  80%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589  | 79801/100000 [04:10<01:31, 221.18it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  80%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589  | 79912/100000 [04:11<01:31, 220.33it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  80%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588  | 80023/100000 [04:11<01:31, 218.79it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  80%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588  | 80138/100000 [04:12<01:29, 221.94it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  80%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588  | 80250/100000 [04:12<01:30, 219.06it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  80%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588  | 80360/100000 [04:13<01:30, 217.84it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  80%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588  | 80469/100000 [04:13<01:36, 202.30it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  81%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588  | 80651/100000 [04:14<01:18, 247.62it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  81%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588  | 80813/100000 [04:14<01:11, 269.26it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  81%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588  | 80974/100000 [04:15<01:07, 283.85it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  81%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588  | 81118/100000 [04:15<01:09, 273.31it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  81%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f | 81270/100000 [04:16<01:06, 281.47it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  81%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f | 81427/100000 [04:16<01:03, 290.41it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  82%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f | 81574/100000 [04:17<01:07, 271.60it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  82%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f | 81712/100000 [04:18<01:10, 260.44it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  82%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f | 81844/100000 [04:18<01:10, 257.73it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  82%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f | 81974/100000 [04:19<01:13, 245.25it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  82%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f | 82098/100000 [04:19<01:12, 245.24it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  82%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f | 82273/100000 [04:20<01:04, 274.72it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  82%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f | 82412/100000 [04:20<01:04, 272.46it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  83%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e | 82550/100000 [04:21<01:09, 250.11it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  83%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e | 82678/100000 [04:22<01:14, 231.99it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  83%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e | 82801/100000 [04:22<01:13, 235.36it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  83%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e | 82964/100000 [04:23<01:05, 259.73it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  83%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e | 83097/100000 [04:23<01:07, 251.90it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  83%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e | 83225/100000 [04:24<01:07, 248.02it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  83%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e | 83351/100000 [04:24<01:13, 226.60it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  83%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e | 83467/100000 [04:25<01:14, 220.78it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  84%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e | 83583/100000 [04:25<01:13, 223.54it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  84%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e | 83696/100000 [04:26<01:12, 224.10it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  84%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d | 83809/100000 [04:26<01:13, 219.34it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  84%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d | 83920/100000 [04:27<01:17, 207.46it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  84%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d | 84032/100000 [04:28<01:15, 211.53it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  84%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d | 84178/100000 [04:28<01:07, 234.14it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  84%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d | 84327/100000 [04:29<01:02, 252.47it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  84%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d | 84455/100000 [04:29<01:01, 252.09it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  85%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d | 84582/100000 [04:30<01:04, 240.73it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  85%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d | 84704/100000 [04:30<01:03, 240.97it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  85%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d | 84846/100000 [04:31<00:59, 253.10it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  85%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c | 85012/100000 [04:31<00:54, 275.92it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  85%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c | 85173/100000 [04:32<00:51, 289.05it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  85%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c | 85339/100000 [04:32<00:48, 301.62it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  85%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c | 85491/100000 [04:33<00:50, 289.53it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  86%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c | 85663/100000 [04:33<00:47, 304.81it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  86%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c | 85817/100000 [04:34<00:52, 270.44it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  86%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c | 85957/100000 [04:35<00:55, 252.44it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  86%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c | 86087/100000 [04:35<00:57, 242.35it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  86%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c | 86211/100000 [04:36<00:58, 237.45it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  86%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b | 86332/100000 [04:36<00:58, 232.67it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  86%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b | 86450/100000 [04:37<00:59, 228.19it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  87%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b | 86567/100000 [04:37<00:58, 229.12it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  87%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b | 86683/100000 [04:38<00:58, 227.92it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  87%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b | 86801/100000 [04:38<00:57, 230.02it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  87%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b | 86917/100000 [04:39<00:58, 223.23it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  87%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b | 87033/100000 [04:39<00:57, 225.30it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  87%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b | 87146/100000 [04:40<00:57, 224.26it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  87%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b | 87259/100000 [04:40<00:57, 220.76it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  87%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b | 87370/100000 [04:41<00:57, 219.16it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  88%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a | 87545/100000 [04:42<00:48, 256.94it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  88%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a | 87697/100000 [04:42<00:45, 270.66it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  88%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a | 87848/100000 [04:43<00:43, 279.48it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  88%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a | 88028/100000 [04:43<00:39, 302.92it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  88%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a | 88193/100000 [04:44<00:38, 310.51it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  88%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a | 88364/100000 [04:44<00:36, 319.45it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  89%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a | 88533/100000 [04:45<00:35, 324.27it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  89%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a | 88696/100000 [04:45<00:38, 290.56it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  89%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589 | 88845/100000 [04:46<00:42, 261.15it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  89%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589 | 88981/100000 [04:47<00:43, 254.42it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  89%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589 | 89151/100000 [04:47<00:39, 276.68it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  89%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589 | 89321/100000 [04:48<00:36, 293.68it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  89%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589 | 89485/100000 [04:48<00:34, 302.71it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  90%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589 | 89644/100000 [04:49<00:33, 306.44it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  90%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589 | 89812/100000 [04:49<00:32, 314.82it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  90%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589 | 89971/100000 [04:50<00:35, 278.77it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  90%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588 | 90128/100000 [04:50<00:34, 287.94it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  90%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588 | 90276/100000 [04:51<00:33, 286.66it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  90%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588 | 90434/100000 [04:51<00:32, 294.48it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  91%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588 | 90597/100000 [04:52<00:31, 303.12it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  91%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588 | 90776/100000 [04:52<00:28, 318.68it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  91%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588 | 90938/100000 [04:53<00:28, 320.23it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  91%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588 | 91100/100000 [04:53<00:27, 319.15it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  91%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f| 91261/100000 [04:54<00:27, 317.02it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  91%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f| 91420/100000 [04:54<00:27, 312.78it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  92%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f| 91577/100000 [04:55<00:29, 285.14it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  92%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f| 91723/100000 [04:56<00:30, 274.22it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  92%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f| 91862/100000 [04:56<00:32, 246.71it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  92%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f| 91989/100000 [04:57<00:33, 241.47it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  92%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f| 92112/100000 [04:57<00:32, 241.99it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  92%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f| 92235/100000 [04:58<00:32, 242.56it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  92%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f| 92358/100000 [04:58<00:32, 236.68it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  92%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258f| 92480/100000 [04:59<00:31, 238.48it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  93%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e| 92605/100000 [04:59<00:30, 241.69it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  93%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e| 92766/100000 [05:00<00:27, 264.69it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  93%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e| 92929/100000 [05:00<00:25, 282.52it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  93%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e| 93095/100000 [05:01<00:23, 296.94it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  93%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e| 93262/100000 [05:01<00:21, 307.65it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  93%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e| 93431/100000 [05:02<00:20, 316.60it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  94%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e| 93605/100000 [05:02<00:19, 325.55it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  94%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d| 93769/100000 [05:03<00:20, 298.44it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  94%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d| 93921/100000 [05:04<00:21, 280.69it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  94%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d| 94064/100000 [05:04<00:22, 269.31it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  94%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d| 94201/100000 [05:05<00:22, 252.93it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  94%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d| 94330/100000 [05:06<00:23, 243.23it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  94%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d| 94453/100000 [05:06<00:23, 236.56it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  95%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d| 94602/100000 [05:07<00:21, 252.85it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  95%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d| 94769/100000 [05:07<00:19, 275.24it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  95%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d| 94937/100000 [05:08<00:17, 292.16it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  95%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c| 95100/100000 [05:08<00:16, 301.51it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  95%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c| 95272/100000 [05:09<00:15, 313.83it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  95%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c| 95443/100000 [05:09<00:14, 321.67it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  96%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c| 95627/100000 [05:10<00:13, 335.32it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  96%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c| 95807/100000 [05:10<00:12, 342.38it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  96%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c| 95981/100000 [05:11<00:11, 343.61it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  96%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c| 96158/100000 [05:11<00:11, 346.30it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  96%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b| 96332/100000 [05:12<00:10, 337.55it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  97%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b| 96502/100000 [05:12<00:10, 323.90it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  97%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b| 96671/100000 [05:13<00:10, 327.79it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  97%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b| 96842/100000 [05:13<00:09, 331.67it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  97%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b| 97009/100000 [05:14<00:09, 327.97it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  97%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b| 97183/100000 [05:14<00:08, 333.61it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  97%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b| 97351/100000 [05:15<00:08, 330.33it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  98%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a| 97527/100000 [05:15<00:07, 336.59it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  98%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a| 97696/100000 [05:16<00:07, 309.76it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  98%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a| 97862/100000 [05:16<00:06, 315.88it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  98%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a| 98024/100000 [05:17<00:06, 317.14it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  98%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a| 98184/100000 [05:17<00:05, 308.87it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  98%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a| 98340/100000 [05:18<00:05, 304.14it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  99%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a| 98508/100000 [05:18<00:04, 313.07it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  99%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a| 98689/100000 [05:19<00:04, 327.12it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  99%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589| 98859/100000 [05:19<00:03, 330.31it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  99%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589| 99025/100000 [05:20<00:03, 324.43it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  99%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589| 99188/100000 [05:21<00:02, 321.41it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable:  99%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589| 99355/100000 [05:21<00:01, 325.06it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589| 99528/100000 [05:22<00:01, 330.97it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589| 99695/100000 [05:22<00:00, 331.45it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589| 99861/100000 [05:23<00:00, 320.88it/s]"
-      },
-      {
-        "text": "\rExecuting Runnable: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 100000/100000 [05:23<00:00, 309.09it/s]"
+        "text": "\rExecuting Runnable: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 100000/100000 [01:05<00:00, 1538.28it/s]"
       },
       {
         "text": "\n"
@@ -1878,10 +438,10 @@
         "text": "\rRunning Sim:   0%|          | 0/60 [00:00<?, ?it/s]"
       },
       {
-        "text": "\rRunning Sim:  52%|\u2588\u2588\u2588\u2588\u2588\u258f    | 31/60 [00:00<00:00, 60.11it/s]"
+        "text": "\rRunning Sim:  68%|\u2588\u2588\u2588\u2588\u2588\u2588\u258a   | 41/60 [00:00<00:00, 80.56it/s]"
       },
       {
-        "text": "\rRunning Sim: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 60/60 [00:01<00:00, 56.60it/s]"
+        "text": "\rRunning Sim: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 60/60 [00:00<00:00, 78.87it/s]"
       },
       {
         "text": "\n"
@@ -1894,13 +454,13 @@
     ],
     [
       {
-        "text": "Per-species relative inventory drift during binned coagulation:\n[[ 0.34930354  0.1670074   0.09463224 -0.07514708 -0.58659935 -0.45392996\n  -0.56499467 -0.57597825 -0.58659935  0.16682671 -0.58287603]]\n"
+        "text": "Per-species relative inventory drift during binned coagulation:\n[[ 0.33010071  0.15110582  0.08015624 -0.08655511 -0.59072279 -0.4597831\n  -0.56939795 -0.58024109 -0.59072278  0.15077678 -0.58705028]]\n"
       }
     ]
   ],
   "files": {
-    "source.py": "63676f5a70ff17573de988730a99b1d25954d074d6ce723c905bb94550a21560",
+    "source.py": "9a3469de9eec1ddcdf35f817a31f9545c5ba571eaf0bec8a67948c7b69d74653",
     "figure-9-1.png": "844eb22ab0daf80095ad0488d909caf9b6fb185bdd12016113cae361a0f10ab7",
-    "figure-13-1.png": "57d4f7a7c3256d949bd6dc9a91e290efd006c17d09e64b0c42199911f8148311"
+    "figure-13-1.png": "9299e9f153f204a211311fdc566ec1047d87234f5b368b6a934e0b5f4ea82fd2"
   }
 }

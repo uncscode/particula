@@ -138,7 +138,7 @@ if __name__ == "__main__":
     report = run_example()
 
 # %% [markdown]
-# Collisions reduce the particle count by about 0.72 per cm³ from an initial
+# Collisions reduce the particle count by about 0.70 per cm³ from an initial
 # 10,000 per cm³. The small difference is easier to see than the change in
 # total density. This calculation is small enough to finish locally. Use a
 # hosted run only if you need to test the transfer and the remote environment.
