@@ -72,6 +72,65 @@ def test_bat_water_and_organic_inventories_at_branch_limits(
         )
 
 
+@pytest.mark.parametrize("target", [0.0, 0.3])
+@pytest.mark.parametrize(
+    ("oxygen", "alpha", "wet_total"),
+    [
+        ([0.8, 0.8], [1, 1], 6.3706),
+        ([0.8, 0.335294], [1, 1], 5.8084),
+        ([0.8, 0.335292], [1, 0], 4.1277),
+        ([0.2, 0.2], [0, 0], 5.2931),
+    ],
+)
+def test_bat_allocation_across_binary_miscibility_limit(
+    target, oxygen, alpha, wet_total
+):
+    """Track both organics as the semivolatile switches liquids."""
+    inventory = np.array([2.0, 6.0])  # µg/m³
+    descriptors = {
+        "molar_mass": np.full(2, 200.0),
+        "oxygen2carbon": np.array(oxygen),
+        "density": np.full(2, 1400.0),
+    }
+    gamma, water, allocation = (
+        partitioning.get_properties_for_liquid_vapor_partitioning(
+            target, **descriptors
+        )
+    )
+    expected = np.column_stack((alpha, 1 - np.array(alpha)))
+    assert_array_equal(allocation, expected)
+    result = LiquidVaporPartitioningStrategy(target).solve(
+        c_star_j_dry=np.array([0.0, 5.0]),
+        concentration_organic_matter=inventory,
+        **descriptors,
+    )
+    assert result.beta_phase is not None
+    liquids = (result.alpha_phase, result.beta_phase)
+    wet = np.column_stack([p.species_concentrations for p in liquids])
+    organic = wet * (1 - water)
+    condensed = inventory * result.partition_coefficients
+    assert_allclose(organic, condensed[:, None] * expected, rtol=1e-13, atol=0)
+    assert_allclose(
+        organic.sum(axis=0),
+        [p.total_concentration - p.water_concentration for p in liquids],
+        rtol=1e-13,
+        atol=0,
+    )
+
+    # Recover vapor from the semivolatile's mole fraction in its liquid.
+    phase = 1 - alpha[1]
+    moles = organic[:, phase].sum() / 200 + result.water_content[phase] / 18.015
+    vapor = 5 * gamma[1, phase] * (organic[1, phase] / 200) / moles
+    assert_allclose(organic.sum(axis=1) + [0, vapor], inventory, rtol=1e-12)
+    if target == 0:
+        # Shared: 6-x = 5x/(2+x). Separate: 6-x = 5.
+        assert result.water_content == (0.0, 0.0)
+        solute = 3.0 if alpha[0] == alpha[1] else 1.0
+        assert_allclose(condensed, [2, solute], rtol=0, atol=1e-12)
+    else:
+        assert_allclose(condensed.sum(), wet_total, rtol=0, atol=5e-5)
+
+
 def test_hydrophobic_organic_shares_a_solve_with_a_miscible_species():
     """The first wet sample exceeds unit activity for the second species."""
     target = 0.6

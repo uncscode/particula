@@ -126,24 +126,40 @@ def _validate_closed_species_reservoir(strategy: EquilibriaStrategy) -> None:
 class LiquidVaporPartitioningStrategy(EquilibriaStrategy):
     """Liquid-vapor partitioning equilibrium strategy.
 
-    Wraps the partitioning helpers to compute equilibrium between gas and
-    condensed phases while exposing structured results.
+    The built-in BAT model divides each condensed organic between alpha
+    and beta using its own binary mixture with water. Crossing a miscibility
+    limit can put a semivolatile and its seed in separate liquids even
+    when dry. The solver balances mass for that allocation without testing
+    whether a single liquid is more stable or averaging the two predictions.
 
     Args:
-        water_activity: Target water activity (0-1 range). Defaults to 0.5.
+        water_activity: Target water activity in [0, 1]. BAT defaults to 0.5.
+        activity_model: Optional mixture model with its own partitioning
+            rules. Omit to use BAT.
 
     Examples:
+        Lower only the semivolatile's O:C across the limit. Each row gives
+        water activity, O:C and condensed organic mass excluding water
+        (µg/m³). The seed stays in alpha as the semivolatile moves to beta.
+
         >>> import numpy as np
-        >>> strategy = LiquidVaporPartitioningStrategy(water_activity=0.75)
-        >>> result = strategy.solve(
-        ...     c_star_j_dry=np.array([1e-6, 1e-4, 1e-2]),
-        ...     concentration_organic_matter=np.array([1.0, 5.0, 10.0]),
-        ...     molar_mass=np.array([200.0, 200.0, 200.0]),
-        ...     oxygen2carbon=np.array([0.2, 0.3, 0.5]),
-        ...     density=np.array([1200.0, 1200.0, 1200.0]),
-        ... )
-        >>> isinstance(result.partition_coefficients, np.ndarray)
-        True
+        >>> from particula.equilibria import LiquidVaporPartitioningStrategy
+        >>> inventory = np.array([2.0, 6.0])  # seed and semivolatile, µg/m³
+        >>> for aw in (0.0, 0.3):
+        ...     for oc in (0.335294, 0.335292):
+        ...         result = LiquidVaporPartitioningStrategy(aw).solve(
+        ...             c_star_j_dry=np.array([0.0, 5.0]),  # µg/m³
+        ...             concentration_organic_matter=inventory,
+        ...             molar_mass=np.full(2, 200.0),  # g/mol
+        ...             oxygen2carbon=np.array([0.8, oc]),
+        ...             density=np.full(2, 1400.0),  # kg/m³
+        ...         )
+        ...         organic = inventory * result.partition_coefficients
+        ...         print(aw, oc, f"{organic.sum():.4f}")
+        0.0 0.335294 5.0000
+        0.0 0.335292 3.0000
+        0.3 0.335294 5.8084
+        0.3 0.335292 4.1277
     """
 
     def __init__(

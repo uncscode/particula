@@ -109,4 +109,44 @@ used little or no involatile seed, rerun it before interpreting dilution or
 evaporation. The former optimizer could report success with too little
 condensed material, even with a small residual.
 
+### Check which organics share a liquid
+
+The built-in BAT calculation in `LiquidVaporPartitioningStrategy` assigns
+each condensed organic to the alpha and beta liquids using that species’
+binary mixture with water. A small change in O:C can switch which liquid
+receives a species and how much of it condenses.
+
+Consider 2 µg/m³ of involatile seed with O:C 0.8 and 6 µg/m³ of a
+semivolatile with a dry saturation concentration of 5 µg/m³. Both have
+molar mass 200 g/mol and density 1400 kg/m³. Change only the semivolatile’s
+O:C across the binary miscibility limit for these inputs. The seed stays
+in alpha. The table gives **condensed organic mass** in µg/m³, calculated
+as the sum of inventory times partition coefficient for each species.
+Phase totals also include water.
+
+| Semivolatile O:C | Liquid receiving the semivolatile | Dry | Water activity 0.3 |
+| --- | --- | ---: | ---: |
+| 0.335294 | Alpha, with the seed | 5.0000 | 5.8084 |
+| 0.335292 | Beta, alone when dry | 3.0000 | 4.1277 |
+
+When dry, the organic activity coefficients are one. If both organics
+share a liquid, the seed dilutes the semivolatile. For a condensed
+semivolatile concentration $x$ in µg/m³, equal molar masses give a vapor
+balance of $6-x=5x/(2+x)$. Thus 3 µg/m³ of the semivolatile condenses.
+In a separate liquid the pure semivolatile sustains 5 µg/m³ in the vapor,
+leaving only 1 µg/m³ condensed. The gas holds the extra 2 µg/m³.
+
+Both solutions balance mass. A branch that cannot reach the requested
+water activity receives zero mass. The step comes from allocating the
+organics separately. Convergence cannot tell you which liquid arrangement
+is stable. If plausible O:C values span the limit, compare the organic
+mass and phase allocations on both sides before interpreting the change.
+
+[Gorkowski et al. (2019), section 4.1](https://doi.org/10.5194/acp-19-13383-2019)
+compare against a single organic-rich liquid. When the split predicts less
+condensed organic mass, they average each species’ gas–particle partition
+coefficients from the two calculations. They also describe an optional
+common separation point for the mixture. Particula’s built-in BAT route
+uses neither adjustment. A supplied `activity_model` sets its own rules.
+
 [Liquid–vapor partitioning theory](../../../theory/thermodynamics/equilibria-theory.md)
