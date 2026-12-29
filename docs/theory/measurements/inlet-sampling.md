@@ -266,6 +266,9 @@ def sampling_factors(
     if not tube_speed > 0:
         raise ValueError("Use a positive actual flow.")
     ratio = wind_speed / tube_speed
+    # Allow only unit-conversion roundoff at equal speeds.
+    if abs(ratio - 1) <= 4 * np.finfo(float).eps:
+        ratio = 1.0
     if not 0.2 <= ratio <= 5:
         raise ValueError("Aspiration needs a wind/tube speed ratio of 0.2 to 5.")
     if not 1 <= ratio <= 10:

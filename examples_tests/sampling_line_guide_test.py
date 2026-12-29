@@ -48,6 +48,12 @@ def test_handbook_sampling_factors(capsys):
             np.prod(ratios, axis=0), expected, atol=0.0005
         )
 
+    # Converting an isokinetic speed through L/min can round it upward.
+    flow = 1.7 * np.pi * 0.010**2 / 4 * 60000
+    equal = factors(10e-6, flow=flow, wind_speed=1.7)
+    assert equal[0] == equal[1] == 1
+    with pytest.raises(ValueError, match="Entry.*ratio"):
+        factors(10e-6, flow=flow, wind_speed=1.7 - 1e-10)
     factors(7e-6, wind_speed=(5 - 1e-10) * speed)
     with pytest.raises(ValueError, match="Aspiration.*ratio"):
         factors(7e-6, wind_speed=(5 + 1e-10) * speed)

@@ -90,6 +90,16 @@ def test_inlet_ranges(fit, stokes, speeds):
                 fit(*args)
 
 
+def test_isokinetic_flow_conversion():
+    """Use a single speed to keep the exact isokinetic limit after conversion."""
+    flow = 1.7 * np.pi * 0.010**2 / 4 * 60000
+    speed = (flow / 60000) / (np.pi * 0.010**2 / 4)
+    assert speed > 1.7
+    with pytest.raises(ValueError, match="entry"):
+        entry(0.1, 1.7, speed)
+    assert entry(0.1, speed, speed) == aspiration(0.1, speed, speed) == 1
+
+
 def test_wind_slower_than_suction():
     """A slower wind depletes the aspirated sample and rules out Eq. 12."""
     assert 0.5 < aspiration(0.5, 1, 2) < 1
