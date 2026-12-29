@@ -9,6 +9,7 @@
     "from numpy.typing import NDArray",
     "from particula._citation_guard import current_witness, strategy_query",
     "from particula.dynamics.coagulation.brownian_kernel import get_brownian_kernel_via_system_state",
+    "from particula.dynamics.mass_mobility import MassMobility, MobilityStrategy",
     "from particula.particles.particle_data import ParticleData",
     "from typing import Union",
     "import logging",
@@ -37,8 +38,28 @@
         {"branch": "configuration", "status": "no-independent-claim", "reason": "Store controls. The top-level dry preview lists conditional method candidates."}
       ],
       "calls": {
+        "self._set_mobility": {"status": "reviewed", "reason": "MobilityStrategy validates and stores the optional calibration without evaluating it."},
         "super": {"status": "reviewed", "reason": "Delegate configuration to the strategy base."},
         "super().__init__": {"status": "reviewed", "reason": "Initialize distribution controls."}
+      }
+    },
+    "BrownianCoagulationStrategy._transport_radius": {
+      "decisions": [
+        {"branch": "diagnostic radius", "status": "outside-scope", "reason": "Friction and diffusive Knudsen diagnostics use the volume-equivalent or calibrated mobility radius in m. Neither diagnostic establishes a Brownian kernel evaluation."}
+      ],
+      "calls": {
+        "_get_mass": {"status": "reviewed", "reason": "Get total wet mass per member in kg."},
+        "_get_radius": {"status": "reviewed", "reason": "Get the default wet volume-equivalent radius in m."},
+        "relation.radius": {"status": "reviewed", "reason": "MassMobility converts current wet mass to mobility radius in m with the supplied power law."}
+      }
+    },
+    "BrownianCoagulationStrategy._diffusive_potential_ratio": {
+      "decisions": [
+        {"branch": "diagnostic charge correction", "status": "outside-scope", "reason": "The aggregate diagnostic uses a neutral potential ratio of zero. The default delegates to the inherited Coulomb calculation. Neither branch contributes to the neutral kernel."}
+      ],
+      "calls": {
+        "super": {"status": "reviewed", "reason": "Select the inherited diagnostic."},
+        "super()._diffusive_potential_ratio": {"status": "reviewed", "reason": "CoagulationStrategyABC supplies the dimensionless potential ratio for the default sphere."}
       }
     },
     "BrownianCoagulationStrategy.dimensionless_kernel": {
@@ -63,11 +84,13 @@
     },
     "_material_kernel": {
       "decisions": [
-        {"branch": "material rows", "status": "no-independent-claim", "reason": "Derive wet sphere-equivalent radius and total wet mass per particle before evaluating the system law. No separate publication for container access."}
+        {"branch": "material rows", "status": "no-independent-claim", "reason": "Read total wet mass per particle and, by default, wet volume-equivalent radius before evaluating the system law. No separate publication for container access."},
+        {"branch": "aggregate radius", "status": "outside-scope", "reason": "The optional law uses half the mobility diameter for drag, collection length and assumed contact radius while retaining wet mass for thermal speed. Kernel credit does not cover the user calibration or the contact assumption."}
       ],
       "calls": {
         "_get_mass": {"status": "reviewed", "reason": "Get wet mass per member in kg."},
         "_get_radius": {"status": "reviewed", "reason": "Get wet radius in m."},
+        "relation.radius": {"status": "reviewed", "reason": "MassMobility evaluates (D₀/2)(m/m₀)^(1/x) in m from the current wet mass in kg."},
         "system_kernel": {"status": "reviewed", "reason": "Use the selected system-state method."}
       }
     }
