@@ -4,7 +4,11 @@ import csv
 import re
 from collections import Counter
 from dataclasses import asdict, dataclass, fields
+from functools import lru_cache
+from html.parser import HTMLParser
 from pathlib import Path
+
+from markdown_it import MarkdownIt
 
 HERE = Path(__file__).resolve().parent
 DOCS = HERE.parents[1] / "docs"
@@ -53,6 +57,35 @@ class Entry:
     anchor: str
     entry_type: str
     related_terms: str
+
+
+def split_terms(value: str) -> tuple[str, ...]:
+    """Split a raw aliases or related_terms cell without changing spelling."""
+    return tuple(
+        term.strip() for term in re.split(r"[;|]", value) if term.strip()
+    )
+
+
+class _PageIds(HTMLParser):
+    """Count explicit IDs on every element, ignoring comments."""
+
+    def __init__(self):
+        super().__init__()
+        self.ids = Counter()
+
+    def handle_starttag(self, tag, attrs):
+        self.ids.update(value for name, value in attrs if name == "id")
+
+
+@lru_cache(maxsize=160)
+def _page_ids(source):
+    # Cache by content so a changed article is always checked afresh.
+    if source.startswith("---\n"):
+        source = source.split("\n---\n", 1)[-1]
+    parser = _PageIds()
+    parser.feed(MarkdownIt("commonmark").render(source))
+    parser.close()
+    return parser.ids
 
 
 def _read(path, record):
@@ -106,12 +139,9 @@ class Concordance:
             ):
                 raise ValueError(f"Invalid title or route for {section.key}")
             source = docs / f"{section.route}.md"
-            anchors = Counter(
-                re.findall(
-                    r'<a id="([^"]+)"></a>', source.read_text(encoding="utf-8")
-                )
+            self._anchors[section.key] = _page_ids(
+                source.read_text(encoding="utf-8")
             )
-            self._anchors[section.key] = anchors
             self.url("key", section.key)
         if len(set(chapters.values())) != len(chapters):
             raise ValueError("Reused December chapter key")
