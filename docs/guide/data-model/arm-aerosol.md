@@ -121,9 +121,9 @@ still need a check against an original file.
 | Time-of-flight aerosol chemical speciation monitor | [`aosacsmtofspec.b1`](https://pcm.arm.gov/pcm/api/dods/aosacsmtofspec.b1) · 1.1 | Organics, sulfate, nitrate, ammonium and chloride mass concentrations | Schema fixture |
 | Single-particle soot photometer | [`aossp2bc60s.b1`](https://pcm.arm.gov/pcm/api/dods/aossp2bc60s.b1) · 1.2 | Refractory black carbon mass concentration, number per size bin, calibration and averaging interval | `mosaossp2bc60sM1.b1.20200411.000000.nc` (mass only). Synthetic files verify bins, calibration and intervals. |
 | Dual-spot aethalometer | [`aosaeth2spot.b1`](https://pcm.arm.gov/pcm/api/dods/aosaeth2spot.b1) · 4.1 | Equivalent black carbon mass concentration at 880 nm | Schema fixture |
-| Dry nephelometer | [`aosnephdry.b1`](https://pcm.arm.gov/pcm/api/dods/aosnephdry.b1) · 3.5 | Blue, green and red scattering coefficients and sample RH (fraction) | `sgpaosnephdryE13.b1.20240701.000001.nc` |
-| RH-scanning nephelometer | [`aosnephwet.b1`](https://pcm.arm.gov/pcm/api/dods/aosnephwet.b1) · 3.4 | Blue, green and red scattering coefficients and sample RH (fraction) | `sgpaosnephwetE13.b1.20230420.000004.nc` |
-| Three-wavelength cavity attenuated phase shift monitor | [`aoscaps3w.b1`](https://pcm.arm.gov/pcm/api/dods/aoscaps3w.b1) · 1.2 | Blue, green and red extinction coefficients | `sgpaoscaps3wE13.b1.20230420.000000.nc` |
+| Dry nephelometer | [`aosnephdry.b1`](https://pcm.arm.gov/pcm/api/dods/aosnephdry.b1) · 3.5 | Blue, green and red scattering coefficients, sample RH (fraction) and [optional density fields](#check-air-density-before-subtracting-scattering-from-extinction) | `sgpaosnephdryE13.b1.20240701.000001.nc` |
+| RH-scanning nephelometer | [`aosnephwet.b1`](https://pcm.arm.gov/pcm/api/dods/aosnephwet.b1) · 3.4 | Blue, green and red scattering coefficients, sample RH (fraction) and [optional density fields](#check-air-density-before-subtracting-scattering-from-extinction) | `sgpaosnephwetE13.b1.20230420.000004.nc` |
+| Three-wavelength cavity attenuated phase shift monitor | [`aoscaps3w.b1`](https://pcm.arm.gov/pcm/api/dods/aoscaps3w.b1) · 1.2 | Blue, green and red extinction coefficients and optional pressure and temperature | `sgpaoscaps3wE13.b1.20230420.000000.nc` |
 | Continuous light absorption photometer | [`aosclap3w.c1`](https://pcm.arm.gov/pcm/api/dods/aosclap3w.c1) · 1.3 | Blue, green and red absorption coefficients | Schema fixture |
 | Particle soot absorption photometer | [`aospsap3w.b1`](https://pcm.arm.gov/pcm/api/dods/aospsap3w.b1) · 3.6 | Blue, green and red filter transmittance | `sgpaospsap3wE13.b1.20230420.000000.nc` |
 | Tricolor absorption photometer | [`aostaprgb.b1`](https://pcm.arm.gov/pcm/api/dods/aostaprgb.b1) · 1.1 | Blue, green and red active-spot transmittance | Schema fixture |
@@ -131,7 +131,7 @@ still need a check against an original file.
 | Dual-column CCN counter, column B | [`aosccn2colb.b1`](https://pcm.arm.gov/pcm/api/dods/aosccn2colb.b1) · 2.13 | Same measurements for the independent second column | `sgpaosccn2colbE13.b1.20241030.000000.nc` |
 | Humidified tandem differential mobility analyzer | [`aoshtdmakappa.c1`](https://pcm.arm.gov/pcm/api/dods/aoshtdmakappa.c1) · 1.0 | Dry diameter, sample RH, peak growth factor and retrieved κ | Schema fixture |
 | Cimel sun photometer | [`csphotaodfiltqav3.a1`](https://pcm.arm.gov/pcm/api/dods/csphotaodfiltqav3.a1) · 1.1 | AERONET V3 Level 2.0 column aerosol optical depth and exact wavelength at eight nominal bands | `sgpcsphotaodfiltqav3C1.a1.20230708.160016.nc` |
-| Single-wavelength CAPS extinction monitor | [`aoscaps.b1`](https://pcm.arm.gov/pcm/api/dods/aoscaps.b1) · 1.1 | Red extinction coefficient and impactor state | `enaaoscapsC1.b1.20180702.000000.nc` |
+| Single-wavelength CAPS extinction monitor | [`aoscaps.b1`](https://pcm.arm.gov/pcm/api/dods/aoscaps.b1) · 1.1 | Red extinction coefficient, impactor state and optional pressure and temperature | `enaaoscapsC1.b1.20180702.000000.nc` |
 | Airborne fast integrated mobility spectrometer | [`aaffims.b1`](https://pcm.arm.gov/pcm/api/dods/aaffims.b1) · 1.0 | Reported size-resolved number concentration, geometric-diameter bounds and heater flag | `enaaaffimsF1.b1.20170707.103233.nc` |
 
 <details>
@@ -212,8 +212,9 @@ without a datastream attribute, pass the catalog ID as
 `stream`, `name`, `revision`, `channels` and `read(path)` method.
 
 Number concentrations are in m⁻³, mass concentrations in kg m⁻³, optical
-coefficients in m⁻¹, diameters in metres, and humidity and supersaturation
-in fractions. Column names follow the source file. The manifest records
+coefficients in m⁻¹, diameters in metres, pressure in Pa, temperature in K,
+and humidity and supersaturation in fractions. Column names follow
+the source file. The manifest records
 the source and output units, datastream, actual DOD version when supplied,
 filename and SHA-256.
 
@@ -245,11 +246,17 @@ to you. A missing comment leaves the reference conditions unconfirmed.
 | [Dry nephelometer 3.5](https://pcm.arm.gov/pcm/api/dods/aosnephdry.b1) | `density_correction_comment` reports scattering at 0 °C and 1013.25 hPa | `P_Neph_Dry` (hPa to Pa), `T_Neph_Dry` (°C to K), `density_correction_factor` (dimensionless) |
 | [Wet nephelometer 3.4](https://pcm.arm.gov/pcm/api/dods/aosnephwet.b1) | Same density reference, at the sample's measured humidity | `P_Neph_Wet` (hPa to Pa), `T_Neph_Wet` (°C to K), `density_correction_factor` (dimensionless) |
 
-Each optional field uses its own QC when supplied. A flagged pressure
-leaves valid scattering intact. CAPS measures `ambient_temperature` near
-the instrument. Establish whether it represents the cell temperature
-before using it. Check the direction of any supplied density factor and
-avoid correcting an already standardized value twice.
+Absent optional fields are skipped. An unexpected unit or dimension on a
+supplied field stops the import. Each field uses its own QC when supplied.
+A flagged pressure leaves valid scattering intact. CAPS measures
+`ambient_temperature` near the instrument. Establish whether it represents
+the cell temperature before using it.
+
+The density factor's field metadata retains `correction_equation` when
+supplied. ARM's equation uses the source pressure in hPa and temperature
+in °C. With the reader's Pa and K columns, the equivalent factor is
+`(101325 / pressure) × (temperature / 273.15)`. It converts sample scattering
+to the reference density. Avoid applying it again to standardized values.
 
 In a **synthetic** sample at 97500 Pa and 298.15 K, extinction is 30 Mm⁻¹
 and scattering is 27 Mm⁻¹ at the same wavelength and humidity. Assume
@@ -264,8 +271,8 @@ The green channels in these definitions are 532 nm for three-wavelength
 CAPS and 550 nm for the nephelometers. Check `measured_wavelength` and
 [the limits of extinction minus scattering](../../theory/measurements/cavity-extinction.md).
 The reference fields were tested with synthetic NetCDF files. Reimport
-original files to add missing information to older snapshots. The added
-profile entries change the product ID.
+original files to recover missing information. Even a newly retained
+comment changes the product ID. Existing snapshots remain readable.
 
 ### Compare SP2 black carbon with a filter sample
 

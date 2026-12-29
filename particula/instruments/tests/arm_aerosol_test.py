@@ -401,6 +401,7 @@ def test_neph_density_factor(tmp_path, condition, unit):
     path = tmp_path / "neph.nc"
     _write(path, f"aosneph{condition.lower()}.b1")
     pressure, temp = f"P_Neph_{condition}", f"T_Neph_{condition}"
+    equation = f"(1013.25 / {pressure}) * ({temp} + 273.15) / 273.15"
     with netcdf_file(path, "a") as ds:
         p = ds.createVariable(pressure, "d", ("time",))
         p.units = "hPa"
@@ -411,12 +412,18 @@ def test_neph_density_factor(tmp_path, condition, unit):
         ds.createVariable("qc_" + temp, "i", ("time",))[:] = [0, 4]
         factor = ds.createVariable("density_correction_factor", "d", ("time",))
         factor.units = unit
+        factor.correction_equation = equation
         factor[:] = 1.13
         ds.createVariable("qc_density_correction_factor", "i", ("time",))[:] = [
             1,
             0,
         ]
-    frame = read_arm_aerosol(path).frame
+    saved = save_measurement(read_arm_aerosol(path), tmp_path / "saved")
+    fields = {f["name"]: f for f in saved.manifest["profile"]["fields"]}
+    assert (
+        fields["density_correction_factor"]["correction_equation"] == equation
+    )
+    frame = saved.frame
     assert frame[pressure].to_list() == [97500, 97500]
     assert frame[temp].to_list() == [268.15, None]
     assert frame["density_correction_factor"].to_list() == [None, 1.13]
