@@ -168,8 +168,9 @@ the stored mass. In a well-mixed volume `V` (m³), exchange alone changes
 `C` at `−F/V` and `M` at `F`, conserving `V C + M`.
 
 This synthetic 100 m³ room starts with 100 µg airborne and 1200 µg stored.
-Use the CPU helper on just the vapor column. Carry its second return value
-to the next call and save it separately if you restart. For each ten seconds,
+Use the CPU helper for one box and one vapor at a time. Keep a separate
+mass for each box and vapor. Carry it to the next call and save it
+separately if you restart. In each ten-second interval,
 take two half steps of exchange around **one** full dilution step. Count
 the gas lost during that dilution step as exhaust.
 
@@ -224,6 +225,7 @@ material inventory divided by room volume is 10.626001 µg/m³, and about
 count here. Each separate step is exact for constant rates, but their
 composition approximates simultaneous exchange and ventilation. Halve
 `dt` and double the step count to check both inventories at the same time.
+Compare with the [simultaneous solution for this room](../../theory/indoor/indoor-chemistry-surface-reservoirs.md#theory-19.2.1-p20).
 
 ## Execution, validation, and recovery
 

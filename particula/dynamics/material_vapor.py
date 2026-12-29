@@ -1,14 +1,15 @@
 """Reversible exchange of a vapor with a material in a well-mixed box.
 
-For the linear model in https://github.com/uncscode/particula/issues/2387,
+For the linear exchange law in Alfarra et al. (2023), Eq. 2.4.2
+(https://doi.org/10.1007/978-3-031-22277-1_2), expressed in kg and seconds,
 the net flux to the material is F = v A C - b M (kg/s). With dC/dt = -F/V
 and dM/dt = F, the total mass V C + M is constant during exchange. The gas
 and material masses relax toward shares b/(k+b) and k/(k+b) of that total,
 respectively, where k = v A / V.
 """
 
-from math import exp, expm1, frexp, isfinite, ldexp
-from sys import float_info
+from decimal import Context, Decimal, localcontext
+from math import isfinite
 
 import numpy as np
 
@@ -28,20 +29,6 @@ def _nonnegative(value: float, name: str) -> float:
     return scalar
 
 
-def _product(*factors: float, divisor: float = 1.0) -> float:
-    """Scale by powers of two so only the final product can under/overflow."""
-    denominator, power = frexp(divisor)
-    mantissa, exponent = 1.0, -power
-    for factor in factors:
-        fraction, power = frexp(factor)
-        mantissa *= fraction
-        exponent += power
-    try:
-        return ldexp(mantissa / denominator, exponent)
-    except OverflowError as error:
-        raise ValueError("Exchange exceeds float range.") from error
-
-
 def get_material_vapor_exchange_step(
     concentration: float,
     material_mass: float,
@@ -54,7 +41,7 @@ def get_material_vapor_exchange_step(
 ) -> tuple[float, float]:
     """Exchange one vapor with a material at fixed volume and constant rates.
 
-    Pass the selected gas column's scalar value and retain the returned
+    Pass one box's scalar value for the selected vapor and retain the returned
     material mass separately between calls. This exact exchange step neither
     mutates the aerosol nor applies ventilation. All inputs must be finite
     nonnegative real scalars, with strictly positive volume.
@@ -88,33 +75,33 @@ def get_material_vapor_exchange_step(
     if time_step == 0:
         return concentration, material_mass
 
-    uptake = _product(uptake_velocity, area, divisor=volume)
-    if uptake == 0 and uptake_velocity > 0 and area > 0:
-        raise ValueError("Uptake rate is below float range.")
-    rate = uptake + release
-    if not isfinite(rate):
-        raise ValueError("Combined exchange rate must be finite.")
-    if rate == 0:
-        return concentration, material_mass
+    # A tiny rate can transfer a measurable mass in a large volume. Keep
+    # the wider exponent range through the sum of both contributions, then
+    # round each inventory once. Isolate precision from the caller's context.
+    with localcontext(Context(prec=40)):
+        air = Decimal(volume)
+        uptake = Decimal(uptake_velocity) * Decimal(area) / air
+        rate = uptake + Decimal(release)
+        if rate == 0:
+            return concentration, material_mass
+        if not isfinite(float(rate)) or (uptake and float(uptake) == 0):
+            raise ValueError("Exchange rate is outside float range.")
 
-    # Evaluate both shares directly. Subtracting uptake from the original
-    # gas would erase a small surviving vapor concentration after a long step.
-    depth = rate * time_step
-    # Applying the decay in halves keeps a representable remainder even
-    # when exp(-depth) alone would underflow.
-    half_decay = exp(-0.5 * depth)
-    # Integral of exp(-rate * t), including the limit for tiny steps.
-    duration = (
-        time_step if depth < float_info.epsilon else -expm1(-depth) / rate
-    )
-    new_concentration = concentration * half_decay * half_decay
-    new_concentration += _product(release, duration, concentration)
-    new_concentration += _product(
-        release, duration, material_mass, divisor=volume
-    )
-    new_mass = material_mass * half_decay * half_decay
-    new_mass += _product(uptake, duration, material_mass)
-    new_mass += _product(uptake, duration, concentration, volume)
+        depth = rate * Decimal(time_step)
+        remaining = (-depth).exp()
+        # Below this depth the linear term has relative error < 5e-21
+        # and avoids cancellation in 1 - exp(-depth).
+        relaxed = depth if depth < Decimal("1e-20") else 1 - remaining
+        total = air * Decimal(concentration) + Decimal(material_mass)
+        # Nonnegative shares preserve a small surviving concentration
+        # that subtraction of the net flux could cancel.
+        new_concentration = float(
+            remaining * Decimal(concentration)
+            + relaxed * total * Decimal(release) / (rate * air)
+        )
+        new_mass = float(
+            remaining * Decimal(material_mass) + relaxed * total * uptake / rate
+        )
     if not isfinite(new_concentration) or not isfinite(new_mass):
         raise ValueError("Exchange must give finite concentration and mass.")
     return new_concentration, new_mass
