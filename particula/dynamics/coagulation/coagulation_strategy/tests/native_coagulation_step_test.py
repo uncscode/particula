@@ -606,10 +606,58 @@ def test_uniform_composition_inventory_error_converges_with_grid(kind):
             gross_total, defect_total = gross.sum(axis=0), defect.sum(axis=0)
         errors.append(np.abs(defect_total / gross_total))
     errors = np.array(errors)
-    # Observed first-order PMF conversion and second-order PDF quadrature.
-    reduction = 0.55 if kind == "discrete" else 0.3
-    assert np.all(errors[1:] < reduction * errors[:-1])
-    assert np.all(errors[-1] < (0.007 if kind == "discrete" else 3e-5))
+    # Both measures converge quadratically for this well-resolved peak.
+    assert np.all(errors[1:] < 0.3 * errors[:-1])
+    assert np.all(errors[-1] < (5e-5 if kind == "discrete" else 3e-5))
+
+
+def test_discrete_brownian_pair_budget_and_hourly_drift():
+    """Separate width bias from initialization and upper-grid escape."""
+    strategy = _strategy("brownian", "discrete")
+    drift = []
+    for count in (32, 64):
+        radius = np.geomspace(2e-9, 500e-9, count)
+        # Equal log-radius intervals, with negligible tails. Prescribe the
+        # counts directly so this check is independent of PMF construction.
+        weights = np.exp(-0.5 * (np.log(radius / 20e-9) / np.log(1.5)) ** 2)
+        number = 1e12 * weights / weights.sum()
+        volume = 4 * np.pi / 3 * radius**3
+        particle = ParticleData(
+            masses=(1000 * volume)[None, :, None],
+            population=number[None].copy(),
+            charge=np.zeros((1, count)),
+            density=np.array([1000.0]),
+            volume=np.ones(1),
+            distribution_type="discrete",
+        )
+        kernel = strategy.kernel(particle, 298.15, 101325.0)
+        pairs = 0.5 * kernel * np.outer(number, number)
+        products = volume[:, None] + volume
+        escaped = products > volume[-1]
+        transfer = pairs * products
+        assert transfer[escaped].sum() < 1e-9 * transfer.sum()
+        loss = strategy.loss_rate(particle, kernel)
+        gain = strategy.gain_rate(particle, kernel)
+        npt.assert_allclose(loss @ volume, transfer.sum(), rtol=1e-14, atol=0)
+        # One birth per retained collision, two parents removed per event.
+        tolerance = 0.006 * (32 / count) ** 2
+        npt.assert_allclose(
+            gain @ volume, transfer[~escaped].sum(), rtol=tolerance, atol=0
+        )
+        npt.assert_allclose(
+            (loss - gain).sum(),
+            pairs.sum() + pairs[escaped].sum(),
+            rtol=tolerance,
+            atol=0,
+        )
+
+        for _ in range(360):
+            strategy.step(particle, 298.15, 101325.0, 10.0)
+        drift.append(
+            abs(particle.population[0] @ volume / (number @ volume) - 1)
+        )
+    assert drift[1] < 0.005
+    assert drift[1] < 0.3 * drift[0]
 
 
 @pytest.mark.parametrize("kind", ["discrete", "continuous_pdf"])
@@ -663,9 +711,9 @@ def test_brownian_balance_near_minimum_radius(kind, upper, volume, count):
         assert gross_mass[escaped].sum() < 1e-16 * gross_mass.sum()
         # These bounds are specific to this grid and distribution.
         # PDF number error need not decrease at every refinement.
-        # Forward PMF widths retain a first-order discretization error.
+        # Appreciable first-bin counts still limit PMF convergence here.
         tolerance = (
-            0.085 * (64 / count)
+            0.025 * (64 / count)
             if kind == "discrete"
             else 0.0005 * (64 / count) ** 2
         )

@@ -279,7 +279,8 @@ def test_rate_measures_and_gain_quadrature_have_independent_expected_values(
         if kind == "continuous_pdf"
         else _physical(particle)[1]
     )
-    widths = np.diff(radius, append=2 * radius[-1] - radius[-2])
+    edges = np.r_[radius[0], (radius[:-1] + radius[1:]) / 2, radius[-1]]
+    widths = np.diff(edges)
     pdf = 3e12
     particle.population[0] = pdf if kind == "continuous_pdf" else pdf * widths
     kernel_value = 2e-15

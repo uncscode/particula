@@ -122,8 +122,9 @@ def get_coagulation_gain_rate_discrete(
 ) -> Union[float, NDArray[np.float64]]:
     """Calculate the coagulation gain rate (using a quasi-continuous approach).
 
-    Convert per-bin number to density per radius using forward spacings
-    (repeat the last). For product radius r and smaller parent x, the other
+    Convert per-bin number to density per radius using arithmetic midpoint
+    edges bounded by the first and last nodes (trapezoidal weights).
+    For product radius r and smaller parent x, the other
     radius is y = (r³ − x³)^(1/3). Integrate the nonnegative part of the
     cubic pair-density spline times r²/y² over r_min ≤ x ≤ r/∛2 using
     n trapezoidal nodes. Products at or below ∛2 times the first radius
@@ -172,13 +173,14 @@ def get_coagulation_gain_rate_discrete(
     if not isinstance(concentration, np.ndarray):
         concentration = np.asarray([concentration])
 
-    delta_x_array = np.diff(radius, append=2 * radius[-1] - radius[-2])
-
-    # Convert concentration to number density per unit radius
-    concentration_pdf = concentration / delta_x_array
+    # Each interval contributes half its length to each adjacent node.
+    # Difference first so close nodes cannot round to the same midpoint.
+    spacing = np.diff(radius, prepend=radius[0], append=radius[-1])
+    widths = 0.5 * (spacing[:-1] + spacing[1:])
+    concentration_pdf = concentration / widths
 
     gain = _gain_per_radius(radius, concentration_pdf, kernel)
-    return gain * delta_x_array
+    return gain * widths
 
 
 def _gain_per_radius(
