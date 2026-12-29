@@ -731,7 +731,9 @@ def _wet_exchange_start(budget, gas_active, keys):
     # inventory to condition this row and start on the condensed side.
     ammonium, proton, chloride = (keys.index(i) for i in (204, 205, 242))
     paired = min(budget.conserved[ammonium], budget.conserved[chloride])
-    scale[proton] = max(abs(budget.conserved[proton]), paired, floor)
+    # A negative net proton inventory represents excess ammonia. It
+    # cannot supply a corresponding positive amount of dissolved H+.
+    scale[proton] = max(budget.conserved[proton], paired, floor)
     baseline = np.maximum(budget.aqueous, scale * 0.05)
     baseline[ammonium] = max(baseline[ammonium], paired)
     return scale, baseline, proton
