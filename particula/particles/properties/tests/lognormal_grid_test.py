@@ -281,3 +281,29 @@ def test_finite_counts_cannot_overflow_on_density_read():
             number_concentration=1e301,
             volume=1e-20,
         )
+
+
+def test_rounded_pdf_mixture_must_still_integrate_to_the_requested_total():
+    """Subnormal trapezoids can round differently after adding two modes."""
+    unit = np.finfo(float).smallest_subnormal
+    with pytest.raises(ValueError, match="population"):
+        get_lognormal_pdf_distribution(
+            np.array([1.0, 2.0, 3.0]),
+            np.array([1.0, 3.0]),
+            np.array([1.05, 1.3]),
+            np.array([unit, 2 * unit]),
+        )
+
+
+@pytest.mark.parametrize("kind", ["continuous_pdf", "discrete"])
+def test_other_modes_cannot_hide_subnormal_input_density(kind):
+    """A large volume rescues raw counts but cannot rescue the density read."""
+    with pytest.raises(ValueError, match=r"mode\[1\].*number density"):
+        create_lognormal_binned_particle_data(
+            distribution_type=kind,
+            radius_bins=np.arange(1.0, 7.0),
+            mode=[6.0, 2.0],
+            geometric_standard_deviation=[1.003, 1.7],
+            number_concentration=[1.0, np.finfo(float).smallest_subnormal],
+            volume=1e100,
+        )

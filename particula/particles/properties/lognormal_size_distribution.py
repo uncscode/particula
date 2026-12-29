@@ -104,7 +104,7 @@ def get_lognormal_pmf_distribution(
 
     Raises:
         ValueError: If a mode has zero or nonfinite area on the supplied
-            grid, or a bin width or population cannot be represented.
+            grid, or the population cannot be represented.
 
     Examples:
         ```py title="Example"
@@ -216,10 +216,12 @@ def _lognormal_grid_distribution(
             )
         population = contributions.sum(axis=1)
         combined = inventory(population)
-    if not np.isfinite(combined):
-        raise ValueError(
-            "Lognormal population cannot be represented on this grid."
-        )
+        if not np.isfinite(combined) or not np.isclose(
+            combined, counts.sum(), rtol=1e-12, atol=0
+        ):
+            raise ValueError(
+                "Lognormal population cannot be represented on this grid."
+            )
     return population
 
 

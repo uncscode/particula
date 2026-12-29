@@ -209,12 +209,12 @@ nonfinite trapezoid area, both generators and the binned factory raise
 mode or add nodes near its scale radius.
 
 The factory multiplies each concentration by the air volume before
-distributing counts over the nodes. It rejects modal counts outside the
-normal float64 range. Both generators check that the integrated or summed
-contribution of each mode matches its requested count to within a relative
-tolerance of `1e-12` before combining the modes. They reject a nonfinite
-combined total. The factory also checks that reading the stored population
-back as number density recovers the requested total to the same tolerance.
+distributing counts over the nodes. It rejects modal number densities or
+represented counts outside the normal float64 range. Both generators check
+that the integrated or summed count matches the request for each mode and
+for the mixture, with a relative tolerance of `1e-12`. The factory also
+checks that reading the stored population back as number density recovers
+the requested total to the same tolerance.
 
 Lognormal discrete PMFs require at least three positive, strictly
 increasing nodes because the generator extrapolates the last bin
