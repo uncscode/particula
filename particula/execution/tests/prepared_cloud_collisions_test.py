@@ -221,3 +221,38 @@ def test_preparation_rejects_binned_unity_for_resolved_state(wall):
     strategy.distribution_type = "particle_resolved"
     with pytest.raises(ValueError, match="shape_factor"):
         process.prepare(initial, device="cpu", time_step=1e-6)
+
+
+@pytest.mark.parametrize("kind", ["wall_loss", "brownian", "combined"])
+def test_preparation_rejects_aggregate_transport(kind):
+    """Prepared Warp cannot silently omit the CPU mass–mobility law."""
+    from particula.dynamics import (
+        MassMobility,
+        SphericalWallLossStrategy,
+        WallLoss,
+    )
+
+    initial, _ = material_case(3)
+    law = MassMobility(2.17e-18, 250e-9, 2.3)
+    if kind == "wall_loss":
+        process = WallLoss(
+            SphericalWallLossStrategy(
+                0.1, 1.0, "particle_resolved", mobility_diameter=law
+            )
+        )
+    else:
+        brownian = BrownianCoagulationStrategy(
+            "particle_resolved", mobility_diameter=law
+        )
+        process = Coagulation(
+            brownian
+            if kind == "brownian"
+            else CombineCoagulationStrategy(
+                [
+                    brownian,
+                    SedimentationCoagulationStrategy("particle_resolved"),
+                ]
+            )
+        )
+    with pytest.raises(ValueError, match="mobility_diameter"):
+        process.prepare(initial, device="cpu", time_step=1e-6)

@@ -10,7 +10,7 @@ References:
       and Physics." Wiley.
 """
 
-from particula.abc_builder import BuilderABC
+from particula.dynamics.mass_mobility import MobilityBuilder
 
 from ..coagulation_strategy.brownian_coagulation_strategy import (
     BrownianCoagulationStrategy,
@@ -24,7 +24,7 @@ from .coagulation_builder_mixin import (
 
 
 class BrownianCoagulationBuilder(
-    BuilderABC,
+    MobilityBuilder,
     BuilderDistributionTypeMixin,
 ):
     """Brownian Coagulation builder class.
@@ -60,7 +60,7 @@ class BrownianCoagulationBuilder(
         BrownianCoagulationStrategy.
         """
         required_parameters = ["distribution_type"]
-        BuilderABC.__init__(self, required_parameters)
+        super().__init__(required_parameters)
         BuilderDistributionTypeMixin.__init__(self)
 
     def build(self) -> CoagulationStrategyABC:
@@ -77,4 +77,5 @@ class BrownianCoagulationBuilder(
 
         return BrownianCoagulationStrategy(
             distribution_type=self.distribution_type,
+            mobility_diameter=self.mobility_diameter,
         )

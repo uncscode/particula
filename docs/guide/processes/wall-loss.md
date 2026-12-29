@@ -164,6 +164,59 @@ requires spherical settling (`shape_factor=1`, the default).
 For larger grains, see the [finite-Reynolds-number options](coagulation.md#settling-of-nonspherical-particles).
 Wall loss uses the Stokes law at all sizes.
 
+#### Use a measured mobility diameter for soot
+
+Keep the material density when you know both particle mass and mobility
+diameter. For example, [Song et al. (2022), Table 2](https://doi.org/10.5194/amt-15-3513-2022)
+report 2.17 fg at 250 nm. With an assumed material density of 1800 kg/m³,
+the same mass fills a sphere only 132 nm across. Entering 265 kg/m³ as
+the material density would reproduce the measured mobility at this size
+but inflate the volume used for condensation by a factor of 6.8.
+
+Give the neutral wall strategy a mass–mobility relation. This example
+uses an illustrative exponent of 2.3. The measurement anchors the curve
+at 250 nm regardless of that choice.
+
+```python
+import particula as par
+
+soot = par.particles.create_resolved_particle_data(
+    masses=[[2.17e-18], [2.17e-18]], density=1800.0, volume=1e-6
+)
+law = par.dynamics.MassMobility(
+    reference_mass=2.17e-18, reference_diameter=250e-9, exponent=2.3
+)
+wall = par.dynamics.SphericalWallLossStrategy(
+    wall_eddy_diffusivity=0.1, chamber_radius=1.0,
+    distribution_type="particle_resolved", mobility_diameter=law,
+)
+print(wall.loss_coefficient(soot, 298.15, 101325.0)[0])  # s⁻¹
+print(2e9 * soot.radii[0, 0])  # material diameter in nm
+```
+
+At 298.15 K and 101325 Pa, the loss coefficient falls from
+1.26555 × 10⁻⁵ s⁻¹ for the default compact sphere to 7.69130 × 10⁻⁶ s⁻¹.
+The material diameter stays at 132 nm. Diffusion and Stokes settling use
+the drag of the 250 nm sphere. Settling retains the particle's mass and
+neglects buoyancy. Keep `shape_factor=1` to avoid correcting drag twice.
+
+Each evaluation uses $D_m = D_0 (m/m_0)^{1/x}$ with reference diameter
+$D_0$ in metres, reference mass $m_0$ in kilograms and exponent $x$.
+Supply positive finite scalars. The current total mass $m$ includes all
+species and water per particle, independent of the represented count.
+One law applies across all boxes and compositions. Check it over the
+full mass range, including daughters and coated particles. Growth can
+change morphology, and the model does not predict restructuring.
+
+Spherical, rectangular and cylindrical neutral CPU strategies accept
+`mobility_diameter`, including statistical wall loss. Builders accept
+`set_mobility_diameter(law)` and factories take the same keyword.
+Charged walls, coupled electric films and prepared Warp runs do not
+support this option. Supply the same calibration on CPU restart.
+Pass it separately to [Brownian coagulation](coagulation.md#brownian-mobility-for-open-aggregates).
+Material volume, composition and condensation continue to use the
+original particle data.
+
 #### Charged wall loss support
 
 `ChargedWallLossStrategy` augments neutral wall loss with image-charge and

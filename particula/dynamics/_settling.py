@@ -33,6 +33,10 @@ class SettlingShape:
     @shape_factor.setter
     def shape_factor(self, value: ShapeFactor) -> None:
         factor = _shape_factor(value)
+        if getattr(self, "mobility_diameter", None) is not None and np.any(
+            np.asarray(factor) != 1
+        ):
+            raise ValueError("mobility_diameter requires shape_factor=1")
         if isinstance(factor, np.ndarray):
             if self.distribution_type == "particle_resolved":
                 raise ValueError(

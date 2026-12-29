@@ -16,6 +16,7 @@ from particula.builder_mixin import (
     BuilderWallPotentialMixin,
 )
 from particula.dynamics._settling import SettlingBuilder
+from particula.dynamics.mass_mobility import MassMobility, MobilityBuilder
 from particula.dynamics.wall_loss import _native
 from particula.dynamics.wall_loss.wall_loss_strategies import (
     ChargedWallLossStrategy,
@@ -31,6 +32,7 @@ from particula.util.validate_inputs import validate_inputs
 
 
 class SphericalWallLossBuilder(
+    MobilityBuilder,
     SettlingBuilder,
     BuilderWallEddyDiffusivityMixin,
     BuilderChamberRadiusMixin,
@@ -77,10 +79,12 @@ class SphericalWallLossBuilder(
             chamber_radius=chamber_radius,
             distribution_type=self.distribution_type,
             shape_factor=self.shape_factor,
+            mobility_diameter=self.mobility_diameter,
         )
 
 
 class RectangularWallLossBuilder(
+    MobilityBuilder,
     SettlingBuilder,
     BuilderWallEddyDiffusivityMixin,
     BuilderChamberDimensionsMixin,
@@ -130,6 +134,7 @@ class RectangularWallLossBuilder(
             chamber_dimensions=chamber_dimensions,
             distribution_type=self.distribution_type,
             shape_factor=self.shape_factor,
+            mobility_diameter=self.mobility_diameter,
         )
 
 
@@ -302,6 +307,7 @@ class ChargedWallLossBuilder(
 
 
 class CylindricalWallLossBuilder(
+    MobilityBuilder,
     SettlingBuilder,
     BuilderWallEddyDiffusivityMixin,
     BuilderChamberRadiusMixin,
@@ -353,6 +359,7 @@ class CylindricalWallLossBuilder(
             self.chamber_height,
             self.distribution_type,
             shape_factor=self.shape_factor,
+            mobility_diameter=self.mobility_diameter,
         )
 
 
@@ -365,6 +372,14 @@ class _CoupledFieldBuilder(BuilderABC):
         self.required_parameters.extend(["field_axis", "wall_electric_field"])
         self.field_axis: str | None = None
         self.wall_electric_field: float | None = None
+
+    def set_mobility_diameter(
+        self, mobility_diameter: MassMobility | None
+    ) -> Self:
+        """Reject a neutral transport law on an electric film."""
+        if mobility_diameter is not None:
+            raise ValueError("coupled walls do not support mobility_diameter")
+        return self
 
     def set_field_axis(self, field_axis: str) -> Self:
         """Select the direction of the uniform field.

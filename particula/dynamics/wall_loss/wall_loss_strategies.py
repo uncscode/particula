@@ -30,6 +30,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from particula.dynamics._settling import SettlingShape
+from particula.dynamics.mass_mobility import MassMobility, MobilityStrategy
 from particula.dynamics.properties.wall_loss_coefficient import (
     _absorbing_face_velocities,
     _curved_film_speed,
@@ -148,7 +149,7 @@ def get_particle_resolved_wall_loss_step(
     return survived
 
 
-class WallLossStrategy(SettlingShape, ABC):
+class WallLossStrategy(MobilityStrategy, SettlingShape, ABC):
     """Abstract base class for wall loss strategies.
 
     Wall loss strategies compute wall loss coefficients and associated
@@ -212,6 +213,37 @@ class WallLossStrategy(SettlingShape, ABC):
         _native._scalar(
             self.wall_eddy_diffusivity, "wall_eddy_diffusivity", positive=True
         )
+
+    def _transport_sphere(self, radius, density):
+        """Match mobility and mass for diffusion and Stokes settling only."""
+        relation = self.mobility_diameter
+        if relation is None:
+            return radius, density
+        for value in (radius, density):
+            array = np.asarray(value)
+            if (
+                array.dtype.kind not in "iuf"
+                or np.ma.is_masked(value)
+                or not np.all(np.isfinite(array) & (array > 0))
+            ):
+                raise ValueError(
+                    "material radius and density must be finite and positive"
+                )
+        # The neutral wall laws neglect buoyancy, so changing the sphere
+        # volume while preserving mass leaves the gravitational force intact.
+        with np.errstate(
+            over="ignore", under="ignore", invalid="ignore", divide="ignore"
+        ):
+            mass = (
+                (4 * np.pi / 3) * np.asarray(radius, dtype=float) ** 3 * density
+            )
+            transport_radius = relation.radius(mass)
+            transport_density = mass / ((4 * np.pi / 3) * transport_radius**3)
+        if not np.all(np.isfinite(transport_density) & (transport_density > 0)):
+            raise ValueError(
+                "mobility sphere density must be finite and positive"
+            )
+        return transport_radius, transport_density
 
     @abstractmethod
     def loss_coefficient(
@@ -379,18 +411,22 @@ class SphericalWallLossStrategy(WallLossStrategy):
         distribution_type: str = "discrete",
         *,
         shape_factor: ShapeFactor = 1.0,
+        mobility_diameter: MassMobility | None = None,
     ) -> None:
         """Initialize spherical wall loss strategy.
 
         Args:
             wall_eddy_diffusivity: Wall eddy diffusivity [1/s].
             chamber_radius: Radius of the spherical chamber [m].
+            mobility_diameter: CPU mass–mobility law for diffusion and
+                settling. Requires unity shape factor.
             shape_factor: Settling drag ratio ≥ 1 at the volume-equivalent
                 diameter. Use a scalar for resolved particles or a scalar
                 or one value per bin for fixed grids.
             distribution_type: Distribution type ("discrete",
                 "continuous_pdf", or "particle_resolved").
         """
+        self._set_mobility(mobility_diameter)
         super().__init__(
             wall_eddy_diffusivity=wall_eddy_diffusivity,
             distribution_type=distribution_type,
@@ -450,6 +486,9 @@ class SphericalWallLossStrategy(WallLossStrategy):
         Returns:
             Wall loss coefficient [1/s] for each particle.
         """
+        particle_radius, particle_density = self._transport_sphere(
+            particle_radius, particle_density
+        )
         coefficient = get_spherical_wall_loss_coefficient_via_system_state(
             shape_factor=self.shape_factor,
             wall_eddy_diffusivity=self.wall_eddy_diffusivity,
@@ -951,6 +990,7 @@ class RectangularWallLossStrategy(WallLossStrategy):
         distribution_type: str = "discrete",
         *,
         shape_factor: ShapeFactor = 1.0,
+        mobility_diameter: MassMobility | None = None,
     ) -> None:
         """Initialize rectangular wall loss strategy.
 
@@ -958,6 +998,8 @@ class RectangularWallLossStrategy(WallLossStrategy):
             wall_eddy_diffusivity: Wall eddy diffusivity [1/s].
             chamber_dimensions: Chamber dimensions (length, width, height)
                 in meters. All must be positive.
+            mobility_diameter: CPU mass–mobility law for diffusion and
+                settling. Requires unity shape factor.
             shape_factor: Settling drag ratio ≥ 1 at the volume-equivalent
                 diameter. Use a scalar for resolved particles or a scalar
                 or one value per bin for fixed grids.
@@ -969,6 +1011,7 @@ class RectangularWallLossStrategy(WallLossStrategy):
                 three positive values.
             ValueError: If ``distribution_type`` is not supported.
         """
+        self._set_mobility(mobility_diameter)
         super().__init__(
             wall_eddy_diffusivity=wall_eddy_diffusivity,
             distribution_type=distribution_type,
@@ -1035,6 +1078,9 @@ class RectangularWallLossStrategy(WallLossStrategy):
         Returns:
             Wall loss coefficient [1/s] for each particle.
         """
+        particle_radius, particle_density = self._transport_sphere(
+            particle_radius, particle_density
+        )
         coefficient = get_rectangle_wall_loss_coefficient_via_system_state(
             shape_factor=self.shape_factor,
             wall_eddy_diffusivity=self.wall_eddy_diffusivity,
@@ -1221,12 +1267,16 @@ class CylindricalWallLossStrategy(WallLossStrategy):
         distribution_type: str = "discrete",
         *,
         shape_factor: ShapeFactor = 1.0,
+        mobility_diameter: MassMobility | None = None,
     ) -> None:
         """Initialize the upright cylinder with dimensions in metres.
 
         Use a scalar settling shape factor ≥ 1 for resolved particles.
         Fixed bins also accept one drag ratio per volume-equivalent radius.
+        Optional mobility_diameter sets diffusion and settling from a CPU
+        mass–mobility law and requires unity shape factor.
         """
+        self._set_mobility(mobility_diameter)
         super().__init__(
             wall_eddy_diffusivity, distribution_type, shape_factor=shape_factor
         )
@@ -1277,6 +1327,9 @@ class CylindricalWallLossStrategy(WallLossStrategy):
         Returns:
             Loss coefficients [s⁻¹] broadcast over the particle inputs.
         """
+        particle_radius, particle_density = self._transport_sphere(
+            particle_radius, particle_density
+        )
         diffusion = get_diffusion_coefficient_via_system_state(
             particle_radius=particle_radius,
             temperature=temperature,

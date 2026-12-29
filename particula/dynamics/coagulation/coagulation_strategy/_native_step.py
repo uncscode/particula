@@ -565,9 +565,10 @@ def step_native(  # noqa: C901
         if step_fn is _ORIG_PR_STEP or mode != "optimized"
         else {}
     )
-    if "van_der_waals" in _thermal_mechanisms(strategy):
-        # A single radius can contain opposite charges. Bound each bin pair
-        # with the actual pair rates, then sample those same matrix entries.
+    mechanisms = set(_thermal_mechanisms(strategy))
+    if mechanisms.intersection({"van_der_waals", "aggregate"}):
+        # One volume radius can hide different charges or aggregate masses.
+        # Bound each bin pair and sample with the actual slot-pair rates.
         if np.any(material.radii[0] >= edges[-1]):
             raise ValueError(
                 "kernel radius edges must cover every active particle"
@@ -578,8 +579,15 @@ def step_native(  # noqa: C901
             temperature,
             pressure,
             algorithm_mode=mode,
-            exclude_self_pairs=True,
+            **(
+                {"exclude_self_pairs": True}
+                if "van_der_waals" in mechanisms
+                else {}
+            ),
         )
+        if "aggregate" in mechanisms:
+            actual = validate_rate_kernel(material, actual).copy()
+            np.fill_diagonal(actual, 0)
         if time_step == 0:
             return particle
         pairs = step_fn(

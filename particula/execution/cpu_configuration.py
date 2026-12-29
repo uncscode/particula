@@ -20,6 +20,7 @@ from particula.dynamics import (
     Dilution,
     HardSphereKernelStrategy,
     MassCondensation,
+    MassMobility,
     Nucleation,
     SedimentationCoagulationStrategy,
     TurbulentDNSCoagulationStrategy,
@@ -57,6 +58,7 @@ NATIVE_PROCESSES = (
 _CONFIGURATION_TYPES = (
     EnvironmentForcing,
     *NATIVE_PROCESSES,
+    MassMobility,
     BrownianCoagulationStrategy,
     ChargedCoagulationStrategy,
     CombineCoagulationStrategy,

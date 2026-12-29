@@ -546,6 +546,37 @@ brownian = par.dynamics.BrownianCoagulationStrategy(
 )
 ```
 
+#### Brownian mobility for open aggregates
+
+With the [soot particles and mass–mobility law](wall-loss.md#use-a-measured-mobility-diameter-for-soot)
+defined in the wall-loss guide, pass the same calibration to the Brownian
+strategy. Omitting it keeps the compact sphere for both diffusion and contact.
+
+```python
+brownian = par.dynamics.BrownianCoagulationStrategy(
+    "particle_resolved", mobility_diameter=law
+)
+print(brownian.kernel(soot, 298.15, 101325.0)[0, 1])  # m³/s
+```
+
+For two 2.17 fg particles with 250 nm mobility diameter, the kernel
+falls from 1.213 × 10⁻¹⁵ to 9.780 × 10⁻¹⁶ m³/s. The measured diameter
+sets slip and diffusion. Thermal speed still uses the mass of one
+particle. The spherical encounter model also uses half the mobility
+diameter in the Fuchs collection term and adds the two mobility radii
+for contact. This is a geometric assumption. A drag measurement alone
+cannot establish the collision distance of two open aggregates.
+
+The CPU strategy recalculates mobility from current per-particle mass,
+including after growth or a collision. Fixed bins and PDFs retain their
+material coordinates. Resolved sampling uses a matrix of all active
+slot pairs because equal material volumes can have different masses.
+Memory therefore grows with the square of the active count. Statistical
+particles require `full_pairs` and rebuild the kernel after each event.
+The `size_first` sampler and prepared Warp runs reject this option.
+Builders and factories accept the same calibration as for neutral wall
+loss. Other collision mechanisms keep their own size laws.
+
 ### Charged coagulation with kernel strategies
 
 `ChargedCoagulationStrategy` wraps electrostatic kernel strategies (e.g., `HardSphereKernelStrategy`, `Coulomb*` variants). Provide a `ChargedKernelStrategyABC` instance:
