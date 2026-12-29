@@ -20,7 +20,7 @@ CPU uses NumPy for conservative transport. Particle face traversal uses
 the same compiled Warp operation on CPU and CUDA. Observation, checkpoint
 and host-owned input are explicit synchronization boundaries.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L48-L700)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L48-L718)
 
 ### particula.coupling.grid_run.GridRun._faulted
 
@@ -308,7 +308,17 @@ def _apply_uptake(dt)
 def _check_checkpoint_particles(values, bed_mass, index)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L666-L700)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L684-L718)
+
+### particula.coupling.grid_run.GridRun._check_checkpoint_surface
+
+*method*
+
+```python
+def _check_checkpoint_surface(archive, idx)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L664-L682)
 
 ### particula.coupling.grid_run.GridRun._device_array
 
@@ -480,7 +490,7 @@ def checkpoint(path)
 
 Write the state at a completed coupling boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L593-L616)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L593-L618)
 
 ### particula.coupling.grid_run.GridRun.restore
 
@@ -492,7 +502,7 @@ def restore(path)
 
 Restore matching state at an accepted interval boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L618-L664)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L620-L662)
 
 ### particula.coupling.grid_run.GridRun.snapshot
 
