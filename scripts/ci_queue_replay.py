@@ -17,7 +17,10 @@ CHECKS = set.union(*GATES.values())
 
 
 def _time(timestamp):
-    return int(datetime.fromisoformat(timestamp).timestamp())
+    value = datetime.fromisoformat(timestamp)
+    if value.tzinfo is None:
+        raise ValueError("timestamps must include Z or a UTC offset")
+    return int(value.timestamp())
 
 
 def _first_attempt_jobs(directory, run_id):
@@ -37,37 +40,60 @@ def _first_attempt_jobs(directory, run_id):
     return rows
 
 
-def _measure(directory, runs):
+def _timing(job):
+    created = _time(job["created_at"])
+    begin, end = _time(job["started_at"]), _time(job["completed_at"])
+    if not created <= begin <= end:
+        raise ValueError("invalid job times")
+    return dict(start=begin, end=end, wait=begin - created, runtime=end - begin)
+
+
+def _probe(job, start):
+    """Keep advisory failures even if the runner supplied partial timestamps."""
+    result = {"outcome": job["conclusion"]}
+    if job["conclusion"] == "skipped":
+        return result
+    if job.get("started_at"):
+        result["start"] = _time(job["started_at"])
+        if job.get("created_at"):
+            result["wait"] = result["start"] - _time(job["created_at"])
+    if job.get("completed_at"):
+        result["delay"] = _time(job["completed_at"]) - start
+    return result
+
+
+def _chrome(job):
+    for step in job.get("steps") or ():
+        if (
+            step["name"] == "Check Theory sections in Chrome"
+            and step.get("started_at")
+            and step.get("completed_at")
+        ):
+            return _time(step["completed_at"]) - _time(step["started_at"])
+    return None
+
+
+def _measure(directory, runs, start):
     """Accept one complete set of successful first-attempt jobs per commit."""
-    if len(runs) != len(GATES) or {r["path"] for r in runs} != {
-        f".github/workflows/{name}" for name in GATES
-    }:
-        raise ValueError("ambiguous workflows")
-    start = min(_time(r["created_at"]) for r in runs)
     jobs = {}
     chrome = None
+    probe = {"outcome": "absent"}
     for run in runs:
         for job in _first_attempt_jobs(directory, run.get("id")):
-            if job["conclusion"] == "skipped":
-                continue
             name = job["name"]
-            if name in jobs or job["conclusion"] != "success":
+            if name == "priority":
+                probe = _probe(job, start)
+                if not {"start", "wait", "delay"} <= probe.keys():
+                    continue
+            elif job["conclusion"] == "skipped":
+                continue
+            elif job["conclusion"] != "success":
                 raise ValueError("incomplete jobs")
-            begin, end = _time(job["started_at"]), _time(job["completed_at"])
-            created = _time(job["created_at"])
-            if not created <= begin <= end:
-                raise ValueError("invalid job times")
-            jobs[name] = {
-                "start": begin,
-                "end": end,
-                "wait": begin - created,
-                "runtime": end - begin,
-            }
-            for step in job.get("steps", []):
-                if step["name"] == "Check Theory sections in Chrome":
-                    chrome = _time(step["completed_at"]) - _time(
-                        step["started_at"]
-                    )
+            if name in jobs:
+                raise ValueError("duplicate job")
+            jobs[name] = _timing(job)
+            if name == "build":
+                chrome = _chrome(job)
     if not CHECKS | SOURCES <= jobs.keys():
         raise ValueError("missing gate or source")
     last = max(sorted(CHECKS), key=lambda name: jobs[name]["end"])
@@ -78,6 +104,7 @@ def _measure(directory, runs):
         elapsed=end - start,
         last=last,
         chrome=chrome,
+        probe=probe,
         runner=sum(job["runtime"] for job in jobs.values()),
         source=sum(jobs[n]["runtime"] for n in SOURCES),
         jobs=jobs,
@@ -101,33 +128,29 @@ def _replay(pr, limit):
     return spans, elapsed
 
 
-def _opportunity(group, arrivals, limit):
-    """Count seconds of lower PR occupancy during a merge job start delay."""
-    changes = defaultdict(Counter)
+def _occupancy(group, changes):
+    """Count wall seconds once per group even during overlapping waits."""
+    events = list(changes)
     for name, job in group["jobs"].items():
         if name == "Slowest 20 tests":
             continue
-        if name in SOURCES:
-            changes[job["start"] - job["wait"]]["source"] += 1
-            changes[job["start"]]["source"] -= 1
-        changes[job["start"] - job["wait"]]["waiting"] += 1
-        changes[job["start"]]["waiting"] -= 1
-    for pr in arrivals:
-        for cap, sign in ((12, 1), (limit, -1)):
-            for begin, end in _replay(pr, cap)[0]:
-                changes[begin]["free"] += sign
-                changes[end]["free"] -= sign
+        for kind in ("any", "source") if name in SOURCES else ("any",):
+            events.append((job["start"] - job["wait"], kind, 1))
+            events.append((job["start"], kind, -1))
     state = Counter()
-    seconds = source_seconds = 0
+    seconds = {
+        k: 0 for k in ("lower", "higher", "source_lower", "source_higher")
+    }
     previous = group["start"]
-    for time, change in sorted(changes.items()):
-        if state["waiting"] > 0 and state["free"] > 0:
-            seconds += time - previous
-            if state["source"] > 0:
-                source_seconds += time - previous
-        state.update(change)
+    for time, kind, delta in sorted(events):
+        if state["any"] and state["slots"]:
+            direction = "lower" if state["slots"] < 0 else "higher"
+            seconds[direction] += time - previous
+            if state["source"]:
+                seconds["source_" + direction] += time - previous
+        state[kind] += delta
         previous = time
-    return {"any": seconds, "source": source_seconds}
+    return seconds
 
 
 def _stats(values):
@@ -139,6 +162,16 @@ def _stats(values):
         median=median(values),
         p90=values[ceil(0.9 * len(values)) - 1],
     )
+
+
+def _occupancy_summary(sample, cap):
+    seconds = Counter()
+    groups = Counter()
+    for row in sample:
+        delta = row["occupancy"][cap]
+        seconds.update(delta)
+        groups.update({k: int(v > 0) for k, v in delta.items()})
+    return {"seconds": seconds, "groups": groups}
 
 
 def _summarize(rows):
@@ -159,88 +192,164 @@ def _summarize(rows):
         metrics = {
             "elapsed": _stats(r["elapsed"] for r in sample),
             "last": Counter(r["last"] for r in sample),
+            "incomplete_traffic": sum(r["incomplete_traffic"] for r in sample),
         }
         if sample[0]["event"] == "pull_request":
-            metrics["probe_wait"] = _stats(
-                r["jobs"]["priority"]["wait"]
-                for r in sample
-                if "priority" in r["jobs"]
+            metrics["probe_outcomes"] = Counter(
+                r["probe"]["outcome"] for r in sample
             )
+            for name in ("wait", "delay"):
+                metrics[f"probe_{name}"] = _stats(
+                    r["probe"][name] for r in sample if name in r["probe"]
+                )
             metrics["replay_elapsed"] = {
                 cap: _stats(r["replay"][cap] for r in sample) for cap in LIMITS
             }
         else:
-            for kind in ("any", "source"):
-                metrics[f"groups_with_{kind}_opportunity"] = {
-                    cap: sum(r["opportunity"][cap][kind] > 0 for r in sample)
-                    for cap in LIMITS
-                }
+            metrics["with_other_groups"] = sum(
+                bool(r["other_groups"]) for r in sample
+            )
+            metrics["occupancy"] = {
+                cap: _occupancy_summary(sample, cap) for cap in LIMITS
+            }
         summary[key] = metrics
     return summary
 
 
-def _load(directory, since, until):
-    """Group runs by event and SHA and count exclusions."""
+def _exclusion(runs):
+    """Choose a single reason even when the three workflows disagree."""
+    if any(
+        type(r.get("run_attempt")) is not int or r["run_attempt"] != 1
+        for r in runs
+    ):
+        return "rerun"
+    outcomes = {r["conclusion"] or "unfinished" for r in runs} - {"success"}
+    if outcomes:
+        return next(iter(outcomes)) if len(outcomes) == 1 else "mixed"
+    if len(runs) != len(GATES) or {r["path"] for r in runs} != {
+        f".github/workflows/{name}" for name in GATES
+    }:
+        return "ambiguous workflows"
+    return None
+
+
+def _traffic_end(runs, horizon, row):
+    """Use the last observed timestamp for open runs, marking uncertainty."""
+    if any(not r["conclusion"] for r in runs):
+        return horizon + 1, True
+    if any(not r.get("updated_at") for r in runs):
+        return (row["end"] if row else horizon + 1), True
+    return max(_time(r["updated_at"]) for r in runs), False
+
+
+def _load(directory):
+    """Retain estimated background intervals even without usable job traces."""
     grouped = defaultdict(list)
+    horizon = 0
     for runs in json.loads((directory / "runs.json").read_text()).values():
         for run in runs:
             if run["event"] in ("pull_request", "merge_group"):
                 grouped[run["event"], run["head_sha"]].append(run)
-    rows = []
-    counts = Counter()
+                horizon = max(
+                    horizon, _time(run.get("updated_at") or run["created_at"])
+                )
+    traffic, measured = [], []
     for (event, sha), runs in grouped.items():
-        if not since <= min(_time(r["created_at"]) for r in runs) < until:
-            continue
-        if any(
-            type(r.get("run_attempt")) is not int or r["run_attempt"] != 1
-            for r in runs
-        ):
-            counts[f"{event}/rerun"] += 1
-            continue
-        outcomes = {r["conclusion"] or "unfinished" for r in runs}
-        if outcomes != {"success"}:
-            counts.update(f"{event}/{o}" for o in outcomes - {"success"})
-            continue
-        try:
-            row = _measure(directory, runs)
-        except FileNotFoundError:
-            counts[f"{event}/missing trace"] += 1
-            continue
-        except ValueError as exc:
-            counts[f"{event}/{exc}"] += 1
-            continue
-        rows.append(dict(event=event, sha=sha, **row))
-        counts[f"{event}/measured"] += 1
+        start = min(_time(r["created_at"]) for r in runs)
+        reason = _exclusion(runs)
+        row = None
+        if not reason:
+            try:
+                row = _measure(directory, runs, start)
+                measured.append(dict(event=event, sha=sha, **row))
+            except FileNotFoundError:
+                reason = "missing trace"
+            except (KeyError, TypeError):
+                reason = "incomplete jobs"
+            except ValueError as exc:
+                reason = str(exc)
+        end, uncertain = _traffic_end(runs, horizon, row)
+        traffic.append(
+            dict(
+                event=event,
+                sha=sha,
+                start=start,
+                end=end,
+                outcome=reason or "measured",
+                incomplete=uncertain
+                or reason in ("rerun", "ambiguous workflows")
+                or len(runs) != len(GATES),
+            )
+        )
+    return traffic, measured
 
-    return counts, rows
+
+def _model_pr(pr, peers, changes):
+    """Only a decision during a group can change this PR's schedule."""
+    probe = pr["probe"]
+    decision = probe.get("start", pr["start"])
+    during = any(g["start"] <= decision < g["end"] for g in peers)
+    pr["overlap"] = "during" if during else "prior" if peers else "idle"
+    pr["eligible"] = during and (
+        probe["outcome"] in ("absent", "skipped")
+        or (probe["outcome"] == "success" and "start" in probe)
+    )
+    pr["replay"] = dict.fromkeys(LIMITS, pr["elapsed"])
+    if not pr["eligible"]:
+        return
+    observed, _ = _replay(pr, 12)
+    for cap in LIMITS[1:]:
+        spans, pr["replay"][cap] = _replay(pr, cap)
+        for intervals, sign in ((observed, -1), (spans, 1)):
+            for begin, end in intervals:
+                changes[cap].extend(
+                    ((begin, "slots", sign), (end, "slots", -sign))
+                )
 
 
 def report(directory, since=0, until=float("inf")):
-    """Include only measured peers in overlaps within the selected window."""
-    counts, rows = _load(directory, since, until)
-    prs = [r for r in rows if r["event"] == "pull_request"]
-    groups = [r for r in rows if r["event"] == "merge_group"]
-    for group in groups:
-        prior = [p for p in prs if p["start"] < group["start"] < p["end"]]
-        arrivals = [
-            p for p in prs if group["start"] <= p["start"] < group["end"]
+    """Include padded traffic and spillover. Score starts in [since, until)."""
+    if since >= until:
+        raise ValueError("empty reporting window")
+    traffic, measured = _load(directory)
+    counts = Counter(
+        f"{t['event']}/{t['outcome']}"
+        for t in traffic
+        if since <= t["start"] < until
+    )
+    rows = [r for r in measured if since <= r["start"] < until]
+    changes = defaultdict(list)
+    for row in measured:
+        peers = [
+            t
+            for t in traffic
+            if t["start"] < row["end"]
+            and row["start"] < t["end"]
+            and (t["event"], t["sha"]) != (row["event"], row["sha"])
         ]
-        group.update(
-            already_active=len(prior),
-            arrivals=len(arrivals),
-            overlap="busy" if prior or arrivals else "idle",
-            opportunity={
-                cap: _opportunity(group, arrivals, cap) for cap in LIMITS
-            },
-        )
-    for pr in prs:
-        during = any(g["start"] <= pr["start"] < g["end"] for g in groups)
-        prior = any(pr["start"] < g["start"] < pr["end"] for g in groups)
-        pr.update(
-            overlap="during" if during else "prior" if prior else "idle",
-            replay={cap: _replay(pr, cap)[1] for cap in LIMITS},
-        )
-    return dict(counts=counts, summary=_summarize(rows), traces=rows)
+        groups = [t for t in peers if t["event"] == "merge_group"]
+        if row["event"] == "pull_request":
+            row["incomplete_traffic"] = any(t["incomplete"] for t in groups)
+            _model_pr(row, groups, changes)
+        else:
+            prs = [t for t in peers if t["event"] == "pull_request"]
+            prior = sum(p["start"] < row["start"] for p in prs)
+            row.update(
+                incomplete_traffic=any(t["incomplete"] for t in peers),
+                already_active=prior,
+                arrivals=len(prs) - prior,
+                unmeasured_prs=sum(p["outcome"] != "measured" for p in prs),
+                other_groups=len(groups),
+                overlap="busy" if prs else "other_group" if groups else "idle",
+            )
+    for group in rows:
+        if group["event"] == "merge_group":
+            group["occupancy"] = {
+                cap: _occupancy(group, changes[cap]) for cap in LIMITS
+            }
+    return dict(
+        counts=counts, summary=_summarize(rows), traces=rows, traffic=traffic
+    )
 
 
 if __name__ == "__main__":

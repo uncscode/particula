@@ -116,7 +116,11 @@ jobs:
                       "skipped", "stale", "success", "timed_out",
                   ):
                       continue
-                  if status not in ("queued", "in_progress") or run["conclusion"] is not None:
+                  if run["conclusion"] is not None:
+                      raise ValueError
+                  if status in ("requested", "pending", "waiting"):
+                      continue
+                  if status not in ("queued", "in_progress"):
                       raise ValueError
                   if branch[1] == "main" and run["path"] in owners:
                       active.add(sha)
