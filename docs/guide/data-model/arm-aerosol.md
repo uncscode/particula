@@ -125,8 +125,8 @@ still need a check against an original file.
 | RH-scanning nephelometer | [`aosnephwet.b1`](https://pcm.arm.gov/pcm/api/dods/aosnephwet.b1) · 3.4 | Blue, green and red total scattering and optional [hemispheric backscattering](#calculate-the-reported-backscatter-fraction) coefficients, sample RH (fraction) and [optional density fields](#check-air-density-before-subtracting-scattering-from-extinction) | `sgpaosnephwetE13.b1.20230420.000004.nc`. Only synthetic files were used to check backscatter, reference conditions and optional density fields. |
 | Three-wavelength cavity attenuated phase shift monitor | [`aoscaps3w.b1`](https://pcm.arm.gov/pcm/api/dods/aoscaps3w.b1) · 1.2 | Blue, green and red extinction coefficients and optional pressure and temperature | `sgpaoscaps3wE13.b1.20230420.000000.nc`. Synthetic files verify the reference conditions and optional fields. |
 | Continuous light absorption photometer | [`aosclap3w.c1`](https://pcm.arm.gov/pcm/api/dods/aosclap3w.c1) · 1.3 | Blue, green and red absorption coefficients | Schema fixture |
-| Particle soot absorption photometer | [`aospsap3w.b1`](https://pcm.arm.gov/pcm/api/dods/aospsap3w.b1) · 3.6 | Blue, green and red filter transmittance | `sgpaospsap3wE13.b1.20230420.000000.nc` |
-| Tricolor absorption photometer | [`aostaprgb.b1`](https://pcm.arm.gov/pcm/api/dods/aostaprgb.b1) · 1.1 | Blue, green and red active-spot transmittance | Schema fixture |
+| Particle soot absorption photometer | [`aospsap3w.b1`](https://pcm.arm.gov/pcm/api/dods/aospsap3w.b1) · 3.6 | Blue, green and red filter transmittance and optional [sample flow, spot area, filter ID and dilution factor](#check-the-air-volume-and-filter-spot) | `sgpaospsap3wE13.b1.20230420.000000.nc` (transmittance). Local PSAP 2.5 files verify flow, area and dilution. Synthetic files verify filter IDs. |
+| Tricolor absorption photometer | [`aostaprgb.b1`](https://pcm.arm.gov/pcm/api/dods/aostaprgb.b1) · 1.1 | Blue, green and red active-spot transmittance and optional [sample flow, filter ID, active spot number and area](#check-the-air-volume-and-filter-spot) | Schema fixture. Revision 1.1 labels area in metres, so its value is unavailable. |
 | Dual-column CCN counter, column A | [`aosccn2cola.b1`](https://pcm.arm.gov/pcm/api/dods/aosccn2cola.b1) · 2.13 | CCN concentration, calculated supersaturation, stability flag and time since transition | `sgpaosccn2colaE13.b1.20241030.000000.nc` |
 | Dual-column CCN counter, column B | [`aosccn2colb.b1`](https://pcm.arm.gov/pcm/api/dods/aosccn2colb.b1) · 2.13 | Same measurements for the independent second column | `sgpaosccn2colbE13.b1.20241030.000000.nc` |
 | Humidified tandem differential mobility analyzer | [`aoshtdmakappa.c1`](https://pcm.arm.gov/pcm/api/dods/aoshtdmakappa.c1) · 1.0 | Dry diameter, sample RH, peak growth factor and retrieved κ | Schema fixture |
@@ -231,6 +231,41 @@ profile. Use sampling-context columns such as `impactor_state`,
 Interpret the codes with the source metadata. Filter transmittance is
 dimensionless. Estimating a light absorption coefficient from it requires
 additional calibration and corrections.
+
+### Check the air volume and filter spot
+
+To estimate raw attenuation, use two positive transmittances at the same
+wavelength on the same filter spot. Check `filter_id` and, for TAP,
+`active_spot_number` before differencing. PSAP revisions 2.3–2.7 omit
+`filter_id`, so establish filter continuity separately. PSAP can also supply
+`dilution_correction_factor`. The reader leaves this factor unapplied.
+ARM defines no QC fields for these three columns or for the spot area.
+
+`sample_flow_rate` converts from L/min or liter/min to m³/s. Each supplied
+flow series requires `qc_sample_flow_rate`. A missing or nonzero code masks
+only that flow reading. Inspect the flow field in
+`measurement.manifest["profile"]["fields"]` for the file's `flow_type`
+and `reference_conditions` when supplied. The volume used for attenuation
+has those same reference conditions. [PSAP 3.6](https://pcm.arm.gov/pcm/api/dods/aospsap3w.b1)
+reports mass flow as a volume rate at 0 °C and 1013.25 hPa. PSAP 2.3,
+3.5 and [TAP 1.1](https://pcm.arm.gov/pcm/api/dods/aostaprgb.b1) instead
+say 1013.25 **Pa**. The reader preserves that text. Confirm disputed or
+missing conditions before comparing coefficients.
+
+Find the file-wide scalar in
+`measurement.manifest["profile"]["spot_size_area"]["value"]` (m²).
+The reader accepts `mm^2` and `m^2`. A fill value becomes null. The TAP
+1.1 unit `m` triggers a warning and leaves the value null while retaining
+the source unit and scans. Other unexpected units, non-scalar areas and
+nonpositive unmasked areas stop the import. Absent fields remain absent.
+Reimport the original file to add these fields to an older measurement.
+The extra profile information changes the product ID.
+
+For a **synthetic** PSAP example, 1 L/min (1.667 × 10⁻⁵ m³/s) for 60 s
+draws 0.001 m³ through a 17.81 mm² spot (1.781 × 10⁻⁵ m²). If transmittance
+falls from 0.900 to 0.899, the [raw attenuation](../../theory/measurements/filter-absorption.md#theory-10.24.1-eq1)
+is `(1.781e-5 / 0.001) × ln(0.900 / 0.899)` m⁻¹, or **19.8 Mm⁻¹**.
+Estimating absorption requires further corrections.
 
 ### Calculate the reported backscatter fraction
 
