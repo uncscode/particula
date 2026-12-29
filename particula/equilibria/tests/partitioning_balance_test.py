@@ -508,3 +508,16 @@ def test_objective_reports_overflow_in_combined_water():
             np.ones(2),
             error_only=False,
         )
+
+
+def test_invalid_phase_fractions_are_rejected_before_summing():
+    """An overflowing allocation sum represents invalid input."""
+    with pytest.raises(ValueError, match="phase properties"):
+        partitioning.liquid_vapor_partitioning(
+            np.array([5.0]),
+            np.array([6.0]),
+            np.array([200.0]),
+            np.ones((1, 2)),
+            np.zeros((1, 2)),
+            np.full((1, 2), 1e308),
+        )
