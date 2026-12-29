@@ -67,7 +67,7 @@ def split_terms(value: str) -> tuple[str, ...]:
 
 
 def term_metadata(rows):
-    """Collect distinct aliases and related terms in first-seen order."""
+    """Collect aliases and related terms before filtering rows by volume."""
     groups = {}
     for row in rows:
         group = groups.setdefault(
@@ -87,23 +87,41 @@ def display_type(entry_type: str) -> str:
     return "worked example" if label == "example" else label
 
 
-class _PageIds(HTMLParser):
-    """Count explicit IDs on every element, ignoring comments."""
+class _ArticleParser(HTMLParser):
+    """Read active headings and IDs from rendered article markup."""
 
     def __init__(self):
         super().__init__()
         self.ids = Counter()
         self.template_depth = 0
+        self.headings = []
+        self.heading = None
 
     def handle_starttag(self, tag, attrs):
         if not self.template_depth:
             self.ids.update(value for name, value in attrs if name == "id")
+            if tag == "h1":
+                self.heading = []
         if tag == "template":
             self.template_depth += 1
+
+    def handle_startendtag(self, tag, attrs):
+        if tag == "template":
+            raise ValueError("Self-closing template is unsupported")
+        super().handle_startendtag(tag, attrs)
+
+    def handle_data(self, data):
+        if not self.template_depth and self.heading is not None:
+            self.heading.append(data)
 
     def handle_endtag(self, tag):
         if tag == "template" and self.template_depth:
             self.template_depth -= 1
+        elif (
+            tag == "h1" and not self.template_depth and self.heading is not None
+        ):
+            self.headings.append("".join(self.heading))
+            self.heading = None
 
 
 @lru_cache(maxsize=160)
@@ -111,17 +129,12 @@ def _page_metadata(source):
     # Cache by content so a changed article is always checked afresh.
     if source.startswith("---\n"):
         source = source.split("\n---\n", 1)[-1]
-    parser = _PageIds()
-    markdown = MarkdownIt("commonmark")
-    tokens = markdown.parse(source)
-    headings = [
-        tokens[i + 1].content
-        for i, token in enumerate(tokens)
-        if token.type == "heading_open" and token.tag == "h1"
-    ]
-    parser.feed(markdown.renderer.render(tokens, markdown.options, {}))
+    parser = _ArticleParser()
+    parser.feed(MarkdownIt("commonmark").render(source))
     parser.close()
-    return headings, parser.ids
+    if parser.template_depth:
+        raise ValueError("Unclosed template")
+    return parser.headings, parser.ids
 
 
 def _read(path, record):
@@ -242,6 +255,31 @@ class Concordance:
                 "selected_number": number,
                 "selected_part": number.split(".")[0],
             }
+
+    def volume_index(self, edition, part):
+        """Group local locations with edition-wide terms and target parts."""
+        rows = list(self.index_rows(edition))
+        metadata = term_metadata(rows)
+        parts = {}
+        locations = {}
+        for row in rows:
+            name = row["preferred_term"]
+            parts.setdefault(name, {})[row["selected_part"]] = None
+            if row["selected_part"] == part:
+                locations.setdefault(name, []).append(row)
+        if not locations:
+            raise ValueError(f"Unknown or empty {edition} part: {part}")
+        return {
+            name: {
+                "locations": local,
+                "aliases": metadata[name]["aliases"],
+                "see_also": {
+                    target: tuple(parts[target])
+                    for target in metadata[name]["related_terms"]
+                },
+            }
+            for name, local in locations.items()
+        }
 
 
 def load():

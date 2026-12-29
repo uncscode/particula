@@ -23,7 +23,8 @@ assert section.january == "IV.1.2"
 assert section.chapter_key_december == "10d"
 url = book.url("key", section.key, "theory-10.24.1")
 assert book.lookup("route", section.route) == section
-rows = [r for r in book.index_rows("january") if r["selected_part"] == "IV"]
+volume = book.volume_index("january", "IV")
+assert volume["Cloud probes"]["aliases"] == ("Hydrometeor imaging",)
 ```
 
 ## Tracked inputs
@@ -50,7 +51,7 @@ Read all columns as strings. A numeric conversion can collapse distinct keys.
 - [concordance.py](concordance.py) exposes both tables as `book.sections`
   and `book.entries`. Each joined index row retains the original fields
   and adds `december`, `january`, `january_part`, `url`, `selected_number`
-  and `selected_part`. Group by the selected part. Resolve offline filenames
+  and `selected_part`. Group only locations by part. Resolve filenames
   from the destination route in the target volume and retain the fragment.
 
 ## Build an index from occurrences
@@ -62,11 +63,11 @@ or links. December II.4.2 is a printed label. The internal chapter key
 `10d` and permanent section key `10.24` identify different levels and
 neither supplies the printed chapter number.
 
-Select the edition and filter to the volume first. For a combined index,
-use all rows. Collect metadata across **every** occurrence of the exact
-preferred term, including applications and examples. The helper preserves
-first occurrence order, removing exact duplicates only. Retain the rows
-themselves for the location links.
+Collect metadata across **all rows in the edition** before filtering
+locations by part. An alias or related term may appear only on another
+part’s main occurrence. Group by exact preferred term, including examples
+and applications. The helper keeps first occurrence order and removes
+exact duplicates.
 
 ```python
 rows = list(book.index_rows("january"))
@@ -74,11 +75,26 @@ terms = concordance.term_metadata(rows)
 assert terms["Activated fraction"]["related_terms"] == (
     "Cloud condensation nuclei", "Counted fraction"
 )
+local = [row for row in rows if row["selected_part"] == "II"]
+assert terms["Activity, water"]["aliases"] == ("Water activity",)
 ```
 
-The registry keeps the original `entry_type`, including case and the
-distinction between `example` and `worked example`. This field is a source
-category. Historical indexes can use different wording. For consistent new
+For a standalone index, `book.volume_index(edition, part)` performs both
+steps. Each preferred term has local `locations`, edition-wide `aliases`
+and a `see_also` mapping from related terms to their destination parts.
+Link to a local term only when the current part is among those destinations.
+Otherwise name the destination part explicitly and use a cross-volume link
+if available. For example, Part IV’s Growth factor points to Hygroscopicity
+in Part III.
+
+```python
+volume = book.volume_index("january", "IV")
+assert volume["Growth factor"]["see_also"] == {"Hygroscopicity": ("III",)}
+```
+
+“Raw” means the exact CSV registry spelling of `entry_type`, including
+case and the distinction between `example` and `worked example`. Historical
+printed indexes can use different wording. For consistent new
 labels, call `concordance.display_type(row["entry_type"])` to trim and
 case-fold the category and print both example variants as `worked example`.
 The other labels are `main` and `application`.
@@ -91,14 +107,16 @@ the key, old number, route and passage IDs. The regression digest pins the
 sorted December key, chapter key, number and route tuples, so a plausible
 swap of two historical labels still fails. Compare historical citations
 before considering any change to that baseline. A separate digest pins all
-587 sorted preferred term, permanent key and anchor triples. Changing a
-target to a valid neighboring passage requires explicit review too.
+587 records sorted by preferred term, permanent key, anchor and original
+entry type. This catches both changes to a valid neighboring passage and
+swaps between main and example labels.
 
 Validation removes front matter and checks the single Markdown H1 against
 the permanent key and title. It renders CommonMark and counts explicit IDs
 on the selected page, including equation anchors with a tabindex. Each
 target must occur once. Comments, code examples and template contents
-cannot supply a target. This check does not run
+cannot supply a target or title. Self-closing and unclosed templates
+are rejected. This check does not run
 the Astro site pipeline or verify generated headings, rendered links,
 pagination or surrounding prose. The registry
 covers numbered articles. Keep supplementary pages, old part landing pages
