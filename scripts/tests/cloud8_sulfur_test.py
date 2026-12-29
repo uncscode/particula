@@ -1,24 +1,35 @@
 """Regression checks for the CLOUD8 sulfur study and its saved results."""
 
-import importlib
+import importlib.util
 import shutil
+import sys
 from pathlib import Path
 from zipfile import ZipFile
 
 import numpy as np
 import polars as pl
 import pytest
-from polars.testing import assert_frame_equal
 
 ROOT = Path(__file__).resolve().parents[2]
 STUDY = ROOT / "studies/cloud8-sulfur"
 ARCHIVE = ROOT / "website/public/study-data/cloud8-sulfur/figure-data.zip"
 
 
-def test_ammonia_ionization(monkeypatch):
+@pytest.fixture
+def study(monkeypatch):
+    """Keep the study's short sibling imports local to each test."""
+    for name in ("chamber", "cloud", "sensitivity"):
+        spec = importlib.util.spec_from_file_location(
+            name, STUDY / f"{name}.py"
+        )
+        module = importlib.util.module_from_spec(spec)
+        monkeypatch.setitem(sys.modules, name, module)
+        spec.loader.exec_module(module)
+    return sys.modules["sensitivity"]
+
+
+def test_ammonia_ionization(study):
     """Check the Kb reference and cold slope from Shah et al. (2020), Table 2."""
-    monkeypatch.syspath_prepend(str(STUDY))
-    study = importlib.import_module("sensitivity")
     reference = study.constants(298.0)[3]
     cold = study.constants(278.0)[3]
     assert reference == pytest.approx(1.7e-5, rel=1e-12)
@@ -27,10 +38,8 @@ def test_ammonia_ionization(monkeypatch):
 
 
 @pytest.mark.skipif(shutil.which("g++") is None, reason="CLOUD8 requires g++")
-def test_cold_cloud_fits(monkeypatch, tmp_path):
+def test_cold_cloud_fits(study, monkeypatch, tmp_path):
     """Recompute both fits and check the two held-out runs as well."""
-    monkeypatch.syspath_prepend(str(STUDY))
-    study = importlib.import_module("sensitivity")
     monkeypatch.setattr(study, "OUT", tmp_path)
     gains = [study.solve(i, held=True)[0] for i in range(4)]
     np.testing.assert_allclose(
@@ -43,7 +52,10 @@ def test_cold_cloud_fits(monkeypatch, tmp_path):
     with ZipFile(ARCHIVE) as archive:
         saved = pl.read_csv(archive.read("fits.csv"), schema_overrides=schema)
     replay = pl.read_csv(tmp_path / "fits.csv", schema_overrides=schema)
-    assert_frame_equal(saved, replay, rel_tol=1e-6, abs_tol=0)
+    assert saved.columns == replay.columns
+    assert saved.select("stage", "fit").equals(replay.select("stage", "fit"))
+    for key in ("factor", "gain", "pH", "peakN"):
+        np.testing.assert_allclose(saved[key], replay[key], rtol=1e-6, atol=0)
 
 
 def test_saved_chemistry_and_refinement():
