@@ -571,8 +571,13 @@ The CPU strategy recalculates mobility from current per-particle mass,
 including after growth or a collision. Fixed bins and PDFs retain their
 material coordinates. Resolved sampling uses a matrix of all active
 slot pairs because equal material volumes can have different masses.
-Memory therefore grows with the square of the active count. Statistical
-particles require `full_pairs` and rebuild the kernel after each event.
+Memory therefore grows with the square of the active count. Resolved
+rates are fixed for each substep. The sampler rejects a substep if the
+estimated trials for a bin pair exceed ten times the larger bin count
+in active slots. Increase `sub_steps` in `Coagulation.execute` to shorten
+each interval.
+
+Statistical particles require `full_pairs` and rebuild the kernel after each event.
 The `size_first` sampler and prepared Warp runs reject this option.
 Builders and factories accept the same calibration as for neutral wall
 loss. Other collision mechanisms keep their own size laws.
