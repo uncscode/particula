@@ -18,6 +18,12 @@ Coagulation is the process where particles collide and merge. For aerosols, Brow
 
 ### Brownian Coagulation Kernel
 
+Slip increases each particle's diffusivity. With particle diameter `d`
+and mean free path λ, the [Davies fit](../../../../theory/properties/drag-inertia-settling.md#theory-3.3.1-eq1)
+uses `Kn = 2λ/d`. Its exponential is `exp(-1.10/Kn)`, or equivalently
+`exp(-0.55 d/λ)`. For a 100 nm particle and a 68 nm mean free path,
+`Kn = 1.36` and the slip factor is `Cc = 2.95181`.
+
 ```python
 import warp as wp
 import numpy as np
@@ -32,7 +38,7 @@ K_B = wp.constant(float(BOLTZMANN_CONSTANT))
 def cunningham_correction(diameter: float, mean_free_path: float) -> float:
     """Cunningham slip correction factor for small particles."""
     kn = 2.0 * mean_free_path / diameter
-    A1, A2, A3 = 1.257, 0.400, 0.55
+    A1, A2, A3 = 1.257, 0.400, 1.10
     return 1.0 + kn * (A1 + A2 * wp.exp(-A3 / kn))
 
 @wp.func
