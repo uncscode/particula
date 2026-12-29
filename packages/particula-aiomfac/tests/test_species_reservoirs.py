@@ -7,6 +7,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 from particula_aiomfac import (
+    ConvergenceError,
     GasReaction,
     IonSurface,
     MixtureSpec,
@@ -446,6 +447,138 @@ def charged_options():
 )
 def execution(request):
     return request.param
+
+
+def _hcl_exchange(amount, execution="cpu"):
+    groups = {
+        "water": {16: 1},
+        "NaNO3": {202: 1, 245: 1},
+        "HCl": {205: 1, 242: 1},
+    }
+    model = ActivityFactory().get_strategy(
+        "aiomfac",
+        {
+            "mixture": MixtureSpec(groups),
+            "material_mapping": dict(enumerate(groups)),
+            "phase_mode": "stable",
+        },
+    )
+    feed = SpeciesInventory(
+        liquid_neutrals={"water": 1e6},
+        liquid_ions={202: amount * 0.022990, 245: amount * 0.062004},
+        gases={"HCl": 72.922},
+    )
+    out = model.equilibrate_species(
+        species_inventory=feed,
+        temperature=298.15,
+        gas_reactions={"HCl": HCL_298},
+        phase_mode="single_liquid",
+        execution=execution,
+    )
+    return feed, out
+
+
+@pytest.mark.parametrize("amount", [1.0, 1e-5, 1e-9])
+def test_hcl_preserves_each_sodium_nitrate_ion(execution, amount):
+    """HCl cannot change either ion of dissolved NaNO3 (nmol/m³)."""
+    feed, out = _hcl_exchange(amount, execution)
+    inv = out.inventory
+    assert out.residual <= 1e-7
+    for ion in (202, 245):
+        assert inv.liquid_ions[ion] == pytest.approx(
+            feed.liquid_ions[ion], rel=1e-8, abs=0.0
+        )
+    acid = inv.gases["HCl"] / 0.036461
+    for ion, mw in ((205, 0.001008), (242, 0.035453)):
+        assert inv.liquid_ions[ion] / mw + acid == pytest.approx(2000, rel=1e-8)
+
+
+@pytest.mark.parametrize(
+    "exchange, chloride",
+    [("NH3", 1000), ("NH3", 2000), ("pair", 2000), ("pair_with_HNO3", 2000)],
+)
+def test_trace_nitrate_across_wet_starts(execution, exchange, chloride):
+    """Count nitrate in both reservoirs, independently of the NH4Cl split."""
+    model = _ammonium_chloride(NaNO3={202: 1, 245: 1})
+    reactions = {"NH3": NH3_298}
+    if exchange != "NH3":
+        reactions["HCl"] = HCL_298
+    if exchange == "pair_with_HNO3":
+        # Synthetic dissolution constant for this conservation test.
+        reactions["HNO3"] = GasReaction(
+            {205: 1, 245: 1}, np.log(2.511e6), 298.15
+        )
+    for crystal in (0, 500, 1000):
+        # Amounts in nmol/m³, molar masses in kg/mol, inputs in µg/m³.
+        ions = {202: 1e-9 * 0.022990, 245: 1e-9 * 0.062004}
+        gases = {"NH3": (1000 - crystal) * 0.017030}
+        if exchange == "NH3":
+            ions.update(
+                {
+                    205: (chloride - crystal) * 0.001008,
+                    242: (chloride - crystal) * 0.035453,
+                }
+            )
+        else:
+            gases["HCl"] = (chloride - crystal) * 0.036461
+        feed = SpeciesInventory(
+            liquid_neutrals={"water": 1e6},
+            liquid_ions=ions,
+            solids={"NH4Cl": crystal * 0.053491},
+            gases=gases,
+        )
+        out = model.equilibrate_species(
+            species_inventory=feed,
+            temperature=298.15,
+            gas_reactions=reactions,
+            phase_mode="single_liquid",
+            execution=execution,
+        )
+        inv = out.inventory
+        assert out.residual <= 1e-7
+        nitrate_gas = inv.gases.get("HNO3", 0.0) / 0.063012
+        if exchange == "pair_with_HNO3":
+            assert 0 < nitrate_gas < 1e-9
+        salt = inv.solids["NH4Cl"] / 0.053491
+        base = inv.gases["NH3"] / 0.017030
+        acid = inv.gases.get("HCl", 0.0) / 0.036461
+        np.testing.assert_allclose(
+            [
+                inv.liquid_ions[202] / 0.022990,
+                inv.liquid_ions[245] / 0.062004 + nitrate_gas,
+                inv.liquid_ions[204] / 0.018038 + base + salt,
+                inv.liquid_ions[242] / 0.035453 + acid + salt,
+                inv.liquid_ions[205] / 0.001008 + acid + nitrate_gas,
+            ],
+            [1e-9, 1e-9, 1000, chloride, (chloride - 1000) + base],
+            rtol=1e-8,
+            atol=0,
+        )
+
+
+@pytest.mark.parametrize("ion", [245, 242])  # Explicit and charge-derived rows.
+def test_wet_balance_rechecks_returned_anion(monkeypatch, ion):
+    """Recheck both anions after phase recovery, even with a good fit."""
+    from particula_aiomfac import solids
+
+    solve = solids.solve_ionic_solid_liquid
+
+    def drop_anion(*args, **kwargs):
+        result = solve(*args, **kwargs)
+        result.ion_masses[:, result.ion_ids.index(ion)] = 0
+        return result
+
+    monkeypatch.setattr(solids, "solve_ionic_solid_liquid", drop_anion)
+    with pytest.raises(
+        ConvergenceError, match=f"unresolved wet component {ion}"
+    ):
+        _hcl_exchange(1e-9)
+
+
+def test_wet_anion_ratio_outside_fit_bounds():
+    """Report an unresolved trace instead of a generic optimizer error."""
+    with pytest.raises(ConvergenceError, match="anion charge ratio"):
+        _hcl_exchange(1e-50)
 
 
 def test_individual_ion_transfer_keeps_charge_and_each_element(execution):

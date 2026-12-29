@@ -186,12 +186,25 @@ With liquid water present, the NH₃ and HCl reactions consume and release
 H⁺, respectively. Their proton contributions can cancel even when both
 gas amounts are appreciable. For this pair, the direct aqueous gas
 exchange solver uses the smaller of the total ammonium and chloride
-inventories (mol/m³) to initialize the fit. It checks the natural log
-of the ratio of total H⁺ sources to sinks, so trace amounts still
-contribute to the residual. Mixtures with sulfate or carbonate chemistry
-use a separate reactive solver.
-To check a wet NH₄Cl calculation, compare nitrogen and chloride
-inventories separately across the gas, liquid and solid phases.
+inventories (mol/m³) to initialize the fit. Mixtures with sulfate or
+carbonate chemistry use a separate reactive solver.
+
+Water can dominate the total mass even when a trace ion has a large
+relative error. The direct wet solver checks each active component across
+liquid, crystal, surface and gas, including the anion determined by charge
+balance. It accepts a relative error of at most `1e-7` against each initial
+molar inventory. For a component consumed by a gas dissolution reaction,
+such as H⁺ with NH₃, the net inventory can be zero. The same limit applies
+to the absolute natural log of the ratio of sources to sinks instead.
+An unresolved balance raises `ConvergenceError`. For wet NH₄Cl, check
+ammonium equivalents and chloride separately, including any remaining
+crystals and both gases.
+
+For example, with only HCl exchange and no nitrate solid or surface,
+the liquid nitrate mass (ion 245) should stay constant. If you also
+specify HNO₃ dissolution to H⁺ and NO₃⁻, compare the sum of liquid nitrate
+and gaseous HNO₃ in **moles** before and after the solve. Each HNO₃
+molecule contributes one nitrate equivalent.
 
 These reactions need a liquid reference. With both reactions enabled and
 NH₄Cl declared as a solid, `equilibrate_species` raises `ValueError` in a
