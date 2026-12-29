@@ -1,16 +1,16 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 3.378442147979513,
-  "package_source_sha256": "a71140125f558325b9a4f141825587d41e06da354f0588704d2490c2cafb5240",
-  "scientific_source_sha256": "b41f346e78dee6cc3ff22885dfe3ae8e408e04570ba34fc3b6e82fc866411251",
+  "elapsed_seconds": 3.1548696260433644,
+  "package_source_sha256": "9e50c72e8b5389cac0a2d8a1d00030c374927c0a1e13714733bd5b7fb380c144",
+  "scientific_source_sha256": "87399da4f6f727691aa4d964f03bcdea1e16ace2f9ccdbcf760b4d0ae43887f7",
   "input_sha256": {},
   "example": "brownian-recipe",
   "fingerprint": "6e9c7e19fa323412eef19cbdcd877aa3ea3c323c5ebdf0261f9385092b3ceb73",
   "source": "docs/studies/tutorials/coagulation-populations/brownian_recipe.py",
-  "revision": "1ae4b0fa6b1f309f089a04fb3a1eeecc9eea8189",
+  "revision": "ac720fa89e3d76906c57531eb479346418733128",
   "package_dirty": false,
-  "executed_at": "2026-12-29T05:58:20.884757+00:00",
+  "executed_at": "2026-12-29T06:05:18.304304+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
@@ -40,7 +40,7 @@
     ]
   ],
   "files": {
-    "source.py": "f068a203a2e7b7c065631e91d566581b1424f94fec923964a18302555a153961",
+    "source.py": "a93ddd21a8c134680190023d98216d6e2c7f6fc8f6190a2c7c75d23592ef2b57",
     "data.json": "7593d3321b07cffb8219d7be1a4451b7fbdc833123e9798e38603950fd22847f",
     "figure-7-1.png": "0237c96aaf46c635b160dbfdbefce09f2adfc62150b9054635a8c72d0215c5ec"
   },
