@@ -198,6 +198,32 @@ Nonzero rates require single-water CPU Radau. With a scalar or changing
 wind, the solver adds the external heat to pressure work and latent heat.
 Warp and multi-vapor runs reject nonzero rates.
 
+### Slow vapor and heat transfer at small drops
+
+In the closed ascent above, try adding `mass_accommodation=0.1` and
+`thermal_accommodation=1.0` to `run_parcel`. Each coefficient is a
+dimensionless fraction in (0, 1]. The first describes vapor sticking and
+the second describes heat exchange with air molecules. Omit either one
+or pass `None` to retain continuum transport for that process. **Even 1
+adds resistance** because only a finite number of molecules strike the
+surface each second.
+
+The solver updates the [vapor and heat corrections](../../theory/clouds/kohler-activation.md#theory-6.1.3-eq10)
+at each wet radius, with zero jump lengths. That equation shows full
+thermal accommodation. For other values, divide the added term in the
+conductivity denominator by `thermal_accommodation`. The effect decreases
+as droplets grow. At 288.15 K and 850 hPa with both coefficients set to 1,
+the growth rate at a fixed driving supersaturation is about 33% of the
+continuum rate at 0.1 µm wet radius and 99% at 20 µm. Slower uptake can
+raise the peak supersaturation during ascent. The equilibrium curve stays
+the same.
+
+Both options require single-water CPU Radau. They work with wind histories,
+`heating_rate` and `cpu_rtol`. Warp, RK23, ROS3, gradients and multi-vapor
+runs reject them. Multi-vapor `ParcelVapor.accommodation` must remain 1.
+Replay and forced intervals still use continuum growth, so replaying a
+recorded air history does not reproduce these corrections.
+
 ### Choose a solver for a slow lift
 
 The default `run_parcel` solver is a high-accuracy CPU reference. SciPy's
