@@ -654,6 +654,14 @@ class CoagulationStrategyABC(ABC):
         """Return radii [m] for friction and diffusive contact diagnostics."""
         return _get_radius(particle)
 
+    def _diffusive_potential_ratio(
+        self, particle: ParticleData, temperature: float
+    ) -> float | NDArray[np.float64]:
+        """Return the potential ratio for the selected contact model."""
+        return self.coulomb_potential_ratio(
+            particle=particle, temperature=temperature
+        )
+
     def diffusive_knudsen(
         self,
         particle: ParticleData,
@@ -693,9 +701,8 @@ class CoagulationStrategyABC(ABC):
         friction_factor = self.friction_factor(
             particle=particle, temperature=temperature, pressure=pressure
         )
-        # coulomb potential ratio
-        coulomb_potential_ratio = self.coulomb_potential_ratio(
-            particle=particle, temperature=temperature
+        coulomb_potential_ratio = self._diffusive_potential_ratio(
+            particle, temperature
         )
         return _unqualified_diffusive_knudsen(
             particles.get_diffusive_knudsen_number

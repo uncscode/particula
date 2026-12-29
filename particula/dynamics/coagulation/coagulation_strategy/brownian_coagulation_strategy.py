@@ -78,8 +78,10 @@ class BrownianCoagulationStrategy(MobilityStrategy, CoagulationStrategyABC):
             distribution_type: String specifying the distribution type
                 (e.g., "discrete", "continuous_pdf", "particle_resolved").
             mobility_diameter: Optional CPU mass–mobility law. Its radius
-                sets both slip drag and the assumed collision radius. The
-                default uses the volume-equivalent radius for both.
+                sets both slip drag and the assumed collision radius.
+                With this law, diffusive_knudsen reports neutral transport
+                even for charged rows. Omitting it preserves the original
+                spherical diagnostics including the Coulomb correction.
         """
         super().__init__(distribution_type=distribution_type)
         self._set_mobility(mobility_diameter)
@@ -90,6 +92,14 @@ class BrownianCoagulationStrategy(MobilityStrategy, CoagulationStrategyABC):
         if relation is None:
             return _get_radius(particle)
         return relation.radius(_get_mass(particle))
+
+    def _diffusive_potential_ratio(
+        self, particle: ParticleData, temperature: float
+    ) -> float | NDArray[np.float64]:
+        """Keep neutral aggregate contact independent of material charge."""
+        if self.mobility_diameter is not None:
+            return 0.0
+        return super()._diffusive_potential_ratio(particle, temperature)
 
     def dimensionless_kernel(
         self,
