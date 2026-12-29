@@ -84,9 +84,12 @@ _SPECIES = tuple(
         "chloride",
     )
 )
-_TRANSMISSION = tuple(
-    Channel("transmittance_" + color, "transmittance", "unitless")
-    for color in ("blue", "green", "red")
+_PHOTOMETER = (
+    *(
+        Channel("transmittance_" + color, "transmittance", "unitless")
+        for color in ("blue", "green", "red")
+    ),
+    Channel("filter_id", "filter_id", "count", qc=False, optional=True),
 )
 
 
@@ -277,10 +280,40 @@ ARM_AEROSOL_INSTRUMENTS = (
         "aospsap3w.b1",
         "Particle soot absorption photometer",
         "3.6",
-        _TRANSMISSION,
+        (
+            *_PHOTOMETER,
+            Channel(
+                "sample_flow_rate", "volumetric_flow", "L/min", optional=True
+            ),
+            Channel(
+                "dilution_correction_factor",
+                "dilution_correction_factor",
+                "unitless",
+                qc=False,
+                optional=True,
+            ),
+        ),
     ),
     ArmAerosolInstrument(
-        "aostaprgb.b1", "Tricolor absorption photometer", "1.1", _TRANSMISSION
+        "aostaprgb.b1",
+        "Tricolor absorption photometer",
+        "1.1",
+        (
+            *_PHOTOMETER,
+            Channel(
+                "sample_flow_rate",
+                "volumetric_flow",
+                "liter/min",
+                optional=True,
+            ),
+            Channel(
+                "active_spot_number",
+                "active_spot_number",
+                "count",
+                qc=False,
+                optional=True,
+            ),
+        ),
     ),
     *(
         ArmAerosolInstrument(

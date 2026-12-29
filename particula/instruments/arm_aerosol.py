@@ -3,6 +3,7 @@
 import hashlib
 import os
 import re
+import warnings
 from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
@@ -38,6 +39,9 @@ _UNITS = {
     "%": ("1", 0.01, 0.0),
     "nm": ("m", 1e-9, 0.0),
     "s": ("s", 1.0, 0.0),
+    "L/min": ("m^3/s", 1e-3 / 60, 0.0),
+    "liter/min": ("m^3/s", 1e-3 / 60, 0.0),
+    "count": ("count", 1.0, 0.0),
     "unitless": ("1", 1.0, 0.0),
     "1": ("1", 1.0, 0.0),
     "Pa": ("Pa", 1.0, 0.0),
@@ -387,15 +391,23 @@ def _screened_values(
     }
 
 
-def _averaging_context(dataset, profile, columns, context):
-    """Keep the timing and calibration of ACSM and SP2 observations."""
+def _instrument_context(dataset, profile, columns, context):
+    """Keep instrument-specific timing, calibration and spot geometry."""
     stream = profile["id"]
+    variables = dataset.variables
+    if (
+        stream in ("aospsap3w.b1", "aostaprgb.b1")
+        and "spot_size_area" in variables
+    ):
+        profile["spot_size_area"] = _spot_area(
+            variables["spot_size_area"], stream
+        )
+        return
     if stream in _ACSM_STREAMS:
         profile["averaging"] = _acsm_context(dataset, stream, columns, context)
         return
     if stream != _SP2_STREAM:
         return
-    variables = dataset.variables
     profile["sp2_calibration"] = {
         key: _attribute_value(getattr(dataset, key))
         for key in ("Calibration", "cal_values")
@@ -509,6 +521,14 @@ def _flag_metadata(variable):
 def _channel_metadata(variable, channel):
     """Keep source wavelengths, reference conditions and instrument states."""
     metadata = _flag_metadata(variable)
+    if channel.variable == "sample_flow_rate":
+        metadata.update(
+            {
+                key: _attribute_value(getattr(variable, key))
+                for key in ("flow_type", "reference_conditions")
+                if hasattr(variable, key)
+            }
+        )
     if channel.quantity == "aerosol_optical_depth":
         band = channel.variable.removeprefix("aod_")
         metadata["nominal_wavelength_nm"] = int(band)
@@ -533,6 +553,30 @@ def _channel_metadata(variable, channel):
     if hasattr(variable, "measured_wavelength"):
         metadata["measured_wavelength"] = _text(variable.measured_wavelength)
     return metadata
+
+
+def _spot_area(variable, stream):
+    """Decode the file-wide filter spot area once, outside the scan schema."""
+    if variable.dimensions != ():
+        raise ValueError("Expected scalar spot_size_area")
+    unit = _text(getattr(variable, "units", ""))
+    area: dict = {"source_unit": unit, "output_unit": "m^2", "value": None}
+    if stream == "aostaprgb.b1" and unit == "m":
+        # The TAP 1.1 definition gives a length. Keep the other observations.
+        warnings.warn(
+            "Ignoring TAP spot_size_area: 'm' is not an area unit",
+            stacklevel=4,
+        )
+        return area
+    factors = {"mm^2": 1e-6, "m^2": 1.0}
+    if unit not in factors:
+        raise ValueError(f"Unexpected units for spot_size_area: {unit!r}")
+    value = _decoded(variable, ()).item()
+    if np.isfinite(value):
+        if value <= 0:
+            raise ValueError("Expected positive spot_size_area")
+        area["value"] = value * factors[unit]
+    return area
 
 
 def _profile(stream, keep_indeterminate):
@@ -571,7 +615,11 @@ def read_arm_aerosol(
             The selected source calibration attributes remain in the profile.
 
     Raises:
-        ValueError: The requested calibration is invalid or unavailable.
+        ValueError: The requested calibration is invalid or unavailable,
+            or a supplied channel has unexpected dimensions or units.
+
+    Warns:
+        UserWarning: TAP spot area labeled in metres is left null.
 
     Returns:
         Measurement with UTC scans, source QC codes, file SHA-256 and
@@ -586,6 +634,9 @@ def read_arm_aerosol(
         conditions. Optional pressure (Pa), temperature (K) and
         density factors are screened separately. No density correction is
         applied. CAPS ambient temperature is measured near the instrument.
+        PSAP and TAP scans retain optional flow (m³/s) and filter IDs.
+        The profile holds the reported flow reference conditions and
+        scalar spot area (m²). No dilution or absorption correction is applied.
     """
     path = Path(path)
     with path.open("rb") as f:
@@ -672,7 +723,7 @@ def read_arm_aerosol(
                     if hasattr(v, "units"):
                         context[key]["source_unit"] = _text(v.units)
                     context[key].update(_flag_metadata(v))
-        _averaging_context(dataset, profile, columns, context)
+        _instrument_context(dataset, profile, columns, context)
         manifest = {
             "context_variables": context,
             "source_format": "netcdf",

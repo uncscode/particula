@@ -581,6 +581,162 @@ def test_clap_size_cut_survives_snapshot(tmp_path):
         assert context["qc_variable"] is None
 
 
+@pytest.mark.parametrize("storage", ["classic", "netcdf4"])
+@pytest.mark.parametrize("stream", ["aospsap3w.b1", "aostaprgb.b1"])
+def test_photometer_snapshot(tmp_path, storage, stream):
+    """One litre through a 17.81 mm² spot gives 19.8 Mm⁻¹ raw attenuation."""
+    psap = stream == "aospsap3w.b1"
+    writer = (
+        netcdf_file
+        if storage == "classic"
+        else pytest.importorskip("netCDF4").Dataset
+    )
+    path = tmp_path / "photometer.nc"
+    _write(path, stream, writer)
+    legacy = read_arm_aerosol(path)
+    assert "sample_flow_rate" not in legacy.frame.columns
+    assert "spot_size_area" not in legacy.manifest["profile"]
+    unit = "L/min" if psap else "liter/min"
+    conditions = "0 degC, 1013.25 hPa" if psap else "0 deg C, 1013.25 Pa"
+    extra = "dilution_correction_factor" if psap else "active_spot_number"
+    with writer(path, "a") as ds:
+        ds.variables["transmittance_green"][:] = [0.900, 0.899]
+        ds.variables["qc_transmittance_green"][:] = 0
+        flow = ds.createVariable("sample_flow_rate", "d", ("time",))
+        flow.units = unit
+        flow.flow_type = "mass flow"
+        flow.reference_conditions = conditions
+        flow[:] = 1
+        ds.createVariable("qc_sample_flow_rate", "i", ("time",))[:] = 0
+        for name, units, value in (
+            ("filter_id", "count", 7),
+            (extra, "unitless" if psap else "count", 1.5 if psap else 3),
+        ):
+            v = ds.createVariable(name, "d", ("time",))
+            v.units = units
+            v[:] = value
+        # Synthetic TAP with explicit square metres, unlike the 1.1 DOD.
+        area = ds.createVariable("spot_size_area", "d", ())
+        area.units = "mm^2" if psap else "m^2"
+        area[()] = 17.81 if psap else 1.781e-5
+
+    product = read_arm_aerosol(path)
+    saved = save_measurement(product, tmp_path / "saved")
+    assert saved.product_id == product.product_id
+    assert saved.frame.equals(product.frame)
+    profile = saved.manifest["profile"]
+    fields = {f["name"]: f for f in profile["fields"]}
+    flow_field = fields["sample_flow_rate"]
+    assert flow_field["source_unit"] == unit
+    assert flow_field["output_unit"] == "m^3/s"
+    assert flow_field["quantity"] == "volumetric_flow"
+    assert flow_field["flow_type"] == "mass flow"
+    assert flow_field["reference_conditions"] == conditions
+    assert flow_field["qc_variable"] == "qc_sample_flow_rate"
+    assert fields["filter_id"]["qc_variable"] is None
+    assert fields[extra]["qc_variable"] is None
+    frame = saved.frame
+    assert frame["filter_id"].to_list() == [7, 7]
+    assert frame[extra].to_list() == ([1.5, 1.5] if psap else [3, 3])
+    assert frame["transmittance_blue"][1] is None
+    assert "spot_size_area" not in frame.columns
+    spot = profile["spot_size_area"]
+    assert spot["source_unit"] == ("mm^2" if psap else "m^2")
+    assert spot["output_unit"] == "m^2"
+    assert spot["value"] == pytest.approx(1.781e-5, rel=1e-14)
+    np.testing.assert_allclose(
+        frame["sample_flow_rate"], [1 / 60000] * 2, rtol=1e-14, atol=0
+    )
+    first, last = frame["transmittance_green"]
+    seconds = (frame["time_utc"][1] - frame["time_utc"][0]).total_seconds()
+    volume = frame["sample_flow_rate"][0] * seconds
+    raw = spot["value"] / volume * np.log(first / last)
+    assert raw * 1e6 == pytest.approx(19.8, abs=0.01)
+
+
+@pytest.mark.parametrize("stream", ["aospsap3w.b1", "aostaprgb.b1"])
+def test_photometer_missing_and_flagged(tmp_path, stream):
+    """Flow flags leave every transmittance and filter reading intact."""
+    path = tmp_path / "photometer.nc"
+    _write(path, stream)
+    original = read_arm_aerosol(path).frame
+    with netcdf_file(path, "a") as ds:
+        flow = ds.createVariable("sample_flow_rate", "d", ("time",))
+        flow.units = "liter/min"
+        flow[:] = 1
+        qc = ds.createVariable("qc_sample_flow_rate", "i", ("time",))
+        qc.missing_value = -9999
+        qc[:] = [2, -9999]
+        field = ds.createVariable("filter_id", "i", ("time",))
+        field.units = "count"
+        field.missing_value = -9999
+        field[:] = [7, -9999]
+        area = ds.createVariable("spot_size_area", "i", ())
+        area.units = "mm^2"
+        area.missing_value = -9999
+        area.scale_factor = np.float64(0.01)
+        area[()] = -9999
+    saved = save_measurement(read_arm_aerosol(path), tmp_path / "saved")
+    bands = [key for key in original.columns if "transmittance" in key]
+    assert saved.frame.select(bands).equals(original.select(bands))
+    assert saved.frame["sample_flow_rate"].to_list() == [None, None]
+    assert saved.frame["qc_sample_flow_rate"].to_list() == [2, None]
+    assert saved.frame["filter_id"].to_list() == [7, None]
+    assert saved.manifest["profile"]["spot_size_area"]["value"] is None
+    with netcdf_file(path, "a") as ds:
+        ds.variables["spot_size_area"][()] = 1781
+        ds.variables["qc_sample_flow_rate"][:] = 0
+        ds.variables["sample_flow_rate"].missing_value = -9999.0
+        ds.variables["sample_flow_rate"][:] = [-9999, 1]
+    m = read_arm_aerosol(path)
+    assert m.frame["sample_flow_rate"][0] is None
+    assert m.manifest["profile"]["spot_size_area"]["value"] == pytest.approx(
+        1.781e-5, rel=1e-14
+    )
+
+
+def test_tap_ambiguous_area(tmp_path):
+    """The length in TAP 1.1 cannot establish a spot area."""
+    path = tmp_path / "tap.nc"
+    _write(path, "aostaprgb.b1")
+    original = read_arm_aerosol(path)
+    with netcdf_file(path, "a") as ds:
+        area = ds.createVariable("spot_size_area", "f", ())
+        area.units = "m"
+        area[()] = 17.81
+    with pytest.warns(UserWarning, match="spot_size_area.*'m'"):
+        tap = read_arm_aerosol(path)
+    bands = [key for key in original.frame.columns if "transmittance" in key]
+    assert tap.frame.select(bands).equals(original.frame.select(bands))
+    spot = tap.manifest["profile"]["spot_size_area"]
+    assert spot["source_unit"] == "m"
+    assert spot["value"] is None
+
+
+@pytest.mark.parametrize(
+    "name, dims, unit, value, error",
+    [
+        ("spot_size_area", ("time",), "mm^2", 1, "scalar spot_size_area"),
+        ("spot_size_area", (), "mm", 1, "units for spot_size_area"),
+        ("spot_size_area", (), "mm^2", 0, "positive spot_size_area"),
+        ("filter_id", (), "count", 7, "dimensions for filter_id"),
+        ("sample_flow_rate", (), "L/min", 1, "dimensions for sample_flow"),
+        ("sample_flow_rate", ("time",), "L/s", 1, "units or dimensions"),
+        ("sample_flow_rate", ("time",), "L/min", 1, "Missing.*qc_sample_flow"),
+    ],
+)
+def test_invalid_photometer_field(tmp_path, name, dims, unit, value, error):
+    """A supplied field must satisfy its unit, dimension and QC contract."""
+    path = tmp_path / "psap.nc"
+    _write(path, "aospsap3w.b1")
+    with netcdf_file(path, "a") as ds:
+        v = ds.createVariable(name, "d", dims)
+        v.units = unit
+        v[...] = value
+    with pytest.raises(ValueError, match=error):
+        read_arm_aerosol(path)
+
+
 @pytest.mark.parametrize("bad_code", [4, -9999])
 @pytest.mark.parametrize("key", ["impactor_state", "impactor_setting"])
 def test_context_quality_survives_snapshot(tmp_path, bad_code, key):
