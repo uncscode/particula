@@ -34,6 +34,7 @@ For a time series, [read the wavelength from the optical history](optical-histor
 <span id="solar-flux-through-a-parcel-or-column"></span><span id="compare-several-columns-on-a-warp-device"></span>
 
 - [Solar flux through a parcel or column](solar-flux.md) — compare transmitted and reflected sunlight for different layers or surfaces, including multiple scattering.
+- [Polarized radiance above a Rayleigh layer](polarized-rayleigh.md) — compare analyzer readings for an overhead beam and black ground.
 
 ## Work with observations or change particle state
 

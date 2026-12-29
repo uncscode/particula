@@ -30,6 +30,10 @@ from particula.optics.polarization import (
     get_mueller_matrix,
     rotate_stokes,
 )
+from particula.optics.polarized_rayleigh import (
+    PolarizedRayleighResult,
+    solve_polarized_rayleigh,
+)
 from particula.optics.population import (
     PopulationOptics,
     get_population_mueller_matrix,
@@ -69,6 +73,8 @@ __all__ = [
     "population_optics",
     "ColumnOptics",
     "SpectralColumn",
+    "PolarizedRayleighResult",
+    "solve_polarized_rayleigh",
     "ShortwaveFlux",
     "solve_shortwave",
     "sensor_band_radiance",
