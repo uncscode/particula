@@ -548,11 +548,19 @@ brownian = par.dynamics.BrownianCoagulationStrategy(
 
 #### Brownian mobility for open aggregates
 
-With the [soot particles and mass–mobility law](wall-loss.md#use-a-measured-mobility-diameter-for-soot)
-defined in the wall-loss guide, pass the same calibration to the Brownian
-strategy. Omitting it keeps the compact sphere for both diffusion and contact.
+Use the same [soot calibration as for wall loss](wall-loss.md#use-a-measured-mobility-diameter-for-soot).
+The exponent of 2.3 is illustrative. Omitting the mobility law keeps the
+compact sphere for both diffusion and contact.
 
 ```python
+import particula as par
+
+soot = par.particles.create_resolved_particle_data(
+    masses=[[2.17e-18], [2.17e-18]], density=1800.0, volume=1e-6
+)
+law = par.dynamics.MassMobility(
+    reference_mass=2.17e-18, reference_diameter=250e-9, exponent=2.3
+)
 brownian = par.dynamics.BrownianCoagulationStrategy(
     "particle_resolved", mobility_diameter=law
 )
