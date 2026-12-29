@@ -119,6 +119,22 @@ def test_instrument_source_contract(tmp_path, stream):
                 assert f[name][1] is None and f["qc_" + name][1] == 4
 
 
+def test_legacy_pops_and_calibration_scope(tmp_path):
+    """Legacy PSL has no calibration attributes or sulfate variables."""
+    path = tmp_path / "pops.nc"
+    _write(path, "microaospops1m.b1")
+    profile = read_arm_aerosol(path).manifest["profile"]
+    assert profile["pops_calibration"]["material"] == "psl"
+    assert profile["pops_calibration"]["source"] == {}
+    with pytest.raises(ValueError, match="ammonium_sulfate"):
+        read_arm_aerosol(path, pops_calibration="ammonium_sulfate")
+    with pytest.raises(ValueError, match="pops_calibration"):
+        read_arm_aerosol(path, pops_calibration="unknown")
+    _write(path, "aosuhsas.b1")
+    with pytest.raises(ValueError, match="requires microaospops1m"):
+        read_arm_aerosol(path, pops_calibration="psl")
+
+
 def test_catalog_and_spectral_persistence(tmp_path):
     """File hashes, filtered rows, variable-width bins and basis survive storage."""
     assert {p.stream for p in ARM_AEROSOL_INSTRUMENTS} == set(_SCHEMAS)
