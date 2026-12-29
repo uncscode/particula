@@ -428,6 +428,7 @@ def test_scaled_tangent_stops_before_band():
         assert not surf.moving[-1, 0]
 
 
+@pytest.mark.parametrize("mode", ["binned", "resolved"])
 @pytest.mark.parametrize(
     ("left", "right", "before", "after", "scale"),
     [
@@ -436,7 +437,9 @@ def test_scaled_tangent_stops_before_band():
         ((8.1875, -2.75), (4.28125, 6.625), 14, 11, 16),
     ],
 )
-def test_oblique_tangent_and_just_above_stop(left, right, before, after, scale):
+def test_oblique_tangent_and_just_above_stop(
+    left, right, before, after, scale, mode
+):
     """Rotated minima at speed 6.5 must agree with an explicit knot."""
     end = before + after
     patch = BedPatch(
@@ -474,10 +477,15 @@ def test_oblique_tangent_and_just_above_stop(left, right, before, after, scale):
                 reference_height=2.0,
                 ejection_height=0.25,
                 drag_coefficient=1 / 256,
-                representation="binned",
+                representation=mode,
             )
             np.testing.assert_allclose(surf.emitted.sum(), expected, rtol=1e-14)
             assert surf.moving[-1, 0] == (stop < 0.40625)
+            if before in times and stop == 0.40625:
+                assert not surf.moving[1, 0]
+                np.testing.assert_array_equal(surf.emitted[1:], 0.0)
+                if mode == "resolved":
+                    np.testing.assert_array_equal(surf.records, [[0, 0, 0]])
 
 
 @pytest.mark.parametrize("drag", [0.0, 1.0])
