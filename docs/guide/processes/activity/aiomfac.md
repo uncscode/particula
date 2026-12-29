@@ -184,12 +184,12 @@ temperature, reference pressure and signed gas charge.
 
 With liquid water present, the NH₃ and HCl reactions consume and release
 H⁺, respectively. Their proton contributions can cancel even when both
-gas amounts are appreciable. The wet solver uses the smaller of the total
-ammonium and chloride inventories (mol/m³) to initialize the fit. It
-checks the proton balance using the natural log of the ratio of its two
-positive sides, so trace amounts still contribute to the residual. To
-check a wet NH₄Cl calculation, compare nitrogen and chloride inventories
-separately across the gas, liquid and solid phases.
+gas amounts are appreciable. For this reaction pair, the wet solver uses
+the smaller of the total ammonium and chloride inventories (mol/m³) to
+initialize the fit. It checks the natural log of the ratio of total H⁺
+sources to sinks, so trace amounts still contribute to the residual.
+To check a wet NH₄Cl calculation, compare nitrogen and chloride
+inventories separately across the gas, liquid and solid phases.
 
 These reactions need a liquid reference. With both reactions enabled and
 NH₄Cl declared as a solid, `equilibrate_species` raises `ValueError` in a

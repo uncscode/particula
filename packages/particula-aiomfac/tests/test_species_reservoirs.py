@@ -250,6 +250,54 @@ def test_wet_ammonium_chloride_with_excess_ammonia(ammonium_chloride):
     )
 
 
+@pytest.mark.parametrize(
+    "water, nitrogen, chloride, shift",
+    [(10.0, 2000, 1000, 0), (1e6, 1000, 2000, 0), (1000.0, 1000, 1000, 65)],
+)
+def test_wet_ammonium_chloride_with_nitrate(water, nitrogen, chloride, shift):
+    """Conserve 1 nmol/m³ of dissolved NaNO3 in acid and base excess."""
+    model = _ammonium_chloride(NaNO3={202: 1, 245: 1})
+    na, nitrate, nh4, h, cl = _ion_mw([202, 245, 204, 205, 242])
+    reactions = {
+        name: replace(reaction, log_k=reaction.log_k + shift)
+        for name, reaction in (("NH3", NH3_298), ("HCl", HCL_298))
+    }
+    for crystal in (0, 500, 1000):
+        feed = SpeciesInventory(
+            liquid_neutrals={"water": water},
+            liquid_ions={202: na, 245: nitrate},
+            solids={"NH4Cl": crystal * (nh4 + cl)},
+            gases={
+                "NH3": (nitrogen - crystal) * (nh4 - h),
+                "HCl": (chloride - crystal) * (h + cl),
+            },
+        )
+        inv = model.equilibrate_species(
+            species_inventory=feed,
+            temperature=298.15,
+            phase_mode="single_liquid",
+            gas_reactions=reactions,
+        ).inventory
+        assert inv.liquid_ions[202] == pytest.approx(na, rel=1e-8)
+        assert inv.liquid_ions[245] == pytest.approx(nitrate, rel=1e-8)
+        salt = inv.solids["NH4Cl"] / (nh4 + cl)
+        base = inv.gases["NH3"] / (nh4 - h)
+        acid = inv.gases["HCl"] / (h + cl)
+        assert salt + base + inv.liquid_ions[204] / nh4 == pytest.approx(
+            nitrogen, rel=1e-8
+        )
+        assert salt + acid + inv.liquid_ions[242] / cl == pytest.approx(
+            chloride, rel=1e-8
+        )
+        assert inv.liquid_ions[205] / h + acid == pytest.approx(
+            base + (chloride - nitrogen), rel=1e-8, abs=0.0
+        )
+        if crystal == 0:
+            reference = inv.gases
+        else:
+            assert inv.gases == pytest.approx(reference, rel=1e-8, abs=0.0)
+
+
 def test_wet_ammonium_chloride_with_remaining_crystal(ammonium_chloride):
     """Two wet starts converge to the same saturated brine and vapor."""
     gas, solid = (

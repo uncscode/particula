@@ -760,6 +760,22 @@ def _wet_balance(budget, condensed, gas, ads, scale, proton):
     return residual
 
 
+def _wet_exchange_guess(baseline, scale, independent, neg, z, charged):
+    """Initialize log amounts and anion charge ratios for the wet fit."""
+    guess = np.r_[
+        np.log(baseline[independent] / scale[independent]),
+        np.log(
+            (baseline[neg] * abs(z[neg]))[:-1]
+            / (baseline[neg[-1]] * abs(z[neg[-1]]))
+        )
+        if len(neg)
+        else np.empty(0),
+    ]
+    if charged:
+        guess = np.r_[guess, 0.0, 0.0]
+    return guess
+
+
 def _aqueous_gas_exchange(budget, surface, temperature, liquid):
     """Balance unreacted aqueous transfers and any finite interfacial sites."""
     p = budget.model
@@ -789,20 +805,15 @@ def _aqueous_gas_exchange(budget, surface, temperature, liquid):
         )
     surface_idx = _surface_lanes(surface, ions, n, active)
     charged = bool(len(surface_idx))
-    selected = np.r_[neutral, pos, neg]
     scale, baseline, proton = _wet_exchange_start(budget, gas_active, keys)
+    if proton is not None and not charged:
+        # Leave the largest anion inventory (in charge equivalents) to
+        # electroneutrality. Dropping a trace anion's balance can let
+        # its fitted amount vanish while bulk residuals remain small.
+        neg = neg[np.argsort(conserved[neg] * abs(z[neg]), kind="stable")]
+    selected = np.r_[neutral, pos, neg]
     independent = np.r_[neutral, pos]
-    guess = np.r_[
-        np.log(baseline[independent] / scale[independent]),
-        np.log(
-            (baseline[neg] * abs(z[neg]))[:-1]
-            / (baseline[neg[-1]] * abs(z[neg[-1]]))
-        )
-        if len(neg)
-        else np.empty(0),
-    ]
-    if charged:
-        guess = np.r_[guess, 0.0, 0.0]
+    guess = _wet_exchange_guess(baseline, scale, independent, neg, z, charged)
     zeros = np.zeros(len(ions))
 
     def evaluate(v):
