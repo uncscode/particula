@@ -107,12 +107,12 @@ class MobilityBuilder(BuilderABC):
     def check_keys(self, parameters: dict) -> None:
         """Allow the optional relation alongside required parameters."""
         settings = parameters.copy()
-        settings.pop("mobility_diameter", None)
+        _validate_relation(settings.pop("mobility_diameter", None))
         super().check_keys(settings)
 
     def set_parameters(self, parameters: dict) -> Self:
         """Read the relation and required process parameters."""
-        relation = parameters.get("mobility_diameter", self.mobility_diameter)
-        _validate_relation(relation)
         super().set_parameters(parameters)
-        return self.set_mobility_diameter(relation)
+        if "mobility_diameter" in parameters:
+            self.set_mobility_diameter(parameters["mobility_diameter"])
+        return self

@@ -84,6 +84,13 @@ class BrownianCoagulationStrategy(MobilityStrategy, CoagulationStrategyABC):
         super().__init__(distribution_type=distribution_type)
         self._set_mobility(mobility_diameter)
 
+    def _transport_radius(self, particle: ParticleData) -> NDArray[np.float64]:
+        """Use the kernel's mobility sphere for drag and pair diagnostics."""
+        relation = self.mobility_diameter
+        if relation is None:
+            return _get_radius(particle)
+        return relation.radius(_get_mass(particle))
+
     def dimensionless_kernel(
         self,
         diffusive_knudsen: NDArray[np.float64],
