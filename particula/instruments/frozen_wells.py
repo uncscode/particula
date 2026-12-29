@@ -138,9 +138,11 @@ def infer_immersion_activity(
 
     Returns:
         Separate means and signed excess per standard liter. Subtracting
-        opposite endpoints of two exact 97.5% binomial intervals gives at
-        least 95% pointwise coverage for counting alone. This excludes
-        volume, recovery and blank variability across filters.
+        opposite endpoints of two exact 97.5% binomial intervals bounds
+        the chance of reporting an interval that misses the true difference
+        at 5% across all repeats at one temperature. This bound need not
+        hold conditional on an unsaturated blank. It covers counting alone,
+        excluding volume, recovery and blank variability across filters.
 
     Raises:
         ValueError: For invalid counts, totals or nonpositive or nonfinite
