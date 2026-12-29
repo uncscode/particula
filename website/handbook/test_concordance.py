@@ -185,6 +185,33 @@ class ConcordanceTests(unittest.TestCase):
             ):
                 self.assertEqual(row["entry_type"], entry.entry_type)
 
+    def test_markdown_heading_required(self):
+        """Raw HTML cannot stand in for an active Markdown article title."""
+        page = DOCS / "theory/chemistry/actinic-flux.md"
+        original = Path.read_text
+        source = page.read_text(encoding="utf-8")
+        title = "2.2 Actinic flux and photolysis rates"
+        heading = f"# {title}"
+        raw = f"<h1>{title}</h1>"
+        inert = f"<template>\n\n{heading}\n\n</template>"
+        for replacement in (
+            raw,
+            inert,
+            f"{inert}\n\n{raw}",
+            f"<template><iframe></template>{raw}</iframe></template>",
+        ):
+            with self.subTest(replacement=replacement):
+                changed = source.replace(heading, replacement, 1)
+
+                def read(path, article=changed, **kwargs):
+                    return article if path == page else original(path, **kwargs)
+
+                with (
+                    patch.object(Path, "read_text", read),
+                    self.assertRaisesRegex(ValueError, "H1"),
+                ):
+                    load()
+
     def test_template_headings(self):
         """Only active H1s establish article identity."""
         template = "<template>\n\n# Hidden\n\n</template>"
