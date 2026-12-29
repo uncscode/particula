@@ -50,6 +50,8 @@ from particula.dynamics.nucleation import (
     NucleationSourceConfigBuilder,
     NucleationStrategy,
     NucleationValidityDomain,
+    get_brownian_coagulation_sink,
+    get_nucleation_survival_probability,
 )
 
 from particula.dynamics.wall_loss import (

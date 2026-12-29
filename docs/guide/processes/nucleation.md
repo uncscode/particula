@@ -89,6 +89,64 @@ source = NucleationSourceConfig(
 )
 ```
 
+## Estimate survival to a larger diameter
+
+Suppose a coefficient describes formation at 1.5 nm and you want the steady
+rate at 3 nm. Multiply the smaller-size rate by the fraction that survives
+growth between those diameters. Skip this correction if the coefficient
+already describes formation at 3 nm.
+
+Here the clusters grow at 2 nm/h through a fixed lognormal background of
+2,000 particles per cm³. Both populations are spheres of density 1,500 kg/m³.
+The Brownian sink counts only collisions with that background, assumes every
+collision sticks and excludes collisions among the new clusters.
+
+```python
+import numpy as np
+import particula as par
+
+diameter = np.linspace(1.5e-9, 3e-9, 151)  # m, include both limits
+background = np.geomspace(10e-9, 1000e-9, 401)  # m
+spectrum = par.particles.get_lognormal_pdf_distribution(
+    x_values=background,
+    mode=np.array([100e-9]),
+    geometric_standard_deviation=np.array([1.6]),
+    number_of_particles=np.array([2000e6]),
+)  # number per m³ of air per metre of diameter
+sink = par.dynamics.get_brownian_coagulation_sink(
+    probe_diameter=diameter,
+    background_diameter=background,
+    number_per_diameter=spectrum,
+    particle_density=1500.0,  # kg/m³
+    temperature=298.15,  # K
+    pressure=101325.0,  # Pa
+)  # s⁻¹, one value per probe
+probability = par.dynamics.get_nucleation_survival_probability(
+    diameter, sink, growth_rate=2e-9 / 3600,  # m/s
+)
+assert np.isclose(probability, 0.1536, atol=5e-5)
+```
+
+About 15% reach 3 nm. To apply this once, set `"survival_factor": probability`
+and `"survival_factor_units": "dimensionless"` in the activation or kinetic
+builder parameters. Set the formation diameter metadata to 3 nm. If you also
+inject particles, choose the injection composition separately. Its molecule
+counts and the species molar masses set the mass per event. The default
+factor remains 1. Neither helper changes the strategy or advances the aerosol.
+
+Both grids use **diameter** in metres. The sink helper converts to radius
+for the kernel and integrates over the supplied background range by the
+trapezoidal rule. Supply $dN/dD$ per air volume. For a concentration density
+per radius, use $D=2r$ and $dN/dD=(dN/dr)/2$. Bin counts and densities per
+logarithmic interval need conversion first.
+
+The [survival integral](../../theory/dynamics/nucleation-survival.md#theory-5.1.3)
+uses the first and last points of a strictly increasing grid. Supply a
+nonnegative sink in s⁻¹ and positive diameter growth in m/s, each constant
+or sampled at every diameter. Between samples the helper treats their ratio
+as a power law in diameter, using linear interpolation when either endpoint
+has zero sink. Refine the grid where growth or scavenging changes rapidly.
+
 ## Getting started
 
 Use the [supported CPU example](https://github.com/uncscode/particula/blob/main/docs/studies/examples/particle-processes/sources-and-dilution/cpu_nucleation.py) as

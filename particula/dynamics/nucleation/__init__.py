@@ -2,7 +2,8 @@
 
 This namespace exports immutable activation and kinetic potential-rate
 strategies, their strict builders, ``NucleationFactory``, and source-selection
-metadata. Demand planning/source transaction helpers in ``particle_source``
+metadata. The caller can estimate survival with the two optional helpers.
+Demand planning/source transaction helpers in ``particle_source``
 finalize source demand or mutate
 particle and gas state; they intentionally remain concrete-module-only.
 """
@@ -25,6 +26,10 @@ from particula.dynamics.nucleation.nucleation_strategies import (
     NucleationStrategy,
     NucleationValidityDomain,
 )
+from particula.dynamics.nucleation.survival import (
+    get_brownian_coagulation_sink,
+    get_nucleation_survival_probability,
+)
 
 __all__ = [
     "ActivationNucleationBuilder",
@@ -39,4 +44,6 @@ __all__ = [
     "NucleationSourceConfigBuilder",
     "NucleationStrategy",
     "NucleationValidityDomain",
+    "get_brownian_coagulation_sink",
+    "get_nucleation_survival_probability",
 ]
