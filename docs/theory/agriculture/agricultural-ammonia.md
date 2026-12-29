@@ -423,7 +423,7 @@ This chapter followed material between a farm and the air. Two canopies received
 
 Take that question into a [spray dryer](../industry/industrial-sprays-and-drying.md#theory-18.1-p1). If two grains contain the same mass of solid, must they have the same diameter?
 
-[Part IV opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
+[Part VI opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
 
 ## Sources
 

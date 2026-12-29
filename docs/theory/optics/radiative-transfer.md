@@ -575,7 +575,7 @@ Along each ray, loss and gain depend on optical depth. The total is still 0.5 wi
 <a id="theory-8.5.5-p11"></a>
 So the satellite’s 3.68 could not tell us how much heat stayed behind. A lossless layer gives the same reading. [Section 8.1](cross-sections.md#theory-8.1-p1) began with a sphere that dimmed a beam without absorbing anything, and a whole layer can do the same. Our numbers belong to one invented layer in one band under a steady Sun. Now take the particles out and leave the air and gas. Over black ground, the particles sent more sunlight back to space. Over ground that reflects 60%, they sent back less. What decides which way it goes? [Section 9.1](../climate/aerosol-radiative-effects.md#theory-9.1-p1) compares the column with and without haze.
 
-[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
+[Part II opening and symbols](../parts/weather-climate/index.md) · [Index for Part II](../parts/weather-climate/subject-index.md)
 
 ## Sources
 

@@ -419,7 +419,7 @@ After dividing the POPS spectra by 2.12, the authors found overlapping interquar
 <a id="theory-10.10.2-p18"></a>
 Our two spheres gave equal pulse heights and one label, 431 nm. One pulse height cannot tell us whether the particle was a sphere at all. An image shows the outline from one direction. [What can we learn about shape from that view?](microscopy-morphology-and-particle-images.md#theory-10.11-p1)
 
-[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
+[Part III opening and symbols](../parts/part-ii/index.md) · [Index for Part III](../parts/part-ii/subject-index.md)
 
 ## Sources
 

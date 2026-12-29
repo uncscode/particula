@@ -469,7 +469,7 @@ Our visible scenes assume uniform dust over flat, matte ground, without gas or i
 <a id="theory-21.2.2-p51"></a>
 Our Martian pulse began with dust lifted from the ground. On Venus and Titan, particles can form in the atmosphere itself. If [two layers match in two colors](venus-clouds-and-titan-haze.md#theory-21.3.1-p3), how much can we tell about what formed them?
 
-[Part V opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
+[Part VII opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
 
 ## Sources
 

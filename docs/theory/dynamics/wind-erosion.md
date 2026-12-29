@@ -377,7 +377,7 @@ Particula’s [wind-driven emission](surface-emission.md#theory-gust-integration
 <a id="theory-12.1.2-p23"></a>
 Everything we counted here was sand, hopping low and falling back within a second. None of it would reach a town downwind. The haze that does reach the town is made of far finer grains, and wind alone rarely lifts those [[2]](#kok "Kok et al. (2012) · §2.1.1, p. 13 of the preprint · The start threshold is lowest for grains of about 75 to 100 µm. Dust of 1 to 10 µm is only rarely lifted directly by wind."). So how does hopping sand put fine dust into the air? [Section 12.2](dust-emission.md#theory-12.2-p1) follows one landing grain.
 
-[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
+[Part V opening and symbols](../parts/part-iii/index.md) · [Index for Part V](../parts/part-iii/subject-index.md)
 
 ## Sources
 

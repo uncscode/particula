@@ -353,7 +353,7 @@ Both receivers in the opening were right. The ring took the same light out of th
 <a id="theory-22.3.2-p24"></a>
 Keep the half-angle at 100 µrad and the grain radius at 1 mm. At wavelengths of 0.25, 0.50 and 1 µm the apparent depths are 0.0062, 0.0084 and 0.0095. Longer wavelengths spread the halo wider, so the receiver misses more light. The transmitted star would look slightly bluer. If a star behind interstellar dust looks redder instead, what can that tell us about the grains? Compare [the light lost in two bands](interstellar-extinction.md#theory-22.4.1-p6).
 
-[Part V opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
+[Part VII opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
 
 ## Sources
 

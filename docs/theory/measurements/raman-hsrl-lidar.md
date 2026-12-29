@@ -458,7 +458,7 @@ Which additional signal separates aerosol scattering and extinction? A return fr
 <a id="theory-10.28.2-p27"></a>
 Even with the overlap corrected, the lowest 600 m, 30% of our column, is still filled in, and only the sun photometer checks it. At 3.1 km by day, a 300 m window and ten minutes leave ±0.42 km⁻¹ on a layer of 0.300 km⁻¹. Prefer night for extinction, and say when a profile was taken by day. The sun photometer works only by day, so a night profile is checked against the evening before or the morning after, and only if the haze has not changed. None of this tells you the shape of the particles. That needs the polarization of the return, which this section does not treat. For motion, follow the [Doppler shift](doppler-lidar-cloud-radar.md#theory-10.29.1). Which drops contribute most to the velocity we report?
 
-[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
+[Part IV opening and symbols](../parts/observations-remote-sensing/index.md) · [Index for Part IV](../parts/observations-remote-sensing/subject-index.md)
 
 ## Sources
 

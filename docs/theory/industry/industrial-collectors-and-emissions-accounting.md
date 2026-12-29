@@ -505,7 +505,7 @@ We found no single plant test that reports everything needed to answer both ques
 <a id="theory-18.4.2-p29"></a>
 Some of the dust in the air will settle, and in some rooms the surface is what matters. Can a low count in the air guarantee a clean surface? That question belongs to [§18.5 on cleanrooms and surface contamination](cleanrooms-and-surface-contamination.md#theory-18.5-p1).
 
-[Part IV opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
+[Part VI opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
 
 ## Sources
 

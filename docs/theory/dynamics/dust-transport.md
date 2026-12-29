@@ -465,7 +465,7 @@ Particula has the pieces for this. Its [settling speeds](../properties/drag-iner
 <a id="theory-12.3.2-p31"></a>
 Our dust is now fine, pale and far from home, and it is still falling. Sooner or later it lands on a sea, a forest or a solar panel. Can the dust on the panel tell us what was in the air above it? [Section 12.4](dust-deposition.md#theory-12.4-p1) lets it land.
 
-[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
+[Part V opening and symbols](../parts/part-iii/index.md) · [Index for Part V](../parts/part-iii/subject-index.md)
 
 ## Sources
 

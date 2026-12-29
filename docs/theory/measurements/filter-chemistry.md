@@ -564,7 +564,7 @@ A sum near 100%, like a [balanced elemental budget](../thermodynamics/elemental-
 <a id="theory-10.14.3-p32"></a>
 Could an instrument evaporate the particles as they arrive and measure the oxygen and hydrogen along with the carbon? [Aerosol mass spectrometry](aerosol-mass-spectrometry.md#theory-10.15-p1) takes up that question next.
 
-[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
+[Part III opening and symbols](../parts/part-ii/index.md) · [Index for Part III](../parts/part-ii/subject-index.md)
 
 ## Sources
 

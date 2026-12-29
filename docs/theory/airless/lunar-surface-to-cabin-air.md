@@ -492,7 +492,7 @@ So the three masses can't name the cause. Measuring the grain sizes, the flow th
 <a id="theory-24.4.2-p31"></a>
 Leave the workshop and return to the astronaut. The cabin is now in free fall, its air is clean, and one grain is still stuck to a sleeve. Must the air gain a grain? No. Nothing has shaken the grain off the sleeve. Now turn the question around. If a camera catches a [rock already in flight above Bennu](lunar-ejecta-and-asteroid-particles.md#theory-24.5.1-p1), can its motion tell us what shook it loose?
 
-[Part V opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
+[Part VII opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
 
 ## Sources
 

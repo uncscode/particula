@@ -553,7 +553,7 @@ For the two classes of different size, $d$ is at least 0.05 from about 0.155 to 
 <a id="theory-10.16.3-p57"></a>
 The step from number to mass is a weak point too. We must assume a density and a shape for each class. The next section, on [particle mass classifiers and effective density](particle-mass-classifiers.md#theory-10.17-p1), weighs particles instead. That gives the mass of the whole particle, and still not the masses of the materials in it.
 
-[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
+[Part III opening and symbols](../parts/part-ii/index.md) · [Index for Part III](../parts/part-ii/subject-index.md)
 
 ## Sources
 

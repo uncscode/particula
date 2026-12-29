@@ -8,7 +8,7 @@ pressure, vapor and reference density. The steady solution uses the
 [Pinned case namelist](https://github.com/Adehill/KiD-A/blob/dcaf19a592942e7858c6f47fdba3591590e2c532/namelists/SQUALL_2D.nml) ·
 [Particle-release example](../../studies/examples/thermodynamics/prescribed-clouds/kid_squall_line.py)
 
-[Return to the change of air after a line of storms in §I.7.4](air-mass-histories.md#theory-7.4.3-p13).
+[Return to the change of air after a line of storms in §II.2.4](air-mass-histories.md#theory-7.4.3-p13).
 
 ## Convective and stratiform branches
 

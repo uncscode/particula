@@ -260,7 +260,7 @@ In constant sea-level air the lone grain would need about 41 hours to fall 10 km
 <a id="theory-15.1.2-p19"></a>
 Ash has stopped falling in the yard, yet the sky overhead can stay hazy. The eruption also released sulfur dioxide. [What becomes of that gas](../chemistry/volcanic-sulfate.md#theory-15.2.1), and what particles are still scattering light?
 
-[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
+[Part V opening and symbols](../parts/part-iii/index.md) · [Index for Part V](../parts/part-iii/subject-index.md)
 
 ## Sources
 

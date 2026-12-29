@@ -499,7 +499,7 @@ We cannot say yet. That 1% covers the formula for a sphere alone, close to a siz
 <a id="theory-8.2.5-p6"></a>
 Doubling the 500 nm sphere multiplied its scattered power by 3.755 because its size relative to the wavelength changed along with its area. That test followed one sphere at a time. Air holds many particles, with a range of sizes, and a beam loses a little light to each. If they scatter independently, their extinction cross sections add. [Section 8.3](population-extinction.md) takes that sum and follows the beam along its path.
 
-[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
+[Part II opening and symbols](../parts/weather-climate/index.md) · [Index for Part II](../parts/weather-climate/subject-index.md)
 
 ## Sources
 

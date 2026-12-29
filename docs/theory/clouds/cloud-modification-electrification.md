@@ -34,7 +34,7 @@ On 19 January 2017 an aircraft flew back and forth across the wind over Idaho. I
 Did more snow fall? In an Australian trial that released silver iodide from the ground, chance decided which of 107 five-hour periods were seeded. Silver was measured in the snow of 82 periods, and its highest concentration was typically three times as high with seeding. Snowfall averaged 7% above what was expected without seeding, but the 95% interval, the uncertainty of that average, runs from 16% below to 32% above [[3]](#manton "Manton & Warren (2011) · pp. 1448–1451 · Units, median peak silver, 31.7 against 9.59, and the fractional increase with its interval."). So seeding can make ice in one cloud while its average effect on snowfall stays unresolved in this trial.
 
 <a id="theory-6.6-p2"></a>
-[Section 6.5](dry-deposition.md#theory-6.5.3-p31) asked whether seeding or an electric field could change how rain cleans the air. One way is to change the rain itself. We call what we see in the cloud a *mark*, and for each mark we ask what moves when the suspected cause moves. Move the aircraft, and the line of ice moves. An electric field points the way it pushes a positive charge. Reverse it, and its pull on a particle of fixed charge reverses too.
+The zigzag and the snowfall total answer different questions. How can we recognize the effect of an intervention? We call what we see in the cloud a *mark*, and for each mark we ask what moves when the suspected cause moves. Move the aircraft, and the line of ice moves. An electric field points the way it pushes a positive charge. Reverse it, and its pull on a particle of fixed charge reverses too.
 
 ## Knowledge graph
 
@@ -386,9 +386,9 @@ So can seeding or a field change how rain cleans the air? They can act on drops 
 **3. A test by reversal.** Someone releases positive charge into a cloud one day and negative charge the next, in the same field, and finds the same rain. Is charge ruled out? *No. In an upward field, positive drops fall slower than neutral drops of the same size, and negative ones faster. Either sign can bring drops together, and so can close attraction. There is no day without released charge to compare with.*
 
 <a id="theory-6.6.2-p32"></a>
-Could a field pull a charged particle out of its path and catch it? [Section 6.7](particle-capture-filtration.md#theory-6.7), on particle capture and filtration, takes up that question.
+Could a field pull a charged particle out of its path and catch it? Return to the [charged fiber in Part I](particle-capture-filtration.md#theory-6.7.2-p12) to see how. For the ice that formed downwind of the aircraft, [which wind carried it at each height](../dynamics/balanced-flow.md#theory-7.1)?
 
-[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
+[Part II opening and symbols](../parts/weather-climate/index.md) · [Index for Part II](../parts/weather-climate/subject-index.md)
 
 ## Sources
 

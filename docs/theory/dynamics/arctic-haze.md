@@ -285,7 +285,7 @@ Repeat the comparison with detected snow, predicted but undetected snow and low 
 <a id="theory-14.4.2-p20"></a>
 Even if the concentration falls toward the coast, snow could have supplied salt along the way. After accounting for transport and losses, does the budget still require a local input? An upward salt flux and enough sublimating salty grains would strengthen the case for release over snow. That salt could still have arrived on the snow as spray. In [§14.5](snow-impurities.md#theory-14.5-p1) we turn to what stays behind. When a snowpack darkens, how can we distinguish the arrival of light-absorbing particles from changes in the snow grains themselves?
 
-[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
+[Part V opening and symbols](../parts/part-iii/index.md) · [Index for Part V](../parts/part-iii/subject-index.md)
 
 ## Sources
 

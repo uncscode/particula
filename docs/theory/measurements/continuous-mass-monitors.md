@@ -520,7 +520,7 @@ With every hourly mass value, record the instrument, its configuration and its s
 <a id="theory-10.13.3-p17"></a>
 Mass alone cannot tell nitrate from sulfate or water. If hourly and daily masses differ, we have to ask what the material was. Which chemical components make up the mass, and which of them can a filter or an online instrument identify? [Filter chemistry and online soluble ions](filter-chemistry.md#theory-10.14-p1) take up that question next.
 
-[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
+[Part III opening and symbols](../parts/part-ii/index.md) · [Index for Part III](../parts/part-ii/subject-index.md)
 
 ## Sources
 

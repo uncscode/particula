@@ -411,7 +411,7 @@ Back at Nanjing, how much of the fading band did rain remove? We would need upwi
 <a id="theory-14.2.2-p12"></a>
 In [§14.3](storm-electricity.md#theory-14.3-p1) we follow another property that a storm can carry from place to place. When a sensor finds a layer of electric charge, where did the charges separate and how did they get there?
 
-[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
+[Part V opening and symbols](../parts/part-iii/index.md) · [Index for Part V](../parts/part-iii/subject-index.md)
 
 ## Sources
 

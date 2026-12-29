@@ -419,7 +419,7 @@ This chapter has followed particles from the inlet to the image. Each method ans
 > The mobility peak falls at 250–300 nm. The optical counter groups spheres from 229 to 323 nm under the narrower label 200–250 nm, making that bar tallest. Matching the edges explains the shift. Splitting two coarse bins evenly explains the remaining 8.7% miss.
 
 <a id="theory-10.2.4-p15"></a>
-Small differences in size become large ones in mass. Reading a 260 nm sphere as 222 nm underestimates its volume by 38%, and turning volume into mass still requires a density. A balance avoids both steps by weighing what a filter has collected. What is in the mass [on that filter](filter-gravimetry.md#theory-10.12)? Return to the [Part II reading routes](../parts/part-ii/index.md) or the [Part II index](../parts/part-ii/subject-index.md).
+Small differences in size become large ones in mass. Reading a 260 nm sphere as 222 nm underestimates its volume by 38%, and turning volume into mass still requires a density. A balance avoids both steps by weighing what a filter has collected. What is in the mass [on that filter](filter-gravimetry.md#theory-10.12)? Return to the [Part III reading routes](../parts/part-ii/index.md) or the [Part III index](../parts/part-ii/subject-index.md).
 
 ## Sources
 

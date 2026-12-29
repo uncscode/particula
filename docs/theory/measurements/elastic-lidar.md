@@ -562,7 +562,7 @@ Can a bright return uniquely determine extinction? No. It tells you where the ha
 <a id="theory-10.27.2-p37"></a>
 Whenever you report extinction, give the lidar ratio, the reference and the lowest usable height with it. How $S$ changes within the layer stays unknown. The way out is to measure a second return, from the molecules alone. [Raman and high-spectral-resolution lidars](raman-hsrl-lidar.md) do that, and they come next.
 
-[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
+[Part IV opening and symbols](../parts/observations-remote-sensing/index.md) · [Index for Part IV](../parts/observations-remote-sensing/subject-index.md)
 
 ## Sources
 

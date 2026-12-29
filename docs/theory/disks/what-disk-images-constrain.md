@@ -565,7 +565,7 @@ Try a changed case. A ring is bright at every band. Going outward, its gas passe
 <a id="theory-23.4.2-p35"></a>
 That brings this chapter back to a single grain. With no radial gas flow, the [pressure slope and the grain’s coupling to the gas](coupling-to-orbiting-gas.md#theory-23.1.1-p15) set its drift. [Its collisions](collision-outcomes.md#theory-23.2) decide whether it grows, bounces or breaks, and so how tightly it follows the gas. In the tagged example, [flows across the ring’s edges](growth-barriers-and-drift.md#theory-23.3.1-p2) decide whether it gains or loses dust because none of the dust converts to planetesimals. From far away we see only the light from all the grains together. Even a confirmed trap leaves the chapter’s question open. To tell whether grains grew before they escaped, we need their collision and drift times and the history of dust crossing the ring. Take the gas away and the question changes. Once a [grain breaks free on the Moon](../airless/regolith-and-ballistic-motion.md#theory-24.1.2-p1), how much of its launch can we recover from where it lands?
 
-[Part V opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
+[Part VII opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
 
 ## Sources
 

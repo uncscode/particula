@@ -4909,8 +4909,24 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/parts/weather-climate/index.md",
+      "title": "Part II · Aerosols, Weather and Climate",
+      "topic": "atmosphere",
+      "also": [],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
+      "source": "docs/theory/parts/weather-climate/subject-index.md",
+      "title": "Index for Part II",
+      "topic": "atmosphere",
+      "also": [],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/parts/part-ii/index.md",
-      "title": "Part II · Aerosol Measurement and Characterization",
+      "title": "Part III · Aerosol Measurement and Characterization",
       "topic": "observation-uncertainty",
       "also": [],
       "role": "Theory",
@@ -4918,7 +4934,23 @@
     },
     {
       "source": "docs/theory/parts/part-ii/subject-index.md",
-      "title": "Index for Part II",
+      "title": "Index for Part III",
+      "topic": "observation-uncertainty",
+      "also": [],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
+      "source": "docs/theory/parts/observations-remote-sensing/index.md",
+      "title": "Part IV · Aerosol Observations and Remote Sensing",
+      "topic": "observation-uncertainty",
+      "also": [],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
+      "source": "docs/theory/parts/observations-remote-sensing/subject-index.md",
+      "title": "Index for Part IV",
       "topic": "observation-uncertainty",
       "also": [],
       "role": "Theory",
@@ -4926,7 +4958,7 @@
     },
     {
       "source": "docs/theory/parts/part-iii/index.md",
-      "title": "Part III · Aerosols in Natural Systems",
+      "title": "Part V · Aerosols in Natural Systems",
       "topic": "atmosphere",
       "also": [
         "sources"
@@ -4936,7 +4968,7 @@
     },
     {
       "source": "docs/theory/parts/part-iii/subject-index.md",
-      "title": "Index for Part III",
+      "title": "Index for Part V",
       "topic": "atmosphere",
       "also": [
         "sources"
@@ -4946,7 +4978,7 @@
     },
     {
       "source": "docs/theory/parts/part-iv/index.md",
-      "title": "Part IV · Aerosols and Human Activity",
+      "title": "Part VI · Aerosols and Human Activity",
       "topic": "aerosols",
       "also": [
         "atmosphere",
@@ -4957,7 +4989,7 @@
     },
     {
       "source": "docs/theory/parts/part-iv/subject-index.md",
-      "title": "Index for Part IV",
+      "title": "Index for Part VI",
       "topic": "aerosols",
       "also": [
         "atmosphere",
@@ -4968,7 +5000,7 @@
     },
     {
       "source": "docs/theory/parts/part-v/index.md",
-      "title": "Part V · Planetary Aerosols and Cosmic Dust",
+      "title": "Part VII · Planetary Aerosols and Cosmic Dust",
       "topic": "aerosols",
       "also": [],
       "role": "Theory",
@@ -4976,7 +5008,7 @@
     },
     {
       "source": "docs/theory/parts/part-v/subject-index.md",
-      "title": "Index for Part V",
+      "title": "Index for Part VII",
       "topic": "aerosols",
       "also": [],
       "role": "Theory",

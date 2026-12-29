@@ -320,7 +320,7 @@ Return to the vehicle with engine X. Let it burn an extra 0.020 kg while idling 
 <a id="theory-20.1.2-p6"></a>
 A brake pad sheds particles without burning fuel. How much of that wear enters the air on this trip? [§20.2 separates direct release from dust lifted off the road](road-dust.md#theory-20.2.1-p1).
 
-[Part IV opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
+[Part VI opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
 
 ## Sources
 

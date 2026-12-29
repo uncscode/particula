@@ -553,7 +553,7 @@ Our air moved in one direction at one speed, and its smoke only faded. Real tran
 <a id="theory-9.3.3-p22"></a>
 Which measurements can test a budget? One record is seldom enough, because different losses can leave the same first and last readings, as a weaker rain and two lanes did here. [Section 9.6](chamber-budgets.md#theory-9.6-p1) takes that test into a chamber, with a tracer and with measurements kept apart from the fit. [Section 9.4](receptor-models.md#theory-9.4-p1) asks the reverse question, what a monitor’s record can say about where its smoke came from.
 
-[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
+[Part II opening and symbols](../parts/weather-climate/index.md) · [Index for Part II](../parts/weather-climate/subject-index.md)
 
 ## Sources
 

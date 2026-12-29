@@ -346,7 +346,7 @@ At Baghouse 37, finding the *release* means measuring the stack discharge, remov
 <a id="theory-18.3.2-p20"></a>
 Now suppose twelve dots become airborne, six miss the hood, and a perfect filter catches all six that reach it. What fraction of the released dust still escapes? Half. How can a collector report a high efficiency while a plant loses so much? [§18.4](industrial-collectors-and-emissions-accounting.md#theory-18.4-p1) takes up industrial collectors and emissions accounting.
 
-[Part IV opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
+[Part VI opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
 
 ## Sources
 

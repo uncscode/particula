@@ -528,7 +528,7 @@ The same wind can drive different amounts of white water. Rising and falling win
 <a id="theory-11.1.2-p23"></a>
 Once we know how much white water to count, [which drop sizes can its bubbles explain?](spray-drops.md#theory-11.2-p1)
 
-[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
+[Part V opening and symbols](../parts/part-iii/index.md) · [Index for Part V](../parts/part-iii/subject-index.md)
 
 ## Sources
 

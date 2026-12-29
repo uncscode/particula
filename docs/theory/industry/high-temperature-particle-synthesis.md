@@ -433,7 +433,7 @@ The second test asks whether *hot contact time* matters. Start with two samples 
 <a id="theory-18.2.2-p31"></a>
 Here the solid came from vapor, and contact history helped decide whether the *product* is large grains or open clusters of small ones. Some of it ends as *deposits* and some may *escape*, so what we collect need not represent what the furnace made. [Section 18.3](mining-and-mineral-processing.md#theory-18.3) makes fine particles by breaking a large solid instead. [Section 18.4](industrial-collectors-and-emissions-accounting.md#theory-18.4) then asks how much a collector really stops.
 
-[Part IV opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
+[Part VI opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
 
 ## Sources
 

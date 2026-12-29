@@ -673,7 +673,7 @@ A true column total bounds the contribution of any one layer. A sum over detecte
 | Lidar in space | Heights along a narrow track | The lidar ratio, weak layers and air under thick cloud |
 
 <a id="theory-10.32.2-p50"></a>
-Check the path before [choosing a row in the lower haze table](#theory-10.32.2-p47). If the cloud flags and echoes below the cloud leave transmission uncertain, record the sensitivity as unknown. In either sky, keep the 0.15 with the upper haze. To test for haze near the ground, look up from below the cloud. To check the layer height from inside the air, [compare an aircraft’s climb and descent](mobile-profiles.md#theory-10.33-p1). Why might they put the same boundary at different heights? Return to the [Part II reading routes](../parts/part-ii/index.md) or the [Part II index](../parts/part-ii/subject-index.md).
+Check the path before [choosing a row in the lower haze table](#theory-10.32.2-p47). If the cloud flags and echoes below the cloud leave transmission uncertain, record the sensitivity as unknown. In either sky, keep the 0.15 with the upper haze. To test for haze near the ground, look up from below the cloud. To check the layer height from inside the air, [compare an aircraft’s climb and descent](mobile-profiles.md#theory-10.33-p1). Why might they put the same boundary at different heights? Return to the [Part IV reading routes](../parts/observations-remote-sensing/index.md) or the [Part IV index](../parts/observations-remote-sensing/subject-index.md).
 
 ## Sources
 

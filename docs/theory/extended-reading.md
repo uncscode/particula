@@ -15,14 +15,14 @@ Use the section number to find the starting point in the chapter outline.
 
 ## What happens to water and particles as air moves?
 
-- §I.6.1 · [Water and motion in a parcel](thermodynamics/parcel-dynamics.md). Compare a prescribed vapor history with a coupled water budget, then track exchange across moving boundaries.
-- §I.6.2 · [Prescribed lift in KiD-A](dynamics/kid-cloud-forcing.md). Build the wind field for a marine roll and compare it with a warm-rain column.
-- §I.7.2 · [A stratocumulus eddy](dynamics/stratocumulus-eddy.md). Time a marker’s ascent and calculate how much dry air crosses a grid face.
-- §I.7.3 · [Transport in prescribed winds](dynamics/prescribed-transport.md). Separate grid spreading from puff dispersion and follow a tracer through a restart.
-- §I.7.4 · [A wave above a ridge](dynamics/linear-mountain-waves.md). Choose a ridge wavelength and estimate a parcel’s time above water saturation.
-- §I.7.4 · [A moving squall line](dynamics/kid-squall-line.md). Follow particles through the storm-relative wind and account for material that crosses the open boundaries.
-- §III.2.2 · [What can a second gust lift from a finite dust bed?](dynamics/surface-emission.md) Compare identical gusts over the same patch and track how much dry mass remains in each size class.
+- §II.1.1 · [Water and motion in a parcel](thermodynamics/parcel-dynamics.md). Compare a prescribed vapor history with a coupled water budget, then track exchange across moving boundaries.
+- §II.1.2 · [Prescribed lift in KiD-A](dynamics/kid-cloud-forcing.md). Build the wind field for a marine roll and compare it with a warm-rain column.
+- §II.2.2 · [A stratocumulus eddy](dynamics/stratocumulus-eddy.md). Time a marker’s ascent and calculate how much dry air crosses a grid face.
+- §II.2.3 · [Transport in prescribed winds](dynamics/prescribed-transport.md). Separate grid spreading from puff dispersion and follow a tracer through a restart.
+- §II.2.4 · [A wave above a ridge](dynamics/linear-mountain-waves.md). Choose a ridge wavelength and estimate a parcel’s time above water saturation.
+- §II.2.4 · [A moving squall line](dynamics/kid-squall-line.md). Follow particles through the storm-relative wind and account for material that crosses the open boundaries.
+- §V.2.2 · [What can a second gust lift from a finite dust bed?](dynamics/surface-emission.md) Compare identical gusts over the same patch and track how much dry mass remains in each size class.
 
 ## Can the experiment tell two processes apart?
 
-- §I.9.6 · [Design a process comparison](methods/experimental-design.md). Turn model output into a predicted measurement, choose a decision threshold and test it on new simulated experiments.
+- §II.4.6 · [Design a process comparison](methods/experimental-design.md). Turn model output into a predicted measurement, choose a decision threshold and test it on new simulated experiments.

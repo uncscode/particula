@@ -31,7 +31,7 @@ description: Take one fiber's small chance of catching a particle, multiply surv
 Slow air, at 0.05 m s⁻¹, carries particles 0.3 µm in diameter toward a steel fiber 2 µm thick. In our calculation, for every 26 particles carried toward a strip as wide as the fiber, the fiber catches about one. Filters are made of such fibers. How can they stop anything? Take a real mat of them, 3 mm thick, which a thesis tested with salt particles [[1]](#scurrah "Scurrah (1999), thesis · p. 138, Table 3.8 · Mat WB 2/150: steel fibers of 2 micrometers, solidity 0.64%, 3 mm, 150 grams per square meter."). Seen from the front, its fibers would cover the open space about 12 times over. We calculate that 62% of these particles pass. Measurements near this size gave 57 to 58% [[1]](#scurrah "Scurrah (1999), thesis · p. 300, Table A2.2 · 58.2% at 0.275 micrometers and 56.7% at 0.35, at 0.05 meters per second."). The share that passes is the *penetration*, $P$. The picture uses invented numbers. There a particle meets 12 fibers one after another, with a chance of 1 in 10 of being caught at each. About 3 in 10 survive.
 
 <a id="theory-6.7-p2"></a>
-[Section 6.6](cloud-modification-electrification.md#theory-6.6.2-p32) asked whether a field could pull a charged particle out of its path and catch it. It can. [Section 6.7.2](#theory-6.7.2-p12) works out one case, in which far fewer particles get through.
+As with a leaf, the chance of striking a fiber depends on particle size. A charge can change the odds too. Compare the [electric field in a cloud](cloud-modification-electrification.md#theory-6.6.2-p32) in Part II. [Section 6.7.2](#theory-6.7.2-p12) works out one case, in which far fewer particles get through.
 
 ## Knowledge graph
 
@@ -362,7 +362,7 @@ So how can fibers that miss 25 times out of 26 stop anything? Our steel mat puts
 > Each fiber catches a small share of whatever is left. The bed multiplies what survives, and air that goes around the bed skips every fiber.
 
 <a id="theory-6.7.3-p18"></a>
-This chapter began with a particle that became a cloud drop. It ends with a particle that came through a filter and is still in the air. Where does that air go next? [Section 7.1](../dynamics/balanced-flow.md#theory-7.1) asks what moves it.
+A particle can escape many encounters with fibers or bypass the mat altogether. Either way it stays airborne and can still take up water. In Part II, [when does a particle grow into a cloud drop](kohler-activation.md#theory-6.1-p1)?
 
 ### Try it
 

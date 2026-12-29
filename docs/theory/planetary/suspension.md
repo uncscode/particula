@@ -359,7 +359,7 @@ A gas tracer that does not settle could supply independent evidence, free of any
 <a id="theory-21.1.2-p15"></a>
 Each curve describes one size of sphere with no mean vertical wind. Its base sits near 20 km, and we never asked how dust left the ground far below. On Earth, [wind-driven sand can knock dust loose](../dynamics/dust-emission.md#theory-12.2.1-p3) as it lands. What could [lift a grain from the ground on Mars](martian-dust-cycles.md#theory-21.2.1-p1), where the air is so thin?
 
-[Part V opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
+[Part VII opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
 
 ## Sources
 

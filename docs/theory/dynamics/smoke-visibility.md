@@ -437,7 +437,7 @@ The ridge has faded. Compare the same two beam paths at 550 nm with the Sun over
 <a id="theory-13.4.2-p27"></a>
 We chose how much light each gram of smoke removed. At the edge of a town, houses and cars can burn along with the trees. [What is in the smoke then?](interface-fires.md#theory-13.5-p1)
 
-[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
+[Part V opening and symbols](../parts/part-iii/index.md) · [Index for Part V](../parts/part-iii/subject-index.md)
 
 ## Sources
 

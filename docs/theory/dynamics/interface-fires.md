@@ -398,7 +398,7 @@ So what did the lead at Pico Rivera show? The particles carried more lead per un
 <a id="theory-13.5.2-p27"></a>
 This chapter began with one known fuel, [white pine needles](fire-emissions.md#theory-13.1-p1). Even there, the researchers inferred how much burned in each phase from the carbon in the smoke. As smoke rises, spreads and ages, each step hides something about the one before. At the edge of a town even the fuel is uncertain. Which single measurement, on the ground or in the air, would take you furthest back along that path? Now suppose all you know is that a hill has disappeared from view. [What would identify fog](fog-visibility.md#theory-14.1.2-p1) when smoke can hide the same hill?
 
-[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
+[Part V opening and symbols](../parts/part-iii/index.md) · [Index for Part V](../parts/part-iii/subject-index.md)
 
 ## Sources
 

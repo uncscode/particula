@@ -504,7 +504,7 @@ Check the total against the range of each step. Pressure joins the conditions he
 <a id="theory-10.6.2-p17"></a>
 The total still hides the sizes. Counter A read lower in the new material, as it would in cleaner air. Sorting the particles by size before counting them shows *where* the loss falls, near the half size or at every size, though not by itself the cause. The next section asks [how an electric field sorts them](mobility-scans.md#theory-10.7-p1), and how a scan across voltages becomes a size distribution.
 
-[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
+[Part III opening and symbols](../parts/part-ii/index.md) · [Index for Part III](../parts/part-ii/subject-index.md)
 
 ## Sources
 

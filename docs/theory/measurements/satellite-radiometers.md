@@ -532,7 +532,7 @@ Report these with any satellite optical depth.
 <a id="theory-10.30.2-p24"></a>
 Our example left out noise, calibration error, air molecules, uneven ground and wrong haze models, each of which widens the range of fits. It also looked only straight down. At a slant the ground and the haze change differently. Could several views of one place separate A from C without a rule for the ground's colour? That is the question for the next section, on [multiangle imaging and polarimetry](multiangle-polarimetry.md#theory-10.31-p1).
 
-[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
+[Part IV opening and symbols](../parts/observations-remote-sensing/index.md) · [Index for Part IV](../parts/observations-remote-sensing/subject-index.md)
 
 ## Sources
 

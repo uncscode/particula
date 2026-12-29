@@ -266,7 +266,7 @@ Slowly rising air can keep sulfate drops aloft long after the volcano stops supp
 <a id="theory-15.3.2-p17"></a>
 Suppose some particles remain aloft in the cold of a polar winter. [What can happen on their surfaces there?](../chemistry/polar-ozone-particles.md#theory-15.4.1)
 
-[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
+[Part V opening and symbols](../parts/part-iii/index.md) · [Index for Part V](../parts/part-iii/subject-index.md)
 
 ## Sources
 

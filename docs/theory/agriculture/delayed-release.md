@@ -371,7 +371,7 @@ We began with a second peak and three stories about it. Its date fitted all of t
 <a id="theory-17.3.2-p30"></a>
 Our invented residue stayed out of the vapour phase. What if nitrogen leaves a field as ammonia gas? Could it appear in airborne particles later, even if no dust left the field? [In §17.4](agricultural-ammonia.md#theory-17.4-p1) we follow nitrogen through gas and particles together.
 
-[Part IV opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
+[Part VI opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
 
 ## Sources
 

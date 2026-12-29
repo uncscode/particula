@@ -602,7 +602,7 @@ A report for our soot can read: “The effective density, defined as mass divide
 <a id="theory-10.17.2-p41"></a>
 This density is what we need to compare a DMA with a filter. It turns the sizes that the DMA counts into mass. For a population of spheres, compare the [volume summed over all sizes](../properties/modes-moments.md#theory-3.2.1-p4). With the density of the material, our soot would seem 6.8 times too heavy. But a mass classifier weighs the whole particle, not one material in it. The next section, on [incandescence and refractory black carbon](incandescence.md#theory-10.18-p1), heats each particle with a laser and measures only the mass that glows.
 
-[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
+[Part III opening and symbols](../parts/part-ii/index.md) · [Index for Part III](../parts/part-ii/subject-index.md)
 
 ## Sources
 

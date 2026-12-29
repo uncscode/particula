@@ -368,7 +368,7 @@ Particula’s study of the [Williams Flats smoke](../../studies/literature/willi
 <a id="theory-13.3.2-p24"></a>
 We have counted what the smoke holds. Someone standing under it notices something else, a dim sun and hills that fade from view. Particles that have merged or gained a coat need not dim sunlight as they did before, even at the same mass per CO. And if less sunlight reaches the ground, could the smoke [weaken the very mixing that dilutes it](smoke-visibility.md#theory-13.4.2)?
 
-[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
+[Part V opening and symbols](../parts/part-iii/index.md) · [Index for Part V](../parts/part-iii/subject-index.md)
 
 ## Sources
 

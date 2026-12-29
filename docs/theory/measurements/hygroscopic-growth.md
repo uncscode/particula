@@ -281,7 +281,7 @@ In the second line, $1-a=0.111$, so a 1% relative error in $S$ becomes a 9% erro
 A salt of known behavior tests the whole instrument at once, and our constant $\kappa$ gives a growth factor within 1% of the reference for this salt. In a comparison of HTDMAs, that reference, from a thermodynamic model, was 1.722 for 100 nm ammonium sulfate at 90% RH. The three instruments with data at that humidity reported 1.72, 1.69 and 1.67, each ± 0.03 [[5]](#duplissy "Duplissy et al. (2009) · §4.1.4 and Table 2, p. 373 · Modeled reference and measured growth factors for 100 nm ammonium sulfate at 90% RH."). Our 1.738 is 0.9% above the reference, as much as a third of a point of RH would add. Inverting 1.722 gives $\kappa=0.51$ rather than 0.53. Check a salt against a reference made for that salt, and keep the single $\kappa$ for comparing particles.
 
 <a id="theory-10.19.1-p27"></a>
-You may also meet $\kappa_\text{CCN}=0.61$ for ammonium sulfate, as in our [activity guide](../../guide/processes/activity/kappa.md). Petters and Kreidenweis inferred $\kappa_\text{HGF}=0.53$ from measured growth. They obtained 0.61 by fitting the activation of cloud condensation nuclei (CCN) predicted by a thermodynamic model [[4]](#pk "Petters & Kreidenweis (2007) · Table 1 and its note 13, p. 1965 · Activation-derived value of 0.61, calculated with an inorganic thermodynamic model."). The drop is more dilute at activation. [Section I.6.1](../clouds/kohler-activation.md#theory-6.1.1-p12) explains why the fitted values can differ.
+You may also meet $\kappa_\text{CCN}=0.61$ for ammonium sulfate, as in our [activity guide](../../guide/processes/activity/kappa.md). Petters and Kreidenweis inferred $\kappa_\text{HGF}=0.53$ from measured growth. They obtained 0.61 by fitting the activation of cloud condensation nuclei (CCN) predicted by a thermodynamic model [[4]](#pk "Petters & Kreidenweis (2007) · Table 1 and its note 13, p. 1965 · Activation-derived value of 0.61, calculated with an inorganic thermodynamic model."). The drop is more dilute at activation. [Section II.1.1](../clouds/kohler-activation.md#theory-6.1.1-p12) explains why the fitted values can differ.
 
 ### What if the dry particle is not a sphere?
 
@@ -770,7 +770,7 @@ Heat is different. We expect this pair to survive 10 s at 50 °C, since the salt
 <a id="theory-10.19.2-p46"></a>
 The limit of our result is the single $\kappa$. We took it from growth near 90% RH and it already strained near 60%, where the drop is more concentrated. Cloud formation asks us to stretch it the other way, to drops far more dilute than any in this section. A $\kappa$ measured below saturation is only a prediction there. The two values for ammonium sulfate, 0.53 and 0.61, already hint that one number may not serve both. Does it predict which particles [activate above saturation](../thermodynamics/kappa-kohler-activation.md)? The next section, on [cloud condensation nuclei counters](ccn-counters.md), tests that prediction by counting them.
 
-[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
+[Part III opening and symbols](../parts/part-ii/index.md) · [Index for Part III](../parts/part-ii/subject-index.md)
 
 ## Sources
 

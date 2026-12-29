@@ -271,7 +271,7 @@ While the ash settles, SO₂ can keep supplying fresh acid for days to weeks. Th
 <a id="theory-15.2.2-p26"></a>
 The supply of fresh acid slows as the gas runs out. [What keeps a layer of particles aloft](../dynamics/stratospheric-layers.md#theory-15.3-p1) for months after that?
 
-[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
+[Part V opening and symbols](../parts/part-iii/index.md) · [Index for Part V](../parts/part-iii/subject-index.md)
 
 ## Sources
 

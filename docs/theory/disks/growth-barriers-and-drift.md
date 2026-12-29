@@ -451,7 +451,7 @@ Another pair of simulations follows a broad range of grain sizes with radial mix
 <a id="theory-23.3.2-p28"></a>
 The smooth ring ended with 13 packets both with growth switched off and with breakup at 3 m s⁻¹. Ten originals stayed in the first run and eight in the second. An astronomer cannot tag packets. A telescope records brightness, which depends on temperature and grain size as well as on the amount of dust. Can we tell from [a bright ring in two images](what-disk-images-constrain.md#theory-23.4-p1) whether the ring traps dust?
 
-[Part V opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
+[Part VII opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
 
 ## Sources
 

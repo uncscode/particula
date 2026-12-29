@@ -347,7 +347,7 @@ Suppose the 10 µm spheres reappear an hour later in the next room. Did someone 
 
 A size limit also matters outdoors. In [two samples of engine exhaust](../transportation/exhaust-particles.md#theory-20.1-p1), what could bring more particles into a counter’s range?
 
-[Part IV opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
+[Part VI opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
 
 ## Sources
 

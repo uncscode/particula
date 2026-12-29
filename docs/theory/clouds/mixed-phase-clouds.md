@@ -870,7 +870,7 @@ Which grows, the ice or the drops? In our calculation ice grows in both clouds, 
 <a id="theory-6.3.4-p17"></a>
 Our crystals never left the air they grew in. Real ones fall, and they carry water and particles with them. When does that clean the air, and when does it only move material lower? [Section 6.4](cloud-processing-wet-deposition.md#theory-6.4), on cloud processing, scavenging and wet deposition, takes up that question.
 
-[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
+[Part II opening and symbols](../parts/weather-climate/index.md) · [Index for Part II](../parts/weather-climate/subject-index.md)
 
 ## Sources
 

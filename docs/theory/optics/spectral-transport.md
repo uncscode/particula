@@ -46,7 +46,7 @@ Integrating radiance over a hemisphere with weight $|\mu|$ gives its diffuse flu
 
 ### Locate absorption within the column
 
-Compare the [heating of one layer in §I.8.5](radiative-transfer.md#theory-8.5.2-p14) with the spectral budget below.
+Compare the [heating of one layer in §II.3.5](radiative-transfer.md#theory-8.5.2-p14) with the spectral budget below.
 
 Split the purely absorbing parcel above into two layers of equal optical
 depth, 0.1 each. The direct horizontal flux decreases from 0.5000 at the

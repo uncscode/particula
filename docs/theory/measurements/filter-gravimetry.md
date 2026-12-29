@@ -500,7 +500,7 @@ The gravimetric mass can still serve as a reference, because its size cut, volum
 <a id="theory-10.12.2-p37"></a>
 With every filter mass, record the size cut and flow, the air volume with its $T$ and $p$, the weighing RH and temperature, whether the filter was dried first, the filter temperature during and after sampling, and how blanks were treated. Even a well-documented filter gives one number for a whole day. Could an instrument weigh the particles as they arrive, and what would it do to their water and nitrate? [Continuous mass monitors](continuous-mass-monitors.md#theory-10.13-p1) take up that question.
 
-[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
+[Part III opening and symbols](../parts/part-ii/index.md) · [Index for Part III](../parts/part-ii/subject-index.md)
 
 ## Sources
 

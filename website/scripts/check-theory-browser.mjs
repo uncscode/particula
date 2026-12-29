@@ -244,12 +244,17 @@ try {
     const drawer = page.locator('.navigation-drawer');
     const current = drawer.locator('a[aria-current="page"]');
     await current.waitFor({ state: 'visible' });
-    const part = drawer.locator('details').filter({
-      has: page.locator(':scope > summary', { hasText: 'Part I · Foundations' }),
-    });
-    const chapters = await part.locator(':scope > ul > li > details > summary').allTextContents();
-    assert.deepEqual(chapters.map(label => label.trim().split(' · ')[0]),
-      ['I.1', 'I.2', 'I.3', 'I.4', 'I.5', 'I.6', 'I.7', 'I.8', 'I.9', 'Related reading']);
+    const chapterCounts = { I: 6, II: 4, III: 3, IV: 3, V: 6, VI: 4, VII: 4 };
+    for (const [roman, count] of Object.entries(chapterCounts)) {
+      const part = drawer.locator('details').filter({
+        has: page.locator(':scope > summary', { hasText: `Part ${roman} ·` }),
+      });
+      const chapters = await part.locator(':scope > ul > li > details > summary').allTextContents();
+      const expected = Array.from({ length: count }, (_, i) => `${roman}.${i + 1}`);
+      if (['I', 'II', 'IV', 'V'].includes(roman)) expected.push('Related reading');
+      assert.deepEqual(chapters.map(label => label.trim().split(' · ')[0]), expected);
+    }
+    assert.match(await current.textContent(), /II\.2\.2 /);
     const pane = await drawer.locator('.navigation-links').boundingBox();
     const settings = await drawer.locator('#analytics-settings').boundingBox();
     assert.ok(pane && settings && pane.y + pane.height <= settings.y + 1);

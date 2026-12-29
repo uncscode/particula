@@ -358,7 +358,7 @@ Choose a test that isolates one step in the measurement.
 <a id="theory-10.11.2-p29"></a>
 Our two lobes held three beads. The outline alone could not reveal the third, and a larger outline could not tell a turn from a change of shape. A mask estimates a projected area, a mobility sizer responds to charge and drag, and an optical counter responds to scattered light. When their sizes disagree for the same air, [how can we compare them?](electrical-and-optical-sizing.md#theory-10.2-p1)
 
-[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
+[Part III opening and symbols](../parts/part-ii/index.md) · [Index for Part III](../parts/part-ii/subject-index.md)
 
 ## Sources
 
