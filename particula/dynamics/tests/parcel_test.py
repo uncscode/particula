@@ -13,6 +13,7 @@ from particula.dynamics.parcel import (
     RV,
     SIGMA,
     ParcelInitialState,
+    ParcelRK23,
     ParcelROS3,
     _cpu_reference,
     _initial_radii,
@@ -22,6 +23,7 @@ from particula.flow.kinematic.parcel_wind import TabulatedUpdraft
 from particula.util.constants import STANDARD_GRAVITY
 from scipy.integrate import solve_ivp
 from scipy.optimize import minimize_scalar
+from scipy.special import ndtr
 
 
 @pytest.fixture
@@ -421,14 +423,18 @@ def test_zero_heating_preserves_ascent(initial, cpu_rtol):
             )
 
 
-def test_direct_reference_defaults(initial):
-    """Study scripts supply their own wet radii and omit both controls."""
+@pytest.mark.parametrize(
+    "options", [{}, {"mass_accommodation": None, "thermal_accommodation": None}]
+)
+def test_direct_reference_defaults(initial, options):
+    """Study scripts supply wet radii and omit optional Radau controls."""
     path = _cpu_reference(
         initial, _initial_radii(initial), np.array([0.0, 10.0]), 1.0, True
     )
-    expected = run_parcel(initial, updraft=1, steps=1, timestep=10)
-    np.testing.assert_array_equal(path.temperature, expected.temperature)
-    np.testing.assert_array_equal(path.wet_radius, expected.wet_radius)
+    expected = run_parcel(initial, updraft=1, steps=1, timestep=10, **options)
+    for name, values in vars(path).items():
+        if isinstance(values, np.ndarray):
+            assert values.tobytes() == getattr(expected, name).tobytes()
 
 
 @pytest.mark.parametrize("rate", [-20.1, 20.1])
@@ -454,7 +460,10 @@ def test_fixed_pressure_heat_capacity(initial, rate):
     )
 
 
-def test_fixed_pressure_condensation_and_evaporation():
+@pytest.mark.parametrize(
+    "options", [{}, {"mass_accommodation": 0.1, "thermal_accommodation": 1}]
+)
+def test_fixed_pressure_condensation_and_evaporation(options):
     """Cool a near-saturated parcel and reheat the same droplets."""
     state = ParcelInitialState(
         dry_radius=np.array([60e-9]),
@@ -472,6 +481,7 @@ def test_fixed_pressure_condensation_and_evaporation():
         steps=40,
         timestep=5,
         heating_rate=rates,
+        **options,
     )
     np.testing.assert_array_equal(path.pressure, state.pressure)
     assert path.liquid[20] - path.liquid[0] > 1e-4
@@ -534,4 +544,100 @@ def test_warp_rejects_heating_before_dispatch(initial, device):
             timestep=1,
             device=device,
             heating_rate=np.array([0.0, 1.0]),
+        )
+
+
+def test_accommodation_at_cloud_base():
+    """Lift 1000 cm⁻³ of a lognormal mode from 98% RH through cloud base."""
+    pressure, temperature = 85000.0, 288.15
+    vapor_pressure = (
+        0.98 * 611.2 * np.exp(LATENT / RV * (1 / 273.15 - 1 / temperature))
+    )
+    dry_density = (pressure - vapor_pressure) / (RD * temperature)
+    edges = np.geomspace(15e-9, 375e-9, 41)
+    fractions = np.diff(ndtr(np.log(edges / 75e-9) / np.log(1.5)))
+    state = ParcelInitialState(
+        dry_radius=np.sqrt(edges[:-1] * edges[1:]),
+        number=1e9 / dry_density * fractions / fractions.sum(),
+        kappa=0.61,
+        pressure=pressure,
+        temperature=temperature,
+        vapor=vapor_pressure / (RV * temperature * dry_density),
+    )
+    peaks = []
+    for mass, thermal in [(None, None), (None, 1), (1, 1), (0.5, 1), (0.1, 1)]:
+        path = run_parcel(
+            state,
+            updraft=0.5,
+            timestep=0.2,
+            steps=1000,
+            mass_accommodation=mass,
+            thermal_accommodation=thermal,
+        )
+        peak = np.argmax(path.supersaturation)
+        assert 0 < peak < len(path.time) - 1
+        peaks.append(path.supersaturation[peak])
+        liquid = (4 * np.pi / 3 * RHO_W) * (
+            (path.wet_radius**3 - state.dry_radius**3) @ state.number
+        )
+        np.testing.assert_allclose(
+            path.vapor - state.vapor, liquid[0] - liquid, rtol=0, atol=1e-13
+        )
+    assert 0 < peaks[0] < peaks[1] < peaks[2] < peaks[3] < peaks[4]
+
+
+@pytest.mark.parametrize(
+    "name", ["mass_accommodation", "thermal_accommodation"]
+)
+@pytest.mark.parametrize(
+    "value",
+    [
+        0,
+        -1,
+        1.01,
+        np.nan,
+        np.inf,
+        True,
+        np.bool_(True),
+        "1",
+        1j,
+        [1],
+        np.array(1),
+    ],
+)
+def test_invalid_accommodation(initial, name, value):
+    """Require a finite real scalar fraction, excluding boolean switches."""
+    with pytest.raises(ValueError, match=name):
+        run_parcel(initial, updraft=1, timestep=1, steps=1, **{name: value})
+
+
+@pytest.mark.parametrize(
+    "name", ["mass_accommodation", "thermal_accommodation"]
+)
+def test_unrepresentable_resistance(initial, name):
+    """An overflowing resistance must not masquerade as a passive run."""
+    with pytest.raises(ValueError, match="unrepresentable"):
+        run_parcel(initial, updraft=1, timestep=1, steps=1, **{name: 1e-310})
+
+
+@pytest.mark.parametrize(
+    "name", ["mass_accommodation", "thermal_accommodation"]
+)
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"device": "warp:cpu"},
+        {"device": "cuda:0"},
+        {"adaptive": ParcelRK23()},
+        {"adaptive": ParcelROS3()},
+        {"gradient": True},
+        {"device": "warp:cpu", "gradient": True},
+        {"device": "cuda", "adaptive": ParcelROS3()},
+    ],
+)
+def test_accommodation_requires_forward_cpu(initial, name, options):
+    """Reject unsupported controls before dispatch or device initialization."""
+    with pytest.raises(ValueError, match="accommodation requires single-water"):
+        run_parcel(
+            initial, updraft=1, timestep=1, steps=1, **options, **{name: 1}
         )

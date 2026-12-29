@@ -162,3 +162,15 @@ def test_reject_external_heating():
     """Multi-vapor Radau does not implement the single-water heat budget."""
     with pytest.raises(ValueError, match="heating_rate"):
         run_parcel(parcel(), updraft=0, timestep=1, steps=1, heating_rate=-5)
+
+
+@pytest.mark.parametrize("device", ["cpu", "cuda:0"])
+@pytest.mark.parametrize(
+    "name", ["mass_accommodation", "thermal_accommodation"]
+)
+def test_reject_kinetic_correction(device, name):
+    """Even unit kinetic coefficients are distinct from continuum transfer."""
+    with pytest.raises(ValueError, match="accommodation requires single-water"):
+        run_parcel(
+            parcel(), updraft=1, timestep=1, steps=1, device=device, **{name: 1}
+        )
