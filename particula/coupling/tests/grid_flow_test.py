@@ -187,6 +187,26 @@ def test_native_and_host_contract(device):
         GridRun(f, layout, invalid)
 
 
+@pytest.mark.parametrize(
+    "ends, gain, concentration",
+    [
+        (("open", "open"), [0, 0, 0, 0], [1, 1, 1, 1]),
+        (("open", "closed"), [0, 0, 0, 1], [1, 1, 1, 2]),
+        (("closed", "closed"), [-1, 0, 0, 1], [0.25, 0.75, 1, 2]),
+    ],
+)
+def test_net_volume_gain_at_walls(ends, gain, concentration):
+    """One second of wind moves one cell volume through each open face."""
+    grid = FlowGrid((4, 1, 1), ((0, 4), (0, 1), (0, 1)), ends + ("closed",) * 4)
+    forcing = record(grid)
+    np.testing.assert_array_equal(forcing.net_volume_gain_fraction(), [gain])
+    run = GridRun(forcing, GAS, grid.volume[:, None], inlet=1.0)
+    run.advance()
+    np.testing.assert_array_equal(
+        run.snapshot()["state"][:, 0] / grid.volume, concentration
+    )
+
+
 def test_short_intervals_and_replay(tmp_path, device):
     """A short host advance records its actual time and paired volume exactly."""
 
@@ -371,6 +391,9 @@ def test_dune_refinement(device):
             tuple(flow.dune.ground(edges)),
         )
         f = record(grid, flow, (0, 12), device=device)
+        np.testing.assert_allclose(
+            f.net_volume_gain_fraction(), 0, rtol=0, atol=1e-13
+        )
         np.testing.assert_allclose(
             f.frames[0].transfer.sum(axis=1), 0, atol=2e-12
         )
