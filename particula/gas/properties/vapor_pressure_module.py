@@ -29,8 +29,8 @@ def get_antoine_vapor_pressure(
     The function converts the resulting mmHg to Pa (1 mmHg ≈ 133.3224 Pa).
 
     For the water fit at 1–100 °C, the denominator is T_C + 233.426.
-    Since T_C = T_K - 273.15, this becomes T_K - 39.724. The temperature
-    interval b keeps its numerical value of 1730.63 K.
+    Since T_C = T_K - 273.15, this becomes T_K - 39.724. The shift leaves
+    the coefficient b unchanged at 1730.63 K.
 
     Args:
         a: Antoine parameter a (dimensionless).
@@ -80,9 +80,9 @@ def get_clausius_clapeyron_vapor_pressure(
 ) -> Union[float, NDArray[np.float64]]:
     """Calculate vapor pressure using Clausius-Clapeyron equation.
 
-    This function calculates the final vapor pressure based on an initial
-    temperature/pressure pair and the latent heat of vaporization,
-    assuming an ideal vapor and constant molar heat of vaporization.
+    Estimate vapor pressure from a reference temperature and pressure.
+    This approximation assumes an ideal vapor, constant molar heat of
+    vaporization and negligible liquid molar volume compared with the vapor.
 
     - P_final = P_initial × exp( (L / R) × (1 / T_initial - 1 / T_final) )
         - P_final is Final vapor pressure [Pa].
