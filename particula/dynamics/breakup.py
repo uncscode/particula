@@ -52,6 +52,10 @@ def _yields(mass, density):
             raise ValueError("daughter_density must match daughter masses")
         pieces = values * width[: split + j] * (weights / 2)
         fines[0, j] = pieces[:split].sum()
+        # A singular law can close mass even when its count diverges.
+        # Reject appreciable yield in the last interval next to zero.
+        if pieces[0].sum() > 1e-12 * fines[0, j]:
+            raise ValueError(f"unresolved daughter count near zero at bin {j}")
         fines[1, j] = (pieces[:split] * points[:split]).sum()
         # A resolved daughter at fraction f of the span contributes 1-f
         # and f pieces to the endpoints, preserving both number and mass.
@@ -86,7 +90,9 @@ class Breakup(RunnableABC):
             a scalar parent mass (both kg). Return nonnegative pieces per
             kg as a scalar or matching array. Use a smooth density whose
             mass integral recovers each parent to 1e-12 relative accuracy
-            with 64-point Gauss–Legendre quadrature per interval.
+            with 64-point Gauss–Legendre quadrature per interval. Require
+            finite yield with at most 1e-12 of the estimated fine pieces
+            below 2⁻¹⁰⁴ times the cutoff.
         daughter_yield: Optional independent expected pieces per burst,
             shape (bins,). Supply this to reject a mismatch in the number
             integral, which the mass check alone cannot detect.
@@ -132,12 +138,12 @@ class Breakup(RunnableABC):
 
     @property
     def fines_number(self) -> NDArray[np.float64]:
-        """Cumulative pieces per box, detached and empty until first step."""
+        """Cumulative pieces per box, empty until first positive step."""
         return self._fines[:, 0].copy()
 
     @property
     def fines_mass(self) -> NDArray[np.float64]:
-        """Cumulative kg per box, detached and empty until first step."""
+        """Cumulative kg per box, empty until first positive step."""
         return self._fines[:, 1].copy()
 
     def _writer_fields(self, aerosol):
@@ -165,28 +171,37 @@ class Breakup(RunnableABC):
     def _rate_box(self, aerosol):
         particles = aerosol.particles
         with np.errstate(over="raise", invalid="raise"):
-            # Combine exponents before scaling. Either count * rate or
-            # count / volume alone can overflow or underflow even when
-            # the event density rate is representable.
+            # Combine same-bin return and parent loss before scaling.
+            # Even the event density can overflow when the net fits.
+            net = self._resolved.copy()
+            net[np.diag_indices_from(net)] -= 1
             count, nc = np.frexp(particles.population[0])
             rate, nr = np.frexp(self._rates)
             volume, nv = np.frexp(particles.volume[0])
-            events = np.ldexp(count * rate / volume, nc + nr - nv)
-            return self._resolved @ events - events
+            coefficient, ne = np.frexp(net)
+            terms = np.ldexp(
+                coefficient * count * rate / volume, ne + nc + nr - nv
+            )
+            return terms.sum(axis=1)
 
     def _execute_box(self, aerosol, time_step, sub_steps=1):
         if time_step == 0:
             return aerosol
         particles = aerosol.particles
         counts = particles.population[0]
-        with np.errstate(over="raise", invalid="raise"):
-            fraction = self._rates * time_step
-            if np.any(fraction > 1):
+        # Compare the gross fraction before crediting same-bin remnants.
+        # Keep its exponent separate so a tiny fraction can still remove
+        # a representable number of parents from a large bin.
+        with np.errstate(over="ignore", under="ignore"):
+            if np.any(self._rates * time_step > 1):
                 raise ValueError(
                     "breakup would exhaust parents, use a smaller step"
                 )
-            # Check gross losses before crediting even same-bin remnants.
-            events = counts * fraction
+        with np.errstate(over="raise", invalid="raise"):
+            count, nc = np.frexp(counts)
+            rate, nr = np.frexp(self._rates)
+            step, ns = np.frexp(time_step)
+            events = np.ldexp(count * (rate * step), nc + nr + ns)
             counts[:] = (counts - events) + self._resolved @ events
             self._fines = self._unresolved @ events
         # Some BLAS libraries do not raise on matrix product overflow.

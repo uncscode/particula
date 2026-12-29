@@ -367,6 +367,9 @@ The continuum prediction above the same cutoff is 36.79 pieces and
 73.58%. Each Euler substep removes the fraction `breakup_rate * time_step / sub_steps`
 of each bin. A fraction above one rejects the step even if daughters would
 refill the bin. Decrease the substep until your result stabilizes.
+Monitor mass over the full run. If a change is smaller than the spacing
+between floating-point counts in a bin, its stored count may not change
+even as other bins gain pieces. Roundoff can accumulate over many tiny steps.
 `breakup.rate(sample)` gives the net change in each resolved bin in m⁻³ s⁻¹.
 
 The daughter function receives a 2-D array of sample masses and a scalar
@@ -375,7 +378,11 @@ Use a smooth density. 64-point Gauss–Legendre quadrature on each mass
 interval must recover the parent mass within a relative tolerance of 10⁻¹².
 Below the cutoff the calculation uses 16 equal intervals, then halves
 the lowest interval repeatedly down to 2⁻¹⁰⁴ times the cutoff and
-integrates the last interval to zero.
+integrates the last interval to zero. A law with infinitely many pieces
+is unsupported. If that last interval contributes more than 10⁻¹² of the
+estimated fine count, the process rejects the law because it cannot
+resolve the count near zero.
+
 Even then, narrow peaks can escape the samples. One missed fine fragment
 can change the count without noticeably changing the mass. Supply
 `daughter_yield` when you know the expected number of pieces per burst
@@ -385,7 +392,8 @@ tolerance. Use a grid and cutoff that resolve the features of your law.
 Each resolved piece contributes to the two neighboring bins in proportions
 that preserve its mass and count. Smaller pieces leave the simulation.
 `fines_number` and `fines_mass` accumulate those crossings in pieces and kg
-per box across calls. Save both separately from the aerosol. Fines never
+per box across calls. Both arrays are empty until the first positive step.
+Save both separately from the aerosol. Fines never
 break again, so adding their count to the remaining count can underestimate
 the [continuum count in Theory §5.5](../../theory/dynamics/breakup-fragments.md#theory-5.5.3).
 Lower the minimum mass to check that effect. Refine the spacing separately
