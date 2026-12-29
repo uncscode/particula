@@ -346,6 +346,13 @@ def _plan_coagulation_mechanisms(  # noqa: C901
             values["charged_model"] = model
             mechanisms.append("charged_hard_sphere")
         elif type(child) is SedimentationCoagulationStrategy:
+            if (
+                not isinstance(child.settling_model, str)
+                or child.settling_model != "stokes"
+            ):
+                raise ValueError(
+                    "prepared sedimentation requires settling_model='stokes'"
+                )
             mechanisms.append("sedimentation_sp2016")
             values["mean_sedimentation_density"] = True
         elif type(child) is TurbulentShearCoagulationStrategy:

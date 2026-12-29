@@ -158,3 +158,15 @@ def test_material_coupling_restarts_persistent_collision_rng(kind):
             assert restored.coupling_downloads == restored.coupling_uploads == 0
             # Full restart includes the prepared checkpoint's persisted streams.
             canonical_equal(saved_final, restored._events.checkpoint())
+
+
+@pytest.mark.parametrize("combined", [False, True])
+def test_preparation_rejects_drag_settling(combined):
+    """The prepared SP2016 mechanism cannot execute a drag strategy."""
+    initial, _ = material_case(3)
+    process = collision("combined" if combined else "sedimentation")
+    strategy = process.coagulation_strategy
+    settling = strategy.strategies[1] if combined else strategy
+    settling.settling_model = "drag"
+    with pytest.raises(ValueError, match="settling_model='stokes'"):
+        process.prepare(initial, device="cpu", time_step=1e-6)

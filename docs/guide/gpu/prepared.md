@@ -77,7 +77,9 @@ version are frozen in checkpoints. All 15 nonempty mechanism subsets share
 exact tiled pair reduction with quadratic work and bounded scratch; population
 size has no algorithmic cap. Slot indices remain signed int32. Prepared
 sedimentation retains the CPU strategy's mean material density convention;
-the direct kernel uses each particle's effective density.
+the direct kernel uses each particle's effective density. Both use Stokes
+settling. Preparation rejects the native CPU strategy's `settling_model="drag"`
+on Warp CPU and CUDA.
 
 By default, each step admits conservative trial demand before touching coagulation outputs,
 particles or RNG. Excessive demand latches a failure; `synchronize()`,

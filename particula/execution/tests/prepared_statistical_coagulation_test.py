@@ -269,3 +269,11 @@ def test_size_first_restart_after_daughter_creation(device, tmp_path):
             np.testing.assert_array_equal(
                 final.charge_inventory, aerosol.particles.charge_inventory
             )
+
+
+def test_weighted_preparation_rejects_drag_settling():
+    """The statistical GPU planner must also reject the CPU-only law."""
+    process, aerosol = _make_case()
+    process.coagulation_strategy.strategies[1].settling_model = "drag"
+    with pytest.raises(ValueError, match="settling_model='stokes'"):
+        process.prepare(aerosol, device="cpu", time_step=0.5, root_seed=83)

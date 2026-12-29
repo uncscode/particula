@@ -13,6 +13,9 @@ from .coagulation_builder.charged_coagulation_builder import (
 from .coagulation_builder.combine_coagulation_strategy_builder import (
     CombineCoagulationStrategyBuilder,
 )
+from .coagulation_builder.sedimentation_coagulation_builder import (
+    SedimentationCoagulationBuilder,
+)
 from .coagulation_builder.turbulent_dns_coagulation_builder import (
     TurbulentDNSCoagulationBuilder,
 )
@@ -33,6 +36,7 @@ class CoagulationFactory(
             BrownianCoagulationBuilder,
             ChargedCoagulationBuilder,
             VanDerWaalsCoagulationBuilder,
+            SedimentationCoagulationBuilder,
             TurbulentShearCoagulationBuilder,
             TurbulentDNSCoagulationBuilder,
             CombineCoagulationStrategyBuilder,
@@ -44,6 +48,7 @@ class CoagulationFactory(
     based on a given type string. Supported types include:
         - 'brownian'
         - 'charged'
+        - 'sedimentation'
         - 'turbulent_shear'
         - 'turbulent_dns'
         - 'combine'.
@@ -54,8 +59,8 @@ class CoagulationFactory(
     - get_strategy(strategy_type, parameters): Gets the strategy instance
         for the specified strategy type.
         - strategy_type: Type of coagulation strategy to use, can be
-            'brownian', 'charged', 'turbulent_shear', 'turbulent_dns', or
-            'combine'.
+            'brownian', 'charged', 'sedimentation', 'turbulent_shear',
+            'turbulent_dns', or 'combine'.
     """
 
     def get_builders(self) -> Dict[str, Any]:
@@ -68,6 +73,7 @@ class CoagulationFactory(
             "brownian": BrownianCoagulationBuilder(),
             "van_der_waals": VanDerWaalsCoagulationBuilder(),
             "charged": ChargedCoagulationBuilder(),
+            "sedimentation": SedimentationCoagulationBuilder(),
             "turbulent_shear": TurbulentShearCoagulationBuilder(),
             "turbulent_dns": TurbulentDNSCoagulationBuilder(),
             "combine": CombineCoagulationStrategyBuilder(),

@@ -37,3 +37,27 @@ def test_build_missing_required_parameters():
         builder.build()
     with pytest.raises(ValueError):
         builder.set_distribution_type("NotRight")
+
+
+def test_builder_and_factory_settling_choice():
+    """The optional law survives both fluent and dictionary construction."""
+    from particula.dynamics import (
+        CoagulationFactory,
+        SedimentationCoagulationBuilder,
+    )
+
+    builder = SedimentationCoagulationBuilder().set_distribution_type(
+        "discrete"
+    )
+    assert builder.build().settling_model == "stokes"
+    assert builder.set_settling_model("drag").build().settling_model == "drag"
+    factory = CoagulationFactory()
+    for model in ("stokes", "drag"):
+        parameters = {"distribution_type": "discrete", "settling_model": model}
+        strategy = factory.get_strategy("sedimentation", parameters)
+        assert strategy.settling_model == model
+        assert parameters["settling_model"] == model
+    with pytest.raises(ValueError, match="settling_model"):
+        factory.get_strategy(
+            "sedimentation", dict(parameters, settling_model="other")
+        )

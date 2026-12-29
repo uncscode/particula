@@ -52,6 +52,9 @@ def _strategies():
     "strategy",
     [
         *_strategies(),
+        SedimentationCoagulationStrategy(
+            "particle_resolved", settling_model="drag"
+        ),
         CombineCoagulationStrategy(_strategies()),
         TurbulentDNSCoagulationStrategy(
             "particle_resolved", 0.01, 1.225, 23.0, 0.1

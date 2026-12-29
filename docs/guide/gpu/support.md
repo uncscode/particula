@@ -74,8 +74,8 @@ accuracy and transfer costs. It does not change prepared simulation semantics.
 ## Direct-kernel details
 
 Direct and prepared coagulation support all 15 nonempty subsets of Brownian,
-charged Brownian, SP2016 settling and ST1956 shear. There is no fixed physical
-population cap. Exact tiled pair reductions have bounded scratch but quadratic
+charged Brownian, SP2016 Stokes settling and ST1956 shear. There is no fixed
+physical population cap. Exact tiled pair reductions have bounded scratch but quadratic
 work; explicit trial and collision budgets reject overloaded steps before
 writers. Equal active represented counts remain required. Prepared settling
 preserves native mean density, while direct settling uses particle effective
@@ -117,8 +117,9 @@ Warp CPU or CUDA. Wet member masses, multiplicities, signed charge and the
 random stream stay on the selected device between committed steps. Each
 collision uses the weighted pair law and updates the rates before the next
 draw. The host reads control scalars to advance the event loop. This owner
-supports Brownian, charged, sedimentation, turbulent shear and supported van
-der Waals mechanisms. Turbulent DNS is available on native CPU.
+supports Brownian, charged, Stokes sedimentation, turbulent shear and supported
+van der Waals mechanisms. Preparation rejects `settling_model="drag"`.
+Turbulent DNS is available on native CPU.
 
 ```python
 from particula.execution.checkpoint_io import load_checkpoint, save_checkpoint
