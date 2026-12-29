@@ -350,12 +350,13 @@ def _resolved_stages(start, end):
 def _rk23_split(start, target, nominal, minimum):
     """Look for two resolvable steps near the midpoint or step limits."""
     remaining = target - start
-    # Within one binade, four adjacent spacings cover all residues for
-    # the half and three-quarter stages. Check both sides explicitly
-    # because spacing can change, and only the terminal step may be short.
-    for offset in (max(minimum, remaining / 2), nominal, remaining - nominal):
+    # The second step must fit under the ceiling, but only the first
+    # must meet the minimum. Quarter stages repeat every four spacings
+    # on a uniform grid. Check eight neighbors when spacing can double.
+    lower = max(minimum, remaining - nominal)
+    for offset in (max(lower, remaining / 2), nominal, lower):
         left = right = start + offset
-        for _ in range(5):
+        for _ in range(9):
             for mid in (left, right):
                 if (
                     minimum <= mid - start <= nominal
@@ -389,15 +390,11 @@ def _planned_clock(start, target, nominal, carry, origin, rk):
         remaining, nominal, rel_tol=1e-9
     )
     end = target if near or snap else min(target, planned)
-    # The previous rounding error can exceed a shorter retry's budget.
-    # Discard it rather than perturb that step or its internal stages.
-    if (
-        carry
-        and end != target
-        and (
-            not math.isclose(end - start, nominal, rel_tol=1e-9)
-            or (rk and not _resolved_stages(start, end))
-        )
+    # Carry can push a step outside its budget even when the rounded
+    # sum lands exactly on the target. Retry the local addition alone.
+    if carry and (
+        not math.isclose(end - start, nominal, rel_tol=1e-9)
+        or (rk and not _resolved_stages(start, end))
     ):
         return min(target, start + nominal), 0.0
     return end, carry
@@ -418,7 +415,7 @@ def _duration(start, target, proposed, controls, occupied, carry, origin):
         rk
         and end < target
         and remaining / 2 < nominal
-        and not _resolved_stages(end, target)
+        and not (_resolved_stages(start, end) and _resolved_stages(end, target))
     ):
         mid = _rk23_split(start, target, nominal, controls.min_step_s)
         if mid is not None:
