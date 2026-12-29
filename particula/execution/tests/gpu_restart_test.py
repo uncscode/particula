@@ -241,3 +241,16 @@ def test_restart_preserves_algorithm_mode_and_rejects_invalid(
         resume_gpu_condensation(
             replace(loaded, algorithm_mode="invalid"), strategy, device=device
         )
+
+
+def test_unmarked_transport_cannot_resume_adaptive(device):
+    """Pre-correction checkpoints used viscosity even with identical D."""
+    initial, strategy = case()
+    owner = GPUCondensationODE(initial, strategy, device=device)
+    saved = checkpoint_gpu_condensation(owner)
+    module, name, fields = saved.configuration
+    old = module, name, tuple(p for p in fields if p[0] != "vapor_path")
+    with pytest.raises(ValueError, match="physics differs"):
+        resume_gpu_condensation(
+            replace(saved, configuration=old), strategy, device=device
+        )

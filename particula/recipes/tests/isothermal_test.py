@@ -373,3 +373,24 @@ def test_disk_restart_matches_water_recipe(tmp_path):
     np.testing.assert_array_equal(
         result.gas.concentration, history["gas_concentration"][-1]
     )
+
+
+def test_water_preflight_uses_configured_diffusion_path():
+    """Check the Knudsen numbers evaluated before constructing a strategy."""
+    from particula.recipes import _condensation
+
+    state = water_box()
+    params = json.loads(WATER)["processes"][0]["parameters"]
+    with patch.object(
+        _condensation,
+        "get_vapor_transition_correction",
+        wraps=par.particles.get_vapor_transition_correction,
+    ) as correction:
+        _condensation.check_water(state, params)
+    speed = np.sqrt(8 * 8.31446261815324 * 298.15 / (np.pi * 0.01801528))
+    np.testing.assert_allclose(
+        correction.call_args.kwargs["knudsen_number"],
+        3 * 2.5e-5 / (speed * state.particles.radii[0]),
+        rtol=2e-14,
+        atol=0,
+    )

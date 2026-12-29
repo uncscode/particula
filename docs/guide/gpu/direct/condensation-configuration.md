@@ -237,7 +237,6 @@ pytest particula/integration_tests/condensation_particle_resolved_test.py -q -We
 Run CUDA-marked kernel cases separately only on CUDA-capable hosts; unavailable
 Warp or CUDA remains an expected guarded skip, not evidence of a fallback path.
 
-
 Native mapped condensation uses each vapor’s diffusivity and mean thermal
 speed to compute its [diffusion path](../../processes/condensation.md#vapor-diffusivity-and-the-collision-limit)
 at the current box temperature. This matches the default CPU strategy.
@@ -245,4 +244,6 @@ Particle mobility and slip still use the carrier air path. If the direct
 kernel uses particle diffusivity as a fallback for a nonpositive input,
 that same diffusivity enters the vapor path. Supply positive vapor
 diffusivities for physical comparisons. The low-level raw proposal kernel
-retains its explicitly supplied mean-free-path semantics.
+uses one supplied path per box. It cannot represent distinct paths
+for several vapors in that box. Use `condensation_step_gpu` for the
+per-vapor correction.

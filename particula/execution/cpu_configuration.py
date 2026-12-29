@@ -176,7 +176,7 @@ def _excluded_attributes(value, particles=None):
     return excluded
 
 
-def _freeze(value, *, particles=None):
+def _freeze(value, *, particles=None, viscosity_override=False):
     """Represent configuration as data, without retaining live objects."""
     if value is None or type(value) in (str, bool, int, float):
         return value
@@ -207,15 +207,22 @@ def _freeze(value, *, particles=None):
             for name, item in sorted(vars(value).items())
             if name not in excluded
         )
+        # Old checkpoints lack this marker. Their transport (including
+        # any cached derivative) matches only an explicit viscosity run.
+        if (
+            isinstance(value, cs.CondensationStrategy)
+            and not viscosity_override
+        ):
+            attributes += (("vapor_path", cs._VAPOR_PATH_MODEL),)
         return (type(value).__module__, type(value).__name__, attributes)
     raise TypeError(
         f"CPU restart has no configuration identity for {type(value).__name__}"
     )
 
 
-def condensation_identity(strategy):
+def condensation_identity(strategy, *, dynamic_viscosity=None):
     """Retain all declared CPU transport, mapping and thermodynamic inputs."""
-    return _freeze(strategy)
+    return _freeze(strategy, viscosity_override=dynamic_viscosity is not None)
 
 
 def cpu_process_identity(process, *, particles=None):

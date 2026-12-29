@@ -895,6 +895,10 @@ def condensation_mass_transfer_kernel(  # noqa: C901
 ) -> None:
     """Compute a raw condensation mass-transfer proposal per particle species.
 
+    This raw kernel uses one explicit path per box for all species. It
+    cannot enforce the kinetic collision limit for vapors with different
+    diffusion paths. Use condensation_step_gpu for native per-vapor paths.
+
     Water activity is applied only when enabled and the current species equals
     ``water_species_index``. In configured weighted-tension mode, the supplied
     per-particle tension is shared by all condensing species. For each species,

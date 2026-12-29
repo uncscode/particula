@@ -72,6 +72,9 @@ from particula.util.validate_inputs import validate_inputs
 
 logger = logging.getLogger("particula")
 
+# Part of the restart identity. Unmarked checkpoints used viscosity.
+_VAPOR_PATH_MODEL = "diffusion-3D-over-mean-speed"
+
 # The explicit viscosity override retains its original preflight behavior.
 _viscosity_path = unqualified(get_molecule_mean_free_path)
 
@@ -257,7 +260,8 @@ class CondensationStrategy(ABC):
 
     Attributes:
         molar_mass: The molar mass of the species [kg/mol].
-        diffusion_coefficient: The diffusion coefficient [m^2/s].
+        diffusion_coefficient: Vapor diffusivity [m^2/s]. Also sets the
+            diffusion path unless a legacy viscosity override is supplied.
         accommodation_coefficient: The mass accommodation coefficient
             (unitless).
         update_gases: Whether to update gas concentrations after
@@ -266,7 +270,7 @@ class CondensationStrategy(ABC):
             that should not partition during condensation (default is None).
 
     Methods:
-    - mean_free_path : Calculate the mean free path of the gas molecules.
+    - mean_free_path : Calculate the diffusion path of each vapor.
     - knudsen_number : Compute the Knudsen number for a given particle radius.
     - first_order_mass_transport : Calculate first-order mass transport
         coefficient.
@@ -730,8 +734,7 @@ class CondensationStrategy(ABC):
     ) -> Union[float, NDArray[np.float64]]:
         """The Knudsen number for a particle.
 
-        Calculate the Knudsen number based on the mean free path of the gas
-        molecules and the radius of the particle.
+        Divide each vapor’s diffusion path by the particle radius.
 
         Args:
             radius: The radius of the particle [m].
@@ -741,8 +744,7 @@ class CondensationStrategy(ABC):
                 Omit for diffusion-based transport.
 
         Returns:
-            The Knudsen number, which is the ratio of the mean free path to
-                the particle radius.
+            The ratio of vapor path to particle radius (dimensionless).
 
         References:
             - [Knudsen Number](https://en.wikipedia.org/wiki/Knudsen_number)
