@@ -266,3 +266,51 @@ def test_forward_peak_diameter_across_rounded_tie():
     np.testing.assert_allclose(
         wet, [1.5104431717129142e-7, 1.0843831317535576e-8], rtol=2e-14, atol=0
     )
+
+
+def test_forward_peak_location_precision():
+    """Rounding either stationary location can reverse this close pair."""
+    # The inner peak is higher by 3.78e-31 in log(S) at these binary inputs.
+    ratio, wet = get_kappa_kohler_critical_saturation_ratio(
+        1e6, 6.990255799472878e-9, 1.1466197280166352e-7
+    )
+    assert ratio == pytest.approx(1.0259848915338283, rel=2e-15, abs=0)
+    assert wet == pytest.approx(7.519850007990536e-9, rel=2e-15, abs=0)
+
+
+def test_forward_float64_rounding_boundaries():
+    """Only reject peaks that actually round to unity or infinity."""
+    length = 2.922459462201381e-11
+    ratio, _ = get_kappa_kohler_critical_saturation_ratio(0.3, 1.0, length)
+    assert ratio == np.nextafter(1.0, 2.0)
+    with pytest.raises(FloatingPointError):
+        get_kappa_kohler_critical_saturation_ratio(
+            0.3, 1.0, np.nextafter(length, 0)
+        )
+
+    length = 7.09782712893384
+    with pytest.raises(FloatingPointError):
+        get_kappa_kohler_critical_saturation_ratio(0, 0.01, length)
+    ratio, _ = get_kappa_kohler_critical_saturation_ratio(
+        0, 0.01, np.nextafter(length, 0)
+    )
+    assert np.isfinite(ratio)
+
+
+def test_forward_wet_diameter_rounding_boundary():
+    """Rounding the growth factor first can cause spurious size overflow."""
+    dry = 9.565325379265094e307
+    _, wet = get_kappa_kohler_critical_saturation_ratio(1, dry, dry)
+    assert wet == np.finfo(float).max
+    larger = np.nextafter(dry, np.inf)
+    with pytest.raises(FloatingPointError):
+        get_kappa_kohler_critical_saturation_ratio(1, larger, larger)
+
+
+def test_forward_nearly_flat_stationary_point():
+    """Resolve the critical size where the slope's two turns coalesce."""
+    ratio, wet = get_kappa_kohler_critical_saturation_ratio(
+        34.970562748477136, 1.0, 5.713476555700555
+    )
+    assert ratio == pytest.approx(2.902812082306793, rel=1e-14)
+    assert wet == pytest.approx(2.02003199856971, rel=1e-14)
