@@ -1,16 +1,16 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 2.901789302006364,
-  "package_source_sha256": "846d91825c81c217465f805638822bd3ad4db1902319594797ab25db1d32e4f6",
-  "scientific_source_sha256": "7188316828636661c9fe2508bd14bfd17df6fe5a3632d7283beb54605afb124f",
+  "elapsed_seconds": 2.16387588204816,
+  "package_source_sha256": "c3007d4d7adb86ba0a79840a75cebfbb450163f8439eb9a1a47f56eaab6c7c67",
+  "scientific_source_sha256": "3009b5d60fb980a2c203cc1731ea88be4437cec5562489e87ac81b72415349cd",
   "input_sha256": {},
   "example": "examples-thermodynamics-equilibria-activity-part1",
-  "fingerprint": "a9442c5c7785ee9c3e9bd16f2653b4d93e12807480685ed2654d24360994262f",
+  "fingerprint": "08be64444bc8f4393e543718065d50038f4cbb584d7d5f8a84907706a652ac3a",
   "source": "docs/studies/examples/thermodynamics/equilibria/activity_part1.py",
-  "revision": "c69e90ebcc4b979d898254908451572d9d09d3ea",
+  "revision": "32f0ce11f0cafac9c809dcdcd2bce5729d71098e",
   "package_dirty": false,
-  "executed_at": "2026-12-28T14:01:42.527419+00:00",
+  "executed_at": "2026-12-28T19:00:19.340633+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
@@ -51,11 +51,11 @@
     ]
   ],
   "files": {
-    "source.py": "03f257f2a8d0db65b11793fea3db1c25e9f1d6e47e07da41f77c04d72c99b64d",
+    "source.py": "7aa46faa48d4f516684eaec43beee8721f040b31b06b7f2a1f2716b3ab310319",
     "figure-3-1.png": "1526780bdfa749c15675a48c42dac3019daac1a69943b53953610ba7f0480c63",
     "figure-3-2.png": "7131f1bd7b0884e9c27818c5c9b56c053ed2494ed260b916f7d45b3788dd64ed",
     "figure-4-1.png": "ce63d046470677c49efe2bfd3b59f081bcd315cfa11ea8d6db329655af37edc8",
-    "figure-5-1.png": "8a2194c2974ef61f610d6c3259bb073e013faa2c7e7a6d2698ca35d46a5e3cfc",
+    "figure-5-1.png": "510b89aa73afaeb76b98bff6ba0a4c51ac894c429aadde112d0e4d57ef1dd7d1",
     "figure-6-1.png": "6dae9c71d6a57767780bdb371f441b6bca3f0e13921e0a13af524280cad49699"
   }
 }

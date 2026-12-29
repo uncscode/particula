@@ -140,7 +140,7 @@ Get activity and phase properties for liquid-vapor partitioning.
 
 **Parameters**
 
-- `water_activity_desired` (`NDArray[np.float64] | float`) — Target water activity [-]; scalar or array of length n for species broadcast.
+- `water_activity_desired` (`NDArray[np.float64] | float`) — Target water activity in [0, 1], scalar or array of length n for species broadcast.
 - `molar_mass` (`NDArray[np.float64]`) — Species molar masses [g/mol], shape (n,).
 - `oxygen2carbon` (`NDArray[np.float64]`) — Oxygen-to-carbon ratios [-], shape (n,).
 - `density` (`NDArray[np.float64]`) — Species densities [kg/m³], shape (n,).
@@ -149,14 +149,17 @@ Get activity and phase properties for liquid-vapor partitioning.
 
 - (`NDArray[np.float64]`) — Tuple ``(gamma_organic_ab, mass_fraction_water_ab, q_ab)`` each shaped
 - (`NDArray[np.float64]`) — (n, 2). ``gamma_organic_ab[:, 1]`` and ``mass_fraction_water_ab[:, 1]``
-- (`NDArray[np.float64]`) — are zero-filled when the beta phase is absent.
+- (`NDArray[np.float64]`) — are zero-filled when the beta phase is absent. For a split curve,
+- (`tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]]`) — a branch outside its sampled range has zero allocation and its
+- (`tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]]`) — endpoint properties do not contribute to the liquid inventory.
 
 **Raises**
 
-- `ValueError` — If input lengths are inconsistent or water activity cannot
-be broadcast to the species dimension.
+- `ValueError` — If input lengths are inconsistent, water activity cannot
+be broadcast to the species dimension, or a target is outside
+[0, 1] or cannot be resolved between BAT interpolation ranges.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L466-L560)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L466-L563)
 
 ## particula.equilibria.partitioning.liquid_vapor_obj_function
 

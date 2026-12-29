@@ -33,7 +33,7 @@ _PhaseProperties = tuple[float | NDArray[np.float64], ...] | NDArray[np.float64]
 biphasic_water_activity_point = _deprecated_alias('biphasic_water_activity_point', get_bat_biphasic_water_activity)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L261-L263)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L347-L349)
 
 ## particula.activity.water_activity.fixed_water_activity
 
@@ -43,7 +43,7 @@ biphasic_water_activity_point = _deprecated_alias('biphasic_water_activity_point
 fixed_water_activity = _deprecated_alias('fixed_water_activity', get_bat_phases_at_water_activity)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L264-L266)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L350-L352)
 
 ## particula.activity.water_activity.FixedWaterActivityResult
 
@@ -93,6 +93,22 @@ q_alpha: float | NDArray[np.float64]
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L116-L116)
 
+## particula.activity.water_activity._resolve_beta_boundary
+
+*function*
+
+```python
+def _resolve_beta_boundary(targets: NDArray[np.float64], lower: float, upper: float, molar_mass_ratio: NDArray[np.float64], oxygen2carbon: NDArray[np.float64], density: NDArray[np.float64]) -> NDArray[np.float64]
+```
+
+Invert the last bracket on the organic-rich side by bisection.
+
+Water activity decreases with organic mole fraction here. For strongly
+hydrophobic species even the first wet grid sample can exceed unit
+activity, making linear interpolation across this cell inaccurate.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L119-L162)
+
 ## particula.activity.water_activity.get_bat_biphasic_water_activity
 
 *function*
@@ -129,7 +145,7 @@ Evaluate binary BAT liquid branches at prescribed water activities.
 
 **Parameters**
 
-- `water_activity` (`Union[float, NDArray[np.float64]]`) — Dimensionless target activity, scalar or 1-D sweep.
+- `water_activity` (`Union[float, NDArray[np.float64]]`) — Dimensionless target in [0, 1], scalar or 1-D sweep.
 - `molar_mass_ratio` (`Union[float, NDArray[np.float64]]`) — Water molar mass divided by organic molar mass.
 - `oxygen2carbon` (`Union[float, NDArray[np.float64]]`) — Organic atomic O:C ratio.
 - `density` (`Union[float, NDArray[np.float64]]`) — Organic liquid density in kg/m³.
@@ -139,5 +155,16 @@ Evaluate binary BAT liquid branches at prescribed water activities.
 - (`FixedWaterActivityResult`) — Phase properties and the model's alpha-phase allocation fraction.
 - (`FixedWaterActivityResult`) — The result supports tuple unpacking as (alpha, beta, q_alpha).
 - (`FixedWaterActivityResult`) — A homogeneous solution has beta equal to None and q_alpha equal to 1.
+- (`FixedWaterActivityResult`) — In a split curve, the sigmoid applies within the selected overlap.
+- (`FixedWaterActivityResult`) — Below the alpha range, beta receives all organics. If necessary,
+- (`FixedWaterActivityResult`) — the last beta interval is solved directly up to the alpha range.
+- (`FixedWaterActivityResult`) — An unavailable branch reports its nearest endpoint with zero weight.
+- (`FixedWaterActivityResult`) — At saturation the water-rich limit uses the grid's minimum organic
+- (`FixedWaterActivityResult`) — mole fraction. These interpolation rules do not determine stability.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L119-L257)
+**Raises**
+
+- `ValueError` — If a target lies outside [0, 1] or cannot be bracketed
+and resolved between the selected BAT interpolation ranges.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L165-L343)

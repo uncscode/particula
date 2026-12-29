@@ -1,16 +1,16 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 2.4536038860678673,
-  "package_source_sha256": "846d91825c81c217465f805638822bd3ad4db1902319594797ab25db1d32e4f6",
-  "scientific_source_sha256": "7188316828636661c9fe2508bd14bfd17df6fe5a3632d7283beb54605afb124f",
+  "elapsed_seconds": 1.9894475918263197,
+  "package_source_sha256": "c3007d4d7adb86ba0a79840a75cebfbb450163f8439eb9a1a47f56eaab6c7c67",
+  "scientific_source_sha256": "3009b5d60fb980a2c203cc1731ea88be4437cec5562489e87ac81b72415349cd",
   "input_sha256": {},
   "example": "examples-thermodynamics-equilibria-equilibria-part1",
-  "fingerprint": "26de9b97c3be7899ffa527bbf1f15d74a4153e6c6cef920e42a6dae5312546de",
+  "fingerprint": "54e74dcf98b2e2a74ff665dd45e42a68249b9abac6a0d6707b7949514a7c491f",
   "source": "docs/studies/examples/thermodynamics/equilibria/equilibria_part1.py",
-  "revision": "c69e90ebcc4b979d898254908451572d9d09d3ea",
+  "revision": "32f0ce11f0cafac9c809dcdcd2bce5729d71098e",
   "package_dirty": false,
-  "executed_at": "2026-12-28T14:01:46.400820+00:00",
+  "executed_at": "2026-12-28T19:00:22.517660+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
@@ -28,12 +28,12 @@
     [],
     [
       {
-        "text": "Target water activity: 0.800\nSpecies 2 alpha water activity: 1.000\nmass in organic aerosol [ug/m3]: 22.37729634078662\nmass in water [ug/m3]: 4.826984810655127\nOptimizer success: True\nSpecies 2 alpha allocation: 0.000e+00\nAlpha water mass fraction: 0.9999999999999999\nSpecies 2 alpha organic [ug/m3]: 0.000e+00\nSpecies 2 alpha water [ug/m3]: 0.000e+00\n"
+        "text": "Target water activity: 0.800\nSpecies 2 alpha endpoint: 0.986\nSpecies 2 beta water activity: 0.800001\nmass in organic aerosol [ug/m3]: 22.37729634078662\nmass in water [ug/m3]: 4.826984810655127\nOptimizer success: True\nSpecies 2 alpha allocation: 0.000e+00\nSpecies 2 alpha organic [ug/m3]: 0.000e+00\nSpecies 2 alpha water [ug/m3]: 0.000e+00\n"
       }
     ],
     [
       {
-        "text": "Calculation complete\n"
+        "text": "Water at 0.97 and 0.99 [ug/m3]: [ 36.26075129 208.93323896]\nOrganics at 0.97 and 0.99 [ug/m3]: [26.54500277 28.72834961]\n"
       }
     ],
     [
@@ -41,10 +41,14 @@
         "image": "figure-5-1.png"
       }
     ],
-    []
+    [
+      {
+        "text": "Maximum activity error on populated branches: 5.88e-06\n"
+      }
+    ]
   ],
   "files": {
-    "source.py": "1506cb7d273053af142af821f1801d0dc0406e4e87159033ba29cbfaf77ad6f7",
-    "figure-5-1.png": "e55d76517bb858d628a0a0b4ea9a4a8cad1e23d76f8fb85ff839751826affe80"
+    "source.py": "7b0dc0a7aae33b8a9bd5bf4d35bbf1233eb04565742d586fee92b0829c4b2497",
+    "figure-5-1.png": "35ebd27f95e3de28690f4bf2a99670856f7516e236ac9088f0d0f986d36ab9ac"
   }
 }
