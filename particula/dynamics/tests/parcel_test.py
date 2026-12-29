@@ -14,6 +14,8 @@ from particula.dynamics.parcel import (
     SIGMA,
     ParcelInitialState,
     ParcelROS3,
+    _cpu_reference,
+    _initial_radii,
     run_parcel,
 )
 from particula.flow.kinematic.parcel_wind import TabulatedUpdraft
@@ -417,6 +419,16 @@ def test_zero_heating_preserves_ascent(initial, cpu_rtol):
             np.testing.assert_array_equal(
                 getattr(path, name), getattr(reference, name)
             )
+
+
+def test_direct_reference_defaults(initial):
+    """Study scripts supply their own wet radii and omit both controls."""
+    path = _cpu_reference(
+        initial, _initial_radii(initial), np.array([0.0, 10.0]), 1.0, True
+    )
+    expected = run_parcel(initial, updraft=1, steps=1, timestep=10)
+    np.testing.assert_array_equal(path.temperature, expected.temperature)
+    np.testing.assert_array_equal(path.wet_radius, expected.wet_radius)
 
 
 @pytest.mark.parametrize("rate", [-20.1, 20.1])
