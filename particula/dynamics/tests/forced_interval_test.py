@@ -706,16 +706,28 @@ def test_device_rejection(device):
         )
 
 
-def test_capacity_rejection():
-    """Reject exhausted trace capacity without publication."""
+@pytest.mark.parametrize("capacity", [4, 12])
+def test_capacity_rejection(capacity):
+    """Preserve failed traces before and after the first recorded attempt."""
     batch, forcing = _chamber()
     original = _snapshot(batch, forcing)
     with pytest.raises(IntervalFailure, match="max_records") as error:
-        _advance(batch, forcing, "rk23", max_records=4)
+        _advance(batch, forcing, "rk23", max_records=capacity)
     restored = pickle.loads(pickle.dumps(error.value))  # noqa: S301
     assert str(restored) == str(error.value)
     assert restored.epoch == batch.epoch
-    assert len(restored.attempts) == len(error.value.attempts)
+    assert bool(restored.attempts) == (capacity == 12)
+    for saved, actual in zip(
+        restored.attempts, error.value.attempts, strict=True
+    ):
+        assert saved.evaluations
+        for copy, original_stage in zip(
+            saved.evaluations, actual.evaluations, strict=True
+        ):
+            np.testing.assert_array_equal(copy.state.q, original_stage.state.q)
+            np.testing.assert_array_equal(
+                copy.growth.dr2, original_stage.growth.dr2
+            )
     assert _snapshot(batch, forcing) == original
 
 
@@ -1226,3 +1238,66 @@ def test_terminal_clock_ignores_carry(origin):
     assert time == mid and carry < 0
     _, end, _ = _duration(time, target, step, controls, True, carry, origin)
     assert end == target
+
+
+def test_carry_overreaches_endpoint():
+    """A rounded sum at the target can still exceed the duration limit."""
+    unit = math.ulp(1000.0)
+    start = 1000.0 + unit
+    n = 500_000_000
+    end = start + (2 * n + 1) * unit
+    batch, forcing = _one_class(
+        [start, end], 292.0, [0.02, 0.02], 0.4e-6, 2e-6, 1e6
+    )
+    trial = _edge_trial(
+        replace(batch, time_s=start),
+        forcing,
+        "cpu",
+        max_step_s=(n + 0.25) * unit,
+        max_trials=3,
+    )
+    assert [step.end_s for step in trial.steps] == [
+        start + n * unit,
+        start + 2 * n * unit,
+        end,
+    ]
+
+
+@pytest.mark.parametrize(
+    ("offset", "span", "ceiling", "floor"),
+    [
+        (96, 300, 264, 112),  # Only a split near the floor resolves.
+        (132, 380, 273, 110),  # Four neighboring spacings are insufficient.
+        (
+            112,
+            260,
+            164,
+            64,
+        ),  # The original first step fails, the last resolves.
+    ],
+)
+def test_rk23_split_at_spacing_change(offset, span, ceiling, floor):
+    """Resolve both sets of stages when the clock spacing doubles."""
+    unit = math.ulp(math.nextafter(1024.0, 0.0))
+    start = 1024.0 - offset * unit
+    end = start + span * unit
+    batch, forcing = _one_class(
+        [start, end], 292.0, [0.02, 0.02], 0.4e-6, 2e-6, 1e6
+    )
+    trial = _edge_trial(
+        replace(batch, time_s=start),
+        forcing,
+        "cpu",
+        method="rk23",
+        max_step_s=ceiling * unit,
+        min_step_s=floor * unit,
+        max_trials=2,
+    )
+    first, last = trial.steps
+    assert first.end_s == last.start_s and last.end_s == end
+    assert floor * unit <= first.end_s - start <= ceiling * unit
+    assert 0 < end - last.start_s <= ceiling * unit
+    for step in trial.steps:
+        h = step.end_s - step.start_s
+        for offset in (h / 2, 3 * h / 4):
+            assert step.start_s + offset - step.start_s == offset
