@@ -1,5 +1,4 @@
-"""Calculate the effective refractive index of a two-solute mixture, using
-volume-weighted molar refraction.
+"""Calculate the effective refractive index of a two-solute mixture.
 
 To be removed, likely particula_beta only. -kyle
 """
@@ -15,10 +14,11 @@ def get_effective_refractive_index(
 ) -> Union[float, complex]:
     """Calculate the effective refractive index of a two-solute mixture.
 
-    The calculation uses volume-weighted molar refraction, described by:
+    This helper averages (m - 1) / (m + 2) by volume, using the refractive
+    index m directly.
     - r_eff = (v0 / (v0 + v1)) * ((m0 - 1) / (m0 + 2)) +
               (v1 / (v0 + v1)) * ((m1 - 1) / (m1 + 2))
-        - r_eff is the effective molar refraction,
+        - r_eff is the volume-weighted average of the transformed indices,
         - m0, m1 are the refractive indices of each solute,
         - v0, v1 are the volumes of each solute.
 
@@ -35,7 +35,7 @@ def get_effective_refractive_index(
         Effective refractive index of the mixture (float or complex).
 
     Examples:
-        ``` py title="Example"
+        ``` py title="Mix components in a 2:1 volume ratio"
         import particula as par
         n_mix = par.util.get_effective_refractive_index(1.33, 1.50, 2.0, 1.0)
         print(f"{n_mix:.5f}")
@@ -43,7 +43,8 @@ def get_effective_refractive_index(
         ```
 
     References:
-        - Y. Liu & P. H. Daum, "Relationship of refractive index to mass
+        - For background on refractive index and density, see Y. Liu &
+          P. H. Daum, "Relationship of refractive index to mass
           density and self-consistency mixing rules for multicomponent
           mixtures like ambient aerosols," Journal of Aerosol Science,
           vol. 39(11), pp. 974–986, 2008.
