@@ -11793,6 +11793,81 @@
       "start_here": false
     },
     {
+      "source": "docs/studies/literature/creteil-rain/index.md",
+      "title": "Particles with the pre-rain composition could supply at most 16% of the chlorine in Créteil’s first rain sample",
+      "topic": "atmosphere",
+      "also": [
+        "collisions",
+        "observation-uncertainty"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "creteil-rain",
+        "runs": [
+          "creteil-rain-budget"
+        ],
+        "companions": [
+          "docs/studies/literature/creteil-rain/methods.md",
+          "docs/studies/literature/creteil-rain/timing.md",
+          "docs/studies/literature/creteil-rain/data.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/theory/clouds/cloud-processing-wet-deposition.md",
+            "fragment": "theory-6.4.3-eq1",
+            "label": "How much of an air column do falling drops collect?"
+          }
+        ]
+      },
+      "tocFigure": "creteil-rain/toc.svg",
+      "tocSource": "studies/creteil-rain/replot.py"
+    },
+    {
+      "source": "docs/studies/literature/creteil-rain/methods.md",
+      "title": "How drop size and evaporation limit particle and gas collection",
+      "topic": "atmosphere",
+      "also": [
+        "collisions",
+        "observation-uncertainty"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/creteil-rain/timing.md",
+      "title": "Why the first minute can misrepresent the rain sample",
+      "topic": "atmosphere",
+      "also": [
+        "collisions",
+        "observation-uncertainty"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/creteil-rain/data.md",
+      "title": "Reproduce the Créteil rain comparison",
+      "topic": "atmosphere",
+      "also": [
+        "collisions",
+        "observation-uncertainty"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/creteil-rain/budget.py",
+      "title": "How much chlorine can the sodium in rain account for?",
+      "topic": "atmosphere",
+      "also": [
+        "collisions",
+        "observation-uncertainty"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/literature/graciosa-tfa/index.md",
       "title": "At the estimated spray loading, matching 202 ppt of TFA from unenriched outlet spray alone would require at least 37 mg/L in seawater",
       "topic": "atmosphere",
