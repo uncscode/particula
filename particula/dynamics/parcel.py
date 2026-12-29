@@ -43,6 +43,7 @@ LATENT = 2.5e6  # J/kg
 RHO_W = 1000.0  # kg/m³
 SIGMA = 0.072  # N/m
 WATER_FACTOR = 4 * np.pi / 3 * RHO_W
+_REFERENCE_RTOL = 2e-10
 FloatArray = NDArray[np.float64]
 
 
@@ -333,9 +334,14 @@ def _water_growth(
     )
 
 
-def _cpu_reference(initial, wet, time, updraft, phase_exchange):
+def _cpu_reference(
+    initial, wet, time, updraft, phase_exchange, *, rtol=_REFERENCE_RTOL
+):
     """Integrate pressure, temperature, vapor and squared radii."""
     dry = np.asarray(initial.dry_radius)
+    # Keep the same crossover between absolute and relative error per field.
+    atol = np.r_[1e-7, 1e-10, 1e-15, np.full(wet.size, 1e-13)]
+    atol *= rtol / _REFERENCE_RTOL
     weights = WATER_FACTOR * np.asarray(initial.number) / initial.dry_air_mass
     ql_initial = weights @ (wet**3 - dry**3)
     loading = 1 + initial.vapor + ql_initial
@@ -379,8 +385,8 @@ def _cpu_reference(initial, wet, time, updraft, phase_exchange):
             y0,
             t_eval=evaluation,
             method="Radau",
-            rtol=2e-10,
-            atol=np.r_[1e-7, 1e-10, 1e-15, np.full(wet.size, 1e-13)],
+            rtol=rtol,
+            atol=atol,
         )
         if not sol.success:
             raise ValueError(f"parcel integration failed: {sol.message}")
@@ -469,6 +475,19 @@ def _check_history(updraft, stop, initial, adaptive, gradient):
             )
 
 
+def _radau_rtol(initial, device, cpu_rtol):
+    """Limit relaxation to the single-water reference before dispatch."""
+    if cpu_rtol is None:
+        return _REFERENCE_RTOL
+    if device != "cpu" or not isinstance(initial, ParcelInitialState):
+        raise ValueError("cpu_rtol requires a single-water CPU parcel")
+    if not isinstance(cpu_rtol, (float, np.floating)) or not (
+        _REFERENCE_RTOL <= float(cpu_rtol) <= 1e-7
+    ):
+        raise ValueError("cpu_rtol must be a scalar in [2e-10, 1e-7]")
+    return float(cpu_rtol)
+
+
 def run_parcel(
     initial: ParcelInitialState | MultiVaporParcelInitialState,
     *,
@@ -479,8 +498,14 @@ def run_parcel(
     gradient: bool = False,
     phase_exchange: bool = True,
     adaptive: ParcelRK23 | ParcelROS3 | None = None,
+    cpu_rtol: float | None = None,
 ) -> ParcelTrajectory | MultiVaporParcelTrajectory:
     """Advance a parcel under prescribed signed vertical velocity.
+
+    The default high-accuracy CPU Radau reference can take many internal
+    steps on slow lifts with high particle counts. For a constant updraft
+    with a single water species, try device="warp:cpu", adaptive=ParcelROS3().
+    Wind histories support CPU Radau and forward fixed-step Warp only.
 
     Args:
         initial: A subsaturated κ parcel or explicit multi-vapor wet classes.
@@ -500,6 +525,10 @@ def run_parcel(
         adaptive: Optional Warp RK23 or ROS3 controls. Internal steps end at
             the requested output times. The gradient follows the accepted
             discrete schedule.
+        cpu_rtol: Relative local error tolerance for single-water CPU Radau,
+            including wind histories. None retains 2e-10. Values from 2e-10
+            to 1e-7 scale the component absolute tolerances proportionally.
+            Check the trajectory and water budget against the default.
 
     Returns:
         State histories and the requested Warp derivative.
@@ -507,6 +536,7 @@ def run_parcel(
     Raises:
         ValueError: Invalid state, backend, integration interval or trajectory.
     """
+    rtol = _radau_rtol(initial, device, cpu_rtol)
     time = _parcel_output_times(steps, timestep, updraft)
     _check_history(updraft, time[-1], initial, adaptive, gradient)
     if isinstance(initial, MultiVaporParcelInitialState):
@@ -532,7 +562,9 @@ def run_parcel(
             )
         if gradient:
             raise ValueError("the gradient requires a Warp device")
-        result = _cpu_reference(initial, wet, time, updraft, phase_exchange)
+        result = _cpu_reference(
+            initial, wet, time, updraft, phase_exchange, rtol=rtol
+        )
     elif device == "warp:cpu" or device == "cuda" or device.startswith("cuda:"):
         warp_device = "cpu" if device == "warp:cpu" else device
         if adaptive is None:

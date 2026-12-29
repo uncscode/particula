@@ -1,6 +1,7 @@
 """Analytic controls, independent moist integration and trajectory adjoints."""
 
 from dataclasses import replace
+from unittest.mock import patch
 
 import numpy as np
 import pytest
@@ -12,8 +13,11 @@ from particula.dynamics.parcel import (
     RV,
     SIGMA,
     ParcelInitialState,
+    ParcelROS3,
     run_parcel,
 )
+from particula.flow.kinematic.parcel_wind import TabulatedUpdraft
+from scipy.integrate import solve_ivp
 from scipy.optimize import minimize_scalar
 
 
@@ -289,3 +293,86 @@ def test_reject_invalid_run(initial, changes):
     options = dict(steps=1, timestep=1.0, updraft=1.0)
     with pytest.raises(ValueError):
         run_parcel(initial, **(options | changes))
+
+
+@pytest.mark.parametrize(
+    "speed", [pytest.param(0.067, marks=pytest.mark.slow), 1.0]
+)
+def test_cpu_rtol_cloud_ascent(speed):
+    """Compare all 101 samples through activation over a kilometre of lift."""
+    state = ParcelInitialState(
+        dry_radius=np.array([60e-9, 120e-9]),
+        number=np.array([5e9, 5e9]),
+        kappa=0.5,
+        pressure=1e5,
+        temperature=288.15,
+        vapor=0.0075,
+    )
+    lift = dict(updraft=speed, timestep=10 / speed, steps=100)
+    reference = run_parcel(state, **lift)
+    relaxed = run_parcel(state, **lift, cpu_rtol=1e-7)
+    assert reference.supersaturation.max() > 0
+    for field, atol in (
+        ("temperature", 1e-7),  # K
+        ("supersaturation", 1e-8),
+        ("liquid", 1e-10),  # kg/kg dry air
+        ("vapor", 1e-10),
+        ("wet_radius", 1e-12),  # m
+    ):
+        np.testing.assert_allclose(
+            getattr(relaxed, field),
+            getattr(reference, field),
+            atol=atol,
+            rtol=0,
+        )
+    np.testing.assert_allclose(
+        relaxed.liquid + relaxed.vapor,
+        reference.liquid[0] + state.vapor,
+        atol=1e-10,
+        rtol=0,
+    )
+
+
+@pytest.mark.parametrize("cpu_rtol", [None, 2e-10, 1e-8])
+def test_cpu_rtol_at_wind_knots(initial, cpu_rtol):
+    """Apply both tolerance scales to every segment, even between samples."""
+    wind = TabulatedUpdraft(np.array([0, 1, 3]), np.array([0, 1, 0]))
+    with patch("particula.dynamics.parcel.solve_ivp", wraps=solve_ivp) as solve:
+        result = run_parcel(
+            initial, updraft=wind, timestep=3, steps=1, cpu_rtol=cpu_rtol
+        )
+    np.testing.assert_allclose(result.height, [0, 1.5])
+    assert solve.call_count == 2
+    expected = 2e-10 if cpu_rtol is None else cpu_rtol
+    atol = np.array([1e-7, 1e-10, 1e-15, 1e-13, 1e-13, 1e-13])
+    for call in solve.call_args_list:
+        assert call.kwargs["rtol"] == expected
+        np.testing.assert_array_equal(
+            call.kwargs["atol"], atol * (expected / 2e-10)
+        )
+
+
+@pytest.mark.parametrize(
+    "value",
+    [True, -1, 0.0, 1e-11, 1e-6, np.inf, np.nan, "1e-8", np.array([1e-8])],
+)
+def test_reject_invalid_cpu_rtol(initial, value):
+    """Reject nonscalars and settings outside the supported range."""
+    with pytest.raises(ValueError, match="cpu_rtol"):
+        run_parcel(initial, updraft=1, timestep=1, steps=1, cpu_rtol=value)
+
+
+@pytest.mark.parametrize("device", ["warp:cpu", "cuda:0"])
+@pytest.mark.parametrize("adaptive", [None, ParcelROS3()])
+def test_reject_cpu_rtol_on_warp(initial, device, adaptive):
+    """Reject even the explicit reference tolerance before a Warp launch."""
+    with pytest.raises(ValueError, match="cpu_rtol"):
+        run_parcel(
+            initial,
+            updraft=1,
+            timestep=1,
+            steps=1,
+            device=device,
+            adaptive=adaptive,
+            cpu_rtol=2e-10,
+        )
