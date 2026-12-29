@@ -107,6 +107,8 @@ def validate_controls(  # noqa: C901
                 zero_allowed=name == "turbulent_dissipation"
                 and not hasattr(strategy, "reynolds_lambda"),
             )
+    if isinstance(strategy, SettlingShape):
+        strategy._validate_shape_mode()
     if hasattr(strategy, "settling_model"):
         from ..sedimentation_kernel import _validate_settling_model
 
