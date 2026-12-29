@@ -1,8 +1,15 @@
 """Check ionic transfers and conserved inventories in two liquids."""
 
+from functools import partial
+
 import numpy as np
 import pytest
-from particula_aiomfac import AIOMFACModel, MixtureSpec
+from particula_aiomfac import (
+    AIOMFACModel,
+    ConvergenceError,
+    MixtureSpec,
+    reciprocal,
+)
 
 
 def system(salts):
@@ -17,6 +24,17 @@ def phase_ions(result, mass):
         result.species_moles_per_kg_input[len(result.neutral_ids) :]
         * mass.sum()
     )
+
+
+def test_unresolved_liquid_charge_balance(monkeypatch):
+    """Reject an exhausted voltage solve during a stable liquid trial."""
+    model = system({"NaCl": {202: 1, 242: 1}, "K2SO4": {203: 2, 261: 1}})
+    # Force exhaustion without a long, roundoff-sensitive gas fit.
+    monkeypatch.setattr(
+        reciprocal, "brentq", partial(reciprocal.brentq, maxiter=1)
+    )
+    with pytest.raises(ConvergenceError, match="reciprocal liquid charge"):
+        model.phase_equilibrium(np.array([0.4, 0.4, 0.1, 0.1]), 303.15, 0)
 
 
 def test_reciprocal_salt_masses_do_not_constrain_ionic_ratios():

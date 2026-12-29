@@ -220,9 +220,19 @@ class _ChargeBalancedLiquids:
 
             weights = self.feed * self.z
         # The root is unique since d(sum z_i n_i)/d(voltage) is positive.
-        potential = brentq(
-            lambda u: weights @ decode(u), -260.0, 260.0, xtol=1e-14
+        potential, info = brentq(
+            lambda u: weights @ decode(u),
+            -260.0,
+            260.0,
+            xtol=1e-14,
+            full_output=True,
+            disp=False,
         )
+        if not info.converged:
+            raise ConvergenceError(
+                "reciprocal liquid charge balance did not converge "
+                f"after {info.iterations} iterations"
+            )
         if both:
             return np.stack(
                 (decode(potential), expit(-full - potential * self.z))
