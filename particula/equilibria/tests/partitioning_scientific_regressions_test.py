@@ -111,6 +111,9 @@ def test_bat_allocation_across_binary_miscibility_limit(
     condensed = inventory * result.partition_coefficients
     assert_allclose(organic, condensed[:, None] * expected, rtol=1e-13, atol=0)
     assert_allclose(
+        (wet * water).sum(axis=0), result.water_content, rtol=1e-13, atol=0
+    )
+    assert_allclose(
         organic.sum(axis=0),
         [p.total_concentration - p.water_concentration for p in liquids],
         rtol=1e-13,

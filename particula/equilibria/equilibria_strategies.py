@@ -134,8 +134,8 @@ class LiquidVaporPartitioningStrategy(EquilibriaStrategy):
 
     Args:
         water_activity: Target water activity in [0, 1]. BAT defaults to 0.5.
-        activity_model: Optional mixture model with its own partitioning
-            rules. Omit to use BAT.
+        activity_model (object | None): Mixture model with its own
+            partitioning rules. Omit to use BAT.
 
     Examples:
         Lower only the semivolatile's O:C across the limit. Each row gives
