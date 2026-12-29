@@ -15,6 +15,7 @@ from particula.builder_mixin import (
     BuilderWallElectricFieldMixin,
     BuilderWallPotentialMixin,
 )
+from particula.dynamics._settling import SettlingBuilder
 from particula.dynamics.wall_loss import _native
 from particula.dynamics.wall_loss.wall_loss_strategies import (
     ChargedWallLossStrategy,
@@ -30,7 +31,7 @@ from particula.util.validate_inputs import validate_inputs
 
 
 class SphericalWallLossBuilder(
-    BuilderABC,
+    SettlingBuilder,
     BuilderWallEddyDiffusivityMixin,
     BuilderChamberRadiusMixin,
     BuilderDistributionTypeMixin,
@@ -75,11 +76,12 @@ class SphericalWallLossBuilder(
             wall_eddy_diffusivity=wall_eddy_diffusivity,
             chamber_radius=chamber_radius,
             distribution_type=self.distribution_type,
+            shape_factor=self.shape_factor,
         )
 
 
 class RectangularWallLossBuilder(
-    BuilderABC,
+    SettlingBuilder,
     BuilderWallEddyDiffusivityMixin,
     BuilderChamberDimensionsMixin,
     BuilderDistributionTypeMixin,
@@ -127,11 +129,12 @@ class RectangularWallLossBuilder(
             wall_eddy_diffusivity=wall_eddy_diffusivity,
             chamber_dimensions=chamber_dimensions,
             distribution_type=self.distribution_type,
+            shape_factor=self.shape_factor,
         )
 
 
 class ChargedWallLossBuilder(
-    BuilderABC,
+    SettlingBuilder,
     BuilderWallEddyDiffusivityMixin,
     BuilderDistributionTypeMixin,
     BuilderChamberRadiusMixin,
@@ -208,6 +211,7 @@ class ChargedWallLossBuilder(
         valid = (
             required
             | optional
+            | {"shape_factor"}
             | {f"{key}_units" for key in optional | required}
         )
         if missing := [key for key in required if key not in parameters]:
@@ -243,6 +247,8 @@ class ChargedWallLossBuilder(
                 parameters["wall_electric_field"],
                 parameters.get("wall_electric_field_units", "V/m"),
             )
+        if "shape_factor" in parameters:
+            self.set_shape_factor(parameters["shape_factor"])
         if "distribution_type" in parameters:
             self.set_distribution_type(parameters["distribution_type"])
         return self
@@ -272,6 +278,7 @@ class ChargedWallLossBuilder(
                 wall_potential=self.wall_potential,
                 wall_electric_field=self.wall_electric_field,
                 distribution_type=self.distribution_type,
+                shape_factor=self.shape_factor,
             )
         if self.chamber_geometry == "rectangular":
             if self.chamber_dimensions is None:
@@ -285,12 +292,13 @@ class ChargedWallLossBuilder(
                 wall_potential=self.wall_potential,
                 wall_electric_field=self.wall_electric_field,
                 distribution_type=self.distribution_type,
+                shape_factor=self.shape_factor,
             )
         raise ValueError("chamber_geometry must be set before build()")
 
 
 class CylindricalWallLossBuilder(
-    BuilderABC,
+    SettlingBuilder,
     BuilderWallEddyDiffusivityMixin,
     BuilderChamberRadiusMixin,
     BuilderDistributionTypeMixin,
@@ -340,6 +348,7 @@ class CylindricalWallLossBuilder(
             self.chamber_radius,
             self.chamber_height,
             self.distribution_type,
+            shape_factor=self.shape_factor,
         )
 
 
@@ -426,6 +435,7 @@ class CoupledRectangularWallLossBuilder(
             field_axis=self.field_axis,
             wall_electric_field=self.wall_electric_field,
             distribution_type=self.distribution_type,
+            shape_factor=self.shape_factor,
         )
 
 
@@ -458,6 +468,7 @@ class CoupledSphericalWallLossBuilder(
             field_axis=self.field_axis,
             wall_electric_field=self.wall_electric_field,
             distribution_type=self.distribution_type,
+            shape_factor=self.shape_factor,
         )
 
 
@@ -492,4 +503,5 @@ class CoupledCylindricalWallLossBuilder(
             field_axis=self.field_axis,
             wall_electric_field=self.wall_electric_field,
             distribution_type=self.distribution_type,
+            shape_factor=self.shape_factor,
         )

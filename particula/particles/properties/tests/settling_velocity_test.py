@@ -478,3 +478,124 @@ def test_get_particle_settling_velocity_with_drag_extreme_values():
     )
 
     assert calculated_velocity >= 0.0
+
+
+@pytest.mark.parametrize(
+    "factor", [1.0, np.ones(3), 1.4, np.array([1, 1.4, 2])]
+)
+def test_shape_scales_stokes_and_prescribed_inertia(factor):
+    """All four routes retain unity and scale a prescribed drag exactly."""
+    from particula.particles import (
+        get_particle_settling_velocity_via_system_state,
+    )
+
+    radius = np.array([1, 2, 3]) * 1e-6
+    for function, args in (
+        (get_particle_settling_velocity, (radius, 2650, 1.1, 1.8e-5)),
+        (
+            get_particle_settling_velocity_via_inertia,
+            (0.002, radius, 0.1, 1.05, 9.81, 1.5e-5),
+        ),
+        (
+            get_particle_settling_velocity_via_system_state,
+            (radius, 2650, 298.15, 101325),
+        ),
+        (
+            get_particle_settling_velocity_with_drag,
+            (radius, 2650, 1.2, 1.8e-5, 1.1),
+        ),
+    ):
+        sphere = function(*args)
+        np.testing.assert_array_equal(
+            function(*args, shape_factor=factor), sphere / factor
+        )
+
+
+@pytest.mark.parametrize(
+    "factor",
+    [
+        0.999,
+        True,
+        -np.inf,
+        np.inf,
+        np.nan,
+        1j,
+        "1.5",
+        np.array([1, 0.9]),
+        np.ones((2, 1)),
+        np.ones(3),
+        np.ma.array([1, 2], mask=[False, True]),
+    ],
+)
+def test_shape_rejects_invalid_drag_ratios(factor):
+    """Invalid factors never add a broadcast axis or reduce resistance."""
+    with pytest.raises(ValueError, match="shape_factor"):
+        get_particle_settling_velocity_with_drag(
+            np.array([1e-6, 2e-6]), 2650, 1.2, 1.8e-5, 1, shape_factor=factor
+        )
+
+
+def test_dense_dust_balance_and_rounded_table():
+    """Reconstruct #2275 with negligible buoyancy, g=9.81 and λ=66 nm."""
+    diameter = np.array([2, 10, 20, 40]) * 1e-6
+    kn = 2 * 66e-9 / diameter
+    slip = 1 + kn * (1.257 + 0.4 * np.exp(-1.1 / kn))
+    args = (diameter / 2, 2650, 1.2, 1.8e-5, slip, 9.81)
+    model = "schiller_naumann_dense"
+    sphere = get_particle_settling_velocity_with_drag(*args, drag_model=model)
+    dust = get_particle_settling_velocity_with_drag(
+        *args, drag_model=model, shape_factor=1.4
+    )
+    for chi, speed in ((1.0, sphere), (1.4, dust)):
+        # Check forces in N independently of the dimensionless speed solver.
+        weight = np.pi * diameter**3 / 6 * 2650 * 9.81
+        re = 1.2 * speed * diameter / 1.8e-5
+        drag = (
+            3
+            * np.pi
+            * 1.8e-5
+            * diameter
+            * speed
+            * chi
+            / slip
+            * (1 + 0.15 * re**0.687)
+        )
+        np.testing.assert_allclose(drag, weight, rtol=1e-12, atol=0)
+    rounded = np.column_stack((sphere, dust, sphere / 1.4)) * 100
+    expected = [
+        [0.0348, 0.0248, 0.0248],
+        [0.812, 0.581, 0.580],
+        [3.18, 2.28, 2.27],
+        [12.06, 8.73, 8.62],
+    ]
+    for row, target, decimals in zip(
+        rounded, expected, (4, 3, 2, 2), strict=True
+    ):
+        np.testing.assert_array_equal(row.round(decimals), target)
+    assert dust[-1] > 1.01 * sphere[-1] / 1.4
+
+
+def test_standard_drag_shape_in_force_balance():
+    """Check the no-slip interpolation, finite-Re and constant-Cd branches."""
+    diameter = np.array([40e-6, 200e-6, 5e-3])
+    args = (diameter / 2, 2650, 1.2, 1.8e-5, 1.04)
+    chi = np.array([1.2, 1.4, 1.6])
+    solve = get_particle_settling_velocity_with_drag
+    np.testing.assert_array_equal(solve(*args), solve(*args, shape_factor=1))
+    speed = solve(*args, shape_factor=chi, tol=1e-12)
+    re = 1.2 * diameter * speed / 1.8e-5
+    assert 0.2 < re[0] < 1 < re[1] < 1000 < re[2]
+    cd = np.array(
+        [
+            24 / re[0] * 1.15 ** (np.log(re[0] / 0.2) / np.log(5)),
+            24 / re[1] * (1 + 0.15 * re[1] ** 0.687),
+            0.44,
+        ]
+    )
+    drag = 0.5 * 1.2 * speed**2 * chi * cd * np.pi * diameter**2 / 4
+    weight = np.pi * diameter**3 / 6 * (2650 - 1.2) * 9.80665
+    np.testing.assert_allclose(drag, weight, rtol=5e-8, atol=0)
+    with pytest.raises(ValueError, match="Re <= 1000"):
+        solve(*args, drag_model="schiller_naumann_dense")
+    with pytest.raises(ValueError, match="drag_model"):
+        solve(*args, drag_model="unknown")

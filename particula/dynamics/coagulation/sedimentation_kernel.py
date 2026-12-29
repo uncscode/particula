@@ -28,6 +28,8 @@ from particula.particles.properties.knudsen_number_module import (
     get_knudsen_number,
 )
 from particula.particles.properties.settling_velocity import (
+    ShapeFactor,
+    _shape_factor,
     get_particle_settling_velocity_via_system_state,
     get_particle_settling_velocity_with_drag,
 )
@@ -207,8 +209,9 @@ def _drag_speeds(
     density: float | NDArray[np.float64],
     temperature: float,
     pressure: float,
+    shape_factor: ShapeFactor = 1.0,
 ) -> NDArray[np.float64]:
-    """Return terminal speeds [m/s] of rigid spheres in ideal dry air."""
+    """Return terminal speeds [m/s] with shape-adjusted drag in dry air."""
     if not isinstance(radius, np.ndarray):
         raise TypeError("drag requires particle_radius as a NumPy array")
     if not isinstance(density, (Real, np.ndarray)):
@@ -233,6 +236,7 @@ def _drag_speeds(
     if np.any(density <= air_density):
         raise ValueError("drag requires particles denser than air")
     if not radius.size:
+        _shape_factor(shape_factor, bins=0)
         return np.empty(0, dtype=np.float64)
     viscosity = _unobserved_viscosity(temperature=temperature)
     path = _unobserved_path(
@@ -245,6 +249,7 @@ def _drag_speeds(
         fluid_density=air_density,
         dynamic_viscosity=viscosity,
         slip_correction_factor=slip,
+        shape_factor=shape_factor,
     )
     # The solver returns a scalar even for a one-element vector.
     return np.atleast_1d(speed)
@@ -259,6 +264,7 @@ def get_sedimentation_kernel_sp2016_via_system_state(
     calculate_collision_efficiency: bool = True,
     *,
     settling_model: str = "stokes",
+    shape_factor: ShapeFactor = 1.0,
     collision_efficiency: CollisionEfficiency | None = None,
 ) -> NDArray[np.float64]:
     """Calculate the sedimentation kernel (Equation 13A.4) via system state.
@@ -283,7 +289,10 @@ def get_sedimentation_kernel_sp2016_via_system_state(
             of (smaller radius, larger radius) in metres. Return a finite real
             scalar >= 0, including for equal radii.
         settling_model: "stokes" (default) or "drag" for positive-radius
-            rigid spheres denser than air.
+            particles denser than air.
+        shape_factor: Settling drag ratio ≥ 1 at the volume-equivalent
+            diameter. Scalar or one value per radius. Collision area and
+            efficiency still use the original radii.
 
     Returns:
         Sedimentation kernel matrix [m³/s], shape (n, n).
@@ -330,7 +339,11 @@ def get_sedimentation_kernel_sp2016_via_system_state(
     settling_velocities: float | NDArray[np.float64]
     if settling_model == "drag":
         settling_velocities = _drag_speeds(
-            particle_radius, particle_density, temperature, pressure
+            particle_radius,
+            particle_density,
+            temperature,
+            pressure,
+            shape_factor,
         )
     else:
         settling_velocities = get_particle_settling_velocity_via_system_state(
@@ -338,6 +351,7 @@ def get_sedimentation_kernel_sp2016_via_system_state(
             particle_density=particle_density,
             temperature=temperature,
             pressure=pressure,
+            shape_factor=shape_factor,
         )
 
     return get_sedimentation_kernel_sp2016(

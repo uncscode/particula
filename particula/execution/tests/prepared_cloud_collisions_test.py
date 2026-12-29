@@ -183,3 +183,21 @@ def test_preparation_rejects_supplied_efficiency(combined, efficiency):
     settling.collision_efficiency = efficiency
     with pytest.raises(ValueError, match="collision_efficiency"):
         process.prepare(initial, device="cpu", time_step=1e-6)
+
+
+@pytest.mark.parametrize("kind", ["wall_loss", "sedimentation", "combined"])
+def test_preparation_rejects_non_spherical_settling(kind):
+    """Unsupported drag must fail during translation before device work."""
+    from particula.execution.tests.prepared_restart_capture_test import scenario
+
+    if kind == "wall_loss":
+        initial, process, _ = scenario(kind)
+        settling = process.wall_loss_strategy
+    else:
+        initial, _ = material_case(3)
+        process = collision(kind)
+        strategy = process.coagulation_strategy
+        settling = strategy.strategies[1] if kind == "combined" else strategy
+    settling.shape_factor = 1.4
+    with pytest.raises(ValueError, match="shape_factor"):
+        process.prepare(initial, device="cpu", time_step=1e-6)

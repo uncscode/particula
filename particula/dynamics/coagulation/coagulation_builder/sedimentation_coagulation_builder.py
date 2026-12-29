@@ -2,7 +2,7 @@
 
 from typing import Self
 
-from particula.abc_builder import BuilderABC
+from particula.dynamics._settling import SettlingBuilder
 from particula.dynamics.coagulation.coagulation_builder import (
     coagulation_builder_mixin,
 )
@@ -21,7 +21,7 @@ from ..sedimentation_kernel import (
 
 
 class SedimentationCoagulationBuilder(
-    BuilderABC,
+    SettlingBuilder,
     coagulation_builder_mixin.BuilderDistributionTypeMixin,
 ):
     """Sedimentation Coagulation builder class.
@@ -33,11 +33,12 @@ class SedimentationCoagulationBuilder(
     Attributes:
         distribution_type: Representation of the particle
             size distribution.
-        settling_model: "stokes" (default) or "drag" for rigid spheres.
+        settling_model: "stokes" (default) or "drag" for finite Re.
         collision_efficiency: Optional constant or radius-pair function.
 
     Methods:
     - set_distribution_type : Set the distribution type.
+    - set_shape_factor : Set the common or per-bin drag ratio.
     - set_settling_model : Select the settling law.
     - set_collision_efficiency : Set a constant or radius-pair function.
     - build : Validate parameters and return a
@@ -60,7 +61,7 @@ class SedimentationCoagulationBuilder(
         SedimentationCoagulationStrategy.
         """
         required_parameters = ["distribution_type"]
-        BuilderABC.__init__(self, required_parameters)
+        SettlingBuilder.__init__(self, required_parameters)
         coagulation_builder_mixin.BuilderDistributionTypeMixin.__init__(self)
         self.settling_model = "stokes"
         self.collision_efficiency: CollisionEfficiency | None = None
@@ -80,7 +81,7 @@ class SedimentationCoagulationBuilder(
 
         Args:
             settling_model: "stokes" (default) for slip-corrected Stokes
-                settling or "drag" for rigid spheres on native CPU.
+                settling or "drag" for finite Re on native CPU.
 
         Returns:
             This builder for method chaining.
@@ -99,6 +100,7 @@ class SedimentationCoagulationBuilder(
             "distribution_type_units",
             "settling_model",
             "collision_efficiency",
+            "shape_factor",
         }
         if unknown := parameters.keys() - valid:
             raise ValueError(
@@ -126,5 +128,6 @@ class SedimentationCoagulationBuilder(
         return SedimentationCoagulationStrategy(
             distribution_type=self.distribution_type,
             settling_model=self.settling_model,
+            shape_factor=self.shape_factor,
             collision_efficiency=self.collision_efficiency,
         )

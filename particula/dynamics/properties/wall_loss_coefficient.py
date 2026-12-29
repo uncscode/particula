@@ -30,6 +30,7 @@ from particula.particles import (
     get_diffusion_coefficient_via_system_state,
     get_particle_settling_velocity_via_system_state,
 )
+from particula.particles.properties.settling_velocity import ShapeFactor
 
 
 def get_spherical_wall_loss_coefficient(
@@ -277,6 +278,8 @@ def get_spherical_wall_loss_coefficient_via_system_state(
     temperature: float,
     pressure: float,
     chamber_radius: Union[float, NDArray[np.float64]],
+    *,
+    shape_factor: ShapeFactor = 1.0,
 ) -> Union[float, NDArray[np.float64]]:
     """Calculate spherical wall loss coefficient via system state.
 
@@ -298,6 +301,8 @@ def get_spherical_wall_loss_coefficient_via_system_state(
         temperature: System temperature in K.
         pressure: System pressure in Pa.
         chamber_radius: Chamber radius in m.
+        shape_factor: Settling drag ratio ≥ 1 at the volume-equivalent
+            diameter. Scalar or one per bin. Diffusion is unchanged.
 
     Returns:
         The computed wall loss coefficient k (float or NDArray[np.float64])
@@ -335,6 +340,7 @@ def get_spherical_wall_loss_coefficient_via_system_state(
 
     # Step 2: Get particle settling velocity
     settling_velocity = get_particle_settling_velocity_via_system_state(
+        shape_factor=shape_factor,
         particle_radius=particle_radius,
         particle_density=particle_density,
         temperature=temperature,
@@ -358,6 +364,8 @@ def get_rectangle_wall_loss_coefficient_via_system_state(
     temperature: float,
     pressure: float,
     chamber_dimensions: Tuple[float, float, float],
+    *,
+    shape_factor: ShapeFactor = 1.0,
 ) -> Union[float, NDArray[np.float64]]:
     """Calculate the wall loss coefficient for a rectangular chamber based on
     the system state.
@@ -378,6 +386,8 @@ def get_rectangle_wall_loss_coefficient_via_system_state(
         pressure: The pressure of the system in Pascals (Pa).
         chamber_dimensions: A tuple containing the length, width, and height
             of the rectangular chamber in meters (m).
+        shape_factor: Settling drag ratio ≥ 1 at the volume-equivalent
+            diameter. Scalar or one per bin. Diffusion is unchanged.
 
     Returns:
         The calculated wall loss coefficient for the rectangular chamber.
@@ -390,6 +400,7 @@ def get_rectangle_wall_loss_coefficient_via_system_state(
     """
     # Step 1: Get particle settling velocity
     settling_velocity = get_particle_settling_velocity_via_system_state(
+        shape_factor=shape_factor,
         particle_radius=particle_radius,
         particle_density=particle_density,
         temperature=temperature,

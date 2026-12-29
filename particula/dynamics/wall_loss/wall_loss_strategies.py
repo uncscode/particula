@@ -29,6 +29,7 @@ from typing import Callable, Tuple, Union, cast
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.dynamics._settling import SettlingShape
 from particula.dynamics.properties.wall_loss_coefficient import (
     _absorbing_face_velocities,
     _curved_film_speed,
@@ -46,6 +47,7 @@ from particula.particles.properties.diffusion_coefficient import (
     get_diffusion_coefficient_via_system_state,
 )
 from particula.particles.properties.settling_velocity import (
+    ShapeFactor,
     get_particle_settling_velocity_via_system_state,
 )
 from particula.util.constants import BOLTZMANN_CONSTANT, ELEMENTARY_CHARGE_VALUE
@@ -146,7 +148,7 @@ def get_particle_resolved_wall_loss_step(
     return survived
 
 
-class WallLossStrategy(ABC):
+class WallLossStrategy(SettlingShape, ABC):
     """Abstract base class for wall loss strategies.
 
     Wall loss strategies compute wall loss coefficients and associated
@@ -170,12 +172,19 @@ class WallLossStrategy(ABC):
 
     @validate_inputs({"wall_eddy_diffusivity": "positive"})
     def __init__(
-        self, wall_eddy_diffusivity: float, distribution_type: str
+        self,
+        wall_eddy_diffusivity: float,
+        distribution_type: str,
+        *,
+        shape_factor: ShapeFactor = 1.0,
     ) -> None:
         """Initialize the wall loss strategy.
 
         Args:
             wall_eddy_diffusivity: Wall eddy diffusivity [1/s].
+            shape_factor: Settling drag ratio ≥ 1 at the volume-equivalent
+                diameter. Use a scalar for resolved particles or a scalar
+                or one value per bin for fixed grids.
             distribution_type: Distribution type ("discrete",
                 "continuous_pdf", or "particle_resolved").
 
@@ -194,6 +203,7 @@ class WallLossStrategy(ABC):
 
         self.wall_eddy_diffusivity = wall_eddy_diffusivity
         self.distribution_type = distribution_type
+        self.shape_factor = shape_factor
         self.random_generator = np.random.default_rng()
 
     def _validate_configuration(self) -> None:
@@ -366,18 +376,24 @@ class SphericalWallLossStrategy(WallLossStrategy):
         wall_eddy_diffusivity: float,
         chamber_radius: float,
         distribution_type: str = "discrete",
+        *,
+        shape_factor: ShapeFactor = 1.0,
     ) -> None:
         """Initialize spherical wall loss strategy.
 
         Args:
             wall_eddy_diffusivity: Wall eddy diffusivity [1/s].
             chamber_radius: Radius of the spherical chamber [m].
+            shape_factor: Settling drag ratio ≥ 1 at the volume-equivalent
+                diameter. Use a scalar for resolved particles or a scalar
+                or one value per bin for fixed grids.
             distribution_type: Distribution type ("discrete",
                 "continuous_pdf", or "particle_resolved").
         """
         super().__init__(
             wall_eddy_diffusivity=wall_eddy_diffusivity,
             distribution_type=distribution_type,
+            shape_factor=shape_factor,
         )
         self.chamber_radius = chamber_radius
 
@@ -434,6 +450,7 @@ class SphericalWallLossStrategy(WallLossStrategy):
             Wall loss coefficient [1/s] for each particle.
         """
         coefficient = get_spherical_wall_loss_coefficient_via_system_state(
+            shape_factor=self.shape_factor,
             wall_eddy_diffusivity=self.wall_eddy_diffusivity,
             particle_radius=particle_radius,
             particle_density=particle_density,
@@ -487,6 +504,8 @@ class ChargedWallLossStrategy(WallLossStrategy):
         wall_potential: float = 0.0,
         wall_electric_field: Union[float, Tuple[float, float, float]] = 0.0,
         distribution_type: str = "discrete",
+        *,
+        shape_factor: ShapeFactor = 1.0,
     ) -> None:
         """Initialize charged wall loss strategy.
 
@@ -499,6 +518,9 @@ class ChargedWallLossStrategy(WallLossStrategy):
             wall_potential: Wall potential [V]; zero keeps image-charge term.
             wall_electric_field: Electric field magnitude [V/m] (scalar) or
                 3-vector for rectangular chambers. Zero disables drift term.
+            shape_factor: Settling drag ratio ≥ 1 at the volume-equivalent
+                diameter. Use a scalar for resolved particles or a scalar
+                or one value per bin for fixed grids.
             distribution_type: Distribution type.
 
         Raises:
@@ -508,6 +530,7 @@ class ChargedWallLossStrategy(WallLossStrategy):
         super().__init__(
             wall_eddy_diffusivity=wall_eddy_diffusivity,
             distribution_type=distribution_type,
+            shape_factor=shape_factor,
         )
         geometry = chamber_geometry.lower()
         if geometry not in {"spherical", "rectangular"}:
@@ -593,6 +616,7 @@ class ChargedWallLossStrategy(WallLossStrategy):
         if self.chamber_geometry == "spherical":
             return np.asarray(
                 get_spherical_wall_loss_coefficient_via_system_state(
+                    shape_factor=self.shape_factor,
                     wall_eddy_diffusivity=self.wall_eddy_diffusivity,
                     particle_radius=particle_radius,
                     particle_density=particle_density,
@@ -603,6 +627,7 @@ class ChargedWallLossStrategy(WallLossStrategy):
             )
         return np.asarray(
             get_rectangle_wall_loss_coefficient_via_system_state(
+                shape_factor=self.shape_factor,
                 wall_eddy_diffusivity=self.wall_eddy_diffusivity,
                 particle_radius=particle_radius,
                 particle_density=particle_density,
@@ -923,6 +948,8 @@ class RectangularWallLossStrategy(WallLossStrategy):
         wall_eddy_diffusivity: float,
         chamber_dimensions: Tuple[float, float, float],
         distribution_type: str = "discrete",
+        *,
+        shape_factor: ShapeFactor = 1.0,
     ) -> None:
         """Initialize rectangular wall loss strategy.
 
@@ -930,6 +957,9 @@ class RectangularWallLossStrategy(WallLossStrategy):
             wall_eddy_diffusivity: Wall eddy diffusivity [1/s].
             chamber_dimensions: Chamber dimensions (length, width, height)
                 in meters. All must be positive.
+            shape_factor: Settling drag ratio ≥ 1 at the volume-equivalent
+                diameter. Use a scalar for resolved particles or a scalar
+                or one value per bin for fixed grids.
             distribution_type: Distribution type ("discrete",
                 "continuous_pdf", or "particle_resolved").
 
@@ -941,6 +971,7 @@ class RectangularWallLossStrategy(WallLossStrategy):
         super().__init__(
             wall_eddy_diffusivity=wall_eddy_diffusivity,
             distribution_type=distribution_type,
+            shape_factor=shape_factor,
         )
         if len(chamber_dimensions) != 3:
             raise ValueError(
@@ -1004,6 +1035,7 @@ class RectangularWallLossStrategy(WallLossStrategy):
             Wall loss coefficient [1/s] for each particle.
         """
         coefficient = get_rectangle_wall_loss_coefficient_via_system_state(
+            shape_factor=self.shape_factor,
             wall_eddy_diffusivity=self.wall_eddy_diffusivity,
             particle_radius=particle_radius,
             particle_density=particle_density,
@@ -1082,6 +1114,7 @@ class _CoupledFilm(WallLossStrategy):
             particle_radius=radius, temperature=temperature, pressure=pressure
         )
         settling = get_particle_settling_velocity_via_system_state(
+            shape_factor=self.shape_factor,
             particle_radius=radius,
             particle_density=density,
             temperature=temperature,
@@ -1126,6 +1159,7 @@ class CoupledRectangularWallLossStrategy(
         field_axis: str,
         wall_electric_field: float,
         distribution_type: str = "discrete",
+        shape_factor: ShapeFactor = 1.0,
     ) -> None:
         """Configure a signed, uniform field normal to opposing side walls.
 
@@ -1134,6 +1168,9 @@ class CoupledRectangularWallLossStrategy(
             chamber_dimensions: Positive length, width and height [m].
             field_axis: "x" along length or "y" along width.
             wall_electric_field: Signed field along that axis [V/m].
+            shape_factor: Settling drag ratio ≥ 1 at the volume-equivalent
+                diameter. Use a scalar for resolved particles or a scalar
+                or one value per bin for fixed grids.
             distribution_type: Native discrete, continuous_pdf or
                 particle_resolved population.
 
@@ -1142,7 +1179,10 @@ class CoupledRectangularWallLossStrategy(
         """
         _validate_chamber_dimensions(chamber_dimensions)
         super().__init__(
-            wall_eddy_diffusivity, chamber_dimensions, distribution_type
+            wall_eddy_diffusivity,
+            chamber_dimensions,
+            distribution_type,
+            shape_factor=shape_factor,
         )
         self.field_axis = field_axis
         self.wall_electric_field = wall_electric_field
@@ -1178,9 +1218,17 @@ class CylindricalWallLossStrategy(WallLossStrategy):
         chamber_radius: float,
         chamber_height: float,
         distribution_type: str = "discrete",
+        *,
+        shape_factor: ShapeFactor = 1.0,
     ) -> None:
-        """Initialize and validate the upright cylinder configuration."""
-        super().__init__(wall_eddy_diffusivity, distribution_type)
+        """Initialize the upright cylinder with dimensions in metres.
+
+        Use a scalar settling shape factor ≥ 1 for resolved particles.
+        Fixed bins also accept one drag ratio per volume-equivalent radius.
+        """
+        super().__init__(
+            wall_eddy_diffusivity, distribution_type, shape_factor=shape_factor
+        )
         self.chamber_radius = chamber_radius
         self.chamber_height = chamber_height
         self._validate_configuration()
@@ -1234,6 +1282,7 @@ class CylindricalWallLossStrategy(WallLossStrategy):
             pressure=pressure,
         )
         settling = get_particle_settling_velocity_via_system_state(
+            shape_factor=self.shape_factor,
             particle_radius=particle_radius,
             particle_density=particle_density,
             temperature=temperature,
@@ -1268,6 +1317,7 @@ class CoupledSphericalWallLossStrategy(_CoupledFilm, SphericalWallLossStrategy):
         field_axis: str,
         wall_electric_field: float,
         distribution_type: str = "discrete",
+        shape_factor: ShapeFactor = 1.0,
     ) -> None:
         """Configure a sphere in a uniform horizontal field.
 
@@ -1276,6 +1326,9 @@ class CoupledSphericalWallLossStrategy(_CoupledFilm, SphericalWallLossStrategy):
             chamber_radius: Positive internal radius [m].
             field_axis: Horizontal axis, "x" or "y".
             wall_electric_field: Finite signed field along that axis [V/m].
+            shape_factor: Settling drag ratio ≥ 1 at the volume-equivalent
+                diameter. Use a scalar for resolved particles or a scalar
+                or one value per bin for fixed grids.
             distribution_type: Native discrete, continuous_pdf or
                 particle_resolved population.
 
@@ -1285,7 +1338,10 @@ class CoupledSphericalWallLossStrategy(_CoupledFilm, SphericalWallLossStrategy):
         self.field_axis = field_axis
         self.wall_electric_field = wall_electric_field
         super().__init__(
-            wall_eddy_diffusivity, chamber_radius, distribution_type
+            wall_eddy_diffusivity,
+            chamber_radius,
+            distribution_type,
+            shape_factor=shape_factor,
         )
         self._validate_configuration()
 
@@ -1349,6 +1405,7 @@ class CoupledCylindricalWallLossStrategy(
         field_axis: str,
         wall_electric_field: float,
         distribution_type: str = "discrete",
+        shape_factor: ShapeFactor = 1.0,
     ) -> None:
         """Configure a closed upright cylinder in a uniform horizontal field.
 
@@ -1358,6 +1415,9 @@ class CoupledCylindricalWallLossStrategy(
             chamber_height: Positive internal height [m].
             field_axis: Horizontal axis, "x" or "y".
             wall_electric_field: Finite signed field along that axis [V/m].
+            shape_factor: Settling drag ratio ≥ 1 at the volume-equivalent
+                diameter. Use a scalar for resolved particles or a scalar
+                or one value per bin for fixed grids.
             distribution_type: Native discrete, continuous_pdf or
                 particle_resolved population.
 
@@ -1371,6 +1431,7 @@ class CoupledCylindricalWallLossStrategy(
             chamber_radius,
             chamber_height,
             distribution_type,
+            shape_factor=shape_factor,
         )
 
     def _integrate_films(self, diffusion, settling, speed, drift):

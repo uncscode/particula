@@ -137,6 +137,12 @@ def _excluded_attributes(value):
     if type(value) is vp.WaterBuckStrategy and value.phase == "auto":
         # The original temperature switch had no configuration attributes.
         excluded.add("_phase")
+    if isinstance(
+        value, (wl.WallLossStrategy, SedimentationCoagulationStrategy)
+    ):
+        # Preserve pre-option checkpoint identities for spheres.
+        if np.all(np.asarray(value.shape_factor) == 1):
+            excluded.add("_shape_factor")
     if type(value) is SedimentationCoagulationStrategy:
         if callable(value.collision_efficiency):
             raise TypeError(
