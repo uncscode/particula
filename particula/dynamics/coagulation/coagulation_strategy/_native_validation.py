@@ -82,9 +82,13 @@ def _thermal_mechanisms(strategy):
 
     if isinstance(strategy, VanDerWaalsCoagulationStrategy):
         yield "van_der_waals"
-    elif isinstance(
-        strategy, (BrownianCoagulationStrategy, ChargedCoagulationStrategy)
-    ):
+    elif isinstance(strategy, BrownianCoagulationStrategy):
+        yield (
+            "aggregate"
+            if strategy.mobility_diameter is not None
+            else "brownian"
+        )
+    elif isinstance(strategy, ChargedCoagulationStrategy):
         yield "brownian"
     else:
         for child in getattr(strategy, "strategies", ()):

@@ -355,6 +355,10 @@ def _pairwise_components(strategy):
     if "kernel" in vars(strategy):
         return None
     if type(strategy).kernel is bcs.BrownianCoagulationStrategy.kernel:
+        # The incremental transport cache assumes compact spheres. Rebuild
+        # full pairs from current member masses for aggregate encounters.
+        if strategy.mobility_diameter is not None:
+            return None
         return (("brownian", -1),)
     if type(strategy).kernel is ccs.ChargedCoagulationStrategy.kernel:
         model_id = ccs._unmodified_charged_model_id(strategy)
@@ -1122,6 +1126,11 @@ def _validate_inputs(process, aerosol):
         raise ValueError(
             "size_first requires the native Brownian coagulation strategy"
         )
+    if (
+        process.statistical_sampler == "size_first"
+        and process.coagulation_strategy.mobility_diameter is not None
+    ):
+        raise ValueError("mobility_diameter requires full_pairs sampling")
     if aerosol.fields.specs:
         raise NotImplementedError(
             "statistical coagulation has no extension-field projection"

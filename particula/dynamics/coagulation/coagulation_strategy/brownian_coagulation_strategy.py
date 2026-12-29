@@ -10,6 +10,7 @@ from particula._citation_guard import current_witness, strategy_query
 from particula.dynamics.coagulation.brownian_kernel import (
     get_brownian_kernel_via_system_state,
 )
+from particula.dynamics.mass_mobility import MassMobility, MobilityStrategy
 from particula.particles.particle_data import ParticleData
 
 from ._native_validation import native_kernel
@@ -22,7 +23,7 @@ from .coagulation_strategy_abc import (
 logger = logging.getLogger("particula")
 
 
-class BrownianCoagulationStrategy(CoagulationStrategyABC):
+class BrownianCoagulationStrategy(MobilityStrategy, CoagulationStrategyABC):
     """Discrete Brownian coagulation strategy class for aerosol simulations.
 
     This class implements methods defined in CoagulationStrategyABC
@@ -65,14 +66,23 @@ class BrownianCoagulationStrategy(CoagulationStrategyABC):
           doi:10.1016/1352-2310(94)90280-1.
     """
 
-    def __init__(self, distribution_type: str):
+    def __init__(
+        self,
+        distribution_type: str,
+        *,
+        mobility_diameter: MassMobility | None = None,
+    ):
         """Initialize the BrownianCoagulationStrategy.
 
         Args:
             distribution_type: String specifying the distribution type
                 (e.g., "discrete", "continuous_pdf", "particle_resolved").
+            mobility_diameter: Optional CPU mass–mobility law. Its radius
+                sets both slip drag and the assumed collision radius. The
+                default uses the volume-equivalent radius for both.
         """
         super().__init__(distribution_type=distribution_type)
+        self._set_mobility(mobility_diameter)
 
     def dimensionless_kernel(
         self,
@@ -158,9 +168,13 @@ def _material_kernel(
     system_kernel,
 ):
     """Apply the supplied system kernel to the admitted material rows."""
+    mass = _get_mass(particle)
+    relation = self.mobility_diameter
     return system_kernel(
-        particle_radius=_get_radius(particle),
-        particle_mass=_get_mass(particle),
+        particle_radius=(
+            _get_radius(particle) if relation is None else relation.radius(mass)
+        ),
+        particle_mass=mass,
         temperature=temperature,
         pressure=pressure,
         algorithm_mode=algorithm_mode,

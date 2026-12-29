@@ -35,6 +35,7 @@ helpers remain concrete-only.
 # pyright: basic
 
 from particula.dynamics.breakup import Breakup
+from particula.dynamics.mass_mobility import MassMobility
 
 from particula.dynamics.equilibrium_parcel import (
     EquilibriumParcel,

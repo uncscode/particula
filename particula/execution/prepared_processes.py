@@ -321,6 +321,10 @@ def _plan_coagulation_mechanisms(  # noqa: C901
     mechanisms = []
     for child in components:
         if type(child) is BrownianCoagulationStrategy:
+            if child.mobility_diameter is not None:
+                raise ValueError(
+                    "prepared Brownian does not support mobility_diameter"
+                )
             mechanisms.append("brownian")
         elif type(child) is VanDerWaalsCoagulationStrategy:
             from particula.dynamics.coagulation.van_der_waals_kernel import (
@@ -418,7 +422,9 @@ def _coupled_wall_plan(strategy, geometry):
 
 
 def _require_spherical_settling(strategy):
-    """Warp kernels cannot apply a dynamic shape factor."""
+    """Warp requires volume-equivalent spheres for drag and diffusion."""
+    if getattr(strategy, "mobility_diameter", None) is not None:
+        raise ValueError("prepared settling does not support mobility_diameter")
     factor = getattr(strategy, "shape_factor", 1.0)
     if np.ndim(factor) or factor != 1:
         raise ValueError("prepared settling requires scalar shape_factor=1")

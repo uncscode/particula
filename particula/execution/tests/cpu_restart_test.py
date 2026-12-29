@@ -494,3 +494,48 @@ def test_restart_validates_shape_factor_layout_before_unity_elision(family):
     strategy.shape_factor = strategy.shape_factor[::-1]
     with pytest.raises(ValueError, match="configuration"):
         CPUSimulation.resume(saved, process)
+
+
+@pytest.mark.parametrize("family", ["wall_loss", "coagulation"])
+def test_mass_mobility_restart(tmp_path, family):
+    """Preserve the calibration on disk and distinguish compact spheres."""
+    from particula.dynamics import (
+        BrownianCoagulationStrategy,
+        Coagulation,
+        MassMobility,
+        SphericalWallLossStrategy,
+        WallLoss,
+    )
+
+    def build(law):
+        if family == "wall_loss":
+            return WallLoss(
+                SphericalWallLossStrategy(
+                    0.1, 0.1, "particle_resolved", mobility_diameter=law
+                )
+            )
+        return Coagulation(
+            BrownianCoagulationStrategy(
+                "particle_resolved", mobility_diameter=law
+            )
+        )
+
+    initial, _, dt = scenario(family)
+    plain = build(None)
+    sphere = CPUSimulation(initial, plain, time_step=dt).checkpoint()
+    assert "mobility_diameter" not in repr(sphere.processes)
+    process = build(MassMobility(2.17e-18, 250e-9, 2.3))
+    owner = CPUSimulation(initial, process, time_step=dt, root_seed=71)
+    path = tmp_path / "mobility.pcr"
+    save_cpu_checkpoint(owner.checkpoint(), path)
+    loaded = load_cpu_checkpoint(path)
+    resumed = CPUSimulation.resume(
+        loaded, build(MassMobility(2.17e-18, 250e-9, 2.3))
+    )
+    owner.step(dt)
+    resumed.step(dt)
+    equal_state(owner.snapshot(), resumed.snapshot())
+    assert owner.checkpoint().rng == resumed.checkpoint().rng
+    for changed in (plain, build(MassMobility(2.17e-18, 250e-9, 2.4))):
+        with pytest.raises(ValueError, match="configuration"):
+            CPUSimulation.resume(loaded, changed)
