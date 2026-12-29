@@ -154,7 +154,7 @@ class _GasBoxSolver(AdaptiveSolver):
 
 
 class _NetworkSolver(_GasBoxSolver):
-    """Check the coupled RK23 increment against Simpson quadrature."""
+    """Check the coupled RK23 increment against the explicit midpoint rule."""
 
     def _rk23_candidate(self, y, increment):
         # Compare increments before adding the carried inventory roundoff.
@@ -164,13 +164,11 @@ class _NetworkSolver(_GasBoxSolver):
     def _rk23(self, t, y, h, *, end=None):
         candidate, error = super()._rk23(t, y, h, end=end)
         # The embedded pair can agree exactly at one relaxation lifetime.
-        # A cubic Hermite midpoint uses both endpoint slopes, so the extra
-        # rate evaluation includes every source and sink of the reactant.
-        left = self._rate(t, y)
-        right = self._trial_k4
-        midpoint = y + self._increment / 2 + h * (left - right) / 8
-        middle = self._rate(t + h / 2, midpoint)
-        defect = self._increment - h * (left / 6 + 2 * middle / 3 + right / 6)
+        # Reuse the second RK stage's formula for an independent estimate.
+        # Interpolating from the endpoint slope can give negative midpoints
+        # for downstream species whose first nonzero derivative is stage four.
+        midpoint = y + h * self._rate(t, y) / 2
+        defect = self._increment - h * self._rate(t + h / 2, midpoint)
         return candidate, np.maximum(np.abs(error), np.abs(defect))
 
 

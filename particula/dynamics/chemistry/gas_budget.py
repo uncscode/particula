@@ -576,25 +576,33 @@ class _GasBudget:
         """Select coupled rates or the isolated first-order decay model."""
         bound = process.bound
         fields = aerosol.fields
-        if self.network_history is not None:
-            return bound._network_kinetics(aerosol.environment.temperature[0])
         if self.photolysis:
-            reactant = bound.orders[0].index(1)
+            index = next(
+                i
+                for i, r in enumerate(bound.mechanism.reactions)
+                if r.law == "photolysis"
+            )
+            reactant = bound.orders[index].index(1)
             density = fields[_PREFIX + "initial"][0, self.indices[reactant]]
             # Another process may supply NO2 after a zero start. The
             # cumulative extent retains a scale even after that gas depletes.
             reference = max(
                 float(density) / bound.molar_masses[reactant],
                 float(initial[reactant]),
-                float(extents[0]),
+                float(extents[index]),
             )
             absolute = process.solver.atol
             relative = process.solver.rtol * reference
-            return _PhotolysisKinetics(
+            branch = _PhotolysisKinetics(
                 np.asarray(bound.stoichiometry).T,
                 reactant,
                 min(absolute, relative or absolute, reference),
                 self.photolysis.times[-1],
+            )
+            if self.network_history is None:
+                return branch
+            return bound._network_kinetics(
+                aerosol.environment.temperature[0], index, branch
             )
         if bound.requires_pressure:
             air = aerosol.environment
