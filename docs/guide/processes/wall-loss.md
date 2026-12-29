@@ -207,6 +207,9 @@ species and water per particle, independent of the represented count.
 One law applies across all boxes and compositions. Check it over the
 full mass range, including daughters and coated particles. Growth can
 change morphology, and the model does not predict restructuring.
+Record the calibration range and cite the measurements and exponent
+yourself. Particula's automatic citations omit the source of this
+user-supplied relation.
 
 Spherical, rectangular and cylindrical neutral CPU strategies accept
 `mobility_diameter`, including statistical wall loss. Builders accept
