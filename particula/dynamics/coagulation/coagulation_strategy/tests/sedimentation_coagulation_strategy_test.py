@@ -337,3 +337,35 @@ def test_efficiency_scales_wet_encounters_and_conserves_material():
     np.testing.assert_allclose(
         _inventory(aerosol.particles), initial, rtol=3e-15, atol=0
     )
+
+
+def test_resolved_interpolation_respects_efficiency_and_conserves_mass():
+    """Zero blocks all mergers, while a size-ratio law allows collisions."""
+    radius = np.array([1.0, 3.0, 6.0, 10.0, 20.0, 30.0]) * 1e-6
+    particle = ParticleData(
+        masses=(4 * np.pi / 3 * radius**3 * 1000)[None, :, None],
+        population=np.ones((1, 6)),
+        density=np.array([1000.0]),
+        charge=np.zeros((1, 6)),
+        volume=np.array([1e-10]),
+        distribution_type="particle_resolved",
+    )
+    initial = particle.copy()
+    strategy = SedimentationCoagulationStrategy(
+        "particle_resolved", collision_efficiency=0
+    )
+    strategy.random_generator = np.random.default_rng(123)
+    strategy.step(particle, 298.15, 101325, 1.0)
+    np.testing.assert_array_equal(particle.population, initial.population)
+    np.testing.assert_array_equal(particle.masses, initial.masses)
+
+    strategy.collision_efficiency = lambda small, large: small / large
+    strategy.random_generator = np.random.default_rng(123)
+    strategy.step(particle, 298.15, 101325, 1.0)
+    assert 0 < particle.population.sum() < initial.population.sum()
+    np.testing.assert_allclose(
+        particle.species_mass_inventory,
+        initial.species_mass_inventory,
+        rtol=1e-14,
+        atol=0,
+    )
