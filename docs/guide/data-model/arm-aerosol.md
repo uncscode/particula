@@ -199,6 +199,72 @@ Interpret the codes with the source metadata. Filter transmittance is
 dimensionless. Estimating a light absorption coefficient from it requires
 additional calibration and corrections.
 
+### Match ACSM mass to filter hours
+
+ARM has already divided the reported mass by the collection efficiency
+(`CE`). Dividing again by 0.5 would double the reported concentration.
+Inspect the dimensionless `CE` column alongside each scan. The quadrupole
+stream can also supply relative ionization efficiencies (`RIE_ORG`,
+`RIE_SO4`, `RIE_NH4`, `RIE_NO3` and `RIE_CL`). The reader keeps these
+values as context and applies no further efficiency correction.
+[ARM collection efficiency report, Table 1](https://www.osti.gov/servlets/purl/1813010)
+
+Both [quadrupole](https://pcm.arm.gov/pcm/api/dods/aosacsm.b1) and
+[time-of-flight](https://pcm.arm.gov/pcm/api/dods/aosacsmtofspec.b1)
+timestamps mark the **end** of the average. Check
+`acsm.manifest["profile"]["averaging"]` for the supplied interval, comments
+and bound offsets. When the file supplies time bounds, the columns
+`time_bounds_start` and `time_bounds_end` give the two edges of each scan.
+Use each column's `source_unit` in `acsm.manifest["context_variables"]`
+to identify the epoch. Bounds inherit the time coordinate's units when
+they have none of their own. Missing optional variables produce no column.
+If the duration is unknown, leave it unknown. A gap between timestamps
+can include downtime.
+
+For example, suppose a **synthetic** file contains four verified half-hour
+averages ending at 00:30, 01:00, 01:30 and 02:00 UTC. Sulfate is 1, 1, 3
+and 3 µg/m³. Shift the ends to starts **before** selecting the two hours.
+Here `correct_clock` records the change of time convention on a copy and
+keeps the original `reported_time_utc`. Its upper limit is exclusive, so
+extend it past the last end time.
+
+```python
+from datetime import UTC, datetime, timedelta
+
+from particula.data import MeasurementCollection, correct_clock
+from particula.instruments import read_arm_aerosol
+
+acsm = read_arm_aerosol("data/acsm.nc")
+start = datetime(2024, 1, 1, tzinfo=UTC)
+stop = start + timedelta(hours=2)
+duration = timedelta(minutes=30)  # verified for all four scans
+starts = correct_clock(
+    acsm,
+    offset_seconds=-duration.total_seconds(),
+    start=start,
+    stop=stop + duration,
+    source="Synthetic ACSM interval ends to starts",
+)
+hourly = (
+    MeasurementCollection({"acsm": starts})
+    .select_time(start, stop)
+    .average(
+        every="1h", origin=start, weighting="sample", fields={"acsm": ["sulfate"]}
+    )
+    .align_windows(how="grid")
+    .collect()
+)
+print(hourly["acsm.sulfate"] * 1e9)  # µg/m³
+```
+
+The hourly means are **1 and 3 µg/m³**. Using the ends directly puts the
+01:00 scan in the second hour and drops the 02:00 scan, giving 1 and 2.
+Equal weights work here because all scans have the same duration and fit
+inside one hour. For unequal or straddling intervals, use the actual
+overlap of each interval with the filter window to weight its contribution.
+Reimport older snapshots from the source file to recover this context.
+The averaging metadata changes ACSM product IDs.
+
 ### Check which ACSM readings enter a mean or sum
 
 Consider four synthetic ammonium readings of 0.02, 0.05, 0.08 and

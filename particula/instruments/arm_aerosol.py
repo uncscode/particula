@@ -168,6 +168,69 @@ def _attribute_value(value):
     return value
 
 
+def _acsm_context(dataset, stream, columns, context):
+    """Keep efficiencies and both time cell edges attached to each scan."""
+    variables = dataset.variables
+    for name, variable in variables.items():
+        if name != "CE" and not (
+            stream == "aosacsm.b1" and name.startswith("RIE_")
+        ):
+            continue
+        unit = _text(variable.units) if hasattr(variable, "units") else None
+        if variable.dimensions != ("time",) or unit not in (
+            "1",
+            "unitless",
+            None,
+        ):
+            raise ValueError(f"Unexpected units or dimensions for {name}")
+        values, flags = _screened_values(
+            variables, name, variable.dimensions, slice(None)
+        )
+        columns.update(flags)
+        columns[name] = _column(name, values, pl.Float64)
+        context[name] = {
+            "long_name": _text(getattr(variable, "long_name", name)),
+            "source_unit": unit,
+            "qc_variable": next(iter(flags), None),
+        }
+
+    # Both ACSM definitions timestamp the preceding interval. Its duration
+    # cannot be inferred from the spacing between surviving observations.
+    timing = {"timestamp": "end"}
+    keys = (
+        dataset.ncattrs()
+        if hasattr(dataset, "ncattrs")
+        else dataset._attributes
+    )
+    for key in keys:
+        if key.startswith("averaging_interval"):
+            timing[key] = _attribute_value(getattr(dataset, key))
+    time = variables["time"]
+    name = _text(getattr(time, "bounds", "time_bounds"))
+    if name not in variables:
+        return timing
+    bounds = variables[name]
+    if (
+        len(bounds.dimensions) != 2
+        or bounds.dimensions[0] != "time"
+        or bounds.shape[1] != 2
+    ):
+        raise ValueError(f"Expected two bounds per scan in {name}")
+    if hasattr(bounds, "bound_offsets"):
+        timing["bound_offsets"] = _attribute_value(bounds.bound_offsets)
+    # ARM bounds normally inherit the coordinate's seconds-since epoch.
+    unit = _text(getattr(bounds, "units", time.units))
+    edges = _decoded(bounds)
+    for index, key in enumerate(("time_bounds_start", "time_bounds_end")):
+        columns[key] = _column(key, edges[:, index], pl.Float64)
+        context[key] = {
+            "source_variable": name,
+            "source_index": index,
+            "source_unit": unit,
+        }
+    return timing
+
+
 def _acsm_metadata(mass, flag):
     """Keep the file's QC definitions and corresponding stored mass limits."""
     attributes = (
@@ -365,7 +428,10 @@ def read_arm_aerosol(
     Returns:
         Measurement with UTC scans, source QC codes, file SHA-256 and
         measured diameter bounds where applicable. ACSM mass concentrations
-        are in kg/m³ and the profile retains the source QC attributes.
+        are in kg/m³ with ARM's collection efficiency already applied.
+        ACSM timestamps mark interval ends. Supplied efficiencies and time
+        bounds remain beside each scan, with averaging and QC metadata
+        in the profile.
     """
     path = Path(path)
     with path.open("rb") as f:
@@ -447,6 +513,10 @@ def read_arm_aerosol(
                     if hasattr(v, "units"):
                         context[key]["source_unit"] = _text(v.units)
                     context[key].update(_flag_metadata(v))
+        if instrument.stream in _ACSM_STREAMS:
+            profile["averaging"] = _acsm_context(
+                dataset, instrument.stream, columns, context
+            )
         manifest = {
             "context_variables": context,
             "source_format": "netcdf",
