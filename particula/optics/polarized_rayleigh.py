@@ -84,6 +84,11 @@ def _outgoing(
     return reflection[:, -1], transmission[:, -1]
 
 
+def _is_scalar_kind(value: object, kinds: str) -> bool:
+    """Check the scalar dtype without converting arrays or truncating floats."""
+    return np.isscalar(value) and np.asarray(value).dtype.kind in kinds
+
+
 def solve_polarized_rayleigh(
     optical_depth: float, view_zenith_deg: float, *, streams: int = 16
 ) -> PolarizedRayleighResult:
@@ -112,17 +117,11 @@ def solve_polarized_rayleigh(
         ("optical_depth", optical_depth, 100.0),
         ("view_zenith_deg", view_zenith_deg, 89.99),
     ):
-        if (
-            not np.isscalar(value)
-            or np.asarray(value).dtype.kind not in "iuf"
-            or not 0 <= value <= np.float64(maximum)
+        if not _is_scalar_kind(value, "iuf") or not 0 <= value <= np.float64(
+            maximum
         ):
             raise ValueError(f"{name} must be a real scalar in [0, {maximum}]")
-    if (
-        not np.isscalar(streams)
-        or np.asarray(streams).dtype.kind not in "iu"
-        or not 2 <= streams <= 32
-    ):
+    if not _is_scalar_kind(streams, "iu") or not 2 <= streams <= 32:
         raise ValueError("Require 2–32 streams per hemisphere")
 
     nodes, weights = leggauss(int(streams))
