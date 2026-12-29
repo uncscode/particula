@@ -79,11 +79,11 @@ Dimensionless efficiencies and asymmetry for broadcast input cases.
 - `scattering` (`NDArray[np.float64]`) — Scattering efficiency.
 - `absorption` (`NDArray[np.float64]`) — Absorption efficiency.
 - `asymmetry` (`NDArray[np.float64]`) — Scattering-weighted cosine, zero when undefined.
-- `backscatter` (`NDArray[np.float64]`) — Radar-convention backscatter efficiency.
+- `backscatter` (`NDArray[np.float64]`) — Dimensionless radar backscatter efficiency. For a sphere of radius r > 0, this is 4π times the differential scattering cross section at 180° for unpolarized light divided by the projected area πr². Zero for a sphere of zero radius.
 - `radiation_pressure` (`NDArray[np.float64]`) — Extinction minus asymmetry times scattering.
 - `scattering_valid` (`NDArray[np.bool_]`) — Whether asymmetry is defined.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L29-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L29-L51)
 
 ### particula.optics.mie.MieEfficiencies.absorption
 
@@ -93,7 +93,7 @@ Dimensionless efficiencies and asymmetry for broadcast input cases.
 absorption: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L44-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L47-L47)
 
 ### particula.optics.mie.MieEfficiencies.asymmetry
 
@@ -103,7 +103,7 @@ absorption: NDArray[np.float64]
 asymmetry: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L45-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L48-L48)
 
 ### particula.optics.mie.MieEfficiencies.backscatter
 
@@ -113,7 +113,7 @@ asymmetry: NDArray[np.float64]
 backscatter: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L46-L46)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L49-L49)
 
 ### particula.optics.mie.MieEfficiencies.extinction
 
@@ -123,7 +123,7 @@ backscatter: NDArray[np.float64]
 extinction: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L42-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L45-L45)
 
 ### particula.optics.mie.MieEfficiencies.radiation_pressure
 
@@ -133,7 +133,7 @@ extinction: NDArray[np.float64]
 radiation_pressure: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L47-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L50-L50)
 
 ### particula.optics.mie.MieEfficiencies.scattering
 
@@ -143,7 +143,7 @@ radiation_pressure: NDArray[np.float64]
 scattering: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L43-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L46-L46)
 
 ### particula.optics.mie.MieEfficiencies.scattering_valid
 
@@ -153,7 +153,7 @@ scattering: NDArray[np.float64]
 scattering_valid: NDArray[np.bool_]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L48-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L51-L51)
 
 ## particula.optics.mie._coefficients
 
@@ -165,7 +165,7 @@ def _coefficients(m: complex, x: float, count: int)
 
 Calculate one admitted case without allocating broadcast outputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L88-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L91-L120)
 
 ## particula.optics.mie._get_efficiencies
 
@@ -187,7 +187,7 @@ Reduce spherical multipoles to passive efficiencies and asymmetry.
 
 - Dimensionless efficiencies with the order axis removed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L229-L289)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L232-L292)
 
 ## particula.optics.mie._log_derivative
 
@@ -199,7 +199,7 @@ def _log_derivative(z: complex, order: int) -> complex
 
 Evaluate D_order(z) using the modified Lentz continued fraction.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L51-L70)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L54-L73)
 
 ## particula.optics.mie._regular_small
 
@@ -211,7 +211,7 @@ def _regular_small(x: float, order: int) -> float
 
 Evaluate x*j_order(x) by its convergent small-argument series.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L73-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L76-L88)
 
 ## particula.optics.mie.get_mie_coefficients
 
@@ -238,7 +238,7 @@ Calculate external coefficients for nonmagnetic homogeneous spheres.
 - `ValueError` — If physical inputs are nonfinite or outside the domain.
 - `RuntimeError` — If the numerical recurrence fails.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L120-L173)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L123-L176)
 
 ## particula.optics.mie.get_mie_efficiencies
 
@@ -270,4 +270,4 @@ fails or efficiencies violate energy/physical bounds beyond
 64 float64 eps of roundoff. Negative absorption within that
 roundoff is set to zero with extinction adjusted to scattering.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L176-L226)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L179-L229)

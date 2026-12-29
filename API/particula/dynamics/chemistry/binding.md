@@ -29,7 +29,7 @@ Immutable layout and mechanism shared by CPU and device preparation.
 Matrix rows are reactions and columns follow the mechanism species order.
 Concentrations supplied to rate and Jacobian evaluation are mol/m³ of air.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L93-L280)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L93-L283)
 
 ### particula.dynamics.chemistry.binding.BoundMechanism._catalog_fingerprint
 
@@ -173,7 +173,7 @@ Whether this binding uses EAM HO2NO2 falloff.
 requires_photolysis
 ```
 
-Whether this isolated channel needs the locked study history.
+Whether a reaction needs a supplied branch frequency.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L134-L136)
 
@@ -245,7 +245,19 @@ def _kinetics(temperature, *, pressure=None)
 
 Use current conditions after checking the binding at setup.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L234-L280)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L234-L272)
+
+### particula.dynamics.chemistry.binding.BoundMechanism._network_kinetics
+
+*method*
+
+```python
+def _network_kinetics(temperature, index, branch)
+```
+
+Keep the time-dependent channel out of the thermal rate table.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L274-L283)
 
 ### particula.dynamics.chemistry.binding.BoundMechanism.from_gas
 
@@ -293,7 +305,7 @@ class MolarKinetics
 
 Rate of concentration change in mol/m³/s and its state derivative.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L310-L337)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L344-L371)
 
 ### particula.dynamics.chemistry.binding.MolarKinetics.coefficients
 
@@ -303,7 +315,7 @@ Rate of concentration change in mol/m³/s and its state derivative.
 coefficients: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L316-L316)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L350-L350)
 
 ### particula.dynamics.chemistry.binding.MolarKinetics.net
 
@@ -313,7 +325,7 @@ coefficients: np.ndarray
 net: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L314-L314)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L348-L348)
 
 ### particula.dynamics.chemistry.binding.MolarKinetics.orders
 
@@ -323,7 +335,7 @@ net: np.ndarray
 orders: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L315-L315)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L349-L349)
 
 ### particula.dynamics.chemistry.binding.MolarKinetics.__init__
 
@@ -345,7 +357,7 @@ def extent_rates(state)
 
 Return mol/m³/s per reaction for concentrations in mol/m³.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L318-L320)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L352-L354)
 
 ### particula.dynamics.chemistry.binding.MolarKinetics.jacobian
 
@@ -357,7 +369,7 @@ def jacobian(time, state)
 
 Evaluate the rate derivative even at zero concentration.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L326-L337)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L360-L371)
 
 ### particula.dynamics.chemistry.binding.MolarKinetics.rate
 
@@ -369,7 +381,91 @@ def rate(time, state)
 
 Evaluate all reaction extents before summing species tendencies.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L322-L324)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L356-L358)
+
+## particula.dynamics.chemistry.binding._NetworkKinetics
+
+*class* · *dataclass*
+
+```python
+class _NetworkKinetics
+```
+
+Couple a supplied branch to thermal channels at each CPU stage.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L300-L314)
+
+### particula.dynamics.chemistry.binding._NetworkKinetics.branch
+
+*attribute* · *instance attribute*
+
+```python
+branch: _PhotolysisKinetics
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L308-L308)
+
+### particula.dynamics.chemistry.binding._NetworkKinetics.index
+
+*attribute* · *instance attribute*
+
+```python
+index: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L307-L307)
+
+### particula.dynamics.chemistry.binding._NetworkKinetics.net
+
+*attribute* · *instance attribute*
+
+```python
+net: np.ndarray
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L304-L304)
+
+### particula.dynamics.chemistry.binding._NetworkKinetics.orders
+
+*attribute* · *instance attribute*
+
+```python
+orders: np.ndarray
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L305-L305)
+
+### particula.dynamics.chemistry.binding._NetworkKinetics.thermal
+
+*attribute* · *instance attribute*
+
+```python
+thermal: np.ndarray
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L306-L306)
+
+### particula.dynamics.chemistry.binding._NetworkKinetics.__init__
+
+*method*
+
+```python
+def __init__(net: np.ndarray, orders: np.ndarray, thermal: np.ndarray, index: int, branch: _PhotolysisKinetics) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L0-L0)
+
+### particula.dynamics.chemistry.binding._NetworkKinetics.extent_rates
+
+*method*
+
+```python
+def extent_rates(state, frequency)
+```
+
+Use the same trial inventory for all channels in mol/m³/s.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L310-L314)
 
 ## particula.dynamics.chemistry.binding._PhotolysisKinetics
 
@@ -379,9 +475,9 @@ Evaluate all reaction extents before summing species tendencies.
 class _PhotolysisKinetics
 ```
 
-First-order flux for the single reviewed channel in mol/m³/s.
+First-order flux for one supplied branch in mol/m³/s.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L283-L307)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L317-L341)
 
 ### particula.dynamics.chemistry.binding._PhotolysisKinetics.duration
 
@@ -391,7 +487,7 @@ First-order flux for the single reviewed channel in mol/m³/s.
 duration: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L290-L290)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L324-L324)
 
 ### particula.dynamics.chemistry.binding._PhotolysisKinetics.net
 
@@ -401,7 +497,7 @@ duration: float
 net: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L287-L287)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L321-L321)
 
 ### particula.dynamics.chemistry.binding._PhotolysisKinetics.reactant
 
@@ -411,7 +507,7 @@ net: np.ndarray
 reactant: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L288-L288)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L322-L322)
 
 ### particula.dynamics.chemistry.binding._PhotolysisKinetics.tolerance
 
@@ -421,7 +517,7 @@ reactant: int
 tolerance: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L289-L289)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L323-L323)
 
 ### particula.dynamics.chemistry.binding._PhotolysisKinetics.__init__
 
@@ -443,7 +539,7 @@ def extent_rates(state, frequency)
 
 Apply a branch frequency in 1/s exactly once to mol/m³.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L292-L307)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L326-L341)
 
 ## particula.dynamics.chemistry.binding._compile_network
 
@@ -488,3 +584,13 @@ def _sparse_stoichiometry(rows)
 Compile reaction offsets, affected columns and signed coefficients.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L66-L71)
+
+## particula.dynamics.chemistry.binding._thermal_rates
+
+*function*
+
+```python
+def _thermal_rates(parameters, temperature)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L286-L297)

@@ -27,14 +27,14 @@ Bulk optical coefficients and intensive properties.
 - `extinction` (`NDArray[np.float64]`) — Extinction coefficient [m⁻¹].
 - `scattering` (`NDArray[np.float64]`) — Scattering coefficient [m⁻¹].
 - `absorption` (`NDArray[np.float64]`) — Absorption coefficient [m⁻¹].
-- `backscatter` (`NDArray[np.float64]`) — Radar backscatter coefficient [m⁻¹].
+- `backscatter` (`NDArray[np.float64]`) — Radar backscatter coefficient [m⁻¹], 4π times the differential scattering coefficient at 180° for unpolarized light. The lidar backscatter coefficient is `backscatter / (4 * np.pi)` [m⁻¹ sr⁻¹]. Where `backscatter > 0`, the lidar ratio is `4 * np.pi * extinction / backscatter` [sr].
 - `radiation_pressure` (`NDArray[np.float64]`) — Radiation-pressure coefficient [m⁻¹].
 - `single_scattering_albedo` (`NDArray[np.float64]`) — Scattering/extinction, zero if undefined.
 - `asymmetry` (`NDArray[np.float64]`) — Scattering-weighted cosine, zero if undefined.
 - `extinction_valid` (`NDArray[np.bool_]`) — Whether single-scattering albedo is defined.
 - `scattering_valid` (`NDArray[np.bool_]`) — Whether asymmetry is defined.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L17-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L17-L44)
 
 ### particula.optics.population.PopulationOptics.absorption
 
@@ -44,7 +44,7 @@ Bulk optical coefficients and intensive properties.
 absorption: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L38-L38)
 
 ### particula.optics.population.PopulationOptics.asymmetry
 
@@ -54,7 +54,7 @@ absorption: NDArray[np.float64]
 asymmetry: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L42-L42)
 
 ### particula.optics.population.PopulationOptics.backscatter
 
@@ -64,7 +64,7 @@ asymmetry: NDArray[np.float64]
 backscatter: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L35-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L39-L39)
 
 ### particula.optics.population.PopulationOptics.extinction
 
@@ -74,7 +74,7 @@ backscatter: NDArray[np.float64]
 extinction: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L32-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L36-L36)
 
 ### particula.optics.population.PopulationOptics.extinction_valid
 
@@ -84,7 +84,7 @@ extinction: NDArray[np.float64]
 extinction_valid: NDArray[np.bool_]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L39-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L43-L43)
 
 ### particula.optics.population.PopulationOptics.radiation_pressure
 
@@ -94,7 +94,7 @@ extinction_valid: NDArray[np.bool_]
 radiation_pressure: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L36-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L40-L40)
 
 ### particula.optics.population.PopulationOptics.scattering
 
@@ -104,7 +104,7 @@ radiation_pressure: NDArray[np.float64]
 scattering: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L33-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L37-L37)
 
 ### particula.optics.population.PopulationOptics.scattering_valid
 
@@ -114,7 +114,7 @@ scattering: NDArray[np.float64]
 scattering_valid: NDArray[np.bool_]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L40-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L44-L44)
 
 ### particula.optics.population.PopulationOptics.single_scattering_albedo
 
@@ -124,7 +124,7 @@ scattering_valid: NDArray[np.bool_]
 single_scattering_albedo: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L37-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L41-L41)
 
 ## particula.optics.population._get_bulk_properties
 
@@ -145,7 +145,7 @@ Normalize albedo and asymmetry after all coefficients are summed.
 
 - PopulationOptics with masks for undefined intensive properties.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L162-L199)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L166-L203)
 
 ## particula.optics.population._nonnegative
 
@@ -157,7 +157,7 @@ def _nonnegative(values: ArrayLike, name: str) -> NDArray[np.float64]
 
 Coerce a finite nonnegative physical array without modifying it.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L43-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L47-L54)
 
 ## particula.optics.population.get_population_mueller_matrix
 
@@ -184,7 +184,7 @@ Sum independent-particle differential Mueller matrices by number.
 
 - `ValueError` — If inputs or resulting matrix values are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L202-L244)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L206-L248)
 
 ## particula.optics.population.get_population_optics
 
@@ -212,7 +212,7 @@ Reduce per-particle optical areas to bulk optical coefficients.
 
 - `ValueError` — If inputs, reduction axis or resulting values are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L115-L159)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L119-L163)
 
 ## particula.optics.population.get_population_weights
 
@@ -240,4 +240,4 @@ Convert native population measures to number-density weights.
 
 - `ValueError` — If the measure, shape, values or supplied metadata conflict.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L53-L112)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L57-L116)

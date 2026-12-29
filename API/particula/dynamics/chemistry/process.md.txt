@@ -14,7 +14,7 @@ Adaptive native gas chemistry over a prescribed-temperature interval.
 _DEFAULT_SOLVER = ChemistrySolver()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L92-L92)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L95-L95)
 
 ## particula.dynamics.chemistry.process.ChemistrySolver
 
@@ -30,7 +30,7 @@ Absolute tolerance is in mol/m³ of air. A tuple follows normalized
 mechanism species order. The trial budget counts all accepted and
 rejected trials in one box during one process interval.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L43-L89)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L46-L92)
 
 ### particula.dynamics.chemistry.process.ChemistrySolver.atol
 
@@ -40,7 +40,7 @@ rejected trials in one box during one process interval.
 atol: float | tuple[float, ...] = 1e-14
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L54-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L57-L57)
 
 ### particula.dynamics.chemistry.process.ChemistrySolver.first_step
 
@@ -50,7 +50,7 @@ atol: float | tuple[float, ...] = 1e-14
 first_step: float = 0.001
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L55-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L58-L58)
 
 ### particula.dynamics.chemistry.process.ChemistrySolver.max_step
 
@@ -60,7 +60,7 @@ first_step: float = 0.001
 max_step: float = 1.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L57-L57)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L60-L60)
 
 ### particula.dynamics.chemistry.process.ChemistrySolver.max_trials
 
@@ -70,7 +70,7 @@ max_step: float = 1.0
 max_trials: int = 100000
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L58-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L61-L61)
 
 ### particula.dynamics.chemistry.process.ChemistrySolver.method
 
@@ -80,7 +80,7 @@ max_trials: int = 100000
 method: str = 'rk23'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L52-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L55-L55)
 
 ### particula.dynamics.chemistry.process.ChemistrySolver.min_step
 
@@ -90,7 +90,7 @@ method: str = 'rk23'
 min_step: float = 1e-14
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L56-L56)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L59-L59)
 
 ### particula.dynamics.chemistry.process.ChemistrySolver.rtol
 
@@ -100,7 +100,7 @@ min_step: float = 1e-14
 rtol: float = 1e-07
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L53-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L56-L56)
 
 ### particula.dynamics.chemistry.process.ChemistrySolver.__init__
 
@@ -122,7 +122,7 @@ def __post_init__()
 
 Validate tolerances and positive finite timestep limits.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L60-L89)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L63-L92)
 
 ## particula.dynamics.chemistry.process.GasChemistry
 
@@ -140,14 +140,15 @@ Temperature is prescribed and constant within each process interval.
 E3SM host rates use total pressure (Pa) at each interval and require
 freely evolving gases. Falloff, supplied photolysis and prescribed gases
 enable the closed budget fields automatically. All budget modes use
-scalar-atol CPU RK23. Photolysis requires an isolated, evolving channel.
+scalar-atol CPU RK23. Photolysis requires freely evolving gases and
+one supplied branch per custom network or an isolated catalog lock.
 Locked species corrections require an isolated CPU budget.
 Locked excess O2 channels require an isolated CPU budget with all
 other gases evolving freely. Only O2 may be prescribed in these cases.
 Call initialize_budget once on the native aerosol for those modes. Its
 fields carry accepted extents and roundoff across calls and checkpoints.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L240-L607)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L264-L639)
 
 ### particula.dynamics.chemistry.process.GasChemistry._bound
 
@@ -157,7 +158,7 @@ fields carry accepted extents and roundoff across calls and checkpoints.
 _bound: BoundMechanism
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L256-L256)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L281-L281)
 
 ### particula.dynamics.chemistry.process.GasChemistry._budget
 
@@ -167,7 +168,7 @@ _bound: BoundMechanism
 _budget = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L293-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L322-L322)
 
 ### particula.dynamics.chemistry.process.GasChemistry._namespace
 
@@ -177,7 +178,7 @@ _budget = None
 _namespace = 'gas_chemistry'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L255-L255)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L280-L280)
 
 ### particula.dynamics.chemistry.process.GasChemistry.solver
 
@@ -187,7 +188,7 @@ _namespace = 'gas_chemistry'
 solver = solver
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L292-L292)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L321-L321)
 
 ### particula.dynamics.chemistry.process.GasChemistry.extension_id
 
@@ -295,14 +296,14 @@ bound
 
 Return the binding used to compile the process and its schedules.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L338-L340)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L370-L372)
 
 ### particula.dynamics.chemistry.process.GasChemistry.__init__
 
 *method*
 
 ```python
-def __init__(bound: BoundMechanism, solver: ChemistrySolver = _DEFAULT_SOLVER, *, name='chemistry', prescribed=(), forcing=None, track_budget=False)
+def __init__(bound: BoundMechanism, solver: ChemistrySolver = _DEFAULT_SOLVER, *, name='chemistry', prescribed=(), forcing=None, photolysis=None, track_budget=False)
 ```
 
 Bind a gas process without retaining any evolving box state.
@@ -314,9 +315,10 @@ Bind a gas process without retaining any evolving box state.
 - `name` (default: `'chemistry'`) — Unique process name in the sequence.
 - `prescribed` (default: `()`) — List or tuple of bound gas column names to maintain at their concentrations when the budget is initialized.
 - `forcing` (default: `None`) — Absolute concentrations as a particula.gas-targets/1 mapping or JSON path. Targets use elapsed simulation seconds. Optional origin_utc labels time zero and must match on resume.
+- `photolysis` (default: `None`) — A particula.photolysis/1 mapping for one custom network reaction, keyed by its exact channel ID. Frequencies include branching and use elapsed simulation seconds.
 - `track_budget` (default: `False`) — Track closed chemistry too. Prescribed gases, falloff and supplied photolysis require complete elemental compositions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L258-L335)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L283-L367)
 
 ### particula.dynamics.chemistry.process.GasChemistry._advance_gas_row
 
@@ -334,7 +336,7 @@ Update one staged concentration vector (kg/m³) at fixed temperature.
 - `temperature` — Box temperature in K.
 - `time_step` — Duration in seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L506-L524)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L538-L556)
 
 ### particula.dynamics.chemistry.process.GasChemistry._require_closed
 
@@ -344,7 +346,7 @@ Update one staged concentration vector (kg/m³) at fixed temperature.
 def _require_closed()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L442-L444)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L474-L476)
 
 ### particula.dynamics.chemistry.process.GasChemistry.advance
 
@@ -356,7 +358,7 @@ def advance(aerosol, *, time, time_step, context)
 
 Convert bound columns to molar units and publish accepted mass.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L485-L504)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L517-L536)
 
 ### particula.dynamics.chemistry.process.GasChemistry.configuration
 
@@ -368,7 +370,7 @@ def configuration()
 
 Return native mechanism, binding and solver identity for restart.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L369-L381)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L401-L413)
 
 ### particula.dynamics.chemistry.process.GasChemistry.execute
 
@@ -392,7 +394,7 @@ Run gas kinetics without projecting a statistical particle packet.
 
 - The original aerosol with successful gas substeps published.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L526-L607)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L558-L639)
 
 ### particula.dynamics.chemistry.process.GasChemistry.initialize_budget
 
@@ -409,7 +411,7 @@ Register transactional fields on a fresh native aerosol.
 - `aerosol` — State with finite nonnegative gas densities in kg/m³ and constant positive represented volumes in m³. At time zero, every box using a catalog binding must match the bound gas densities, temperature (K) and pressure (Pa) at this call.
 - `time` (default: `0.0`) — Accepted starting time in seconds. A supplied history must already match the gas at this instant. No past dose is added.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L383-L403)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L415-L435)
 
 ### particula.dynamics.chemistry.process.GasChemistry.integrate
 
@@ -421,7 +423,7 @@ def integrate(state, temperature, duration)
 
 Advance mol/m³ for one interval and return solver statistics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L470-L483)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L502-L515)
 
 ### particula.dynamics.chemistry.process.GasChemistry.report
 
@@ -445,7 +447,7 @@ Return a detached JSON-compatible budget for one native box.
 - Positive exchange enters the gas. Exposure uses mol s/m³. Work
 - statistics describe only the last accepted process substep.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L405-L440)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L437-L472)
 
 ### particula.dynamics.chemistry.process.GasChemistry.validate
 
@@ -457,7 +459,7 @@ def validate(aerosol)
 
 Check bound layout, temperature and all reported gas densities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L446-L468)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L478-L500)
 
 ### particula.dynamics.chemistry.process.GasChemistry.__or__
 
@@ -702,7 +704,7 @@ Bases: `particula.dynamics.chemistry.process._GasBoxSolver`
 
 Check RK23 against the local dose on each isolated first-order trial.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L153-L175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L175-L197)
 
 ### particula.dynamics.chemistry.process._FirstOrderSolver.frequency
 
@@ -712,7 +714,7 @@ Check RK23 against the local dose on each isolated first-order trial.
 frequency: Callable[[float], float]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L156-L156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L178-L178)
 
 ### particula.dynamics.chemistry.process._FirstOrderSolver.reactant
 
@@ -722,7 +724,7 @@ frequency: Callable[[float], float]
 reactant: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L157-L157)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L179-L179)
 
 ### particula.dynamics.chemistry.process._FirstOrderSolver._carry
 
@@ -734,7 +736,7 @@ _carry: float | np.ndarray = 0.0
 
 Inherited from: `particula.dynamics.chemistry.process._GasBoxSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L133-L133)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L136-L136)
 
 ### particula.dynamics.chemistry.process._FirstOrderSolver._fsal
 
@@ -952,7 +954,7 @@ Return accepted absolute time in seconds.
 def _rk23(t, y, h, *, end=None)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L164-L175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L186-L197)
 
 ### particula.dynamics.chemistry.process._FirstOrderSolver._rk23_candidate
 
@@ -962,7 +964,7 @@ def _rk23(t, y, h, *, end=None)
 def _rk23_candidate(y, increment)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L159-L162)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L181-L184)
 
 ### particula.dynamics.chemistry.process._FirstOrderSolver.step
 
@@ -976,7 +978,7 @@ Inherited from: `particula.dynamics.chemistry.process._GasBoxSolver`
 
 Commit roundoff only for a successful, nonempty RK23 step.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L144-L150)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L147-L153)
 
 ### particula.dynamics.chemistry.process._FirstOrderSolver.__init__
 
@@ -1110,7 +1112,7 @@ Bases: `particula.execution.ode.AdaptiveSolver`
 
 Keep sub-ulp changes in both gas inventories and reaction extents.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L130-L150)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L133-L153)
 
 ### particula.dynamics.chemistry.process._GasBoxSolver._carry
 
@@ -1120,7 +1122,7 @@ Keep sub-ulp changes in both gas inventories and reaction extents.
 _carry: float | np.ndarray = 0.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L133-L133)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L136-L136)
 
 ### particula.dynamics.chemistry.process._GasBoxSolver._fsal
 
@@ -1338,7 +1340,7 @@ Return accepted absolute time in seconds.
 def _rk23_candidate(y, increment)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L135-L142)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L138-L145)
 
 ### particula.dynamics.chemistry.process._GasBoxSolver.step
 
@@ -1350,7 +1352,7 @@ def step(bound)
 
 Commit roundoff only for a successful, nonempty RK23 step.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L144-L150)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L147-L153)
 
 ### particula.dynamics.chemistry.process._GasBoxSolver.__init__
 
@@ -1484,6 +1486,394 @@ Inherited from: `particula.execution.ode.AdaptiveSolver`
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L369-L376)
 
+## particula.dynamics.chemistry.process._NetworkSolver
+
+*class*
+
+```python
+class _NetworkSolver(_GasBoxSolver)
+```
+
+Bases: `particula.dynamics.chemistry.process._GasBoxSolver`
+
+Check the coupled RK23 increment against the explicit midpoint rule.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L156-L172)
+
+### particula.dynamics.chemistry.process._NetworkSolver._carry
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+_carry: float | np.ndarray = 0.0
+```
+
+Inherited from: `particula.dynamics.chemistry.process._GasBoxSolver`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L136-L136)
+
+### particula.dynamics.chemistry.process._NetworkSolver._fsal
+
+*attribute* · *instance attribute*
+
+```python
+_fsal = bool(fsal)
+```
+
+Inherited from: `particula.execution.ode.AdaptiveSolver`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L161-L161)
+
+### particula.dynamics.chemistry.process._NetworkSolver._fsal_k1
+
+*attribute* · *instance attribute*
+
+```python
+_fsal_k1: Array | None = None
+```
+
+Inherited from: `particula.execution.ode.AdaptiveSolver`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L162-L162)
+
+### particula.dynamics.chemistry.process._NetworkSolver._state
+
+*attribute* · *instance attribute*
+
+```python
+_state = value
+```
+
+Inherited from: `particula.execution.ode.AdaptiveSolver`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L142-L142)
+
+### particula.dynamics.chemistry.process._NetworkSolver._time
+
+*attribute* · *instance attribute*
+
+```python
+_time = self._scalar(time, 'time', positive=False)
+```
+
+Inherited from: `particula.execution.ode.AdaptiveSolver`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L143-L143)
+
+### particula.dynamics.chemistry.process._NetworkSolver._trial_k4
+
+*attribute* · *instance attribute*
+
+```python
+_trial_k4: Array | None = None
+```
+
+Inherited from: `particula.execution.ode.AdaptiveSolver`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L163-L163)
+
+### particula.dynamics.chemistry.process._NetworkSolver.atol
+
+*attribute* · *instance attribute*
+
+```python
+atol = self._tolerance(atol, value.shape, 'atol', True)
+```
+
+Inherited from: `particula.execution.ode.AdaptiveSolver`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L157-L157)
+
+### particula.dynamics.chemistry.process._NetworkSolver.last_error
+
+*attribute* · *instance attribute*
+
+```python
+last_error = None
+```
+
+Inherited from: `particula.execution.ode.AdaptiveSolver`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L160-L160)
+
+### particula.dynamics.chemistry.process._NetworkSolver.max_step
+
+*attribute* · *instance attribute*
+
+```python
+max_step = self._scalar(max_step, 'max_step')
+```
+
+Inherited from: `particula.execution.ode.AdaptiveSolver`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L145-L145)
+
+### particula.dynamics.chemistry.process._NetworkSolver.max_trials
+
+*attribute* · *instance attribute*
+
+```python
+max_trials = max_trials
+```
+
+Inherited from: `particula.execution.ode.AdaptiveSolver`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L155-L155)
+
+### particula.dynamics.chemistry.process._NetworkSolver.method
+
+*attribute* · *instance attribute*
+
+```python
+method = method
+```
+
+Inherited from: `particula.execution.ode.AdaptiveSolver`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L140-L140)
+
+### particula.dynamics.chemistry.process._NetworkSolver.min_step
+
+*attribute* · *instance attribute*
+
+```python
+min_step = self._scalar(min_step, 'min_step')
+```
+
+Inherited from: `particula.execution.ode.AdaptiveSolver`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L144-L144)
+
+### particula.dynamics.chemistry.process._NetworkSolver.next_step
+
+*attribute* · *instance attribute*
+
+```python
+next_step = first_step
+```
+
+Inherited from: `particula.execution.ode.AdaptiveSolver`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L158-L158)
+
+### particula.dynamics.chemistry.process._NetworkSolver.problem
+
+*attribute* · *instance attribute*
+
+```python
+problem = problem
+```
+
+Inherited from: `particula.execution.ode.AdaptiveSolver`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L139-L139)
+
+### particula.dynamics.chemistry.process._NetworkSolver.rtol
+
+*attribute* · *instance attribute*
+
+```python
+rtol = self._tolerance(rtol, value.shape, 'rtol', False)
+```
+
+Inherited from: `particula.execution.ode.AdaptiveSolver`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L156-L156)
+
+### particula.dynamics.chemistry.process._NetworkSolver.statistics
+
+*attribute* · *instance attribute*
+
+```python
+statistics = StepStatistics()
+```
+
+Inherited from: `particula.execution.ode.AdaptiveSolver`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L159-L159)
+
+### particula.dynamics.chemistry.process._NetworkSolver.state
+
+*property*
+
+```python
+state
+```
+
+Inherited from: `particula.execution.ode.AdaptiveSolver`
+
+Return detached accepted state in the caller's declared units.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L189-L191)
+
+### particula.dynamics.chemistry.process._NetworkSolver.time
+
+*property*
+
+```python
+time
+```
+
+Inherited from: `particula.execution.ode.AdaptiveSolver`
+
+Return accepted absolute time in seconds.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L194-L196)
+
+### particula.dynamics.chemistry.process._NetworkSolver._rk23
+
+*method*
+
+```python
+def _rk23(t, y, h, *, end=None)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L164-L172)
+
+### particula.dynamics.chemistry.process._NetworkSolver._rk23_candidate
+
+*method*
+
+```python
+def _rk23_candidate(y, increment)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L159-L162)
+
+### particula.dynamics.chemistry.process._NetworkSolver.step
+
+*method*
+
+```python
+def step(bound)
+```
+
+Inherited from: `particula.dynamics.chemistry.process._GasBoxSolver`
+
+Commit roundoff only for a successful, nonempty RK23 step.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L147-L153)
+
+### particula.dynamics.chemistry.process._NetworkSolver.__init__
+
+*method*
+
+```python
+def __init__(problem, state, *, time=0.0, method='rk23', rtol=1e-05, atol=1e-12, first_step=0.001, min_step=1e-14, max_step=1.0, max_trials=100, fsal=False)
+```
+
+Inherited from: `particula.execution.ode.AdaptiveSolver`
+
+Validate configuration and detach initial state before any rates.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L110-L163)
+
+### particula.dynamics.chemistry.process._NetworkSolver._check
+
+*method*
+
+```python
+def _check(state)
+```
+
+Inherited from: `particula.execution.ode.AdaptiveSolver`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L198-L202)
+
+### particula.dynamics.chemistry.process._NetworkSolver._linearize
+
+*method*
+
+```python
+def _linearize(t, y, h, gamma)
+```
+
+Inherited from: `particula.execution.ode.AdaptiveSolver`
+
+Factor the Rosenbrock matrix once for all stages of one trial.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L232-L316)
+
+### particula.dynamics.chemistry.process._NetworkSolver._rate
+
+*method*
+
+```python
+def _rate(time, state)
+```
+
+Inherited from: `particula.execution.ode.AdaptiveSolver`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L204-L214)
+
+### particula.dynamics.chemistry.process._NetworkSolver._ros2
+
+*method*
+
+```python
+def _ros2(t, y, h)
+```
+
+Inherited from: `particula.execution.ode.AdaptiveSolver`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L318-L326)
+
+### particula.dynamics.chemistry.process._NetworkSolver._ros3
+
+*method*
+
+```python
+def _ros3(t, y, h)
+```
+
+Inherited from: `particula.execution.ode.AdaptiveSolver`
+
+Take a KPP ROS-3 trial with an embedded second-order estimate.
+
+Three stage solves share one factorization and two rate evaluations.
+Each stage includes two residual-correction solves, counted in stats.
+Coefficients: KineticPreProcessor/KPP int/rosenbrock.f90, Ros3,
+Git blob baf1ef64538a5128db5e1154ac7fd1b39c41f665. The Jacobian
+convention here is df_i/dy_j, without KPP's storage transpose.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L328-L367)
+
+### particula.dynamics.chemistry.process._NetworkSolver._scalar
+
+*method* · *staticmethod*
+
+```python
+def _scalar(value, name, positive=True)
+```
+
+Inherited from: `particula.execution.ode.AdaptiveSolver`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L165-L175)
+
+### particula.dynamics.chemistry.process._NetworkSolver._tolerance
+
+*method* · *staticmethod*
+
+```python
+def _tolerance(value, shape, name, positive)
+```
+
+Inherited from: `particula.execution.ode.AdaptiveSolver`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L177-L186)
+
+### particula.dynamics.chemistry.process._NetworkSolver._trial
+
+*method*
+
+```python
+def _trial(h, end)
+```
+
+Inherited from: `particula.execution.ode.AdaptiveSolver`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L369-L376)
+
 ## particula.dynamics.chemistry.process._advance
 
 *function*
@@ -1494,7 +1884,7 @@ def _advance(ode, duration, settings, label)
 
 Count rejected and accepted trials across all segment boundaries.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L116-L127)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L119-L130)
 
 ## particula.dynamics.chemistry.process._control
 
@@ -1506,7 +1896,7 @@ def _control(value, name)
 
 Reject nonnumeric controls and nonzero inputs lost to rounding.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L16-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L19-L43)
 
 ## particula.dynamics.chemistry.process._extent_problem
 
@@ -1518,7 +1908,7 @@ def _extent_problem(kinetics, net, width, targets, frequency)
 
 Evaluate the rate at the RK stage, keeping targets off the inventory.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L223-L237)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L247-L261)
 
 ## particula.dynamics.chemistry.process._integrate_gas_extents
 
@@ -1534,7 +1924,7 @@ Each segment starts a fresh controller. Cumulative extents and the
 accepted rounding errors survive knots and checkpoint continuation.
 Targets affect the rate only, never the trial inventory or its carry.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L178-L220)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L200-L244)
 
 ## particula.dynamics.chemistry.process._integrate_problem
 
@@ -1546,7 +1936,7 @@ def _integrate_problem(problem, state, duration, settings, label)
 
 Apply one trial budget across the full interval.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L109-L113)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L112-L116)
 
 ## particula.dynamics.chemistry.process._solver
 
@@ -1556,4 +1946,4 @@ Apply one trial budget across the full interval.
 def _solver(solver_type, problem, state, settings)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L95-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L98-L109)

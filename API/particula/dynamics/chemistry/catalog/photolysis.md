@@ -16,7 +16,7 @@ class _Photolysis
 
 One branch-inclusive J history, separate from concentration targets.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/photolysis.py#L66-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/photolysis.py#L66-L110)
 
 ### particula.dynamics.chemistry.catalog.photolysis._Photolysis.linear
 
@@ -80,7 +80,19 @@ def from_binding(bound)
 
 Compile from the immutable inputs used for CPU restart.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/photolysis.py#L78-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/photolysis.py#L78-L81)
+
+### particula.dynamics.chemistry.catalog.photolysis._Photolysis.from_history
+
+*method* · *classmethod*
+
+```python
+def from_history(history)
+```
+
+Compile a validated channel history for stage interpolation.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/photolysis.py#L83-L91)
 
 ### particula.dynamics.chemistry.catalog.photolysis._Photolysis.segments
 
@@ -92,7 +104,7 @@ def segments(start, stop)
 
 Clip at knots before switching to local solver offsets in seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/photolysis.py#L89-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/photolysis.py#L93-L110)
 
 ## particula.dynamics.chemistry.catalog.photolysis._checked_history
 
@@ -114,7 +126,7 @@ Rebuild the pinned channel and layout before caching any stage J.
 def _frequency(a, b, time, start, end)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/photolysis.py#L109-L113)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/photolysis.py#L113-L117)
 
 ## particula.dynamics.chemistry.catalog.photolysis._read_photolysis
 
@@ -126,4 +138,4 @@ def _read_photolysis(data, channel, duration)
 
 Validate one complete series and detach its replayable source data.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/photolysis.py#L116-L152)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/photolysis.py#L120-L156)
