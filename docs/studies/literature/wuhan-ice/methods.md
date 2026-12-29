@@ -55,7 +55,7 @@ The reconstruction recovered all four starting radii within 1 µm. In June the p
 
 ## Matching launch speed in a downdraft gave a sphere too small to survive
 
-We next replaced the spherical speed law with [Particula’s finite-Reynolds-number drag calculation](https://github.com/uncscode/particula/blob/30ed91f090bf62a2a22f14ea6c7462dff4444701/particula/particles/properties/settling_velocity.py#L255). For compact ice we used density $\rho_i=917$ kg/m³, unit slip correction, $\mu=1.64\times10^{-5}$ Pa s, $L=2.834$ MJ/kg and $K=0.023$ W/(m K). The mass equation then gives
+We next replaced the spherical speed law with [Particula’s finite-Reynolds-number drag calculation](https://github.com/uncscode/particula/blob/49e00e0ee6d8fecc5d8866a5dc8a80fe08fd583c/particula/particles/properties/settling_velocity.py#L255). For compact ice we used density $\rho_i=917$ kg/m³, unit slip correction, $\mu=1.64\times10^{-5}$ Pa s, $L=2.834$ MJ/kg and $K=0.023$ W/(m K). The mass equation then gives
 
 $$
 \frac{d(r^2)}{dt}=\frac{2f(H_i-1)}{\rho_i F}.
@@ -68,7 +68,7 @@ In still air, 2.5 m/s implied a radius of 241.5 µm and a mass of 54.1 µg. With
 | Constraint in the 0.25 m/s downdraft | Initial radius | First-minute descent | Outcome from 7,800 m |
 |---|---:|---:|---|
 | Keep still-air mass | 241.5 µm | 159.3 m | Arrived in 878 s |
-| Keep 2.5 m/s launch speed | 219.2 µm | 144.1 m | Lost at 6,698 m |
+| Keep 2.5 m/s launch speed | 219.2 µm | 144.1 m | Lost at 6,699 m |
 | Fit displacement over 60 s | 227.9 µm | 150 m | Arrived in 1,221 s |
 | Fit two exposure means | 228.3 µm | 150 m between means | Arrived in 1,199 s |
 | Require arrival in 14 minutes | 244.5 µm | 161.3 m | Retained 15.2% of initial mass |
@@ -87,9 +87,9 @@ The preceding table uses a [sphere ventilation approximation](https://rams.atmos
 | Stronger exchange | 227.9 µm | 1,221 s | 3.9% |
 | Archived sphere factor | 223.4 µm | 718 s | 46.1% |
 
-Replacing the stronger formula below $X=1.4$ with $1+0.108X^2$ barely changed the fall distance. At a fixed 2.5 m/s launch in the same downdraft the sphere still disappeared, after 1,100 m instead of 1,103 m.
+Replacing the stronger formula below $X=1.4$ with $1+0.108X^2$ barely changed the fall distance. At a fixed 2.5 m/s launch in the same downdraft the sphere still disappeared, after 1,099 m instead of 1,101 m.
 
-In still air with stronger ventilation, a sphere starting at the slower edge of the June signal (1.5 m/s) fell only 257 m. At that speed the sphere crossed from 7,500 to 6,900 m in the moister May profile in 381 s.
+In still air with stronger ventilation, a sphere starting at the slower edge of the June signal (1.5 m/s) fell only 256 m. At that speed the sphere crossed from 7,500 to 6,900 m in the moister May profile in 381 s.
 
 ## Humidity changed the crossing time more than the grid wind
 
@@ -130,7 +130,7 @@ An 80 m shift in the heights we sampled could also reverse survival. With a 0.25
 |---|---:|---:|
 | 80 m lower | Arrived in 989 s | 157.2 m |
 | Nominal height | Arrived in 1,221 s | 161.3 m |
-| 80 m higher | Lost after 1,174 m | 165.0 m |
+| 80 m higher | Lost after 1,173 m | 165.0 m |
 
 Resampling the balloon at 50 hPa intervals preserved the 31% minimum at 400 hPa. Coarser pressure spacing alone did not explain the difference from ERA5. The height offsets show how sensitive the result is. The actual height error remains unknown.
 
@@ -197,14 +197,16 @@ The reference solver advanced mass in time using the starting speed for each ste
 
 Our Warp solver ran on an NVIDIA GeForce RTX 5060. It advanced squared radius in steps of height using single precision and atmospheric fields at each step’s midpoint. It interpolated 23,001 Particula speeds tabulated at radii of 1–451 µm and air densities of 0.44–0.69 kg/m³. We distinguished arrival, ice loss, stopped descent and a one-hour cutoff.
 
-For an independent check we integrated in time with an adaptive double-precision solver, solving the drag balance directly above a Stokes Reynolds number of one. This solver treated a remaining radius of 0.1 µm as loss. The numerical differences below are small compared with the one-minute sampling interval and the range of outcomes across atmospheres.
+For an independent check we integrated in time with an adaptive double-precision solver, solving the unit-slip drag balance independently of the lookup table. For terminal Reynolds numbers from 0.2 to 1 we inverted the power law that joins the Stokes and Schiller–Naumann drag factors. We used a bracketed root above this interval. This solver treated a remaining radius of 0.1 µm as loss. The numerical differences below are small compared with the one-minute sampling interval and the range of outcomes across atmospheres.
 
 | Check | Result |
 |---|---|
 | Reference time step from 10 to 0.25 s | June sphere loss moved from 7,539 to 7,545 m. Plate arrival shifted from 656.9 to 657.4 s. |
-| Stronger ventilation, 2.5 m/s launch, wind increments of 0.001 m/s | Largest downdraft allowing arrival fell from 0.078 m/s at 1 m steps to 0.077 m/s at both 0.25 and 0.0625 m. |
+| Stronger ventilation, 2.5 m/s launch, wind increments of 0.001 m/s | Largest downdraft allowing arrival fell from 0.076 m/s at 1 m steps to 0.075 m/s at both 0.25 and 0.0625 m. |
 | Two-layer positions at minutes 6 and 10 within 60 m | 28 cases at both 0.25 and 0.0625 m steps. Independent arrival times differed by less than 0.048 s and masses by less than 0.0012 µg. |
 | Three wind layers, five positions within 60 m | 189 cases at 1 m steps and 188 at 0.25 m. At the two mass extremes, independent times differed by less than 0.08 s and masses by less than 0.003 µg. |
 | Same Warp calculation on CPU and CUDA at 1 m steps | All 1,170 arrival classifications agreed. Shared arrivals differed by at most 0.00037 s. |
+
+After the [drag correction](https://github.com/uncscode/particula/pull/2497), the finest grid placed the arrival boundary two wind increments lower. The independent time integration also gave arrival at 0.075 m/s and loss at 0.076 m/s. The boundary depends on the assumed profile and ventilation. The six-minute timing gap for the measured first-minute descent remains.
 
 The [data and calculations](data.md) include the inputs and numerical results. Resolving which feature crossed the layer would require an independent view and air-motion measurements along the path. Related [Xi’an Doppler measurements](https://doi.org/10.5194/acp-24-5783-2024) and [Eriswil observations](https://doi.org/10.5194/acp-25-17363-2025) describe different clouds.

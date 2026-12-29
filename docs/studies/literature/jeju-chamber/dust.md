@@ -28,7 +28,7 @@ We tested the initial mixture and the vertical vapor gradient separately. Starti
 
 The earlier optical fill reduced the full-record optical error but left even fewer 2–5 µm particles late in the expansion. For either fill, removing the imposed vapor contrast changed the late 5–10 µm concentration by less than one particle/cm³ on either grid. Against 292 particles/cm³ measured, the four simulations gave 4.63–6.48 particles/cm³ with a 2 s timestep and 3.97–5.31 particles/cm³ at 1 s with doubled particle resolution. All four fine-grid simulations met the bulk vapor tolerance of 0.25 g/m³. Bulk vapor agreement therefore leaves the exposure of particles at the sampling port unresolved.
 
-We checked eight GPU trajectories and a standard-grid CPU reference. The largest absolute water-budget discrepancy was below 0.0008 g/m³.
+We repeated all eight simulations on the GPU and checked the four standard-grid cases on the CPU. The two devices agreed to within 0.00015 particles/cm³ for the late 5–10 µm band. The largest absolute water-budget discrepancy was below 0.0008 g/m³.
 
 ## Restarting from the measured spectrum helps more at minute 30
 

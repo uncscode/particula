@@ -56,7 +56,7 @@ python studies/morocco-dust/transport.py --refine
 python studies/morocco-dust/transport.py --all
 ```
 
-The original [Particula revision](https://github.com/uncscode/particula/tree/6c90a1d36c092fabe4aceac802879e35a5c35785) used Python 3.12.12, NumPy 2.3.4, SciPy 1.16.2, Polars 2.2.0 and Warp 1.11.1. All 70 releases took about 12 minutes on an NVIDIA GeForce RTX 5060. Each release uses eight batches of 262,144 paths, with seed `1820000 + 100 * seed_index + batch` for batches 0–7. The kernel uses single-precision random draws and double-precision transport. It checks exact counts against the archive at 1.25 s. A different random stream or device may change individual counts. See the [transport assumptions and refinement check](methods.md#what-reaches-1-km-in-six-hours).
+We reran all releases with [Particula 0.5.0](https://github.com/uncscode/particula/tree/49e00e0ee6d8fecc5d8866a5dc8a80fe08fd583c), Python 3.12.12, NumPy 2.3.4, SciPy 1.16.2, Polars 2.2.0 and Warp 1.11.1. The paired replay took about 20 minutes on a shared NVIDIA GeForce RTX 5060. Each release uses eight batches of 262,144 paths, with seed `1820000 + 100 * seed_index + batch` for batches 0–7. The kernel uses single-precision random draws and double-precision transport. It checks exact counts against the archive at 1.25 s. A different random stream or device may change individual counts. See the [transport assumptions and refinement check](methods.md#what-reaches-1-km-in-six-hours).
 
 ## Verify the downloads
 
@@ -64,7 +64,7 @@ SHA-256 for the two study archives follows.
 
 ```text
 4fb1939b1acb8dc16b60a323a92bd4c4f3f4b38a3bb8bf760353dc7b1b97d584  source-data.zip
-898b86c14c0843266071fa7f3471d3a4364c1cf23e08761a9ef14f5583807fdf  figure-data.zip
+f39405d3dde23dcc4e9bc72f39822a7c48f9e0e8356cb4025cfead217bb530be  figure-data.zip
 ```
 
 Use these MD5 checksums to identify the original files from the records above and the paper’s [Table 1](https://acp.copernicus.org/articles/26/9113/2026/acp-26-9113-2026-t01.xlsx). The [Figure 13 raster](https://acp.copernicus.org/articles/26/9113/2026/acp-26-9113-2026-f13.png) has SHA-256 `2e6f873863e07f943a48b6fc934540731ea536d8273870bee249941cb1a2328b`.

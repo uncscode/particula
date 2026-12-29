@@ -23,6 +23,8 @@ Rows follow the simulation or acquisition sequence within each series. In `timin
 
 Read `goal` as the constraint on each simulation. `launch` fixes the initial speed, `y60` fixes the first-minute descent and `avg60` fixes the difference between two mean heights. A number specifies the crossing time in seconds. The 720 and 840 s targets come from the duration and clock times in [He et al. (2022), figures 6–10](https://doi.org/10.1029/2021JD036094). We did not digitize any curves.
 
+In the controls and wind sweeps, `state` is 0 for arrival, 1 for ice loss, 2 for stopped descent, 3 for the one-hour cutoff and 4 for leaving the drag table. With the corrected drag law the fixed-mass June control at 1.5 m/s in a 0.25 m/s updraft stopped descending with ice remaining. The calculation ends there, so it cannot establish whether the crystal later disappears.
+
 ### Match a modeled minute to a lidar peak
 
 The modeled paths and the lidar profiles use different clocks in the [figure tables](../../../../website/public/study-data/wuhan-ice/figure-data.zip). Add 25 to the elapsed minute in `track.csv` to find the minute past 21:00 in the June observations. Use `width` = 1 for the unsmoothed signal.
@@ -47,7 +49,7 @@ The [source extracts (ZIP)](../../../../website/public/study-data/wuhan-ice/sour
 Check the two study archives against these SHA-256 digests.
 
 ```text
-c0558134d886ae8c91ac6526f05e169d02850d2955175d275face9b9215c7422  figure-data.zip
+e1f83cc598933952c60b6a8f765d3f7591e04d371182ba632aa742c0b4174391  figure-data.zip
 707a73ba30b5db086a3e10b00cf5b0c77731d1ba87b33d5c861a761aa706bf16  source-data.zip
 ```
 
@@ -63,7 +65,7 @@ python "$root/studies/wuhan-ice/replay.py"
 python "$root/studies/wuhan-ice/export.py"
 ```
 
-We used [Particula 0.5.0](https://github.com/uncscode/particula/tree/30ed91f090bf62a2a22f14ea6c7462dff4444701), Python 3.12.12, NumPy 2.3.4, SciPy 1.16.2, Polars 1.36.1, Matplotlib 3.10.7 and Warp 1.11.1. Allow about 40 seconds on an NVIDIA GeForce RTX 5060 at `cuda:0`.
+We used [Particula 0.5.0](https://github.com/uncscode/particula/tree/49e00e0ee6d8fecc5d8866a5dc8a80fe08fd583c), Python 3.12.12, NumPy 2.3.4, SciPy 1.16.2, Polars 1.36.1, Matplotlib 3.10.7 and Warp 1.11.1. Allow about 40 seconds on an NVIDIA GeForce RTX 5060 at `cuda:0`.
 
 The CPU reference has 86 rows. The [study kernel](../../../../studies/wuhan-ice/study.py) interpolates 23,001 Particula settling speeds and integrates 534,108 trajectories including pilots, fitting iterations and refinements. Each run uses the same grid of conditions.
 

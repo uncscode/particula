@@ -34,17 +34,19 @@ Each droplet contributes to the primary ice count when it first freezes, even if
 
 | July profile | Ascent (m/s) | Interpolation | Primary ice difference (L⁻¹) | Lower boundary mass difference (mg/m³) |
 |---|---:|---|---:|---:|
-| 15 | 0.8 | Log | −0.01121 ± 0.00001 | +0.00181 ± 0.00008 |
-| 15 | 0.8 | Linear | −0.00875 ± 0.00002 | +0.00118 ± 0.00005 |
-| 16 | 0.8 | Log | −0.00354 ± 0.00007 | −0.00037 ± 0.00009 |
-| 16 | 0.8 | Linear | +0.00139 ± 0.00007 | −0.00029 ± 0.00008 |
-| 16 | 0.2 | Log | −0.00814 ± 0.00021 | −0.01206 ± 0.00067 |
-| 16 | 0.2 | Linear | +0.00387 ± 0.00019 | +0.01188 ± 0.00063 |
+| 15 | 0.8 | Log | −0.01121 ± 0.00001 | +0.00178 ± 0.00008 |
+| 15 | 0.8 | Linear | −0.00875 ± 0.00002 | +0.00115 ± 0.00005 |
+| 16 | 0.8 | Log | −0.00354 ± 0.00007 | −0.00032 ± 0.00009 |
+| 16 | 0.8 | Linear | +0.00139 ± 0.00007 | −0.00032 ± 0.00008 |
+| 16 | 0.2 | Log | −0.00814 ± 0.00021 | −0.01240 ± 0.00071 |
+| 16 | 0.2 | Linear | +0.00387 ± 0.00019 | +0.01163 ± 0.00066 |
 
 *Simulated mixed minus direct fit with prior wetting, per initial standard volume of air. Each ± gives one Monte Carlo standard error. We combined the two fits’ standard errors in quadrature using eight independent blocks per fit. These errors exclude uncertainty in the filter counts, freezing law and transport.*
 
 ## The refinement check covers the cold calibration
 
-We compared the direct logarithmic fit with [Ren et al.’s calculation without bacteria](https://doi.org/10.5281/zenodo.24565596) (NoBac), scaled to the filter II count at −25 °C. We halved the time step from 0.125 to 0.0625 s and increased sampling resolution. Across 16 pairs, the largest changes in the differences were 0.000491 L⁻¹ for primary ice and 0.00113 mg/m³ for exported mass. The pairs span both days, ascent speeds and wetting histories at water supplies of 0.10 and 0.14 g/kg.
+We compared the direct logarithmic fit with [Ren et al.’s calculation without bacteria](https://doi.org/10.5281/zenodo.24565596) (NoBac), scaled to the filter II count at −25 °C. We halved the time step from 0.125 to 0.0625 s and increased sampling resolution. Across 16 pairs, the largest changes in the differences were 0.000491 L⁻¹ for primary ice and 0.00099 mg/m³ for exported mass. The pairs span both days, ascent speeds and wetting histories at water supplies of 0.10 and 0.14 g/kg.
+
+We reran all 48 pairs with [continuous sphere drag near Reynolds number one](https://github.com/uncscode/particula/pull/2497). The primary ice counts stayed the same in every pair. Settling after the first freezing event changed how much ice reached the lower boundary without reversing any of the mass comparisons.
 
 For the comparison of mixed and direct fits we used 0.125 s steps and independent random seeds. We have no separate refinement test for the mixed fits, so the small differences in exported mass remain especially uncertain. The [data and replay guide](data.md) includes the full comparisons and simulation settings.

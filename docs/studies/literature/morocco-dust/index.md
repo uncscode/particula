@@ -40,7 +40,7 @@ These are cumulative delivery estimates for one second’s worth of emissions fr
 
 The counter bins in our comparison covered diameters up to 21.24 µm. [Panta and colleagues](https://acp.copernicus.org/articles/23/3861/2023/) collected larger grains at L’Bour. Four microscopy samples overlapped later parts of simulated journeys. None overlapped the 15-minute source samples, so the images cannot tell us how much extra area to include at emission.
 
-We added 10% of the original surface as 35 µm grains to both transport calculations and matched the delivered area again. At most 394 of the 2,097,152 simulated paths per release carry a 35 µm grain to 1 km. The uniform control still assigns them a share of the delivered area, leaving less surface on smaller grains that can freeze more drops. At the 6 µm midpoint, the median difference rose from −46 to +99 potential ice particles per m² per second of emission. **The sign flipped in 46 of the 70 releases.**
+We added 10% of the original surface as 35 µm grains to both transport calculations and matched the delivered area again. At most 438 of the 2,097,152 simulated paths per release carry a 35 µm grain to 1 km. The uniform control still assigns them a share of the delivered area, leaving less surface on smaller grains that can freeze more drops. At the 6 µm midpoint, the median difference rose from −46 to +99 potential ice particles per m² per second of emission. **The sign flipped in 46 of the 70 releases.**
 
 ![At a 6 µm immersion midpoint, 55 of 70 releases fall below zero with the counter bins alone. Adding 10% extra surface as 35 µm grains leaves nine below zero.](../../../images/morocco-dust/delivery.webp)
 

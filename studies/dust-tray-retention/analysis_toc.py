@@ -224,18 +224,18 @@ def render():
             fig,
             IMAGES / "analysis-toc.svg",
             title=(
-                "A Particula-based model reduces mean error in three- "
-                "hour dust median diameter by 37%"
+                "A Particula-based model reduces mean error in three-hour "
+                f"dust median diameter by {1 - fitted[0] / early[0]:.0%}"
             ),
             description=(
                 "Wind-tunnel schematic with airflow, airborne dust "
                 "and a floor tray. Across the four winds, the "
                 "predicted median diameter of dust retained on the "
                 "trays at three hours missed the measured median by "
-                "an average of 4.48 µm when the 30-minute median was "
-                "carried forward and 2.84 µm with Particula-based "
-                "transport and retention. The largest improvement "
-                "occurred at 6 m/s."
+                f"an average of {early[0]:.2f} µm when the 30-minute median "
+                f"was carried forward and {fitted[0]:.2f} µm with "
+                "Particula-based transport and retention. The largest "
+                "improvement occurred at 6 m/s."
             ),
         )
         plt.close(fig)
