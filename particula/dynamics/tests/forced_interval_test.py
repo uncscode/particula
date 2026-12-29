@@ -1378,3 +1378,32 @@ def test_rk23_split_after_carry_discard():
     assert 0 < h <= proposed and mid < target
     _, final, _ = _duration(mid, target, proposed, controls, True, carry, start)
     assert final == target
+
+
+@pytest.mark.parametrize(
+    "boundary,before,after,cap",
+    [
+        (1024.0, 80_000_002, 300_000_002, 380_000_004),
+        (-1024.0, 742_018_016, 572_406_034, 1_128_449_325),
+    ],
+)
+def test_rk23_split_within_controller_growth(boundary, before, after, cap):
+    """Prefer a split that lets the controller reach the target in two steps."""
+    unit = math.ulp(512.0)
+    start = boundary - before * unit
+    end = boundary + after * unit
+    batch, forcing = _one_class(
+        [start, end], 292.0, [0.02, 0.02], 0.4e-6, 2e-6, 1e6
+    )
+    trial = _edge_trial(
+        replace(batch, time_s=start),
+        forcing,
+        "cpu",
+        method="rk23",
+        max_step_s=cap * unit,
+        max_trials=2,
+    )
+    first, last = trial.steps
+    assert first.end_s == last.start_s and last.end_s == end
+    assert 0 < end - last.start_s <= 5 * (first.end_s - start)
+    assert all(attempt.accepted for attempt in trial.attempts)
