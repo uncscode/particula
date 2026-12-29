@@ -260,6 +260,8 @@ def sampling_factors(
 
     Units: m, m, actual (volumetric) L/min, m/s.
     """
+    if not np.isfinite(tube_length) or tube_length < 0:
+        raise ValueError("Use a finite, nonnegative tube length.")
     relaxation_time, settling_speed, diffusivity = particle_properties(diameter)
     volumetric_flow = flow / 60000  # m³/s
     tube_speed = volumetric_flow / (np.pi * tube_diameter**2 / 4)
