@@ -201,3 +201,23 @@ def test_preparation_rejects_non_spherical_settling(kind):
     settling.shape_factor = 1.4
     with pytest.raises(ValueError, match="shape_factor"):
         process.prepare(initial, device="cpu", time_step=1e-6)
+
+
+@pytest.mark.parametrize("wall", [False, True])
+def test_preparation_rejects_binned_unity_for_resolved_state(wall):
+    """A resolved plan cannot attest to a per-bin setting even at unity."""
+    from particula.dynamics import SphericalWallLossStrategy, WallLoss
+
+    initial, _ = material_case(3)
+    if wall:
+        strategy = SphericalWallLossStrategy(0.1, 1.0, shape_factor=np.ones(2))
+        process = WallLoss(strategy)
+    else:
+        strategy = SedimentationCoagulationStrategy(
+            "discrete", shape_factor=np.ones(2)
+        )
+        process = Coagulation(strategy)
+    # Mutable controls can change after validation at construction.
+    strategy.distribution_type = "particle_resolved"
+    with pytest.raises(ValueError, match="shape_factor"):
+        process.prepare(initial, device="cpu", time_step=1e-6)

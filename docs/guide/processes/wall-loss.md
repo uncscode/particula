@@ -146,18 +146,19 @@ For a dust grain, use the radius of a sphere with the same volume. Set
 `shape_factor=1.4` on a native CPU wall-loss strategy if the grain feels
 1.4 times the drag of that sphere at the same speed. This illustrative
 [dynamic shape factor](https://doi.org/10.1080/027868290903907) divides
-the Stokes settling speed by 1.4. Diffusion and electrical transport keep
-their original values, so dividing the total loss coefficient by 1.4
-would give a different result.
+the Stokes settling speed by 1.4. The model assumes spherical diffusion
+and electrical mobility even for these grains. Dividing the total loss
+coefficient by 1.4 would therefore give a different result.
 
 All built-in chamber geometries accept `shape_factor`, as do the wall-loss
 rate and system-state coefficient helpers. Builders provide
 `set_shape_factor(...)` and factories take the same `shape_factor` key.
 Use a finite value of at least one, or a 1D array with one entry per
-discrete bin or PDF node, including empty bins. Each box uses the same
-array. Factors stay with bin positions as the population evolves.
+discrete bin or PDF node, including empty bins. Batched CPU runs use the same
+array for each box. Factors stay with bin positions as the population evolves.
 Resolved and statistical particles require a scalar because their slots
-can change. CPU restart requires the same factors. Prepared Warp execution
+can change. For CPU restart, keep both the values and the
+scalar or array form of non-unit factors. Prepared Warp execution
 requires spherical settling (`shape_factor=1`, the default).
 
 For larger grains, see the [finite-Reynolds-number options](coagulation.md#settling-of-nonspherical-particles).
