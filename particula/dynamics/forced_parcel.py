@@ -347,15 +347,37 @@ def _resolved_stages(start, end):
     return True
 
 
-def _rk23_split(start, target, nominal, minimum):
-    """Look for two resolvable steps near the midpoint or step limits."""
+def _split_anchors(start, target, nominal, minimum):
+    """Locate the step bounds and changes in the RK23 stage spacing."""
     remaining = target - start
-    # The second step must fit under the ceiling, but only the first
-    # must meet the minimum. Quarter stages repeat every four spacings
-    # on a uniform grid. Check eight neighbors when spacing can double.
     lower = max(minimum, remaining - nominal)
-    for offset in (max(lower, remaining / 2), nominal, lower):
-        left = right = start + offset
+    yield start + max(lower, remaining / 2)
+    yield start + nominal
+    yield start + lower
+
+    # Near a power of two the rounding error can double even as the
+    # relative tolerance grows. Include the split times for which an
+    # interior stage of either step lands on that spacing boundary.
+    outer = max((start, target), key=abs)
+    _, exponent = math.frexp(outer)
+    boundary = math.ldexp(math.copysign(0.5, outer), exponent)
+    if start < boundary < target:
+        yield boundary
+        for fraction in (0.5, 0.75):
+            first = (boundary - start) / fraction
+            last = (target - boundary) / (1 - fraction)
+            if first < remaining:
+                yield start + first
+            if last < remaining:
+                yield target - last
+
+
+def _rk23_split(start, target, nominal, minimum):
+    """Check neighboring clocks at the step bounds and stage transitions."""
+    # Quarter stages repeat every four spacings on a uniform grid.
+    # Check eight neighbors when spacing can double.
+    for anchor in _split_anchors(start, target, nominal, minimum):
+        left = right = anchor
         for _ in range(9):
             for mid in (left, right):
                 if (
@@ -394,7 +416,7 @@ def _planned_clock(start, target, nominal, carry, origin, rk):
     # sum lands exactly on the target. Retry the local addition alone.
     if carry and (
         not math.isclose(end - start, nominal, rel_tol=1e-9)
-        or (rk and not _resolved_stages(start, end))
+        or (rk and end != target and not _resolved_stages(start, end))
     ):
         return min(target, start + nominal), 0.0
     return end, carry
@@ -408,14 +430,17 @@ def _duration(start, target, proposed, controls, occupied, carry, origin):
         raise ValueError("interval cannot advance within min_step_s")
     rk = controls.method == "rk23" and controls.phase_exchange and occupied
     end, carry = _planned_clock(start, target, nominal, carry, origin, rk)
-    # Avoid stranding a short final step whose stage times cannot be
-    # represented. Shorten the current proposal, keeping the required
-    # endpoint and both local error and clock checks unchanged.
+    # Even an addition that rounds to the target can miss the duration
+    # budget or an interior stage. Try a bounded split before evaluating
+    # rates, keeping the required endpoint and all error checks.
     if (
         rk
-        and end < target
         and remaining / 2 < nominal
-        and not (_resolved_stages(start, end) and _resolved_stages(end, target))
+        and (
+            not math.isclose(end - start, nominal, rel_tol=1e-9)
+            or not _resolved_stages(start, end)
+            or (end < target and not _resolved_stages(end, target))
+        )
     ):
         mid = _rk23_split(start, target, nominal, controls.min_step_s)
         if mid is not None:
