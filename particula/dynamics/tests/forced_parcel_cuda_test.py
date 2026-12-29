@@ -16,6 +16,7 @@ from particula.dynamics.tests.forced_interval_test import (
     _pressure,
     _segment,
     _snapshot,
+    _water_cycle,
 )
 from particula.dynamics.tests.forced_parcel_warp_test import (
     _check_defect,
@@ -342,3 +343,8 @@ def test_cuda_shared_donor(method):
     (attempt,) = error.value.attempts
     assert not attempt.accepted
     assert attempt.reason == "gross demand exceeds starting vapor"
+
+
+def test_cuda_cycle_net_transfer():
+    """Reconstruct net exchange from this route's actual inventories."""
+    _water_cycle("cuda:0", 0.03056764518384413, 1e-16)

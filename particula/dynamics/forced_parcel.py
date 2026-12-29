@@ -112,7 +112,9 @@ class IntervalTrial:
     Cell vectors follow cell_id. Class vectors are packed by box then
     increasing class_id, with class_box and slot indexing native storage.
     Vapor is positive for release, heat positive for condensation.
-    Gross cooling is signed negative. samples contains the initial state
+    Gross cooling is signed negative. Net transfers follow the change
+    in particle water, so rounded gross heats can sum to a slightly
+    different value than heat_net_J. samples contains the initial state
     and every accepted endpoint. Its air fields are diagnostic only.
     Each activation row contains one record per cell in input order.
     """
@@ -227,25 +229,28 @@ def _ledger(classes, steps, end):
             ]
         )
 
-    gain = sums(float)
+    step_gain = sums(float)
     pos = sums(lambda x: max(LATENT * x, 0.0))
     neg = sums(lambda x: min(LATENT * x, 0.0))
-    expected = classes.counts * (end.water_kg - classes.initial)
+    # Telescope before weighting. Even compensated sums cannot recover
+    # bits lost when rounding each extensive step of a closed cycle.
+    gain = classes.counts * (end.water_kg - classes.initial)
     scale = pos - neg
     allowance = 32 * np.finfo(float).eps * scale
     if (
-        not np.isfinite((gain, pos, neg, expected, scale)).all()
-        or np.any(np.abs(gain - expected) * LATENT > allowance)
+        not np.isfinite((gain, pos, neg, step_gain, scale)).all()
+        or np.any(np.abs(gain - step_gain) * LATENT > allowance)
         or np.any(np.abs(pos + neg - LATENT * gain) > allowance)
     ):
         raise ValueError("inconsistent signed exchange totals")
+    vapor = -classes.totals(gain)
     heat_pos = classes.totals(pos)
     heat_neg = classes.totals(neg)
     return (
-        -classes.totals(gain),
+        vapor,
         heat_pos,
         heat_neg,
-        heat_pos + heat_neg,
+        -LATENT * vapor,
         gain,
         pos,
         neg,

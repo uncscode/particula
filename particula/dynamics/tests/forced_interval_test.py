@@ -198,7 +198,10 @@ def test_extensive_transfers(method, shift):
         neg = math.fsum(heat[heat < 0])
         assert trial.heat_pos_J[i] == pytest.approx(pos, rel=2e-15, abs=0)
         assert trial.heat_neg_J[i] == pytest.approx(neg, rel=2e-15, abs=0)
-        assert trial.heat_net_J[i] == trial.heat_pos_J[i] + trial.heat_neg_J[i]
+        assert trial.heat_net_J[i] == -_LATENT * trial.vapor_kg[i]
+        assert abs(trial.heat_net_J[i] - (pos + neg)) <= (
+            4 * np.finfo(float).eps * (pos - neg)
+        )
         assert trial.vapor_kg[i] == pytest.approx(
             -math.fsum(changes), rel=2e-15, abs=0
         )
@@ -763,8 +766,13 @@ def test_domain_retry_has_no_ledger_effect(monkeypatch):
         )
     np.testing.assert_array_equal(
         trial.class_gain_kg,
-        [math.fsum(step.delta_kg[j] for step in trial.steps) for j in range(4)],
+        _by_id(batch.state.particles.population)
+        * (trial.samples[-1].water_kg - first.water_kg),
     )
+    for j in range(4):
+        heat = [_LATENT * step.delta_kg[j] for step in trial.steps]
+        assert trial.class_heat_pos_J[j] == math.fsum(x for x in heat if x > 0)
+        assert trial.class_heat_neg_J[j] == math.fsum(x for x in heat if x < 0)
 
 
 def test_unresolved_liquid_depletion(monkeypatch):
@@ -864,3 +872,64 @@ def test_near_cancelling_exchange(method, end, extra, monkeypatch):
         release + uptake
     )
     assert trial.heat_pos_J[0] > 0 > trial.heat_neg_J[0]
+
+
+def _water_cycle(device, end, final_q):
+    """Condense twice, then evaporate almost the entire gain in one step."""
+    batch, forcing = _one_class(
+        [0.0, 0.02, end],
+        288.0,
+        [0.022, 0.004, final_q],
+        0.2e-6,
+        2e-6,
+        500000007,
+    )
+    if device == "cuda:0":
+        batch = to_cuda_batch(batch, device=device)
+    trial = advance_forced_interval(
+        batch,
+        forcing,
+        process=_PROCESS,
+        device=device,
+        controls=IntervalControls(
+            end_s=end, max_step_s=0.1, output_s=(0.01,), method="fixed_relaxed"
+        ),
+    )
+    if device == "cuda:0":
+        trial = trial.readback()
+    assert len(trial.steps) == 3
+    assert trial.heat_pos_J[0] > 27 and trial.heat_neg_J[0] < -27
+    # Use the represented endpoints of this backend. The growth law can
+    # round the last particle mass differently on different devices.
+    gain = 500000007 * (
+        trial.particles.masses[0, 0, 0] - trial.samples[0].water_kg[0]
+    )
+    assert trial.class_gain_kg[0] == gain
+    assert trial.vapor_kg[0] == -gain
+    assert trial.heat_net_J[0] == _LATENT * gain
+    assert trial.samples[-1].q[0] == final_q - gain
+    return trial
+
+
+def test_dry_closed_cycle(monkeypatch):
+    """An exact return to the initial inventory cannot consume dry air."""
+    from particula.dynamics import _parcel_exchange
+
+    # Replay the represented water states of a native fixed-step cycle
+    # without depending on the platform's transcendental rounding.
+    wet = iter(
+        map(float.fromhex, ("0x1.f2ae02b630648p-45", "0x1.f6dff57e66f51p-45"))
+    )
+
+    def cycle(evaluation, classes, process, h):
+        return np.array([next(wet, classes.initial[0])])
+
+    monkeypatch.setattr(_parcel_exchange, "_relaxed", cycle)
+    trial = _water_cycle("cpu", 0.030567645183844132, 0.0)
+    assert trial.vapor_kg[0] == trial.heat_net_J[0] == 0
+    assert math.fsum(s.delta_kg[0] for s in trial.steps) != 0
+
+
+def test_cycle_net_transfer():
+    """Publish the remaining liquid gain even below a gross heat spacing."""
+    _water_cycle("cpu", 0.03056764518384413, 1e-16)

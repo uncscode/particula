@@ -21,6 +21,7 @@ from particula.dynamics.tests.forced_interval_test import (
     _native,
     _segment,
     _snapshot,
+    _water_cycle,
 )
 
 wp = pytest.importorskip("warp")
@@ -279,3 +280,8 @@ def test_warp_zero_exchange(method, empty):
         np.testing.assert_array_equal(getattr(trial, name), np.zeros(3))
     counts = batch.state.particles.population[trial.class_box, trial.slot]
     _check_air(trial, forcing, counts)
+
+
+def test_warp_cycle_net_transfer():
+    """Reconstruct net exchange from this route's actual inventories."""
+    _water_cycle("warp:cpu", 0.03056764518384413, 1e-16)

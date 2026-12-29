@@ -52,8 +52,8 @@ class _Workspace:
         self.status = io.array(self.b)
         self.initial, self.counts, self.dry_r3, self.dry = self.vectors(4)
         self.carrier = self.vectors(3)
-        self.sums = io.array((3, self.n), zero=True)
-        self.correction = io.array((3, self.n), zero=True)
+        self.sums = io.array((2, self.n), zero=True)
+        self.correction = io.array((2, self.n), zero=True)
         if self.n:
             io.launch(
                 ledger.pack,
@@ -245,6 +245,8 @@ def _run(io, batch, classes, process, forcing, controls, initial, attempts):
         w.b,
         w.offsets,
         w.slot,
+        w.initial,
+        w.counts,
         steps[-1][1].water_kg,
         process.liquid_lane,
         w.sums,
@@ -395,14 +397,16 @@ class CudaIntervalTrial:
             self._io.read(name, getattr(self, name)) for name in names
         )
         expected = api._ledger(classes, steps, end)
-        heat = expected[1] - expected[2]
-        gross = expected[5] - expected[6]
+        # Net fields are computed from endpoint differences. Cycling
+        # through large gross transfers must not inflate their tolerance.
+        absolute_gain = np.abs(expected[4])
+        mass_scale = classes.totals(absolute_gain)
         scales = (
-            heat / parcel.LATENT,
+            mass_scale,
             expected[1],
             -expected[2],
-            heat,
-            gross / parcel.LATENT,
+            mass_scale * parcel.LATENT,
+            absolute_gain,
             expected[5],
             -expected[6],
         )
