@@ -124,6 +124,10 @@ def _saturated_ascent(
     max_log_step: float = 0.005,
 ) -> None:
     """Advance T and vapor together from saturation in log pressure."""
+    # A warm saturated parcel needs positive dry-air pressure in addition
+    # to at least 611.2 Pa of vapor. Reject before taking pressure ratios.
+    if pressure[-1] <= _E0:
+        raise ValueError("ascent leaves the warm range below 273.15 K")
     initial = vapor[0]
 
     def slope(temp: float, water: float) -> tuple[float, float]:
