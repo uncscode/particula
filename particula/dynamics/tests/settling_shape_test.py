@@ -220,3 +220,29 @@ def test_statistical_shape_preflight_even_without_material(wall, duration):
             process.rate(aerosol)
         else:
             process.execute(aerosol, duration)
+
+
+@pytest.mark.parametrize(
+    "geometry", ["spherical", "charged", "coupled_cylindrical"]
+)
+def test_wall_builder_shape_keys_and_setter(geometry):
+    """The public key check accepts the same shape setting as the builder."""
+    builder = par.dynamics.WallLossFactory().get_builders()[geometry]
+    parameters = dict(
+        wall_eddy_diffusivity=0.1, chamber_radius=0.5, shape_factor=1.4
+    )
+    if geometry == "charged":
+        parameters.update(chamber_geometry="spherical")
+    if geometry == "coupled_cylindrical":
+        parameters.update(
+            chamber_height=1.0, field_axis="y", wall_electric_field=0.0
+        )
+    builder.check_keys(parameters)
+    with pytest.raises(ValueError, match="invalid parameter"):
+        builder.check_keys(dict(parameters, shape_factor_units="m"))
+    builder.set_parameters(parameters)
+    assert builder.build().shape_factor == 1.4
+    factor = np.array([1.2, 1.6])
+    builder.set_shape_factor(factor)
+    factor[:] = 1
+    np.testing.assert_array_equal(builder.build().shape_factor, [1.2, 1.6])
