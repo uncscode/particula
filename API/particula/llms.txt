@@ -51710,9 +51710,11 @@ the required parameters are set before building the strategy.
 **Attributes**
 
 - `distribution_type` — Representation of the particle size distribution.
+- `settling_model` — "stokes" (default) or "drag" for rigid spheres.
 
 Methods:
 - set_distribution_type : Set the distribution type.
+- set_settling_model : Select the settling law.
 - build : Validate parameters and return a
   SedimentationCoagulationStrategy instance.
 
@@ -51720,13 +51722,23 @@ Methods:
 
 ```py title="Example of using SedimentationCoagulationBuilder"
 import particula as par
-builder = SedimentationCoagulationBuilder()
-builder.set_distribution_type("discrete")
+builder = par.dynamics.SedimentationCoagulationBuilder()
+builder.set_distribution_type("discrete").set_settling_model("drag")
 strategy = builder.build()
 # strategy is now a SedimentationCoagulationStrategy instance
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L16-L60)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L19-L107)
+
+### particula.dynamics.coagulation.coagulation_builder.sedimentation_coagulation_builder.SedimentationCoagulationBuilder.settling_model
+
+*attribute* · *instance attribute*
+
+```python
+settling_model = 'stokes'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L59-L59)
 
 ### particula.dynamics.coagulation.coagulation_builder.sedimentation_coagulation_builder.SedimentationCoagulationBuilder.required_parameters
 
@@ -51765,7 +51777,7 @@ Initialize the Sedimentation coagulation builder.
 Sets up the builder with required parameters for creating a
 SedimentationCoagulationStrategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L45-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L50-L59)
 
 ### particula.dynamics.coagulation.coagulation_builder.sedimentation_coagulation_builder.SedimentationCoagulationBuilder.build
 
@@ -51777,40 +51789,55 @@ def build() -> CoagulationStrategyABC
 
 Validate and return SedimentationCoagulationStrategy object.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L55-L60)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L101-L107)
 
 ### particula.dynamics.coagulation.coagulation_builder.sedimentation_coagulation_builder.SedimentationCoagulationBuilder.check_keys
 
 *method*
 
 ```python
-def check_keys(parameters: dict[str, Any]) -> None
+def check_keys(parameters: dict) -> None
 ```
 
-Inherited from: `particula.abc_builder.BuilderABC`
+Allow the optional unitless model alongside distribution settings.
 
-Check if the keys are present and valid.
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L78-L91)
+
+### particula.dynamics.coagulation.coagulation_builder.sedimentation_coagulation_builder.SedimentationCoagulationBuilder.set_parameters
+
+*method*
+
+```python
+def set_parameters(parameters: dict) -> Self
+```
+
+Load the distribution type and optional settling model.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L93-L99)
+
+### particula.dynamics.coagulation.coagulation_builder.sedimentation_coagulation_builder.SedimentationCoagulationBuilder.set_settling_model
+
+*method*
+
+```python
+def set_settling_model(settling_model: str) -> Self
+```
+
+Choose the settling law for the next strategy.
 
 **Parameters**
 
-- `parameters` (`dict[str, Any]`) — The parameters dictionary to check.
+- `settling_model` (`str`) — "stokes" (default) for slip-corrected Stokes settling or "drag" for rigid spheres on native CPU.
+
+**Returns**
+
+- (`Self`) — This builder for method chaining.
 
 **Raises**
 
-- `ValueError` — If any required key is missing or if trying to set
-an invalid parameter.
+- `ValueError` — If the settling model is unknown.
 
-**Examples**
-
-```py
-builder = Builder()
-builder.check_keys({
-    "parameter1": 1,
-    "parameter2": 2,
-})
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/abc_builder.py#L53-L94)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L61-L76)
 
 ### particula.dynamics.coagulation.coagulation_builder.sedimentation_coagulation_builder.SedimentationCoagulationBuilder.pre_build_check
 
@@ -51836,43 +51863,6 @@ builder.pre_build_check()
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/abc_builder.py#L132-L151)
-
-### particula.dynamics.coagulation.coagulation_builder.sedimentation_coagulation_builder.SedimentationCoagulationBuilder.set_parameters
-
-*method*
-
-```python
-def set_parameters(parameters: dict[str, Any]) -> BuilderABC
-```
-
-Inherited from: `particula.abc_builder.BuilderABC`
-
-Set parameters from a dictionary, handling any '_units' suffix.
-
-**Parameters**
-
-- `parameters` (`dict[str, Any]`) — The parameters dictionary to set.
-
-**Returns**
-
-- `BuilderABC` (`BuilderABC`) — This builder object with the set parameters.
-
-**Raises**
-
-- `ValueError` — If any required key is missing.
-- `Warning` — If using default units for any parameter.
-
-**Examples**
-
-```py
-builder = Builder().set_parameters({
-    "parameter1": 1,
-    "parameter2": 2,
-    "parameter2_units": "K",
-})
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/abc_builder.py#L96-L130)
 
 ### particula.dynamics.coagulation.coagulation_builder.sedimentation_coagulation_builder.SedimentationCoagulationBuilder.set_distribution_type
 
@@ -52961,7 +52951,7 @@ Coagulation Factory Module.
 *class*
 
 ```python
-class CoagulationFactory(StrategyFactoryABC[Union[BrownianCoagulationBuilder, ChargedCoagulationBuilder, VanDerWaalsCoagulationBuilder, TurbulentShearCoagulationBuilder, TurbulentDNSCoagulationBuilder, CombineCoagulationStrategyBuilder], CoagulationStrategyABC])
+class CoagulationFactory(StrategyFactoryABC[Union[BrownianCoagulationBuilder, ChargedCoagulationBuilder, VanDerWaalsCoagulationBuilder, SedimentationCoagulationBuilder, TurbulentShearCoagulationBuilder, TurbulentDNSCoagulationBuilder, CombineCoagulationStrategyBuilder], CoagulationStrategyABC])
 ```
 
 Bases: ``
@@ -52970,6 +52960,7 @@ Factory class for creating coagulation strategy instances
 based on a given type string. Supported types include:
     - 'brownian'
     - 'charged'
+    - 'sedimentation'
     - 'turbulent_shear'
     - 'turbulent_dns'
     - 'combine'.
@@ -52979,10 +52970,10 @@ based on a given type string. Supported types include:
 - get_strategy(strategy_type, parameters): Gets the strategy instance
     for the specified strategy type.
     - strategy_type: Type of coagulation strategy to use, can be
-        'brownian', 'charged', 'turbulent_shear', 'turbulent_dns', or
-        'combine'.
+        'brownian', 'charged', 'sedimentation', 'turbulent_shear',
+        'turbulent_dns', or 'combine'.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_factories.py#L30-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_factories.py#L33-L80)
 
 ### particula.dynamics.coagulation.coagulation_factories.CoagulationFactory.get_builders
 
@@ -52998,7 +52989,7 @@ Return the mapping of strategy types to builder instances.
 
 - (`Dict[str, Any]`) — Dictionary mapping strategy names to their corresponding builders.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_factories.py#L61-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_factories.py#L66-L80)
 
 ---
 
@@ -53571,7 +53562,7 @@ Decorated built-ins expose their material law privately. Custom kernels
 retain their existing direct material-input contract. This helper is used
 only inside a combined kernel after the outer population/control checks.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L282-L309)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L286-L313)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_validation._supports_algorithm_mode
 
@@ -53583,7 +53574,7 @@ def _supports_algorithm_mode(strategy: Any) -> bool
 
 Return True when ``strategy.kernel`` is an un-patched built-in.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L267-L279)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L271-L283)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_validation._thermal_mechanisms
 
@@ -53607,7 +53598,7 @@ def native_kernel(method: _KernelMethod) -> _KernelMethod
 
 Admit native state and retain the full kernel slot layout.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L156-L235)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L160-L239)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_validation.positive_scalar
 
@@ -53631,7 +53622,7 @@ def rate_radius(particle: ParticleData) -> NDArray[np.float64]
 
 Use the explicit PDF coordinate, otherwise the physical particle size.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L258-L264)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L262-L268)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_validation.validate_controls
 
@@ -53643,7 +53634,7 @@ def validate_controls(strategy: Any, kind: str, visiting: set[int] | None = None
 
 Revalidate mutable mechanism controls and composed distribution modes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L92-L153)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L92-L157)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_validation.validate_particle
 
@@ -53667,7 +53658,7 @@ def validate_rate_kernel(particle: ParticleData, kernel: Any) -> NDArray[np.floa
 
 Require one finite nonnegative pair value per original slot pair.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L238-L255)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L242-L259)
 
 ---
 
@@ -56146,7 +56137,7 @@ particle collisions.
 logger = logging.getLogger('particula')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/sedimentation_coagulation_strategy.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/sedimentation_coagulation_strategy.py#L29-L29)
 
 ## particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy
 
@@ -56158,36 +56149,26 @@ class SedimentationCoagulationStrategy(CoagulationStrategyABC)
 
 Bases: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-Sedimentation coagulation strategy for aerosol particles.
+Compute collisions from differential settling at unit efficiency.
 
-Implements the Seinfeld & Pandis (2016) sedimentation kernel as part of
-the CoagulationStrategyABC. This approach models collisions driven by
-gravitational settling.
+Both laws use the arithmetic mean effective density of positive-mass
+particles, independent of population counts. The default slip-corrected
+Stokes law neglects buoyancy. The CPU drag option uses rigid spheres
+and ideal dry-air density for buoyancy and Reynolds number. Prepared
+Warp execution supports only Stokes settling.
 
 **Attributes**
 
-- `distribution_type` — The particle distribution type ("discrete", "continuous_pdf", or "particle_resolved").
-
-Methods:
-- dimensionless_kernel : Raises NotImplementedError for this strategy.
-- kernel : Return the sedimentation coagulation kernel [m^3/s].
-- loss_rate : (Inherited) Calculate coagulation loss rate.
-- gain_rate : (Inherited) Calculate coagulation gain rate.
-- net_rate : (Inherited) Calculate net coagulation rate.
-- step : Perform a single step of coagulation.
-- diffusive_knudsen : Calculate the diffusive Knudsen number.
-- coulomb_potential_ratio : Compute Coulomb potential ratio.
-- friction_factor : Compute the effective friction factor.
+- `distribution_type` — Particle representation for this strategy.
+- `settling_model` — "stokes" (default) or "drag". CPU checkpoints require the same law on resume.
 
 **Examples**
 
-```py title="Sedimentation Coagulation Strategy Example"
+```py
 import particula as par
-strategy = SedimentationCoagulationStrategy(
-    distribution_type="discrete"
+strategy = par.dynamics.SedimentationCoagulationStrategy(
+    "discrete", settling_model="drag"
 )
-# Use strategy.kernel(aerosol_particle, 298.15, 101325) to get the
-# sedimentation kernel.
 ```
 
 > **References**
@@ -56195,7 +56176,17 @@ strategy = SedimentationCoagulationStrategy(
 > - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric Chemistry and
 >   Physics, Chapter 13, Equation 13A.4, Wiley.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/sedimentation_coagulation_strategy.py#L29-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/sedimentation_coagulation_strategy.py#L32-L140)
+
+### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.settling_model
+
+*attribute* · *instance attribute*
+
+```python
+settling_model = settling_model
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/sedimentation_coagulation_strategy.py#L75-L75)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.distribution_type
 
@@ -56274,7 +56265,7 @@ Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation
 *method*
 
 ```python
-def __init__(distribution_type: str)
+def __init__(distribution_type: str, *, settling_model: str = 'stokes')
 ```
 
 Initialize the sedimentation coagulation strategy.
@@ -56282,8 +56273,13 @@ Initialize the sedimentation coagulation strategy.
 **Parameters**
 
 - `distribution_type` (`str`) — Type of particle distribution ("discrete", "continuous_pdf", or "particle_resolved").
+- `settling_model` (`str`) (default: `'stokes'`) — "stokes" (default) or "drag" for rigid spheres with mean effective density greater than air density.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/sedimentation_coagulation_strategy.py#L66-L73)
+**Raises**
+
+- `ValueError` — If the distribution type or settling model is unknown.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/sedimentation_coagulation_strategy.py#L59-L75)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.dimensionless_kernel
 
@@ -56307,7 +56303,7 @@ This method is not applicable to sedimentation-based collisions.
 
 - `NotImplementedError` — Always raised for this strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/sedimentation_coagulation_strategy.py#L75-L98)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/sedimentation_coagulation_strategy.py#L77-L100)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.kernel
 
@@ -56341,7 +56337,7 @@ k_values = strategy.kernel(
 # k_values may be a single float or an array
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/sedimentation_coagulation_strategy.py#L100-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/sedimentation_coagulation_strategy.py#L102-L140)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.coulomb_potential_ratio
 
@@ -62014,8 +62010,8 @@ lw_bin, up_bin = random_choice_indices(0, 1, 2, radius, bins, rng)
 
 Sedimentation kernel for aerosol particles.
 
-Used for calculating collisions due to gravitational settling, where heavier
-particles fall faster and may collide with slower ones. The kernel follows
+Differential settling lets faster particles overtake slower ones and
+potentially collide with them. The kernel follows
 Equation 13A.4 from Seinfeld and Pandis (2016), proportional to the difference
 in settling velocities and the combined projected area of two particles.
 
@@ -62032,6 +62028,30 @@ in settling velocities and the combined projected area of two particles.
 >   and physics (3rd ed.). John Wiley & Sons. Chapter 13, Equation 13A.4.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L1-L1)
+
+## particula.dynamics.coagulation.sedimentation_kernel._drag_speeds
+
+*function*
+
+```python
+def _drag_speeds(radius: NDArray[np.float64], density: float | NDArray[np.float64], temperature: float, pressure: float) -> NDArray[np.float64]
+```
+
+Return terminal speeds [m/s] of rigid spheres in ideal dry air.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L159-L204)
+
+## particula.dynamics.coagulation.sedimentation_kernel._validate_settling_model
+
+*function*
+
+```python
+def _validate_settling_model(settling_model: str) -> None
+```
+
+Reject unknown laws before computing or translating a kernel.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L150-L156)
 
 ## particula.dynamics.coagulation.sedimentation_kernel.calculate_collision_efficiency_function
 
@@ -62069,7 +62089,7 @@ calculate_collision_efficiency_function(1e-7, 2e-7)
 > - Saffman, P. G., & Turner, J. S. (1956). On the collision of drops
 >   in turbulent clouds. Journal of Fluid Mechanics, 1(1), 16-30.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L28-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L40-L70)
 
 ## particula.dynamics.coagulation.sedimentation_kernel.get_sedimentation_kernel_sp2016
 
@@ -62081,10 +62101,9 @@ def get_sedimentation_kernel_sp2016(particle_radius: NDArray[np.float64], settli
 
 Calculate sedimentation kernel for aerosol particles (Eq 13A.4).
 
-This function computes the coagulation kernel due to gravitational
-settling, where larger particles settle faster and overtake smaller
-ones. The kernel is based on the combined diameters, the settling
-velocity difference, and the collision efficiency.
+A faster particle can overtake a slower one. The kernel depends on
+the combined diameters, the absolute difference in supplied settling
+velocities and the collision efficiency.
 
 Equation:
 - K(i, j) = (π / 4) × (Dᵢ + Dⱼ)² × |vᵢ - vⱼ| × Eᵢⱼ
@@ -62128,29 +62147,35 @@ print(kernel)
 > - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry
 >   and physics (3rd ed.). John Wiley & Sons. Chapter 13, Equation 13A.4.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L61-L131)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L73-L147)
 
 ## particula.dynamics.coagulation.sedimentation_kernel.get_sedimentation_kernel_sp2016_via_system_state
 
 *function*
 
 ```python
-def get_sedimentation_kernel_sp2016_via_system_state(particle_radius: NDArray[np.float64], particle_density: NDArray[np.float64], temperature: float, pressure: float, calculate_collision_efficiency: bool = True) -> NDArray[np.float64]
+def get_sedimentation_kernel_sp2016_via_system_state(particle_radius: NDArray[np.float64], particle_density: float | NDArray[np.float64], temperature: float, pressure: float, calculate_collision_efficiency: bool = True, *, settling_model: str = 'stokes') -> NDArray[np.float64]
 ```
 
 Calculate the sedimentation kernel (Equation 13A.4) via system state.
 
-This function first derives settling velocities using the system state
-(particle radius, density, temperature, pressure), then calls
-get_sedimentation_kernel_sp2016.
+The default uses slip-corrected Stokes speeds at all sizes and neglects
+buoyancy. Both laws use pressure for the mean free path. The rigid-sphere
+drag solver also uses ideal dry-air density p M_air / (R T) for buoyancy
+and Reynolds number. It retains slip for Stokes Re below 0.1 and solves
+the no-slip drag balance otherwise. Nearly equal spheres straddling
+this cutoff can have a finite speed difference even as their size
+difference approaches zero. Unit efficiency gives a geometric swept
+volume per second, not a measured collection rate.
 
 **Parameters**
 
 - `particle_radius` (`NDArray[np.float64]`) — Array of particle radii [m].
-- `particle_density` (`NDArray[np.float64]`) — Array of particle densities [kg/m³].
+- `particle_density` (`float | NDArray[np.float64]`) — Common density or one density per radius [kg/m³].
 - `temperature` (`float`) — Temperature [K].
 - `pressure` (`float`) — Pressure [Pa].
 - `calculate_collision_efficiency` (`bool`) (default: `True`) — Set to False to assume unit collision efficiency (Eᵢⱼ = 1) for every pair. Defaults to True.
+- `settling_model` (`str`) (default: `'stokes'`) — "stokes" (default) or "drag" for positive-radius rigid spheres denser than air.
 
 **Returns**
 
@@ -62158,6 +62183,9 @@ get_sedimentation_kernel_sp2016.
 
 **Raises**
 
+- `TypeError` — If drag inputs lack an array of radii or a scalar or
+array of densities.
+- `ValueError` — For an unknown settling model or invalid drag inputs.
 - `NotImplementedError` — The default (True) requests a collision
 efficiency calculation that is not yet implemented.
 
@@ -62186,7 +62214,7 @@ print(kernel)
 > - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry
 >   and physics (3rd ed.). John Wiley & Sons. Chapter 13, Equation 13A.4.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L134-L197)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L207-L289)
 
 ---
 
@@ -125672,7 +125700,7 @@ def _excluded_attributes(value)
 
 Return transient or non-CPU attributes omitted from CPU identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L116-L144)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L116-L151)
 
 ## particula.execution.cpu_configuration._freeze
 
@@ -125684,7 +125712,7 @@ def _freeze(value)
 
 Represent configuration as data, without retaining live objects.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L147-L178)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L154-L185)
 
 ## particula.execution.cpu_configuration.condensation_identity
 
@@ -125696,7 +125724,7 @@ def condensation_identity(strategy)
 
 Retain all declared CPU transport, mapping and thermodynamic inputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L181-L183)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L188-L190)
 
 ## particula.execution.cpu_configuration.cpu_process_identity
 
@@ -125708,7 +125736,7 @@ def cpu_process_identity(process)
 
 Retain native configuration without imposing GPU capability limits.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L186-L209)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L193-L216)
 
 ---
 
@@ -147570,7 +147598,7 @@ def _compile_coagulation(plan, context: BuiltinPreparationContext)
 
 Retain the common collision sampler with optional ion rate work.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L600-L705)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L607-L712)
 
 ## particula.execution.prepared_processes._compile_dilution
 
@@ -147582,7 +147610,7 @@ def _compile_dilution(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Bind the native exponential dilution operation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L518-L539)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L525-L546)
 
 ## particula.execution.prepared_processes._compile_process
 
@@ -147594,7 +147622,7 @@ def _compile_process(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Prepare a built-in through its explicit adapter contract.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L510-L515)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L517-L522)
 
 ## particula.execution.prepared_processes._compile_wall_loss
 
@@ -147606,7 +147634,7 @@ def _compile_wall_loss(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Bind the admitted neutral or charged wall-loss operation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L542-L580)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L549-L587)
 
 ## particula.execution.prepared_processes._coupled_wall_plan
 
@@ -147618,7 +147646,7 @@ def _coupled_wall_plan(strategy, geometry)
 
 Preserve the physical chamber, axis and signed field for restart.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L388-L405)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L395-L412)
 
 ## particula.execution.prepared_processes._get_coagulation_mechanism
 
@@ -147630,7 +147658,7 @@ def _get_coagulation_mechanism(plan)
 
 Build the native device mechanism from a validated, immutable plan.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L583-L597)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L590-L604)
 
 ## particula.execution.prepared_processes._plan_coagulation
 
@@ -147654,7 +147682,7 @@ def _plan_coagulation_mechanisms(strategy: Any, *, algorithm_mode: str = 'optimi
 
 Freeze native GPU collision laws independently of the sampling method.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L292-L378)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L292-L385)
 
 ## particula.execution.prepared_processes._plan_dilution
 
@@ -147690,7 +147718,7 @@ def _plan_wall_loss(process: Any, aerosol: Aerosol) -> _ProcessPlan
 
 Freeze neutral/charged chamber geometry and explicit electric fields.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L381-L385)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L388-L392)
 
 ## particula.execution.prepared_processes._wall_loss_plan
 
@@ -147705,7 +147733,7 @@ Freeze physical geometry and charge inputs for a native wall strategy.
 Coupled films preserve the signed scalar and axis on both paths.
 Only the original charged rectangular kernel requires a vector.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L408-L507)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L415-L514)
 
 ## particula.execution.prepared_processes.configure_coagulation_work
 
@@ -147750,7 +147778,7 @@ Return explicit fixed-step support independently of resolved adapters.
 - Device, graph and restart support. Standalone samplers can expose
 - different capabilities from this fixed-address composition.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L741-L790)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L748-L797)
 
 ## particula.execution.prepared_processes.statistical_node_processes
 
@@ -147772,7 +147800,7 @@ Select the single shared node layout before uploading any arrays.
 - Growth, particle chemistry and gas kinetics in canonical binding
 - order. Execution still follows the caller's original sequence.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L708-L738)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L715-L745)
 
 ---
 

@@ -11,7 +11,7 @@ Coagulation Factory Module.
 *class*
 
 ```python
-class CoagulationFactory(StrategyFactoryABC[Union[BrownianCoagulationBuilder, ChargedCoagulationBuilder, VanDerWaalsCoagulationBuilder, TurbulentShearCoagulationBuilder, TurbulentDNSCoagulationBuilder, CombineCoagulationStrategyBuilder], CoagulationStrategyABC])
+class CoagulationFactory(StrategyFactoryABC[Union[BrownianCoagulationBuilder, ChargedCoagulationBuilder, VanDerWaalsCoagulationBuilder, SedimentationCoagulationBuilder, TurbulentShearCoagulationBuilder, TurbulentDNSCoagulationBuilder, CombineCoagulationStrategyBuilder], CoagulationStrategyABC])
 ```
 
 Bases: ``
@@ -20,6 +20,7 @@ Factory class for creating coagulation strategy instances
 based on a given type string. Supported types include:
     - 'brownian'
     - 'charged'
+    - 'sedimentation'
     - 'turbulent_shear'
     - 'turbulent_dns'
     - 'combine'.
@@ -29,10 +30,10 @@ based on a given type string. Supported types include:
 - get_strategy(strategy_type, parameters): Gets the strategy instance
     for the specified strategy type.
     - strategy_type: Type of coagulation strategy to use, can be
-        'brownian', 'charged', 'turbulent_shear', 'turbulent_dns', or
-        'combine'.
+        'brownian', 'charged', 'sedimentation', 'turbulent_shear',
+        'turbulent_dns', or 'combine'.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_factories.py#L30-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_factories.py#L33-L80)
 
 ### particula.dynamics.coagulation.coagulation_factories.CoagulationFactory.get_builders
 
@@ -48,4 +49,4 @@ Return the mapping of strategy types to builder instances.
 
 - (`Dict[str, Any]`) — Dictionary mapping strategy names to their corresponding builders.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_factories.py#L61-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_factories.py#L66-L80)

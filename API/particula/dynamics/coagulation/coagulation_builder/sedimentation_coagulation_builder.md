@@ -25,9 +25,11 @@ the required parameters are set before building the strategy.
 **Attributes**
 
 - `distribution_type` — Representation of the particle size distribution.
+- `settling_model` — "stokes" (default) or "drag" for rigid spheres.
 
 Methods:
 - set_distribution_type : Set the distribution type.
+- set_settling_model : Select the settling law.
 - build : Validate parameters and return a
   SedimentationCoagulationStrategy instance.
 
@@ -35,13 +37,23 @@ Methods:
 
 ```py title="Example of using SedimentationCoagulationBuilder"
 import particula as par
-builder = SedimentationCoagulationBuilder()
-builder.set_distribution_type("discrete")
+builder = par.dynamics.SedimentationCoagulationBuilder()
+builder.set_distribution_type("discrete").set_settling_model("drag")
 strategy = builder.build()
 # strategy is now a SedimentationCoagulationStrategy instance
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L16-L60)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L19-L107)
+
+### particula.dynamics.coagulation.coagulation_builder.sedimentation_coagulation_builder.SedimentationCoagulationBuilder.settling_model
+
+*attribute* · *instance attribute*
+
+```python
+settling_model = 'stokes'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L59-L59)
 
 ### particula.dynamics.coagulation.coagulation_builder.sedimentation_coagulation_builder.SedimentationCoagulationBuilder.required_parameters
 
@@ -80,7 +92,7 @@ Initialize the Sedimentation coagulation builder.
 Sets up the builder with required parameters for creating a
 SedimentationCoagulationStrategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L45-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L50-L59)
 
 ### particula.dynamics.coagulation.coagulation_builder.sedimentation_coagulation_builder.SedimentationCoagulationBuilder.build
 
@@ -92,40 +104,55 @@ def build() -> CoagulationStrategyABC
 
 Validate and return SedimentationCoagulationStrategy object.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L55-L60)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L101-L107)
 
 ### particula.dynamics.coagulation.coagulation_builder.sedimentation_coagulation_builder.SedimentationCoagulationBuilder.check_keys
 
 *method*
 
 ```python
-def check_keys(parameters: dict[str, Any]) -> None
+def check_keys(parameters: dict) -> None
 ```
 
-Inherited from: `particula.abc_builder.BuilderABC`
+Allow the optional unitless model alongside distribution settings.
 
-Check if the keys are present and valid.
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L78-L91)
+
+### particula.dynamics.coagulation.coagulation_builder.sedimentation_coagulation_builder.SedimentationCoagulationBuilder.set_parameters
+
+*method*
+
+```python
+def set_parameters(parameters: dict) -> Self
+```
+
+Load the distribution type and optional settling model.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L93-L99)
+
+### particula.dynamics.coagulation.coagulation_builder.sedimentation_coagulation_builder.SedimentationCoagulationBuilder.set_settling_model
+
+*method*
+
+```python
+def set_settling_model(settling_model: str) -> Self
+```
+
+Choose the settling law for the next strategy.
 
 **Parameters**
 
-- `parameters` (`dict[str, Any]`) — The parameters dictionary to check.
+- `settling_model` (`str`) — "stokes" (default) for slip-corrected Stokes settling or "drag" for rigid spheres on native CPU.
+
+**Returns**
+
+- (`Self`) — This builder for method chaining.
 
 **Raises**
 
-- `ValueError` — If any required key is missing or if trying to set
-an invalid parameter.
+- `ValueError` — If the settling model is unknown.
 
-**Examples**
-
-```py
-builder = Builder()
-builder.check_keys({
-    "parameter1": 1,
-    "parameter2": 2,
-})
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/abc_builder.py#L53-L94)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L61-L76)
 
 ### particula.dynamics.coagulation.coagulation_builder.sedimentation_coagulation_builder.SedimentationCoagulationBuilder.pre_build_check
 
@@ -151,43 +178,6 @@ builder.pre_build_check()
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/abc_builder.py#L132-L151)
-
-### particula.dynamics.coagulation.coagulation_builder.sedimentation_coagulation_builder.SedimentationCoagulationBuilder.set_parameters
-
-*method*
-
-```python
-def set_parameters(parameters: dict[str, Any]) -> BuilderABC
-```
-
-Inherited from: `particula.abc_builder.BuilderABC`
-
-Set parameters from a dictionary, handling any '_units' suffix.
-
-**Parameters**
-
-- `parameters` (`dict[str, Any]`) — The parameters dictionary to set.
-
-**Returns**
-
-- `BuilderABC` (`BuilderABC`) — This builder object with the set parameters.
-
-**Raises**
-
-- `ValueError` — If any required key is missing.
-- `Warning` — If using default units for any parameter.
-
-**Examples**
-
-```py
-builder = Builder().set_parameters({
-    "parameter1": 1,
-    "parameter2": 2,
-    "parameter2_units": "K",
-})
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/abc_builder.py#L96-L130)
 
 ### particula.dynamics.coagulation.coagulation_builder.sedimentation_coagulation_builder.SedimentationCoagulationBuilder.set_distribution_type
 

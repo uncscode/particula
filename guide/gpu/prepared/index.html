@@ -69,7 +69,7 @@ the full collection of CPU strategies or direct GPU mechanism masks.</p>
 </tr>
 <tr>
 <td>Coagulation</td>
-<td><code dir="auto">Coagulation</code> with Brownian, charged, SP2016 sedimentation, ST1956 shear, or their combined strategy</td>
+<td><code dir="auto">Coagulation</code> with Brownian, charged, SP2016 Stokes sedimentation, ST1956 shear, or their combined strategy</td>
 <td>Particle-resolved, equal positive active counts, default interpolation controls; at most one of each mechanism. A charged strategy selects its fit; combining it explicitly with Brownian sums both terms.</td>
 </tr>
 <tr>
@@ -132,7 +132,9 @@ version are frozen in checkpoints. All 15 nonempty mechanism subsets share
 exact tiled pair reduction with quadratic work and bounded scratch; population
 size has no algorithmic cap. Slot indices remain signed int32. Prepared
 sedimentation retains the CPU strategy’s mean material density convention;
-the direct kernel uses each particle’s effective density.</p>
+the direct kernel uses each particle’s effective density. Both use Stokes
+settling. Preparation rejects the native CPU strategy’s <code dir="auto">settling_model="drag"</code>
+on Warp CPU and CUDA.</p>
 <p>By default, each step admits conservative trial demand before touching coagulation outputs,
 particles or RNG. Excessive demand latches a failure; <code dir="auto">synchronize()</code>,
 <code dir="auto">snapshot()</code> or another observation boundary reports it. Reduce the configured
