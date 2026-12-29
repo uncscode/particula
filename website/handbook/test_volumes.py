@@ -13,6 +13,7 @@ from PIL import Image
 from volumes import (
     COVERS,
     check_archive,
+    check_index,
     cover_path,
     localize,
     select,
@@ -100,6 +101,42 @@ class VolumeTests(unittest.TestCase):
         root[0].set("href", "s002.xhtml#missing")
         with self.assertRaises(ValueError):
             localize({"s002": root}, ids)
+
+    def test_split_entry(self):
+        """A local passage must not hide a lost onward bookmark."""
+        route = "theory/parts/part-i/subject-index"
+        ids = {
+            route: "s001",
+            "theory/thermodynamics/water": "s002",
+            "theory/parts/weather-climate/subject-index": "s003",
+        }
+        expected = {
+            "activity-water": [
+                "../../thermodynamics/water.md#theory-4.1.2",
+                "../weather-climate/subject-index.md#activity-water",
+            ]
+        }
+        root = html.fromstring("""<div><ul>
+            <li><a id="activity-water"></a>
+            <a href="s002.xhtml#theory-4.1.2">I.4.1</a>
+            <a href="s003.xhtml#activity-water">Part II</a></li>
+            <li>Other term</li>
+            </ul></div>""")
+        localize(
+            {
+                "s001": root,
+                "s002": html.fromstring(
+                    '<div><p id="theory-4.1.2">Activity</p></div>'
+                ),
+            },
+            ids,
+        )
+        subset = {route: "s001", "theory/thermodynamics/water": "s002"}
+        check_index(root, route, subset, expected)
+        first, second = root.xpath(".//li")
+        second.append(first[-1])
+        with self.assertRaisesRegex(ValueError, "activity-water"):
+            check_index(root, route, subset, expected)
 
     def test_archive_rejects_bad_fragment(self):
         """Recheck the packaged links after all conversions."""
