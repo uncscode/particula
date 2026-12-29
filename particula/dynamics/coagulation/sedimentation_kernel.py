@@ -70,7 +70,7 @@ def _efficiency_value(value: object) -> float:
         factor = float(value)
     except OverflowError as error:
         raise ValueError(message) from error
-    if not np.isfinite(factor):
+    if not np.isfinite(factor) or factor < 0:
         raise ValueError(message)
     return factor
 
@@ -91,6 +91,7 @@ def _pair_vector(values: NDArray[np.float64], name: str) -> NDArray[np.float64]:
         or np.ma.is_masked(values)
         or values.ndim != 1
         or values.dtype.kind not in "iuf"
+        or not np.all(np.isfinite(values))
     ):
         raise ValueError(f"{name} must be an unmasked finite real 1D array")
     with np.errstate(over="ignore"):
