@@ -80,7 +80,12 @@ class IonSurface:
 
 @dataclass(frozen=True)
 class SpeciesEquilibrium:
-    """Physical mass and charge balances plus the condensed equilibrium."""
+    """Physical mass and charge balances plus the condensed equilibrium.
+
+    `residual` reports the dimensionless error of the gas or surface solve.
+    It is zero when no such equations are evaluated. Mass and charge closure
+    are checked separately and do not establish dry gas-solid equilibrium.
+    """
 
     inventory: SpeciesInventory
     condensed: object
@@ -546,6 +551,25 @@ def _prepare_budget(provider, inventory, reactions, temperature, solids):
     )
 
 
+def _check_dry_ammonium_chloride(provider, solids, budget):
+    """Identify the NH3 + HCl ⇌ NH4Cl cycle independently of phase labels."""
+    reactions = [gas.aqueous for gas in budget.reactions.values()]
+    if NH3_298.aqueous not in reactions or HCL_298.aqueous not in reactions:
+        return
+    # The two dissolution reactions cancel H+. Either gas or condensed
+    # material can supply the conserved ammonium and chloride equivalents.
+    components = provider.mixture.components
+    if not any(components.get(name) == {204: 1, 242: 1} for name in solids):
+        return
+    ions = budget.model.ions
+    totals = budget.conserved[len(budget.model.neutrals) :]
+    if totals[ions.index(204)] > 0 and totals[ions.index(242)] > 0:
+        raise ValueError(
+            "dry NH4Cl gas-solid exchange is unsupported: NH3 and HCl "
+            "dissolution reactions require a liquid reference"
+        )
+
+
 def equilibrate_species(
     provider,
     *,
@@ -563,6 +587,9 @@ def equilibrate_species(
     Solid and aqueous subproblems run on the selected liquid backend. The gas
     and interfacial equations are solved on the host. Fixed-volume, ideal-gas,
     instantaneous internal equilibrium and a common temperature are assumed.
+
+    Raises:
+        ValueError: If dry NH4Cl exchange with NH3 and HCl is requested.
     """
     from .solids import solve_ionic_solid_liquid
 
@@ -638,6 +665,7 @@ def equilibrate_species(
         for j, g in enumerate(reactions.values())
     ):
         # Aqueous gas laws have no liquid reference after complete dry-out.
+        _check_dry_ammonium_chloride(provider, solids, budget)
         a = aqueous[n:] + dry + surface0
         result = liquid(aqueous[:n], a)
         residue = result.dry_ion_masses * 1e-9 / mw[n:]
