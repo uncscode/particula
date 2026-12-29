@@ -26,10 +26,12 @@ the required parameters are set before building the strategy.
 
 - `distribution_type` — Representation of the particle size distribution.
 - `settling_model` — "stokes" (default) or "drag" for rigid spheres.
+- `collision_efficiency` (`CollisionEfficiency | None`) — Optional constant or radius-pair function.
 
 Methods:
 - set_distribution_type : Set the distribution type.
 - set_settling_model : Select the settling law.
+- set_collision_efficiency : Set a constant or radius-pair function.
 - build : Validate parameters and return a
   SedimentationCoagulationStrategy instance.
 
@@ -43,7 +45,17 @@ strategy = builder.build()
 # strategy is now a SedimentationCoagulationStrategy instance
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L19-L107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L23-L130)
+
+### particula.dynamics.coagulation.coagulation_builder.sedimentation_coagulation_builder.SedimentationCoagulationBuilder.collision_efficiency
+
+*attribute* · *instance attribute*
+
+```python
+collision_efficiency: CollisionEfficiency | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L66-L66)
 
 ### particula.dynamics.coagulation.coagulation_builder.sedimentation_coagulation_builder.SedimentationCoagulationBuilder.settling_model
 
@@ -53,7 +65,7 @@ strategy = builder.build()
 settling_model = 'stokes'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L59-L59)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L65-L65)
 
 ### particula.dynamics.coagulation.coagulation_builder.sedimentation_coagulation_builder.SedimentationCoagulationBuilder.required_parameters
 
@@ -92,7 +104,7 @@ Initialize the Sedimentation coagulation builder.
 Sets up the builder with required parameters for creating a
 SedimentationCoagulationStrategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L50-L59)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L56-L66)
 
 ### particula.dynamics.coagulation.coagulation_builder.sedimentation_coagulation_builder.SedimentationCoagulationBuilder.build
 
@@ -104,7 +116,7 @@ def build() -> CoagulationStrategyABC
 
 Validate and return SedimentationCoagulationStrategy object.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L101-L107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L123-L130)
 
 ### particula.dynamics.coagulation.coagulation_builder.sedimentation_coagulation_builder.SedimentationCoagulationBuilder.check_keys
 
@@ -114,9 +126,23 @@ Validate and return SedimentationCoagulationStrategy object.
 def check_keys(parameters: dict) -> None
 ```
 
-Allow the optional unitless model alongside distribution settings.
+Check distribution and optional sedimentation settings.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L78-L91)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L95-L109)
+
+### particula.dynamics.coagulation.coagulation_builder.sedimentation_coagulation_builder.SedimentationCoagulationBuilder.set_collision_efficiency
+
+*method*
+
+```python
+def set_collision_efficiency(collision_efficiency: CollisionEfficiency | None) -> Self
+```
+
+Set a nonnegative factor or a function of ordered radii [m].
+
+Pass None to restore geometric collisions.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L68-L76)
 
 ### particula.dynamics.coagulation.coagulation_builder.sedimentation_coagulation_builder.SedimentationCoagulationBuilder.set_parameters
 
@@ -126,9 +152,9 @@ Allow the optional unitless model alongside distribution settings.
 def set_parameters(parameters: dict) -> Self
 ```
 
-Load the distribution type and optional settling model.
+Load the distribution and optional sedimentation settings.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L93-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L111-L121)
 
 ### particula.dynamics.coagulation.coagulation_builder.sedimentation_coagulation_builder.SedimentationCoagulationBuilder.set_settling_model
 
@@ -152,7 +178,7 @@ Choose the settling law for the next strategy.
 
 - `ValueError` — If the settling model is unknown.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L61-L76)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/sedimentation_coagulation_builder.py#L78-L93)
 
 ### particula.dynamics.coagulation.coagulation_builder.sedimentation_coagulation_builder.SedimentationCoagulationBuilder.pre_build_check
 

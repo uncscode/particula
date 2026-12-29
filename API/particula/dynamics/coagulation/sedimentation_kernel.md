@@ -23,6 +23,26 @@ in settling velocities and the combined projected area of two particles.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L1-L1)
 
+## particula.dynamics.coagulation.sedimentation_kernel.CollisionEfficiency
+
+*attribute* · *module attribute*
+
+```python
+CollisionEfficiency = float | Callable[[float, float], float]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L40-L40)
+
+## particula.dynamics.coagulation.sedimentation_kernel._MISSING_EFFICIENCY
+
+*attribute* · *module attribute*
+
+```python
+_MISSING_EFFICIENCY = 'No built-in collision efficiency. Supply collision_efficiency or set calculate_collision_efficiency=False for geometric collisions.'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L42-L45)
+
 ## particula.dynamics.coagulation.sedimentation_kernel._drag_speeds
 
 *function*
@@ -33,7 +53,43 @@ def _drag_speeds(radius: NDArray[np.float64], density: float | NDArray[np.float6
 
 Return terminal speeds [m/s] of rigid spheres in ideal dry air.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L159-L204)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L205-L250)
+
+## particula.dynamics.coagulation.sedimentation_kernel._efficiency_value
+
+*function*
+
+```python
+def _efficiency_value(value: object) -> float
+```
+
+Validate the effective-to-geometric cross-section ratio.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L59-L75)
+
+## particula.dynamics.coagulation.sedimentation_kernel._normalize_efficiency
+
+*function*
+
+```python
+def _normalize_efficiency(efficiency: CollisionEfficiency | None) -> CollisionEfficiency | None
+```
+
+Keep user functions intact and store constants as Python floats.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L78-L84)
+
+## particula.dynamics.coagulation.sedimentation_kernel._pair_vector
+
+*function*
+
+```python
+def _pair_vector(values: NDArray[np.float64], name: str) -> NDArray[np.float64]
+```
+
+Validate a vector before pair broadcasting or scalar callback use.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L87-L101)
 
 ## particula.dynamics.coagulation.sedimentation_kernel._validate_settling_model
 
@@ -45,7 +101,7 @@ def _validate_settling_model(settling_model: str) -> None
 
 Reject unknown laws before computing or translating a kernel.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L150-L156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L196-L202)
 
 ## particula.dynamics.coagulation.sedimentation_kernel.calculate_collision_efficiency_function
 
@@ -55,42 +111,20 @@ Reject unknown laws before computing or translating a kernel.
 def calculate_collision_efficiency_function(radius1: float, radius2: float) -> float
 ```
 
-Calculate the collision efficiency between two particles (placeholder).
+Retain the legacy placeholder for radii in metres.
 
-This function calculates the collision efficiency E for two particles
-of radii radius1 and radius2, which can depend on additional factors
-(e.g., fluid flow or electrostatic forces). Currently not implemented.
+**Raises**
 
-**Parameters**
+- `NotImplementedError` — Always. Pass a user function to the kernel.
 
-- `radius1` (`float`) — The radius of the first particle [m].
-- `radius2` (`float`) — The radius of the second particle [m].
-
-**Returns**
-
-- (`float`) — Collision efficiency [dimensionless].
-
-**Examples**
-
-```py
-# Not implemented
-calculate_collision_efficiency_function(1e-7, 2e-7)
-# Raises NotImplementedError
-```
-
-> **References**
->
-> - Saffman, P. G., & Turner, J. S. (1956). On the collision of drops
->   in turbulent clouds. Journal of Fluid Mechanics, 1(1), 16-30.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L40-L70)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L48-L56)
 
 ## particula.dynamics.coagulation.sedimentation_kernel.get_sedimentation_kernel_sp2016
 
 *function*
 
 ```python
-def get_sedimentation_kernel_sp2016(particle_radius: NDArray[np.float64], settling_velocities: NDArray[np.float64], calculate_collision_efficiency: bool = True) -> NDArray[np.float64]
+def get_sedimentation_kernel_sp2016(particle_radius: NDArray[np.float64], settling_velocities: NDArray[np.float64], calculate_collision_efficiency: bool = True, *, collision_efficiency: CollisionEfficiency | None = None) -> NDArray[np.float64]
 ```
 
 Calculate sedimentation kernel for aerosol particles (Eq 13A.4).
@@ -107,9 +141,10 @@ Equation:
 
 **Parameters**
 
-- `particle_radius` (`NDArray[np.float64]`) — Array of particle radii [m].
-- `settling_velocities` (`NDArray[np.float64]`) — Array of particle settling velocities [m/s].
-- `calculate_collision_efficiency` (`bool`) (default: `True`) — Set to False to assume unit collision efficiency (Eᵢⱼ = 1) for every pair. Defaults to True.
+- `particle_radius` (`NDArray[np.float64]`) — Nonnegative, finite 1D array of radii [m].
+- `settling_velocities` (`NDArray[np.float64]`) — Matching finite 1D array of velocities [m/s].
+- `calculate_collision_efficiency` (`bool`) (default: `True`) — True (default) requires a supplied efficiency. False assumes unity and rejects a supplied value.
+- `collision_efficiency` (`CollisionEfficiency | None`) (default: `None`) — Dimensionless constant or deterministic function of (smaller radius, larger radius) in metres. Return a finite real scalar >= 0, including for equal radii.
 
 **Returns**
 
@@ -117,8 +152,8 @@ Equation:
 
 **Raises**
 
-- `NotImplementedError` — The default (True) requests a collision
-efficiency calculation that is not yet implemented.
+- `ValueError` — Invalid vectors, efficiency, or flag combination.
+- `NotImplementedError` — True without a supplied efficiency.
 
 **Examples**
 
@@ -141,14 +176,14 @@ print(kernel)
 > - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry
 >   and physics (3rd ed.). John Wiley & Sons. Chapter 13, Equation 13A.4.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L73-L147)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L104-L193)
 
 ## particula.dynamics.coagulation.sedimentation_kernel.get_sedimentation_kernel_sp2016_via_system_state
 
 *function*
 
 ```python
-def get_sedimentation_kernel_sp2016_via_system_state(particle_radius: NDArray[np.float64], particle_density: float | NDArray[np.float64], temperature: float, pressure: float, calculate_collision_efficiency: bool = True, *, settling_model: str = 'stokes') -> NDArray[np.float64]
+def get_sedimentation_kernel_sp2016_via_system_state(particle_radius: NDArray[np.float64], particle_density: float | NDArray[np.float64], temperature: float, pressure: float, calculate_collision_efficiency: bool = True, *, settling_model: str = 'stokes', collision_efficiency: CollisionEfficiency | None = None) -> NDArray[np.float64]
 ```
 
 Calculate the sedimentation kernel (Equation 13A.4) via system state.
@@ -168,7 +203,8 @@ volume per second, not a measured collection rate.
 - `particle_density` (`float | NDArray[np.float64]`) — Common density or one density per radius [kg/m³].
 - `temperature` (`float`) — Temperature [K].
 - `pressure` (`float`) — Pressure [Pa].
-- `calculate_collision_efficiency` (`bool`) (default: `True`) — Set to False to assume unit collision efficiency (Eᵢⱼ = 1) for every pair. Defaults to True.
+- `calculate_collision_efficiency` (`bool`) (default: `True`) — True (default) requires a supplied efficiency. False assumes unity and rejects a supplied value.
+- `collision_efficiency` (`CollisionEfficiency | None`) (default: `None`) — Dimensionless constant or deterministic function of (smaller radius, larger radius) in metres. Return a finite real scalar >= 0, including for equal radii.
 - `settling_model` (`str`) (default: `'stokes'`) — "stokes" (default) or "drag" for positive-radius rigid spheres denser than air.
 
 **Returns**
@@ -179,9 +215,8 @@ volume per second, not a measured collection rate.
 
 - `TypeError` — If drag inputs lack an array of radii or a scalar or
 array of densities.
-- `ValueError` — For an unknown settling model or invalid drag inputs.
-- `NotImplementedError` — The default (True) requests a collision
-efficiency calculation that is not yet implemented.
+- `ValueError` — Invalid settling model, inputs or efficiency controls.
+- `NotImplementedError` — True without a supplied efficiency.
 
 **Examples**
 
@@ -208,4 +243,4 @@ print(kernel)
 > - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry
 >   and physics (3rd ed.). John Wiley & Sons. Chapter 13, Equation 13A.4.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L207-L289)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L253-L348)
