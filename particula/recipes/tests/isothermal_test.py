@@ -135,6 +135,11 @@ def test_native_transfer(tmp_path, volume, ratio):
     np.testing.assert_allclose(
         liquid - liquid[0], vapor[0] - vapor, rtol=1e-11, atol=0
     )
+    if volume == 0.25 and ratio == 1.02:
+        # Net uptake in the simulation recipes guide, to the nearest 1e-9 kg.
+        np.testing.assert_allclose(
+            liquid[-1] - liquid[0], 1.664e-6, rtol=0, atol=5e-10
+        )
     assert (liquid[-1] / liquid[0] - 1) * np.sign(ratio - 1) > 0.005
 
 

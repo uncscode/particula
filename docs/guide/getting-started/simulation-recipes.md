@@ -330,7 +330,10 @@ finite initial partial pressures in every gas lane, including inert
 gases, and finite positive transport coefficients for water in every bin.
 The [vapor diffusion path](../processes/condensation.md#vapor-diffusivity-and-the-collision-limit)
 uses the supplied diffusivity. Changing pressure alone leaves the
-coefficient unchanged. Supply a diffusivity appropriate to the conditions.
+coefficient unchanged. The resolver checks for finite positive pressure
+but cannot tell whether the supplied diffusivity fits that pressure and
+temperature. Check both conditions when choosing the diffusivity.
+
 The runner checks total water after each step
 against its initial value within 10⁻¹² relative before publishing. There
 are no pair interactions, so `slot_pair_steps` is zero.
