@@ -39,7 +39,7 @@ def _peak_height(kappa, dry, length, growth):
         g = Decimal.from_float(growth)
         kelvin = Decimal.from_float(length) / (Decimal.from_float(dry) * g)
         activity = (1 + Decimal.from_float(kappa) / (g**3 - 1)).ln()
-        return float(kelvin - activity)
+        return kelvin - activity
 
 
 def _forward_maximum(kappa, dry, length):
@@ -71,14 +71,18 @@ def _forward_maximum(kappa, dry, length):
         # and near ties before selecting the wet diameter.
         close = np.minimum(np.abs(peak[split]), np.abs(peak[split] - other))
         refine = close <= np.sqrt(np.finfo(float).eps) * kelvin_ratio[split]
+        higher = other > peak[split]
+        best = np.maximum(peak[split], other)
         indices = np.flatnonzero(split)
         for j in np.flatnonzero(refine):
             i = indices[j]
-            peak[i] = _peak_height(kappa[i], dry[i], length[i], growth[i])
-            other[j] = _peak_height(kappa[i], dry[i], length[i], size[j])
-        higher = other > peak[split]
+            inner = _peak_height(kappa[i], dry[i], length[i], growth[i])
+            outer = _peak_height(kappa[i], dry[i], length[i], size[j])
+            # Distinct heights can round to the same float64.
+            higher[j] = outer > inner
+            best[j] = float(max(inner, outer))
         growth[split] = np.where(higher, size, growth[split])
-        peak[split] = np.maximum(peak[split], other)
+        peak[split] = best
     return peak, growth
 
 

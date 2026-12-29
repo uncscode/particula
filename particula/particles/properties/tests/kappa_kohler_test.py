@@ -252,3 +252,17 @@ def test_forward_near_unity_competing_peaks():
         get_kappa_kohler_critical_saturation_ratio(
             1e50, 1.0, np.nextafter(length, 0)
         )
+
+
+def test_forward_peak_diameter_across_rounded_tie():
+    """Select the higher peak before rounding its height to float64."""
+    dry = 9.202350075411315e-9
+    length = 8.360763632905838e-8
+    # Independent 80-digit bisection in wet/dry diameter gives an outer
+    # advantage of 1.36e-17 in log(S). The next length reverses the order.
+    _, wet = get_kappa_kohler_critical_saturation_ratio(
+        1000, dry, [length, np.nextafter(length, np.inf)]
+    )
+    np.testing.assert_allclose(
+        wet, [1.5104431717129142e-7, 1.0843831317535576e-8], rtol=2e-14, atol=0
+    )
