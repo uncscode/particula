@@ -31,7 +31,8 @@ root. Matplotlib is optional.
 python docs/studies/tutorials/coagulation-populations/brownian_recipe.py
 ```
 
-Expect relative changes of about −7.01 × 10⁻⁵ in number density and
+With the midpoint widths introduced after the 0.5.0 release, expect
+relative changes of about −7.01 × 10⁻⁵ in number density and
 −4.98 × 10⁻⁸ in particle mass density. The tutorial compares the full
 0.25 and 0.50 m³ histories and removes its temporary files on exit.
 

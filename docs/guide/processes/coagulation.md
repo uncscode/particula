@@ -309,16 +309,17 @@ in radius, including on a logarithmic grid. Divide each bin concentration
 by its width before interpolating the collision density and multiply the
 result by the product bin's width. Loss already sums per-bin concentrations.
 
-Earlier calculations used forward spacings, which can undercount births
-on expanding grids. Rerun affected discrete simulations from their initial
+The 0.5.0 release used forward spacings, which can undercount births on
+expanding grids. The midpoint widths described here are a change since
+that release. Rerun affected discrete simulations from their initial
 populations before comparing number or mass histories. The midpoint rule
 still approximates the birth integral. Resolve the peak and both tails,
 especially when the first or last bin carries appreciable material.
 
-A peak confined to one endpoint can produce spurious mass gain. For
-example, put all 10¹² particles per m³ at the first of eight log-spaced
-radii from 10 to 100 nm. With a constant kernel of 10⁻¹⁵ m³/s, one 10 s
-step adds about 5.6% to total particle volume even though every collision
+A peak confined to one bin can produce spurious mass gain, even in the
+interior. For example, put all 10¹² particles per m³ at the first of eight
+log-spaced radii from 10 to 100 nm. With a constant kernel of 10⁻¹⁵ m³/s, one
+10 s step adds about 5.6% to total particle volume even though every collision
 product fits on the grid. The narrow endpoint cell amplifies interpolation
 error for this unresolved peak. Extend the grid and resolve the distribution
 before interpreting the result.
