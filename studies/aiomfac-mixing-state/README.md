@@ -1,9 +1,11 @@
 # A humidity ramp across 1,000 individually resolved droplets
 
-The JSON files and numbers here record the original viscosity-path run.
+The numbers below and the original `ramp.json`, `equilibrium.json` and
+`timestep-refinement.json` record the viscosity-path run.
 Use revision `230728ddcffdb80f3d5e1e5904664449ded8edc8` for the pre-correction
 transport law. The commands below now use each vapor’s diffusion path,
-as in the [updated worked example](../../docs/studies/examples/thermodynamics/equilibria/aiomfac_mixing_state_ramp.py).
+as in the [new refinement check](timestep-refinement-diffusion.json)
+and the [updated worked example](../../docs/studies/examples/thermodynamics/equilibria/aiomfac_mixing_state_ramp.py).
 
 All 1,000 droplets began with one liquid and developed a second liquid as humidity fell. At six consecutive observations the counts of newly split droplets were 14, 191, 324, 254, 192 and 25. Their first two-liquid observations spanned **85.75% to 84.50% RH**. Each onset lies between that droplet's preceding one-liquid observation and its first two-liquid observation, about 0.25 RH percentage points apart.
 
