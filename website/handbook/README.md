@@ -115,6 +115,23 @@ build, even when the edition and sources match.
    `particula-handbook.epub` filenames. To withdraw a link, restore the prior
    known-good edition or the empty default and rebuild the site.
 
+## Stop a pending edition
+
+To withdraw an edition, **cancel its in-progress Handbook editions run**
+in Actions, including any pending retry. Reverting VERSION alone cannot
+guarantee cancellation. The publisher reads upstream main's VERSION before
+creating the draft and again after verifying uploads, just before reserving
+the tag. A lower, missing, malformed or unreadable version stops the run.
+An equal or higher version allows the original edition to proceed at its
+original push SHA, so a later increase does not cancel an earlier one.
+
+A temporary rollback between reads can go unnoticed. A rollback or
+cancellation after the final read may arrive too late to stop a tag or
+publication. Inspect the draft, tag and public release after cancellation.
+A stopped upload or a failed second check can leave an unpublished draft.
+Reconcile it against the original run as described below. Do not retry or
+promote a withdrawn edition.
+
 ## Recover an interrupted publication
 
 Inspect the original push run, release ID, draft status and tag before
