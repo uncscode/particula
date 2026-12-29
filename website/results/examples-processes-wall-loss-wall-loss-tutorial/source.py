@@ -202,8 +202,8 @@ fig_cmp.axes[0].set_title("Geometry comparison")
 # The sequence uses `|` composition and a shared physical interval. Grid refinement,
 # process ordering, and substep sensitivity are not tested by this overlay.
 # At 30 minutes the wall-only run retains 96.41% of its initial number,
-# compared with 95.06% when collisions also operate. Subtract the endpoints
-# to express the combined change as 1.35 percentage points of the original
+# compared with 95.09% when collisions also operate. Subtract the endpoints
+# to express the combined change as 1.32 percentage points of the original
 # population. The fixed starting number gives both curves the same denominator.
 
 # %%
