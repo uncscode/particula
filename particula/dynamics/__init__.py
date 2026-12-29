@@ -6,11 +6,10 @@ strategies, builders, factories, and runnable processes for access through
 helpers such as the thermal resistance factor. Neutral wall loss supports
 spherical, rectangular, and upright cylindrical chambers. Charged wall loss
 for spherical and rectangular chambers adds image-charge enhancement even at
-zero wall potential and optional electric-field drift. Also provides
-``MassCondensation``, ``Coagulation``,
-``WallLoss``, ``Dilution``, and ``Nucleation`` runnables. ``DilutionStrategy``
-and
-``Dilution`` are the supported dilution construction APIs; low-level aerosol
+zero wall potential and optional electric-field drift. Runnables include
+``MassCondensation``, ``Coagulation``, ``WallLoss``, ``SurfaceParticleExchange``,
+``Dilution``, and ``Nucleation``. ``DilutionStrategy`` and ``Dilution`` are
+the supported dilution construction APIs. Low-level aerosol
 mutation and finite-step helpers remain available only from the concrete
 ``particula.dynamics.dilution`` module. The separate CPU helper
 ``get_material_vapor_exchange_step`` exchanges one vapor with a material
