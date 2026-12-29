@@ -23,9 +23,11 @@ from particula.instruments.arm_aerosol_catalog import (
 
 _PROFILES = {item.stream: item for item in ARM_AEROSOL_INSTRUMENTS}
 _ACSM_STREAMS = {"aosacsm.b1", "aosacsmtofspec.b1"}
+_SP2_STREAM = "aossp2bc60s.b1"
 _POPS_STREAM = "microaospops1m.b1"
 # ARM uses both spellings of inverse megametre and ng per cubic metre.
 _UNITS = {
+    "m-3": ("1/m^3", 1.0),
     "1/cm^3": ("1/m^3", 1e6),
     "ug/m^3": ("kg/m^3", 1e-9),
     "ng/m^3": ("kg/m^3", 1e-12),
@@ -133,7 +135,43 @@ def _select_pops_calibration(instrument, variables, profile, requested):
     return instrument
 
 
+def _sp2_grid(variables):
+    """Keep ARM's size limits without inventing a diameter or median."""
+    axis = variables.get("bin")
+    name = _text(getattr(axis, "bounds", "bin_bounds"))
+    bounds = variables.get(name)
+    if (
+        bounds is None
+        or bounds.dimensions != ("bin", "bound")
+        or bounds.shape[1] != 2
+    ):
+        raise ValueError(f"Expected two SP2 limits per bin in {name}")
+    unit = _text(getattr(axis, "units", getattr(bounds, "units", "")))
+    if unit not in _LENGTH or _text(getattr(bounds, "units", unit)) != unit:
+        raise ValueError("Unexpected SP2 bin units")
+    definition = {"name": "bin", "source_unit": unit, "output_unit": "m"}
+    coordinates = {}
+    if axis is not None:
+        if axis.dimensions != ("bin",):
+            raise ValueError("Unexpected SP2 bin dimensions")
+        coordinates["bin"] = (_decoded(axis) * _LENGTH[unit]).tolist()
+        if hasattr(axis, "long_name"):
+            definition["long_name"] = _attribute_value(axis.long_name)
+    grid = {
+        "axes": [definition],
+        "coordinates": coordinates,
+        "bounds_m": (_decoded(bounds) * _LENGTH[unit]).tolist(),
+        "source_coordinate": "bin" if axis is not None else None,
+        "source_bounds": name,
+    }
+    if hasattr(bounds, "long_name"):
+        grid["bounds_long_name"] = _attribute_value(bounds.long_name)
+    return definition, grid
+
+
 def _grid(variables, instrument):
+    if instrument.stream == _SP2_STREAM:
+        return _sp2_grid(variables)
     name = instrument.axis
     axis = variables[name]
     unit = _text(axis.units)
@@ -252,6 +290,11 @@ def _acsm_context(dataset, stream, columns, context):
     for key in keys:
         if key.startswith("averaging_interval"):
             timing[key] = _attribute_value(getattr(dataset, key))
+    return _time_bounds(variables, columns, context, timing)
+
+
+def _time_bounds(variables, columns, context, timing):
+    """Keep source interval edges and units without moving scan timestamps."""
     time = variables["time"]
     name = _text(getattr(time, "bounds", "time_bounds"))
     if name not in variables:
@@ -338,22 +381,46 @@ def _screened_values(
     }
 
 
-def _revision_channels(instrument, dod_version, variables):
-    """Use the documented SP2 channels for the revision present in the file."""
-    if instrument.stream != "aossp2bc60s.b1":
-        return instrument.channels
+def _averaging_context(dataset, profile, columns, context):
+    """Keep the timing and calibration of ACSM and SP2 observations."""
+    stream = profile["id"]
+    if stream in _ACSM_STREAMS:
+        profile["averaging"] = _acsm_context(dataset, stream, columns, context)
+        return
+    if stream != _SP2_STREAM:
+        return
+    variables = dataset.variables
+    profile["sp2_calibration"] = {
+        key: _attribute_value(getattr(dataset, key))
+        for key in ("Calibration", "cal_values")
+        if hasattr(dataset, key)
+    }
+    profile["averaging"] = _time_bounds(
+        variables,
+        columns,
+        context,
+        {"time_unit": _text(variables["time"].units)},
+    )
+
+
+def _select_sp2(instrument, dod_version, variables):
+    """Select the available SP2 channels and their revision-specific QC."""
     revision = dod_version.removeprefix("aossp2bc60s-b1-")
-    if revision not in ("1.0", "1.1"):
-        return instrument.channels
-    (channel,) = instrument.channels
-    name = channel.variable
-    if (
-        revision == "1.0"
-        and name not in variables
-        and "SP2_rBC_conc" in variables
-    ):
-        name = "SP2_rBC_conc"
-    return (replace(channel, variable=name, qc=False),)
+    mass, counts = instrument.channels
+    if revision in ("1.0", "1.1"):
+        mass = replace(mass, qc=False)
+        counts = replace(counts, qc=False)
+        if revision == "1.0":
+            if mass.variable not in variables and "SP2_rBC_conc" in variables:
+                mass = replace(mass, variable="SP2_rBC_conc")
+            if counts.variable not in variables and "SP2_cnts" in variables:
+                counts = replace(counts, variable="SP2_cnts")
+    if counts.variable not in variables:
+        return replace(instrument, channels=(mass,), axis="")
+    qc = variables.get("qc_" + counts.variable)
+    if qc is not None and qc.dimensions != ("time", "bin"):
+        raise ValueError(f"Expected per-bin QC for {counts.variable}")
+    return replace(instrument, channels=(mass, counts))
 
 
 def _read_channel(
@@ -391,7 +458,9 @@ def _read_channel(
         allowed_bits=allowed_bits,
     )
     values *= factor
-    if channel.quantity == "number_per_bin":
+    quantity = channel.quantity
+    if quantity == "number_per_bin" and instrument.stream != _SP2_STREAM:
+        quantity = "number_per_log10_diameter"
         bounds = np.asarray(grid["bounds_m"])
         if np.any(bounds[:, 0] <= 0) or np.any(bounds[:, 1] <= bounds[:, 0]):
             raise ValueError("Invalid bin bounds for concentration conversion")
@@ -399,7 +468,7 @@ def _read_channel(
     columns[name] = _column(name, values, pl.Float64)
     field = {
         "name": name,
-        "quantity": channel.quantity,
+        "quantity": quantity,
         "source_unit": unit,
         "output_unit": target,
         "dtype": "float64",
@@ -485,7 +554,8 @@ def read_arm_aerosol(
         are in kg/m³ with ARM's collection efficiency already applied.
         ACSM timestamps mark interval ends. Supplied efficiencies and time
         bounds remain beside each scan, with averaging and QC metadata
-        in the profile.
+        in the profile. SP2 retains reported number per bin (m⁻³), size
+        limits (m), calibration attributes and time bounds when supplied.
     """
     path = Path(path)
     with path.open("rb") as f:
@@ -507,6 +577,9 @@ def read_arm_aerosol(
             "source_line_start": pl.lit(None, dtype=pl.UInt64),
             "source_line_end": pl.lit(None, dtype=pl.UInt64),
         }
+        dod_version = _text(getattr(dataset, "dod_version", ""))
+        if instrument.stream == _SP2_STREAM:
+            instrument = _select_sp2(instrument, dod_version, variables)
         grid = {}
         grids = {}
         if instrument.axis:
@@ -514,8 +587,7 @@ def read_arm_aerosol(
             grid_id = digest(grid)
             grids[grid_id] = grid
             columns["grid_id"] = pl.lit(grid_id)
-        dod_version = _text(getattr(dataset, "dod_version", ""))
-        for channel in _revision_channels(instrument, dod_version, variables):
+        for channel in instrument.channels:
             field, data = _read_channel(
                 variables,
                 instrument,
@@ -529,11 +601,6 @@ def read_arm_aerosol(
                     **field,
                     "axis": axis,
                     "source_quantity": channel.quantity,
-                    "quantity": (
-                        "number_per_log10_diameter"
-                        if channel.quantity == "number_per_bin"
-                        else channel.quantity
-                    ),
                 }
             else:
                 profile["fields"].append(field)
@@ -570,10 +637,7 @@ def read_arm_aerosol(
                     if hasattr(v, "units"):
                         context[key]["source_unit"] = _text(v.units)
                     context[key].update(_flag_metadata(v))
-        if instrument.stream in _ACSM_STREAMS:
-            profile["averaging"] = _acsm_context(
-                dataset, instrument.stream, columns, context
-            )
+        _averaging_context(dataset, profile, columns, context)
         manifest = {
             "context_variables": context,
             "source_format": "netcdf",

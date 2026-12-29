@@ -19,7 +19,7 @@ class Channel:
 
     @property
     def is_spectrum(self) -> bool:
-        """Whether this field resolves number by diameter."""
+        """Whether this field resolves number by size bin."""
         return self.quantity in (
             "number_per_log10_diameter",
             "number_per_bin",
@@ -197,7 +197,9 @@ ARM_AEROSOL_INSTRUMENTS = (
                 "refractory_black_carbon_mass_concentration",
                 "ng m-3",
             ),
+            Channel("sp2_cnts", "number_per_bin", "m-3"),
         ),
+        "bin",
     ),
     ArmAerosolInstrument(
         "aosaeth2spot.b1",
