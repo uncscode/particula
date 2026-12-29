@@ -395,6 +395,78 @@ def test_caps_ambient_temperature(tmp_path, stream, pressure, unit, value):
     assert "comment_conditions" not in fields["Bext_R"]
 
 
+@pytest.mark.parametrize("condition", ["Dry", "Wet"])
+def test_neph_backscatter(tmp_path, condition):
+    """Save the reported hemispheric fraction inputs with independent QC."""
+    path = tmp_path / "neph.nc"
+    _write(path, f"aosneph{condition.lower()}.b1")
+    bands = {"B": "450 nm", "G": "550 nm", "R": "700 nm"}
+    with netcdf_file(path, "a") as ds:
+        for color, wavelength in bands.items():
+            suffix = f"{color}_{condition}_Neph3W"
+            ds.variables["Bs_" + suffix][:] = 50
+            ds.variables["qc_Bs_" + suffix][:] = 0
+            back = ds.createVariable("Bbs_" + suffix, "f", ("time",))
+            back.units = "1/Mm"
+            back.measured_wavelength = wavelength
+            back.density_correction_comment = f"{color} at 0 C, 1013.25 hPa"
+            back[:] = 6
+            qc = ds.createVariable("qc_Bbs_" + suffix, "i", ("time",))
+            qc[:] = [0, 4 if color == "G" else 0]
+
+    saved = save_measurement(read_arm_aerosol(path), tmp_path / "saved")
+    fields = {f["name"]: f for f in saved.manifest["profile"]["fields"]}
+    frame = saved.frame
+    for color, wavelength in bands.items():
+        suffix = f"{color}_{condition}_Neph3W"
+        name = "Bbs_" + suffix
+        field = fields[name]
+        assert field["quantity"] == "hemispheric_backscattering_coefficient"
+        assert field["source_unit"] == "1/Mm"
+        assert field["output_unit"] == "1/m"
+        assert field["measured_wavelength"] == wavelength
+        assert (
+            field["density_correction_comment"]
+            == f"{color} at 0 C, 1013.25 hPa"
+        )
+        assert field["qc_variable"] == "qc_" + name
+        total = frame["Bs_" + suffix]
+        np.testing.assert_allclose(total, 5e-5, rtol=1e-14)
+        assert frame[name][0] == pytest.approx(6e-6, abs=1e-20)
+        assert frame[name][0] / total[0] == pytest.approx(0.12)
+        if color == "G":
+            assert frame[name][1] is None
+            assert frame["qc_" + name].to_list() == [0, 4]
+        else:
+            assert frame[name][1] == pytest.approx(6e-6, abs=1e-20)
+            assert frame["qc_" + name].to_list() == [0, 0]
+
+
+def test_neph_optional_backscatter_requires_own_qc(tmp_path):
+    """Allow absent bands but reject a supplied band without its QC."""
+    path = tmp_path / "wet.nc"
+    _write(path, "aosnephwet.b1")
+    original = read_arm_aerosol(path).frame
+    assert not any("Bbs_" in name for name in original.columns)
+    with netcdf_file(path, "a") as ds:
+        back = ds.createVariable("Bbs_R_Wet_Neph3W", "f", ("time",))
+        back.units = "1/Mm"
+        back.missing_value = -9999
+        back[:] = [-9999, 6]
+    with pytest.raises(ValueError, match="qc_Bbs_R_Wet_Neph3W"):
+        read_arm_aerosol(path)
+    with netcdf_file(path, "a") as ds:
+        ds.createVariable("qc_Bbs_R_Wet_Neph3W", "i", ("time",))[:] = 0
+    frame = read_arm_aerosol(path).frame
+    channels = [name for name in original.columns if "Neph" in name]
+    assert frame.select(channels).equals(original.select(channels))
+    assert set(frame.columns) - set(original.columns) == {
+        "Bbs_R_Wet_Neph3W",
+        "qc_Bbs_R_Wet_Neph3W",
+    }
+    assert frame["Bbs_R_Wet_Neph3W"].to_list() == [None, 6e-6]
+
+
 @pytest.mark.parametrize("condition, unit", [("Wet", "unitless"), ("Dry", "1")])
 def test_neph_density_factor(tmp_path, condition, unit):
     """Keep supplied factors independently of temperature and scattering."""

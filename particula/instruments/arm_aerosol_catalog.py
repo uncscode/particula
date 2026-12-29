@@ -100,6 +100,15 @@ def _neph(condition: str) -> tuple[Channel, ...]:
             )
             for color in ("B", "G", "R")
         ),
+        *(
+            Channel(
+                f"Bbs_{color}_{condition}_Neph3W",
+                "hemispheric_backscattering_coefficient",
+                "1/Mm",
+                optional=True,
+            )
+            for color in ("B", "G", "R")
+        ),
         Channel(f"RH_Neph_{condition}", "relative_humidity", "%"),
         Channel(
             f"P_Neph_{condition}", "pressure", "hPa", qc=False, optional=True

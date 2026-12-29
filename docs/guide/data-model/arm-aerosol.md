@@ -121,8 +121,8 @@ still need a check against an original file.
 | Time-of-flight aerosol chemical speciation monitor | [`aosacsmtofspec.b1`](https://pcm.arm.gov/pcm/api/dods/aosacsmtofspec.b1) · 1.1 | Organics, sulfate, nitrate, ammonium and chloride mass concentrations | Schema fixture |
 | Single-particle soot photometer | [`aossp2bc60s.b1`](https://pcm.arm.gov/pcm/api/dods/aossp2bc60s.b1) · 1.2 | Refractory black carbon mass concentration, number per size bin, calibration and averaging interval | `mosaossp2bc60sM1.b1.20200411.000000.nc` (mass only). Synthetic files verify bins, calibration and intervals. |
 | Dual-spot aethalometer | [`aosaeth2spot.b1`](https://pcm.arm.gov/pcm/api/dods/aosaeth2spot.b1) · 4.1 | Equivalent black carbon mass concentration at 880 nm | Schema fixture |
-| Dry nephelometer | [`aosnephdry.b1`](https://pcm.arm.gov/pcm/api/dods/aosnephdry.b1) · 3.5 | Blue, green and red scattering coefficients, sample RH (fraction) and [optional density fields](#check-air-density-before-subtracting-scattering-from-extinction) | `sgpaosnephdryE13.b1.20240701.000001.nc`. Synthetic files verify the reference conditions and optional fields. |
-| RH-scanning nephelometer | [`aosnephwet.b1`](https://pcm.arm.gov/pcm/api/dods/aosnephwet.b1) · 3.4 | Blue, green and red scattering coefficients, sample RH (fraction) and [optional density fields](#check-air-density-before-subtracting-scattering-from-extinction) | `sgpaosnephwetE13.b1.20230420.000004.nc`. Synthetic files verify the reference conditions and optional fields. |
+| Dry nephelometer | [`aosnephdry.b1`](https://pcm.arm.gov/pcm/api/dods/aosnephdry.b1) · 3.5 | Blue, green and red total scattering and optional [hemispheric backscattering](#calculate-the-reported-backscatter-fraction) coefficients, sample RH (fraction) and [optional density fields](#check-air-density-before-subtracting-scattering-from-extinction) | `sgpaosnephdryE13.b1.20240701.000001.nc`. Only synthetic files were used to check backscatter, reference conditions and optional density fields. |
+| RH-scanning nephelometer | [`aosnephwet.b1`](https://pcm.arm.gov/pcm/api/dods/aosnephwet.b1) · 3.4 | Blue, green and red total scattering and optional [hemispheric backscattering](#calculate-the-reported-backscatter-fraction) coefficients, sample RH (fraction) and [optional density fields](#check-air-density-before-subtracting-scattering-from-extinction) | `sgpaosnephwetE13.b1.20230420.000004.nc`. Only synthetic files were used to check backscatter, reference conditions and optional density fields. |
 | Three-wavelength cavity attenuated phase shift monitor | [`aoscaps3w.b1`](https://pcm.arm.gov/pcm/api/dods/aoscaps3w.b1) · 1.2 | Blue, green and red extinction coefficients and optional pressure and temperature | `sgpaoscaps3wE13.b1.20230420.000000.nc`. Synthetic files verify the reference conditions and optional fields. |
 | Continuous light absorption photometer | [`aosclap3w.c1`](https://pcm.arm.gov/pcm/api/dods/aosclap3w.c1) · 1.3 | Blue, green and red absorption coefficients | Schema fixture |
 | Particle soot absorption photometer | [`aospsap3w.b1`](https://pcm.arm.gov/pcm/api/dods/aospsap3w.b1) · 3.6 | Blue, green and red filter transmittance | `sgpaospsap3wE13.b1.20230420.000000.nc` |
@@ -231,6 +231,25 @@ profile. Use sampling-context columns such as `impactor_state`,
 Interpret the codes with the source metadata. Filter transmittance is
 dimensionless. Estimating a light absorption coefficient from it requires
 additional calibration and corrections.
+
+### Calculate the reported backscatter fraction
+
+For a dry green scan, divide `Bbs_G_Dry_Neph3W` by `Bs_G_Dry_Neph3W`.
+Use the same scan, wavelength and reference conditions, with both readings
+valid and total scattering positive. For example, **synthetic** inputs of
+6 and 50 Mm⁻¹ become 6 × 10⁻⁶ and 5 × 10⁻⁵ m⁻¹, giving a fraction of **0.12**.
+Use `Wet` for the RH-scanning instrument and `B` or `R` for blue or red.
+
+Each `Bbs_*` band is optional. A supplied band requires its own `qc_Bbs_*`
+variable. A flag masks only that band and leaves the code available.
+Check `measured_wavelength` and the density comment in each field's metadata
+when supplied. Reimport the source file to add these bands to an older
+measurement. The added fields change the product ID.
+
+The quantity `hemispheric_backscattering_coefficient` describes light
+scattered into the backward hemisphere. The radar convention for
+`backscatter` in `particula.optics` uses the direction at 180° alone.
+See how [the instrument's angular limits affect the reported fraction](../../theory/measurements/nephelometers.md#theory-10.23.1-p25).
 
 ### Check air density before subtracting scattering from extinction
 
