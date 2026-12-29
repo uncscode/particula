@@ -534,3 +534,19 @@ def test_decimal_bounds_preserve_active_condensation(device, resident, order):
         bounded.step(0.45)
         reference.step()
         equal_native(bounded.snapshot(), reference.snapshot())
+
+
+def test_coupled_restart_rejects_unmarked_vapor_path(device):
+    """Reject a viscosity-era checkpoint before resuming coupled events."""
+    initial, strategy = case(2)
+    events = (Dilution(DilutionStrategy(0.2)),)
+    with GPUCoupledSimulation(
+        initial, events, strategy, device=device, time_step=0.1
+    ) as owner:
+        saved = owner.checkpoint()
+    module, name, fields = saved.configuration
+    old = module, name, tuple(p for p in fields if p[0] != "vapor_path")
+    with pytest.raises(ValueError, match="physics differs"):
+        resume_coupled(
+            replace(saved, configuration=old), events, strategy, device=device
+        )
