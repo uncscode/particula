@@ -57,16 +57,19 @@ def calculate_collision_efficiency_function(
 
 
 def _efficiency_value(value: object) -> float:
-    """Require a dimensionless collision fraction, including both endpoints."""
-    if (
-        isinstance(value, (bool, np.bool_, np.timedelta64))
-        or not isinstance(value, (int, float, np.integer, np.floating))
-        or not 0 <= value <= 1
+    """Validate the effective-to-geometric cross-section ratio."""
+    message = "collision_efficiency must give a finite nonnegative real scalar"
+    if isinstance(value, (bool, np.bool_, np.timedelta64)) or not isinstance(
+        value, Real
     ):
-        raise ValueError(
-            "collision_efficiency must give a finite real scalar in [0, 1]"
-        )
-    return float(value)
+        raise ValueError(message)
+    try:
+        factor = float(value)
+    except OverflowError as error:
+        raise ValueError(message) from error
+    if not np.isfinite(factor) or factor < 0:
+        raise ValueError(message)
+    return factor
 
 
 def _normalize_efficiency(
@@ -116,7 +119,7 @@ def get_sedimentation_kernel_sp2016(
             efficiency. False assumes unity and rejects a supplied value.
         collision_efficiency: Dimensionless constant or deterministic function
             of (smaller radius, larger radius) in metres. Return a finite real
-            scalar in [0, 1], including for equal radii.
+            scalar >= 0, including for equal radii.
 
     Returns:
         Sedimentation kernel matrix [m³/s], shape (n, n).
@@ -264,7 +267,7 @@ def get_sedimentation_kernel_sp2016_via_system_state(
             efficiency. False assumes unity and rejects a supplied value.
         collision_efficiency: Dimensionless constant or deterministic function
             of (smaller radius, larger radius) in metres. Return a finite real
-            scalar in [0, 1], including for equal radii.
+            scalar >= 0, including for equal radii.
         settling_model: "stokes" (default) or "drag" for positive-radius
             rigid spheres denser than air.
 
