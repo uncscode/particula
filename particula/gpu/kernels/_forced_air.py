@@ -139,14 +139,14 @@ def air(
         depleted = depleted or (w == F(0.0) and start[i] > F(0.0))
         film = w / _WATER
         radius = wp.cbrt(dry_r3[i] + film)
-        if (
-            not wp.isfinite(radius)
+        # The shared donor guard has priority over radius rejection.
+        invalid_radius = (
+            invalid_radius
+            or not wp.isfinite(radius)
             or radius > _MAX_RADIUS
             or radius < wp.cbrt(dry_r3[i])
             or (w > F(0.0) and film == F(0.0))
-        ):
-            # The shared donor guard has priority over radius rejection.
-            invalid_radius = True
+        )
         wet[i] = radius
         demand = wp.max(counts[i] * (w - start[i]), F(0.0))
         gross, gross_error = _accumulate(gross, gross_error, demand)
@@ -167,11 +167,7 @@ def air(
     vapor = q_blank[b] - net / mass[b]
     if depleted or (
         required > F(0.0)
-        and (
-            required == available
-            or required / mass[b] >= q_start[b]
-            or vapor == F(0.0)
-        )
+        and (required == available or required / mass[b] >= q_start[b])
     ):
         status[b] = F(-2.0)
         return
@@ -193,6 +189,10 @@ def air(
         or not wp.isfinite(ratio)
     ):
         status[b] = F(-6.0)
+        return
+    # Match the host order when multiple proposal checks fail.
+    if required > F(0.0) and vapor == F(0.0):
+        status[b] = F(-2.0)
         return
     temp[b] = t
     q[b] = vapor

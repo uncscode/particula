@@ -16,9 +16,9 @@ from particula.execution._condensation_ode_kernels import (
 from particula.gpu.kernels.parcel import (
     KELVIN_T,
     F,
+    _equilibrium_slope,
     _es,
     _growth_resistance,
-    _restoring_rate,
     _water_drive,
 )
 
@@ -79,15 +79,18 @@ def growth(
 
     proposal = water_kg[i]
     if h > F(0.0):  # type: ignore[operator]  # Warp scalar comparison
-        relaxation = _restoring_rate(
-            r, film, solute, length, aw, curvature, drag
-        )
-        damping = F(1.0) + h * relaxation
+        slope = _equilibrium_slope(r, film, solute, length, aw, curvature, drag)
+        damping = F(1.0) + h * wp.max(slope, F(0.0))
         delta = h * raw / damping
         squared = r * r + delta
         proposal = F(wp.nan)
-        # Infinite damping would turn a nonzero drive into a silent no-op.
-        if wp.isfinite(damping) and wp.isfinite(squared) and squared > F(0.0):
+        # Clipping can hide a negative overflow or NaN in the slope.
+        if (
+            wp.isfinite(slope)
+            and wp.isfinite(damping)
+            and wp.isfinite(squared)
+            and squared > F(0.0)
+        ):
             # Factor both differences of powers to retain small increments.
             new = wp.sqrt(squared)
             dr = delta / (new + r)

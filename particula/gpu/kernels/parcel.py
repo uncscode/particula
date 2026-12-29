@@ -86,7 +86,7 @@ def _water_drive(water: F, solute: F, exponent: F, rh: F):
 
 
 @wp.func
-def _restoring_rate(
+def _equilibrium_slope(
     r: F,
     water: F,
     solute: F,
@@ -95,13 +95,13 @@ def _restoring_rate(
     curvature: F,
     resistance: F,
 ):
-    """Linearize equilibrium about the old r² on its restoring branch (1/s)."""
+    """Return the signed equilibrium slope at the old r² (1/s)."""
     denom = water + solute
     deq_dr = curvature * (
         F(3.0) * r * r * solute / (denom * denom)
         - activity * kelvin_length / (r * r)
     )
-    return wp.max(deq_dr / (r * resistance), F(0.0))
+    return deq_dr / (r * resistance)
 
 
 @wp.func
@@ -117,9 +117,10 @@ def _grown_radius(
         water, solute, kelvin_length / r, rh
     )
     resistance, diffusion, conduction = _growth_resistance(t, p, es)
-    relaxation = _restoring_rate(
+    slope = _equilibrium_slope(
         r, water, solute, kelvin_length, activity, curvature, resistance
     )
+    relaxation = wp.max(slope, F(0.0))
     delta_r2 = F(2.0) * dt * drive / (resistance * (F(1.0) + dt * relaxation))
     squared = r * r + delta_r2
     if bound_dry:

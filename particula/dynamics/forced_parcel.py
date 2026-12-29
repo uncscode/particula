@@ -369,12 +369,11 @@ def _rk23_split(start, target, nominal, minimum):
     return None
 
 
-def _duration(start, target, proposed, controls, occupied, carry, origin):
-    """Bind each attempt to its actual elapsed time before evaluating rates."""
+def _planned_clock(start, target, nominal, carry, origin, rk):
+    """Compensate accepted steps only while the local clock resolves."""
     remaining = target - start
-    nominal = min(proposed, remaining)
-    if nominal < min(controls.min_step_s, remaining):
-        raise ValueError("interval cannot advance within min_step_s")
+    if nominal == remaining:
+        return target, 0.0
     # Repeated decimal steps can drift many spacings from a knot.
     # Snap only within a tiny fraction of one step and integrate the
     # represented duration, including the correction, on every backend.
@@ -390,7 +389,28 @@ def _duration(start, target, proposed, controls, occupied, carry, origin):
         remaining, nominal, rel_tol=1e-9
     )
     end = target if near or snap else min(target, planned)
+    # The previous rounding error can exceed a shorter retry's budget.
+    # Discard it rather than perturb that step or its internal stages.
+    if (
+        carry
+        and end != target
+        and (
+            not math.isclose(end - start, nominal, rel_tol=1e-9)
+            or (rk and not _resolved_stages(start, end))
+        )
+    ):
+        return min(target, start + nominal), 0.0
+    return end, carry
+
+
+def _duration(start, target, proposed, controls, occupied, carry, origin):
+    """Bind each attempt to its actual elapsed time before evaluating rates."""
+    remaining = target - start
+    nominal = min(proposed, remaining)
+    if nominal < min(controls.min_step_s, remaining):
+        raise ValueError("interval cannot advance within min_step_s")
     rk = controls.method == "rk23" and controls.phase_exchange and occupied
+    end, carry = _planned_clock(start, target, nominal, carry, origin, rk)
     # Avoid stranding a short final step whose stage times cannot be
     # represented. Shorten the current proposal, keeping the required
     # endpoint and both local error and clock checks unchanged.
