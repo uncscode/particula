@@ -123,7 +123,7 @@ print(f"Species 2 alpha endpoint: {second.alpha[0][0]:.3f}")
 print(f"Species 2 beta water activity: {second.beta[0][0]:.6f}")
 print(f"mass in organic aerosol [ug/m3]: {system_opt[0]}")
 print(f"mass in water [ug/m3]: {system_opt[1]}")
-print(f"Optimizer success: {fit_result.success}")
+print(f"Mass balance satisfied: {fit_result.success}")
 print(f"Species 2 alpha allocation: {q_ab[1, 0]:.3e}")
 print(f"Species 2 alpha organic [ug/m3]: {alpha_opt[0][1]:.3e}")
 print(f"Species 2 alpha water [ug/m3]: {alpha_opt[1][1]:.3e}")
@@ -171,7 +171,7 @@ for i, water_activity in enumerate(water_activity_curve):
         )
     )
 
-    # Optimize the partition coefficients for each RH value
+    # Solve for the partition coefficients for each RH value
     alpha_opt, beta_opt, system_opt, fit_result = (
         partitioning.liquid_vapor_partitioning(
             c_star_j_dry=c_star_j_dry,
@@ -203,7 +203,7 @@ print(f"Organics at 0.97 and 0.99 [ug/m3]: {total_oa_concentration[-2:, 0]}")
 #
 # Near saturation, aerosol water rises much faster than condensed organic
 # mass. From 0.97 to 0.99, water rises from 36.26 to 208.93 µg/m³ while
-# condensed organic mass rises from 26.55 to 28.73 µg/m³.
+# condensed organic mass rises from 26.54 to 28.73 µg/m³.
 # At 0.99, species 3 and 4 alone account for about 174 µg/m³ of water
 # in alpha. Inspect `alpha_opt[1][2:4]` after the loop. Both species
 # have water mass fractions above 0.88 in that liquid.

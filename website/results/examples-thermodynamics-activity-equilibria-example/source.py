@@ -18,7 +18,7 @@
 # Can humidity add substantial particle water while barely changing how much
 # organic material is condensed? This equilibrium example solves three low-volatility
 # organic classes at prescribed water activity and inspects phase inventories.
-# It teaches how to read partition coefficients, associated water, and an optimizer
+# It teaches how to read partition coefficients, associated water, and a numerical
 # residual without confusing them with a time-dependent growth calculation.
 
 # %%
@@ -79,7 +79,7 @@ result = strategy.solve(
     density=density,
 )
 
-print(f"Optimization error: {result.error:.2e}")
+print(f"Squared update residual: {result.error:.2e}")
 
 # %% [markdown]
 # ## Interpret phase entries before summing them
