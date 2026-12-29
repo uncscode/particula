@@ -153,6 +153,9 @@ def test_callback_mutation_and_configuration_errors_propagate():
         {"min_step": 0},
         {"max_trials": True},
         {"time": float("nan")},
+        {"time": np.bool_(False)},
+        {"time": np.array([0.0])},
+        {"time": float("inf")},
         {"first_step": 2},
     ],
 )

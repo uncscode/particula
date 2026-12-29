@@ -85,10 +85,13 @@ jobs:
         if [[ "${{ matrix.suite }}" == examples-and-scripts ]]; then
           python -m pip install -c .github/ci-constraints.txt nbclient nbconvert ipykernel pytest-xdist
         fi
-        if [[ "${{ matrix.suite }}" == package ]]; then extras+=,hrrr,ebas,earthcare; fi
         # The source suites import the checkout. The scripts shard also
         # exercises installed tools and keeps the regular packaged wheel.
         install_args=()
+        if [[ "${{ matrix.suite }}" == package ]]; then
+          extras+=,hrrr,ebas,earthcare
+          install_args+=(pytest-xdist)
+        fi
         if [[ "${{ matrix.suite }}" != examples-and-scripts ]]; then install_args+=(-e); fi
         python -m pip install -c .github/ci-constraints.txt "${install_args[@]}" ".[$extras]"
 
@@ -125,8 +128,16 @@ jobs:
 
     - name: Test remaining package
       if: matrix.suite == 'package'
+      # Keep module fixtures together and bound nested numerical threads.
+      env:
+        OPENBLAS_NUM_THREADS: "1"
+        MKL_NUM_THREADS: "1"
+        OMP_NUM_THREADS: "1"
+        NUMEXPR_NUM_THREADS: "1"
       run: >-
-        python -m pytest -p scripts.ci_test_timings -Werror -m "not slow and not performance"
+        python -m pytest -p scripts.ci_test_timings
+        -n 2 --dist=loadfile --max-worker-restart=0
+        -Werror -m "not slow and not performance"
         --ignore=particula/execution --ignore=particula/optics
         --ignore=particula/dynamics/tests/parcel_rk23_test.py
         --ignore=particula/gpu/kernels/tests/charged_fast_path_test.py
