@@ -1042,7 +1042,7 @@ import numpy as np
 from particula import citations, dynamics
 
 radius = 1e-9 * np.array([10.0, 20.0, 40.0, 70.0])
-number = 1e6 * np.array([2.0, 4.0, 6.0, 6.0])
+number = 1e6 * np.array([1.0, 3.0, 5.0, 3.0])
 kernel = np.full((4, 4), 3e-15)
 with citations.collect(label="bin rates") as calculation:
     gain = dynamics.get_coagulation_gain_rate_discrete(radius, number, kernel)
@@ -1054,7 +1054,7 @@ print(report.explain("Norris1999Coagulation"))
 ```
 
 Two particles of radius 10 nm produce a particle of radius about 12.6 nm,
-so the 10 nm node has zero gain. The first printed value, −0.108 m⁻³ s⁻¹, comes
+so the 10 nm node has zero gain. The first printed value, −0.036 m⁻³ s⁻¹, comes
 entirely from loss. For each target bin $j$, loss is
 $N_j\sum_i N_i K_{ij}$. Each self-collision removes two particles.
 The optimized contraction and reference outer product have separate
@@ -1069,7 +1069,8 @@ density to product radius introduces $dy/dr=r^2/y^2$.
 
 Particula splits each radius interval equally between its two nodes.
 For this grid, it divides the bin concentrations by widths of 5, 15, 25
-and 15 nm expressed in metres. It fits a bicubic spline to the kernel times
+and 15 nm expressed in metres. Each bin then has a radius density of
+2 × 10¹⁴ m⁻⁴. It fits a bicubic spline to the kernel times
 both radius densities. The calculation clips negative interpolated values
 to zero, uses trapezoidal quadrature and multiplies by the product bin width.
 These choices approximate the continuum gain. Their publication and
