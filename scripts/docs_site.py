@@ -236,7 +236,7 @@ def render_credit(manifest):
             "This run used the earlier viscosity-based condensation law. "
             "Current defaults use each vapor’s diffusivity and thermal speed. "
             "Rerun before comparing growth or evaporation rates. "
-            "[See what changed](/guide/processes/condensation/"
+            f"[See what changed]({BASE}guide/processes/condensation/"
             "#vapor-diffusivity-and-the-collision-limit).\n\n"
         )
     return credit

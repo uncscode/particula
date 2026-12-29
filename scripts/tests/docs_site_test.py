@@ -704,6 +704,7 @@ def test_study_home_selects_articles_for_every_run(tmp_path, monkeypatch):
 
 def test_viscosity_notice_follows_saved_execution(monkeypatch):
     """Warn on retained runs until the underlying simulation is refreshed."""
+    monkeypatch.setattr(site, "BASE", "/preview/")
     monkeypatch.setattr(site, "_VISCOSITY_RUNS", {"old-law": ["chamber"]})
     manifest = {
         "example": "chamber",
@@ -714,6 +715,9 @@ def test_viscosity_notice_follows_saved_execution(monkeypatch):
     title, kind = site.result_notice("current", manifest)
     assert kind == "caution" and "viscosity" in title
     assert "Rerun before comparing" in site.render_credit(manifest)
+    assert "](/preview/guide/processes/condensation/" in site.render_credit(
+        manifest
+    )
     assert "refresh needed" in site.result_notice("stale", manifest)[0]
     for other in (
         dict(manifest, example="unrelated"),
