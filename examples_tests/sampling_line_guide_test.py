@@ -48,6 +48,11 @@ def test_handbook_sampling_factors(capsys):
             np.prod(ratios, axis=0), expected, atol=0.0005
         )
 
+    for length in (-1, np.nan, np.inf):
+        with pytest.raises(ValueError, match="tube length"):
+            factors(7e-6, tube_length=length)
+    np.testing.assert_array_equal(factors(7e-6, tube_length=0)[2:], [1, 1])
+
     # Converting an isokinetic speed through L/min can round it upward.
     flow = 1.7 * np.pi * 0.010**2 / 4 * 60000
     equal = factors(10e-6, flow=flow, wind_speed=1.7)
