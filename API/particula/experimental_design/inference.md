@@ -17,12 +17,14 @@ class CandidateFit
 One converged model fit; scores are half squared whitened residuals.
 
 parameter_covariance is a local linear approximation conditional on the
-specified measurement covariance. It is unavailable for active bounds or
-a deficient Jacobian. Predictions and residuals follow the observed
-schedule, channel order and units. Residuals are predicted minus observed
-and are NaN wherever the observation is missing.
+specified measurement covariance. It is None for fixed predictions,
+active bounds, a numerically rank-deficient training Jacobian or
+unrepresentable covariance (see fit_observations).
+Predictions and residuals follow the observed schedule, channel order
+and units. Residuals are predicted minus observed and are NaN wherever
+the observation is missing.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L13-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L13-L32)
 
 ### particula.experimental_design.inference.CandidateFit.converged_starts
 
@@ -32,7 +34,7 @@ and are NaN wherever the observation is missing.
 converged_starts: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L30-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L32-L32)
 
 ### particula.experimental_design.inference.CandidateFit.heldout_score
 
@@ -42,7 +44,7 @@ converged_starts: int
 heldout_score: float | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L29-L29)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L31-L31)
 
 ### particula.experimental_design.inference.CandidateFit.parameter_covariance
 
@@ -52,7 +54,7 @@ heldout_score: float | None
 parameter_covariance: np.ndarray | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L25-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L27-L27)
 
 ### particula.experimental_design.inference.CandidateFit.parameters
 
@@ -62,7 +64,7 @@ parameter_covariance: np.ndarray | None
 parameters: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L24-L24)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L26-L26)
 
 ### particula.experimental_design.inference.CandidateFit.predicted
 
@@ -72,7 +74,7 @@ parameters: np.ndarray
 predicted: Signals
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L28-L28)
 
 ### particula.experimental_design.inference.CandidateFit.residuals
 
@@ -82,7 +84,7 @@ predicted: Signals
 residuals: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L27-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L29-L29)
 
 ### particula.experimental_design.inference.CandidateFit.train_score
 
@@ -92,7 +94,7 @@ residuals: np.ndarray
 train_score: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L28-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L30-L30)
 
 ### particula.experimental_design.inference.CandidateFit.__init__
 
@@ -114,7 +116,7 @@ class _CovarianceBlock
 
 Factor a joint Gaussian over the observed entries of one block.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L33-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L35-L71)
 
 ### particula.experimental_design.inference._CovarianceBlock.cross_factor
 
@@ -124,7 +126,7 @@ Factor a joint Gaussian over the observed entries of one block.
 cross_factor = factor[cut:, :cut]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L55-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L58-L58)
 
 ### particula.experimental_design.inference._CovarianceBlock.heldout_factor
 
@@ -134,7 +136,7 @@ cross_factor = factor[cut:, :cut]
 heldout_factor = factor[cut:, cut:]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L56-L56)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L59-L59)
 
 ### particula.experimental_design.inference._CovarianceBlock.test
 
@@ -144,7 +146,7 @@ heldout_factor = factor[cut:, cut:]
 test = np.flatnonzero(present & heldout)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L40-L40)
 
 ### particula.experimental_design.inference._CovarianceBlock.train
 
@@ -154,7 +156,7 @@ test = np.flatnonzero(present & heldout)
 train = np.flatnonzero(present & ~heldout)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L37-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L39-L39)
 
 ### particula.experimental_design.inference._CovarianceBlock.training_factor
 
@@ -164,7 +166,17 @@ train = np.flatnonzero(present & ~heldout)
 training_factor = factor[:cut, :cut]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L54-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L56-L56)
+
+### particula.experimental_design.inference._CovarianceBlock.training_sd
+
+*attribute* · *instance attribute*
+
+```python
+training_sd = np.sqrt(selected.diagonal()[:cut])
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L57-L57)
 
 ### particula.experimental_design.inference._CovarianceBlock.__init__
 
@@ -174,7 +186,7 @@ training_factor = factor[:cut, :cut]
 def __init__(cov, present, heldout, offset)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L36-L56)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L38-L59)
 
 ### particula.experimental_design.inference._CovarianceBlock.score_test
 
@@ -184,7 +196,7 @@ def __init__(cov, present, heldout, offset)
 def score_test(residual, white)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L63-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L66-L71)
 
 ### particula.experimental_design.inference._CovarianceBlock.whiten
 
@@ -194,7 +206,7 @@ def score_test(residual, white)
 def whiten(residual)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L58-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L61-L64)
 
 ## particula.experimental_design.inference._GaussianBlocks
 
@@ -206,7 +218,7 @@ class _GaussianBlocks
 
 Keep time-local covariance block diagonal without dense expansion.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L71-L113)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L74-L170)
 
 ### particula.experimental_design.inference._GaussianBlocks.blocks
 
@@ -216,7 +228,7 @@ Keep time-local covariance block diagonal without dense expansion.
 blocks = [_CovarianceBlock(cov[t], present[t], heldout[t], t * channels) for t in range(rows) if present[t].any()]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L90-L94)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L93-L97)
 
 ### particula.experimental_design.inference._GaussianBlocks.__init__
 
@@ -226,7 +238,19 @@ blocks = [_CovarianceBlock(cov[t], present[t], heldout[t], t * channels) for t i
 def __init__(observed, covariance, heldout)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L74-L100)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L77-L103)
+
+### particula.experimental_design.inference._GaussianBlocks.rank_inputs
+
+*method*
+
+```python
+def rank_inputs(result, observed)
+```
+
+Undo correlation mixing before estimating finite-difference error.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L108-L160)
 
 ### particula.experimental_design.inference._GaussianBlocks.score_test
 
@@ -236,7 +260,7 @@ def __init__(observed, covariance, heldout)
 def score_test(residual, white)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L105-L113)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L162-L170)
 
 ### particula.experimental_design.inference._GaussianBlocks.whiten
 
@@ -246,7 +270,7 @@ def score_test(residual, white)
 def whiten(residual)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L102-L103)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L105-L106)
 
 ## particula.experimental_design.inference._fit_one
 
@@ -256,17 +280,17 @@ def whiten(residual)
 def _fit_one(predictor, observed, blocks, starts, bounds, max_nfev)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L130-L169)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L224-L266)
 
 ## particula.experimental_design.inference._local_covariance
 
 *function*
 
 ```python
-def _local_covariance(result)
+def _local_covariance(result, rank_jacobian=None, relative_signal=0.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L116-L127)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L173-L221)
 
 ## particula.experimental_design.inference.fit_observations
 
@@ -287,7 +311,26 @@ calibrate the entire missing-value rule in independent simulated campaigns.
 heldout marks observations scored conditionally on the training residuals
 with the same fixed covariance, without fitting to their values.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L172-L207)
+For p fitted parameters, the covariance check scales each training
+Jacobian column by max(1, abs(parameter)), following the nominal
+two-point difference steps. Each row is scaled by the largest of
+the reading's marginal standard deviation, absolute observation plus
+a bound on the residual, largest absolute local parameter contribution,
+and a rounding scale for reversing the whitening.
+Column peaks are capped at one. Pivoted QR on the transpose selects
+p rows for the numerical rank test.
+
+The minimum singular value must exceed 32 * sqrt(p * float64 epsilon)
+times the larger of one and the maximum singular value. Weak but
+identifiable directions can fall below this cutoff. Parameter units,
+curvature, backgrounds and model noise can affect the result. With
+small assumed errors, numerical slopes at a stationary point can
+make a redundant model appear resolved.
+The whitened triangular factor must also retain full numerical rank
+after column normalization.
+The fit and covariance calculation retain the full measurement covariance.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L269-L323)
 
 ## particula.experimental_design.inference.rank_candidates
 
@@ -303,4 +346,4 @@ Use comparable losses evaluated on the same data. Calibrate minimum_gap
 with the entire fitting/search procedure, including the unresolved call.
 Exact ties always remain unresolved.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L210-L231)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L326-L347)

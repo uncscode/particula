@@ -19,12 +19,14 @@ Re-exported from: `particula.experimental_design.inference`
 One converged model fit; scores are half squared whitened residuals.
 
 parameter_covariance is a local linear approximation conditional on the
-specified measurement covariance. It is unavailable for active bounds or
-a deficient Jacobian. Predictions and residuals follow the observed
-schedule, channel order and units. Residuals are predicted minus observed
-and are NaN wherever the observation is missing.
+specified measurement covariance. It is None for fixed predictions,
+active bounds, a numerically rank-deficient training Jacobian or
+unrepresentable covariance (see fit_observations).
+Predictions and residuals follow the observed schedule, channel order
+and units. Residuals are predicted minus observed and are NaN wherever
+the observation is missing.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L13-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L13-L32)
 
 ### particula.experimental_design.CandidateFit.converged_starts
 
@@ -34,7 +36,7 @@ and are NaN wherever the observation is missing.
 converged_starts: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L30-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L32-L32)
 
 ### particula.experimental_design.CandidateFit.heldout_score
 
@@ -44,7 +46,7 @@ converged_starts: int
 heldout_score: float | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L29-L29)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L31-L31)
 
 ### particula.experimental_design.CandidateFit.parameter_covariance
 
@@ -54,7 +56,7 @@ heldout_score: float | None
 parameter_covariance: np.ndarray | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L25-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L27-L27)
 
 ### particula.experimental_design.CandidateFit.parameters
 
@@ -64,7 +66,7 @@ parameter_covariance: np.ndarray | None
 parameters: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L24-L24)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L26-L26)
 
 ### particula.experimental_design.CandidateFit.predicted
 
@@ -74,7 +76,7 @@ parameters: np.ndarray
 predicted: Signals
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L28-L28)
 
 ### particula.experimental_design.CandidateFit.residuals
 
@@ -84,7 +86,7 @@ predicted: Signals
 residuals: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L27-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L29-L29)
 
 ### particula.experimental_design.CandidateFit.train_score
 
@@ -94,7 +96,7 @@ residuals: np.ndarray
 train_score: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L28-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L30-L30)
 
 ### particula.experimental_design.CandidateFit.__init__
 
@@ -840,7 +842,26 @@ calibrate the entire missing-value rule in independent simulated campaigns.
 heldout marks observations scored conditionally on the training residuals
 with the same fixed covariance, without fitting to their values.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L172-L207)
+For p fitted parameters, the covariance check scales each training
+Jacobian column by max(1, abs(parameter)), following the nominal
+two-point difference steps. Each row is scaled by the largest of
+the reading's marginal standard deviation, absolute observation plus
+a bound on the residual, largest absolute local parameter contribution,
+and a rounding scale for reversing the whitening.
+Column peaks are capped at one. Pivoted QR on the transpose selects
+p rows for the numerical rank test.
+
+The minimum singular value must exceed 32 * sqrt(p * float64 epsilon)
+times the larger of one and the maximum singular value. Weak but
+identifiable directions can fall below this cutoff. Parameter units,
+curvature, backgrounds and model noise can affect the result. With
+small assumed errors, numerical slopes at a stationary point can
+make a redundant model appear resolved.
+The whitened triangular factor must also retain full numerical rank
+after column normalization.
+The fit and covariance calculation retain the full measurement covariance.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L269-L323)
 
 ## particula.experimental_design.monte_carlo_pvalue
 
@@ -913,7 +934,7 @@ Use comparable losses evaluated on the same data. Calibrate minimum_gap
 with the entire fitting/search procedure, including the unresolved call.
 Exact ties always remain unresolved.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L210-L231)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L326-L347)
 
 ## particula.experimental_design.score_template_bank
 
