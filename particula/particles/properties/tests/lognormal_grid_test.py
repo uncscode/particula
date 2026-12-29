@@ -145,3 +145,96 @@ def test_volume_cannot_erase_one_mode(kind):
             number_concentration=[1e-240, 1.0],
             volume=1e-100,
         )
+
+
+@pytest.mark.parametrize("kind", ["continuous_pdf", "discrete"])
+def test_volume_scales_counts_before_rounding_the_profile(kind):
+    """Tiny concentrations become normal counts in a large air volume."""
+    radii = np.array([1.0, 2.0, 3.0])
+    concentration = 2 * np.finfo(float).smallest_subnormal
+    data = create_lognormal_binned_particle_data(
+        distribution_type=kind,
+        radius_bins=radii,
+        mode=2.0,
+        geometric_standard_deviation=1.4,
+        number_concentration=concentration,
+        volume=1e100,
+    )
+    row = data.population[0]
+    count = np.trapezoid(row, radii) if kind == "continuous_pdf" else row.sum()
+    np.testing.assert_allclose(count, concentration * 1e100, rtol=1e-12, atol=0)
+
+
+def test_normal_count_cannot_disappear_across_large_radius_intervals():
+    """The modal total fits in float64 but the PDF ordinates do not."""
+    with pytest.raises(ValueError, match=r"mode\[0\].*population"):
+        create_lognormal_binned_particle_data(
+            distribution_type="continuous_pdf",
+            radius_bins=[1e30, 2e30, 3e30],
+            mode=2e30,
+            geometric_standard_deviation=1.4,
+            number_concentration=1e-5,
+            volume=1e-300,
+        )
+
+
+@pytest.mark.parametrize("kind", ["continuous_pdf", "discrete"])
+def test_count_rescues_a_representable_tail_bin(kind):
+    """A relative tail weight can underflow before the final count is applied."""
+    radii = np.array([1.35e-8, 2e-8, 3e-8, 1e-7])
+    data = create_lognormal_binned_particle_data(
+        distribution_type=kind,
+        radius_bins=radii,
+        mode=1e-5,
+        geometric_standard_deviation=1.13,
+        number_concentration=1e30,
+    )
+    # The last node dominates the normalization to float64 precision.
+    z = np.log(radii / 1e-5) / np.log(1.13)
+    log_ratio = (z[-1] ** 2 - z[0] ** 2) / 2 + np.log(radii[-1] / radii[0])
+    if kind == "continuous_pdf":
+        factor = 2 / (radii[-1] - radii[-2])
+    else:
+        factor = 6.5e-9 / 4.9e-7
+    expected = np.exp(log_ratio + np.log(1e30 * factor))
+    np.testing.assert_allclose(
+        data.population[0, 0], expected, rtol=2e-12, atol=0
+    )
+
+
+def test_pmf_rejects_collapsed_extrapolated_bin_width():
+    """An underflowed last width must not shift counts to the other bins."""
+    with pytest.raises(ValueError, match="bin width"):
+        get_lognormal_pmf_distribution(
+            np.array([1e-180, 2e-180, 3e-180]),
+            np.array([4e-180]),
+            np.array([1.4]),
+            np.array([1.0]),
+        )
+
+
+@pytest.mark.parametrize(
+    "generator",
+    [get_lognormal_pdf_distribution, get_lognormal_pmf_distribution],
+)
+def test_check_realized_counts_before_mixing(generator):
+    """Reject rounded-away contributions without losing ordinary inputs."""
+    radii = np.array([1.0, 2.0, 3.0])
+    modes = np.array([1.0, 2.0])
+    deviations = np.array([1.4, 1.4])
+    with pytest.raises(ValueError, match=r"mode\[1\].*population"):
+        generator(
+            radii,
+            modes,
+            deviations,
+            np.array([1.0, 2 * np.finfo(float).smallest_subnormal]),
+        )
+    actual = generator(
+        radii, modes, deviations, np.array([1e9, 1e9], dtype=np.float32)
+    )
+    total = (
+        np.trapezoid(actual, radii)
+        if generator is get_lognormal_pdf_distribution
+        else actual.sum()
+    )
+    np.testing.assert_allclose(total, 2e9, rtol=1e-12, atol=0)

@@ -107,7 +107,7 @@ def get_lognormal_pmf_distribution(
 
     Raises:
         ValueError: If a mode has zero or nonfinite area on the supplied
-            grid, or the population cannot be represented.
+            grid, or a bin width or population cannot be represented.
 
     Examples:
         ```py title="Example"
@@ -169,7 +169,7 @@ def _lognormal_grid_distribution(
 
     nodes = x_values[:, None]
     scales = mode.ravel()
-    sigma = np.log(geometric_standard_deviation.ravel())
+    sigma = np.log(geometric_standard_deviation.ravel(), dtype=np.float64)
     # Check each result explicitly, including nonfinite values from extreme
     # scales and underflow in the tails.
     with np.errstate(
@@ -186,28 +186,40 @@ def _lognormal_grid_distribution(
                 "extend or refine the grid."
             )
 
-        # Only the relative shape matters after admission. Shifting before
-        # exponentiation preserves tail weights even if rounding the density
-        # would distort them before integration.
-        density = np.exp(log_density - log_density.max(axis=0))
+        # Treat modes separately. The discrete weights include the same
+        # forward widths and extrapolated last bin as the PDF converter.
         if discrete:
-            # The converter expects bins on the last axis. A single rescaling
-            # after summing would transfer counts between clipped modes.
-            density = get_pdf_distribution_in_pmf(
-                x_values, density.T, to_pdf=False
-            ).T
-            area = density.sum(axis=0)
-        else:
-            area = np.trapezoid(density, x=nodes, axis=0)
+            widths = get_pdf_distribution_in_pmf(
+                x_values, np.ones_like(x_values), to_pdf=False
+            )
+            if not np.all(np.isfinite(widths) & (widths > 0)):
+                raise ValueError("Unrepresentable lognormal PMF bin width.")
+            log_density += np.log(widths[:, None])
 
-        contributions = (density / area) * number_of_particles.ravel()
-        population = contributions.sum(axis=1)
-    lost = np.flatnonzero(~np.any(contributions > 0, axis=0))
-    if lost.size:
-        raise ValueError(
-            f"Lognormal mode[{lost[0]}] has no representable population "
-            "on this grid."
+        # A relative weight may underflow even when its final count fits.
+        # Include the modal count before the final exponentiation.
+        log_density -= log_density.max(axis=0)
+        weights = np.exp(log_density)
+        total = (
+            weights.sum(axis=0)
+            if discrete
+            else np.trapezoid(weights, x=nodes, axis=0)
         )
+        counts = np.asarray(number_of_particles, dtype=np.float64).ravel()
+        contributions = np.exp(log_density + (np.log(counts) - np.log(total)))
+        realized = (
+            contributions.sum(axis=0)
+            if discrete
+            else np.trapezoid(contributions, x=nodes, axis=0)
+        )
+        # Check each modal inventory before summing can hide a lost mode.
+        lost = np.flatnonzero(~np.isclose(realized, counts, rtol=1e-12, atol=0))
+        if lost.size:
+            raise ValueError(
+                f"Lognormal mode[{lost[0]}] population cannot be represented "
+                "on this grid."
+            )
+        population = contributions.sum(axis=1)
     if not np.all(np.isfinite(population)):
         raise ValueError(
             "Lognormal population cannot be represented on this grid."
