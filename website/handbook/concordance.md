@@ -115,10 +115,13 @@ Validation removes front matter and checks the single Markdown H1 against
 the permanent key and title. It renders CommonMark and counts explicit IDs
 on the selected page, including equation anchors with a tabindex. Each
 target must occur once. Comments, code examples and template contents
-cannot supply a target or title. Self-closing and unclosed templates
-are rejected. This check does not run
-the Astro site pipeline or verify generated headings, rendered links,
-pagination or surrounding prose. The registry
-covers numbered articles. Keep supplementary pages, old part landing pages
+cannot supply a target or title. With scripting enabled, markup inside
+HTML text elements such as `iframe`, `noscript` and `textarea` is text.
+The container's own ID still counts. The validator rejects self-closing
+text elements, `plaintext` and self-closing or unclosed templates.
+
+This check does not run the Astro site pipeline or verify generated headings,
+rendered links, pagination or surrounding prose. The registry covers numbered
+articles. Keep supplementary pages, old part landing pages
 and their indexes accessible separately. A former part can span several
 new parts, so its old links cannot all redirect to one new part.
