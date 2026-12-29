@@ -255,6 +255,7 @@ include = [
     "website/public/study-data/sellegri-recovery/figure-data.zip",
     "website/public/study-data/xiong-coated-salt/plot-data.zip",
     "website/public/study-data/yao-activation/figure-data.zip",
+    "website/condensation-viscosity-runs.json",
     "website/examples.json", "scripts/", "examples_tests/", "conda/", "conftest.py",
 ]
 exclude = [

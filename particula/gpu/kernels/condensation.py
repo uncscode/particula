@@ -895,9 +895,9 @@ def condensation_mass_transfer_kernel(  # noqa: C901
 ) -> None:
     """Compute a raw condensation mass-transfer proposal per particle species.
 
-    This raw kernel uses one explicit path per box for all species. It
-    cannot enforce the kinetic collision limit for vapors with different
-    diffusion paths. Use condensation_step_gpu for native per-vapor paths.
+    A single path cannot recover each vapor’s kinetic limit when their
+    diffusion paths differ. Use condensation_step_gpu for native per-vapor
+    paths.
 
     Water activity is applied only when enabled and the current species equals
     ``water_species_index``. In configured weighted-tension mode, the supplied
@@ -927,7 +927,7 @@ def condensation_mass_transfer_kernel(  # noqa: C901
         latent_heat: Per-species latent heat [J/kg], unread when disabled.
         latent_heat_enabled: Flag selecting latent-heat rate correction.
         dynamic_viscosity: Per-box gas dynamic viscosity [Pa·s].
-        mean_free_path: Per-box gas mean free path [m].
+        mean_free_path: Explicit path [m] shared by all vapors in each box.
         gas_constant: Universal gas constant [J/(mol·K)].
         boltzmann_constant: Boltzmann constant [J/K].
         temperature: Per-box gas temperature [K].
