@@ -136,11 +136,12 @@ balance of $6-x=5x/(2+x)$. Thus 3 µg/m³ of the semivolatile condenses.
 In a separate liquid the pure semivolatile sustains 5 µg/m³ in the vapor,
 leaving only 1 µg/m³ condensed. The gas holds the extra 2 µg/m³.
 
-Both solutions balance mass. A branch that cannot reach the requested
-water activity receives zero mass. The step comes from allocating the
-organics separately. Convergence cannot tell you which liquid arrangement
-is stable. If plausible O:C values span the limit, compare the organic
-mass and phase allocations on both sides before interpreting the change.
+Both solutions balance mass. At O:C 0.335292 the semivolatile’s alpha
+branch starts near water activity 0.97. It cannot reach either target,
+so all of the condensed semivolatile goes to beta. Convergence cannot tell
+you which liquid arrangement is stable. If plausible O:C values span the
+limit, compare the organic mass and phase allocations on both sides before
+interpreting the change.
 
 [Gorkowski et al. (2019), section 4.1](https://doi.org/10.5194/acp-19-13383-2019)
 compare against a single organic-rich liquid. When the split predicts less
