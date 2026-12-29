@@ -170,3 +170,16 @@ def test_preparation_rejects_drag_settling(combined):
     settling.settling_model = "drag"
     with pytest.raises(ValueError, match="settling_model='stokes'"):
         process.prepare(initial, device="cpu", time_step=1e-6)
+
+
+@pytest.mark.parametrize("combined", [False, True])
+@pytest.mark.parametrize("efficiency", [0, 1.0, lambda small, large: 0.5])
+def test_preparation_rejects_supplied_efficiency(combined, efficiency):
+    """Even explicit unit efficiency must not be dropped by translation."""
+    initial, _ = material_case(3)
+    process = collision("combined" if combined else "sedimentation")
+    strategy = process.coagulation_strategy
+    settling = strategy.strategies[1] if combined else strategy
+    settling.collision_efficiency = efficiency
+    with pytest.raises(ValueError, match="collision_efficiency"):
+        process.prepare(initial, device="cpu", time_step=1e-6)

@@ -66,3 +66,36 @@ def test_builder_and_factory_settling_choice():
         builder.set_parameters(dict(parameters, settling_model_units="m/s"))
     with pytest.raises(ValueError, match="distribution_type"):
         builder.set_parameters({"settling_model": "drag"})
+
+
+def test_builder_and_factory_efficiency():
+    """Retain explicit zero and callbacks, including after failed validation."""
+    from particula.dynamics import (
+        CoagulationFactory,
+        SedimentationCoagulationBuilder,
+    )
+
+    builder = SedimentationCoagulationBuilder().set_distribution_type(
+        "discrete"
+    )
+    assert builder.set_collision_efficiency(0).build().collision_efficiency == 0
+    with pytest.raises(ValueError, match="collision_efficiency"):
+        builder.set_parameters(
+            {"distribution_type": "continuous_pdf", "collision_efficiency": -1}
+        )
+    assert builder.build().distribution_type == "discrete"
+    assert builder.build().collision_efficiency == 0
+
+    def ratio(small, large):
+        return small / large
+
+    strategy = CoagulationFactory().get_strategy(
+        "sedimentation",
+        {
+            "distribution_type": "discrete",
+            "settling_model": "drag",
+            "collision_efficiency": ratio,
+        },
+    )
+    assert strategy.settling_model == "drag"
+    assert strategy.collision_efficiency is ratio

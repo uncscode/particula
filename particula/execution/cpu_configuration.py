@@ -137,13 +137,19 @@ def _excluded_attributes(value):
     if type(value) is vp.WaterBuckStrategy and value.phase == "auto":
         # The original temperature switch had no configuration attributes.
         excluded.add("_phase")
-    if (
-        type(value) is SedimentationCoagulationStrategy
-        and isinstance(value.settling_model, str)
-        and value.settling_model == "stokes"
-    ):
-        # Existing sedimentation checkpoints always used Stokes speeds.
-        excluded.add("settling_model")
+    if type(value) is SedimentationCoagulationStrategy:
+        if callable(value.collision_efficiency):
+            raise TypeError(
+                "CPU restart cannot identify a collision_efficiency callback"
+            )
+        # Keep the pre-option identities for both geometric settling laws.
+        if value.collision_efficiency is None:
+            excluded.add("_collision_efficiency")
+        if (
+            isinstance(value.settling_model, str)
+            and value.settling_model == "stokes"
+        ):
+            excluded.add("settling_model")
     if type(value) in (WallLoss, Dilution, Nucleation):
         # Native NumPy CPU execution is identical across modes;
         # algorithm_mode only selects Warp/GPU kernels for these runnables.

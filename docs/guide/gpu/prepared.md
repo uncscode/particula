@@ -78,8 +78,9 @@ exact tiled pair reduction with quadratic work and bounded scratch; population
 size has no algorithmic cap. Slot indices remain signed int32. Prepared
 sedimentation retains the CPU strategy's mean material density convention;
 the direct kernel uses each particle's effective density. Both use Stokes
-settling. Preparation rejects the native CPU strategy's `settling_model="drag"`
-on Warp CPU and CUDA.
+settling at unit efficiency. Warp CPU and CUDA preparation reject
+`settling_model="drag"` and any supplied `collision_efficiency`, including
+in a combined strategy.
 
 By default, each step admits conservative trial demand before touching coagulation outputs,
 particles or RNG. Excessive demand latches a failure; `synchronize()`,

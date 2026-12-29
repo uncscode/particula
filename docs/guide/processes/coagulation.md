@@ -675,16 +675,55 @@ To compare the two, pass **radii** in metres and per-particle densities to
 `get_sedimentation_kernel_sp2016_via_system_state` in
 `particula.dynamics.coagulation.sedimentation_kernel`. Use the same
 `settling_model` keyword and set `calculate_collision_efficiency=False`
-for unit efficiency. The standalone default requests an unimplemented
-efficiency model. For externally supplied speeds, use
-`get_sedimentation_kernel_sp2016` with the same efficiency flag.
+for unit efficiency. For externally supplied speeds, use
+`get_sedimentation_kernel_sp2016` with the same efficiency controls.
 
-The strategy always uses unit efficiency and the arithmetic mean effective
-density of positive-mass entries in the kernel calculation. Native CPU
-supports both laws for discrete, continuous PDF and particle-resolved
-strategies, including statistical full-pair evaluation. Resume CPU checkpoints
-with the same settling law. Warp CPU and CUDA support only Stokes settling.
-Preparing a drag strategy, alone or in a combination, raises `ValueError`.
+#### Allow for missed collisions
+
+To count only a fraction of the geometric encounters, set
+`collision_efficiency` to a constant or a function. Each pair's rate becomes
+$E_{ij}\pi(r_i+r_j)^2 |v_i-v_j|$. This option models reductions only.
+Use a finite real scalar from 0 to 1 inclusive. The coagulation step treats
+each accepted collision as a merger. There is no built-in empirical table.
+
+For a sensitivity check, this illustrative function halves the rate when
+one radius is half the other. Replace it with a law appropriate to your
+particles. Use `collision_efficiency=0.5` to halve every rate instead.
+
+```python
+import particula as par
+
+
+def size_ratio(smaller, larger):
+    return smaller / larger
+
+
+settling = par.dynamics.SedimentationCoagulationStrategy(
+    "discrete", settling_model="drag", collision_efficiency=size_ratio
+)
+```
+
+The function receives two scalar radii in metres, smaller first, once per
+unordered pair in each kernel evaluation, including equal radii. Make it
+deterministic so reordering particles preserves pair rates. The builder
+accepts `set_collision_efficiency(...)` and the factory accepts the
+`collision_efficiency` key.
+
+- **Standalone CPU kernels** default to `calculate_collision_efficiency=True`.
+  Supply a value or function with that setting. Omitting it still raises
+  `NotImplementedError`. Passing a value with `False` raises `ValueError`.
+- **Native CPU strategies** default to unit efficiency. Both settling laws
+  keep the arithmetic mean effective density of positive-mass entries.
+  Discrete bins, continuous PDFs, particle-resolved and statistical full-pair
+  calculations accept both forms. Ordinary resolved steps evaluate the law
+  on the kernel's interpolation grid. In a combined kernel, the factor
+  scales only sedimentation.
+- **Restartable CPU runs** with `CPUSimulation` require the same settling law
+  and constant setting on resume. They reject callbacks at construction
+  because checkpoints cannot identify Python functions.
+- **Warp CPU and CUDA** support only Stokes settling at unit efficiency.
+  Preparation rejects drag and any supplied efficiency, even an explicit
+  `1.0` or a setting inside a combined strategy.
 
 For a worked check of the geometric kernel, see [how much air a falling drop sweeps through](../../theory/dynamics/precipitation-attribution.md#theory-14.2.1-p29). The example supplies the collection efficiency separately.
 

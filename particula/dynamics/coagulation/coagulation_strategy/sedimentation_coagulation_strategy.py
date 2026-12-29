@@ -14,6 +14,8 @@ from numpy.typing import NDArray
 from particula.particles.particle_data import ParticleData
 
 from ..sedimentation_kernel import (
+    CollisionEfficiency,
+    _normalize_efficiency,
     _validate_settling_model,
 )
 from ..sedimentation_kernel import (
@@ -30,18 +32,20 @@ logger = logging.getLogger("particula")
 
 
 class SedimentationCoagulationStrategy(CoagulationStrategyABC):
-    """Compute collisions from differential settling at unit efficiency.
+    """Compute collisions from differential settling and pair efficiency.
 
     Both laws use the arithmetic mean effective density of positive-mass
     particles, independent of population counts. The default slip-corrected
     Stokes law neglects buoyancy. The CPU drag option uses rigid spheres
     and ideal dry-air density for buoyancy and Reynolds number. Prepared
-    Warp execution supports only Stokes settling.
+    Warp execution supports only Stokes settling with no supplied efficiency.
 
     Attributes:
         distribution_type: Particle representation for this strategy.
         settling_model: "stokes" (default) or "drag". CPU checkpoints
             require the same law on resume.
+        collision_efficiency: Optional constant or radius-pair function.
+            CPU checkpoints support constants only.
 
     Examples:
         ```py
@@ -57,7 +61,11 @@ class SedimentationCoagulationStrategy(CoagulationStrategyABC):
     """
 
     def __init__(
-        self, distribution_type: str, *, settling_model: str = "stokes"
+        self,
+        distribution_type: str,
+        *,
+        settling_model: str = "stokes",
+        collision_efficiency: CollisionEfficiency | None = None,
     ):
         """Initialize the sedimentation coagulation strategy.
 
@@ -66,13 +74,26 @@ class SedimentationCoagulationStrategy(CoagulationStrategyABC):
                 "continuous_pdf", or "particle_resolved").
             settling_model: "stokes" (default) or "drag" for rigid spheres
                 with mean effective density greater than air density.
+            collision_efficiency: Dimensionless constant or deterministic
+                function of (smaller radius, larger radius) in metres with
+                values in [0, 1]. None uses unit efficiency.
 
         Raises:
-            ValueError: If the distribution type or settling model is unknown.
+            ValueError: Invalid distribution, settling law or constant.
         """
         super().__init__(distribution_type=distribution_type)
         _validate_settling_model(settling_model)
         self.settling_model = settling_model
+        self.collision_efficiency = collision_efficiency
+
+    @property
+    def collision_efficiency(self) -> CollisionEfficiency | None:
+        """Return the configured collision fraction or radius-pair law."""
+        return self._collision_efficiency
+
+    @collision_efficiency.setter
+    def collision_efficiency(self, value: CollisionEfficiency | None) -> None:
+        self._collision_efficiency = _normalize_efficiency(value)
 
     def dimensionless_kernel(
         self,
@@ -128,6 +149,7 @@ class SedimentationCoagulationStrategy(CoagulationStrategyABC):
             # k_values may be a single float or an array
             ```
         """
+        efficiency = self.collision_efficiency
         return get_kernel_sp2016(
             particle_radius=_get_radius(particle),
             particle_density=np.full_like(
@@ -135,6 +157,7 @@ class SedimentationCoagulationStrategy(CoagulationStrategyABC):
             ),
             temperature=temperature,
             pressure=pressure,
-            calculate_collision_efficiency=False,
+            calculate_collision_efficiency=efficiency is not None,
+            collision_efficiency=efficiency,
             settling_model=self.settling_model,
         )
