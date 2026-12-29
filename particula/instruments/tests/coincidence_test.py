@@ -67,10 +67,19 @@ def test_lower_branch_round_trip():
     )
 
 
-@pytest.mark.parametrize("duration", [1.0, 0.35e-6, 1e-4, 3.0])
-def test_peak(duration):
+@pytest.mark.parametrize(
+    ("duration", "peak"),
+    [
+        (1.0, 0.36787944117144233),
+        (0.35e-6, 1051084.1176326924),
+        (1e-4, 3678.794411714423),
+        (3.0, 0.12262648039048077),
+        (1.1e-6, 334435.85561040207),
+    ],
+)
+def test_peak(duration, peak):
     """Distinguish both neighbors of the single solution from the peak."""
-    peak = (1 / np.e) / duration
+    # Round exp(−1)/t from 90-digit arithmetic using the binary input t.
     assert get_coincidence_recorded_rate(1 / duration, duration) == peak
     near, exact = get_coincidence_corrected_rate(
         [np.nextafter(peak, 0), peak], duration
@@ -81,6 +90,18 @@ def test_peak(duration):
         get_coincidence_corrected_rate(
             [0, np.nextafter(peak, np.inf)], duration
         )
+
+
+def test_peak_broadcast():
+    """Refine the correct pulse times in a mix of peaks and ordinary rates."""
+    times = np.array([3.0, 1.1e-6, 3.0])
+    true = np.array([[1.0], [0.0]]) / times
+    peaks = [0.12262648039048077, 334435.85561040207, 0.12262648039048077]
+    raw = get_coincidence_recorded_rate(true, times)
+    np.testing.assert_array_equal(raw, [peaks, [0, 0, 0]])
+    np.testing.assert_array_equal(
+        get_coincidence_corrected_rate(raw, times), true
+    )
 
 
 def test_two_solutions():
