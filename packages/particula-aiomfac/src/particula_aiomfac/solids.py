@@ -401,9 +401,10 @@ class _SolidSystem:
                 "remaining ions cannot be expressed by the declared ion basis"
             )
         # Subtracting a bulk salt can exhaust the counter-ion to machine
-        # precision before a trace cation (e.g. H+) has been paired. After
-        # the closure check above, put that roundoff on the most abundant
-        # anion rather than discarding the remaining cation inventory.
+        # precision before a trace cation (e.g. H+) has been paired. The
+        # check above bounds the remainder at 5e-11 of total free moles.
+        # The expanded basis includes a lane for each remaining cation
+        # paired with the most abundant anion, which absorbs the roundoff.
         for cation in np.flatnonzero(left[: model.ncation] > 0):
             anion = model.ncation + np.argmax(free[model.ncation :])
             slots = (model.stoich[:, cation] > 0) & (model.stoich[:, anion] > 0)
