@@ -335,3 +335,50 @@ def test_rate_avoids_intermediate_range_loss(count, volume, rate, expected):
     aerosol = _state([1e-18], [count], (volume,))
     process = _binary([1e-18], [rate])
     assert_allclose(process.rate(aerosol), [[expected]], rtol=1e-14, atol=0)
+
+
+def test_net_rate_fits_even_when_event_density_overflows():
+    """Half of the binary yield returns to the upper bin by projection."""
+    mass = [1e-18, 2e-18]
+    aerosol = _state(mass, [0, 1e308], (0.5,))
+    process = _binary(mass, [0, 1])
+    assert_allclose(process.rate(aerosol), [[1e308, -1e308]], rtol=1e-14)
+    aerosol.particles.volume[:] = 0.1
+    with pytest.raises(FloatingPointError):
+        process.rate(aerosol)
+
+
+def test_tiny_breakup_fraction_still_produces_measurable_pieces():
+    """The fraction underflows in float64 but the event count does not."""
+    mass = [1e-18, 2e-18]
+    aerosol = _state(mass, [0, 1e308])
+    process = _binary(mass, [0, 1e-250])
+    process.execute(aerosol, 1e-100)
+    assert_allclose(aerosol.particles.population[0, 0], 5e-43, rtol=1e-14)
+    assert_allclose(process.fines_number, [1e-42], rtol=1e-14)
+    assert_allclose(process.fines_mass, [5e-61], rtol=1e-14)
+
+
+def test_empty_bin_overdraw_and_initial_zero_step():
+    """All bins share the Euler bound, even before the first positive step."""
+    aerosol = _state([1, 2], [0, 1])
+    process = _binary([1, 2], [1e308, 0])
+    process.execute(aerosol, 0.0)
+    assert process.fines_number.size == process.fines_mass.size == 0
+    with pytest.raises(ValueError, match="exhaust"):
+        process.execute(aerosol, 10.0)
+    assert_array_equal(aerosol.particles.population, [[0, 1]])
+    assert process.fines_mass.size == 0
+
+
+@pytest.mark.parametrize("exponent", [-0.9, -0.99, -1.0, -1.5])
+def test_reject_unresolved_or_divergent_number_near_zero(exponent):
+    """A finite first moment does not ensure a resolved number integral."""
+    with pytest.raises(ValueError, match="count near zero"):
+        Breakup(
+            mass=[1e-18],
+            breakup_rate=[1],
+            daughter_density=lambda m, parent: (
+                (exponent + 2) * (m / parent) ** exponent / parent
+            ),
+        )
