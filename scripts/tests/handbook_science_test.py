@@ -62,6 +62,53 @@ def test_filter_loss_timing():
     assert "−46 ± 6 µg" in page
 
 
+def test_preweighing_loss_limits():
+    """Salt lost in either drying cannot exceed its total mass decrease."""
+    page = (THEORY / "measurements/mass-closure.md").read_text()
+    assert r"\max(0,L-D)" in page
+    assert "3 and 2 µg" in page
+    for first, second, minimum in [
+        (0, 0, 20),
+        (3, 2, 15),
+        (20, 0, 0),
+        (30, 0, 0),
+    ]:
+        # Enumerate all whole-microgram splits between salt and other losses.
+        early = [
+            20 - a - b
+            for a in range(first + 1)
+            for b in range(second + 1)
+            if a + b <= 20
+        ]
+        assert (min(early), max(early)) == (minimum, 20)
+    # With all water removed, the signed net survives any salt loss split.
+    water, deficit = 10, 20
+    for early_loss in (0, 5, 20):
+        drying = water + (deficit - early_loss)
+        assert drying - deficit == water - early_loss
+    assert "30-20=10" in page
+
+
+def test_negative_residual_drying_report():
+    """Check one possible history and propagate the shared middle weighing."""
+    page = (THEORY / "measurements/mass-closure.md").read_text()
+    assert "0 ± 7 µg and 1 ± 7 µg" in page
+    masses = np.array([347, 347, 346])
+    assert masses[0] - 392 == -45
+    assert list(-np.diff(masses)) == [0, 1]
+    assert round((392 - masses[-1]) * 62 / 80) == 36
+    differences = np.array([[1, -1, 0], [0, 1, -1]])
+    covariance = differences @ (5**2 * np.eye(3)) @ differences.T
+    assert covariance[0, 1] == -25
+    assert covariance.sum() == 50
+    salt_error = np.hypot(3.55, 3.55) * 80 / 62
+    combined = np.sqrt(salt_error**2 + covariance.sum())
+    lower = 36 * 80 / 62 - (masses[0] - masses[-1])
+    assert round(lower) == 45 and round(combined) == 10
+    assert round(lower - 2 * combined) == 26
+    assert "26 µg" in page
+
+
 def test_nitrate_loss_bounds():
     """Reject excessive losses in salt units before attributing timing."""
     page = (THEORY / "measurements/mass-closure.md").read_text()
@@ -128,6 +175,9 @@ def _fernald(height, molecular, record, reference, start, ratio):
 def test_photometer_extrapolation():
     """Refit the same return with two assumptions below the usable bins."""
     page = (THEORY / "measurements/elastic-lidar.md").read_text()
+    assert "above the 4 km reference" in page
+    assert "between 2 and 4 km also changes" in page
+    assert "full profile from the ground to 2 km" in page
     lower, step = 0.60, 0.0001  # km
     height = np.arange(lower, 4, step) + step / 2
     molecular = 0.0132 * np.exp(-height / 8.4) / (8 * np.pi / 3)

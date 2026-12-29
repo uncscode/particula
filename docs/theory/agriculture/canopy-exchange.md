@@ -96,6 +96,7 @@ $$
 <a id="theory-17.1.1-p9"></a>
 Here $17.28-0.01=17.27$ mg per m² of ground. Start instead with the [upward turbulent flux](../measurements/turbulent-fluxes.md#theory-10.34.1-p2) $F$. Use mass for the same particle size at the same height, with zero mean vertical air motion. If $v_s$ is the downward settling speed in m s⁻¹ and $c$ the mean mass concentration in mg m⁻³, then $J=-F+v_s c$ with both fluxes in mg m⁻² s⁻¹. Multiply the flux per second by 86,400 s per day. Here $0.000020\times86{,}400=1.728$ mg m⁻² d⁻¹. Even in still air, $F=0$ and settling brings particles in.
 
+<a id="theory-17.1.1-p25"></a>
 The [tower budget](../measurements/turbulent-fluxes.md#theory-10.34.2-p2) neglects settling. To use it here, replace the upward turbulent flux $F$ by $F-v_s c$ and keep the storage term. Use the expression unchanged only when settling is negligible or the supplied upward flux already includes it. With closed sides and no formation or loss in the air, the net source $S$ in that budget is the rate at which the surfaces give up mass minus the rate at which they take it in. In matching units the surface gain is $Q=-\int_0^T S\,dt$. If leaves give particles back, their [gross uptake](../clouds/dry-deposition.md#theory-6.5.1-p3) can exceed their net gain. We have also neglected capture by stems and ears. If they retain appreciable mass, give them a stock of their own on the right-hand side.
 
 <a id="theory-17.1.1-p10"></a>
