@@ -464,6 +464,10 @@
             "slug": "guide/optics/solar-flux"
           },
           {
+            "label": "Polarized radiance above a Rayleigh layer",
+            "slug": "guide/optics/polarized-rayleigh"
+          },
+          {
             "label": "Record an optical history",
             "slug": "guide/optics/optical-history"
           },
