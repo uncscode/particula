@@ -13,6 +13,7 @@ PI = wp.constant(wp.float64(3.141592653589793))
 THIRD = wp.constant(wp.float64(1 / 3))
 NEGATIVE_THIRD = wp.constant(wp.float64(-1 / 3))
 SAFETY = wp.constant(wp.float64(0.9))
+_FUCHS_SUTUGIN = wp.constant(wp.float64(0.283))
 
 
 @wp.struct
@@ -63,7 +64,7 @@ def _uptake_velocity(
             # q = c r / 3 = D / Kn. The staged rate includes this channel's
             # probability, while the resistance uses the sum for the gas.
             q = (rate / m.params[r, 0]) * wp.float64(4) * radius * THIRD
-            factor = (wp.float64(0.75) * q + wp.float64(0.283) * diffusion) / (
+            factor = (wp.float64(0.75) * q + _FUCHS_SUTUGIN * diffusion) / (
                 q + diffusion
             )
             return rate * (diffusion / (diffusion + gamma * q * factor))

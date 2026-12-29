@@ -198,7 +198,7 @@ def test_single_slot_restart(device):
         actual = sim.snapshot()
     process.execute(state, 0.1)
     np.testing.assert_allclose(
-        actual.particles.masses, state.particles.masses, rtol=4e-8, atol=0
+        actual.particles.masses, state.particles.masses, rtol=1e-12, atol=0
     )
     for row in record["reactions"]:
         row["rate"]["diffusion_m2_per_s"] = 2 * D
