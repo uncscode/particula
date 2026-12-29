@@ -21,7 +21,7 @@ def _bin_values(value: ArrayLike, count: int, name: str) -> NDArray[np.float64]
 
 Broadcast scalar slot values without discarding any supplied lanes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data_initialization.py#L48-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data_initialization.py#L47-L54)
 
 ## particula.particles.particle_data_initialization._modal_parameters
 
@@ -33,7 +33,7 @@ def _modal_parameters(mode: ArrayLike | None, geometric_standard_deviation: Arra
 
 Normalize existing modal defaults and validate generator inputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data_initialization.py#L58-L94)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data_initialization.py#L57-L93)
 
 ## particula.particles.particle_data_initialization._reference_volume
 
@@ -45,7 +45,7 @@ def _reference_volume(value: float, units: str) -> float
 
 Canonicalize conversion roundoff only for non-SI reference volumes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data_initialization.py#L97-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data_initialization.py#L96-L101)
 
 ## particula.particles.particle_data_initialization._resolved_counts
 
@@ -57,7 +57,7 @@ def _resolved_counts(population, concentration, concentration_units, shape, volu
 
 Convert measured slot densities to multiplicities once.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data_initialization.py#L316-L339)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data_initialization.py#L338-L361)
 
 ## particula.particles.particle_data_initialization._single_density
 
@@ -69,7 +69,7 @@ def _single_density(value: ArrayLike, units: str) -> float
 
 Require a single material; redundant equal density values are allowed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data_initialization.py#L37-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data_initialization.py#L36-L44)
 
 ## particula.particles.particle_data_initialization._slot_values
 
@@ -81,7 +81,7 @@ def _slot_values(value: ArrayLike, shape: tuple[int, int, int], name: str, *, re
 
 Copy scalar/slot values; reduce redundant charge species lanes only.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data_initialization.py#L290-L313)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data_initialization.py#L312-L335)
 
 ## particula.particles.particle_data_initialization._species_density
 
@@ -93,7 +93,7 @@ def _species_density(value: ArrayLike, shape: tuple[int, int, int]) -> NDArray[n
 
 Reduce only scalar, species or redundant population density forms.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data_initialization.py#L269-L287)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data_initialization.py#L291-L309)
 
 ## particula.particles.particle_data_initialization._unit_factor
 
@@ -105,7 +105,7 @@ def _unit_factor(units: str, target: str) -> float
 
 Avoid the optional converter when inputs already use canonical units.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data_initialization.py#L22-L24)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data_initialization.py#L21-L23)
 
 ## particula.particles.particle_data_initialization._vector
 
@@ -117,7 +117,7 @@ def _vector(value: ArrayLike, name: str) -> NDArray[np.float64]
 
 Copy a scalar, vector, or singleton row/column into one dimension.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data_initialization.py#L27-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data_initialization.py#L26-L33)
 
 ## particula.particles.particle_data_initialization.create_lognormal_binned_particle_data
 
@@ -154,10 +154,14 @@ Initialize native bins with the existing lognormal PDF/PMF generators.
 
 - `ValueError` — If inputs do not define a valid distribution. Discrete PMFs
 require at least three positive, strictly increasing nodes; PDFs
-require at least two. The existing PMF converter needs two
-intervals to extrapolate its last bin width.
+require at least two. The PMF generator needs two
+intervals to extrapolate its last bin width. Both generators
+reject a mode with zero or nonfinite area on the radius grid.
+Each modal number density and represented count must be in the
+normal float64 range. The factory checks each mode's number
+density before mixing and the stored mixture's total afterward.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data_initialization.py#L180-L266)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data_initialization.py#L179-L288)
 
 ## particula.particles.particle_data_initialization.create_lognormal_resolved_particle_data
 
@@ -195,7 +199,7 @@ Sample the existing lognormal mixture with one count per sampled slot.
 - `ValueError` — If parameters, count, shape or physical values are invalid.
 Deterministic input admission precedes random sampling.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data_initialization.py#L429-L504)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data_initialization.py#L451-L526)
 
 ## particula.particles.particle_data_initialization.create_particle_data_from_radii
 
@@ -232,7 +236,7 @@ Create owned single-box, single-material data from particle radii.
 admission. No caller arrays are modified. Empty discrete input is
 supported; PDF grids require at least two increasing nodes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data_initialization.py#L105-L177)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data_initialization.py#L104-L176)
 
 ## particula.particles.particle_data_initialization.create_resolved_particle_data
 
@@ -268,4 +272,4 @@ Create owned resolved data with explicit count or density input units.
 - `ValueError` — If units, shapes or representation values are invalid.
 No caller arrays are changed and no species/particle lane is lost.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data_initialization.py#L342-L426)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data_initialization.py#L364-L448)
