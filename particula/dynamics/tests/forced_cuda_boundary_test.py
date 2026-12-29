@@ -262,6 +262,10 @@ def test_cuda_rounded_depletion():
         assert status(0, required / 2**48, 2**48, mass, q, q) == expected
 
     q = 0.005
+    # Both proposals exhaust the final blank and exceed the radius limit.
+    # Only exhaustion of the step-start donor precedes radius validation.
+    assert status(0, q, 1, 1, q, q) == -2
+    assert status(0, q, 1, 1, q, 2 * q) == -4
     count = 1e12
     first = (q - 2 * np.spacing(q)) / count
     last = first + 1.6 * np.spacing(q) / count

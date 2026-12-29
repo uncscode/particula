@@ -1020,6 +1020,22 @@ def _overflowing_slope(device):
             max_step_s=1e-6,
         )
 
+    # A negative overflow must fail before the restoring branch clips
+    # the slope to zero. A tiny step keeps the unclipped trial positive.
+    h = 1e-315
+    batch, forcing = _one_class(
+        [0.0, h], 274.0, [0.005, 0.005], 1.65e-12, 1.6539564975337292e-12, 1e6
+    )
+    with pytest.raises(IntervalFailure, match="overflow|nonfinite"):
+        _edge_trial(
+            batch,
+            forcing,
+            device,
+            replace(_PROCESS, kappa=0.1),
+            max_step_s=h,
+            min_step_s=h,
+        )
+
 
 def test_overflowing_slope():
     """An infinite restoring rate cannot authorize a zero increment."""
@@ -1106,6 +1122,11 @@ def test_rk23_nearby_output():
 @pytest.mark.parametrize(
     ("span", "ceiling", "options"),
     [
+        (
+            1_100_000_001 * math.ulp(1000.0),
+            1_099_999_998 * math.ulp(1000.0),
+            {},
+        ),
         (0.01, 0.00999, {"min_step_s": 0.006, "rtol": 0.001}),
         (
             1_450_000_002 * math.ulp(1000.0),
@@ -1170,3 +1191,38 @@ def test_snap_before_rounding_planned_clock(method):
         start + (2 * k + 1) * unit,
         end,
     ]
+
+
+@pytest.mark.parametrize("method", ["fixed_relaxed", "rk23"])
+def test_shorter_step_after_rounding(method):
+    """A smaller proposal can resolve even when compensated time cannot."""
+    start = 1000.0
+    unit = math.ulp(start)
+    controls = IntervalControls(end_s=1001.0, max_step_s=0.01, method=method)
+    h, end, carry = _duration(
+        start,
+        1001.0,
+        (500_000_000 + 0.1) * unit,
+        controls,
+        True,
+        0.45 * unit,
+        start,
+    )
+    assert end == start + 500_000_000 * unit
+    assert h == end - start and abs(carry) <= unit / 2
+
+
+@pytest.mark.parametrize("origin", [1000.0, -1.0 - 10**9 * math.ulp(-1.0)])
+def test_terminal_clock_ignores_carry(origin):
+    """Negative carry must not shift a terminal step off a required time."""
+    unit = math.ulp(origin)
+    step = (1_000_000_000 - 0.5) * unit
+    mid = origin + 1_000_000_000 * unit
+    target = mid + 1001 * math.ulp(math.nextafter(mid, math.inf))
+    controls = IntervalControls(end_s=target, max_step_s=step)
+    _, time, carry = _duration(
+        origin, target, step, controls, True, 0.0, origin
+    )
+    assert time == mid and carry < 0
+    _, end, _ = _duration(time, target, step, controls, True, carry, origin)
+    assert end == target
