@@ -2,7 +2,7 @@
 
 *module*
 
-Optical functions for spherical aerosol particles in SI units.
+Optical functions for spherical particles and molecular air in SI units.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/optics/__init__.py#L1-L1)
 
@@ -828,7 +828,7 @@ Collimated and isotropic diffuse illumination at the top of a column.
 - `source` (`str`) — Provenance of the illumination and spectral distribution.
 - `band_bounds_m` (`np.ndarray | None`) — Optional lower and upper wavelengths [m] for each quadrature node, shape (wavelength, 2).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L30-L118)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L38-L126)
 
 ### particula.optics.SolarInput.band_bounds_m
 
@@ -838,7 +838,7 @@ Collimated and isotropic diffuse illumination at the top of a column.
 band_bounds_m: np.ndarray | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L57-L57)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L65-L65)
 
 ### particula.optics.SolarInput.diffuse_horizontal
 
@@ -848,7 +848,7 @@ band_bounds_m: np.ndarray | None = None
 diffuse_horizontal: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L54-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L62-L62)
 
 ### particula.optics.SolarInput.direct_normal
 
@@ -858,7 +858,7 @@ diffuse_horizontal: np.ndarray
 direct_normal: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L53-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L61-L61)
 
 ### particula.optics.SolarInput.mu0
 
@@ -868,7 +868,7 @@ direct_normal: np.ndarray
 mu0: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L52-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L60-L60)
 
 ### particula.optics.SolarInput.quadrature_weights_m
 
@@ -878,7 +878,7 @@ mu0: float
 quadrature_weights_m: np.ndarray | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L55-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L63-L63)
 
 ### particula.optics.SolarInput.source
 
@@ -888,7 +888,7 @@ quadrature_weights_m: np.ndarray | None = None
 source: str = 'user upper boundary'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L56-L56)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L64-L64)
 
 ### particula.optics.SolarInput.wavelength_m
 
@@ -898,7 +898,7 @@ source: str = 'user upper boundary'
 wavelength_m: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L51-L51)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L59-L59)
 
 ### particula.optics.SolarInput.__init__
 
@@ -925,7 +925,7 @@ Copy spectral boundary data onto a common read-only wavelength grid.
 - `ValueError` — Coordinates, cosine or spectral fields are invalid,
 or band bounds lack quadrature weights.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L59-L118)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L67-L126)
 
 ## particula.optics.SpectralColumn
 
@@ -1212,7 +1212,7 @@ The default molecular profile is the AFGL US standard atmosphere.
 - `ValueError` — Location, time, physical fields or grids are invalid or
 exceed the coverage of the reference data.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L477-L604)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L572-L699)
 
 ## particula.optics.get_column_optics
 
@@ -1425,6 +1425,81 @@ fails or efficiencies violate energy/physical bounds beyond
 roundoff is set to zero with extinction adjusted to scattering.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L176-L226)
+
+## particula.optics.get_molecular_backscatter_coefficient
+
+*function*
+
+```python
+def get_molecular_backscatter_coefficient(wavelength_m: ArrayLike, pressure_pa: ArrayLike, temperature_k: ArrayLike)
+```
+
+Re-exported from: `particula.optics.solar`
+
+Return local dry-air backscatter at 180° per steradian [m⁻¹ sr⁻¹].
+
+The scalar dipole phase function 3(1 + cos²θ)/(16π) integrates to one
+over solid angle and gives 3/(8π) sr⁻¹ at 180°. As in molecular_column,
+the angular distribution neglects depolarization even though the total
+Hansen–Travis scattering depth includes it. Particle radar backscatter
+fields use 4π times the corresponding differential value.
+
+**Parameters**
+
+- `wavelength_m` (`ArrayLike`) — Positive vacuum wavelength [m].
+- `pressure_pa` (`ArrayLike`) — Nonnegative dry-air pressure [Pa].
+- `temperature_k` (`ArrayLike`) — Positive absolute temperature [K].
+
+**Returns**
+
+- Backscatter per metre per steradian with the same scalar or broadcast
+- shape as get_molecular_scattering_coefficient.
+
+**Raises**
+
+- `ValueError` — Inputs fail the scattering coefficient checks.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L477-L503)
+
+## particula.optics.get_molecular_scattering_coefficient
+
+*function*
+
+```python
+def get_molecular_scattering_coefficient(wavelength_m: ArrayLike, pressure_pa: ArrayLike, temperature_k: ArrayLike)
+```
+
+Re-exported from: `particula.optics.solar`
+
+Return the local Rayleigh scattering coefficient of dry air [m⁻¹].
+
+Hansen & Travis (1974, doi:10.1007/BF00168069, Eqs. 2.30–2.31)
+give the vertical scattering depth at 101325 Pa and its linear scaling
+with pressure. Their depth includes air depolarization (δ = 0.031).
+Dividing the depth above pressure p by the local ideal-gas scale height
+R T / (M g) gives the point coefficient, proportional to p/T. Here M
+is 0.0289644 kg/mol and g is 9.80665 m/s². At 288.15 K the scale height
+is about 8434.66 m. Gas absorption is excluded.
+
+**Parameters**
+
+- `wavelength_m` (`ArrayLike`) — Positive vacuum wavelength [m].
+- `pressure_pa` (`ArrayLike`) — Nonnegative dry-air pressure [Pa].
+- `temperature_k` (`ArrayLike`) — Positive absolute temperature [K].
+
+**Returns**
+
+- Scattering per metre, scalar for scalar inputs. Arrays follow NumPy
+- broadcasting. Use a trailing singleton axis on a pressure and
+- temperature profile to evaluate each level at every wavelength.
+
+**Raises**
+
+- `ValueError` — Inputs are empty, nonfinite, complex, outside their
+domains or incompatible for broadcasting, or the calculation
+overflows.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L419-L474)
 
 ## particula.optics.get_mueller_matrix
 
@@ -1677,7 +1752,7 @@ function uses normalized Legendre moments (1, 0, 0.1).
 
 - `ValueError` — Coordinates or optical depths are invalid or incompatible.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L411-L474)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L506-L569)
 
 ## particula.optics.ocean_surface
 
@@ -1867,7 +1942,7 @@ Calculate geometric solar position and Earth–Sun distance at an instant.
 
 - `ValueError` — Coordinates lie outside their domains or time is naive.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L137-L207)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L145-L215)
 
 ## particula.optics.solve_shortwave
 
