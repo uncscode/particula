@@ -98,11 +98,9 @@ build, even when the edition and sources match.
 2. A strict increase rebuilds and verifies the books. Only the publication
    job has write access. It checks the artifact again, refuses an existing
    tag or draft, uploads to a new draft and compares all 18 asset names,
-   sizes and SHA-256 digests before making it public. A failed upload can
-   leave a draft. Inspect the run, tag and draft before retrying. If a
-   maintainer confirms an unpublished failed draft belongs to this run,
-   remove that draft before rerunning the original push. Never replace a
-   published edition. Use a new version for corrections.
+   sizes and SHA-256 digests. It then creates a new tag at the verified
+   push SHA and checks the returned ref and commit before publishing.
+   A competing tag stops publication even if it points to the same SHA.
 3. Download all public assets and run `sha256sum --check SHA256SUMS`. Expect
    `cover.png`, the combined `particula-handbook.pdf` and
    `particula-handbook.epub`, and seven pairs named
@@ -116,6 +114,34 @@ build, even when the edition and sources match.
    Direct links use the edition tag and fixed `particula-handbook.pdf` and
    `particula-handbook.epub` filenames. To withdraw a link, restore the prior
    known-good edition or the empty default and rebuild the site.
+
+## Recover an interrupted publication
+
+Inspect the original push run, release ID, draft status and tag before
+retrying. A timeout can occur after GitHub accepts a write. Save the
+original verification artifact before it expires. Record the push SHA,
+edition, artifact ID and SHA-256 of `SHA256SUMS`. Check the manifest against
+the run log and run `sha256sum --check SHA256SUMS` on the extracted files.
+Never move or delete a tag or replace public assets.
+
+- **Incomplete upload with no tag.** A maintainer can remove a confirmed
+  failed draft from this run and rerun only the failed publication job
+  while its verified artifact is available.
+- **Tag creation refused.** If workflows changed on main after the push,
+  the Actions token may be unable to tag the original commit. Reruns retain
+  that SHA. Keep the verified draft and artifact. Do not widen workflow
+  permissions or retarget the release to current main. An authorized
+  maintainer can independently verify the original commit and asset hashes,
+  then create the missing tag at that exact SHA using existing authority.
+  Stop if the tag already exists and investigate its origin.
+- **Tag exists and the draft remains.** Automatic retries refuse existing
+  tags. Confirm the reservation belongs to this run and resolves to the
+  original commit. Recheck the draft ID, edition and all 18 uploaded names,
+  sizes and SHA-256 digests against the saved artifact. With publication
+  approval, a maintainer can publish that same draft as a regular release
+  with `--latest=false`. If already public, verify the existing release.
+  If any evidence is missing or inconsistent, leave the records intact
+  and investigate. Use a new reviewed version for corrections.
 
 ## Check the credits in a proof
 

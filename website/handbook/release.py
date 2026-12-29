@@ -175,6 +175,7 @@ def publish(env, folder):
     files = inventory(folder)
     tag = "handbook-" + env["EDITION"]
     guard(tag)
+    print(f"Source {sha}, {SUMS} SHA-256 {files[SUMS][0]}", flush=True)
     draft = api(
         "releases",
         "POST",
@@ -210,9 +211,16 @@ def publish(env, folder):
         or actual != expected
     ):
         raise ValueError("Draft verification failed")
-    refs = api(f"git/matching-refs/tags/{tag}")
-    if any(item["ref"] == f"refs/tags/{tag}" for item in refs):
-        raise ValueError("Tag appeared during upload")
+    # GitHub ignores target_commitish for an existing tag. Create the ref
+    # atomically so a competing tag cannot silently select another commit.
+    ref = f"refs/tags/{tag}"
+    created = api("git/refs", "POST", {"ref": ref, "sha": sha})
+    if (
+        created["ref"] != ref
+        or created["object"]["type"] != "commit"
+        or created["object"]["sha"] != sha
+    ):
+        raise ValueError("Reserved tag does not match the verified commit")
     # REST equivalent of gh release edit --draft=false --latest=false.
     api(endpoint, "PATCH", {"draft": False, "make_latest": "false"})
 
