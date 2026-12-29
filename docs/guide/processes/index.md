@@ -6,6 +6,7 @@ isolated, fixed-volume box.
 
 | Observation | Process to try | Second quantity to check |
 | --- | --- | --- |
+| Large particles disappear and small ones appear | [Breakup](#break-particles-into-smaller-pieces) | Add the mass below the cutoff to the mass still in the bins. |
 | Particle number falls while larger particles appear | [Coagulation](coagulation.md) | Collisions redistribute particle material among survivors. Compare the total particle mass before and after the step. |
 | Particle number and an inert gas tracer decay together | [Dilution](dilution.md) | At fixed clean-air flow Q and chamber volume V, both fractions follow exp(−Qt/V). Check that the material mass per surviving particle stays fixed. |
 | Suspended particles disappear at rates that depend on size | [Wall loss](wall-loss.md) | Deposition removes suspended particle mass. Check the chamber geometry and compare decay across sizes. |
@@ -277,6 +278,9 @@ into the original arrays only after every box succeeds. Earlier completed subste
 processes remain committed if a later one fails. Concurrent mutation is not
 supported. A `RunnableSequence` orders work as substep, process, then boxes.
 
+`Breakup` uses the same box loop and commits the fines counters together
+with the new bin counts after each successful substep.
+
 One `ParticleData.distribution_type` applies to the entire batch. Each box
 may have its own positive represented air volume for all three kinds.
 [Population units and migration](../migration/v0.4.0/index.md) Strategies with a declared kind
@@ -292,6 +296,7 @@ Runnable rates preserve the box axis even when B=1:
 | Mass condensation | `(B, N, Sp)` |
 | Coagulation (PMF/PDF), wall loss, surface particle exchange (discrete), dilution | `(B, N)` |
 | Nucleation | `(B,)` |
+| Breakup (discrete) | `(B, N)` |
 
 Direct strategy rates and kernels keep their single-box shapes. Resolved
 coagulation still has no continuous number-rate API. Existing PMF/PDF
@@ -311,6 +316,74 @@ new IDs initialize lazily, and temporarily absent IDs retain their state.
 Failed and zero-duration substeps do not advance caller-owned streams.
 Single-box calls without a context retain existing strategy seed configuration.
 There is no implied equivalence to resident GPU RNG or checkpoint state.
+
+## Break particles into smaller pieces
+
+Use `par.dynamics.Breakup` when each particle can break on its own.
+Start with neutral `discrete` bins in order of increasing particle mass.
+All CPU boxes must share the same grid and rates. Within a box, the material
+mass fractions must be the same in every bin, including empty bins, so
+moving counts preserves the composition. Keep the grid, composition and box
+order fixed. Use a fresh process for each simulation.
+
+For example, let a particle of mass $M$ break uniformly into two pieces.
+The expected number of pieces per kg of daughter mass is $2/M$ between
+zero and $M$. In this example the largest parent breaks at 1 s⁻¹ and
+smaller parents break in proportion to their mass. Start with one
+particle and a cutoff at 1% of its mass. Check the inventory after 99 seconds.
+
+```python
+import numpy as np
+import particula as par
+
+particles = par.particles.create_particle_data_from_radii(
+    radii=1e-6 * np.cbrt(np.geomspace(0.01, 1.0, 40)),
+    population=[0] * 39 + [1], distribution_type="discrete",
+)
+gas = par.gas.GasData(
+    name=["air"], molar_mass=np.array([0.029]),
+    concentration=np.array([[1.2]]), partitioning=np.array([False]),
+)
+environment = par.gas.EnvironmentData(
+    temperature=[298.15], pressure=[101325.0], saturation_ratio=[[1.0]],
+)
+sample = par.Aerosol(particles=particles, gas=gas, environment=environment)
+mass = particles.total_mass[0]  # kg per particle
+initial = particles.species_mass_inventory.sum(axis=1)
+breakup = par.dynamics.Breakup(
+    mass=mass,
+    breakup_rate=mass / mass[-1],
+    daughter_density=lambda daughter, parent: 2 / parent,
+)
+breakup.execute(sample, time_step=99.0, sub_steps=396)
+remaining = particles.species_mass_inventory.sum(axis=1)
+np.testing.assert_allclose(remaining + breakup.fines_mass, initial,
+                           rtol=1e-12, atol=0)
+print(particles.population.sum(axis=1), remaining / initial, breakup.fines_number)
+```
+
+The bins hold 36.84 pieces on average and 73.58% of the mass.
+The continuum prediction above the same cutoff is 36.79 pieces and
+73.58%. Each Euler substep removes the fraction `breakup_rate * time_step / sub_steps`
+of each bin. A fraction above one rejects the step even if daughters would
+refill the bin. Decrease the substep until your result stabilizes.
+`breakup.rate(sample)` gives the net change in each resolved bin in m⁻³ s⁻¹.
+
+The daughter function receives a 2-D array of sample masses and a scalar
+parent mass in kg. Return a scalar or a matching array of pieces per kg.
+Use a smooth density. Eight-point Gauss–Legendre quadrature on each mass
+interval, including the one from zero to the first bin, must recover the
+parent mass within a relative tolerance of 10⁻¹². Narrow peaks can escape
+the samples. Check the yield independently and refine the grid.
+
+Each resolved piece contributes to the two neighboring bins in proportions
+that preserve its mass and count. Smaller pieces leave the simulation.
+`fines_number` and `fines_mass` accumulate those crossings in pieces and kg
+per box across calls. Save both separately from the aerosol. Fines never
+break again, so adding their count to the remaining count can underestimate
+the [continuum count in Theory §5.5](../../theory/dynamics/breakup-fragments.md#theory-5.5.3).
+Lower the minimum mass to check that effect. Refine the spacing separately
+to check counts above a fixed measurement threshold.
 
 ## Custom Python processes
 

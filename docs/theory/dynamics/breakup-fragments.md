@@ -376,7 +376,7 @@ Each pair of columns gives the random result and then the formula. The code also
 A model sorts particles into size classes, or bins, and the lower edge of the smallest bin is its cutoff. Fragments below that edge are its unresolved fines. If they are dropped, material vanishes. If they are placed in the smallest bin, one bin cannot keep both totals. Eight fragments with half the diameter of that bin’s drops have the water of one drop, so the bin can gain eight drops and create water, or gain one and lose seven pieces.
 
 <a id="theory-5.5.3-p24"></a>
-Keep the water of the fines in a separate account instead, and report it beside the results. Then lower the smallest size until that account is a small share of the water, say 1%. If you need a count, choose a size and lower the smallest bin until the count above that size stops changing. The total count may never settle. Particula has no breakup process yet, so the code here uses the published table and a random-cut simulation.
+Keep the water of the fines in a separate account instead, and report it beside the results. Then lower the smallest size until that account is a small share of the water, say 1%. If you need a count, choose a size and lower the smallest bin until the count above that size stops changing. The total count may never settle. The [discrete breakup process](../../guide/processes/index.md#break-particles-into-smaller-pieces) keeps both the number and the mass of pieces that pass below its smallest bin. The random cuts above give an independent check.
 
 ### What changed the count?
 

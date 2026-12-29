@@ -1,0 +1,183 @@
+"""Spontaneous particle breakup on a discrete mass grid (Theory §5.5).
+
+The loss and daughter terms follow Eqs. 5.5.1.1–2, with the mass condition
+of Gabriel and Salvarani (2016), https://arxiv.org/abs/1309.2480.
+"""
+
+from collections.abc import Callable
+
+import numpy as np
+from numpy.typing import ArrayLike, NDArray
+
+from particula.runnable import RunnableABC
+
+
+def _nonnegative(name: str, values: ArrayLike) -> NDArray[np.float64]:
+    """Own finite real values without silently dropping masks or phase."""
+    if np.ma.is_masked(values) or np.asarray(values).dtype.kind not in "iuf":
+        raise ValueError(f"{name} must be real and unmasked")
+    result = np.array(values, dtype=np.float64, copy=True)
+    if not np.all(np.isfinite(result)) or np.any(result < 0):
+        raise ValueError(f"{name} must be finite and nonnegative")
+    return result
+
+
+def _yields(mass, density):
+    """Integrate one column per parent, keeping both daughter moments."""
+    # Interval zero is entirely unresolved. In every other interval a
+    # daughter at fraction f of the span contributes 1-f and f pieces
+    # to the two endpoints. Their combined mass is the daughter's mass.
+    nodes, weights = np.polynomial.legendre.leggauss(8)
+    fraction = (nodes + 1) / 2
+    width = np.diff(mass, prepend=0.0)
+    samples = mass[:, None] - width[:, None] * (1 - fraction)
+    resolved = np.zeros((mass.size, mass.size))
+    fines = np.zeros((2, mass.size))
+    for j, parent in enumerate(mass):
+        points = samples[: j + 1]
+        values = _nonnegative(
+            "daughter_density", density(points.copy(), float(parent))
+        )
+        if values.ndim and values.shape != points.shape:
+            raise ValueError("daughter_density must match daughter masses")
+        pieces = values * width[: j + 1, None] * (weights / 2)
+        fines[0, j] = pieces[0].sum()
+        fines[1, j] = pieces[0] @ points[0]
+        resolved[:j, j] = pieces[1:] @ (1 - fraction)
+        resolved[1 : j + 1, j] += pieces[1:] @ fraction
+        recovered = mass[: j + 1] @ resolved[: j + 1, j] + fines[1, j]
+        if not np.isclose(recovered, parent, rtol=1e-12, atol=0):
+            raise ValueError(
+                f"daughter_density must recover parent mass at bin {j}"
+            )
+        # Remove quadrature roundoff only after checking the physical law.
+        resolved[: j + 1, j] *= parent / recovered
+        fines[:, j] *= parent / recovered
+    return resolved, fines
+
+
+class Breakup(RunnableABC):
+    """Break neutral particles into smaller pieces in discrete CPU bins.
+
+    Use a fresh instance per simulation. All boxes use the same mass grid
+    and rates. Within each box, every bin must have the same fixed material
+    mass fractions. Only represented counts change. Inherited ``rate``
+    returns the net resolved tendency in m⁻³ s⁻¹, shape (boxes, bins).
+
+    Args:
+        mass: Strictly increasing positive bin masses in kg, shape (bins,).
+            The first mass is the cutoff for unresolved fragments.
+        breakup_rate: Nonnegative rates in s⁻¹, shape (bins,). For explicit
+            Euler stepping, each rate times the substep in seconds must
+            be at most one, including in initially empty bins.
+        daughter_density: Function of a 2-D array of daughter masses and
+            a scalar parent mass (both kg). Return nonnegative pieces per
+            kg as a scalar or matching array. Use a smooth density whose
+            mass integral recovers each parent to 1e-12 relative accuracy
+            with eight-point Gauss–Legendre quadrature per interval.
+
+    Each successful substep accumulates the number and mass crossing below
+    the cutoff. Fines do not break again. Read both counters alongside the
+    remaining bin inventory. Neither counter is part of the aerosol.
+    """
+
+    def __init__(
+        self,
+        *,
+        mass: ArrayLike,
+        breakup_rate: ArrayLike,
+        daughter_density: Callable[[NDArray[np.float64], float], ArrayLike],
+    ) -> None:
+        """Integrate the supplied daughter law once on the fixed grid."""
+        self._mass = _nonnegative("mass", mass)
+        if (
+            self._mass.ndim != 1
+            or not self._mass.size
+            or self._mass[0] <= 0
+            or np.any(np.diff(self._mass) <= 0)
+        ):
+            raise ValueError("mass must be positive and strictly increasing")
+        self._rates = _nonnegative("breakup_rate", breakup_rate)
+        if self._rates.shape != self._mass.shape:
+            raise ValueError("supply one breakup_rate per bin")
+        with np.errstate(over="raise", invalid="raise", divide="raise"):
+            self._resolved, self._unresolved = _yields(
+                self._mass, daughter_density
+            )
+        self._fines = np.empty((0, 2))
+        self._composition: NDArray[np.float64] | None = None
+
+    @property
+    def fines_number(self) -> NDArray[np.float64]:
+        """Cumulative pieces per box, detached and empty until first step."""
+        return self._fines[:, 0].copy()
+
+    @property
+    def fines_mass(self) -> NDArray[np.float64]:
+        """Cumulative kg per box, detached and empty until first step."""
+        return self._fines[:, 1].copy()
+
+    def _writer_fields(self, aerosol):
+        return ("particles.population",)
+
+    def _validate_batch(self, aerosol):
+        particles = aerosol.particles
+        if particles.distribution_type != "discrete":
+            raise ValueError("breakup requires discrete bins")
+        if np.any(particles.charge) or aerosol.fields.particle_names():
+            raise ValueError("breakup requires neutral bins without tracers")
+        if particles.n_particles != self._mass.size or not np.allclose(
+            particles.total_mass, self._mass, rtol=1e-14, atol=0
+        ):
+            raise ValueError("particle masses must match the breakup grid")
+        fractions = particles.mass_fractions
+        reference = (
+            fractions[:, :1] if self._composition is None else self._composition
+        )
+        if reference.shape != fractions[:, :1].shape or not np.allclose(
+            fractions, reference, rtol=1e-14, atol=0
+        ):
+            raise ValueError("breakup requires fixed composition in each box")
+
+    def _rate_box(self, aerosol):
+        particles = aerosol.particles
+        with np.errstate(over="raise", invalid="raise"):
+            events = self._rates * particles.population[0]
+            return (self._resolved @ events - events) / particles.volume[0]
+
+    def _execute_box(self, aerosol, time_step, sub_steps=1):
+        if time_step == 0:
+            return aerosol
+        particles = aerosol.particles
+        counts = particles.population[0]
+        with np.errstate(over="raise", invalid="raise"):
+            fraction = self._rates * time_step
+            if np.any(fraction > 1):
+                raise ValueError(
+                    "breakup would exhaust parents, use a smaller step"
+                )
+            # Check gross losses before crediting even same-bin remnants.
+            events = counts * fraction
+            counts[:] = (counts - events) + self._resolved @ events
+            self._fines = self._unresolved @ events
+        # Some BLAS libraries do not raise on matrix product overflow.
+        if not np.isfinite(counts).all() or not np.isfinite(self._fines).all():
+            raise FloatingPointError("breakup products exceed numeric range")
+        if self._composition is None:
+            self._composition = particles.mass_fractions[:, :1].copy()
+        return aerosol
+
+    def _prepare_commit(self, workers, uses_context):
+        fines = np.stack([worker._fines for worker in workers])
+        composition = self._composition
+        if composition is None:
+            composition = np.concatenate([w._composition for w in workers])
+        else:
+            with np.errstate(over="raise"):
+                fines += self._fines
+
+        def commit():
+            self._fines = fines
+            self._composition = composition
+
+        return commit
