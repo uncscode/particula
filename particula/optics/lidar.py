@@ -30,6 +30,28 @@ def _profile_array(values: ArrayLike, name: str) -> NDArray[np.float64]:
         return _nonnegative(array, name)
 
 
+def _sum_gate_returns(
+    backscatter: NDArray[np.float64],
+    path: NDArray[np.float64],
+    transmission: NDArray[np.float64],
+) -> float:
+    """Sum β × effective path × T² before rounding faint layer returns."""
+    # Keep powers of two separate so the product need not fit in float64
+    # before attenuation, or each individual return after attenuation.
+    beta, beta_exp = np.frexp(backscatter)
+    length, length_exp = np.frexp(path)
+    trans, trans_exp = np.frexp(transmission)
+    fractions = beta * length * trans * trans
+    powers = beta_exp + length_exp + 2 * trans_exp
+    # Layers with zero return must not set the gate scale.
+    active = fractions > 0
+    if not np.any(active):
+        return 0.0
+    scale = np.max(powers[active])
+    total = np.sum(np.ldexp(fractions, powers - scale))
+    return float(np.ldexp(total, scale))
+
+
 def get_lidar_gate_integral(
     extinction: ArrayLike,
     backscatter: ArrayLike,
@@ -103,10 +125,7 @@ def get_lidar_gate_integral(
                 one_way = transmission[layers] * local
                 # exprel(-x) = (1 - exp(-x)) / x, including its limit at 0.
                 path = width * exprel(-2 * (alpha[layers] * width))
-                # Cancel the length scale before attenuation. Apply the
-                # two passes separately so T² need not fit in float64.
-                signal = beta[layers] * path
-                result[i] = np.sum(signal * one_way * one_way)
+                result[i] = _sum_gate_returns(beta[layers], path, one_way)
     except FloatingPointError as exc:
         raise ValueError("Lidar calculation overflow") from exc
     return result
