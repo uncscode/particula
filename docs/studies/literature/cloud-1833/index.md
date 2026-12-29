@@ -49,7 +49,19 @@ Does the preference for attractive capture persist when few particles are growin
 
 Just before cleaning, during LED stage 19, the small-particle instrument was unavailable, but the instrument covering 9.7–64.7 nm still measured an average of **4,255 particles/cm³**. Ordinary, hard-sphere and attractive capture predicted **2,786, 3,365 and 4,971 particles/cm³**, respectively. Holding the last observed inlet instead of setting missing entry to zero changed the attractive stage mean by less than one particle/cm³. The missing inlet still prevents a complete size-distribution comparison. [Stage 19 results](../../../../studies/cloud-1833/full-transfer/stage-scores.csv)
 
-In the 198 scored mixed-light samples of stages 21–25, the measured tail averaged only **12.5 particles/cm³**. The three models averaged **8.59–8.68 particles/cm³**, with mean absolute errors of **5.16–5.19 particles/cm³**. Their spectral error factors were **2.72, 2.73 and 2.81** in order of increasing collision enhancement. On the 177 samples with a measurable nonzero distribution, attraction still gave the smallest shape mismatch (74% versus 78% for ordinary transfer), but all three missed much of the shape. Raising the offset for small signals from 1 to 10 reduced the three factors to **1.48–1.49**. That narrow spread in predicted counts makes the quiet period a weak test of sulfuric acid capture. Donahue’s archived fitted particle spectra end in stage 18, so the late comparison uses CLOUD measurements and the three Particula runs. [Full late-window comparison](../../../../studies/cloud-1833/full-transfer/stage-scores.csv)
+In the 198 scored mixed-light samples of stages 21–25, the measured tail averaged only **12.5 particles/cm³**. The three models averaged **8.59–8.68 particles/cm³**, with mean absolute errors of **5.16–5.19 particles/cm³**. On the 177 samples with a measurable nonzero distribution, attraction still gave the smallest shape mismatch (74% versus 78% for ordinary transfer), but all three missed much of the shape. Donahue’s archived fitted spectra end in stage 18. [Full late-window comparison](../../../../studies/cloud-1833/full-transfer/stage-scores.csv)
+
+How much does the archive’s limited resolution affect the spectral comparison? Of 12,078 size–time bins, **11,143** decode to zero. A zero can represent no detections or an unresolved density up to and including 1 particle/cm³ per decade of diameter. In 6,325 of those bins, attractive capture predicted a positive density at or below 1.
+
+The primary score compares continuous predictions with the decoded values, adding 1 to both before taking their ratio. A small positive prediction therefore incurs an error against a decoded zero. The matched cutoff sets every prediction at or below 1 to zero and keeps the same offset. The last column keeps predictions continuous and raises only the offset to 10. All three scores weight bins by log-diameter width and give each two-minute spectrum equal weight. [Reproduce the factors from saved spectra](../../../../studies/cloud-1833/full-transfer/late_scores.py)
+
+| Growth law, 288 cells | Primary factor | Matched cutoff | Offset of 10 |
+|---|---:|---:|---:|
+| Ordinary vapor transfer | 2.72 | 2.59 | 1.48 |
+| Hard sphere | 2.73 | 2.61 | 1.48 |
+| Attraction | 2.81 | 2.67 | 1.49 |
+
+Matching the cutoff preserves the ordering, yet each factor falls by more than the entire spread between the three primary scores. Neither sensitivity recovers the unknown densities behind the zeros. Together with the narrow spread in predicted counts, this makes the quiet period a weak test of sulfuric acid capture.
 
 ## Why did Particula take too long to build up larger particles?
 
