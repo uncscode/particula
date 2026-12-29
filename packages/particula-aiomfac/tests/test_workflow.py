@@ -62,6 +62,17 @@ class TestWorkflow(unittest.TestCase):
         for ratio in (0.98, 1.02):
             self.demo["trajectory"](ratio, permuted=True)
 
+    def test_saved_closed_water(self):
+        """Compare both saved water histories with the distributed example."""
+        path = Path(self.demo["__file__"]).with_suffix(".csv")
+        saved = np.genfromtxt(path, delimiter=",", names=True)
+        rows = self.demo["trajectory"](1.02) + self.demo["trajectory"](0.98)
+        self.assertEqual(saved.dtype.names, tuple(rows[0]))
+        for name in rows[0]:
+            np.testing.assert_allclose(
+                saved[name], [row[name] for row in rows], rtol=1e-10, atol=0
+            )
+
     def test_two_reference_compositions_share_one_native_pressure_call(self):
         from particula.util.constants import GAS_CONSTANT
 

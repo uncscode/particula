@@ -277,7 +277,9 @@ def test_water_preflight_before_build(tmp_path, monkeypatch, invalid):
     box = water_box()
     if invalid == "inert":
         box.gas.concentration[0, 0] = 1e305
+        message = "gas partial pressure out of range"
     else:
+        message = "invalid water transport"
         # At fixed diffusivity, low pressure no longer overflows Kn².
         # Inject the invalid coefficient directly at the preflight boundary.
         monkeypatch.setattr(
@@ -294,7 +296,7 @@ def test_water_preflight_before_build(tmp_path, monkeypatch, invalid):
             (resolve_simulation, WATER),
             (expand_sweep, MATRIX),
         ):
-            with pytest.raises(ValueError, match="transport|pressure"):
+            with pytest.raises(ValueError, match=message):
                 resolve(source, aerosol=binding)
         build.assert_not_called()
     assert binding.read_bytes() == original
@@ -318,6 +320,9 @@ def test_water_preflight_at_fixed_diffusivity(tmp_path):
         histories.append(result.arrays)
         assert binding.read_bytes() == original
     for field in ("particle_masses", "gas_concentration"):
+        assert not np.array_equal(
+            histories[0][field][0], histories[0][field][-1]
+        )
         np.testing.assert_array_equal(histories[0][field], histories[1][field])
 
 
