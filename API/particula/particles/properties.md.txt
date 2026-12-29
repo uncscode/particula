@@ -24,6 +24,7 @@ Particle property utilities.
 - `particula.particles.properties.friction_factor_module`
 - `particula.particles.properties.inertia_time`
 - `particula.particles.properties.kappa_kohler`
+- `particula.particles.properties.kappa_kohler_peak`
 - `particula.particles.properties.kelvin_effect_module`
 - `particula.particles.properties.knudsen_number_module`
 - `particula.particles.properties.lognormal_size_distribution`
