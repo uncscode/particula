@@ -219,8 +219,8 @@ def create_lognormal_binned_particle_data(
             intervals to extrapolate its last bin width. Both generators
             reject a mode with zero or nonfinite area on the radius grid.
             Each modal number density and represented count must be in the
-            normal float64 range. The stored population must
-            also recover the requested total number density.
+            normal float64 range. The factory checks each mode's number
+            density before mixing and the stored mixture's total afterward.
     """
     radius = (
         np.logspace(-9, -4, 250)
