@@ -44,6 +44,7 @@ helpers remain concrete-only.
 - `particula.dynamics._parcel_experiment`
 - `particula.dynamics._parcel_forcing`
 - `particula.dynamics._parcel_warp`
+- `particula.dynamics._settling`
 - `particula.dynamics.breakup`
 - `particula.dynamics.chemistry`
 - `particula.dynamics.coagulation`

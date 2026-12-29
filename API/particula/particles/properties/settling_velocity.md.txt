@@ -4,7 +4,34 @@
 
 Particle settling velocity in a fluid.
 
+The dynamic shape factor χ compares drag at equal volume and speed
+(DeCarlo et al., 2004, https://doi.org/10.1080/027868290903907).
+Supply χ for the appropriate flow regime. A fixed ratio at finite Reynolds
+number is a modeling assumption. Orientation is unspecified.
+
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L1-L1)
+
+## particula.particles.properties.settling_velocity.ShapeFactor
+
+*attribute* · *module attribute*
+
+```python
+ShapeFactor = float | NDArray[np.float64]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L35-L35)
+
+## particula.particles.properties.settling_velocity._bin_factor
+
+*function*
+
+```python
+def _bin_factor(value: ShapeFactor, shape: tuple[int, ...]) -> ShapeFactor
+```
+
+Match the last axis without creating new broadcast dimensions.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L65-L70)
 
 ## particula.particles.properties.settling_velocity._drag_coefficient
 
@@ -24,14 +51,38 @@ Return drag coefficient c_d given a Reynolds number Re.
 
 - (`float`) — Drag coefficient c_d [-].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L416-L437)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L530-L551)
+
+## particula.particles.properties.settling_velocity._scale_stokes
+
+*function*
+
+```python
+def _scale_stokes(speed, shape_factor: ShapeFactor)
+```
+
+Retain the spherical calculation, including its dtype, at unity.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L73-L80)
+
+## particula.particles.properties.settling_velocity._shape_factor
+
+*function*
+
+```python
+def _shape_factor(value: ShapeFactor, *, bins: int | None = None) -> ShapeFactor
+```
+
+Check dimensionless drag ratios before and after conversion to fp64.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L38-L62)
 
 ## particula.particles.properties.settling_velocity._velocity_mismatch
 
 *function*
 
 ```python
-def _velocity_mismatch(velocity: float, radius: float, rho_p: float, fluid_density: float, kinematic_viscosity: float, gravitational_acceleration: float) -> float
+def _velocity_mismatch(velocity: float, radius: float, rho_p: float, fluid_density: float, kinematic_viscosity: float, gravitational_acceleration: float, shape_factor: float = 1.0) -> float
 ```
 
 Calculate the mismatch between predicted and actual velocities.
@@ -44,26 +95,27 @@ Calculate the mismatch between predicted and actual velocities.
 - `fluid_density` (`float`) — Fluid density [kg/m³].
 - `kinematic_viscosity` (`float`) — Kinematic viscosity of the fluid [m²/s].
 - `gravitational_acceleration` (`float`) — Gravitational acceleration [m/s²].
+- `shape_factor` (`float`) (default: `1.0`) — Drag ratio at the volume-equivalent radius.
 
 **Returns**
 
 - (`float`) — Squared difference between predicted and actual velocities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L441-L474)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L555-L590)
 
 ## particula.particles.properties.settling_velocity.get_particle_settling_velocity
 
 *function*
 
 ```python
-def get_particle_settling_velocity(particle_radius: Union[float, NDArray[np.float64]], particle_density: Union[float, NDArray[np.float64]], slip_correction_factor: Union[float, NDArray[np.float64]], dynamic_viscosity: float, gravitational_acceleration: float = STANDARD_GRAVITY, fluid_density: float = 0.0) -> Union[float, NDArray[np.float64]]
+def get_particle_settling_velocity(particle_radius: Union[float, NDArray[np.float64]], particle_density: Union[float, NDArray[np.float64]], slip_correction_factor: Union[float, NDArray[np.float64]], dynamic_viscosity: float, gravitational_acceleration: float = STANDARD_GRAVITY, fluid_density: float = 0.0, *, shape_factor: ShapeFactor = 1.0) -> Union[float, NDArray[np.float64]]
 ```
 
 Calculate particle settling velocity using Stokes' law.
 
 The settling velocity (vₛ) is given by the equation:
 
-- vₛ = (2 × r² × (ρₚ − ρ_f) × g × C_c) / (9 × μ)
+- vₛ = (2 × r² × (ρₚ − ρ_f) × g × C_c) / (9 × μ × χ)
     - vₛ : Settling velocity in m/s
     - r : Particle radius in m
     - ρₚ : Particle density in kg/m³
@@ -80,6 +132,7 @@ The settling velocity (vₛ) is given by the equation:
 - `dynamic_viscosity` (`float`) — Dynamic viscosity of the fluid in Pa·s.
 - `gravitational_acceleration` (`float`) (default: `STANDARD_GRAVITY`) — Gravitational acceleration in m/s².
 - `fluid_density` (`float`) (default: `0.0`) — The fluid density in kg/m³. Defaults to 0.0.
+- `shape_factor` (`ShapeFactor`) (default: `1.0`) — Dynamic drag ratio χ relative to a sphere of equal volume at the same speed. Finite scalar ≥ 1 or one value per bin. Use volume-equivalent radii and slip corrections.
 
 **Returns**
 
@@ -90,7 +143,7 @@ The settling velocity (vₛ) is given by the equation:
 ```py title="Array Input Example"
 import numpy as np
 import particula as par
-par.particles.particle_settling_velocity(
+par.particles.get_particle_settling_velocity(
     particle_radius=np.array([1e-6, 1e-5, 1e-4]),
     particle_density=np.array([1000, 2000, 3000]),
     slip_correction_factor=np.array([1, 1, 1]),
@@ -104,21 +157,21 @@ par.particles.particle_settling_velocity(
 > - "Stokes' Law," Wikipedia,
 >   https://en.wikipedia.org/wiki/Stokes%27_law
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L30-L98)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L83-L156)
 
 ## particula.particles.properties.settling_velocity.get_particle_settling_velocity_via_inertia
 
 *function*
 
 ```python
-def get_particle_settling_velocity_via_inertia(particle_inertia_time: Union[float, NDArray[np.float64]], particle_radius: Union[float, NDArray[np.float64]], relative_velocity: Union[float, NDArray[np.float64]], slip_correction_factor: Union[float, NDArray[np.float64]], gravitational_acceleration: float, kinematic_viscosity: float) -> Union[float, NDArray[np.float64]]
+def get_particle_settling_velocity_via_inertia(particle_inertia_time: Union[float, NDArray[np.float64]], particle_radius: Union[float, NDArray[np.float64]], relative_velocity: Union[float, NDArray[np.float64]], slip_correction_factor: Union[float, NDArray[np.float64]], gravitational_acceleration: float, kinematic_viscosity: float, *, shape_factor: ShapeFactor = 1.0) -> Union[float, NDArray[np.float64]]
 ```
 
 Calculate gravitational settling velocity using particle inertia time.
 
 The settling velocity (vₛ) is determined by:
 
-- vₛ = (g × τₚ × C_c) / f(Reₚ)
+- vₛ = (g × τₚ × C_c) / (χ × f(Reₚ))
     - g is gravitational acceleration (m/s²).
     - τₚ is particle inertia time (s).
     - C_c is the Cunningham slip correction factor (dimensionless).
@@ -127,12 +180,13 @@ The settling velocity (vₛ) is determined by:
 
 **Parameters**
 
-- `particle_inertia_time` (`Union[float, NDArray[np.float64]]`) — Particle inertia time in seconds (s).
+- `particle_inertia_time` (`Union[float, NDArray[np.float64]]`) — Sphere inertia time (s) before shape and slip corrections.
 - `particle_radius` (`Union[float, NDArray[np.float64]]`) — Particle radius in meters (m).
-- `relative_velocity` (`Union[float, NDArray[np.float64]]`) — Relative velocity between particle and fluid (m/s).
+- `relative_velocity` (`Union[float, NDArray[np.float64]]`) — Prescribed particle–fluid speed (m/s) for Re. This helper does not solve for the terminal speed.
 - `slip_correction_factor` (`Union[float, NDArray[np.float64]]`) — Cunningham slip correction factor (dimensionless).
 - `gravitational_acceleration` (`float`) — Gravitational acceleration (m/s²).
 - `kinematic_viscosity` (`float`) — Kinematic viscosity of the fluid (m²/s).
+- `shape_factor` (`ShapeFactor`) (default: `1.0`) — Dynamic drag ratio χ relative to a sphere of equal volume at the same speed. Finite scalar ≥ 1 or one value per bin. Use volume-equivalent radii and slip corrections.
 
 **Returns**
 
@@ -161,14 +215,14 @@ par.particles.get_particle_settling_velocity_via_inertia(
 >   simulation." New Journal of Physics, 10.
 >   https://doi.org/10.1088/1367-2630/10/7/075015
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L101-L173)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L159-L238)
 
 ## particula.particles.properties.settling_velocity.get_particle_settling_velocity_via_system_state
 
 *function*
 
 ```python
-def get_particle_settling_velocity_via_system_state(particle_radius: Union[float, NDArray[np.float64]], particle_density: Union[float, NDArray[np.float64]], temperature: float, pressure: float) -> Union[float, NDArray[np.float64]]
+def get_particle_settling_velocity_via_system_state(particle_radius: Union[float, NDArray[np.float64]], particle_density: Union[float, NDArray[np.float64]], temperature: float, pressure: float, *, shape_factor: ShapeFactor = 1.0) -> Union[float, NDArray[np.float64]]
 ```
 
 Compute the particle settling velocity based on system state parameters.
@@ -184,6 +238,7 @@ the settling velocity from Stokes' law with slip correction.
 - `particle_density` (`Union[float, NDArray[np.float64]]`) — Particle density in kg/m³.
 - `temperature` (`float`) — Temperature of the system in Kelvin (K).
 - `pressure` (`float`) — Pressure of the system in Pascals (Pa).
+- `shape_factor` (`ShapeFactor`) (default: `1.0`) — Dynamic drag ratio χ relative to a sphere of equal volume at the same speed. Finite scalar ≥ 1 or one value per bin. Use volume-equivalent radii and slip corrections.
 
 **Returns**
 
@@ -193,7 +248,7 @@ the settling velocity from Stokes' law with slip correction.
 
 ```py title="System State Example"
 import particula as par
-par.particles.particle_settling_velocity_via_system_state(
+par.particles.get_particle_settling_velocity_via_system_state(
     particle_radius=1e-6,
     particle_density=1200,
     temperature=298.15,
@@ -210,23 +265,29 @@ par.particles.particle_settling_velocity_via_system_state(
 >   Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric
 >   Chemistry and Physics. Wiley-Interscience.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L176-L243)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L241-L314)
 
 ## particula.particles.properties.settling_velocity.get_particle_settling_velocity_with_drag
 
 *function*
 
 ```python
-def get_particle_settling_velocity_with_drag(particle_radius: Union[float, NDArray[np.float64]], particle_density: Union[float, NDArray[np.float64]], fluid_density: float, dynamic_viscosity: float, slip_correction_factor: Union[float, NDArray[np.float64]], gravitational_acceleration: float = STANDARD_GRAVITY, re_threshold: float = 0.1, tol: float = 1e-06, max_iter: int = 100) -> Union[float, NDArray[np.float64]]
+def get_particle_settling_velocity_with_drag(particle_radius: Union[float, NDArray[np.float64]], particle_density: Union[float, NDArray[np.float64]], fluid_density: float, dynamic_viscosity: float, slip_correction_factor: Union[float, NDArray[np.float64]], gravitational_acceleration: float = STANDARD_GRAVITY, re_threshold: float = 0.1, tol: float = 1e-06, max_iter: int = 100, *, shape_factor: ShapeFactor = 1.0, drag_model: str = 'standard') -> Union[float, NDArray[np.float64]]
 ```
 
-Calculate the terminal speed of a rigid sphere denser than the fluid.
+Calculate terminal speed for particles denser than the fluid.
 
-The switch uses the particle diameter (2r) and the slip-corrected
+The standard model below multiplies sphere drag by χ at each
+trial speed. The opt-in "schiller_naumann_dense" model instead
+retains slip throughout and neglects buoyancy (ρₚ ≫ ρ_f). It solves
+v (1 + 0.15 Re(v)^0.687) = ρₚ g (2r)² C_c / (18 μ χ) for Re ≤ 1000.
+Extending a fixed χ beyond creeping flow is a modeling assumption.
+
+The standard switch uses particle diameter (2r) and slip-corrected
 Stokes velocity to calculate the Reynolds number. If its magnitude
 is below `re_threshold`, the function returns that velocity.
 
-- vₛ(Stokes) = (2/9) × [r² × (ρₚ − ρ_f) × g × C_c] / μ
+- vₛ(Stokes) = (2/9) × [r² × (ρₚ − ρ_f) × g × C_c] / (μ χ)
 
 At or above the threshold, the magnitude of the Stokes velocity sets
 the upper search bound. The numerical force balance omits the slip
@@ -247,7 +308,7 @@ independent of the slip switch controlled by `re_threshold`.
 
 - vₛ = fminbound(mismatch, 0, v_upper)
     - mismatch = (v_pred - v)²
-    - v_pred = sqrt((8 × r × (ρₚ - ρ_f) × g) / (3 × ρ_f × c_d))
+    - v_pred = sqrt((8 × r × (ρₚ - ρ_f) × g) / (3 × ρ_f × c_d × χ))
 
 **Parameters**
 
@@ -257,9 +318,11 @@ independent of the slip switch controlled by `re_threshold`.
 - `dynamic_viscosity` (`float`) — Fluid dynamic viscosity (Pa·s).
 - `slip_correction_factor` (`Union[float, NDArray[np.float64]]`) — Slip correction factor, dimensionless.
 - `gravitational_acceleration` (`float`) (default: `STANDARD_GRAVITY`) — Gravitational acceleration (m/s²), default is 9.80665.
-- `re_threshold` (`float`) (default: `0.1`) — Reynolds number threshold (dimensionless), default is 0.1.
-- `tol` (`float`) (default: `1e-06`) — Absolute velocity tolerance for the solver (m/s), default is 1e-6.
-- `max_iter` (`int`) (default: `100`) — Maximum function evaluations in numeric solver, default is 100.
+- `re_threshold` (`float`) (default: `0.1`) — Reynolds number threshold (dimensionless), default is 0.1. Applies only to the standard law.
+- `tol` (`float`) (default: `1e-06`) — Absolute speed tolerance (m/s), default 1e-6. The dense solver further limits the tolerance to 1e-13 times the shape-adjusted Stokes speed for fine particles.
+- `max_iter` (`int`) (default: `100`) — Maximum evaluations for the standard minimizer or iterations for the dense-particle root solver (default 100).
+- `shape_factor` (`ShapeFactor`) (default: `1.0`) — Dynamic drag ratio χ relative to a sphere of equal volume at the same speed. Finite scalar ≥ 1 or one value per bin. Use volume-equivalent radii and slip corrections.
+- `drag_model` (`str`) (default: `'standard'`) — "standard" (piecewise sphere law) or "schiller_naumann_dense" (dense particles in dilute suspension).
 
 **Returns**
 
@@ -292,4 +355,4 @@ par.particles.get_particle_settling_velocity_with_drag(
 > - Seinfeld, J. H., & Pandis, S. N. (2016). *Atmospheric Chemistry
 >   and Physics*, 3rd ed., John Wiley & Sons.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L246-L413)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L317-L527)

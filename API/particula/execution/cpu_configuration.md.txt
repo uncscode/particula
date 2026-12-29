@@ -36,24 +36,36 @@ _CONFIGURATION_TYPES = (EnvironmentForcing, *NATIVE_PROCESSES, BrownianCoagulati
 *function*
 
 ```python
-def _excluded_attributes(value)
+def _excluded_attributes(value, particles=None)
 ```
 
 Return transient or non-CPU attributes omitted from CPU identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L116-L157)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L130-L176)
 
 ## particula.execution.cpu_configuration._freeze
 
 *function*
 
 ```python
-def _freeze(value)
+def _freeze(value, *, particles=None)
 ```
 
 Represent configuration as data, without retaining live objects.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L160-L191)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L179-L213)
+
+## particula.execution.cpu_configuration._spherical_settling
+
+*function*
+
+```python
+def _spherical_settling(strategy, particles)
+```
+
+Validate bin alignment before eliding the spherical default.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L116-L127)
 
 ## particula.execution.cpu_configuration.condensation_identity
 
@@ -65,16 +77,16 @@ def condensation_identity(strategy)
 
 Retain all declared CPU transport, mapping and thermodynamic inputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L194-L196)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L216-L218)
 
 ## particula.execution.cpu_configuration.cpu_process_identity
 
 *function*
 
 ```python
-def cpu_process_identity(process)
+def cpu_process_identity(process, *, particles=None)
 ```
 
 Retain native configuration without imposing GPU capability limits.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L199-L222)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L221-L244)

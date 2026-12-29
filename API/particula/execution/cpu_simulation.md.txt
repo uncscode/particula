@@ -149,7 +149,7 @@ times may shorten cycles; exact continuation assumes the same subsequent
 schedule and forcing. Native arrays/configuration supplied by the caller
 may subsequently change without mutating this owner.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L89-L480)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L89-L482)
 
 ### particula.execution.cpu_simulation.CPUSimulation._citations
 
@@ -159,7 +159,7 @@ may subsequently change without mutating this owner.
 _citations = AcceptedEvidence() if capture_citations else None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L171-L171)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L173-L173)
 
 ### particula.execution.cpu_simulation.CPUSimulation._context
 
@@ -169,7 +169,7 @@ _citations = AcceptedEvidence() if capture_citations else None
 _context = CPUExecutionContext(root_seed, ids)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L168-L168)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L170-L170)
 
 ### particula.execution.cpu_simulation.CPUSimulation._coupling
 
@@ -186,10 +186,10 @@ _coupling = None
 *attribute* · *instance attribute*
 
 ```python
-_plans = tuple((cpu_process_identity(p) for p in leaves))
+_plans = tuple((cpu_process_identity(p, particles=aerosol.particles) for p in leaves))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L148-L148)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L148-L150)
 
 ### particula.execution.cpu_simulation.CPUSimulation._processes
 
@@ -199,7 +199,7 @@ _plans = tuple((cpu_process_identity(p) for p in leaves))
 _processes = deepcopy(leaves)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L158-L158)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L160-L160)
 
 ### particula.execution.cpu_simulation.CPUSimulation._state
 
@@ -209,7 +209,7 @@ _processes = deepcopy(leaves)
 _state = _cpu_batch.detached(aerosol)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L159-L159)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L161-L161)
 
 ### particula.execution.cpu_simulation.CPUSimulation._time
 
@@ -219,7 +219,7 @@ _state = _cpu_batch.detached(aerosol)
 _time = _cpu_batch.duration(time, 1)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L153-L153)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L155-L155)
 
 ### particula.execution.cpu_simulation.CPUSimulation.completed_steps
 
@@ -229,7 +229,7 @@ _time = _cpu_batch.duration(time, 1)
 completed_steps = 0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L170-L170)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L172-L172)
 
 ### particula.execution.cpu_simulation.CPUSimulation.time_step
 
@@ -239,7 +239,7 @@ completed_steps = 0
 time_step = _cpu_batch.duration(time_step, 1)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L160-L160)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L162-L162)
 
 ### particula.execution.cpu_simulation.CPUSimulation.ion_inventory
 
@@ -251,7 +251,7 @@ ion_inventory
 
 Return detached free and neutral counts, or None without pools.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L355-L361)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L357-L363)
 
 ### particula.execution.cpu_simulation.CPUSimulation.time
 
@@ -263,7 +263,7 @@ time
 
 Return accepted absolute time [s].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L174-L176)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L176-L178)
 
 ### particula.execution.cpu_simulation.CPUSimulation.__init__
 
@@ -286,7 +286,7 @@ Validate built-in processes and detach state/configuration.
 - `box_ids` (default: `None`) — Context stream names in storage order. Statistical boxes default to the string forms of their physical IDs.
 - `statistical_coupling` (default: `None`) — Optional StatisticalCoupling for a fitted population. Ion kinetics precede end-of-cycle exchange.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L99-L171)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L99-L173)
 
 ### particula.execution.cpu_simulation.CPUSimulation._advance_native
 
@@ -296,7 +296,7 @@ Validate built-in processes and detach state/configuration.
 def _advance_native(candidate, context, processes, duration, stop, stage)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L253-L289)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L255-L291)
 
 ### particula.execution.cpu_simulation.CPUSimulation._auxiliary
 
@@ -308,7 +308,7 @@ def _auxiliary()
 
 Detach last-step latent energy as a diagnostic.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L384-L398)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L386-L400)
 
 ### particula.execution.cpu_simulation.CPUSimulation._restore_auxiliary
 
@@ -320,7 +320,7 @@ def _restore_auxiliary(auxiliary)
 
 Validate per-process diagnostic state before restore.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L400-L430)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L402-L432)
 
 ### particula.execution.cpu_simulation.CPUSimulation._step
 
@@ -330,7 +330,7 @@ Validate per-process diagnostic state before restore.
 def _step(bound)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L215-L251)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L217-L253)
 
 ### particula.execution.cpu_simulation.CPUSimulation.checkpoint
 
@@ -342,7 +342,7 @@ def checkpoint()
 
 Detach native state and RNG bytes between accepted cycles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L367-L382)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L369-L384)
 
 ### particula.execution.cpu_simulation.CPUSimulation.cite
 
@@ -367,7 +367,7 @@ Return a frozen bibliography for this native CPU simulation.
 - `RuntimeError` — Observed capture was disabled on this owner.
 - `ValueError` — The requested mode is unknown.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L190-L213)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L192-L215)
 
 ### particula.execution.cpu_simulation.CPUSimulation.resume
 
@@ -379,7 +379,7 @@ def resume(checkpoint, process, *, capture_citations=False)
 
 Restore identical declared process configurations and CPU RNG.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L432-L480)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L434-L482)
 
 ### particula.execution.cpu_simulation.CPUSimulation.snapshot
 
@@ -391,7 +391,7 @@ def snapshot()
 
 Return detached native accepted state with auxiliary fields.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L363-L365)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L365-L367)
 
 ### particula.execution.cpu_simulation.CPUSimulation.step
 
@@ -403,7 +403,7 @@ def step(bound)
 
 Accept a complete CPU cycle; retain state/RNG/clock on failure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L178-L188)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L180-L190)
 
 ### particula.execution.cpu_simulation.CPUSimulation.update_statistical_forcing
 
@@ -427,7 +427,7 @@ Replace statistical box forcing atomically between CPU cycles.
 - `ValueError` — Missing, invalid or unsupported forcing. No fields
 are published when a coupled process rejects the update.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L291-L352)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L293-L354)
 
 ## particula.execution.cpu_simulation.pack_native
 

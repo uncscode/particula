@@ -34,7 +34,7 @@ coefficient).
 _FILM_NODES = _nodes + 1 / 2
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L110-L110)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L111-L111)
 
 ## particula.dynamics.properties.wall_loss_coefficient._FILM_WEIGHTS
 
@@ -44,7 +44,7 @@ _FILM_NODES = _nodes + 1 / 2
 _FILM_WEIGHTS = _weights / 2
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L111-L111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L112-L112)
 
 ## particula.dynamics.properties.wall_loss_coefficient._absorbing_face_velocities
 
@@ -70,7 +70,7 @@ negative exponential arguments. The sum equals |v| coth(|v|/(2u)).
 
 - (`tuple[NDArray[np.float64], NDArray[np.float64]]`) — Low- and high-face speeds [m/s], each of shape (n,).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L160-L198)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L161-L199)
 
 ## particula.dynamics.properties.wall_loss_coefficient._curved_film_speed
 
@@ -98,7 +98,7 @@ very strong drift. Loop over nodes to bound memory for large populations.
 
 - (`NDArray[np.float64]`) — Mean deposition speeds [m/s], shape (n,).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L114-L157)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L115-L158)
 
 ## particula.dynamics.properties.wall_loss_coefficient.get_cylindrical_wall_loss_coefficient
 
@@ -128,7 +128,7 @@ https://doi.org/10.1016/0021-8502(81)90036-7
 
 - (`Union[float, NDArray[np.float64]]`) — First-order loss coefficient [s^-1], broadcast over transport inputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L415-L448)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L426-L459)
 
 ## particula.dynamics.properties.wall_loss_coefficient.get_rectangle_wall_loss_coefficient
 
@@ -179,14 +179,14 @@ References:
   SHAPE. J Aerosol Sci, 12(5).
   https://doi.org/10.1016/0021-8502(81)90036-7
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L201-L269)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L202-L270)
 
 ## particula.dynamics.properties.wall_loss_coefficient.get_rectangle_wall_loss_coefficient_via_system_state
 
 *function*
 
 ```python
-def get_rectangle_wall_loss_coefficient_via_system_state(wall_eddy_diffusivity: float, particle_radius: Union[float, NDArray[np.float64]], particle_density: Union[float, NDArray[np.float64]], temperature: float, pressure: float, chamber_dimensions: Tuple[float, float, float]) -> Union[float, NDArray[np.float64]]
+def get_rectangle_wall_loss_coefficient_via_system_state(wall_eddy_diffusivity: float, particle_radius: Union[float, NDArray[np.float64]], particle_density: Union[float, NDArray[np.float64]], temperature: float, pressure: float, chamber_dimensions: Tuple[float, float, float], *, shape_factor: ShapeFactor = 1.0) -> Union[float, NDArray[np.float64]]
 ```
 
 Calculate the wall loss coefficient for a rectangular chamber based on
@@ -206,6 +206,7 @@ are also considered.
 - `temperature` (`float`) — The temperature of the system in Kelvin (K).
 - `pressure` (`float`) — The pressure of the system in Pascals (Pa).
 - `chamber_dimensions` (`Tuple[float, float, float]`) — A tuple containing the length, width, and height of the rectangular chamber in meters (m).
+- `shape_factor` (`ShapeFactor`) (default: `1.0`) — Settling drag ratio ≥ 1 at the volume-equivalent diameter. Scalar or one per bin. Diffusion is unchanged.
 
 **Returns**
 
@@ -218,7 +219,7 @@ are also considered.
 >     SHAPE. In J Aerosol Sct (Vol. 12, Issue 5).
 >     https://doi.org/10.1016/0021-8502(81)90036-7
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L354-L412)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L360-L423)
 
 ## particula.dynamics.properties.wall_loss_coefficient.get_spherical_wall_loss_coefficient
 
@@ -275,14 +276,14 @@ References:
   loss rates in vessels. Aerosol Science and Technology, 2(3), 303-309.
   https://doi.org/10.1080/02786828308958636
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L35-L104)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L36-L105)
 
 ## particula.dynamics.properties.wall_loss_coefficient.get_spherical_wall_loss_coefficient_via_system_state
 
 *function*
 
 ```python
-def get_spherical_wall_loss_coefficient_via_system_state(wall_eddy_diffusivity: float, particle_radius: Union[float, NDArray[np.float64]], particle_density: Union[float, NDArray[np.float64]], temperature: float, pressure: float, chamber_radius: Union[float, NDArray[np.float64]]) -> Union[float, NDArray[np.float64]]
+def get_spherical_wall_loss_coefficient_via_system_state(wall_eddy_diffusivity: float, particle_radius: Union[float, NDArray[np.float64]], particle_density: Union[float, NDArray[np.float64]], temperature: float, pressure: float, chamber_radius: Union[float, NDArray[np.float64]], *, shape_factor: ShapeFactor = 1.0) -> Union[float, NDArray[np.float64]]
 ```
 
 Calculate spherical wall loss coefficient via system state.
@@ -306,6 +307,7 @@ before calculating the spherical wall loss coefficient:
 - `temperature` (`float`) — System temperature in K.
 - `pressure` (`float`) — System pressure in Pa.
 - `chamber_radius` (`Union[float, NDArray[np.float64]]`) — Chamber radius in m.
+- `shape_factor` (`ShapeFactor`) (default: `1.0`) — Settling drag ratio ≥ 1 at the volume-equivalent diameter. Scalar or one per bin. Diffusion is unchanged.
 
 **Returns**
 
@@ -334,4 +336,4 @@ References:
   loss rates in vessels. Aerosol Science and Technology, 2(3), 303-309.
   https://doi.org/10.1080/02786828308958636
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L273-L350)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L274-L356)

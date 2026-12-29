@@ -18,30 +18,31 @@ particle collisions.
 logger = logging.getLogger('particula')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/sedimentation_coagulation_strategy.py#L31-L31)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/sedimentation_coagulation_strategy.py#L33-L33)
 
 ## particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy
 
 *class*
 
 ```python
-class SedimentationCoagulationStrategy(CoagulationStrategyABC)
+class SedimentationCoagulationStrategy(SettlingShape, CoagulationStrategyABC)
 ```
 
-Bases: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
+Bases: `particula.dynamics._settling.SettlingShape`, `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
 Compute collisions from differential settling and pair efficiency.
 
 Both laws use the arithmetic mean effective density of positive-mass
 particles, independent of population counts. The default slip-corrected
-Stokes law neglects buoyancy. The CPU drag option uses rigid spheres
+Stokes law neglects buoyancy. The CPU drag option uses a sphere drag law
 and ideal dry-air density for buoyancy and Reynolds number. Prepared
-Warp execution supports only Stokes settling with no supplied efficiency.
+Warp supports spherical Stokes settling with no supplied efficiency.
 
 **Attributes**
 
-- `distribution_type` — Particle representation for this strategy.
+- `distribution_type` (`str`) — Particle representation for this strategy.
 - `settling_model` — "stokes" (default) or "drag". CPU checkpoints require the same law on resume.
+- `shape_factor` — Drag multiplier for settling at equal volume.
 - `collision_efficiency` (`CollisionEfficiency | None`) — Optional constant or radius-pair function. CPU checkpoints support constants only.
 
 **Examples**
@@ -58,7 +59,7 @@ strategy = par.dynamics.SedimentationCoagulationStrategy(
 > - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric Chemistry and
 >   Physics, Chapter 13, Equation 13A.4, Wiley.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/sedimentation_coagulation_strategy.py#L34-L163)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/sedimentation_coagulation_strategy.py#L36-L171)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.settling_model
 
@@ -68,19 +69,29 @@ strategy = par.dynamics.SedimentationCoagulationStrategy(
 settling_model = settling_model
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/sedimentation_coagulation_strategy.py#L86-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/sedimentation_coagulation_strategy.py#L92-L92)
+
+### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.shape_factor
+
+*attribute* · *instance attribute*
+
+```python
+shape_factor = shape_factor
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/sedimentation_coagulation_strategy.py#L93-L93)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.distribution_type
 
 *attribute* · *instance attribute*
 
 ```python
-distribution_type = distribution_type
+distribution_type: str
 ```
 
-Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
+Inherited from: `particula.dynamics._settling.SettlingShape`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L322-L322)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_settling.py#L18-L18)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.particle_resolved_bins_number
 
@@ -152,14 +163,14 @@ collision_efficiency: CollisionEfficiency | None
 
 Return the configured collision efficiency or radius-pair law.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/sedimentation_coagulation_strategy.py#L90-L92)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/sedimentation_coagulation_strategy.py#L97-L99)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.__init__
 
 *method*
 
 ```python
-def __init__(distribution_type: str, *, settling_model: str = 'stokes', collision_efficiency: CollisionEfficiency | None = None)
+def __init__(distribution_type: str, *, settling_model: str = 'stokes', shape_factor: ShapeFactor = 1.0, collision_efficiency: CollisionEfficiency | None = None)
 ```
 
 Initialize the sedimentation coagulation strategy.
@@ -167,14 +178,15 @@ Initialize the sedimentation coagulation strategy.
 **Parameters**
 
 - `distribution_type` (`str`) — Type of particle distribution ("discrete", "continuous_pdf", or "particle_resolved").
-- `settling_model` (`str`) (default: `'stokes'`) — "stokes" (default) or "drag" for rigid spheres with mean effective density greater than air density.
+- `settling_model` (`str`) (default: `'stokes'`) — "stokes" (default) or "drag" for particles with mean effective density greater than air density.
+- `shape_factor` (`ShapeFactor`) (default: `1.0`) — Drag ratio ≥ 1 at the volume-equivalent diameter. Scalar or one per fixed bin. Resolved particles need a scalar.
 - `collision_efficiency` (`CollisionEfficiency | None`) (default: `None`) — Dimensionless constant or deterministic function of (smaller radius, larger radius) in metres with finite nonnegative values. None uses unit efficiency.
 
 **Raises**
 
 - `ValueError` — Invalid distribution, settling law or constant.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/sedimentation_coagulation_strategy.py#L63-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/sedimentation_coagulation_strategy.py#L66-L94)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.dimensionless_kernel
 
@@ -198,7 +210,7 @@ This method is not applicable to sedimentation-based collisions.
 
 - `NotImplementedError` — Always raised for this strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/sedimentation_coagulation_strategy.py#L98-L121)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/sedimentation_coagulation_strategy.py#L105-L128)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.kernel
 
@@ -232,7 +244,35 @@ k_values = strategy.kernel(
 # k_values may be a single float or an array
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/sedimentation_coagulation_strategy.py#L123-L163)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/sedimentation_coagulation_strategy.py#L130-L171)
+
+### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy._select_bins
+
+*method*
+
+```python
+def _select_bins(size: int, selected: np.ndarray) -> Self
+```
+
+Inherited from: `particula.dynamics._settling.SettlingShape`
+
+Apply the material mask to χ without changing process state.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_settling.py#L45-L55)
+
+### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy._validate_shape_mode
+
+*method*
+
+```python
+def _validate_shape_mode() -> None
+```
+
+Inherited from: `particula.dynamics._settling.SettlingShape`
+
+Recheck mutable distribution controls even for empty populations.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_settling.py#L20-L25)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.coulomb_potential_ratio
 

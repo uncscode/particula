@@ -14,7 +14,7 @@ loss with image-charge enhancement and optional electric-field drift.
 *function*
 
 ```python
-def get_charged_wall_loss_rate(wall_eddy_diffusivity: float, particle_radius: Union[float, NDArray[np.float64]], particle_density: Union[float, NDArray[np.float64]], particle_concentration: Union[float, NDArray[np.float64]], particle_charge: Union[float, NDArray[np.float64]], temperature: float, pressure: float, chamber_geometry: str, chamber_radius: Union[float, None] = None, chamber_dimensions: Union[Tuple[float, float, float], None] = None, wall_potential: float = 0.0, wall_electric_field: Union[float, Tuple[float, float, float]] = 0.0) -> Union[float, NDArray[np.float64]]
+def get_charged_wall_loss_rate(wall_eddy_diffusivity: float, particle_radius: Union[float, NDArray[np.float64]], particle_density: Union[float, NDArray[np.float64]], particle_concentration: Union[float, NDArray[np.float64]], particle_charge: Union[float, NDArray[np.float64]], temperature: float, pressure: float, chamber_geometry: str, chamber_radius: Union[float, None] = None, chamber_dimensions: Union[Tuple[float, float, float], None] = None, wall_potential: float = 0.0, wall_electric_field: Union[float, Tuple[float, float, float]] = 0.0, *, shape_factor: ShapeFactor = 1.0) -> Union[float, NDArray[np.float64]]
 ```
 
 Calculate charged wall loss rate for spherical or rectangular chambers.
@@ -39,6 +39,7 @@ both charge and electric field are zero.
 - `chamber_dimensions` (`Union[Tuple[float, float, float], None]`) (default: `None`) — ``(length, width, height)`` in meters for rectangular geometry.
 - `wall_potential` (`float`) (default: `0.0`) — Wall potential in volts. Zero still enables image-charge effects when charge is non-zero.
 - `wall_electric_field` (`Union[float, Tuple[float, float, float]]`) (default: `0.0`) — Electric field magnitude in V/m (scalar for spherical or tuple for rectangular). Zero disables drift.
+- `shape_factor` (`ShapeFactor`) (default: `1.0`) — Settling drag ratio ≥ 1 at the volume-equivalent diameter. Scalar or one per bin. Diffusion is unchanged.
 
 **Returns**
 
@@ -49,14 +50,14 @@ both charge and electric field are zero.
 
 - `ValueError` — If geometry arguments are inconsistent or not finite.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/rate.py#L142-L208)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/rate.py#L153-L224)
 
 ## particula.dynamics.wall_loss.rate.get_rectangle_wall_loss_rate
 
 *function*
 
 ```python
-def get_rectangle_wall_loss_rate(wall_eddy_diffusivity: float, particle_radius: Union[float, NDArray[np.float64]], particle_density: Union[float, NDArray[np.float64]], particle_concentration: Union[float, NDArray[np.float64]], temperature: float, pressure: float, chamber_dimensions: Tuple[float, float, float]) -> Union[float, NDArray[np.float64]]
+def get_rectangle_wall_loss_rate(wall_eddy_diffusivity: float, particle_radius: Union[float, NDArray[np.float64]], particle_density: Union[float, NDArray[np.float64]], particle_concentration: Union[float, NDArray[np.float64]], temperature: float, pressure: float, chamber_dimensions: Tuple[float, float, float], *, shape_factor: ShapeFactor = 1.0) -> Union[float, NDArray[np.float64]]
 ```
 
 Calculate the wall loss rate for a rectangular chamber.
@@ -76,6 +77,7 @@ coefficient computed via
 - `temperature` (`float`) — System temperature [K].
 - `pressure` (`float`) — System pressure [Pa].
 - `chamber_dimensions` (`Tuple[float, float, float]`) — Chamber dimensions ``(length, width, height)`` [m].
+- `shape_factor` (`ShapeFactor`) (default: `1.0`) — Settling drag ratio ≥ 1 at the volume-equivalent diameter. Scalar or one per bin. Diffusion is unchanged.
 
 **Returns**
 
@@ -101,14 +103,14 @@ coefficient computed via
 >
 > Hinds, W. C. "Aerosol Technology." 2nd ed. John Wiley & Sons, 1999.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/rate.py#L83-L139)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/rate.py#L89-L150)
 
 ## particula.dynamics.wall_loss.rate.get_spherical_wall_loss_rate
 
 *function*
 
 ```python
-def get_spherical_wall_loss_rate(wall_eddy_diffusivity: float, particle_radius: Union[float, NDArray[np.float64]], particle_density: Union[float, NDArray[np.float64]], particle_concentration: Union[float, NDArray[np.float64]], temperature: float, pressure: float, chamber_radius: float) -> Union[float, NDArray[np.float64]]
+def get_spherical_wall_loss_rate(wall_eddy_diffusivity: float, particle_radius: Union[float, NDArray[np.float64]], particle_density: Union[float, NDArray[np.float64]], particle_concentration: Union[float, NDArray[np.float64]], temperature: float, pressure: float, chamber_radius: float, *, shape_factor: ShapeFactor = 1.0) -> Union[float, NDArray[np.float64]]
 ```
 
 Calculate the wall loss rate for a spherical chamber.
@@ -128,6 +130,7 @@ coefficient computed via
 - `temperature` (`float`) — System temperature [K].
 - `pressure` (`float`) — System pressure [Pa].
 - `chamber_radius` (`float`) — Radius of the spherical chamber [m].
+- `shape_factor` (`ShapeFactor`) (default: `1.0`) — Settling drag ratio ≥ 1 at the volume-equivalent diameter. Scalar or one per bin. Diffusion is unchanged.
 
 **Returns**
 
@@ -154,4 +157,4 @@ coefficient computed via
 > Wikipedia contributors. "Aerosol dynamics." *Wikipedia*.
 > https://en.wikipedia.org/wiki/Aerosol.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/rate.py#L22-L79)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/rate.py#L23-L85)

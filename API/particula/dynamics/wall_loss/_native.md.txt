@@ -24,7 +24,7 @@ def _scalar(value: Any, name: str, *, positive: bool = False) -> None
 def _storage(strategy: Any, particle: ParticleData, resolved: bool) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/_native.py#L120-L145)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/_native.py#L121-L146)
 
 ## particula.dynamics.wall_loss._native.coefficient
 
@@ -36,7 +36,7 @@ def coefficient(strategy: Any, particle: ParticleData, temperature: float, press
 
 Apply existing coefficient laws to native material and charge arrays.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/_native.py#L62-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/_native.py#L62-L106)
 
 ## particula.dynamics.wall_loss._native.rate
 
@@ -48,7 +48,7 @@ def rate(strategy: Any, particle: ParticleData, temperature: float, pressure: fl
 
 Return number-density (or dn/dr) loss per second.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/_native.py#L108-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/_native.py#L109-L118)
 
 ## particula.dynamics.wall_loss._native.step
 
@@ -64,7 +64,7 @@ Resolved removal clears selected masses/counts/charge so removed slots can
 be reused. Untouched inactive lanes are not repaired. The CPU Bernoulli
 removal law and its random lifecycle are unchanged.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/_native.py#L148-L232)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/_native.py#L149-L233)
 
 ## particula.dynamics.wall_loss._native.validate
 
