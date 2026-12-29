@@ -509,10 +509,10 @@ if __name__ == "__main__":
 #
 # All 1,000 particles developed two liquids and remained split through the
 # final sample. First detections occurred in six observations spanning
-# **85.75% to 84.50% RH**. The 14 earliest detections followed a one-liquid
-# observation at 86.00% RH. The 25 latest followed one at 84.75% RH.
-# Median salt content was 19.8% of retained mass among those first 14
-# particles and 35.4% among the last 25. Consecutive observations
+# **85.75% to 84.50% RH**. The 12 earliest detections followed a one-liquid
+# observation at 86.00% RH. The 28 latest followed one at 84.75% RH.
+# Median salt content was 19.8% of retained mass among those first 12
+# particles and 35.4% among the last 28. Consecutive observations
 # differ by 0.25 RH percentage points. No onset was censored in this run.
 #
 # Initial wet diameters ranged from 3.80 to 4.98 µm. At the first two-liquid
@@ -541,7 +541,11 @@ if __name__ == "__main__":
 # [single evaporating droplet](aiomfac_evaporating_droplet.py) isolate those
 # two calculations for a single starting mixture. A repeat ramp with a longer
 # residence time at each humidity would test the role of kinetic lag.
-# A time-step check kept the same 6 ms plateaus for 16 of the original IDs.
-# Dividing each plateau into two steps moved two of their first detections
-# one saved interval later. Two and four steps gave the same onset brackets
-# for all 16. Their maximum water-mass difference was 0.13%.
+#
+# The [time-step check](https://github.com/uncscode/particula/blob/main/studies/aiomfac-mixing-state/timestep-refinement-diffusion.json)
+# repeats the 6 ms plateaus for 16 IDs. One and two substeps gave the
+# same onset brackets. With four substeps, ID 599 first showed two liquids one sample
+# later, at 114 ms instead of 108 ms. The other 15 brackets stayed fixed.
+# The maximum relative difference in particle water mass between two
+# and four substeps was 0.13%. The [original comparison](https://github.com/uncscode/particula/blob/main/studies/aiomfac-mixing-state/README.md)
+# used the earlier viscosity path.
