@@ -124,6 +124,18 @@ edition, artifact ID and SHA-256 of `SHA256SUMS`. Check the manifest against
 the run log and run `sha256sum --check SHA256SUMS` on the extracted files.
 Never move or delete a tag or replace public assets.
 
+- **Initial draft request refused or response lost.** GitHub can refuse
+  the original push SHA before any upload. Check for the exact tag, drafts
+  and published releases for the edition, even if no release ID was logged.
+  If any exist or the result is uncertain, stop and reconcile those records
+  before creating anything. If all three are absent, an authorized maintainer
+  with publication approval can use existing authority to create a draft at
+  the original push SHA. Keep Actions permissions unchanged. Use only the
+  saved verified artifact. Do not rebuild or retarget to current main.
+  Verify the draft edition and target, then upload and compare all 18 names,
+  sizes and SHA-256 digests against that artifact. Create the tag only if
+  absent and verify its exact ref and commit SHA. Stop on any conflict or
+  mismatch. Publish that same draft as a regular release with `--latest=false`.
 - **Incomplete upload with no tag.** A maintainer can remove a confirmed
   failed draft from this run and rerun only the failed publication job
   while its verified artifact is available.

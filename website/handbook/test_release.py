@@ -139,6 +139,22 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Duplicate"):
             release.package("v0.2.0", OUTPUT)
 
+    def test_draft_refused(self):
+        """A refused draft POST must be the only attempted write."""
+        self.build()
+        release.package("v0.2.0", OUTPUT)
+        responses = [[], [], RuntimeError("403 draft refused")]
+        with patch.object(release, "api", side_effect=responses) as api:
+            with self.assertRaisesRegex(RuntimeError, "403 draft refused"):
+                release.publish(ENV, OUTPUT)
+        self.assertEqual(len(api.call_args_list), 3)
+        refs, releases, draft = api.call_args_list
+        self.assertEqual(refs.args, ("git/matching-refs/tags/" + TAG,))
+        self.assertEqual(releases.args, ("releases?per_page=100&page=1",))
+        self.assertEqual(draft.args[:2], ("releases", "POST"))
+        self.assertTrue(draft.args[2]["draft"])
+        self.assertEqual(draft.args[2]["target_commitish"], ENV["GITHUB_SHA"])
+
     def test_publish(self):
         """Only a complete, matching draft can be promoted by ID."""
         self.build()
