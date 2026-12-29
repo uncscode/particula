@@ -221,6 +221,19 @@ def _check_ho2_self(reactions, version):
             raise ValueError("expected isolated E3SM HO2 self-reaction")
 
 
+def _check_photolysis_network(reactions):
+    """Reserve catalog IDs for the isolated, source-locked path."""
+    branches = sum(r.law == "photolysis" for r in reactions)
+    if branches > 1:
+        raise ValueError("supply only one photolysis channel per network")
+    if (
+        branches
+        and len(reactions) > 1
+        and any(":catalog@" in r.name for r in reactions)
+    ):
+        raise ValueError("catalog photolysis requires an isolated gas channel")
+
+
 def _check_isolated(reaction, version, count):
     if reaction.name.startswith(MCM_SPECIES_PREFIX) and (
         version != 1 or count != 1
@@ -244,11 +257,13 @@ def _check_isolated(reaction, version, count):
             raise ValueError("expected isolated E3SM HO2NO2 formation")
     if reaction.law != "photolysis":
         return
-    if version != 1 or count != 1:
-        raise ValueError("photolysis requires an isolated gas channel")
+    if version != 1:
+        raise ValueError("photolysis requires a version 1 gas mechanism")
+    active = [name for name, order in reaction.orders if order]
     if (
-        reaction.orders != reaction.reactants
-        or sum(n for _, n in reaction.orders) != 1
+        sum(n for _, n in reaction.orders) != 1
+        or dict(reaction.reactants).get(active[0]) != 1
+        or (count == 1 and reaction.orders != reaction.reactants)
     ):
         raise ValueError("photolysis requires one first-order reactant")
 
@@ -374,6 +389,7 @@ class ReactionMechanism:
             seen.add(reaction.name)
             reactions.append(reaction)
         _check_ho2_self(reactions, version)
+        _check_photolysis_network(reactions)
         object.__setattr__(self, "species", tuple(sorted(species)))
         object.__setattr__(self, "reactions", tuple(reactions))
 
@@ -443,7 +459,7 @@ class ReactionMechanism:
 
         if self.version != 1:
             raise ValueError("use bind_resolved for a version 2 mechanism")
-        if self.reactions[0].law == "photolysis":
+        if len(self.reactions) == 1 and self.reactions[0].law == "photolysis":
             raise ValueError("use bind_closed_box with the lock and supplied J")
         if self.reactions[0].law == "e3sm_ho2_self":
             raise ValueError("use bind_closed_box with a uci4 or uci5 lock")

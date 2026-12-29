@@ -132,8 +132,8 @@ class BoundMechanism:
 
     @property
     def requires_photolysis(self):
-        """Whether this isolated channel needs the locked study history."""
-        return self.mechanism.reactions[0].law == "photolysis"
+        """Whether a reaction needs a supplied branch frequency."""
+        return any(r.law == "photolysis" for r in self.mechanism.reactions)
 
     @property
     def requires_falloff(self):
@@ -263,21 +263,57 @@ class BoundMechanism:
                 np.array(self.orders),
                 np.array([rate.m3_per_mol_s]),
             )
-        if not np.isfinite(temperature) or temperature <= 0:
-            raise ValueError("chemistry requires a finite positive temperature")
         if self.requires_photolysis:
             raise ValueError("photolysis requires native CPU stage times")
-        coefficient, exponent, energy, reference = np.array(self.parameters).T
-        rates = (
-            coefficient
-            * (temperature / reference) ** exponent
-            * np.exp(-energy / (GAS_CONSTANT * temperature))
-        )
-        if not np.all(np.isfinite(rates)):
-            raise ValueError("nonfinite Arrhenius coefficient")
         return MolarKinetics(
-            np.array(self.stoichiometry).T, np.array(self.orders), rates
+            np.array(self.stoichiometry).T,
+            np.array(self.orders),
+            _thermal_rates(self.parameters, temperature),
         )
+
+    def _network_kinetics(self, temperature):
+        """Keep the time-dependent channel out of the thermal rate table."""
+        index = next(
+            i
+            for i, r in enumerate(self.mechanism.reactions)
+            if r.law == "photolysis"
+        )
+        thermal = self.parameters[:index] + self.parameters[index + 1 :]
+        return _NetworkKinetics(
+            np.array(self.stoichiometry).T,
+            np.array(self.orders),
+            _thermal_rates(thermal, temperature),
+            index,
+        )
+
+
+def _thermal_rates(parameters, temperature):
+    if not np.isfinite(temperature) or temperature <= 0:
+        raise ValueError("chemistry requires a finite positive temperature")
+    coefficient, exponent, energy, reference = np.array(parameters).T
+    rates = (
+        coefficient
+        * (temperature / reference) ** exponent
+        * np.exp(-energy / (GAS_CONSTANT * temperature))
+    )
+    if not np.all(np.isfinite(rates)):
+        raise ValueError("nonfinite Arrhenius coefficient")
+    return rates
+
+
+@dataclass(frozen=True)
+class _NetworkKinetics:
+    """Couple a supplied branch to thermal channels at each CPU stage."""
+
+    net: np.ndarray
+    orders: np.ndarray
+    thermal: np.ndarray
+    index: int
+
+    def extent_rates(self, state, frequency):
+        """Use the same trial inventory for all channels in mol/m³/s."""
+        rates = np.insert(self.thermal, self.index, frequency)
+        return rates * (state**self.orders).prod(axis=1)
 
 
 @dataclass(frozen=True)

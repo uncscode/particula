@@ -9,7 +9,10 @@ from numbers import Integral
 import numpy as np
 
 from particula.box_process import BoxProcess
-from particula.dynamics.chemistry.binding import BoundMechanism
+from particula.dynamics.chemistry.binding import (
+    BoundMechanism,
+    _PhotolysisKinetics,
+)
 from particula.execution.ode import AdaptiveSolver, ODEProblem, StepStatistics
 
 
@@ -150,6 +153,27 @@ class _GasBoxSolver(AdaptiveSolver):
         return end
 
 
+class _NetworkSolver(_GasBoxSolver):
+    """Check the coupled RK23 increment against Simpson quadrature."""
+
+    def _rk23_candidate(self, y, increment):
+        # Compare increments before adding the carried inventory roundoff.
+        self._increment = increment
+        return super()._rk23_candidate(y, increment)
+
+    def _rk23(self, t, y, h, *, end=None):
+        candidate, error = super()._rk23(t, y, h, end=end)
+        # The embedded pair can agree exactly at one relaxation lifetime.
+        # A cubic Hermite midpoint uses both endpoint slopes, so the extra
+        # rate evaluation includes every source and sink of the reactant.
+        left = self._rate(t, y)
+        right = self._trial_k4
+        midpoint = y + self._increment / 2 + h * (left - right) / 8
+        middle = self._rate(t + h / 2, midpoint)
+        defect = self._increment - h * (left / 6 + 2 * middle / 3 + right / 6)
+        return candidate, np.maximum(np.abs(error), np.abs(defect))
+
+
 class _FirstOrderSolver(_GasBoxSolver):
     """Check RK23 against the local dose on each isolated first-order trial."""
 
@@ -203,10 +227,12 @@ def _integrate_gas_extents(
 
     for span, targets, frequency in segments:
         problem = _extent_problem(kinetics, net, width, targets, frequency)
-        if frequency is not None:
+        if isinstance(kinetics, _PhotolysisKinetics):
             ode = _solver(_FirstOrderSolver, problem, state, solver)
             ode.frequency = frequency
             ode.reactant = kinetics.reactant
+        elif frequency is not None:
+            ode = _solver(_NetworkSolver, problem, state, solver)
         elif decay is not None:
             ode = _solver(_FirstOrderSolver, problem, state, solver)
             ode.reactant = decay[0]
@@ -244,7 +270,8 @@ class GasChemistry(BoxProcess):
     E3SM host rates use total pressure (Pa) at each interval and require
     freely evolving gases. Falloff, supplied photolysis and prescribed gases
     enable the closed budget fields automatically. All budget modes use
-    scalar-atol CPU RK23. Photolysis requires an isolated, evolving channel.
+    scalar-atol CPU RK23. Photolysis requires freely evolving gases and
+    one supplied branch per custom network or an isolated catalog lock.
     Locked species corrections require an isolated CPU budget.
     Locked excess O2 channels require an isolated CPU budget with all
     other gases evolving freely. Only O2 may be prescribed in these cases.
@@ -263,6 +290,7 @@ class GasChemistry(BoxProcess):
         name="chemistry",
         prescribed=(),
         forcing=None,
+        photolysis=None,
         track_budget=False,
     ):
         """Bind a gas process without retaining any evolving box state.
@@ -276,6 +304,9 @@ class GasChemistry(BoxProcess):
             forcing: Absolute concentrations as a particula.gas-targets/1
                 mapping or JSON path. Targets use elapsed simulation seconds.
                 Optional origin_utc labels time zero and must match on resume.
+            photolysis: A particula.photolysis/1 mapping for one custom
+                network reaction, keyed by its exact channel ID. Frequencies
+                include branching and use elapsed simulation seconds.
             track_budget: Track closed chemistry too. Prescribed gases,
                 falloff and supplied photolysis require complete
                 elemental compositions.
@@ -310,6 +341,7 @@ class GasChemistry(BoxProcess):
             track_budget = True
         if (
             track_budget
+            or photolysis is not None
             or maintained
             or bound.requires_excess_oxygen
             or bound.requires_species_lock
@@ -318,7 +350,9 @@ class GasChemistry(BoxProcess):
 
             if solver.method != "rk23" or isinstance(solver.atol, tuple):
                 raise ValueError("gas budget requires rk23 with scalar atol")
-            self._budget = _GasBudget(self, name, prescribed, forcing)
+            self._budget = _GasBudget(
+                self, name, prescribed, forcing, photolysis
+            )
         fields = (
             tuple(spec.name for spec in self._budget.specs)
             if self._budget

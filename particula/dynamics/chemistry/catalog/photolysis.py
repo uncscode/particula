@@ -78,7 +78,11 @@ class _Photolysis:
     @classmethod
     def from_binding(cls, bound):
         """Compile from the immutable inputs used for CPU restart."""
-        history = _checked_history(bound)
+        return cls.from_history(_checked_history(bound))
+
+    @classmethod
+    def from_history(cls, history):
+        """Compile a validated channel history for stage interpolation."""
         series = history["series"]
         return cls(
             history["times_s"],
@@ -135,7 +139,7 @@ def _read_photolysis(data, channel, duration):
     if data["channel"] != channel or data["branching_included"] is not True:
         raise IncompatibleBoxInputError(
             "photolysis",
-            "supply J including branching for the exact locked channel",
+            "supply J including branching for the exact channel",
         )
     if data["units"] != "1/s":
         raise IncompatibleBoxInputError("photolysis.units", "expected J in 1/s")
