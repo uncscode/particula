@@ -113,6 +113,8 @@ def get_inlet_entry_ratio(
     Use a thin wall (outer/inner diameter < 1.1) and a wind/tube speed
     ratio in [1, 10]. This Liu et al. fit (von der Weiden et al., Eq. 12)
     excludes aspiration. Below its Stokes range it can exceed unity.
+    The lower speed bound is exact. For isokinetic sampling, pass the same
+    speed twice to avoid roundoff from a separate flow conversion.
 
     Args:
         stokes_number: Slip-corrected relaxation time (s) times wind speed

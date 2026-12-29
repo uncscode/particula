@@ -308,6 +308,9 @@ Both inlet functions raise `ValueError` if any input falls outside the
 ranges in [von der Weiden et al. (2009), Eqs. 5 and 12](https://doi.org/10.5194/amt-2-479-2009).
 Aspiration requires Stokes numbers 0.05–2.03 and wind/tube speed ratios
 0.17–5.6. Entry requires 0.01–100 and 1–10, respectively.
+For an isokinetic calculation, set `wind = speed` before computing the
+Stokes number. Converting the same speed twice through different units
+can put the ratio just below 1, which the entry function rejects.
 The [handbook](../../theory/measurements/inlet-sampling.md#theory-10.1.1-p9)
 uses a narrower aspiration speed range of 0.2–5.
 
