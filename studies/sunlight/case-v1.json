@@ -1,0 +1,40 @@
+{
+  "schema": "particula.sunlight/1",
+  "admission": "synthetic-only",
+  "holdout_ids": [],
+  "station": "KLAM",
+  "latitude_deg_north": 35.88,
+  "longitude_deg_east": -106.27,
+  "ground_m_asl": 2000,
+  "sensor_m_agl": 0,
+  "station_sensitivity_ft_asl": 7171,
+  "timezone": "America/Denver",
+  "utc": ["2025-07-01T06:00:00Z", "2025-07-02T06:00:00Z"],
+  "elapsed_s": [0, 86400],
+  "volume_m3": 0.25,
+  "temperature_K": 275.154,
+  "pressure_Pa": 79397.239,
+  "water_mol_mol": 0,
+  "oxygen_mol_mol": 0.2095,
+  "species": ["NO", "NO2", "O3", "O2"],
+  "kg_per_mol": [0.030006, 0.046005, 0.047997, 0.031998],
+  "nitrogen_atoms": [1, 1, 0, 0],
+  "oxygen_atoms": [1, 2, 3, 2],
+  "light_net": [1, -1, 1, -1],
+  "light_orders": [0, 1, 0, 0],
+  "titration_net": [-1, 1, -1, 1],
+  "titration_orders": [1, 0, 1, 0],
+  "wet_ppb_NO_NO2_O3": {
+    "clean": [0, 20, 0],
+    "background": [0, 20, 40],
+    "dark": [5, 20, 40]
+  },
+  "fixture": {
+    "source": "original-synthetic",
+    "vacuum_edges_nm": [350, 352, 355, 356],
+    "scalar_energy_W_m2_m": [100000000, 100000000, 100000000],
+    "absorption_cm2_per_molecule": [2e-19, 4e-19, 1e-19],
+    "branch_fraction": [1, 0.25, 0],
+    "titration_m3_per_mol_s": 8000
+  }
+}

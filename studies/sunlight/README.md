@@ -1,0 +1,98 @@
+# Los Alamos sunlight case v1
+
+How would sunlight redistribute 20 ppb of NO₂ among NO, NO₂ and O₃ in
+a closed box over a day? [The input contract](case-v1.json) fixes that
+question before evaluation. **Only the invented fixture is admitted.**
+The [source and rights ledger](sources.md) explains why there is no
+physical day or field validation. Check the specification offline from
+the repository root with `python -m pytest scripts/tests/sunlight_test.py -Werror`.
+
+## Air and clock
+
+Use both endpoints, local midnight July 1 to local midnight July 2, 2025
+(MDT, UTC−06). The primary interface is immediately above the rounded
+2 km ground for comparison with the [prior supplied histories](../../docs/data/gas-chemistry/daylight.txt).
+Keep the station elevation (2185.7208 m) as a separate sensitivity. Rebuild
+pressure, temperature, density and gas depths consistently there before
+use. Record box minus column surface T and P even in the primary case.
+Coordinates describe the station, not the forecast grid.
+
+The primary ideal gas box has fixed T, P and volume. Treat the remaining
+mole fraction as inert N₂ for collisions. Use the initial air concentration
+P/(RT) throughout reporting. Multiply wet ppb by 10⁻⁹ and this concentration
+for mol/m³, then by kg/mol for GasData or by m³ for inventory in mol.
+For a separate humid case multiply dry fractions by (1 − water mole
+fraction) first. The background and all-dark controls are synthetic choices.
+The latter starts with 5 ppb NO to exercise titration at J = 0.
+
+In species order from the file, net changes are products minus reactants
+per event. The light rate is J[NO₂] with branching included once.
+NO₂ → NO + O(³P) followed by O + O₂ + M → O₃ + M consumes O₂ even
+at zero kinetic order in O₂. Titration returns NO₂ and O₂ at k[NO][O₃].
+Require minimum O₂ fraction ≥ 0.2095 − 20×10⁻⁹ (allow roundoff) and
+a worst-case O lifetime below 1 ms and below 0.001 of the shortest
+forcing or bulk chemical timescale. Require competing losses below 0.1%
+of atom removal across bounded input uncertainties and verify their
+cumulative trace effect below 0.1 ppb. These are study tolerances.
+Failure or missing bounds stop physical interpretation.
+
+Use an inert particle carrier. Exclude particle processes, emissions,
+transport, deposition, VOC and HOₓ chemistry, other photolyses, evolving
+weather and feedback. Prescribe overlying ozone once, independently of
+box ozone. The cycle conserves NOₓ and O₃ + NO₂ and cannot establish
+regional ozone production. The prior isolated exponential decay is
+inapplicable to the cycle.
+
+## Original fixture
+
+All three contiguous cells are constant on their interiors, left closed
+and right open with the final endpoint included. Use only the stated
+box T and P. The scalar energy density includes all directions per metre
+of vacuum wavelength. Absorption excludes branching. The last illuminated
+cell has zero yield. No support outside the edges is implied. Use the
+listed field, its double and exact darkness. The synthetic k is constant
+only for this fixture. All values are invented, exact by construction,
+with no instrument, calibration or physical uncertainty. No daily forcing
+or reaction solver is supplied.
+
+## Acceptance criteria fixed before evaluation
+
+- Begin with a cloudless, aerosol-free AFGL column from 120 km down,
+  Lambertian albedo 0.1, geometric center horizon and zero dark sky.
+  Treat aerosol, terrain, twilight and cutoff changes separately. Compare
+  against independent geometry and matched UV transfer at dawn, noon and
+  dusk. Check energy closure with irradiance. Keep low-light absolute
+  residuals. The previous 06:30 MDT isolated result moved from 6.316 to
+  5.736 ppb with horizon treatment. Resolve both crossings explicitly.
+- Require verified common vacuum support throughout 300–422 nm including
+  the threshold, plus independent upper envelopes of scalar photons and
+  branch action over **both** omitted tails at every time. Include gaps,
+  edge fractions and wavelength uncertainty. Never fill missing support
+  with zero. Sum bounds before comparison. Require omitted dose and
+  maximum instantaneous error each below 1% of the corresponding retained
+  dose and peak J, and rerun with the envelopes for <0.1 ppb maximum
+  trace change. Without bounds a partial integral is diagnostic only.
+  Require a second independent transcription and unit check at both edges,
+  398, 399, 400, 420 and 422 nm and every temperature before admission.
+- Require nonzero analytic integrals within 10⁻¹² relative and exact dark
+  zeros. Compare each trace gas with an independent reduced ODE at every
+  saved time within 2×10⁻⁵ ppb absolute. For each molar invariant allow
+  10⁻⁹ times initial NOₓ moles plus 64 ulps of its own initial inventory.
+  Test trace budgets separately from bulk oxygen, reconstruct changes
+  from both extents and require identical same-schedule restart.
+  Tighten solver tolerances tenfold and halve outer steps separately.
+- Compare 300, 150 and 75 s sampling plus one-sided horizon refinement
+  to 10 s. Refine streams, layers and spectrum independently over at least
+  three levels each. Final two levels must agree within 1% of finer dose
+  and peak J, 0.1 ppb per trace at common times and 60 s in peak timing.
+  Check cancellation or nonmonotone changes with another level. Stop if
+  unresolved. Profile three solar angles first. Per investigation cap
+  usage at one CPU worker, two hours wall time and 5 GiB saved. Log cost.
+- Separate numerical error from systematic shifts. Carry coherent
+  calibration and molecular shifts across wavelengths and time, varying
+  T jointly with both molecular functions and k. Vary column ozone,
+  aerosol optical properties and height, albedo, altitude and horizon
+  separately and in joint bounding cases through J and chemistry.
+  Report ranges and dominant effects. Unknown bounds block qualification.
+  No probability model or observational holdout is assigned. Require a
+  new version before tuning or changing criteria, inputs or holdouts.
