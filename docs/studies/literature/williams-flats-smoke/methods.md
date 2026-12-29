@@ -26,6 +26,15 @@ Fresh particle volume inferred from AMS mass exceeded the simultaneous laser aer
 
 *The AMS comparison begins at 100 nm geometric diameter and ends at 550 nm vacuum aerodynamic diameter. Conversion to spherical geometric diameter and volume uses composition-derived density. LAS uses sulfate-equivalent optical diameter and SMPS measures electrical mobility diameter. The last row integrates 11–100 nm mobility sizes.*
 
+The choice of size range matters even when the sample count stays the same. To recover the fresh AMS result, open `aging-chemistry/observations/size-closure-summary.csv` in the [replay archive](#reproduce-a-flight-median-or-redraw-a-figure). Select day 7, source `AMS`, minimum coverage 0.8 and no upper limit on LAS variability (`max_las_cv` set to `inf`). Read `median_ratio` for the typical paired sample.
+
+| Size range (`scope`) | Paired samples | Median AMS/LAS volume ratio | Median volume-weighted geometric mean diameter, AMS / LAS |
+| --- | ---: | ---: | ---: |
+| `within_AMS_high_transmission` | 58 | 1.76 | 283 / 283 nm |
+| `100-1000` | 58 | 2.34 | 361 / 292 nm |
+
+Extending the comparison to 1,000 nm changes both the volume ratio and the agreement in diameter. The two 283 nm medians therefore describe the restricted range. Even there, agreement in where the volume is concentrated leaves the total volume uncertain.
+
 The small unheated volume below the optical cutoff accounts for little of the fresh mass discrepancy. The aircraft had no corresponding mobility spectrum downstream of the hot heater, so this comparison leaves the volume lost below its cutoff unresolved. Even among the 48 fresh AMS samples with a LAS volume coefficient of variation below 0.30, the median AMS/LAS ratio was 1.71. Size measurements usefully constrain where the modeled mass goes. A calibration that forces perfect agreement in absolute mass and optical volume could compensate for differences between instruments by changing modeled vapor uptake.
 
 ## How do the same particles supply two heaters?

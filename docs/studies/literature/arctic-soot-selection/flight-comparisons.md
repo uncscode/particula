@@ -16,7 +16,21 @@ For the Particula flight comparison we classified a three-second sample as ice-r
 
 *Figure 2. Ice-rich minus reference soot mass per detected core was positive in all four flight averages. Ranges show the central 95% from resampling five-minute blocks. The nearby and two-sided 4 June comparisons retain different portions of the ice-rich population.*
 
-The 4 June result was the only flight whose range stayed above zero across two-, five- and ten-minute blocks and both seeds. That day's nearby controls had to be within 30 seconds, 2 km horizontally and 15 m vertically, with liquid water within a factor of 1.5. Requiring controls on both sides of a target reduced coverage to 14.5% of ice-rich abundance, with an excess of −0.57 fg/core relative to their midpoint. The heavy samples that lacked any nearby reference averaged 15.34 fg/core. Because those samples were hard to match, the broad and local estimates characterize different parts of the cloud.
+All four flights had a positive mean excess. Only on 4 June did the central 95% range of the excess stay above zero across both resampling seeds and all three block lengths (two, five and ten minutes). How much of that excess would we see if we could compare ice-rich and reference air side by side? We looked for controls within 30 seconds, 2 km horizontally and 15 m vertically, with liquid water within a factor of 1.5.
+
+Most of the drop in the excess came from which ice-rich samples we could keep. Read the first two rows with the same flight-wide matching rule, then compare the last two rows on the same ice-rich samples. All three columns give soot mass in fg per detected core.
+
+| Ice-rich samples and choice of control | Observed | Reference | Excess |
+| --- | ---: | ---: | ---: |
+| All with a flight-wide match | 12.26 | 3.61 | +8.65 |
+| Only those with a nearby match, still using the flight-wide reference | 6.32 | 3.45 | +2.87 |
+| Same subset, using nearby controls | 6.32 | 4.73 | +1.59 |
+
+Restricting the samples reduced the excess by 5.78 fg/core. Changing the controls accounted for another 1.28 fg/core. Among the ice-rich samples with a flight-wide match, those without a nearby control averaged 15.34 fg/core.
+
+Requiring a control both before and after each observation narrowed the comparison to 48 ice-rich samples. Together they represented 14.5% of the flight’s ice-rich core abundance. Weighting each sample by its core abundance gave a mean of 5.11 fg/core. The reference means before and after were 8.64 and 2.73 fg/core. Taking their midpoint before rounding gives 5.68 fg/core, so the excess becomes −0.57 fg/core. This reversal tells us little about the heavier samples for which we had no nearby control.
+
+To check the calculation, select 4 June in `overlap-decomposition.csv` and the 30-second row for that day in `bracketing.csv` in the [study download](../../../../website/public/study-data/arctic-soot-selection/study.zip).
 
 ## What did the aircraft fly through?
 

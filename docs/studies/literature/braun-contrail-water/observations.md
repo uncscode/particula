@@ -33,7 +33,11 @@ We digitized Figure 7 and integrated the nearby passages. The middle passage ret
 
 ## The same channel populations permit equal masses or a twofold water excess
 
-We multiplied each height in Figure S1 by its channel width in log diameter to obtain relative counts, then scaled each distribution to its published particle index. Assigning every crystal its channel’s geometric-center diameter reproduced the reported effective diameter to its printed precision in the last spectrum only. In the middle spectrum this assumption gave 18.08 kg/kg and an effective diameter of 3.09 µm, compared with the printed 2.8 µm.
+A single channel in the middle spectrum contains nearly three quarters of the detected crystals. To recover that share from [the study archive](reproduction.md#which-data-are-measured), select the 20:34:53 rows in `spectra/bins.csv`. Use the unrounded channel edges in the file. For this nominal reconstruction, assign zero to blank heights in `density_per_log10_cm3`.
+
+Each plotted height is a count density per decade of diameter. Multiply it by the difference between the base-10 logarithms of the upper and lower channel edges. For the channel from 1.098 to 2.826 µm, the width is about 0.411 decades. Divide the resulting area by the sum of all 20 areas for that passage. The resulting share of 74.45% matches `number_fraction` and corresponds to 1.86 × 10¹⁵ crystals per equivalent kg H₂.
+
+The count leaves the sizes within each channel unknown. Assigning every crystal its channel’s geometric-center diameter reproduced the reported effective diameter to its printed precision in the last spectrum only. In the middle spectrum this assumption gave 18.08 kg/kg and an effective diameter of 3.09 µm, compared with the printed 2.8 µm.
 
 ![Possible ice masses from each timed spectrum as particle sizes vary within the measured channels, alongside the emitted-water inventory.](../../../images/braun-contrail-water/flight-bounds.webp)
 
