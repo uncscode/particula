@@ -87,6 +87,9 @@ def display_type(entry_type: str) -> str:
     return "worked example" if label == "example" else label
 
 
+_MARKDOWN_H1 = "data-handbook-markdown-h1"
+
+
 class _ArticleParser(HTMLParser):
     """Read active headings and IDs from rendered article markup."""
 
@@ -101,6 +104,8 @@ class _ArticleParser(HTMLParser):
         if not self.template_depth:
             self.ids.update(value for name, value in attrs if name == "id")
             if tag == "h1":
+                if _MARKDOWN_H1 not in dict(attrs):
+                    raise ValueError("Expected Markdown H1, found raw HTML")
                 self.heading = []
         if tag == "template":
             self.template_depth += 1
@@ -129,8 +134,16 @@ def _page_metadata(source):
     # Cache by content so a changed article is always checked afresh.
     if source.startswith("---\n"):
         source = source.split("\n---\n", 1)[-1]
+    # Mark only Markdown headings so the active H1 must itself be Markdown.
+    if _MARKDOWN_H1 in source.lower():
+        raise ValueError("Reserved Markdown H1 marker in source")
+    markdown = MarkdownIt("commonmark")
+    tokens = markdown.parse(source)
+    for token in tokens:
+        if token.type == "heading_open" and token.tag == "h1":
+            token.attrSet(_MARKDOWN_H1, "1")
     parser = _ArticleParser()
-    parser.feed(MarkdownIt("commonmark").render(source))
+    parser.feed(markdown.renderer.render(tokens, markdown.options, {}))
     parser.close()
     if parser.template_depth:
         raise ValueError("Unclosed template")
