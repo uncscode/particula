@@ -1,6 +1,6 @@
 """Check reversible material storage and its composition with dilution."""
 
-from decimal import localcontext
+from decimal import DefaultContext, Inexact, localcontext
 from math import exp, ulp
 from sys import float_info
 
@@ -205,6 +205,39 @@ def test_zero_flux_at_float_limits():
         return_coefficient=1,
         time_step=1000,
     ) == (smallest, smallest)
+
+
+def test_decimal_defaults_do_not_control_exchange(monkeypatch):
+    """Process-wide precision, exponents and traps belong to the caller."""
+    expected = _step(time_step=5)
+    monkeypatch.setattr(DefaultContext, "Emin", -2)
+    monkeypatch.setattr(DefaultContext, "Emax", 2)
+    monkeypatch.setitem(DefaultContext.traps, Inexact, True)
+    assert _step(time_step=5) == expected
+
+
+def test_reject_mass_creation_or_loss_at_float_resolution():
+    """A split of one subnormal unit cannot resolve both half inventories."""
+    with pytest.raises(ValueError, match="mass balance"):
+        _step(
+            concentration=ulp(0.0),
+            material_mass=0,
+            volume=1,
+            area=1,
+            uptake_velocity=1,
+            return_coefficient=1,
+            time_step=50,
+        )
+    with pytest.raises(ValueError, match="mass balance"):
+        _step(
+            concentration=1e-200,
+            material_mass=0,
+            volume=1e-200,
+            area=1e-200,
+            uptake_velocity=1,
+            return_coefficient=0,
+            time_step=1000,
+        )
 
 
 @pytest.mark.parametrize("name", ROOM)

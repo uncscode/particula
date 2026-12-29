@@ -8,8 +8,9 @@ and material masses relax toward shares b/(k+b) and k/(k+b) of that total,
 respectively, where k = v A / V.
 """
 
-from decimal import Context, Decimal, localcontext
+from decimal import ROUND_HALF_EVEN, Context, Decimal, localcontext
 from math import isfinite
+from sys import float_info
 
 import numpy as np
 
@@ -60,8 +61,9 @@ def get_material_vapor_exchange_step(
 
     Raises:
         TypeError: An input is boolean, nonnumeric, complex or nonscalar.
-        ValueError: An input is outside its domain or a rate or result
-            exceeds floating-point range.
+        ValueError: An input is outside its domain, a rate or result exceeds
+            float range, or rounding the outputs would violate mass balance
+            by more than two double-precision epsilons relative to total mass.
     """
     concentration = _nonnegative(concentration, "concentration")
     material_mass = _nonnegative(material_mass, "material_mass")
@@ -78,7 +80,15 @@ def get_material_vapor_exchange_step(
     # A tiny rate can transfer a measurable mass in a large volume. Keep
     # the wider exponent range through the sum of both contributions, then
     # round each inventory once. Isolate precision from the caller's context.
-    with localcontext(Context(prec=40)):
+    context = Context(
+        prec=40,
+        rounding=ROUND_HALF_EVEN,
+        Emin=-999999,
+        Emax=999999,
+        clamp=0,
+        traps=[],
+    )
+    with localcontext(context):
         air = Decimal(volume)
         uptake = Decimal(uptake_velocity) * Decimal(area) / air
         rate = uptake + Decimal(release)
@@ -102,6 +112,13 @@ def get_material_vapor_exchange_step(
         new_mass = float(
             remaining * Decimal(material_mass) + relaxed * total * uptake / rate
         )
-    if not isfinite(new_concentration) or not isfinite(new_mass):
-        raise ValueError("Exchange must give finite concentration and mass.")
+        if not isfinite(new_concentration) or not isfinite(new_mass):
+            raise ValueError(
+                "Exchange must give finite concentration and mass."
+            )
+        # Two individually rounded subnormal outputs can even double the
+        # initial inventory. Check in kg before handing them to the caller.
+        rounded = air * Decimal(new_concentration) + Decimal(new_mass)
+        if abs(rounded - total) > total * Decimal(2 * float_info.epsilon):
+            raise ValueError("Float rounding would violate mass balance.")
     return new_concentration, new_mass
