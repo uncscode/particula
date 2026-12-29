@@ -108,6 +108,9 @@ Restart with the same phase even when two options give the same pressure
 at the checkpoint temperature. Existing default runs use `"auto"`.
 The [direct Warp configuration](../gpu/direct/condensation-configuration.md)
 uses a separate mode code for each choice.
+The [optical history recorder](../optics/optical-history.md) computes humidity
+independently and always uses the default switch, so below 273.15 K it reports
+humidity relative to ice even for a supercooled-liquid condensation run.
 
 The selection changes only the saturation pressure. It does not simulate
 freezing, change the particle's material properties or track liquid drops

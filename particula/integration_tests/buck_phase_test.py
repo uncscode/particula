@@ -67,6 +67,12 @@ def test_default_buck_keeps_original_checkpoint_keys():
         assert _vapor_plan(law, 1) == ((1, 0.0),)
 
 
+def test_buck_plan_keeps_each_surface_in_gas_order():
+    """Equal instantaneous pressures must not collapse distinct laws."""
+    laws = [WaterBuckStrategy(phase=p) for p in ("ice", "auto", "liquid")]
+    assert _vapor_plan(laws, 3) == ((3, 0.0), (1, 0.0), (2, 0.0))
+
+
 @pytest.mark.parametrize(
     "phase,sign", [("auto", 1), ("ice", 1), ("liquid", -1)]
 )
@@ -109,6 +115,31 @@ def test_prepared_buck_transfer_and_restart(device, phase, sign):
         np.testing.assert_array_equal(
             restored.snapshot().particles.masses, expected
         )
+        # Cross freezing twice after restore. Derive the saturation pressure
+        # from the observed ratio rather than inspecting the mode buffer.
+        for temperature, liquid, ice in (
+            (278.15, 872.4400336372915, 915.5043833943804),
+            (273.15, 611.21, 611.15),
+            (253.15, 125.5840895151181, 103.2859444852003),
+        ):
+            restored.update_environment(temperature=temperature)
+            restored.step()
+            diag = restored.diagnostics()
+            partial = (
+                diag.gas_concentration[0, 0]
+                * GAS_CONSTANT
+                * temperature
+                / state.gas.molar_mass[0]
+            )
+            use_ice = phase == "ice" or (
+                phase == "auto" and temperature < 273.15
+            )
+            np.testing.assert_allclose(
+                partial / diag.saturation_ratio[0, 0],
+                ice if use_ice else liquid,
+                rtol=2e-13,
+                atol=0,
+            )
     for other in {"auto", "ice", "liquid"} - {phase}:
         with pytest.raises(ValueError, match="configuration"):
             _drop(other)[1].resume(saved)
