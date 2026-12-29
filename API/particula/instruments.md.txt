@@ -16,7 +16,7 @@ ARM_AEROSOL_INSTRUMENTS = (ArmAerosolInstrument('aossmps.b1', 'Scanning mobility
 
 Re-exported from: `particula.instruments.arm_aerosol_catalog`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L124-L344)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L133-L353)
 
 ## particula.instruments.ArmAerosolInstrument
 
@@ -922,12 +922,13 @@ channel. By default any nonzero QC code also masks the observation.
 - (`Measurement`) — bounds remain beside each scan, with averaging and QC metadata
 - (`Measurement`) — in the profile. SP2 retains reported number per bin (m⁻³), size
 - (`Measurement`) — limits (m), calibration attributes and time bounds when supplied.
-- (`Measurement`) — CAPS extinction and nephelometer scattering retain their reported
-- (`Measurement`) — reference conditions. Optional pressure (Pa), temperature (K) and
+- (`Measurement`) — CAPS extinction, nephelometer total scattering and optional
+- (`Measurement`) — hemispheric backscattering (m⁻¹) retain their reported reference
+- (`Measurement`) — conditions. Optional pressure (Pa), temperature (K) and
 - (`Measurement`) — density factors are screened separately. No density correction is
 - (`Measurement`) — applied. CAPS ambient temperature is measured near the instrument.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L548-L693)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L552-L698)
 
 ## particula.instruments.read_arm_environment
 

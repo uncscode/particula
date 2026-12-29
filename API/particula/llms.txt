@@ -212541,7 +212541,7 @@ ARM_AEROSOL_INSTRUMENTS = (ArmAerosolInstrument('aossmps.b1', 'Scanning mobility
 
 Re-exported from: `particula.instruments.arm_aerosol_catalog`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L124-L344)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L133-L353)
 
 ## particula.instruments.ArmAerosolInstrument
 
@@ -213447,12 +213447,13 @@ channel. By default any nonzero QC code also masks the observation.
 - (`Measurement`) — bounds remain beside each scan, with averaging and QC metadata
 - (`Measurement`) — in the profile. SP2 retains reported number per bin (m⁻³), size
 - (`Measurement`) — limits (m), calibration attributes and time bounds when supplied.
-- (`Measurement`) — CAPS extinction and nephelometer scattering retain their reported
-- (`Measurement`) — reference conditions. Optional pressure (Pa), temperature (K) and
+- (`Measurement`) — CAPS extinction, nephelometer total scattering and optional
+- (`Measurement`) — hemispheric backscattering (m⁻¹) retain their reported reference
+- (`Measurement`) — conditions. Optional pressure (Pa), temperature (K) and
 - (`Measurement`) — density factors are screened separately. No density correction is
 - (`Measurement`) — applied. CAPS ambient temperature is measured near the instrument.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L548-L693)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L552-L698)
 
 ## particula.instruments.read_arm_environment
 
@@ -214063,7 +214064,7 @@ def _channel_metadata(variable, channel)
 
 Keep source wavelengths, reference conditions and instrument states.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L509-L531)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L509-L535)
 
 ## particula.instruments.arm_aerosol._channel_slice
 
@@ -214139,7 +214140,7 @@ def _profile(stream, keep_indeterminate)
 
 Include stream-specific screening in the measurement identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L534-L545)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L538-L549)
 
 ## particula.instruments.arm_aerosol._quality_flags
 
@@ -214266,12 +214267,13 @@ channel. By default any nonzero QC code also masks the observation.
 - (`Measurement`) — bounds remain beside each scan, with averaging and QC metadata
 - (`Measurement`) — in the profile. SP2 retains reported number per bin (m⁻³), size
 - (`Measurement`) — limits (m), calibration attributes and time bounds when supplied.
-- (`Measurement`) — CAPS extinction and nephelometer scattering retain their reported
-- (`Measurement`) — reference conditions. Optional pressure (Pa), temperature (K) and
+- (`Measurement`) — CAPS extinction, nephelometer total scattering and optional
+- (`Measurement`) — hemispheric backscattering (m⁻¹) retain their reported reference
+- (`Measurement`) — conditions. Optional pressure (Pa), temperature (K) and
 - (`Measurement`) — density factors are screened separately. No density correction is
 - (`Measurement`) — applied. CAPS ambient temperature is measured near the instrument.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L548-L693)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L552-L698)
 
 ---
 
@@ -214291,7 +214293,7 @@ ARM aerosol instrument profiles keyed by datastream class and level.
 ARM_AEROSOL_INSTRUMENTS = (ArmAerosolInstrument('aossmps.b1', 'Scanning mobility particle sizer', '3.0', (_SPECTRUM, _TOTAL), 'diameter_mobility', 'electrical_mobility'), ArmAerosolInstrument('aosnanosmps.b1', 'Nano scanning mobility particle sizer', '1.0', (_SPECTRUM, _TOTAL), 'diameter_mobility', 'electrical_mobility'), ArmAerosolInstrument('aosaps.b1', 'Aerodynamic particle sizer', '1.3', (_SPECTRUM, _TOTAL), 'diameter_aerodynamic', 'aerodynamic'), ArmAerosolInstrument('aosuhsas.b1', 'Ultra-high sensitivity aerosol spectrometer', '1.3', (_SPECTRUM, _TOTAL), 'diameter_optical', 'optical'), ArmAerosolInstrument('microaospops1m.b1', 'Portable optical particle spectrometer (micro-AOS)', '1.0', (Channel('dN_dlogDp', 'number_per_log10_diameter', '1/cm^3', False), _TOTAL), 'diameter_optical', 'optical'), ArmAerosolInstrument('aafpcasp.b1', 'Passive cavity aerosol spectrometer probe', '1.0', (Channel('size_distribution', 'number_per_bin', '1/cm^3'), Channel('total_number_concentration', 'number_concentration', '1/cm^3')), 'optical_diameter', 'optical'), ArmAerosolInstrument('aosopc.b1', 'Optical particle counter', '1.1', (Channel('total_N_conc', 'number_concentration', '1/cm^3', False))), ArmAerosolInstrument('aoscpcf.b1', 'Fine condensation particle counter', '4.0', (_CPC)), ArmAerosolInstrument('aoscpcuf.b1', 'Ultrafine condensation particle counter', '5.2', (_CPC)), ArmAerosolInstrument('aosccn1col.b1', 'Single-column cloud condensation nuclei counter', '3.9', _CCN), ArmAerosolInstrument('aosacsm.b1', 'Quadrupole aerosol chemical speciation monitor', '3.5', _SPECIES), ArmAerosolInstrument('aosacsmtofspec.b1', 'Time-of-flight aerosol chemical speciation monitor', '1.1', _SPECIES), ArmAerosolInstrument('aossp2bc60s.b1', 'Single-particle soot photometer', '1.2', (Channel('sp2_rbc_conc', 'refractory_black_carbon_mass_concentration', 'ng m-3'), Channel('sp2_cnts', 'number_per_bin', 'm-3')), 'bin'), ArmAerosolInstrument('aosaeth2spot.b1', 'Dual-spot aethalometer', '4.1', (Channel('equivalent_black_carbon', 'equivalent_black_carbon_mass_concentration', 'ng/m^3'))), ArmAerosolInstrument('aosnephdry.b1', 'Dry nephelometer', '3.5', _neph('Dry')), ArmAerosolInstrument('aosnephwet.b1', 'RH-scanning nephelometer', '3.4', _neph('Wet')), ArmAerosolInstrument('aoscaps3w.b1', 'Three-wavelength cavity attenuated phase shift monitor', '1.2', (*(Channel(Bext_{color}, 'extinction_coefficient', 'Mm-1') for color in ('B', 'G', 'R')), Channel('internal_pressure', 'pressure', 'torr', qc=False, optional=True), _CAPS_TEMPERATURE)), ArmAerosolInstrument('aosclap3w.c1', 'Continuous light absorption photometer', '1.3', tuple((Channel(Ba_{color}_CLAP3W_1, 'absorption_coefficient', '1/Mm') for color in ('B', 'G', 'R')))), ArmAerosolInstrument('aospsap3w.b1', 'Particle soot absorption photometer', '3.6', _TRANSMISSION), ArmAerosolInstrument('aostaprgb.b1', 'Tricolor absorption photometer', '1.1', _TRANSMISSION), *(ArmAerosolInstrument(aosccn2col{column}.b1, Dual-column CCN counter, column {column.upper()}, '2.13', (*_CCN, Channel('temp_unstable', 'temperature_instability_flag', '1', False), Channel('seconds_after_transition', 'elapsed_time', 's', False))) for column in ('a', 'b')), ArmAerosolInstrument('aoshtdmakappa.c1', 'Humidified tandem differential mobility analyzer', '1.0', (Channel('dry_diameter_setting', 'dry_mobility_diameter', 'nm', False), Channel('dma_rh_avg', 'relative_humidity', '%'), Channel('growth_factor_calculated', 'peak_growth_factor', '1'), Channel('kappa_calculated', 'hygroscopicity_parameter', '1'))), ArmAerosolInstrument('csphotaodfiltqav3.a1', 'Cimel sun photometer, AERONET V3 Level 2.0', '1.1', tuple((channel for band in _CIMEL_BANDS_NM for channel in (Channel(aod_{band}, 'aerosol_optical_depth', '1', False), Channel(wavelength_{band}, 'wavelength', 'nm', False))))), ArmAerosolInstrument('aoscaps.b1', 'Single-wavelength CAPS extinction monitor', '1.1', (Channel('Bext_R', 'extinction_coefficient', 'Mm-1'), Channel('impactor_state', 'impactor_state', '1'), Channel('caps_pressure', 'pressure', 'Pa', qc=False, optional=True), _CAPS_TEMPERATURE)), ArmAerosolInstrument('aaffims.b1', 'Airborne fast integrated mobility spectrometer', '1.0', (Channel('number_concentration', 'reported_size_resolved_number_concentration', '1/cm^3', False), Channel('heated_flag', 'heated_sample_flag', '1', False)), 'geometric_diameter', 'geometric'))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L124-L344)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L133-L353)
 
 ## particula.instruments.arm_aerosol_catalog._CAPS_TEMPERATURE
 
@@ -214564,7 +214566,7 @@ def __init__(variable: str, quantity: str, unit: str, qc: bool = True, optional:
 def _neph(condition: str) -> tuple[Channel, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L93-L121)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L93-L130)
 
 ---
 
