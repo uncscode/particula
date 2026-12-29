@@ -43,7 +43,8 @@ def test_uniform_volume_density_yields_bin_integrated_births():
     Multiply by K/2 and 3 r² dr for births per bin [m⁻³ s⁻¹].
     """
     radius = 1e-9 * np.array([1, 30, 50, 90, 120, 205, 260, 300])
-    width = 1e-9 * np.array([29, 20, 40, 30, 85, 55, 40, 40])
+    # Midpoint cells end at the first and last represented radii.
+    width = 1e-9 * np.array([14.5, 24.5, 30, 35, 57.5, 70, 47.5, 20])
     density = 1e28  # m⁻³ of air per m³ of cubed radius
     kernel = 4e-16  # m³/s
     counts = 3 * density * radius**2 * width
@@ -76,8 +77,10 @@ def test_equal_minimum_parents_define_birth_threshold(kind):
     )
     kernel = np.ones((4, 4))
     if kind == "discrete":
+        # Unit density even in the one-ulp final interval.
+        widths = (radius[[1, 2, 3, 3]] - radius[[0, 0, 1, 2]]) / 2
         gain = coagulation_rate.get_coagulation_gain_rate_discrete(
-            radius, np.diff(radius, append=2 * radius[-1] - radius[-2]), kernel
+            radius, widths, kernel
         )
     else:
         gain = coagulation_rate.get_coagulation_gain_rate_continuous(

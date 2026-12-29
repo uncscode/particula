@@ -41,11 +41,11 @@ def test_polynomial_gain(kind):
     integral = (b**3 - a**3) / 3 + (b - a) ** 3 / (6 * (RADIUS.size - 1) ** 2)
     expected = 1000 * RADIUS**2 * integral
     if kind == "discrete":
+        widths = np.array([0.05, 0.1, 0.1, 0.1, 0.1, 0.1, 0.05])
         result = coagulation_rate.get_coagulation_gain_rate_discrete(
-            RADIUS, CONCENTRATION, KERNEL
+            RADIUS, CONCENTRATION * widths, KERNEL
         )
-        # Dividing both parents by 0.1 and restoring one width scales by 10.
-        expected *= 10
+        expected *= widths
     else:
         result = coagulation_rate.get_coagulation_gain_rate_continuous(
             RADIUS, CONCENTRATION, KERNEL
@@ -88,7 +88,7 @@ def test_supplied_kernel_loss(mode, leaf):
 def test_supplied_kernel_gain():
     """A constant radius density gives a constant spline on unequal bins."""
     radius = 1e-9 * np.array([10.0, 20.0, 40.0, 70.0])
-    width = 1e-9 * np.array([10.0, 20.0, 30.0, 30.0])
+    width = 1e-9 * np.array([5.0, 15.0, 25.0, 15.0])
     density = 2e14  # m⁻⁴
     kernel = 3e-15  # m³/s
     with citations.collect() as run:

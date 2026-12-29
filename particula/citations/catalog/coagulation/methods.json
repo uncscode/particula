@@ -16,7 +16,7 @@
     {"id": "coagulation.charged.dimensional", "kind": "method", "parents": ["coagulation"]},
     {"id": "coagulation.charged.cutoff", "kind": "method", "parents": ["coagulation"], "pending": "No source verified for the optimized repulsion cutoff at a kinetic factor of 1e−80 and its log shortcut."},
     {"id": "coagulation.discrete.gain", "kind": "method", "parents": ["coagulation"]},
-    {"id": "coagulation.discrete.gain.spline", "kind": "implementation", "parents": ["coagulation.discrete.gain"], "pending": "No publication verified for Particula's forward widths, cubic spline, nonnegative projection and trapezoidal integration."},
+    {"id": "coagulation.discrete.gain.spline", "kind": "implementation", "parents": ["coagulation.discrete.gain"], "pending": "No publication verified for Particula's midpoint widths bounded by the end nodes, cubic spline, nonnegative projection and trapezoidal integration."},
     {"id": "coagulation.discrete.loss", "kind": "method", "parents": ["coagulation"]},
     {"id": "coagulation.discrete.loss.contraction", "kind": "implementation", "parents": ["coagulation.discrete.loss"], "pending": "No publication verified for Particula's matrix contraction."},
     {"id": "coagulation.discrete.loss.outer", "kind": "implementation", "parents": ["coagulation.discrete.loss"], "pending": "No publication verified for Particula's outer-product reduction."}

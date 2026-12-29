@@ -69,7 +69,7 @@
     "get_coagulation_gain_rate_discrete": {
       "decisions": [
         {"branch": "continuous birth balance", "status": "mapped", "scope": "coagulation.discrete.gain", "reason": "Norris (1999), Section 2 before Eq. (2.1), and Shima et al. (2009), Appendix B after Eq. (26). Use additive spherical volume. For smaller parent x and product r, y = (r³ − x³)^(1/3) and dy/dr = r²/y². Kernel symmetry replaces half the full integral by the smaller-parent interval."},
-        {"branch": "bin conversion, spline and quadrature", "status": "pending", "scope": "coagulation.discrete.gain.spline", "reason": "Divide number per bin (m⁻³) by forward width (m) to form dN/dr (m⁻⁴). Interpolate K times both densities, project to nonnegative values, apply the Jacobian and integrate in x. Multiply by output width to approximate births per bin (m⁻³ s⁻¹). No verified source for this discretization or claim of exact discrete conservation."}
+        {"branch": "bin conversion, spline and quadrature", "status": "pending", "scope": "coagulation.discrete.gain.spline", "reason": "Divide number per bin (m⁻³) by midpoint cell width (m) to form dN/dr (m⁻⁴). Interpolate K times both densities, project to nonnegative values, apply the Jacobian and integrate in x. Multiply by output width to approximate births per bin (m⁻³ s⁻¹). No verified source for this discretization or claim of exact discrete conservation."}
       ],
       "calls": {
         "_current": {"status": "reviewed", "reason": "Skip masked or foreign calls and read the current accepted uses."},
@@ -79,7 +79,7 @@
         "isinstance": {"status": "reviewed", "reason": "Keep the original scalar wrapping for non-array arguments."},
         "native_real": {"status": "reviewed", "reason": "Restrict observations to ordinary real operands and results."},
         "np.asarray": {"status": "reviewed", "reason": "Use the existing array conversion and dtype conventions."},
-        "np.diff": {"status": "reviewed", "reason": "Use forward radius spacings in metres and repeat the final spacing."},
+        "np.diff": {"status": "reviewed", "reason": "Split each radius interval in metres equally between its two nodes. The endpoints receive one half-interval each."},
         "seen_marks": {"status": "reviewed", "reason": "Bypass collection work when inactive."},
         "suppress": {"status": "reviewed", "reason": "Keep callbacks and failed calculations isolated."}
       }
