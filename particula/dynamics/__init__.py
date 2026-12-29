@@ -31,6 +31,11 @@ helpers remain concrete-only.
 # flake8: noqa
 # pyright: basic
 
+from particula.dynamics.equilibrium_parcel import (
+    EquilibriumParcel,
+    get_equilibrium_parcel,
+)
+
 from particula.dynamics.dilution import (
     DilutionStrategy,
     get_dilution_rate,
