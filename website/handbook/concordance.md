@@ -118,9 +118,11 @@ target must occur once. Comments, code examples and template contents
 cannot supply a target or title. With scripting enabled, markup inside
 HTML text elements such as `iframe`, `noscript` and `textarea` is text.
 The container's own ID still counts. Keep the opening tag, text and closing
-tag within one parsed Markdown block. For example, avoid blank lines inside
-an iframe. Astro can expose later blocks as active headings or links, so
-validation rejects text elements that cross block boundaries.
+tag together in a standalone raw HTML block. Put the opening tag on its
+own line and avoid blank lines inside the element. Validation rejects
+inline uses even with plain text, and elements that span Markdown blocks.
+Astro can expose links or headings inside those forms after processing
+emphasis, math or bare URLs.
 
 The validator also rejects self-closing
 text elements, `plaintext` and self-closing or unclosed templates.

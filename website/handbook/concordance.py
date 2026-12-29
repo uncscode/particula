@@ -108,8 +108,11 @@ class _ArticleParser(HTMLParser):
     if not hasattr(HTMLParser, "RCDATA_CONTENT_ELEMENTS"):
         CDATA_CONTENT_ELEMENTS += ("textarea", "title")
 
+    text_elements = frozenset(CDATA_CONTENT_ELEMENTS) | {"textarea", "title"}
+
     def __init__(self):
         super().__init__()
+        self.in_html_block = False
         self.ids = Counter()
         self.template_depth = 0
         self.headings = []
@@ -118,6 +121,8 @@ class _ArticleParser(HTMLParser):
     def handle_starttag(self, tag, attrs):
         if tag == "plaintext":
             raise ValueError("Unsupported plaintext element")
+        if tag in self.text_elements and not self.in_html_block:
+            raise ValueError(f"Keep <{tag}> in a standalone raw HTML block")
         if not self.template_depth:
             self.ids.update(value for name, value in attrs if name == "id")
             if tag == "h1":
@@ -130,7 +135,7 @@ class _ArticleParser(HTMLParser):
     def handle_startendtag(self, tag, attrs):
         if tag == "template":
             raise ValueError("Self-closing template is unsupported")
-        if tag in self.CDATA_CONTENT_ELEMENTS or tag in ("textarea", "title"):
+        if tag in self.text_elements:
             raise ValueError(f"Self-closing text element is unsupported: {tag}")
         super().handle_startendtag(tag, attrs)
 
@@ -163,9 +168,10 @@ def _page_metadata(source):
     for end, token in enumerate(tokens, 1):
         if token.type == "heading_open" and token.tag == "h1":
             token.attrSet(_MARKDOWN_H1, "1")
-        # Astro may expose later blocks as active markup even when the
-        # concatenated CommonMark output still looks like HTML text.
+        # Astro can expose markup in inline or split text elements.
+        # Only a complete raw HTML block may contain a text element.
         if token.type in ("html_block", "inline"):
+            parser.in_html_block = token.type == "html_block"
             parser.feed(
                 markdown.renderer.render(
                     tokens[start:end], markdown.options, {}
@@ -176,6 +182,7 @@ def _page_metadata(source):
                     f"Keep <{parser.cdata_elem}> within one Markdown block"
                 )
             start = end
+    parser.in_html_block = False
     parser.feed(markdown.renderer.render(tokens[start:], markdown.options, {}))
     parser.close()
     if parser.template_depth:
