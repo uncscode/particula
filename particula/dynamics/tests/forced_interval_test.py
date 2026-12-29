@@ -1299,5 +1299,82 @@ def test_rk23_split_at_spacing_change(offset, span, ceiling, floor):
     assert 0 < end - last.start_s <= ceiling * unit
     for step in trial.steps:
         h = step.end_s - step.start_s
+        for stage_offset in (h / 2, 3 * h / 4):
+            assert step.start_s + stage_offset - step.start_s == stage_offset
+
+
+@pytest.mark.parametrize(
+    ("boundary", "before", "after", "cap"),
+    [
+        (1024.0, 355_107_886, 744_790_924, 1_050_164_689.2294996),
+        (-1024.0, 943_400_498, 368_885_180, 929_904_499.60016),
+    ],
+)
+def test_rk23_interior_split(boundary, before, after, cap):
+    """The only feasible splits can be far from the step limits and center."""
+    unit = math.ulp(512.0)
+    start = boundary - before * unit
+    end = boundary + after * unit
+    batch, forcing = _one_class(
+        [start, end], 292.0, [0.02, 0.02], 0.4e-6, 2e-6, 1e6
+    )
+    trial = _edge_trial(
+        replace(batch, time_s=start),
+        forcing,
+        "cpu",
+        method="rk23",
+        max_step_s=cap * unit,
+        max_trials=2,
+    )
+    first, last = trial.steps
+    assert first.end_s == last.start_s and last.end_s == end
+    for step in trial.steps:
+        h = step.end_s - step.start_s
+        assert 0 < h <= cap * unit
         for offset in (h / 2, 3 * h / 4):
-            assert step.start_s + offset - step.start_s == offset
+            assert math.isclose(
+                step.start_s + offset - step.start_s, offset, rel_tol=1e-9
+            )
+
+
+@pytest.mark.parametrize("carry", [0.0, -0.2, 0.3])
+def test_rk23_terminal_split(carry):
+    """A near snap must resolve or fail before stepping regardless of carry."""
+    unit = math.ulp(512.0)
+    start = 1024.0 - 500_000_000 * unit
+    end = 1024.0 + 1_100_000_002 * unit
+    cap = end - start - 1.2 * unit
+    controls = IntervalControls(end_s=end, max_step_s=cap, method="rk23")
+    h, mid, remainder = _duration(
+        start, end, cap, controls, True, carry * unit, start
+    )
+    assert 0 < h <= cap and mid < end
+    _, final, _ = _duration(mid, end, cap, controls, True, remainder, start)
+    assert final == end
+
+    # An odd number of spacings here admits no legal partition.
+    start = 1000.0
+    end = start + 800_000_001 * unit
+    cap = 800_000_000.3 * unit
+    controls = replace(controls, end_s=end, max_step_s=cap)
+    with pytest.raises(ValueError, match="unresolved RK23 stage clock"):
+        _duration(start, end, cap, controls, True, carry * unit, start)
+
+
+def test_rk23_split_after_carry_discard():
+    """The local sum can round to the target beyond the duration budget."""
+    unit = math.ulp(1000.0)
+    start = 1000.0
+    target = start + 820_000_000 * unit
+    cap = 429_999_999.58 * unit
+    controls = IntervalControls(end_s=target, max_step_s=cap, method="rk23")
+    _, time, carry = _duration(start, target, cap, controls, True, 0, start)
+    assert time == start + 430_000_000 * unit and carry < 0
+    proposed = 389_999_999.6 * unit
+    assert time + proposed == target
+    h, mid, carry = _duration(
+        time, target, proposed, controls, True, carry, start
+    )
+    assert 0 < h <= proposed and mid < target
+    _, final, _ = _duration(mid, target, proposed, controls, True, carry, start)
+    assert final == target
