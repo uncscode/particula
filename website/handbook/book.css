@@ -25,7 +25,6 @@ nav li { margin: .4em 0; }
 .cover img { width: 100%; max-height: none; margin: 0 auto; }
 .titlepage { text-align: center; padding: 12% 0 6%; }
 .titlepage h1 { font: 2.3em/1.12 serif; }
-.titlepage .subtitle { font: italic 1.45em serif; }
 .titlepage .byline { margin-top: 4em; font: bold 1.1em sans-serif; }
 .copyright .license { font-size: .9em; }
 .titlepage h1 { text-wrap: balance; }

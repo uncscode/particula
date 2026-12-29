@@ -2,11 +2,9 @@
 description: A reference for students, researchers and engineers on how airborne particles form, move and change, how instruments measure them and how to interpret the results.
 ---
 
-# The Particula Handbook of Aerosol Science
+# The Particula Handbook
 
 <a id="theory"></a>
-
-*A Universe in Suspension*
 
 An aerosol is a suspension of solid particles or liquid droplets in a gas.
 Sea spray carried inland on a breeze, wildfire smoke and clouds are familiar examples.

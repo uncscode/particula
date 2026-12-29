@@ -1,5 +1,5 @@
 ---
-description: Find a measurement method, instrument or worked example by name or abbreviation in Part II of The Particula Handbook of Aerosol Science.
+description: Find a measurement method, instrument or worked example by name or abbreviation in Part II of The Particula Handbook.
 ---
 
 # Part II · Subject index

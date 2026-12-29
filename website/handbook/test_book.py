@@ -75,7 +75,15 @@ class EditionTests(unittest.TestCase):
         """Preserve attribution and the complete license in the preview."""
         pages = front_pages("v0.1.0")
         self.assertEqual(list(pages), list(FRONT))
-        self.assertIn(TITLE, pages["titlepage"].text_content())
+        self.assertEqual(TITLE, "The Particula Handbook")
+        self.assertEqual(pages["titlepage"].findtext("h1"), TITLE)
+        self.assertEqual(pages["copyright"].findtext(".//em"), TITLE + ".")
+        cover = html.parse(str(Path(__file__).with_name("cover.html")))
+        self.assertEqual(cover.findtext(".//title"), TITLE)
+        self.assertEqual(
+            " ".join(cover.find(".//header").text_content().split()).lower(),
+            TITLE.lower(),
+        )
         self.assertIn(
             "Preview edition v0.1.0", pages["titlepage"].text_content()
         )

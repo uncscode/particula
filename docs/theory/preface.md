@@ -1,10 +1,10 @@
 ---
-description: How to read The Particula Handbook of Aerosol Science from the first chapter or from a measurement, a model or a field observation.
+description: How to read The Particula Handbook from the first chapter or from a measurement, a model or a field observation.
 ---
 
 # Preface
 
-*The Particula Handbook of Aerosol Science* · *A Universe in Suspension*
+*The Particula Handbook*
 
 A counter draws in ten liters of air. At five particles per liter we might expect fifty counts. In the [inlet example](measurements/inlet-sampling.md#theory-10.1.2-p4), we expect only about ten. Where did the other forty go?
 
