@@ -264,14 +264,16 @@ def test_wet_ammonium_chloride_with_remaining_crystal(ammonium_chloride):
     assert p_base * p_acid == pytest.approx(expected, rel=1e-8, abs=0.0)
 
 
-@pytest.mark.parametrize("gas_start", [False, True])
-def test_wet_ammonium_chloride_trace_exchange(ammonium_chloride, gas_start):
+@pytest.mark.parametrize(
+    "start, shift", [("ions", 45), ("gas", 45), ("solid", 40)]
+)
+def test_wet_ammonium_chloride_trace_exchange(ammonium_chloride, start, shift):
     """Large synthetic dissolution constants leave only trace vapor."""
     feed = SpeciesInventory(liquid_neutrals={"water": 1000.0})
-    if gas_start:
+    ammonium, proton, chloride = _ion_mw([204, 205, 242])
+    if start == "gas":
         # Use the table precision so that subtracting the two initial
         # 1000 nmol/m³ gases leaves exactly zero net proton inventory.
-        ammonium, proton, chloride = _ion_mw([204, 205, 242])
         feed = replace(
             feed,
             gases={
@@ -279,14 +281,16 @@ def test_wet_ammonium_chloride_trace_exchange(ammonium_chloride, gas_start):
                 "HCl": 1000 * (proton + chloride),
             },
         )
+    elif start == "solid":
+        feed = replace(feed, solids={"NH4Cl": 1000 * (ammonium + chloride)})
     else:
         feed = replace(feed, liquid_ions={204: 18.038, 242: 35.453})
     out = ammonium_chloride.equilibrate_species(
         species_inventory=feed,
         temperature=298.15,
-        solids={},
+        solids=ammonium_chloride.solids if start == "solid" else {},
         gas_reactions={
-            name: replace(reaction, log_k=reaction.log_k + 45)
+            name: replace(reaction, log_k=reaction.log_k + shift)
             for name, reaction in (("NH3", NH3_298), ("HCl", HCL_298))
         },
     )
@@ -294,7 +298,7 @@ def test_wet_ammonium_chloride_trace_exchange(ammonium_chloride, gas_start):
     inv = out.inventory
     base = inv.gases["NH3"] / 0.017030
     acid = inv.gases["HCl"] / 0.036461
-    assert 0 < acid < base < 1e-8
+    assert 0 < acid < base < (1e-8 if shift == 45 else 1e-7)
     assert inv.liquid_ions[205] / 0.001008 + acid == pytest.approx(
         base, rel=1e-8, abs=0.0
     )
