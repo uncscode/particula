@@ -673,3 +673,46 @@ def test_externally_mutated_config_is_not_cached() -> None:
         validate_thermodynamics_config(
             config, 2, config.modes.device, gas_masses, "test"
         )
+
+
+@pytest.mark.gpu_parity
+@pytest.mark.parametrize("device", ["cpu", "cuda:0"])
+def test_buck_modes_preserve_order_and_freezing_boundary(device):
+    """Refresh all surfaces together, ignoring nonzero reserved parameters."""
+    wp = _warp()
+    if device != "cpu" and not wp.is_cuda_available():
+        pytest.skip("CUDA unavailable")
+    from particula.gas import get_buck_vapor_pressure
+    from particula.gpu.kernels.thermodynamics import (
+        THERMODYNAMICS_MODE_BUCK,
+        THERMODYNAMICS_MODE_BUCK_ICE,
+        THERMODYNAMICS_MODE_BUCK_LIQUID,
+        refresh_vapor_pressure_gpu,
+    )
+
+    temperatures = np.array(
+        [253.15, 258.15, np.nextafter(273.15, 0), 273.15, 278.15]
+    )
+    gas = _gas(len(temperatures), 3, device=device)
+    modes = np.array(
+        [
+            THERMODYNAMICS_MODE_BUCK,
+            THERMODYNAMICS_MODE_BUCK_LIQUID,
+            THERMODYNAMICS_MODE_BUCK_ICE,
+        ],
+        dtype=np.int32,
+    )
+    config = _refresh_config(gas, modes, np.ones((3, 4)))
+    refresh_vapor_pressure_gpu(
+        config, gas, wp.array(temperatures, dtype=wp.float64, device=device)
+    )
+    pressure = gas.vapor_pressure.numpy()
+    for column, phase in enumerate(("auto", "liquid", "ice")):
+        npt.assert_allclose(
+            pressure[:, column],
+            get_buck_vapor_pressure(temperatures, phase=phase),
+            rtol=1e-13,
+            atol=0,
+        )
+    npt.assert_array_equal(pressure[:3, 0], pressure[:3, 2])
+    npt.assert_array_equal(pressure[3:, 0], pressure[3:, 1])

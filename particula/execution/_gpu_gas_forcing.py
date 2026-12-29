@@ -11,7 +11,7 @@ from particula.execution._condensation_ode_kernels import (
     IntVector,
 )
 from particula.execution.prepared_updates import forcing_array
-from particula.gpu.kernels.thermodynamics import _buck_vapor_pressure
+from particula.gpu.kernels.thermodynamics import _buck_pressure_for_mode
 from particula.util.constants import GAS_CONSTANT
 
 _R = wp.constant(wp.float64(GAS_CONSTANT))
@@ -32,8 +32,8 @@ def _evaluate_targets(
     value = values[box, lane]
     if modes[lane] >= 0:
         pressure = pressures[lane]
-        if modes[lane] == 1:
-            pressure = _buck_vapor_pressure(temperature[box])
+        if modes[lane] > 0:
+            pressure = _buck_pressure_for_mode(temperature[box], modes[lane])
         value = (
             value
             * pressure

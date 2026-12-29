@@ -118,55 +118,52 @@ def get_clausius_clapeyron_vapor_pressure(
     )
 
 
-@validate_inputs(
-    {
-        "temperature": "positive",
-    }
-)
+def _validate_buck_phase(phase: str) -> str:
+    """Require one reference surface or the historical temperature switch."""
+    if not isinstance(phase, str) or phase not in ("auto", "liquid", "ice"):
+        raise ValueError("Buck phase must be 'auto', 'liquid' or 'ice'")
+    return phase
+
+
+@validate_inputs({"temperature": "positive"})
 def get_buck_vapor_pressure(
     temperature: Union[float, NDArray[np.float64]],
+    phase: str = "auto",
 ) -> Union[float, NDArray[np.float64]]:
-    """Calculate vapor pressure using the Buck equation for water vapor.
+    """Calculate Buck saturation vapor pressure over liquid water or ice.
 
-    Uses separate empirical formulas below 0 °C and above 0 °C to compute
-    water vapor pressure.
+    The fits use temperature T in °C and give pressure in Pa without a
+    moist-air enhancement factor.
 
-    - For T < 0 °C, as
-        p = 6.1115 × exp( (23.036 - T/333.7) × T / (279.82 + T ) ) × 100
-    - For T ≥ 0 °C, as
-        p = 6.1121 × exp( (18.678 - T/234.5) × T / (257.14 + T ) ) × 100
-        - p is Vapor pressure [Pa].
-        - T is Temperature in Celsius [°C] (converted internally from Kelvin).
+    - Ice: p = 6.1115 × exp((23.036 - T/333.7) × T / (279.82 + T)) × 100
+    - Liquid: p = 6.1121 × exp((18.678 - T/234.5) × T / (257.14 + T)) × 100
 
     Args:
-        temperature: Temperature in Kelvin [K].
+        temperature: Positive absolute temperature in K, scalar or array.
+        phase: "auto" uses ice below 273.15 K and liquid at and above it.
+            "liquid" includes supercooled water. "ice" always uses the ice
+            fit, an extrapolation above 273.15 K.
 
     Returns:
-        Vapor pressure in Pascals [Pa].
+        Saturation vapor pressure in Pa with the input temperature shape.
 
-    Examples:
-        ```py title="Example usage"
-        import particula as par
-        par.gas.get_buck_vapor_pressure(273.15)
-        # Output: ~611 Pa (around ice point)
-        ```
+    Raises:
+        ValueError: If the phase is unknown or temperature is invalid.
 
     References:
-        - Buck, A. L., (1981)
-        - https://en.wikipedia.org/wiki/Arden_Buck_equation
+        Buck Research Instruments, CR-1A User's Manual, Appendix 1, Note 1.
+        https://www.hygrometers.com/wp-content/uploads/CR-1A-users-manual-2009-12.pdf#page=21
     """
-    temp = np.array(temperature) - 273.15  # Convert to Celsius
-    temp_below_freezing = temp < 0.0
-    temp_above_freezing = temp >= 0.0
-
-    vapor_pressure_below_freezing = (
+    _validate_buck_phase(phase)
+    temp = np.array(temperature) - 273.15
+    ice = (
         6.1115 * np.exp((23.036 - temp / 333.7) * temp / (279.82 + temp)) * 100
-    )  # hPa to Pa
-    vapor_pressure_above_freezing = (
-        6.1121 * np.exp((18.678 - temp / 234.5) * temp / (257.14 + temp)) * 100
-    )  # hPa to Pa
-
-    return (
-        vapor_pressure_below_freezing * temp_below_freezing
-        + vapor_pressure_above_freezing * temp_above_freezing
     )
+    if phase == "ice":
+        return ice
+    liquid = (
+        6.1121 * np.exp((18.678 - temp / 234.5) * temp / (257.14 + temp)) * 100
+    )
+    if phase == "liquid":
+        return liquid
+    return ice * (temp < 0.0) + liquid * (temp >= 0.0)

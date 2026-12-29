@@ -30,6 +30,7 @@ from particula.builder_mixin import (
     BuilderTemperatureTableMixin,
 )
 from particula.gas.properties.pressure_function import get_partial_pressure
+from particula.gas.properties.vapor_pressure_module import _validate_buck_phase
 from particula.gas.vapor_pressure_strategies import (
     AntoineVaporPressureStrategy,
     ClausiusClapeyronStrategy,
@@ -439,34 +440,41 @@ class SaturationConcentrationVaporPressureBuilder(
         return ConstantVaporPressureStrategy(vapor_pressure)
 
 
-class WaterBuckVaporPressureBuilder(BuilderABC):  # pylint: disable=too-few-public-methods
-    """Builder class for WaterBuckStrategy.
+class WaterBuckVaporPressureBuilder(BuilderABC):
+    """Build a Buck strategy with an optional saturation reference.
 
-    This class facilitates the building of the WaterBuckStrategy object.
-    Which as of now has no additional parameters to set but could be
-    extended in the future (e.g., ice-only calculations).
-
-    Example:
-        ```py title="WaterBuckVaporPressureBuilder"
-        import particula as par
-        strategy = par.gas.WaterBuckVaporPressureBuilder().build()
-        ```
+    The default "auto" uses ice below 273.15 K and liquid at and above it.
+    Choose "liquid" for supercooled droplets or "ice" for a fixed ice
+    reference (extrapolated above 273.15 K).
     """
 
-    def __init__(self):
-        """Initialize the Water Buck vapor pressure builder.
-
-        Sets up the builder for creating a WaterBuckStrategy.
-        """
+    def __init__(self) -> None:
+        """Start with the temperature-dependent reference."""
         super().__init__()
+        self.phase = "auto"
+
+    def set_phase(self, phase: str) -> "WaterBuckVaporPressureBuilder":
+        """Select "auto", "liquid" or "ice" for the saturation pressure."""
+        self.phase = _validate_buck_phase(phase)
+        return self
+
+    def check_keys(self, parameters: dict) -> None:
+        """Allow only the optional phase, which has no units."""
+        if parameters.keys() - {"phase"}:
+            raise ValueError("Water Buck accepts only the 'phase' parameter")
+
+    def set_parameters(
+        self, parameters: dict
+    ) -> "WaterBuckVaporPressureBuilder":
+        """Apply the optional phase from the vapor pressure factory."""
+        self.check_keys(parameters)
+        if "phase" in parameters:
+            self.set_phase(parameters["phase"])
+        return self
 
     def build(self) -> WaterBuckStrategy:
-        """Build and return a WaterBuckStrategy object.
-
-        Returns:
-            Configured for water-specific Buck vapor pressure.
-        """
-        return WaterBuckStrategy()
+        """Build the configured water vapor pressure strategy."""
+        return WaterBuckStrategy(phase=self.phase)
 
 
 class TableVaporPressureBuilder(

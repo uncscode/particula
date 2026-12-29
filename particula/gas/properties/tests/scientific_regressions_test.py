@@ -151,3 +151,48 @@ def test_buck_vapor_pressure_matches_ice_and_liquid_references():
     np.testing.assert_allclose(
         pressure, [8.94735, 3169.9], rtol=0.002, atol=0.0
     )
+
+
+@pytest.mark.parametrize(
+    "phase,buck,murphy_koop",
+    [
+        (
+            "liquid",
+            [191.4104668745323, 125.5840895151181],
+            [191.31009, 125.50417],
+        ),
+        ("ice", [165.3369500136649, 103.2859444852003], [165.29049, 103.25246]),
+    ],
+)
+def test_supercooled_buck_references(phase, buck, murphy_koop):
+    """Compare Buck with Murphy & Koop (2005), Eqs. 10 and 7, in Pa."""
+    # Independent scalar fits, DOI 10.1256/qj.04.94, at -15 and -20 °C.
+    temperatures = np.array([258.15, 253.15])
+    actual = get_buck_vapor_pressure(temperatures, phase=phase)
+    np.testing.assert_allclose(actual, buck, rtol=1e-13, atol=0)
+    np.testing.assert_allclose(actual, murphy_koop, rtol=0.001, atol=0)
+
+
+def test_buck_switch_and_fixed_surfaces_at_freezing():
+    """Default switches at exactly 0 °C. Explicit ice extrapolates above it."""
+    temperature = np.array(
+        [[np.nextafter(273.15, 0), 273.15], [258.15, 278.15]]
+    )
+    c = temperature - 273.15
+    ice = 6.1115 * np.exp((23.036 - c / 333.7) * c / (279.82 + c)) * 100
+    liquid = 6.1121 * np.exp((18.678 - c / 234.5) * c / (257.14 + c)) * 100
+    expected = np.where(c < 0, ice, liquid)
+    np.testing.assert_array_equal(
+        get_buck_vapor_pressure(temperature), expected
+    )
+    for phase, reference in (
+        ("auto", expected),
+        ("ice", ice),
+        ("liquid", liquid),
+    ):
+        np.testing.assert_array_equal(
+            get_buck_vapor_pressure(temperature, phase=phase), reference
+        )
+        scalar = get_buck_vapor_pressure(273.15, phase=phase)
+        assert np.isscalar(scalar)
+        assert scalar == reference[0, 1]

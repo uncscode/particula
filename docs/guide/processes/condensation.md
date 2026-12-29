@@ -75,11 +75,45 @@ a table face or flux-sign threshold. See the [domain limits, timing sweeps and a
 
 ## Water phase and numerical accuracy
 
-`WaterBuckStrategy` uses the ice-pressure coefficients below 273.15 K and
-liquid-water coefficients at and above 273.15 K. This temperature switch does
-not model freezing or track particle phase. Do not interpret a subfreezing
-calculation using this strategy as supercooled-liquid equilibrium. Supply a
-vapor-pressure strategy qualified for the intended phase and temperature range.
+For a supercooled droplet, pass `WaterBuckStrategy(phase="liquid")` as the
+condensation strategy's `vapor_pressure_strategy`. At 258.15 K (−15 °C),
+178 Pa of water vapor is below saturation over liquid (191.41 Pa) and above
+saturation over ice (165.34 Pa). In this air a 10 µm radius pure water drop
+evaporates with the liquid reference and grows with the default reference.
+
+Choose the saturation surface for each water vapor law.
+
+| `phase` | Below 273.15 K | At and above 273.15 K |
+| --- | --- | --- |
+| `"auto"` (default) | Ice | Liquid |
+| `"liquid"` | Supercooled liquid | Liquid |
+| `"ice"` | Ice | Ice fit, extrapolated above 273.15 K |
+
+The same choice applies to a scalar or an array of temperatures in kelvin.
+These three calls select liquid water for a pressure calculation in pascals
+and for two equivalent strategies.
+
+```python
+import particula as par
+
+pressure_pa = par.gas.get_buck_vapor_pressure(258.15, phase="liquid")
+law = par.gas.WaterBuckVaporPressureBuilder().set_phase("liquid").build()
+factory_law = par.gas.VaporPressureFactory().get_strategy(
+    "water_buck", {"phase": "liquid"}
+)
+```
+
+Prepared condensation retains the choice through temperature updates.
+Restart with the same phase even when two options give the same pressure
+at the checkpoint temperature. Existing default runs use `"auto"`.
+The [direct Warp configuration](../gpu/direct/condensation-configuration.md)
+uses a separate mode code for each choice.
+
+The selection changes only the saturation pressure. It does not simulate
+freezing, change the particle's material properties or track liquid drops
+and ice crystals sharing one vapor. Treat warm ice values as mathematical
+extrapolations. Check that the [Buck fits](https://www.hygrometers.com/wp-content/uploads/CR-1A-users-manual-2009-12.pdf#page=21)
+are suitable for your temperature range.
 
 Inventory limiting prevents transfers larger than the available material; it
 does not establish timestep accuracy. Refine the timestep and compare radius,
