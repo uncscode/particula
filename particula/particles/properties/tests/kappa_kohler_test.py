@@ -1,9 +1,10 @@
-"""Physical checks for the equilibrium critical dry diameter (all lengths m)."""
+"""Physical checks for equilibrium κ-Köhler activation (all lengths m)."""
 
 import numpy as np
 import pytest
 from particula.particles import (
     get_kappa_kohler_critical_dry_diameter,
+    get_kappa_kohler_critical_saturation_ratio,
     get_kelvin_radius,
 )
 from particula.particles.properties.tests.kohler_reference import (
@@ -127,3 +128,127 @@ def test_unrepresentable_threshold(ratio, length):
     """A finite input combination may have no positive finite float result."""
     with pytest.raises(FloatingPointError):
         get_kappa_kohler_critical_dry_diameter(0.0, ratio, length)
+
+
+def test_size_selected_supersaturation():
+    """Recover both scan settings and round-trip the unrounded ratios."""
+    length = 2 * get_kelvin_radius(0.072, 997, 0.01801528, 298.15)
+    dry = np.array([40e-9, 100e-9])
+    ratio, wet = get_kappa_kohler_critical_saturation_ratio(
+        kappa=0.61, dry_diameter=dry, kelvin_diameter=length
+    )
+    np.testing.assert_allclose(
+        100 * (ratio - 1), [0.59327, 0.14994], rtol=0, atol=5e-6
+    )
+    np.testing.assert_allclose(wet * 1e9, [236.99, 934.46], rtol=0, atol=0.005)
+    recovered = get_kappa_kohler_critical_dry_diameter(0.61, ratio, length)
+    np.testing.assert_allclose(recovered, dry, rtol=1e-9, atol=0)
+
+
+@pytest.mark.parametrize(
+    ("kappa", "kelvin_ratio", "growth_bounds"),
+    [
+        (0.01, 0.1, (1, 2)),
+        (0.61, 0.02, (5, 15)),
+        # Both curves have two maxima. The larger droplet wins only at 9.
+        (1000, 9, (16, 17)),
+        (1000, 10, (1.1, 1.2)),
+    ],
+)
+def test_global_forward_maximum(kappa, kelvin_ratio, growth_bounds):
+    """Search independently in wet diameter and check the returned location."""
+    dry = KELVIN_DIAMETER / kelvin_ratio
+    ratio, wet = get_kappa_kohler_critical_saturation_ratio(
+        kappa, dry, KELVIN_DIAMETER
+    )
+    assert type(ratio) is float
+    assert type(wet) is float
+    expected = forward_peak(dry, kappa, np.linspace(-50, 50, 801))
+    assert np.log(ratio) == pytest.approx(expected, rel=1e-11, abs=0)
+    growth = wet / dry
+    assert growth_bounds[0] < growth < growth_bounds[1]
+    water = growth**3 - 1
+    actual = KELVIN_DIAMETER / wet + np.log(water / (water + kappa))
+    assert actual == pytest.approx(expected, rel=1e-11, abs=0)
+    # The derivative in wet diameter must vanish at that same peak.
+    assert 3 * kappa * growth**4 == pytest.approx(
+        kelvin_ratio * water * (water + kappa), rel=1e-12, abs=0
+    )
+
+
+def test_forward_kelvin_limit_and_broadcast():
+    """Broadcast independent axes without modifying input diameters."""
+    kappas = np.array([0, 1e-24, 0.61, 1000])[:, None, None]
+    dry = np.array([40e-9, 100e-9])[:, None]
+    length = np.array([1e-9, 2e-9, 3e-9])
+    ratio, wet = get_kappa_kohler_critical_saturation_ratio(kappas, dry, length)
+    for result in ratio, wet:
+        assert result.shape == (4, 2, 3)
+        assert result.dtype == np.float64
+    np.testing.assert_array_equal(dry, [[40e-9], [100e-9]])
+    np.testing.assert_array_equal(wet[0], np.broadcast_to(dry, (2, 3)))
+    np.testing.assert_allclose(ratio[0], np.exp(length / dry), rtol=2e-15)
+    np.testing.assert_allclose(wet[1], wet[0], rtol=1e-9, atol=0)
+    assert np.all(np.diff(ratio, axis=0) <= 0)
+    assert np.all(np.diff(wet, axis=0) > 0)
+    recovered = get_kappa_kohler_critical_dry_diameter(kappas, ratio, length)
+    np.testing.assert_allclose(
+        recovered, np.broadcast_to(dry, ratio.shape), rtol=1e-9, atol=0
+    )
+    empty = get_kappa_kohler_critical_saturation_ratio([], 1e-7, 2e-9)
+    assert all(result.shape == (0,) for result in empty)
+
+
+@pytest.mark.parametrize("index", range(3))
+@pytest.mark.parametrize("invalid", [-1, np.inf, np.nan, 1 + 0j])
+def test_forward_invalid_elements(index, invalid):
+    """Reject nonphysical and complex values anywhere in the input."""
+    args = [0.3, 1e-7, 2e-9]
+    args[index] = [args[index], invalid]
+    with pytest.raises(ValueError):
+        get_kappa_kohler_critical_saturation_ratio(*args)
+
+
+@pytest.mark.parametrize(
+    ("kappa", "dry", "length"),
+    [(1, 0, 1), (1, 1, 0), ([1, 2], [1, 2, 3], 1)],
+)
+def test_forward_invalid_lengths_and_shapes(kappa, dry, length):
+    """Both lengths must be positive and axes compatible."""
+    with pytest.raises(ValueError):
+        get_kappa_kohler_critical_saturation_ratio(kappa, dry, length)
+
+
+@pytest.mark.parametrize(
+    ("kappa", "dry", "length"),
+    [
+        (0, 1e-12, 2e-9),  # exp overflows
+        (0.3, 1e3, 2e-9),  # ratio rounds to one
+        (1, 1e308, 1e307),  # wet diameter overflows
+        (1, 1e-300, 1e300),
+        (1, 1e300, 1e-300),
+    ],
+)
+def test_unrepresentable_forward_peak(kappa, dry, length):
+    """Fail the entire call if either result is unrepresentable."""
+    with pytest.raises(FloatingPointError):
+        get_kappa_kohler_critical_saturation_ratio(
+            kappa, [1e-7, dry], [2e-9, length]
+        )
+
+
+def test_forward_near_unity_competing_peaks():
+    """Resolve the inner peak even when its two log terms cancel in float64."""
+    # A high-precision stationary-point solve for the exact binary inputs
+    # gives log(S) = 1.5345371050809683e-15. The outer peak rounds to 1.
+    length = 119.79952992301779
+    ratio, wet = get_kappa_kohler_critical_saturation_ratio(
+        [0, 1000, 1e50], 1.0, [0.1, 9, length]
+    )
+    assert ratio[2] == 1.0000000000000016
+    assert wet[2] == pytest.approx(1.008563354306487, rel=2e-15, abs=0)
+    assert 16 < wet[1] < 17
+    with pytest.raises(FloatingPointError):
+        get_kappa_kohler_critical_saturation_ratio(
+            1e50, 1.0, np.nextafter(length, 0)
+        )

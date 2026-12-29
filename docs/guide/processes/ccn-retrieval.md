@@ -24,6 +24,25 @@ If you have the Kelvin radius from `get_kelvin_radius`, double it before supplyi
 
 For live simulation output, attach a `CCNObserver` using `ccn=` in `run_until` (CPU) or `run_prepared` (Warp CPU or CUDA). Use `ccn_output_times` for selected times or omit it to sample each accepted step. Use `latest()` for one row, `arrays()` for the history, or `save(path)` for a compact archive. The count includes dry diameters within 32 float64 machine epsilons of the cutoff to make a numerical tie consistent across backends. Discrete and resolved populations use represented counts divided by the box volume. With material-specific κ, the history retains the bulk number at each setting. To recover individual thresholds or add a setting, evaluate a snapshot with `evaluate_ccn`, or use `evaluate_ccn_history` on an analysis archive with slot masses, populations and volume. Include temperature when deriving the Kelvin length from the live environment.
 
+## Find the equilibrium peak for a selected dry size
+
+For a 100 nm dry particle with constant κ = 0.61, find the highest saturation ratio along the equilibrium growth curve. Double the Kelvin radius to obtain the diameter-basis length. Convert the returned ratio to percent supersaturation with $100(S_c-1)$.
+
+```python
+from particula.particles import (
+    get_kappa_kohler_critical_saturation_ratio,
+    get_kelvin_radius,
+)
+
+length_m = 2 * get_kelvin_radius(0.072, 997, 0.01801528, 298.15)
+ratio, wet_m = get_kappa_kohler_critical_saturation_ratio(
+    kappa=0.61, dry_diameter=100e-9, kelvin_diameter=length_m
+)
+print(f"{100 * (ratio - 1):.5f}% at {wet_m * 1e9:.2f} nm")
+```
+
+The peak occurs at **0.14994%** supersaturation and a wet diameter of **934.46 nm**. Pass the unrounded `ratio` to `get_kappa_kohler_critical_dry_diameter` to recover the 100 nm dry size. Reaching the counter's 1 µm detection threshold still requires further growth.
+
 ## Choose a scan that can see the transition
 
 Start with the dry **number** distribution transmitted by the differential mobility analyzer (DMA), the classifier used in a scanning mobility particle sizer (SMPS). Record its median mobility diameter and geometric standard deviation (GSD). Check the transmitted distribution and possible contributions from larger, multiply charged particles. For a size-selected CCN measurement, pair counts from the CCN counter with total condensation nuclei (CN) counts for the same selection. Align sampling intervals and account for flow, dilution and transmission differences before taking their ratio. Salt calibration measurements by Rose and colleagues illustrate how uncertainty in size selection and effective supersaturation enters this ratio. [Rose et al. (2008)](https://doi.org/10.5194/acp-8-1153-2008)
