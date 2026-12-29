@@ -17,7 +17,7 @@
 # # A compact PMF coagulation calculation
 #
 # The before and after curves nearly coincide, yet the population loses
-# about 35,700 particles per m³ in 200 s. You can measure that change
+# about 35,000 particles per m³ in 200 s. You can measure that change
 # directly from the bin totals in this Brownian coagulation example.
 #
 # Read [distribution measures](../../../../tutorials/building-an-aerosol/particles/aerosol_distributions.py)

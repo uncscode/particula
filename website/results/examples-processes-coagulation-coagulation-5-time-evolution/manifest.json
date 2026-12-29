@@ -1,16 +1,16 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 17.249218574957922,
-  "package_source_sha256": "a71140125f558325b9a4f141825587d41e06da354f0588704d2490c2cafb5240",
-  "scientific_source_sha256": "b41f346e78dee6cc3ff22885dfe3ae8e408e04570ba34fc3b6e82fc866411251",
+  "elapsed_seconds": 18.577543843071908,
+  "package_source_sha256": "6e468eff802fa781ebf843ea2b8b8119d46df28cb1007b83b0ed96129b96d359",
+  "scientific_source_sha256": "a086134b0e7f4d92cdfd54ad275a50b7562ef97c764b795cca7ef25aed9c6c15",
   "input_sha256": {},
   "example": "examples-processes-coagulation-coagulation-5-time-evolution",
   "fingerprint": "d182461e4140f6a0a3f5eee71413b9b806b13098bcb74491061e6ace72f69a22",
   "source": "docs/studies/tutorials/coagulation-populations/coagulation_5_time_evolution.py",
-  "revision": "14a12d47700004985279564d80b2c045213d5d8a",
+  "revision": "a09ba4376912629383d011490e592ea1bffe7721",
   "package_dirty": false,
-  "executed_at": "2026-12-29T06:00:15.007248+00:00",
+  "executed_at": "2026-12-29T06:11:10.786260+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
@@ -48,7 +48,7 @@
     ],
     [
       {
-        "text": "PMF: <particula.dynamics.particle_process.Coagulation object at 0x7f2c7e4a72c0>\nPDF: <particula.dynamics.particle_process.Coagulation object at 0x7f2c7e4a7530>\nResolved: <particula.dynamics.particle_process.Coagulation object at 0x7f2c7e4a75f0>\n"
+        "text": "PMF: <particula.dynamics.particle_process.Coagulation object at 0x7fc973021b20>\nPDF: <particula.dynamics.particle_process.Coagulation object at 0x7fc9732ecbc0>\nResolved: <particula.dynamics.particle_process.Coagulation object at 0x7fc972e9f1d0>\n"
       }
     ],
     [
