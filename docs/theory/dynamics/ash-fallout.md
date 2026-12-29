@@ -265,7 +265,7 @@ Ash has stopped falling in the yard, yet the sky overhead can stay hazy. The eru
 ## Sources
 
 <a id="aubry"></a>
-[1] T. J. Aubry and others (2023). New insights into the relationship between mass eruption rate and volcanic column height based on the IVESPA data set. *Geophysical Research Letters* 50. [doi:10.1029/2022GL102633](https://doi.org/10.1029/2022GL102633), CC BY. P. 3, Eq. 1; p. 6. The factor in the citation note comes from raising 2 to the power 1/0.226. The scatter prevents a precise inversion for one eruption. Return to [the column](#theory-15.1.1-p1).
+[1] T. J. Aubry and others (2023). New insights into the relationship between mass eruption rate and volcanic column height based on the IVESPA data set. *Geophysical Research Letters* 50. [doi:10.1029/2022GL102633](https://doi.org/10.1029/2022GL102633), CC BY 4.0. P. 3, Eq. 1; p. 6. The factor in the citation note comes from raising 2 to the power 1/0.226. The scatter prevents a precise inversion for one eruption. Return to [the column](#theory-15.1.1-p1).
 
 <a id="woodhouse"></a>
 [2] M. J. Woodhouse and others (2013). Interaction between volcanic plumes and wind during the 2010 Eyjafjallajökull eruption, Iceland. *Journal of Geophysical Research: Solid Earth* 118, 92–109. [doi:10.1029/2012JB009592](https://doi.org/10.1029/2012JB009592). P. 7 and Fig. 3 of the authors’ copy. Return to [bent columns](#theory-15.1.1-p2).
@@ -283,10 +283,10 @@ Ash has stopped falling in the yard, yet the sky overhead can stay hazy. The eru
 [6] John H. Seinfeld and Spyros N. Pandis (2016). *Atmospheric Chemistry and Physics: From Air Pollution to Climate Change*, 3rd ed. Wiley. §9.2.1, p. 371, Eqs. 9.30–9.32; pp. 389–390, Eqs. 9.103–9.104. Return to [the lone grain](#theory-15.1.1-p10) or [real shards](#theory-15.1.1-p12).
 
 <a id="gabellini"></a>
-[7] P. Gabellini and others (2020). Physical and aerodynamic characterization of particle clusters at Sakurajima volcano (Japan). *Frontiers in Earth Science* 8, 575874. [doi:10.3389/feart.2020.575874](https://doi.org/10.3389/feart.2020.575874), CC BY. Abstract and PDF pp. 3, 9 and 11, Table 3. The comparison with a lone 45 µm ball is ours. Return to [clusters in the air](#theory-15.1.2-p2), [the landing](#theory-15.1.2-p3) or [the sampling distance](#theory-15.1.2-p5).
+[7] P. Gabellini and others (2020). Physical and aerodynamic characterization of particle clusters at Sakurajima volcano (Japan). *Frontiers in Earth Science* 8, 575874. [doi:10.3389/feart.2020.575874](https://doi.org/10.3389/feart.2020.575874), CC BY 4.0. Abstract and PDF pp. 3, 9 and 11, Table 3. The comparison with a lone 45 µm ball is ours. Return to [clusters in the air](#theory-15.1.2-p2), [the landing](#theory-15.1.2-p3) or [the sampling distance](#theory-15.1.2-p5).
 
 <a id="diaz"></a>
-[8] M. C. Diaz Vecino and others (2022). Aerodynamic characteristics and genesis of aggregates at Sakurajima Volcano, Japan. *Scientific Reports* 12, 2044. [doi:10.1038/s41598-022-05854-z](https://doi.org/10.1038/s41598-022-05854-z), CC BY. Introduction. Return to [breaking on landing](#theory-15.1.2-p4).
+[8] M. C. Diaz Vecino and others (2022). Aerodynamic characteristics and genesis of aggregates at Sakurajima Volcano, Japan. *Scientific Reports* 12, 2044. [doi:10.1038/s41598-022-05854-z](https://doi.org/10.1038/s41598-022-05854-z), CC BY 4.0. Introduction. Return to [breaking on landing](#theory-15.1.2-p4).
 
 <a id="manzella"></a>
 [9] I. Manzella and others (2015). The role of gravitational instabilities in deposition of volcanic ash. *Geology* 43, 211–214. [doi:10.1130/G36252.1](https://doi.org/10.1130/G36252.1). Abstract. Return to [sinking air](#theory-15.1.2-p8).
