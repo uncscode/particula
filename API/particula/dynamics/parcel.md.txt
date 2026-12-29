@@ -681,17 +681,37 @@ class _WaterGrowth
 
 Raw class rates (m²/s) and the factors used to compute them.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L277-L284)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L286-L296)
+
+### particula.dynamics.parcel._WaterGrowth.activity
+
+*attribute* · *instance attribute*
+
+```python
+activity: FloatArray
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L295-L295)
+
+### particula.dynamics.parcel._WaterGrowth.conductivity
+
+*attribute* · *instance attribute*
+
+```python
+conductivity: float | FloatArray
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L294-L294)
 
 ### particula.dynamics.parcel._WaterGrowth.diffusion
 
 *attribute* · *instance attribute*
 
 ```python
-diffusion: float
+diffusion: float | FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L283-L283)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L292-L292)
 
 ### particula.dynamics.parcel._WaterGrowth.dr2
 
@@ -701,7 +721,7 @@ diffusion: float
 dr2: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L281-L281)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L290-L290)
 
 ### particula.dynamics.parcel._WaterGrowth.equilibrium
 
@@ -711,24 +731,34 @@ dr2: FloatArray
 equilibrium: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L282-L282)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L291-L291)
+
+### particula.dynamics.parcel._WaterGrowth.kelvin
+
+*attribute* · *instance attribute*
+
+```python
+kelvin: FloatArray
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L296-L296)
 
 ### particula.dynamics.parcel._WaterGrowth.resistance
 
 *attribute* · *instance attribute*
 
 ```python
-resistance: float
+resistance: float | FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L284-L284)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L293-L293)
 
 ### particula.dynamics.parcel._WaterGrowth.__init__
 
 *method*
 
 ```python
-def __init__(dr2: FloatArray, equilibrium: FloatArray, diffusion: float, resistance: float) -> None
+def __init__(dr2: FloatArray, equilibrium: FloatArray, diffusion: float | FloatArray, resistance: float | FloatArray, conductivity: float | FloatArray, activity: FloatArray, kelvin: FloatArray) -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L0-L0)
@@ -743,7 +773,7 @@ def _check_history(updraft, stop, initial, adaptive, gradient)
 
 Validate coverage and the available forward integrations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L442-L453)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L458-L469)
 
 ## particula.dynamics.parcel._cpu_reference
 
@@ -755,19 +785,31 @@ def _cpu_reference(initial, wet, time, updraft, phase_exchange)
 
 Integrate pressure, temperature, vapor and squared radii.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L320-L392)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L336-L408)
 
 ## particula.dynamics.parcel._equilibrium
 
 *function*
 
 ```python
-def _equilibrium(radius, dry_radius, temperature, kappa, *, water_r3: FloatArray | None = None)
+def _equilibrium(radius, dry_radius, temperature, kappa, *, water_r3=None)
+```
+
+Evaluate the full κ-Köhler equilibrium saturation ratio.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L221-L226)
+
+## particula.dynamics.parcel._equilibrium_factors
+
+*function*
+
+```python
+def _equilibrium_factors(radius, dry_radius, temperature, kappa, *, water_r3: FloatArray | None = None)
 ```
 
 Use carried liquid volume divided by 4π/3 (m³) when available.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L202-L217)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L202-L218)
 
 ## particula.dynamics.parcel._initial_radii
 
@@ -777,7 +819,7 @@ Use carried liquid volume divided by 4π/3 (m³) when available.
 def _initial_radii(initial)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L220-L274)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L229-L283)
 
 ## particula.dynamics.parcel._parcel_output_times
 
@@ -789,7 +831,7 @@ def _parcel_output_times(steps, timestep, updraft)
 
 Validate common parcel forcing and construct the output time grid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L395-L414)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L411-L430)
 
 ## particula.dynamics.parcel._run_multivapor
 
@@ -801,7 +843,7 @@ def _run_multivapor(initial, time, updraft, device, adaptive, phase_exchange, gr
 
 Dispatch the explicit wet-state parcel after validating its controls.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L417-L439)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L433-L455)
 
 ## particula.dynamics.parcel._saturation_pressure
 
@@ -820,18 +862,18 @@ Liquid-water saturation pressure (Pa), constant-L Clausius-Clapeyron.
 *function*
 
 ```python
-def _water_growth(radius: FloatArray, dry: FloatArray, kappa: float, temperature: float, pressure: float, rh: float, saturation: float, *, water_r3: FloatArray | None = None) -> _WaterGrowth
+def _water_growth(radius: FloatArray, dry: FloatArray, kappa: float, temperature: float | FloatArray, pressure: float | FloatArray, rh: float | FloatArray, saturation: float | FloatArray, *, water_r3: FloatArray | None = None) -> _WaterGrowth
 ```
 
 Evaluate squared-radius growth before phase switching or scaling.
 
 Wet and dry radii (m) share a class axis and a dimensionless κ. Air
 temperature (K), pressure (Pa), relative humidity RH and saturation vapor
-pressure (Pa) are common to all classes. Positive rates mean condensation.
+pressure (Pa) may be scalar or aligned by class. Positive means growth.
 Optional per-class water_r3 (liquid volume divided by 4π/3, m³) preserves
 thin films when the wet radius rounds to the dry radius.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L287-L317)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L299-L333)
 
 ## particula.dynamics.parcel.run_parcel
 
@@ -862,4 +904,4 @@ Advance a parcel under prescribed signed vertical velocity.
 
 - `ValueError` — Invalid state, backend, integration interval or trajectory.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L456-L573)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L472-L589)

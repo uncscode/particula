@@ -55,6 +55,8 @@ Lazily resolve a supported public direct-kernel entry point.
 - `particula.gpu.kernels._condensation_native`
 - `particula.gpu.kernels._condensation_opt`
 - `particula.gpu.kernels._condensation_parallel`
+- `particula.gpu.kernels._forced_air`
+- `particula.gpu.kernels._forced_ledger`
 - `particula.gpu.kernels._population_validation`
 - `particula.gpu.kernels._statistical_coagulation`
 - `particula.gpu.kernels._statistical_coagulation_opt`
@@ -78,6 +80,7 @@ Lazily resolve a supported public direct-kernel entry point.
 - `particula.gpu.kernels.dilution`
 - `particula.gpu.kernels.environment`
 - `particula.gpu.kernels.exhaustion`
+- `particula.gpu.kernels.forced_parcel`
 - `particula.gpu.kernels.ion_cleanup`
 - `particula.gpu.kernels.ion_coagulation`
 - `particula.gpu.kernels.ion_condensation`

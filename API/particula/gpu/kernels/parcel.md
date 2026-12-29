@@ -128,7 +128,19 @@ T_REF = wp.constant(F(273.15))
 def _advance(previous: FloatVector, liquid: FloatVector, speed: FloatVector, speed_index: int, total_water: F, dry_mass: F, dt: F, result: FloatVector)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L133-L163)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L170-L200)
+
+## particula.gpu.kernels.parcel._equilibrium_slope
+
+*function*
+
+```python
+def _equilibrium_slope(r: F, water: F, solute: F, kelvin_length: F, activity: F, curvature: F, resistance: F)
+```
+
+Return the signed equilibrium slope at the old r² (1/s).
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L88-L104)
 
 ## particula.gpu.kernels.parcel._es
 
@@ -148,7 +160,7 @@ def _es(t: F)
 def _grow(previous: FloatVector, radius: FloatVector, dry: FloatVector, kappa: F, dt: F, active: bool, result: FloatVector)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L94-L113)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L131-L150)
 
 ## particula.gpu.kernels.parcel._grown_radius
 
@@ -160,7 +172,7 @@ def _grown_radius(r: F, d: F, kappa: F, t: F, p: F, rh: F, dt: F, bound_dry: boo
 
 One linearly implicit water-growth step, shared with forced replay.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L65-L91)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L107-L128)
 
 ## particula.gpu.kernels.parcel._growth_resistance
 
@@ -170,7 +182,9 @@ One linearly implicit water-growth step, shared with forced replay.
 def _growth_resistance(t: F, p: F, es: F)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L59-L62)
+Return resistance (s/m²) and the transport coefficients used.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L66-L71)
 
 ## particula.gpu.kernels.parcel._liquid_water
 
@@ -180,7 +194,7 @@ def _growth_resistance(t: F, p: F, es: F)
 def _liquid_water(wet: FloatVector, dry: FloatVector, weights: FloatVector, result: FloatVector)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L116-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L153-L167)
 
 ## particula.gpu.kernels.parcel._observe
 
@@ -190,7 +204,7 @@ def _liquid_water(wet: FloatVector, dry: FloatVector, weights: FloatVector, resu
 def _observe(state: FloatVector, loss: FloatVector)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L166-L168)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L203-L205)
 
 ## particula.gpu.kernels.parcel._resistance_terms
 
@@ -200,9 +214,37 @@ def _observe(state: FloatVector, loss: FloatVector)
 def _resistance_terms(t: F, p: F, es: F)
 ```
 
+Provide the components needed by the ROS3 Jacobian.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L59-L63)
+
+## particula.gpu.kernels.parcel._transport_terms
+
+*function*
+
+```python
+def _transport_terms(t: F, p: F, es: F)
+```
+
 Diffusive and thermal components before multiplying by water density.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L49-L56)
+
+## particula.gpu.kernels.parcel._water_drive
+
+*function*
+
+```python
+def _water_drive(water: F, solute: F, exponent: F, rh: F)
+```
+
+Return unrelaxed RH excess and its κ-Köhler factors.
+
+Water and κ-weighted dry volume use the same scale. The adaptive
+closed parcel carries both relative to dry volume, retaining thin films.
+Pass the Kelvin exponent in each solver's original arithmetic order.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L74-L85)
 
 ## particula.gpu.kernels.parcel.run_warp_parcel
 
@@ -214,4 +256,4 @@ def run_warp_parcel(initial, wet, time, updraft, device, gradient, phase_exchang
 
 Advance from equilibrated radii, reading host outputs after the tape.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L171-L274)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L208-L311)

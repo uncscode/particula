@@ -33,11 +33,19 @@ helpers remain concrete-only.
 
 **Modules**
 
+- `particula.dynamics._forced_parcel`
+- `particula.dynamics._parcel_cuda`
+- `particula.dynamics._parcel_device`
+- `particula.dynamics._parcel_events`
+- `particula.dynamics._parcel_exchange`
 - `particula.dynamics._parcel_experiment`
+- `particula.dynamics._parcel_forcing`
+- `particula.dynamics._parcel_warp`
 - `particula.dynamics.chemistry`
 - `particula.dynamics.coagulation`
 - `particula.dynamics.condensation`
 - `particula.dynamics.dilution`
+- `particula.dynamics.forced_parcel`
 - `particula.dynamics.ions`
 - `particula.dynamics.multivapor_parcel`
 - `particula.dynamics.nucleation`
