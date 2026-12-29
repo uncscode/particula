@@ -2,7 +2,9 @@
 
 The timing and reference checks below come from the same RTX 5060 campaign. Each result retains its workload, synchronization boundary and machine context.
 
-To repeat the comparison on your hardware, follow the [CPU and GPU profiling walkthrough](../../../guide/gpu/prepared.md#profile-and-plot-timings-on-your-own-machine). It includes a CPU-only run and commands to plot your own timing samples.
+To repeat the original comparison, use the [pinned campaign commands](qualification.md#reproduce-the-campaign).
+To measure the current code on your hardware, follow the
+[CPU and GPU profiling walkthrough](../../../guide/gpu/prepared.md#profile-and-plot-timings-on-your-own-machine).
 
 ## Machine and executable provenance
 
@@ -12,7 +14,7 @@ To repeat the comparison on your hardware, follow the [CPU and GPU profiling wal
 - Python 3.12.12; AMD Ryzen AI 9 HX 370 CPU.
 - CUDA target `cuda:0`, float64 scientific state. Warp CPU is separately
   parameterized regression evidence and is never reported as GPU performance.
-- Campaign executable revision `464738b14`.
+- Campaign executable revision [`464738b14`](https://github.com/uncscode/particula/tree/464738b147526193709ba206e51c9b946d375494).
   The source digest covers library and study Python files; test and documentation
   edits are outside that digest. Each result retains its own revision, digest,
   input-state hash, hardware/runtime information and dirty-tree indicator.
@@ -41,15 +43,20 @@ The one-box condensation case is about 33 times faster for resident work and
 2.8 times faster for a fresh run. Pure dilution illustrates the opposite
 end-to-end tradeoff: its very short device computation does not repay preparation
 and transfer costs in this three-step run. Keeping state resident matters.
-These ratios describe the current implementations and workloads, not universal
-GPU speedups. The downloadable report keeps the plotted median and minimum–maximum spread.
+These ratios describe the measured implementations and workloads. The
+downloadable report keeps the plotted median and minimum–maximum spread.
 
-For one Brownian step at 16,384 particles per box, the retained previous CUDA
-implementation measured 161.556 s and prepared CUDA 0.1378 s (about 1,172 times
-faster). All four CUDA modes produced the same final-state hash. This compares
-two GPU implementations, not GPU against CPU, and retains quadratic pair work.
-The complete old-code case took 1,620.8 s, including three warmups and seven
-samples, within its forty-minute allowance.
+For one Brownian step in one box of 16,384 particles, the RTX 5060
+[resident medians](https://github.com/uncscode/particula/blob/255fa651f912a6ce9a64a8e807a5aa20d43e85bd/docs/data/gpu/rtx5060.json#L1401-L1450)
+were 161.555709 s for legacy CUDA and 0.137832 s for prepared CUDA.
+Their ratio (about **1,172×**) compares two GPU implementations at
+`464738b14`. The legacy worker disabled parallel pair selection and ran the
+serial selector once for the full step. The [later substep replay method](qualification.md#brownian-substep-replay)
+has no timing result in this campaign.
+
+All four CUDA modes produced the same final aerosol state hash. Pair work
+remained quadratic. The complete legacy case took 1,620.8 s, including three
+warmups and seven samples, within its forty-minute allowance.
 
 Timing workloads use fixed coarse steps to stress execution and inventory
 accounting. They establish cost and parity, not timestep-converged physical
