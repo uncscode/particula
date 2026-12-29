@@ -27,9 +27,11 @@ The fixed configuration and refresh contracts are:
 | Refresh temperature | `wp.float64`, `(n_boxes,)` | Device-local temperature at the standalone refresh boundary. |
 | `vapor_pressure` output | `wp.float64`, `(n_boxes, n_species)` | Derived pressure matrix in Pa. |
 
-Only two vapor-pressure model codes are shipped: constant `wp.int32(0)`, which reads
-`parameters[:, 0]` in Pa, and canonical Buck `wp.int32(1)`, which evaluates
-the water/ice equations and ignores all four reserved parameter slots.
+Mode `0` reads constant pressure from `parameters[:, 0]` in Pa. All three
+[Buck modes](../../processes/condensation.md#water-phase-and-numerical-accuracy)
+ignore the four reserved parameter slots. Mode `1` uses ice below 273.15 K and
+liquid at and above 273.15 K. Mode `2` uses liquid, including supercooled
+water. Mode `3` uses ice, extrapolating its fit above 273.15 K.
 
 To check a two-species configuration before stepping, use the gas order
 `("tracer", "water")` from the [binding example](condensation.md#tagged-native-populations-and-species-binding).

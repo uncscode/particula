@@ -134,6 +134,9 @@ def _excluded_attributes(value):
     ):
         # Recomputed from the complete tables at every rate evaluation.
         excluded.add("surface_tension")
+    if type(value) is vp.WaterBuckStrategy and value.phase == "auto":
+        # The original temperature switch had no configuration attributes.
+        excluded.add("phase")
     if type(value) in (WallLoss, Dilution, Nucleation):
         # Native NumPy CPU execution is identical across modes;
         # algorithm_mode only selects Warp/GPU kernels for these runnables.

@@ -89,3 +89,50 @@ def test_factory_with_incomplete_parameters():
         )
     # Assuming builders check and raise for missing params
     assert "Missing required parameter(s): c" in str(excinfo.value)
+
+
+@pytest.mark.parametrize(
+    "phase,pressure", [("liquid", 191.41), ("ice", 165.34)]
+)
+def test_buck_builder_and_factory_select_surface(phase, pressure):
+    """The optional phase reaches the strategy through either configuration API."""
+    from particula.gas import WaterBuckVaporPressureBuilder
+
+    builder = WaterBuckVaporPressureBuilder().set_phase(phase)
+    factory = VaporPressureFactory()
+    for law in (
+        builder.build(),
+        factory.get_strategy("water_buck", {"phase": phase}),
+    ):
+        assert isinstance(law, WaterBuckStrategy)
+        assert law.phase == phase
+        assert law.pure_vapor_pressure(258.15) == pytest.approx(
+            pressure, abs=0.005
+        )
+    assert factory.get_strategy("water_buck").pure_vapor_pressure(
+        258.15
+    ) == pytest.approx(165.34, abs=0.005)
+
+
+@pytest.mark.parametrize("phase", ["mixed", "ICE", "", None, 1, ["ice"]])
+def test_unknown_buck_phase_never_falls_back(phase):
+    """Reject invalid selectors before evaluating or preparing the model."""
+    from particula.gas import (
+        WaterBuckVaporPressureBuilder,
+        get_buck_vapor_pressure,
+    )
+
+    with pytest.raises(ValueError, match="phase"):
+        get_buck_vapor_pressure(258.15, phase=phase)
+    with pytest.raises(ValueError, match="phase"):
+        WaterBuckStrategy(phase=phase)
+    with pytest.raises(ValueError, match="phase"):
+        WaterBuckVaporPressureBuilder().set_phase(phase)
+    with pytest.raises(ValueError, match="phase"):
+        VaporPressureFactory().get_strategy("water_buck", {"phase": phase})
+
+
+def test_buck_factory_rejects_unrecognized_keys():
+    """A misspelled option cannot silently select the default switch."""
+    with pytest.raises(ValueError, match="phase"):
+        VaporPressureFactory().get_strategy("water_buck", {"phases": "liquid"})

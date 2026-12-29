@@ -5,6 +5,7 @@ import pytest
 
 from particula.dynamics import Dilution, DilutionStrategy
 from particula.execution.gpu_coupled import GPUCoupledSimulation
+from particula.execution.gpu_coupled_restart import resume_coupled
 from particula.execution.tests.gpu_multimaterial_condensation_test import (
     material_case,
 )
@@ -19,8 +20,9 @@ pytestmark = pytest.mark.warp
 
 
 @pytest.mark.parametrize("device", ["cpu", "cuda:0"])
+@pytest.mark.parametrize("phase", ["auto", "liquid", "ice"])
 def test_forcing_retains_other_species_and_evaluates_humidity_on_device(
-    device, monkeypatch
+    device, monkeypatch, phase
 ):
     """Ice/water forcing matches an independent CPU observation oracle."""
     if device != "cpu" and (
@@ -31,7 +33,7 @@ def test_forcing_retains_other_species_and_evaluates_humidity_on_device(
     initial.environment.temperature[:] = [265, 305]
     strategy.vapor_pressure_strategy = [
         ConstantVaporPressureStrategy(10)
-    ] * 3 + [WaterBuckStrategy()]
+    ] * 3 + [WaterBuckStrategy(phase=phase)]
     events = (Dilution(DilutionStrategy(0.0)),)
     with GPUCoupledSimulation(
         initial, events, strategy, device=device, time_step=1e-4
@@ -50,10 +52,17 @@ def test_forcing_retains_other_species_and_evaluates_humidity_on_device(
                 {"gas_1": 3e-4}, saturation_ratios={"gas_3": ratios}
             )
         assert owner._events._session.gas.concentration is gas
-        actual = owner.snapshot().gas.concentration
+        snapshot = owner.snapshot()
+        actual = snapshot.gas.concentration
+        np.testing.assert_allclose(
+            snapshot.environment.saturation_ratio[:, 3], ratios, rtol=2e-14
+        )
+        np.testing.assert_allclose(
+            owner.diagnostics().saturation_ratio[:, 3], ratios, rtol=2e-14
+        )
         expected = (
             ratios
-            * WaterBuckStrategy().pure_vapor_pressure(
+            * WaterBuckStrategy(phase=phase).pure_vapor_pressure(
                 initial.environment.temperature
             )
             * initial.gas.molar_mass[3]
@@ -65,7 +74,7 @@ def test_forcing_retains_other_species_and_evaluates_humidity_on_device(
             actual[:, [0, 2]], initial.gas.concentration[:, [0, 2]]
         )
         before = actual.copy()
-        for values, ratios in (
+        for values, invalid_ratios in (
             ({"unknown": 0}, None),
             ({"gas_1": -1}, None),
             ({"gas_1": np.nan}, None),
@@ -74,9 +83,21 @@ def test_forcing_retains_other_species_and_evaluates_humidity_on_device(
             ({}, {}),
         ):
             with pytest.raises(ValueError):
-                owner.update_gas_species(values, saturation_ratios=ratios)
+                owner.update_gas_species(
+                    values, saturation_ratios=invalid_ratios
+                )
             np.testing.assert_array_equal(
                 owner.snapshot().gas.concentration, before
             )
+        saved = owner.checkpoint()
+        with resume_coupled(saved, events, strategy, device=device) as resumed:
+            np.testing.assert_allclose(
+                resumed.diagnostics().saturation_ratio[:, 3], ratios, rtol=2e-14
+            )
+        strategy.vapor_pressure_strategy[3] = WaterBuckStrategy(
+            phase="liquid" if phase != "liquid" else "ice"
+        )
+        with pytest.raises(ValueError, match="physics differs"):
+            resume_coupled(saved, events, strategy, device=device)
         owner.step()
         assert owner.time == 1e-4

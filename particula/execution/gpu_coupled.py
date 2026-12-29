@@ -31,7 +31,10 @@ from particula.execution.ode import AdaptiveSolver, StepStatistics
 from particula.execution.prepared import prepare_simulation
 from particula.execution.prepared_processes import _plan_process
 from particula.execution.prepared_updates import apply_forcing
-from particula.gas.vapor_pressure_strategies import WaterBuckStrategy
+from particula.gas.properties.vapor_pressure_module import (
+    get_buck_vapor_pressure,
+)
+from particula.gpu._vapor_pressure import BUCK_PHASES
 from particula.util.constants import GAS_CONSTANT
 
 
@@ -408,7 +411,7 @@ class GPUCoupledSimulation:
     def _saturation(self, gas, temperature):
         pressure = np.column_stack(
             [
-                WaterBuckStrategy().pure_vapor_pressure(temperature)
+                get_buck_vapor_pressure(temperature, phase=BUCK_PHASES[mode])
                 if mode
                 else np.full_like(temperature, value)
                 for mode, value in self._vapor

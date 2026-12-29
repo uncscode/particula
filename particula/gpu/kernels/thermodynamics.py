@@ -22,6 +22,7 @@ except ImportError as exc:  # pragma: no cover - handled via import guards
         "Install with: pip install warp-lang"
     ) from exc
 
+from particula.gpu._vapor_pressure import BUCK_MODES
 from particula.gpu.kernels.environment import (
     _is_warp_array_like,
     _validate_positive_finite_array,
@@ -29,6 +30,8 @@ from particula.gpu.kernels.environment import (
 
 __all__ = [
     "THERMODYNAMICS_MODE_BUCK",
+    "THERMODYNAMICS_MODE_BUCK_LIQUID",
+    "THERMODYNAMICS_MODE_BUCK_ICE",
     "THERMODYNAMICS_MODE_CONSTANT",
     "ThermodynamicsConfig",
     "refresh_vapor_pressure_gpu",
@@ -39,8 +42,14 @@ __all__ = [
 THERMODYNAMICS_MODE_CONSTANT = wp.int32(0)
 """Constant vapor-pressure mode; parameter zero is pressure in Pa."""
 
-THERMODYNAMICS_MODE_BUCK = wp.int32(1)
-"""Canonical Buck water/ice mode; all four parameter slots are unused."""
+THERMODYNAMICS_MODE_BUCK = wp.int32(BUCK_MODES["auto"])
+"""Buck over ice below 273.15 K and liquid at and above it."""
+
+THERMODYNAMICS_MODE_BUCK_LIQUID = wp.int32(BUCK_MODES["liquid"])
+"""Buck over liquid water, including supercooled water."""
+
+THERMODYNAMICS_MODE_BUCK_ICE = wp.int32(BUCK_MODES["ice"])
+"""Buck over ice, extrapolated above 273.15 K."""
 
 # Warp 1.11 narrows numeric literals in device code before applying an
 # explicit ``wp.float64`` constructor.  Materialize Buck coefficients on the
@@ -211,7 +220,7 @@ def validate_thermodynamics_config(
 
     supported_modes = (
         int(THERMODYNAMICS_MODE_CONSTANT),
-        int(THERMODYNAMICS_MODE_BUCK),
+        *BUCK_MODES.values(),
     )
     if not np.all(np.isin(modes, supported_modes)):
         raise ValueError(
@@ -258,10 +267,15 @@ def _constant_vapor_pressure(
 
 
 @wp.func
-def _buck_vapor_pressure(temperature: wp.float64) -> wp.float64:
-    """Return canonical Buck water/ice vapor pressure in Pa."""
+def _buck_pressure_for_mode(
+    temperature: wp.float64, mode: wp.int32
+) -> wp.float64:
+    """Evaluate the selected Buck fit in Pa for a validated Buck mode."""
     temperature_celsius = temperature - _CELSIUS_OFFSET
-    if temperature_celsius < wp.float64(0.0):
+    if mode == THERMODYNAMICS_MODE_BUCK_ICE or (
+        mode == THERMODYNAMICS_MODE_BUCK
+        and temperature_celsius < wp.float64(0.0)
+    ):
         return (
             _BUCK_ICE_SCALE
             * wp.exp(
@@ -289,6 +303,12 @@ def _buck_vapor_pressure(temperature: wp.float64) -> wp.float64:
 
 
 @wp.func
+def _buck_vapor_pressure(temperature: wp.float64) -> wp.float64:
+    """Keep the temperature switch for callers with no configured phase."""
+    return _buck_pressure_for_mode(temperature, THERMODYNAMICS_MODE_BUCK)
+
+
+@wp.func
 def _evaluate_vapor_pressure(
     mode: wp.int32,
     parameters: Any,
@@ -298,7 +318,7 @@ def _evaluate_vapor_pressure(
     """Evaluate one validated per-species vapor-pressure model."""
     if mode == THERMODYNAMICS_MODE_CONSTANT:
         return _constant_vapor_pressure(parameters, species_idx)
-    return _buck_vapor_pressure(temperature)
+    return _buck_pressure_for_mode(temperature, mode)
 
 
 @no_type_check

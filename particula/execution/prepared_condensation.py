@@ -15,6 +15,7 @@ import numpy as np
 from particula.execution._bat_table import _binary_activity_table
 from particula.execution.preparation_context import BuiltinPreparationContext
 from particula.execution.prepared_processes import _ProcessPlan
+from particula.gpu._vapor_pressure import BUCK_MODES
 
 
 def _vector(value, width, name, *, positive=False):
@@ -45,7 +46,7 @@ def _vapor_plan(strategy, width, *, allow_zero=False):
         values = []
         for item in strategy:
             if type(item) is WaterBuckStrategy:
-                values.append((1, 0.0))
+                values.append((BUCK_MODES[item.phase], 0.0))
             elif type(item) is ConstantVaporPressureStrategy:
                 value = _vector(
                     item.vapor_pressure,
@@ -60,7 +61,7 @@ def _vapor_plan(strategy, width, *, allow_zero=False):
                 )
         return tuple(values)
     if type(strategy) is WaterBuckStrategy:
-        return ((1, 0.0),) * width
+        return ((BUCK_MODES[strategy.phase], 0.0),) * width
     if type(strategy) is ConstantVaporPressureStrategy:
         return tuple(
             (0, float(value))

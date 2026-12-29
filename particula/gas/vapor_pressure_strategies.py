@@ -22,6 +22,7 @@ from particula.gas.properties.pressure_function import (
     get_partial_pressure,
 )
 from particula.gas.properties.vapor_pressure_module import (
+    _validate_buck_phase,
     get_antoine_vapor_pressure,
     get_buck_vapor_pressure,
     get_clausius_clapeyron_vapor_pressure,
@@ -414,59 +415,29 @@ class ClausiusClapeyronStrategy(VaporPressureStrategy):
 
 
 class WaterBuckStrategy(VaporPressureStrategy):
-    """Vapor pressure strategy using the Buck equation for water.
+    """Use Buck saturation pressure over the chosen water surface.
 
-    This class computes water vapor pressure using the Buck equation, an
-    empirically derived correlation often applied in meteorology to determine
-    the saturation vapor pressure of water.
-
-    Methods:
-    - partial_pressure: Compute partial pressure from concentration.
-    - concentration: Compute concentration from partial pressure.
-    - saturation_ratio: Compute ratio of partial pressure to saturation
-      pressure.
-    - saturation_concentration: Compute concentration at saturation pressure.
-    - pure_vapor_pressure: Computes water vapor pressure from the Buck
-      equation.
+    Args:
+        phase: "auto" uses ice below 273.15 K and liquid at and above it.
+            "liquid" includes supercooled droplets. "ice" extrapolates the
+            ice fit above 273.15 K. The choice does not model freezing.
 
     Examples:
-        ```py title="Water Buck Vapor Pressure Example"
-        strategy = WaterBuckStrategy()
-        vp = strategy.pure_vapor_pressure(temperature=298.15)
-        # Returns water vapor pressure in Pascals
+        ```py
+        strategy = WaterBuckStrategy(phase="liquid")
+        pressure_pa = strategy.pure_vapor_pressure(258.15)  # 191.41 Pa
         ```
-
-    References:
-        - A. L. Buck, "New Equations for Computing Vapor Pressure...",
-          J. Appl. Meteor. Climatol. 20(12), 1527–1532 (1981).
-        - https://en.wikipedia.org/wiki/Arden_Buck_equation
     """
+
+    def __init__(self, phase: str = "auto") -> None:
+        """Select the saturation reference for all evaluations."""
+        self.phase = _validate_buck_phase(phase)
 
     def pure_vapor_pressure(
         self, temperature: Union[float, NDArray[np.float64]]
     ) -> Union[float, NDArray[np.float64]]:
-        """Calculate vapor pressure using the Buck equation for water vapor.
-
-        Args:
-            temperature: Temperature in Kelvin.
-
-        Returns:
-            Vapor pressure in Pascals.
-
-        Examples:
-            ``` py title="Water Buck Vapor Pressure Calculation"
-            vapor_pressure = strategy.pure_vapor_pressure(
-                temperature=300
-            )
-            ```
-
-        References:
-            - Buck, A. L., 1981: New Equations for Computing Vapor Pressure and
-              Enhancement Factor. J. Appl. Meteor. Climatol., 20, 1527-1532,
-              https://doi.org/10.1175/1520-0450(1981)020<1527:NEFCVP>2.0.CO;2.
-            - https://en.wikipedia.org/wiki/Arden_Buck_equation
-        """
-        return get_buck_vapor_pressure(temperature)
+        """Return Buck pressure in Pa for scalar or array temperature in K."""
+        return get_buck_vapor_pressure(temperature, phase=self.phase)
 
 
 class TableVaporPressureStrategy(VaporPressureStrategy):
