@@ -347,6 +347,28 @@ def _resolved_stages(start, end):
     return True
 
 
+def _rk23_split(start, target, nominal, minimum):
+    """Look for two resolvable steps near the midpoint or step limits."""
+    remaining = target - start
+    # Within one binade, four adjacent spacings cover all residues for
+    # the half and three-quarter stages. Check both sides explicitly
+    # because spacing can change, and only the terminal step may be short.
+    for offset in (max(minimum, remaining / 2), nominal, remaining - nominal):
+        left = right = start + offset
+        for _ in range(5):
+            for mid in (left, right):
+                if (
+                    minimum <= mid - start <= nominal
+                    and 0 < target - mid <= nominal
+                    and _resolved_stages(start, mid)
+                    and _resolved_stages(mid, target)
+                ):
+                    return mid
+            left = math.nextafter(left, start)
+            right = math.nextafter(right, target)
+    return None
+
+
 def _duration(start, target, proposed, controls, occupied, carry, origin):
     """Bind each attempt to its actual elapsed time before evaluating rates."""
     remaining = target - start
@@ -362,7 +384,12 @@ def _duration(start, target, proposed, controls, occupied, carry, origin):
     spacing = max(math.ulp(target), math.ulp(origin), math.ulp(target - origin))
     slack = min(2 * spacing, nominal * 1e-9)
     planned = math.fsum((start, nominal, carry))
-    end = target if target - planned <= max(1e-12 * nominal, slack) else planned
+    # Rounding an absolute time may hide a close duration or vice versa.
+    near = math.isclose(remaining, nominal, rel_tol=1e-12, abs_tol=slack)
+    snap = target - planned <= max(1e-12 * nominal, slack) and math.isclose(
+        remaining, nominal, rel_tol=1e-9
+    )
+    end = target if near or snap else min(target, planned)
     rk = controls.method == "rk23" and controls.phase_exchange and occupied
     # Avoid stranding a short final step whose stage times cannot be
     # represented. Shorten the current proposal, keeping the required
@@ -370,12 +397,14 @@ def _duration(start, target, proposed, controls, occupied, carry, origin):
     if (
         rk
         and end < target
-        and controls.min_step_s <= remaining / 2 < nominal
+        and remaining / 2 < nominal
         and not _resolved_stages(end, target)
     ):
-        nominal = remaining / 2
-        end = start + nominal
-        carry = 0.0
+        mid = _rk23_split(start, target, nominal, controls.min_step_s)
+        if mid is not None:
+            end = mid
+            nominal = mid - start
+            carry = 0.0
     h = end - start
     if not math.isclose(h, nominal, rel_tol=1e-9):
         raise ValueError("unresolved integration clock")

@@ -1101,3 +1101,72 @@ def test_rk23_nearby_output():
     trial = _advance(batch, forcing, "rk23", output_s=(near,))
     assert near in {s.time_s for s in trial.samples}
     assert trial.end_s == forcing.time_s[-1]
+
+
+@pytest.mark.parametrize(
+    ("span", "ceiling", "options"),
+    [
+        (0.01, 0.00999, {"min_step_s": 0.006, "rtol": 0.001}),
+        (
+            1_450_000_002 * math.ulp(1000.0),
+            1_450_000_000.51 * math.ulp(1000.0),
+            {},
+        ),
+        (
+            1_100_000_004 * math.ulp(1000.0),
+            1_100_000_001 * math.ulp(1000.0),
+            {},
+        ),
+    ],
+)
+def test_rk23_constrained_split(span, ceiling, options):
+    """Honor the step floor and both sets of stage clocks near a knot."""
+    start = 1000.0
+    end = start + span
+    batch, forcing = _one_class(
+        [start, end], 292.0, [0.02, 0.02], 0.4e-6, 2e-6, 1e6
+    )
+    trial = _edge_trial(
+        replace(batch, time_s=start),
+        forcing,
+        "cpu",
+        method="rk23",
+        max_step_s=ceiling,
+        **options,
+    )
+    first, last = trial.steps
+    assert first.end_s == last.start_s and last.end_s == end
+    assert first.end_s - start >= trial.controls.min_step_s
+    for step in trial.steps:
+        h = step.end_s - step.start_s
+        assert 0 < h <= ceiling
+        for offset in (h / 2, 3 * h / 4):
+            stage = step.start_s + offset
+            assert step.start_s < stage < step.end_s
+            assert math.isclose(stage - step.start_s, offset, rel_tol=1e-9)
+
+
+@pytest.mark.parametrize("method", ["fixed_relaxed", "rk23"])
+def test_snap_before_rounding_planned_clock(method):
+    """Absolute clock rounding must not add an unnecessary fourth step."""
+    start = 1000.0
+    unit = math.ulp(start)
+    k = 1_600_000_000
+    end = start + (3 * k + 3) * unit
+    batch, forcing = _one_class(
+        [start, end], 292.0, [0.02, 0.02], 0.4e-6, 2e-6, 1e6
+    )
+    trial = _edge_trial(
+        replace(batch, time_s=start),
+        forcing,
+        "cpu",
+        method=method,
+        max_step_s=(k + 0.45) * unit,
+        max_trials=3,
+        rtol=0.001,
+    )
+    assert [s.end_s for s in trial.steps] == [
+        start + k * unit,
+        start + (2 * k + 1) * unit,
+        end,
+    ]
