@@ -400,12 +400,18 @@ def test_workflow_requires_same_run_tests_and_verified_artifacts():
     assert all(
         "if" not in step and not step.get("continue-on-error")
         for step in gate["steps"]
+        if not step.get("uses", "").startswith("actions/checkout@")
     )
     assert gate["steps"][0]["run"] == (
         'test "${{ needs.source-tests.result }}" = success'
     )
-    assert gate["steps"][2]["with"]["python-version"] == "3.14"
-    assert gate["steps"][3]["with"]["pattern"] == "coverage-*"
+    _, checkout, retry, setup, download, report = gate["steps"]
+    assert checkout["uses"] == retry["uses"] == "actions/checkout@v7"
+    assert retry["if"] == "steps.checkout.outcome == 'failure'"
+    assert not retry.get("continue-on-error")
+    assert setup["with"]["python-version"] == "3.14"
+    assert download["with"]["pattern"] == "coverage-*"
+    assert "coverage combine" in report["run"]
     matrix = shards["strategy"]["matrix"]
     assert matrix["python-version"] == ["3.12", "3.13", "3.14"]
     assert not shards["strategy"]["fail-fast"]

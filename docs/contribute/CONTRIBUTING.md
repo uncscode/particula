@@ -125,6 +125,21 @@ releases that run the source tests. The other summaries run only for PRs
 and merge groups. Timing reports, path-filtered workflows, external CLI
 discovery, deployment and release-only jobs remain separate.
 
+On PRs and merge groups, the package, execution and remote jobs use sparse
+checkouts. Their shared directory list in `source-tests` includes test
+fixtures, the editable documentation tree used by the tests and the Python
+files that determine the Warp cache key. When adding a fixture outside
+those directories, update `SOURCE_PATHS` and compare the collected pytest
+IDs with a full checkout using the same suite arguments. The examples and
+scripts job, wheel builds, release builds and full site checks retain all
+files. Nightly checks also keep their full inputs.
+
+During checkout, the PR workflows tell Git to abort an HTTP transfer that
+stays below 1 KiB/s for 90 seconds. The three-minute queue verification
+job uses 30 seconds. The checkout action retries failed fetches. Partial
+clones can download files later while populating the working directory,
+so those jobs retry the whole checkout once. A second failure stops the job.
+
 On the first upstream `main` push, each workflow checks the exact commit
 and previous `main` SHA against a successful merge group. If all five
 checks and their required test jobs passed, the push skips the source

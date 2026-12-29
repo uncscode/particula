@@ -47,6 +47,9 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+        env: &checkout-transfer
+          GIT_HTTP_LOW_SPEED_LIMIT: "1024"
+          GIT_HTTP_LOW_SPEED_TIME: "90"
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
@@ -60,6 +63,16 @@ jobs:
       FC: gfortran-13
     steps:
       - uses: actions/checkout@v7
+        id: checkout
+        continue-on-error: true
+        env: *checkout-transfer
+        with: &reproduce-inputs
+          sparse-checkout: packages/particula-aiomfac
+      - name: Retry checkout
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@v7
+        env: *checkout-transfer
+        with: *reproduce-inputs
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'

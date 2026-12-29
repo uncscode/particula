@@ -32,14 +32,31 @@ jobs:
 
     steps:
     - uses: actions/checkout@v7
-      with:
-        token: ${{ secrets.GITHUB_TOKEN }}
+      id: checkout
+      continue-on-error: true
+      env: &checkout-transfer
+        GIT_HTTP_LOW_SPEED_LIMIT: "1024"
+        GIT_HTTP_LOW_SPEED_TIME: "90"
+      with: &lint-inputs
+        sparse-checkout: |
+          .github
+          particula
+          scripts
+          examples_tests
+    - name: Retry checkout
+      if: steps.checkout.outcome == 'failure'
+      uses: actions/checkout@v7
+      env: *checkout-transfer
+      with: *lint-inputs
 
     - name: Set up Python 3.12
       uses: actions/setup-python@v7
       with:
         python-version: "3.12"
         cache: 'pip'
+        cache-dependency-path: |
+          .github/ci-constraints.txt
+          pyproject.toml
 
     - name: Install pinned Ruff
       if: ${{ matrix.linter == 'ruff' }}

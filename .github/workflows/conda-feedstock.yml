@@ -54,7 +54,12 @@ jobs:
       build: ${{ steps.version.outputs.build }}
     steps:
       - uses: actions/checkout@v7
-        with:
+        id: checkout
+        continue-on-error: true
+        env: &checkout-transfer
+          GIT_HTTP_LOW_SPEED_LIMIT: "1024"
+          GIT_HTTP_LOW_SPEED_TIME: "90"
+        with: &version-change-inputs
           # Keep merge-base history, fetch file contents only as needed.
           fetch-depth: 0
           sparse-checkout-cone-mode: false
@@ -64,6 +69,11 @@ jobs:
             /scripts/run_release_tests.py
             /website/examples.json
           persist-credentials: false
+      - name: Retry checkout
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@v7
+        env: *checkout-transfer
+        with: *version-change-inputs
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
@@ -81,6 +91,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        env: *checkout-transfer
         with:
           persist-credentials: false
       - uses: actions/setup-python@v7
@@ -95,6 +106,7 @@ jobs:
           scripts/tests/run_release_tests_test.py -q -Werror --durations=10
       - name: Fetch external recipe for data-only comparison
         uses: actions/checkout@v7
+        env: *checkout-transfer
         with:
           repository: conda-forge/particula-feedstock
           ref: ${{ inputs.feedstock_ref || 'main' }}
@@ -134,6 +146,7 @@ jobs:
         shell: bash -el {0}
     steps:
       - uses: actions/checkout@v7
+        env: *checkout-transfer
         with:
           persist-credentials: false
       - name: Start environment timer

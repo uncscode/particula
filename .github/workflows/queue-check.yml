@@ -18,13 +18,24 @@ jobs:
       reuse: ${{ steps.verify.outputs.reuse }}
     steps:
       - uses: actions/checkout@v7
-        with:
+        id: checkout
+        continue-on-error: true
+        env: &checkout-transfer
+          GIT_HTTP_LOW_SPEED_LIMIT: "1024"
+          # Leave room for fetch retries inside the three-minute job.
+          GIT_HTTP_LOW_SPEED_TIME: "30"
+        with: &check-inputs
           persist-credentials: false
           fetch-depth: 100
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /scripts/queue_ci.py
             /scripts/release.py
+      - name: Retry checkout
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@v7
+        env: *checkout-transfer
+        with: *check-inputs
       - id: verify
         env:
           GH_TOKEN: ${{ github.token }}

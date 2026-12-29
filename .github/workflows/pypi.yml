@@ -36,10 +36,17 @@ jobs:
         python-version: ["3.12", "3.13", "3.14"]
     steps:
     - uses: actions/checkout@v7
+      # Let checkout retry stalled Git fetches without limiting later steps.
+      env: &checkout-transfer
+        GIT_HTTP_LOW_SPEED_LIMIT: "1024"
+        GIT_HTTP_LOW_SPEED_TIME: "90"
     - uses: actions/setup-python@v7
       with:
         python-version: ${{ matrix.python-version }}
         cache: pip
+        cache-dependency-path: &pip-inputs |
+          .github/ci-constraints.txt
+          pyproject.toml
     - name: Verify isolated installations of this exact wheel
       shell: bash
       run: |
@@ -59,17 +66,44 @@ jobs:
         python-version: ["3.12", "3.13", "3.14"]
         suite: [package, execution, examples-and-scripts, remote]
     env:
+      # Cone mode also includes root files (build backend, pyproject and conftest).
+      # Keep all three Warp cache inputs and the Compute skill's reference files.
+      SOURCE_PATHS: |
+        .github
+        particula
+        scripts
+        plugins/particula-helper
+        examples_tests
+        docs/data
+        docs/guide
+        docs/studies
+        chemistry_catalog
+        packages/particula-aiomfac
       COVERAGE_FILE: ${{ github.workspace }}/coverage-data.${{ matrix.suite }}
       COVERAGE_ARGS: ${{ matrix.python-version == '3.14' && '--cov=particula --cov-append --cov-report=' || '' }}
 
     steps:
     - uses: actions/checkout@v7
+      id: checkout
+      continue-on-error: true
+      env: *checkout-transfer
+      with: &source-tests-inputs
+        # Examples build the bundled wheel and inspect the entire repository.
+        sparse-checkout: >-
+          ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') &&
+          contains(fromJSON('["package","execution","remote"]'), matrix.suite) && env.SOURCE_PATHS || '' }}
+    - name: Retry checkout
+      if: steps.checkout.outcome == 'failure'
+      uses: actions/checkout@v7
+      env: *checkout-transfer
+      with: *source-tests-inputs
 
     - name: Set up Python ${{ matrix.python-version }}
       uses: actions/setup-python@v7
       with:
         python-version: ${{ matrix.python-version }}
         cache: 'pip' # caching pip dependencies
+        cache-dependency-path: *pip-inputs
 
     - name: Install Compute test dependencies
       if: matrix.suite == 'remote'
@@ -213,6 +247,10 @@ jobs:
   # reuses the queue result and has no new coverage artifacts to combine.
   ci-tests:
     needs: [source-tests]
+    env:
+      COVERAGE_PATHS: |
+        .github
+        particula
     if: >-
       always() && (github.event_name == 'pull_request' || github.event_name == 'merge_group' ||
       needs.source-tests.result != 'skipped')
@@ -223,6 +261,18 @@ jobs:
         run: test "${{ needs.source-tests.result }}" = success
 
       - uses: actions/checkout@v7
+        id: checkout
+        continue-on-error: true
+        env: *checkout-transfer
+        with: &ci-tests-inputs
+          sparse-checkout: >-
+            ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') &&
+            env.COVERAGE_PATHS || '' }}
+      - name: Retry checkout
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@v7
+        env: *checkout-transfer
+        with: *ci-tests-inputs
       - uses: actions/setup-python@v7
         with:
           python-version: '3.14'
@@ -260,9 +310,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-        with:
+        id: checkout
+        continue-on-error: true
+        env: *checkout-transfer
+        with: &test-timings-inputs
           sparse-checkout-cone-mode: false
           sparse-checkout: /scripts/ci_test_timings.py
+      - name: Retry checkout
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@v7
+        env: *checkout-transfer
+        with: *test-timings-inputs
       - uses: actions/download-artifact@v8
         with:
           pattern: timings-*
@@ -283,15 +341,24 @@ jobs:
       publish: ${{ steps.plan.outputs.publish }}
     steps:
       - uses: actions/checkout@v7
-        with:
+        id: checkout
+        continue-on-error: true
+        env: *checkout-transfer
+        with: &release-plan-inputs
           # Only pushes compare versions and releases verify tags.
           fetch-depth: ${{ (github.event_name == 'push' || github.event_name == 'release') && '0' || '1' }}
           filter: blob:none
           persist-credentials: false
+      - name: Retry checkout
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@v7
+        env: *checkout-transfer
+        with: *release-plan-inputs
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
           cache: pip
+          cache-dependency-path: *pip-inputs
       - name: Identify an upstream library version increase
         id: plan
         run: python scripts/release.py plan
@@ -341,8 +408,20 @@ jobs:
         python: ['3.12', '3.13', '3.14']
     steps:
       - uses: actions/checkout@v7
-        with:
+        id: checkout
+        continue-on-error: true
+        env: *checkout-transfer
+        with: &qualify-candidates-inputs
           persist-credentials: false
+          # The archive audit hashes every backend file, including references.
+          sparse-checkout: >-
+            ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') &&
+            'packages/particula-aiomfac' || '' }}
+      - name: Retry checkout
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@v7
+        env: *checkout-transfer
+        with: *qualify-candidates-inputs
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
@@ -365,12 +444,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        env: *checkout-transfer
         with:
           persist-credentials: false
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
           cache: pip
+          cache-dependency-path: *pip-inputs
       - name: Run release-only scientific examples
         run: |
           python -m pip install ".[dev,extra,data,gpu]"
@@ -388,10 +469,18 @@ jobs:
       artifact: ${{ steps.package.outputs.artifact }}
     steps:
       - uses: actions/checkout@v7
-        with:
+        id: checkout
+        continue-on-error: true
+        env: *checkout-transfer
+        with: &validate-inputs
           # Only pushes read the previous plugin version.
           fetch-depth: ${{ github.event_name == 'push' && '0' || '1' }}
           filter: blob:none
+      - name: Retry checkout
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@v7
+        env: *checkout-transfer
+        with: *validate-inputs
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
@@ -557,6 +646,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
+        env: *checkout-transfer
         with:
           fetch-depth: 0
       - uses: actions/setup-python@v7
@@ -611,6 +701,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        env: *checkout-transfer
         with:
           persist-credentials: false
       - uses: actions/setup-python@v7
@@ -643,6 +734,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
+        env: *checkout-transfer
         with:
           fetch-depth: 0
       - uses: actions/setup-python@v7
@@ -698,6 +790,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        env: *checkout-transfer
         with:
           persist-credentials: false
       - uses: actions/setup-python@v7
