@@ -71,7 +71,7 @@ $$
 The method is called eddy covariance, and it measures the local flux at the measuring point [[1]](#sp "Seinfeld & Pandis (2016) · p. 850, §19.6.1.4 · Eddy covariance as a direct measure of the local flux at the measurement point."). The mean $\overline{c}$ does not appear in the equation. Reverse the sign of every $c'$ and $F$ reverses too, while $\overline{c}$ and $\sigma_c$ stay as they were. Two half-hours with the same mean, and even the same scatter, can therefore have opposite fluxes. No processing of $c$ alone can tell them apart.
 
 <a id="theory-10.34.1-p4"></a>
-Divide the flux by the mean concentration to get a speed. The deposition velocity $v_d$ is positive when particles go down [[1]](#sp "Seinfeld & Pandis (2016) · pp. 829–830, Eq. 19.1 · Deposition velocity at a stated reference height, with downward flux negative."),
+Divide the flux by the mean concentration to get a speed. Here the deposition velocity $v_d$ describes eddy transport alone. It is positive when eddies carry particles down [[1]](#sp "Seinfeld & Pandis (2016) · pp. 829–830, Eq. 19.1 · Deposition velocity at a stated reference height, with downward flux negative."),
 
 <a id="theory-10.34.1-eq2"></a>
 [Equation 10.34.1.2](#theory-10.34.1-eq2)
@@ -103,7 +103,7 @@ $$
 $$
 
 <a id="theory-10.34.1-p8"></a>
-Rotate the wind axes so that $\overline{w}=0$, and only the covariance is left. The covariance is the turbulent flux only. It leaves out gravitational settling, which carries particles down through the air.
+Rotate the wind axes so that $\overline{w}=0$, and only the covariance is left. The covariance is the turbulent flux only. It leaves out gravitational settling, which carries particles down through the air. For the total downward mass flux, reverse the turbulent mass flux and add settling once, as in the [canopy budget](../agriculture/canopy-exchange.md#theory-17.1.1-p9). Neither term alone measures [gross surface uptake](../clouds/dry-deposition.md#theory-6.5.1-p3).
 
 </details>
 
