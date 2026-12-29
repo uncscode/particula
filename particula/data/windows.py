@@ -380,11 +380,12 @@ def _window_field(
     width = None
     if spectrum.get("name") == name:
         if len(product.grids) != 1:
-            raise ValueError(
-                "Spectrum averaging requires a common diameter grid"
-            )
+            raise ValueError("Spectrum averaging requires a common size grid")
+        grid = next(iter(product.grids.values()))
         width = len(
-            next(iter(product.grids.values()))["coordinates"]["diameter"]
+            grid["bounds_m"]
+            if "bounds_m" in grid
+            else grid["coordinates"]["diameter"]
         )
         definition = spectrum
     elif name in definitions:

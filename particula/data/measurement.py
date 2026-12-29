@@ -39,22 +39,62 @@ def _instrument_schema(manifest: dict) -> dict:
 
 
 def _instrument_grid_schema(manifest: dict, spec: dict) -> dict:
-    """Validate the instrument diameter grid and its fixed-width columns."""
+    """Validate the instrument size grid and its fixed-width columns."""
     grids = manifest["grids"]
     if len(grids) != 1:
-        raise ValueError("Expected one static diameter grid per file")
+        raise ValueError("Expected one static size grid per file")
     grid_id, grid = next(iter(grids.items()))
+    if digest(grid) != grid_id or grid["axes"] != [spec["axis"]]:
+        raise ValueError("Invalid measured grid or bounds")
+    if spec["quantity"] == "number_per_bin" and spec["axis"]["name"] == "bin":
+        width = _size_bin_count(grid)
+    else:
+        width = _diameter_count(grid, manifest["source_format"])
+    schema = {
+        "grid_id": pl.String,
+        spec["name"]: pl.Array(pl.Float64, width),
+    }
+    if qc := spec.get("qc_variable"):
+        schema[qc] = (
+            pl.Array(pl.Int64, width) if spec["qc_per_bin"] else pl.Int64
+        )
+    return schema
+
+
+def _size_bin_count(grid: dict) -> int:
+    """Validate reported size limits with or without source bin medians."""
+    bounds = np.asarray(grid["bounds_m"])
+    if (
+        bounds.ndim != 2
+        or bounds.shape[1] != 2
+        or not bounds.size
+        or not np.all(np.isfinite(bounds))
+        or not np.all((0 <= bounds[:, 0]) & (bounds[:, 0] < bounds[:, 1]))
+        or not np.all(bounds[1:, 0] >= bounds[:-1, 1])
+    ):
+        raise ValueError("Invalid size bin bounds")
+    if grid["source_coordinate"] is not None:
+        centers = np.asarray(grid["coordinates"]["bin"])
+        if (
+            centers.shape != (len(bounds),)
+            or not np.all((bounds[:, 0] <= centers) & (centers <= bounds[:, 1]))
+            or not np.all(np.diff(centers) > 0)
+        ):
+            raise ValueError("Invalid size bin medians")
+    return len(bounds)
+
+
+def _diameter_count(grid: dict, source_format: str) -> int:
+    """Validate a measured diameter grid and its bounds or log widths."""
     centers = np.asarray(grid["coordinates"]["diameter"])
     if (
-        digest(grid) != grid_id
-        or centers.ndim != 1
+        centers.ndim != 1
         or not centers.size
         or not np.all(np.isfinite(centers) & (centers > 0))
         or not np.all(np.diff(centers) > 0)
-        or grid["axes"] != [spec["axis"]]
     ):
         raise ValueError("Invalid measured diameter grid or bounds")
-    if manifest["source_format"] == "icartt" and "bounds_m" not in grid:
+    if source_format == "icartt" and "bounds_m" not in grid:
         width = np.asarray(grid["log10_bin_width"])
         if width.shape not in ((), centers.shape) or not np.all(
             np.isfinite(width) & (width > 0)
@@ -74,15 +114,7 @@ def _instrument_grid_schema(manifest: dict, spec: dict) -> dict:
             or not np.all(bounds[1:, 0] >= bounds[:-1, 1])
         ):
             raise ValueError("Invalid measured diameter grid or bounds")
-    schema = {
-        "grid_id": pl.String,
-        spec["name"]: pl.Array(pl.Float64, centers.size),
-    }
-    if qc := spec.get("qc_variable"):
-        schema[qc] = (
-            pl.Array(pl.Int64, centers.size) if spec["qc_per_bin"] else pl.Int64
-        )
-    return schema
+    return centers.size
 
 
 class Measurement:

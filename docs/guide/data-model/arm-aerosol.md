@@ -119,7 +119,7 @@ still need a check against an original file.
 | Single-column cloud condensation nuclei counter | [`aosccn1col.b1`](https://pcm.arm.gov/pcm/api/dods/aosccn1col.b1) · 3.9 | CCN number concentration and calculated supersaturation (fraction) | `enaaosccn1colC1.b1.20190615.000000.nc` |
 | Quadrupole aerosol chemical speciation monitor | [`aosacsm.b1`](https://pcm.arm.gov/pcm/api/dods/aosacsm.b1) · 3.5 | Organics, sulfate, nitrate, ammonium and chloride mass concentrations | `sgpaosacsmE13.b1.20230420.000109.nc` |
 | Time-of-flight aerosol chemical speciation monitor | [`aosacsmtofspec.b1`](https://pcm.arm.gov/pcm/api/dods/aosacsmtofspec.b1) · 1.1 | Organics, sulfate, nitrate, ammonium and chloride mass concentrations | Schema fixture |
-| Single-particle soot photometer | [`aossp2bc60s.b1`](https://pcm.arm.gov/pcm/api/dods/aossp2bc60s.b1) · 1.2 | Refractory black carbon mass concentration | `mosaossp2bc60sM1.b1.20200411.000000.nc` |
+| Single-particle soot photometer | [`aossp2bc60s.b1`](https://pcm.arm.gov/pcm/api/dods/aossp2bc60s.b1) · 1.2 | Refractory black carbon mass concentration, number per size bin, calibration and averaging interval | `mosaossp2bc60sM1.b1.20200411.000000.nc` |
 | Dual-spot aethalometer | [`aosaeth2spot.b1`](https://pcm.arm.gov/pcm/api/dods/aosaeth2spot.b1) · 4.1 | Equivalent black carbon mass concentration at 880 nm | Schema fixture |
 | Dry nephelometer | [`aosnephdry.b1`](https://pcm.arm.gov/pcm/api/dods/aosnephdry.b1) · 3.5 | Blue, green and red scattering coefficients and sample RH (fraction) | `sgpaosnephdryE13.b1.20240701.000001.nc` |
 | RH-scanning nephelometer | [`aosnephwet.b1`](https://pcm.arm.gov/pcm/api/dods/aosnephwet.b1) · 3.4 | Blue, green and red scattering coefficients and sample RH (fraction) | `sgpaosnephwetE13.b1.20230420.000004.nc` |
@@ -215,10 +215,7 @@ Number concentrations are in m⁻³, mass concentrations in kg m⁻³, optical
 coefficients in m⁻¹, diameters in metres, and humidity and supersaturation
 in fractions. Column names follow the source file. The manifest records
 the source and output units, datastream, actual DOD version when supplied,
-filename and SHA-256. SP2 revisions 1.0 and 1.1 can supply
-`sp2_rbc_conc` without a QC field. The MOSAiC 1.0 file spells it
-`SP2_rBC_conc`. The reader applies QC whenever present and requires it
-for the 1.2 profile and for unrecognized revisions.
+filename and SHA-256.
 
 The reader masks fill values and values outside declared valid ranges before
 applying scale and offset. By default, any nonzero or missing field-level
@@ -233,6 +230,40 @@ profile. Use sampling-context columns such as `impactor_state`,
 Interpret the codes with the source metadata. Filter transmittance is
 dimensionless. Estimating a light absorption coefficient from it requires
 additional calibration and corrections.
+
+### Compare SP2 black carbon with a filter sample
+
+Before comparing refractory black carbon mass with filter elemental carbon,
+check the calibration material, size range and overlap with the filter hours.
+The reader keeps the reported mass in `sp2_rbc_conc` (kg/m³). Look in
+`sp2.manifest["profile"]["sp2_calibration"]` for the file's `Calibration`
+text and `cal_values`. For example, the [ARM SP2 definition](https://pcm.arm.gov/pcm/api/dods/aossp2bc60s.b1)
+lists “Fullerene equivalent AquaDag”. Missing attributes leave no entry.
+
+When present, `sp2_cnts` gives number concentration **per bin** (m⁻³).
+Read the limits in metres from `next(iter(sp2.grids.values()))["bounds_m"]`.
+The same grid keeps the supplied `bin` medians in `coordinates["bin"]` and
+their description in `axes[0]["long_name"]` when available. ARM calls this
+coordinate “SP2 bin size median” and leaves the diameter type unspecified.
+The reader leaves absent medians unknown. It applies no logarithmic width
+correction and estimates no mass outside the reported limits.
+
+For example, in a synthetic scan with 100 ng/m³ of refractory black carbon,
+the 0.08–0.20 and 0.20–0.50 µm bins retain 5 × 10⁷ and 10⁶ m⁻³ respectively.
+A nonzero or missing `qc_sp2_cnts` code masks only the affected bin.
+Mass uses its own QC. Revisions 1.0 and 1.1 can omit QC. Revision 1.2
+and unknown revisions require QC for each reported channel. The MOSAiC
+1.0 file spells the mass field `SP2_rBC_conc`. The original MOSAiC check
+covered mass. Synthetic files test the additional bin and interval fields.
+Mass-only files remain readable.
+
+Use `time_bounds_start` and `time_bounds_end` for each scan when supplied.
+Check their `source_unit` in `sp2.manifest["context_variables"]`. Bounds
+without units inherit the time coordinate's units. The profile's `averaging`
+entry keeps the original `time_unit` and any `bound_offsets`. The reader
+leaves `time_utc` unchanged and infers no intervals from gaps between scans.
+Reimport the original NetCDF to recover these details in older measurements.
+The new SP2 profile changes product IDs.
 
 ### Match ACSM mass to filter hours
 
