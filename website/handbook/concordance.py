@@ -66,26 +66,62 @@ def split_terms(value: str) -> tuple[str, ...]:
     )
 
 
+def term_metadata(rows):
+    """Collect distinct aliases and related terms in first-seen order."""
+    groups = {}
+    for row in rows:
+        group = groups.setdefault(
+            row["preferred_term"], {"aliases": {}, "related_terms": {}}
+        )
+        for field, terms in group.items():
+            terms.update(dict.fromkeys(split_terms(row[field])))
+    return {
+        name: {field: tuple(terms) for field, terms in group.items()}
+        for name, group in groups.items()
+    }
+
+
+def display_type(entry_type: str) -> str:
+    """Normalize the source category for a consistent printed label."""
+    label = entry_type.strip().casefold()
+    return "worked example" if label == "example" else label
+
+
 class _PageIds(HTMLParser):
     """Count explicit IDs on every element, ignoring comments."""
 
     def __init__(self):
         super().__init__()
         self.ids = Counter()
+        self.template_depth = 0
 
     def handle_starttag(self, tag, attrs):
-        self.ids.update(value for name, value in attrs if name == "id")
+        if not self.template_depth:
+            self.ids.update(value for name, value in attrs if name == "id")
+        if tag == "template":
+            self.template_depth += 1
+
+    def handle_endtag(self, tag):
+        if tag == "template" and self.template_depth:
+            self.template_depth -= 1
 
 
 @lru_cache(maxsize=160)
-def _page_ids(source):
+def _page_metadata(source):
     # Cache by content so a changed article is always checked afresh.
     if source.startswith("---\n"):
         source = source.split("\n---\n", 1)[-1]
     parser = _PageIds()
-    parser.feed(MarkdownIt("commonmark").render(source))
+    markdown = MarkdownIt("commonmark")
+    tokens = markdown.parse(source)
+    headings = [
+        tokens[i + 1].content
+        for i, token in enumerate(tokens)
+        if token.type == "heading_open" and token.tag == "h1"
+    ]
+    parser.feed(markdown.renderer.render(tokens, markdown.options, {}))
     parser.close()
-    return parser.ids
+    return headings, parser.ids
 
 
 def _read(path, record):
@@ -134,15 +170,7 @@ class Concordance:
             code = section.chapter_key_december
             if not code or chapters.setdefault(chapter, code) != code:
                 raise ValueError(f"Inconsistent chapter key for {chapter}")
-            if not section.title or not re.fullmatch(
-                r"theory/(?:[a-z0-9-]+/)*[a-z0-9-]+", section.route
-            ):
-                raise ValueError(f"Invalid title or route for {section.key}")
-            source = docs / f"{section.route}.md"
-            self._anchors[section.key] = _page_ids(
-                source.read_text(encoding="utf-8")
-            )
-            self.url("key", section.key)
+            self._validate_article(section, docs)
         if len(set(chapters.values())) != len(chapters):
             raise ValueError("Reused December chapter key")
         for edition, layout in LAYOUTS.items():
@@ -150,6 +178,19 @@ class Concordance:
                 raise ValueError(f"Incomplete or invalid {edition} numbering")
         if list(self._maps["january"]) != _labels(LAYOUTS["january"]):
             raise ValueError("Expected January reading order")
+
+    def _validate_article(self, section, docs):
+        if not section.title or not re.fullmatch(
+            r"theory/(?:[a-z0-9-]+/)*[a-z0-9-]+", section.route
+        ):
+            raise ValueError(f"Invalid title or route for {section.key}")
+        source = docs / f"{section.route}.md"
+        headings, self._anchors[section.key] = _page_metadata(
+            source.read_text(encoding="utf-8")
+        )
+        self.url("key", section.key)
+        if headings != [f"{section.key} {section.title}"]:
+            raise ValueError(f"H1 mismatch for {section.route}: {headings}")
 
     def _validate_entries(self):
         seen = set()

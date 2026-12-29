@@ -6,7 +6,14 @@ from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
-from concordance import DOCS, Concordance, load, split_terms
+from concordance import (
+    DOCS,
+    Concordance,
+    display_type,
+    load,
+    split_terms,
+    term_metadata,
+)
 
 
 class ConcordanceTests(unittest.TestCase):
@@ -103,6 +110,38 @@ class ConcordanceTests(unittest.TestCase):
         self.assertEqual(split_terms(" A ; B | C ; "), ("A", "B", "C"))
         self.assertEqual(split_terms(""), ())
 
+    def test_grouped_metadata(self):
+        """Merge both main and example metadata without losing spellings."""
+        rows = list(self.book.index_rows("december"))
+        terms = term_metadata(rows)
+        self.assertEqual(
+            terms["Activated fraction"]["related_terms"],
+            ("Cloud condensation nuclei", "Counted fraction"),
+        )
+        self.assertEqual(
+            terms["Carbon dioxide tracer"]["aliases"],
+            ("CO₂ tracer", "CO2 tracer"),
+        )
+        sample = [dict(rows[0], aliases=value) for value in ("A;B", "B|C")]
+        self.assertEqual(
+            term_metadata(sample)["Actinic flux"]["aliases"], ("A", "B", "C")
+        )
+        self.assertEqual(
+            {display_type(row["entry_type"]) for row in rows},
+            {"main", "worked example", "application"},
+        )
+
+    def test_index_compatibility(self):
+        """Pin historical destinations even when a neighbor also exists."""
+        records = sorted(
+            f"{e.preferred_term}|{e.permanent_key}|{e.anchor}"
+            for e in self.book.entries
+        )
+        self.assertEqual(
+            hashlib.sha256("\n".join(records).encode()).hexdigest(),
+            "c255f8d514985c9f271bcd7c8feebd71c676708742ee60f6c13241b508e565ee",
+        )
+
     def test_actinic_flux(self):
         """Pin the main occurrence independently of the lookup table."""
         self.assertEqual(
@@ -125,6 +164,8 @@ class ConcordanceTests(unittest.TestCase):
         anchor = '<a id="theory-2.2.2"></a>'
         for markup in (
             f"<!-- {anchor} -->",
+            f"<template>{anchor}</template>",
+            f"<template><template></template>{anchor}</template>",
             f"`{anchor}`",
             f"```html\n{anchor}\n```",
             f"{anchor}<span id='theory-2.2.2'></span>",
@@ -154,6 +195,11 @@ class ConcordanceTests(unittest.TestCase):
             "https://particula.science/theory/measurements/"
             "filter-absorption/#theory-10.24.1",
         )
+        self.assertEqual(
+            self.book.url("key", "10.24", "theory-10.24.1-eq2"),
+            "https://particula.science/theory/measurements/"
+            "filter-absorption/#theory-10.24.1-eq2",
+        )
         with self.assertRaises(ValueError):
             self.book.url("key", "10.24", "theory-6.1")
 
@@ -167,6 +213,8 @@ class ConcordanceTests(unittest.TestCase):
                 self.assertRaisesRegex(ValueError, f"duplicate {field}"),
             ):
                 Concordance([first, bad, *rest], self.book.entries)
+        with self.assertRaisesRegex(ValueError, "H1 mismatch"):
+            Concordance([replace(first, title="Incorrect title")], [])
         with self.assertRaisesRegex(ValueError, "Missing"):
             Concordance([replace(first, key="99.99")], [])
         with self.assertRaisesRegex(ValueError, "Incomplete"):
