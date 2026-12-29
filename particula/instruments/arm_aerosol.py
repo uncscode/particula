@@ -516,14 +516,16 @@ def _channel_metadata(variable, channel):
     if channel.quantity in ("extinction_coefficient", "scattering_coefficient"):
         for key in ("comment_conditions", "density_correction_comment"):
             if hasattr(variable, key):
-                metadata[key] = _text(getattr(variable, key))
+                metadata[key] = _attribute_value(getattr(variable, key))
     if channel.optional and hasattr(variable, "long_name"):
-        metadata["long_name"] = _text(variable.long_name)
+        metadata["long_name"] = _attribute_value(variable.long_name)
     if channel.variable == "density_correction_factor" and hasattr(
         variable, "correction_equation"
     ):
         # The source equation uses hPa and degrees Celsius, before conversion.
-        metadata["correction_equation"] = _text(variable.correction_equation)
+        metadata["correction_equation"] = _attribute_value(
+            variable.correction_equation
+        )
     if hasattr(variable, "measured_wavelength"):
         metadata["measured_wavelength"] = _text(variable.measured_wavelength)
     return metadata

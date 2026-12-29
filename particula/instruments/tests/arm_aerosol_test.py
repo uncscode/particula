@@ -430,6 +430,21 @@ def test_neph_density_factor(tmp_path, condition, unit):
     assert frame[f"Bs_G_{condition}_Neph3W"].to_list() == [2e-6, None]
 
 
+def test_neph_legacy_comment_encoding(tmp_path):
+    """An invalid UTF-8 byte in a classic file need not lose the scan."""
+    path = tmp_path / "wet.nc"
+    _write(path, "aosnephwet.b1")
+    name = "Bs_G_Wet_Neph3W"
+    with netcdf_file(path, "a") as ds:
+        ds.variables[name].density_correction_comment = b"0 \xb0C, 1013.25 hPa"
+    saved = save_measurement(read_arm_aerosol(path), tmp_path / "saved")
+    fields = {f["name"]: f for f in saved.manifest["profile"]["fields"]}
+    assert (
+        fields[name]["density_correction_comment"] == "0 \ufffdC, 1013.25 hPa"
+    )
+    assert saved.frame[name].to_list() == [2e-6, None]
+
+
 @pytest.mark.parametrize("unit, dims", [("K", ("time",)), ("degC", ("other",))])
 def test_reject_malformed_neph_temperature(tmp_path, unit, dims):
     """Do not silently convert a field outside the DOD contract."""
