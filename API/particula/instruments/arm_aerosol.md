@@ -46,6 +46,18 @@ _UNITS = {'1/cm^3': ('1/m^3', 1000000.0), 'ug/m^3': ('kg/m^3', 1e-09), 'ng/m^3':
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L27-L39)
 
+## particula.instruments.arm_aerosol._acsm_context
+
+*function*
+
+```python
+def _acsm_context(dataset, stream, columns, context)
+```
+
+Keep efficiencies and both time cell edges attached to each scan.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L171-L231)
+
 ## particula.instruments.arm_aerosol._acsm_metadata
 
 *function*
@@ -56,7 +68,7 @@ def _acsm_metadata(mass, flag)
 
 Keep the file's QC definitions and corresponding stored mass limits.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L171-L195)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L234-L258)
 
 ## particula.instruments.arm_aerosol._attribute_value
 
@@ -80,7 +92,7 @@ def _channel_metadata(variable, channel)
 
 Preserve wavelength selectors and the meanings of instrument states.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L322-L331)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L385-L394)
 
 ## particula.instruments.arm_aerosol._channel_slice
 
@@ -112,7 +124,7 @@ def _flag_metadata(variable)
 
 Keep the source codes paired with their instrument-specific meanings.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L307-L319)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L370-L382)
 
 ## particula.instruments.arm_aerosol._grid
 
@@ -134,7 +146,7 @@ def _indeterminate_bits(attributes)
 
 ARM numbers the bits of an ACSM integer flag from one.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L198-L206)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L261-L269)
 
 ## particula.instruments.arm_aerosol._open
 
@@ -156,7 +168,7 @@ def _profile(stream, keep_indeterminate)
 
 Include stream-specific screening in the measurement identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L334-L345)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L397-L408)
 
 ## particula.instruments.arm_aerosol._quality_flags
 
@@ -178,7 +190,7 @@ Read one QC code per observation or a separate code per channel.
 def _read_channel(variables, instrument: ArmAerosolInstrument, channel: Channel, grid, *, keep_indeterminate)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L249-L304)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L312-L367)
 
 ## particula.instruments.arm_aerosol._revision_channels
 
@@ -190,7 +202,7 @@ def _revision_channels(instrument, dod_version, variables)
 
 Use the documented SP2 channels for the revision present in the file.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L231-L246)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L294-L309)
 
 ## particula.instruments.arm_aerosol._screened_values
 
@@ -202,7 +214,7 @@ def _screened_values(variables, name, dims, index, *, require_qc=False, allowed_
 
 Mask a field using its own QC and retain the source codes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L209-L228)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L272-L291)
 
 ## particula.instruments.arm_aerosol._stream
 
@@ -237,6 +249,9 @@ channel. By default any nonzero QC code also masks the observation.
 
 - (`Measurement`) — Measurement with UTC scans, source QC codes, file SHA-256 and
 - (`Measurement`) — measured diameter bounds where applicable. ACSM mass concentrations
-- (`Measurement`) — are in kg/m³ and the profile retains the source QC attributes.
+- (`Measurement`) — are in kg/m³ with ARM's collection efficiency already applied.
+- (`Measurement`) — ACSM timestamps mark interval ends. Supplied efficiencies and time
+- (`Measurement`) — bounds remain beside each scan, with averaging and QC metadata
+- (`Measurement`) — in the profile.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L348-L472)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L411-L542)

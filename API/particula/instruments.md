@@ -735,9 +735,12 @@ channel. By default any nonzero QC code also masks the observation.
 
 - (`Measurement`) — Measurement with UTC scans, source QC codes, file SHA-256 and
 - (`Measurement`) — measured diameter bounds where applicable. ACSM mass concentrations
-- (`Measurement`) — are in kg/m³ and the profile retains the source QC attributes.
+- (`Measurement`) — are in kg/m³ with ARM's collection efficiency already applied.
+- (`Measurement`) — ACSM timestamps mark interval ends. Supplied efficiencies and time
+- (`Measurement`) — bounds remain beside each scan, with averaging and QC metadata
+- (`Measurement`) — in the profile.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L348-L472)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L411-L542)
 
 ## particula.instruments.read_arm_environment
 
