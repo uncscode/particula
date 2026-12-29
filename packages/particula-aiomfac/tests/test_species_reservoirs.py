@@ -246,12 +246,58 @@ def test_wet_ammonium_chloride_with_remaining_crystal(ammonium_chloride):
     assert solid.solids == pytest.approx(gas.solids, rel=1e-8)
     assert solid.gases == pytest.approx(gas.gases, rel=1e-8)
     assert solid.liquid_ions == pytest.approx(gas.liquid_ions, rel=1e-8)
+    for inv in (gas, solid):
+        crystal = inv.solids["NH4Cl"] / 0.053491
+        nitrogen = (
+            inv.gases["base"] / 0.017030 + inv.liquid_ions[204] / 0.018038
+        )
+        chloride = (
+            inv.gases["acid"] / 0.036461 + inv.liquid_ions[242] / 0.035453
+        )
+        assert nitrogen + crystal == pytest.approx(1000, rel=1e-8)
+        assert chloride + crystal == pytest.approx(1000, rel=1e-8)
     # A present crystal fixes the aqueous ion product at the supplied Ksp.
     factor = R * 298.15 * 1e-9
     p_base = solid.gases["base"] / 0.017030 * factor
     p_acid = solid.gases["acid"] / 0.036461 * factor
     expected = 22.1 * 101325**2 * np.exp(-NH3_298.log_k - HCL_298.log_k)
     assert p_base * p_acid == pytest.approx(expected, rel=1e-8, abs=0.0)
+
+
+@pytest.mark.parametrize("gas_start", [False, True])
+def test_wet_ammonium_chloride_trace_exchange(ammonium_chloride, gas_start):
+    """Large synthetic dissolution constants leave only trace vapor."""
+    feed = SpeciesInventory(liquid_neutrals={"water": 1000.0})
+    if gas_start:
+        # Use the table precision so that subtracting the two initial
+        # 1000 nmol/m³ gases leaves exactly zero net proton inventory.
+        ammonium, proton, chloride = _ion_mw([204, 205, 242])
+        feed = replace(
+            feed,
+            gases={
+                "NH3": 1000 * (ammonium - proton),
+                "HCl": 1000 * (proton + chloride),
+            },
+        )
+    else:
+        feed = replace(feed, liquid_ions={204: 18.038, 242: 35.453})
+    out = ammonium_chloride.equilibrate_species(
+        species_inventory=feed,
+        temperature=298.15,
+        solids={},
+        gas_reactions={
+            name: replace(reaction, log_k=reaction.log_k + 45)
+            for name, reaction in (("NH3", NH3_298), ("HCl", HCL_298))
+        },
+    )
+    assert out.residual < 1e-7
+    inv = out.inventory
+    base = inv.gases["NH3"] / 0.017030
+    acid = inv.gases["HCl"] / 0.036461
+    assert 0 < acid < base < 1e-8
+    assert inv.liquid_ions[205] / 0.001008 + acid == pytest.approx(
+        base, rel=1e-8, abs=0.0
+    )
 
 
 def test_neutral_acid_gas_uses_two_aqueous_activities():

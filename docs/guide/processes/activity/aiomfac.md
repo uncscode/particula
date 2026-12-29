@@ -186,8 +186,8 @@ With liquid water present, the NH₃ and HCl reactions consume and release
 H⁺, respectively. Their proton contributions can cancel even when both
 gas amounts are appreciable. The wet solver uses the smaller of the total
 ammonium and chloride inventories (mol/m³) to scale the proton balance
-when the initial gas amounts give too small a scale. The final residual
-limits that adjustment to the actual gas contributions. To check a wet
+during the fit. It checks the final balance using the actual gas amounts
+and refines the solution when needed. To check a wet
 NH₄Cl calculation, compare nitrogen and chloride inventories separately
 across the gas, liquid and solid phases.
 
