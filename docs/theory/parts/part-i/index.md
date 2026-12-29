@@ -90,8 +90,6 @@ quantity is dimensionless. The links open the local definitions.
 | $\kappa$ | Adiabatic exponent | 1 | [Expansion §I.1.4](../../thermodynamics/hydrostatic-balance.md#theory-1.4.2-eq2) |
 | $\kappa$ | Particle diffusivity | m² s⁻¹ | [Brownian motion §I.3.5](../../properties/brownian-motion.md#theory-3.5.1-p3) |
 | $\kappa_\text{g}$ | Vapor diffusivity | m² s⁻¹ | [Uptake §I.4.4](../../thermodynamics/condensation-kinetics.md#theory-4.4.1-p2) |
-| $\kappa_\text{HGF}$ | Hygroscopicity parameter inferred from growth below saturation | 1 | [Growth factor §III.3.1](../../measurements/hygroscopic-growth.md#theory-10.19.1-p14) |
-| $\kappa_\text{CCN}$ | Hygroscopicity parameter inferred from droplet activation | 1 | [Activation §III.3.2](../../measurements/ccn-counters.md#theory-10.20.2-p16) |
 | $\lambda$ | Mean free path | nm | [Air molecules §I.3.3](../../properties/drag-inertia-settling.md#theory-3.3.1-p1) |
 | $\tau$ | Residence time | h | [Room inventory §I.1.2](../../thermodynamics/residence-times.md#theory-1.2.3-p1) |
 | $\tau$ | Relaxation time | s | [Particle response §I.3.3](../../properties/drag-inertia-settling.md#theory-3.3.2-p2) |
