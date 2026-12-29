@@ -182,6 +182,15 @@ The supplied `HCL_298` and `NH3_298` reactions in
 specifies stoichiometry, the natural logarithm of the equilibrium constant,
 temperature, reference pressure and signed gas charge.
 
+With liquid water present, the NH₃ and HCl reactions consume and release
+H⁺, respectively. Their proton contributions can cancel even when both
+gas amounts are appreciable. The wet solver uses the smaller of the total
+ammonium and chloride inventories (mol/m³) to scale the proton balance
+when the initial gas amounts give too small a scale. The final residual
+limits that adjustment to the actual gas contributions. To check a wet
+NH₄Cl calculation, compare nitrogen and chloride inventories separately
+across the gas, liquid and solid phases.
+
 These reactions need a liquid reference. With both reactions enabled and
 NH₄Cl declared as a solid, `equilibrate_species` raises `ValueError` in a
 completely dry parcel if both gases are present or if NH₄Cl is supplied

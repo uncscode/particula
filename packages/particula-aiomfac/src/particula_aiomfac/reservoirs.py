@@ -709,6 +709,30 @@ def _surface_lanes(surface, ions, n, active):
     return surface_idx
 
 
+def _wet_exchange_start(budget, gas_active, keys, scale):
+    """Choose molar scales and a positive starting point for the wet fit."""
+    active = [
+        reaction.aqueous
+        for reaction, enabled in zip(
+            budget.reactions.values(), gas_active, strict=True
+        )
+        if enabled
+    ]
+    if NH3_298.aqueous not in active or HCL_298.aqueous not in active:
+        return scale, np.maximum(budget.aqueous, scale * 0.05)
+
+    # NH3 consumes H+ and HCl supplies it. Their net proton inventory
+    # can vanish even when both exchanges are large. Use the paired molar
+    # inventory to condition this row and start on the condensed side.
+    ammonium, proton, chloride = (keys.index(i) for i in (204, 205, 242))
+    paired = min(budget.conserved[ammonium], budget.conserved[chloride])
+    fit_scale = scale.copy()
+    fit_scale[proton] = max(scale[proton], paired)
+    baseline = np.maximum(budget.aqueous, fit_scale * 0.05)
+    baseline[ammonium] = max(baseline[ammonium], paired)
+    return fit_scale, baseline
+
+
 def _aqueous_gas_exchange(budget, surface, temperature, liquid):
     """Balance unreacted aqueous transfers and any finite interfacial sites."""
     p = budget.model
@@ -740,8 +764,12 @@ def _aqueous_gas_exchange(budget, surface, temperature, liquid):
     charged = bool(len(surface_idx))
     selected = np.r_[neutral, pos, neg]
     totalscale = np.maximum(np.abs(conserved), np.abs(matrix) @ gas0)
-    scale = np.maximum(totalscale, max(totalscale.max(), 1e-300) * 1e-10)
-    baseline = np.maximum(aqueous, scale * 0.05)
+    initial_scale = np.maximum(
+        totalscale, max(totalscale.max(), 1e-300) * 1e-10
+    )
+    scale, baseline = _wet_exchange_start(
+        budget, gas_active, keys, initial_scale
+    )
     independent = np.r_[neutral, pos]
     guess = np.r_[
         np.log(baseline[independent] / scale[independent]),
@@ -756,7 +784,7 @@ def _aqueous_gas_exchange(budget, surface, temperature, liquid):
         guess = np.r_[guess, 0.0, 0.0]
     zeros = np.zeros(len(ions))
 
-    def evaluate(v):
+    def evaluate(v, *, final=False):
         b = np.zeros_like(conserved)
         b[independent] = scale[independent] * np.exp(v[: len(independent)])
         weights = np.r_[
@@ -783,7 +811,14 @@ def _aqueous_gas_exchange(budget, surface, temperature, liquid):
             )
         remainder = b + matrix @ gas - conserved
         remainder[n:] += ads
-        constraints = remainder[selected] / scale[selected]
+        # A large potential exchange can help the fit, but only the actual
+        # initial or final gas terms may set the final balance tolerance.
+        norm = (
+            np.minimum(scale, np.maximum(initial_scale, np.abs(matrix) @ gas))
+            if final
+            else scale
+        )
+        constraints = remainder[selected] / norm[selected]
         if charged:
             qcap = surface.capacitance_f_m3 * R * temperature / FARADAY**2
             constraints = np.r_[
@@ -806,7 +841,7 @@ def _aqueous_gas_exchange(budget, surface, temperature, liquid):
         max_nfev=240,
         x_scale="jac",
     )
-    residual, result, gas, ads, phi, psi = evaluate(fit.x)
+    residual, result, gas, ads, phi, psi = evaluate(fit.x, final=True)
     err = float(np.max(abs(residual)))
     if not np.isfinite(err) or err > 1e-7:
         raise ConvergenceError(
