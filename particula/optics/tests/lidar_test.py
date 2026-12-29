@@ -63,19 +63,23 @@ def test_thin_gate_behind_opaque_layer(alpha):
     """Keep a weak signal even below roundoff relative to the first gate."""
     result = get_lidar_gate_integral([25, alpha], [1, 0.5], [0, 1, 4], [[2, 4]])
     # First order in alpha across the last two metres of the second layer.
-    np.testing.assert_allclose(result, [exp(-50) * (1 - 4 * alpha)], rtol=2e-15)
-
-
-def test_faint_integral_survives_underflow_per_metre():
-    """A 100 km Rayleigh gate behind depth 370 still has a finite return."""
-    result = get_lidar_gate_integral(
-        [0.037, 1e-5],
-        [0, 3e-5 / (8 * np.pi)],
-        [0, 10000, 110000],
-        [[10000, 110000]],
+    np.testing.assert_allclose(
+        result, [exp(-50) * (1 - 4 * alpha)], rtol=2e-15, atol=0
     )
+
+
+@pytest.mark.parametrize("layers", [1, 100, 1000])
+def test_faint_integral_survives_underflow_per_metre(layers):
+    """Refining a 100 km Rayleigh gate behind depth 370 preserves its sum."""
+    result = get_lidar_gate_integral(
+        np.r_[0.037, np.full(layers, 1e-5)],
+        np.r_[0, np.full(layers, 3e-5 / (8 * np.pi))],
+        np.r_[0, np.linspace(10000, 110000, layers + 1)],
+        [[10000, 110000], [0, 110000]],
+    )
+    # Including the non-scattering foreground must give the same integral.
     # exp(-740) * (1 - exp(-2)) * 3 / (16π), rounded to float64.
-    np.testing.assert_array_equal(result, [2.1616e-323])
+    np.testing.assert_array_equal(result, [2.1616e-323] * 2)
 
 
 @pytest.mark.parametrize("scale", [2.0**-1000, 1.0, 2.0**1000])
@@ -88,7 +92,14 @@ def test_length_scale_cancels_before_attenuation(scale):
         [[scale, 2 * scale]],
     )
     expected = exp(-200) * (1 - exp(-0.25)) / 16
-    np.testing.assert_allclose(result, [expected], rtol=2e-15)
+    np.testing.assert_allclose(result, [expected], rtol=2e-15, atol=0)
+
+
+def test_attenuated_integral_fits_despite_large_unattenuated_return():
+    """Avoid overflowing the backscatter times path before attenuation."""
+    result = get_lidar_gate_integral([0.23], [1e308], [0, 20], [[10, 20]])
+    expected = 1e308 * exp(-4.6) * (1 - exp(-4.6)) / 0.46
+    np.testing.assert_allclose(result, [expected], rtol=2e-15, atol=0)
 
 
 def test_material_beyond_last_gate_does_not_overflow():
