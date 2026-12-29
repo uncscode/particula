@@ -72,12 +72,26 @@ The initial observation and eight 0.125 s steps give nine samples. At
 If 550 nm is absent, use the listed channels to choose a recorded wavelength
 or calculate the missing channel from a saved aerosol state.
 
-With `water_vapor` set to the
-native gas species name, the reader also returns relative humidity on the
-(time, box) axes. This is gas-water partial pressure divided by the Buck
-saturation pressure at the current gas temperature. A value of 0.83 means
-83% RH, and values above one indicate supersaturation. Omit `water_vapor`
-if the gas has no water species.
+## Interpret relative humidity
+
+Set `water_vapor` to the gas species name for water to record
+`relative_humidity` on the (time, box) axes. Omit it if the gas has no
+water species. The recorder divides the water vapor partial pressure by
+the Buck saturation pressure at the current gas temperature. A value of
+0.83 means 83% RH.
+
+On both CPU and prepared Warp runs, the recorder uses **ice below 273.15 K**
+and **liquid water at or above 273.15 K**, regardless of the
+[phase selected for condensation](../processes/condensation.md#water-phase-and-numerical-accuracy).
+Below 273.15 K, a value above one means the air is supersaturated over ice
+but can still be subsaturated over supercooled liquid water.
+
+For a synthetic example, take air at 222 K with a water vapor partial
+pressure of 4.098 Pa. The Buck saturation pressure over ice is about
+3.415 Pa, so the recorder gives an RH of 1.20. For the same air,
+[Eq. 10 of Murphy and Koop (2005)](https://doi.org/10.1256/qj.04.94)
+gives a saturation pressure of about 5.526 Pa over supercooled liquid
+water. Relative to liquid water, the RH is 4.098 / 5.526 ≈ 0.742.
 
 ## Compare extinction with an instrument average
 
