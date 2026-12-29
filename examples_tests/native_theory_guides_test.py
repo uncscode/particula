@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -236,11 +237,56 @@ def test_warp_mass_and_diffusion_recipes(tmp_path, monkeypatch):
             namespace["test_diffusion_matches_numpy"]()
 
 
+@pytest.mark.parametrize(
+    ("lesson", "heading"),
+    [
+        ("kernels.md", "### Warp Functions"),
+        ("teaching/fluids.md", "### Brownian Coagulation Kernel"),
+    ],
+)
+def test_warp_davies_slip(tmp_path, lesson, heading):
+    """Check both compiled lessons against the diameter form at Kn = 1.36."""
+    import runpy
+
+    wp = pytest.importorskip("warp")
+    page = ROOT / "docs/contribute/architecture/warp" / lesson
+    section = page.read_text().split(heading)[1]
+    block = re.findall(r"```python\n(.*?)\n```", section, re.DOTALL)[0]
+    source = tmp_path / f"{page.stem}.py"
+    source.write_text(block)
+    namespace = runpy.run_path(str(source), run_name=page.stem)
+
+    diameter, mean_free_path = 100e-9, 68e-9
+    diameters = wp.array([diameter], dtype=float, device="cpu")
+    if lesson == "kernels.md":
+        slip = wp.zeros_like(diameters)
+        wp.launch(
+            namespace["compute_slip_corrections"],
+            dim=1,
+            inputs=[diameters, mean_free_path],
+            outputs=[slip],
+            device="cpu",
+        )
+    else:
+        slip = wp.map(
+            namespace["cunningham_correction"],
+            diameters,
+            mean_free_path,
+            device="cpu",
+        )
+    expected = 1 + 2 * mean_free_path / diameter * (
+        1.257 + 0.4 * np.exp(-0.55 * diameter / mean_free_path)
+    )
+    actual = slip.numpy()[0]
+    np.testing.assert_allclose(actual, expected, rtol=1e-6, atol=0)
+    assert f"{actual:.5f}" == "2.95181"
+
+
 def test_warp_brownian_motion_at_chamber_scale(tmp_path, monkeypatch):
     """Resolve nanometre steps at a nonzero position in the published loop."""
     import runpy
 
-    import pytest
+    from particula.particles import get_cunningham_slip_correction
     from particula.util.constants import BOLTZMANN_CONSTANT
 
     wp = pytest.importorskip("warp")
@@ -267,7 +313,7 @@ def test_warp_brownian_motion_at_chamber_scale(tmp_path, monkeypatch):
         # Growth precedes diffusion. Use the updated diameter in metres.
         diameter = float(result["diameters"][0])
         kn = 2 * 6.8e-8 / diameter
-        slip = 1 + kn * (1.257 + 0.4 * np.exp(-0.55 / kn))
+        slip = get_cunningham_slip_correction(kn)
         diffusion = (
             BOLTZMANN_CONSTANT
             * 298.15

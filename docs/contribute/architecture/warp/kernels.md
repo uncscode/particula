@@ -85,7 +85,15 @@ tolerance of 10⁻⁸ kg.
 
 Functions decorated with `@wp.func` can be called from kernels and are automatically inlined during compilation for optimal performance.
 
+The [Davies slip correction](../../../theory/properties/drag-inertia-settling.md#theory-3.3.1-eq1)
+uses the mean free path λ divided by the particle radius. For diameter
+`d`, this gives `Kn = 2λ/d`, so `exp(-1.10/Kn)` equals `exp(-0.55 d/λ)`.
+At `d = 100 nm` and `λ = 68 nm`, expect `Kn = 1.36` and `Cc = 2.95181`.
+
 ```python
+import warp as wp
+
+
 @wp.func
 def knudsen_number(diameter: float, mean_free_path: float) -> float:
     """Calculate Knudsen number for a particle."""
@@ -97,7 +105,7 @@ def cunningham_correction(knudsen: float) -> float:
     # Cc = 1 + Kn * (A1 + A2 * exp(-A3/Kn))
     A1 = 1.257
     A2 = 0.400
-    A3 = 0.55
+    A3 = 1.10
     return 1.0 + knudsen * (A1 + A2 * wp.exp(-A3 / knudsen))
 
 @wp.kernel
