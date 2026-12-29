@@ -700,3 +700,27 @@ def test_study_home_selects_articles_for_every_run(tmp_path, monkeypatch):
         f"docs/{home}/second.py": ["/a/", "/b/"],
         "website/results/second/manifest.json": ["/a/", "/b/"],
     }
+
+
+def test_viscosity_notice_follows_saved_execution(monkeypatch):
+    """Warn on retained runs until the underlying simulation is refreshed."""
+    monkeypatch.setattr(site, "_VISCOSITY_RUNS", {"old-law": ["chamber"]})
+    manifest = {
+        "example": "chamber",
+        "revision": "old-law",
+        "rendered_at": "2026-12-29",
+        "render_revision": "new-plot",
+    }
+    title, kind = site.result_notice("current", manifest)
+    assert kind == "caution" and "viscosity" in title
+    assert "Rerun before comparing" in site.render_credit(manifest)
+    assert "refresh needed" in site.result_notice("stale", manifest)[0]
+    for other in (
+        dict(manifest, example="unrelated"),
+        dict(manifest, revision="new-physics"),
+    ):
+        assert site.result_notice("current", other) == (
+            "Matching saved results",
+            "note",
+        )
+        assert "viscosity" not in site.render_credit(other)

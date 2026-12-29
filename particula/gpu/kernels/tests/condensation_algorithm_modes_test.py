@@ -1004,3 +1004,44 @@ def test_kappa_ros3_endpoint_jacobian(device, n_vol, absent):
     np.testing.assert_allclose(
         slopes["optimized"], slopes["reference"], rtol=2e-6, atol=1e-10
     )
+
+
+@pytest.mark.parametrize("n_vol", [1, 2])
+def test_prepared_paths_follow_temperature_at_fixed_diffusivity(device, n_vol):
+    """Refresh mapped paths after capture, with no direct pressure effect."""
+    base, strategy = _multivapor_case(
+        boxes=2, slots=64, n_mat=2, n_vol=n_vol, permute=True
+    )
+    # Identical inventories at different pressures. One vapor exercises
+    # the cooperative CUDA path and two exercise the mapped proposal.
+    base.particles.volume[:] = base.particles.volume[0]
+    strategy.surface_strategy = par.particles.SurfaceStrategyVolume(
+        surface_tension=0.072, density=1000.0
+    )
+    dt = 2e-4
+    expected = detached(base)
+    reference = par.dynamics.MassCondensation(
+        strategy, algorithm_mode="reference"
+    )
+    process = par.dynamics.MassCondensation(
+        strategy, algorithm_mode="optimized"
+    )
+    with process.prepare(
+        base, time_step=dt, device=device, condensation_reduction="chunked"
+    ) as sim:
+        if device != "cpu":
+            sim.capture()
+        for temperature in (298.15, 320.0):
+            sim.update_environment(
+                temperature=temperature, pressure=[101325.0, 80000.0]
+            )
+            sim.step()
+            actual = sim.snapshot()
+            expected.environment.temperature[:] = temperature
+            reference.execute(expected, time_step=dt, sub_steps=4)
+            for values, target in (
+                (actual.particles.masses, expected.particles.masses),
+                (actual.gas.concentration, expected.gas.concentration),
+            ):
+                np.testing.assert_array_equal(values[0], values[1])
+                np.testing.assert_allclose(values, target, rtol=1e-11, atol=0)
