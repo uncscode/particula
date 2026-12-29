@@ -4,6 +4,9 @@ Hinds, Aerosol Technology, 2nd ed. (1999), pp. 246, 250–251 and 254,
 Eqs. 11.7, 11.10–11 and 11.15–16, Table 11.5. These nominal ambient
 fractions assume wind speeds below 4 m/s. They do not predict personal
 deposition or instrument performance or establish regulatory compliance.
+
+All input precisions share the inclusive float64 endpoint 100e-6 m so
+promoting a valid float64 diameter to a wider type preserves its validity.
 """
 
 import numpy as np
