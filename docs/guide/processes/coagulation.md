@@ -572,10 +572,10 @@ on the Brownian strategy with positive-mass rows only. Both use its
 mobility radius. The combined strategy's own diagnostics use material
 radii, even when a Brownian child has a mobility law.
 
-The Brownian kernel ignores charge. When both partners carry charge,
-`diffusive_knudsen` also applies a Coulomb correction based on material
-radii. Use pairs with at least one neutral particle to check the kernel's
-neutral transport.
+The Brownian kernel ignores charge. With a mobility law,
+`diffusive_knudsen` also reports neutral transport even if the rows
+carry charge. Without the law it retains the original Coulomb correction.
+Calling `coulomb_potential_ratio` directly always uses material radii.
 
 The CPU strategy recalculates mobility from current per-particle mass,
 including after growth or a collision. Fixed bins and PDFs retain their

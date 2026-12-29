@@ -330,6 +330,26 @@ def test_transport_diagnostics(law):
     np.testing.assert_array_equal(
         b.coulomb_potential_ratio(p, T), plain.coulomb_potential_ratio(p, T)
     )
+    if law is None:
+        # The original sphere diagnostic includes electrostatic enhancement.
+        assert b.diffusive_knudsen(p, T, P)[0, 1] < kn
+    else:
+        np.testing.assert_allclose(
+            b.diffusive_knudsen(p, T, P), kn, rtol=1e-13, atol=0
+        )
+
+
+@pytest.mark.parametrize("method", ["friction_factor", "diffusive_knudsen"])
+def test_aggregate_diagnostics_require_material_rows(method):
+    """A free slot has no mobility radius for a direct diagnostic."""
+    p = _soot()
+    p.masses[0, 0] = 0
+    p.population[0, 0] = 0
+    b = par.dynamics.BrownianCoagulationStrategy(
+        RESOLVED, mobility_diameter=LAW
+    )
+    with pytest.raises(ValueError, match="particle mass"):
+        getattr(b, method)(p, T, P)
 
 
 @pytest.mark.parametrize(
