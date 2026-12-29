@@ -5,6 +5,7 @@
 import numpy as np
 import pytest
 from particula_aiomfac import (
+    ConvergenceError,
     MixtureSpec,
     SolidSalt,
     solve_ionic_solid_liquid,
@@ -19,6 +20,21 @@ from particula_aiomfac.adapter import AIOMFACActivity  # noqa: E402
 def _provider(extra=None):
     recipe = {"water": {16: 1}, **(extra or {"NaCl": {202: 1, 242: 1}})}
     return AIOMFACActivity(MixtureSpec(recipe), dict(enumerate(recipe)))
+
+
+def test_unresolved_solid_transfer_reports_salt_and_bracket():
+    """An extreme synthetic Ksp exhausts the solid transfer iterations."""
+    with pytest.raises(
+        ConvergenceError, match=r"solid transfer for NaCl .*\[0, .*\] mol/m³"
+    ):
+        solve_ionic_solid_liquid(
+            _provider(),
+            {"water": 1e-6},
+            {202: 1e-6, 242: 1e-6},
+            298.15,
+            {"NaCl": SolidSalt(-120)},
+            phase_mode="single_liquid",
+        )
 
 
 def test_halite_saturation_precipitation_and_redissolution():
