@@ -48,6 +48,10 @@ Using separate mixtures to fit each passage allows considerable freedom. We inst
 | Middle / first passage | 5.43 | 1.285 |
 | Middle / last passage | 13.89 | 1.286 |
 
+Why can’t mixing the histories close the gap? For the middle-to-first ratio, each history contributes in proportion to the number of crystals it supplies to the first passage. A history that supplies half that count gets half the weight in the average of the individual ratios. With common source weights, this average cannot exceed the largest individual ratio. For the second comparison the last passage supplies the weights.
+
+For differences in the sampling of ice relative to tagged gas to explain the remaining gap, sampling would have to favor the middle passage by at least 4.23 times compared with the first and 10.80 times compared with the last. These factors divide each observed ratio by its modeled maximum before rounding. They describe how large a sampling difference would be needed under the shared histories. The flight did not measure such a difference.
+
 This mismatch survives a ±10% change in optical size scale. In a separate control at one second of age and ice saturation, cooling from 231.5 to 229.5 K increased detected count by 1.00–1.35 times across nine seed and outlet combinations. The paper shows roughly a tenfold change across this temperature range with other conditions also changing. The calculation can reproduce features of one spectrum while missing the physical history responsible for how the count changed across the flight. Simultaneous duct aerosol, matched gas and ice measurements, and the early humidity history would narrow that interpretation. [Braun et al., Figure 12](https://amt.copernicus.org/articles/19/7951/2026/#section4)
 
 ## A few pre-existing large crystals could supply a tail the model missed

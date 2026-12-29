@@ -37,17 +37,19 @@ Discriminating among three *fixed* simulated populations is easier than excludin
 
 For a stronger test, we divided the dominant channel into eight intervals in log pulse amplitude. We trained a separate pulse score for each designated alternative, then determined the largest possible frequency of flagged pulses across budget-compatible model mixtures. The exact upper binomial tail at that frequency gives a count threshold for rejecting the budget. A prospective flight test would need to choose its score before viewing its pulses. These designs assume independent, representative, qualified particles inside the broad channel.
 
-| Fixed alternative under known nominal calibration | Independent pulses | Probability of rejecting the emitted-water budget | Maximum false rejection if budget-compatible |
-|---|---:|---:|---:|
-| Higher-mass population | 256 | 99.8% | 4.1% |
-| Intermediate-mass population | 256 | 18.4% | 4.7% |
-| Intermediate-mass population | 4,096 | 94.1% | 4.8% |
+| Target population at known calibration | Independent pulses | Flags needed to reject | Power | Maximum false rejection |
+|---|---:|---:|---:|---:|
+| Higher mass | 256 | 172 | 99.8% | 4.1% |
+| Intermediate mass | 256 | 238 | 18.4% | 4.6% |
+| Intermediate mass | 4,096 | 3,706 | 94.1% | 4.7% |
 
-The high-mass score flags 75.1% of pulses in its target population versus a budget-compatible ceiling of 61.7%. For the intermediate case those values are 91.2% and 89.7%, so many more particles are needed. The false-rejection and power results apply to the tested populations, gas and optical assumptions, and one prespecified decision rule per row. Bursts of crystals from the same parcel can reduce the effective sample size.
+For example, 172 flags in 256 pulses suffice to reject the budget under the high-mass rule. A budget-compatible population has at most a 4.1% chance of reaching that count under the nominal calibration. Under the specified high-mass population, the probability of at least 172 flags is 99.8%. The intermediate-mass rule scores pulses differently, so its cutoff applies only to flags counted with that rule.
+
+The high-mass score flags 75.1% of pulses in its target population versus a budget-compatible ceiling of 61.7%. For the intermediate case those values are 91.2% and 89.7%, so many more particles are needed. Bursts of crystals from the same parcel can reduce the effective sample size.
 
 ## Calibration uncertainty can erase the gain from counting more pulses
 
-We then challenged the same two scores with 36 combinations of reference material, angular collection range, gain and pulse spread. Both budget-compatible ceilings rose to at least 99.994%. With 256 pulses, even a sample in which every particle was flagged could occur too frequently under one of the budget-compatible calibrations to reject it at 5%. That failure concerns these decision rules and tested calibrations. It does not give a significance level for the 2023 flight.
+We then challenged both scores with 36 combinations of reference material, angular collection range, gain and pulse spread. Both budget-compatible ceilings rose to at least 99.994%. In the [archived power table](reproduction.md#which-data-are-measured) (`pulse/optics/source-power.csv`), `reject_at_or_above` becomes 257 for a sample of 256 pulses. Even flagging every pulse would leave a budget-compatible calibration that produces this outcome more than 5% of the time. Neither rule can reject the budget under these conditions. These probabilities describe a proposed experiment with the tested populations and calibrations. The 2023 flight supplied no pulse record for this test.
 
 The next measurement would pair the full raw-amplitude histogram with the actual discriminator table, gain settings and calibration. A second scattering angle or independent measurement of the same small crystals’ physical sizes would test which branch of the response they occupied. The separate 15–900 µm imaging probe on this flight could check the coarse tail, but it cannot resolve the dominant 1.10–2.83 µm channel. [FT5 instruments](https://amt.copernicus.org/articles/19/7951/2026/) · [Merged data catalogue and release information](https://halo-db.pa.op.dlr.de/dataset/11644)
 

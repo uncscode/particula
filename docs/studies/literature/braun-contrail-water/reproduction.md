@@ -8,14 +8,19 @@ The two refined reconstructions can be checked on a CPU. Multiplying each member
 
 ## Replot the physical size distributions and apparent spectrum
 
-Extract the complete source bundle. Keep `study.zip`, `example.py` and the `replay/` directory together. From that directory run
+For both commands, download the ZIP from the [worked budget check](check_budget.py) and extract it. Run the commands from the folder containing `example.py`, `study.zip` and `replay/`. Leave the inner `study.zip` compressed. If you see folders such as `spectra/` and `tracer/` but no launcher, you have the data archive alone.
 
 ```sh
 python example.py
 python replay/replay.py figures --output braun-results
 ```
 
-The first command uses the Python standard library. The plot also needs NumPy, pandas and Matplotlib. `braun-results/matched-optical-populations.png` shows the physical sizes of crystals the simulated probe admitted to its broad channel, their collected scattering response, and all 20 reported channel fractions. The same command also redraws the flight-and-probe schematic at `pulse/optics/overview.png` and the three-passage size bounds at `plume/flight-bounds.png` from the archived channel measurements and moment bounds. The launcher verifies SHA-256 hashes before writing input tables to the output directory. A fresh directory lets a reader reproduce the tables independently of earlier runs.
+The first command uses the Python standard library. To check its output by hand, open the tables in `pulse/optics/` inside `study.zip`. Select `equal native channels` in the `criterion` column and keep the `low` and `high` rows separate.
+
+1. In `refined-members.csv`, the 18 source fractions for each solution sum to one. Sum the products of `source_fraction` and `ice_kg` within each solution, including parcels that lost all their ice. You should get 7.543603 and 41.108392 kg per equivalent kg H₂.
+2. In `refined-channels.csv`, compare `refined` with `target_middle` for each of the 20 channels. Across both solutions the largest absolute difference is 3 × 10⁻¹¹ at the precision printed in the CSV. The `max_bin_error` column in `refined-profiles.csv` gives the value before the channel fractions were rounded (2.97 × 10⁻¹¹ for the lower inventory). Comparing with `target_empirical` instead tests agreement with the digitized flight. In the 31–35 µm channel that column contains about 0.0000384 of the count, while the fitted target is zero.
+
+The second command also needs NumPy, pandas and Matplotlib. `braun-results/matched-optical-populations.png` shows the physical sizes of crystals the simulated probe admitted to its broad channel, their collected scattering response, and all 20 reported channel fractions. The same command redraws the flight-and-probe schematic at `pulse/optics/overview.png` and the three-passage size bounds at `plume/flight-bounds.png`. The launcher verifies SHA-256 hashes before writing input tables to the output directory. Use a fresh directory for an independent replay.
 
 ## Which data are measured?
 
