@@ -24,27 +24,32 @@ def _nonnegative(name: str, values: ArrayLike) -> NDArray[np.float64]:
 
 def _yields(mass, density):
     """Integrate one column per parent, keeping both daughter moments."""
-    # Interval zero is entirely unresolved. In every other interval a
-    # daughter at fraction f of the span contributes 1-f and f pieces
-    # to the two endpoints. Their combined mass is the daughter's mass.
+    # A fine mode may contribute many pieces but almost no mass. Halve
+    # the cutoff down to machine precision to sample near zero even when
+    # the resolved grid is coarse. Integrate the remaining tail to zero.
+    fine_edges = np.ldexp(mass[0], np.arange(-np.finfo(float).nmant, 1))
+    split = fine_edges.size
+    edges = np.concatenate(([0.0], fine_edges, mass[1:]))
     nodes, weights = np.polynomial.legendre.leggauss(8)
     fraction = (nodes + 1) / 2
-    width = np.diff(mass, prepend=0.0)
-    samples = mass[:, None] - width[:, None] * (1 - fraction)
+    width = np.diff(edges)[:, None]
+    samples = edges[:-1, None] + width * fraction
     resolved = np.zeros((mass.size, mass.size))
     fines = np.zeros((2, mass.size))
     for j, parent in enumerate(mass):
-        points = samples[: j + 1]
+        points = samples[: split + j]
         values = _nonnegative(
             "daughter_density", density(points.copy(), float(parent))
         )
         if values.ndim and values.shape != points.shape:
             raise ValueError("daughter_density must match daughter masses")
-        pieces = values * width[: j + 1, None] * (weights / 2)
-        fines[0, j] = pieces[0].sum()
-        fines[1, j] = pieces[0] @ points[0]
-        resolved[:j, j] = pieces[1:] @ (1 - fraction)
-        resolved[1 : j + 1, j] += pieces[1:] @ fraction
+        pieces = values * width[: split + j] * (weights / 2)
+        fines[0, j] = pieces[:split].sum()
+        fines[1, j] = (pieces[:split] * points[:split]).sum()
+        # A resolved daughter at fraction f of the span contributes 1-f
+        # and f pieces to the endpoints, preserving both number and mass.
+        resolved[:j, j] = pieces[split:] @ (1 - fraction)
+        resolved[1 : j + 1, j] += pieces[split:] @ fraction
         recovered = mass[: j + 1] @ resolved[: j + 1, j] + fines[1, j]
         if not np.isclose(recovered, parent, rtol=1e-12, atol=0):
             raise ValueError(
@@ -75,6 +80,9 @@ class Breakup(RunnableABC):
             kg as a scalar or matching array. Use a smooth density whose
             mass integral recovers each parent to 1e-12 relative accuracy
             with eight-point Gauss–Legendre quadrature per interval.
+        daughter_yield: Optional independent expected pieces per burst,
+            shape (bins,). Supply this to reject a mismatch in the number
+            integral, which the mass check alone cannot detect.
 
     Each successful substep accumulates the number and mass crossing below
     the cutoff. Fines do not break again. Read both counters alongside the
@@ -87,6 +95,7 @@ class Breakup(RunnableABC):
         mass: ArrayLike,
         breakup_rate: ArrayLike,
         daughter_density: Callable[[NDArray[np.float64], float], ArrayLike],
+        daughter_yield: ArrayLike | None = None,
     ) -> None:
         """Integrate the supplied daughter law once on the fixed grid."""
         self._mass = _nonnegative("mass", mass)
@@ -104,6 +113,13 @@ class Breakup(RunnableABC):
             self._resolved, self._unresolved = _yields(
                 self._mass, daughter_density
             )
+        if daughter_yield is not None:
+            expected = _nonnegative("daughter_yield", daughter_yield)
+            actual = self._resolved.sum(axis=0) + self._unresolved[0]
+            if expected.shape != self._mass.shape or not np.allclose(
+                actual, expected, rtol=1e-12, atol=0
+            ):
+                raise ValueError("daughter_density must match daughter_yield")
         self._fines = np.empty((0, 2))
         self._composition: NDArray[np.float64] | None = None
 
@@ -142,8 +158,8 @@ class Breakup(RunnableABC):
     def _rate_box(self, aerosol):
         particles = aerosol.particles
         with np.errstate(over="raise", invalid="raise"):
-            events = self._rates * particles.population[0]
-            return (self._resolved @ events - events) / particles.volume[0]
+            events = self._rates * particles.slot_concentration_density[0]
+            return self._resolved @ events - events
 
     def _execute_box(self, aerosol, time_step, sub_steps=1):
         if time_step == 0:

@@ -232,3 +232,51 @@ def test_overflow_in_last_box_preserves_all_counts_and_fines():
         process.execute(aerosol, 1.0)
     assert_array_equal(aerosol.particles.population, [[1], [1e308]])
     assert process.fines_mass.size == 0
+
+
+def test_light_fine_mode_has_an_independent_number_moment():
+    """A whole piece can hide below the mass tolerance in a smooth law."""
+    mass = np.array([1e-18, 1e-16])
+    scale = 1e-13
+
+    def density(m, parent):
+        # Exponential tail above the smallest bin is below float64 range.
+        return (2 * (1 - scale) + np.exp(-m / parent / scale) / scale) / parent
+
+    process = Breakup(
+        mass=mass,
+        breakup_rate=[0, 1],
+        daughter_density=density,
+        daughter_yield=np.full(2, 3 - 2 * scale),
+    )
+    aerosol = _state(mass, [0, 1])
+    process.execute(aerosol, 1.0)
+    x = mass[0] / mass[1]
+    assert_allclose(process.fines_number, [1 + 2 * x * (1 - scale)], rtol=1e-12)
+    assert_allclose(
+        process.fines_mass, [mass[1] * (scale + x**2 * (1 - scale))], rtol=1e-12
+    )
+
+
+def test_yield_check_rejects_wrong_count_despite_mass_closure():
+    """Require the independently supplied number of daughters per parent."""
+    with pytest.raises(ValueError, match="daughter_yield"):
+        Breakup(
+            mass=[1e-18, 1e-16],
+            breakup_rate=[1, 1],
+            daughter_density=lambda m, parent: 2 / parent,
+            daughter_yield=[2, 3],
+        )
+
+
+def test_rate_normalizes_before_projecting_large_populations():
+    """The box total of new pieces can exceed the range of its density."""
+    mass = [1e-18, 1e-16]
+    aerosol = _state(mass, [0, 1e308], (2.0,))
+    process = Breakup(
+        mass=mass,
+        breakup_rate=[0, 1],
+        daughter_density=lambda m, parent: 6 * (1 - m / parent) / parent,
+    )
+    # Integrating 6(1-u)^2/(1-x) from x=0.01 to 1 gives 2(1-x)^2.
+    assert_allclose(process.rate(aerosol)[0, 0], 9.801e307, rtol=1e-14)
