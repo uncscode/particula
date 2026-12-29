@@ -1774,6 +1774,21 @@ def test_journal_before_status(
     assert all(_events(provider, op) == log for op, log in calls.items())
 
 
+@pytest.fixture(scope="module")
+def release_session(tmp_path_factory):
+    """Save the interrupted publication before any release attempt."""
+
+    def launch(client, script, provider, monkeypatch):
+        status, _ = _interrupt_publication(
+            client, script, provider, monkeypatch, pending=True, keep=True
+        )
+        assert len(_events(provider, "new")) == 1
+        assert _events(provider, "download")
+        return status
+
+    return _session_snapshot(tmp_path_factory, launch)
+
+
 @pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "failure",
@@ -1788,13 +1803,26 @@ def test_journal_before_status(
         "cutoff",
     ],
 )
-def test_release_intent(client, script, provider, monkeypatch, failure):
+def test_release_intent(
+    release_session, script, provider, monkeypatch, failure
+):
     """Reconcile a release across final status loss without restoring a keep."""
-    status, attempt = _interrupt_publication(
-        client, script, provider, monkeypatch, True, True
-    )
+    root, status = release_session(script, provider, monkeypatch)
+    client = ComputeClient(root)
+    (file,) = (root / "colab").glob("*/attempts/*/status.json")
+    attempt = file.parent
+    marker = attempt / "release.json"
+    saved = file.read_bytes()
+    assert json.loads(saved) == status and not marker.exists()
+    assert (attempt / "copies.pending.json").is_file()
+    assert not (attempt.parents[1] / "copies.json").exists()
+    active = provider.parent / "active"
+    assert active.read_text() == status["name"]
+    (provider.parent / "events").touch()  # Restored sessions have a fresh CLI.
+    calls = {
+        op: _events(provider, op) for op in ("new", "ssh", "upload", "download")
+    }
     ids = _ids(status)
-    downloads = _events(provider, "download")
     original = _colab.write
 
     def fail(path, record):
@@ -1830,11 +1858,9 @@ def test_release_intent(client, script, provider, monkeypatch, failure):
         if failure != "stopped":
             assert ref["cleanup_error"] == "cleanup"
     assert _events(provider, "stop") == ["stop -s original"]
-    if failure in ("stopped", "stop"):
-        assert (attempt / "release.json").read_bytes() == (
-            attempt / "binding.json"
-        ).read_bytes()
-    restarted = ComputeClient(client.root)
+    assert active.exists() == (failure != "stopped")
+    _assert_release_intent(file, saved, failure)
+    restarted = ComputeClient(root)
     if failure == "all_writes":
         assert _call(restarted, "release", **ids)["ok"]
     if failure in ("read", "probe", "changed", "cutoff"):
@@ -1845,6 +1871,7 @@ def test_release_intent(client, script, provider, monkeypatch, failure):
         reply = _call(restarted, "reconcile", **ids)
         assert reply["ok"], reply
         result = reply["result"]
+        assert _ids(result) == ids
         assert (
             result["cleanup"] == "released" and not result["possible_charges"]
         )
@@ -1855,8 +1882,31 @@ def test_release_intent(client, script, provider, monkeypatch, failure):
     assert _events(provider, "stop") == ["stop -s original"] * (
         1 if failure == "stopped" else 2
     )
-    assert _events(provider, "download") == downloads
-    assert len(_events(provider, "new")) == 1
+    assert not active.exists()
+    assert json.loads(file.read_bytes())["cleanup"] == "released"
+    assert (attempt / "work/result.txt").read_bytes() == b"10.0"
+    assert all(_events(provider, op) == log for op, log in calls.items())
+    if failure != "cutoff":
+        # Expiry could release the session even if the intent was lost.
+        cleanup_s = json.loads(provider.read_bytes())["cleanup_s"]
+        assert time.time() < status["deadline"] - cleanup_s
+
+
+def _assert_release_intent(file, saved, failure):
+    """Check which record survived the failed status update."""
+    marker = file.parent / "release.json"
+    if failure == "all_writes":
+        assert not marker.exists() and file.read_bytes() == saved
+    elif failure == "marker":
+        assert not marker.exists()
+        fallback = json.loads(file.read_bytes())
+        assert (
+            fallback["release_requested"] and fallback["cleanup"] == "pending"
+        )
+    else:
+        assert (
+            marker.read_bytes() == (file.parent / "binding.json").read_bytes()
+        )
 
 
 def _release_with_bad_marker(
