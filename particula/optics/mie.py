@@ -34,7 +34,10 @@ class MieEfficiencies(NamedTuple):
         scattering: Scattering efficiency.
         absorption: Absorption efficiency.
         asymmetry: Scattering-weighted cosine, zero when undefined.
-        backscatter: Radar-convention backscatter efficiency.
+        backscatter: Dimensionless radar backscatter efficiency. For a
+            sphere of radius r > 0, this is 4π times the differential
+            scattering cross section at 180° for unpolarized light divided
+            by the projected area πr². Zero for a sphere of zero radius.
         radiation_pressure: Extinction minus asymmetry times scattering.
         scattering_valid: Whether asymmetry is defined.
     """
