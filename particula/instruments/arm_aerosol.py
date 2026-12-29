@@ -519,6 +519,11 @@ def _channel_metadata(variable, channel):
                 metadata[key] = _text(getattr(variable, key))
     if channel.optional and hasattr(variable, "long_name"):
         metadata["long_name"] = _text(variable.long_name)
+    if channel.variable == "density_correction_factor" and hasattr(
+        variable, "correction_equation"
+    ):
+        # The source equation uses hPa and degrees Celsius, before conversion.
+        metadata["correction_equation"] = _text(variable.correction_equation)
     if hasattr(variable, "measured_wavelength"):
         metadata["measured_wavelength"] = _text(variable.measured_wavelength)
     return metadata
