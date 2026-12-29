@@ -33,7 +33,7 @@ CP = 1005.0
 FloatArray = NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L46-L46)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L47-L47)
 
 ## particula.dynamics.parcel.LATENT
 
@@ -95,6 +95,16 @@ WATER_FACTOR = 4 * np.pi / 3 * RHO_W
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L45-L45)
 
+## particula.dynamics.parcel._REFERENCE_RTOL
+
+*attribute* · *module attribute*
+
+```python
+_REFERENCE_RTOL = 2e-10
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L46-L46)
+
 ## particula.dynamics.parcel.ParcelInitialState
 
 *class* · *dataclass*
@@ -116,7 +126,7 @@ Initial physical state before equilibration at subsaturated humidity.
 - `dry_air_mass` (`float`) — Fixed dry air inventory (kg).
 - `height` (`float`) — Initial altitude (m).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L49-L71)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L50-L72)
 
 ### particula.dynamics.parcel.ParcelInitialState.dry_air_mass
 
@@ -126,7 +136,7 @@ Initial physical state before equilibration at subsaturated humidity.
 dry_air_mass: float = 1.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L70-L70)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L71-L71)
 
 ### particula.dynamics.parcel.ParcelInitialState.dry_radius
 
@@ -136,7 +146,7 @@ dry_air_mass: float = 1.0
 dry_radius: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L64-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L65-L65)
 
 ### particula.dynamics.parcel.ParcelInitialState.height
 
@@ -146,7 +156,7 @@ dry_radius: FloatArray
 height: float = 0.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L71-L71)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L72-L72)
 
 ### particula.dynamics.parcel.ParcelInitialState.kappa
 
@@ -156,7 +166,7 @@ height: float = 0.0
 kappa: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L66-L66)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L67-L67)
 
 ### particula.dynamics.parcel.ParcelInitialState.number
 
@@ -166,7 +176,7 @@ kappa: float
 number: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L65-L65)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L66-L66)
 
 ### particula.dynamics.parcel.ParcelInitialState.pressure
 
@@ -176,7 +186,7 @@ number: FloatArray
 pressure: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L67-L67)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L68-L68)
 
 ### particula.dynamics.parcel.ParcelInitialState.temperature
 
@@ -186,7 +196,7 @@ pressure: float
 temperature: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L68-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L69-L69)
 
 ### particula.dynamics.parcel.ParcelInitialState.vapor
 
@@ -196,7 +206,7 @@ temperature: float
 vapor: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L69-L69)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L70-L70)
 
 ### particula.dynamics.parcel.ParcelInitialState.__init__
 
@@ -227,7 +237,7 @@ min_step is the smallest permitted retry in seconds. max_trials bounds
 all evaluated trials, including unused speculative Warp trials. A linearized
 droplet relaxation limit also protects sensitivities near equilibrium.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L96-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L97-L107)
 
 ### particula.dynamics.parcel.ParcelRK23.max_trials
 
@@ -239,7 +249,7 @@ max_trials: int = 100000
 
 Inherited from: `particula.dynamics.parcel._ParcelAdaptiveControls`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L80-L80)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L81-L81)
 
 ### particula.dynamics.parcel.ParcelRK23.min_step
 
@@ -251,7 +261,7 @@ min_step: float = 1e-09
 
 Inherited from: `particula.dynamics.parcel._ParcelAdaptiveControls`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L79-L79)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L80-L80)
 
 ### particula.dynamics.parcel.ParcelRK23.rtol
 
@@ -263,7 +273,7 @@ rtol: float = 1e-05
 
 Inherited from: `particula.dynamics.parcel._ParcelAdaptiveControls`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L78-L78)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L79-L79)
 
 ### particula.dynamics.parcel.ParcelRK23.__init__
 
@@ -287,7 +297,7 @@ Inherited from: `particula.dynamics.parcel._ParcelAdaptiveControls`
 
 Reject invalid controller settings before device allocation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L82-L93)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L83-L94)
 
 ## particula.dynamics.parcel.ParcelROS3
 
@@ -304,7 +314,7 @@ Adaptive third-order Rosenbrock solver with a second-order estimator.
 Uses the coupled parcel Jacobian and explicit time derivative at each
 trial. rtol, min_step (s) and max_trials use the ParcelRK23 scales.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L109-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L110-L116)
 
 ### particula.dynamics.parcel.ParcelROS3.max_trials
 
@@ -316,7 +326,7 @@ max_trials: int = 100000
 
 Inherited from: `particula.dynamics.parcel._ParcelAdaptiveControls`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L80-L80)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L81-L81)
 
 ### particula.dynamics.parcel.ParcelROS3.min_step
 
@@ -328,7 +338,7 @@ min_step: float = 1e-09
 
 Inherited from: `particula.dynamics.parcel._ParcelAdaptiveControls`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L79-L79)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L80-L80)
 
 ### particula.dynamics.parcel.ParcelROS3.rtol
 
@@ -340,7 +350,7 @@ rtol: float = 1e-05
 
 Inherited from: `particula.dynamics.parcel._ParcelAdaptiveControls`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L78-L78)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L79-L79)
 
 ### particula.dynamics.parcel.ParcelROS3.__init__
 
@@ -364,7 +374,7 @@ Inherited from: `particula.dynamics.parcel._ParcelAdaptiveControls`
 
 Reject invalid controller settings before device allocation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L82-L93)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L83-L94)
 
 ## particula.dynamics.parcel.ParcelStepStatistics
 
@@ -379,7 +389,7 @@ Controller counts and smallest/largest accepted timestep (s).
 evaluated_trials includes speculative candidates discarded after the
 controller changes step size. rejected_steps counts controller rejections.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L118-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L119-L131)
 
 ### particula.dynamics.parcel.ParcelStepStatistics.accepted_steps
 
@@ -389,7 +399,7 @@ controller changes step size. rejected_steps counts controller rejections.
 accepted_steps: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L126-L126)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L127-L127)
 
 ### particula.dynamics.parcel.ParcelStepStatistics.evaluated_trials
 
@@ -399,7 +409,7 @@ accepted_steps: int
 evaluated_trials: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L130-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L131-L131)
 
 ### particula.dynamics.parcel.ParcelStepStatistics.maximum_step
 
@@ -409,7 +419,7 @@ evaluated_trials: int
 maximum_step: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L129-L129)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L130-L130)
 
 ### particula.dynamics.parcel.ParcelStepStatistics.minimum_step
 
@@ -419,7 +429,7 @@ maximum_step: float
 minimum_step: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L128-L128)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L129-L129)
 
 ### particula.dynamics.parcel.ParcelStepStatistics.rejected_steps
 
@@ -429,7 +439,7 @@ minimum_step: float
 rejected_steps: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L127-L127)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L128-L128)
 
 ### particula.dynamics.parcel.ParcelStepStatistics.__init__
 
@@ -458,7 +468,7 @@ and class. updraft_gradient is the terminal liquid mixing ratio derivative
 per m/s at fixed elapsed time, or None when unrequested. statistics
 contains work counts and step extrema for adaptive Warp execution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L133-L194)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L134-L195)
 
 ### particula.dynamics.parcel.ParcelTrajectory.height
 
@@ -468,7 +478,7 @@ contains work counts and step extrema for adaptive Warp execution.
 height: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L146-L146)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L147-L147)
 
 ### particula.dynamics.parcel.ParcelTrajectory.initial
 
@@ -478,7 +488,7 @@ height: FloatArray
 initial: ParcelInitialState
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L155-L155)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L156-L156)
 
 ### particula.dynamics.parcel.ParcelTrajectory.liquid
 
@@ -488,7 +498,7 @@ initial: ParcelInitialState
 liquid: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L151-L151)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L152-L152)
 
 ### particula.dynamics.parcel.ParcelTrajectory.pressure
 
@@ -498,7 +508,7 @@ liquid: FloatArray
 pressure: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L147-L147)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L148-L148)
 
 ### particula.dynamics.parcel.ParcelTrajectory.statistics
 
@@ -508,7 +518,7 @@ pressure: FloatArray
 statistics: ParcelStepStatistics | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L156-L156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L157-L157)
 
 ### particula.dynamics.parcel.ParcelTrajectory.supersaturation
 
@@ -518,7 +528,7 @@ statistics: ParcelStepStatistics | None = None
 supersaturation: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L152-L152)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L153-L153)
 
 ### particula.dynamics.parcel.ParcelTrajectory.temperature
 
@@ -528,7 +538,7 @@ supersaturation: FloatArray
 temperature: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L148-L148)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L149-L149)
 
 ### particula.dynamics.parcel.ParcelTrajectory.time
 
@@ -538,7 +548,7 @@ temperature: FloatArray
 time: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L145-L145)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L146-L146)
 
 ### particula.dynamics.parcel.ParcelTrajectory.updraft_gradient
 
@@ -548,7 +558,7 @@ time: FloatArray
 updraft_gradient: float | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L154-L154)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L155-L155)
 
 ### particula.dynamics.parcel.ParcelTrajectory.vapor
 
@@ -558,7 +568,7 @@ updraft_gradient: float | None
 vapor: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L150-L150)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L151-L151)
 
 ### particula.dynamics.parcel.ParcelTrajectory.volume
 
@@ -568,7 +578,7 @@ vapor: FloatArray
 volume: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L149-L149)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L150-L150)
 
 ### particula.dynamics.parcel.ParcelTrajectory.wet_radius
 
@@ -578,7 +588,7 @@ volume: FloatArray
 wet_radius: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L153-L153)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L154-L154)
 
 ### particula.dynamics.parcel.ParcelTrajectory.__init__
 
@@ -605,7 +615,7 @@ Supply dry material density (kg/m³) to convert the fixed dry volumes
 to mass. Gas holds water vapor in kg/m³. The native box retains its
 physical parcel volume and bin counts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L158-L194)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L159-L195)
 
 ## particula.dynamics.parcel._ParcelAdaptiveControls
 
@@ -617,7 +627,7 @@ class _ParcelAdaptiveControls
 
 Shared local error tolerance and adaptive trial limits.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L74-L93)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L75-L94)
 
 ### particula.dynamics.parcel._ParcelAdaptiveControls.max_trials
 
@@ -627,7 +637,7 @@ Shared local error tolerance and adaptive trial limits.
 max_trials: int = 100000
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L80-L80)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L81-L81)
 
 ### particula.dynamics.parcel._ParcelAdaptiveControls.min_step
 
@@ -637,7 +647,7 @@ max_trials: int = 100000
 min_step: float = 1e-09
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L79-L79)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L80-L80)
 
 ### particula.dynamics.parcel._ParcelAdaptiveControls.rtol
 
@@ -647,7 +657,7 @@ min_step: float = 1e-09
 rtol: float = 1e-05
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L78-L78)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L79-L79)
 
 ### particula.dynamics.parcel._ParcelAdaptiveControls.__init__
 
@@ -669,7 +679,7 @@ def __post_init__()
 
 Reject invalid controller settings before device allocation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L82-L93)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L83-L94)
 
 ## particula.dynamics.parcel._WaterGrowth
 
@@ -681,7 +691,7 @@ class _WaterGrowth
 
 Raw class rates (m²/s) and the factors used to compute them.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L286-L296)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L287-L297)
 
 ### particula.dynamics.parcel._WaterGrowth.activity
 
@@ -691,7 +701,7 @@ Raw class rates (m²/s) and the factors used to compute them.
 activity: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L295-L295)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L296-L296)
 
 ### particula.dynamics.parcel._WaterGrowth.conductivity
 
@@ -701,7 +711,7 @@ activity: FloatArray
 conductivity: float | FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L294-L294)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L295-L295)
 
 ### particula.dynamics.parcel._WaterGrowth.diffusion
 
@@ -711,7 +721,7 @@ conductivity: float | FloatArray
 diffusion: float | FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L292-L292)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L293-L293)
 
 ### particula.dynamics.parcel._WaterGrowth.dr2
 
@@ -721,7 +731,7 @@ diffusion: float | FloatArray
 dr2: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L290-L290)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L291-L291)
 
 ### particula.dynamics.parcel._WaterGrowth.equilibrium
 
@@ -731,7 +741,7 @@ dr2: FloatArray
 equilibrium: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L291-L291)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L292-L292)
 
 ### particula.dynamics.parcel._WaterGrowth.kelvin
 
@@ -741,7 +751,7 @@ equilibrium: FloatArray
 kelvin: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L296-L296)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L297-L297)
 
 ### particula.dynamics.parcel._WaterGrowth.resistance
 
@@ -751,7 +761,7 @@ kelvin: FloatArray
 resistance: float | FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L293-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L294-L294)
 
 ### particula.dynamics.parcel._WaterGrowth.__init__
 
@@ -773,19 +783,19 @@ def _check_history(updraft, stop, initial, adaptive, gradient)
 
 Validate coverage and the available forward integrations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L458-L469)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L464-L475)
 
 ## particula.dynamics.parcel._cpu_reference
 
 *function*
 
 ```python
-def _cpu_reference(initial, wet, time, updraft, phase_exchange)
+def _cpu_reference(initial, wet, time, updraft, phase_exchange, *, rtol=_REFERENCE_RTOL)
 ```
 
 Integrate pressure, temperature, vapor and squared radii.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L336-L408)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L337-L414)
 
 ## particula.dynamics.parcel._equilibrium
 
@@ -797,7 +807,7 @@ def _equilibrium(radius, dry_radius, temperature, kappa, *, water_r3=None)
 
 Evaluate the full κ-Köhler equilibrium saturation ratio.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L221-L226)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L222-L227)
 
 ## particula.dynamics.parcel._equilibrium_factors
 
@@ -809,7 +819,7 @@ def _equilibrium_factors(radius, dry_radius, temperature, kappa, *, water_r3: Fl
 
 Use carried liquid volume divided by 4π/3 (m³) when available.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L202-L218)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L203-L219)
 
 ## particula.dynamics.parcel._initial_radii
 
@@ -819,7 +829,7 @@ Use carried liquid volume divided by 4π/3 (m³) when available.
 def _initial_radii(initial)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L229-L283)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L230-L284)
 
 ## particula.dynamics.parcel._parcel_output_times
 
@@ -831,7 +841,19 @@ def _parcel_output_times(steps, timestep, updraft)
 
 Validate common parcel forcing and construct the output time grid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L411-L430)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L417-L436)
+
+## particula.dynamics.parcel._radau_rtol
+
+*function*
+
+```python
+def _radau_rtol(initial, device, cpu_rtol)
+```
+
+Limit relaxation to the single-water reference before dispatch.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L478-L488)
 
 ## particula.dynamics.parcel._run_multivapor
 
@@ -843,7 +865,7 @@ def _run_multivapor(initial, time, updraft, device, adaptive, phase_exchange, gr
 
 Dispatch the explicit wet-state parcel after validating its controls.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L433-L455)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L439-L461)
 
 ## particula.dynamics.parcel._saturation_pressure
 
@@ -855,7 +877,7 @@ def _saturation_pressure(temperature)
 
 Liquid-water saturation pressure (Pa), constant-L Clausius-Clapeyron.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L197-L199)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L198-L200)
 
 ## particula.dynamics.parcel._water_growth
 
@@ -873,17 +895,23 @@ pressure (Pa) may be scalar or aligned by class. Positive means growth.
 Optional per-class water_r3 (liquid volume divided by 4π/3, m³) preserves
 thin films when the wet radius rounds to the dry radius.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L299-L333)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L300-L334)
 
 ## particula.dynamics.parcel.run_parcel
 
 *function*
 
 ```python
-def run_parcel(initial: ParcelInitialState | MultiVaporParcelInitialState, *, updraft: float | TabulatedUpdraft | CirrusWave, timestep: float, steps: int, device: str = 'cpu', gradient: bool = False, phase_exchange: bool = True, adaptive: ParcelRK23 | ParcelROS3 | None = None) -> ParcelTrajectory | MultiVaporParcelTrajectory
+def run_parcel(initial: ParcelInitialState | MultiVaporParcelInitialState, *, updraft: float | TabulatedUpdraft | CirrusWave, timestep: float, steps: int, device: str = 'cpu', gradient: bool = False, phase_exchange: bool = True, adaptive: ParcelRK23 | ParcelROS3 | None = None, cpu_rtol: float | None = None) -> ParcelTrajectory | MultiVaporParcelTrajectory
 ```
 
 Advance a parcel under prescribed signed vertical velocity.
+
+The default high-accuracy CPU Radau reference can take many internal
+steps on slow lifts with many particles per kilogram of dry air. For
+single-water parcels with a constant updraft, try device="warp:cpu",
+adaptive=ParcelROS3().
+Wind histories support CPU Radau and forward fixed-step Warp only.
 
 **Parameters**
 
@@ -895,6 +923,7 @@ Advance a parcel under prescribed signed vertical velocity.
 - `gradient` (`bool`) (default: `False`) — Use Warp reverse mode for terminal liquid versus updraft.
 - `phase_exchange` (`bool`) (default: `True`) — Enable signed condensation and latent feedback. A passive run retains the initial equilibrium water on each class.
 - `adaptive` (`ParcelRK23 | ParcelROS3 | None`) (default: `None`) — Optional Warp RK23 or ROS3 controls. Internal steps end at the requested output times. The gradient follows the accepted discrete schedule.
+- `cpu_rtol` (`float | None`) (default: `None`) — Relative local error tolerance for single-water CPU Radau, including wind histories. None retains 2e-10. The value after conversion to float64 must lie in [2e-10, 1e-7]. Component absolute tolerances scale in proportion to this value. Check the trajectory and water budget against the default.
 
 **Returns**
 
@@ -904,4 +933,4 @@ Advance a parcel under prescribed signed vertical velocity.
 
 - `ValueError` — Invalid state, backend, integration interval or trajectory.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L472-L589)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L491-L623)
