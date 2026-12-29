@@ -3,6 +3,8 @@
 import hashlib
 import json
 from dataclasses import asdict, dataclass
+from math import isfinite
+from numbers import Real
 
 import numpy as np
 
@@ -17,6 +19,7 @@ class DustClass:
     threshold is friction velocity (m/s), coefficient is kg/m²/s above
     normalized excess shear, diameter is m, density is kg/m³, slip is
     prescribed downward terminal speed (m/s), fractions are dry mass fractions.
+    With patch motion enabled, all classes share the sand's stopping threshold.
     """
 
     name: str
@@ -57,16 +60,42 @@ class DustClass:
 
 @dataclass(frozen=True)
 class BedPatch:
-    """A bottom cell's erodible slope area (m²) and initial kg per class."""
+    """A bottom cell's erodible slope area (m²) and initial kg per class.
+
+    Set start_threshold to the sand's starting friction velocity (m/s)
+    to share motion across dust classes. Between stop and start the patch
+    begins at rest unless initially_moving is True. Omit start_threshold
+    to use independent class thresholds without memory.
+    """
 
     name: str
     cell: int
     area: float
     available: tuple
+    start_threshold: float | None = None
+    initially_moving: bool = False
 
     def __post_init__(self):
         """Check patch identity, physical surface area and inventory."""
         object.__setattr__(self, "available", tuple(self.available))
+        if not isinstance(self.initially_moving, (bool, np.bool_)):
+            raise ValueError("initially_moving must be boolean")
+        object.__setattr__(
+            self, "initially_moving", bool(self.initially_moving)
+        )
+        if self.initially_moving and self.start_threshold is None:
+            raise ValueError("initially_moving requires a start threshold")
+        if self.start_threshold is not None:
+            if (
+                isinstance(self.start_threshold, bool)
+                or not isinstance(self.start_threshold, Real)
+                or not isfinite(self.start_threshold)
+                or self.start_threshold <= 0
+            ):
+                raise ValueError("supply a positive finite start threshold")
+            object.__setattr__(
+                self, "start_threshold", float(self.start_threshold)
+            )
         if (
             not isinstance(self.name, str)
             or not self.name.strip()
@@ -78,6 +107,13 @@ class BedPatch:
             or min(self.available) < 0
         ):
             raise ValueError("invalid bed patch")
+
+    def _configuration(self):
+        """Keep existing replay signatures for memoryless patches."""
+        config = asdict(self)
+        if self.start_threshold is None:
+            del config["start_threshold"], config["initially_moving"]
+        return config
 
 
 def _excess_integral(u0, u1, threshold, cd):
@@ -104,12 +140,60 @@ def _excess_integral(u0, u1, threshold, cd):
     return result / threshold**2
 
 
+def _moving_integral(u0, u1, stop, start, cd, moving, right):
+    """Return normalized excess during sand motion and the final motion.
+
+    Along a straight wind segment the speed can only decrease then
+    increase. A moving patch can stop once (even at a tangent), then
+    restart once. Times below are fractions of the segment.
+    """
+    scale = np.sqrt(cd)
+    if start == stop:
+        return _excess_integral(u0, u1, stop, cd), right > stop
+    if not moving and right < start:
+        return 0.0, False
+
+    d = u1 - u0
+    length = np.linalg.norm(d)
+    if length == 0:
+        return _excess_integral(u0, u1, stop, cd), moving
+
+    # Project onto the wind line. At distance x from its nearest point
+    # to the origin, friction speed squared is minimum² + Cd * x².
+    direction = d / length
+    center = -(u0 @ direction)
+    # Evaluate friction speed as at a forcing knot. Rounding a tangent
+    # upward can incorrectly keep motion through the entire rising leg.
+    minimum = scale * np.linalg.norm(u0 + center * direction)
+    if (
+        moving
+        and right > stop
+        and not (0 < center < length and minimum <= stop)
+    ):
+        return _excess_integral(u0, u1, stop, cd), True
+
+    def distance(level):
+        return np.sqrt(max(0.0, (level - minimum) * (level + minimum))) / scale
+
+    total = 0.0
+    if moving:
+        off = np.clip((center - distance(stop)) / length, 0.0, 1.0)
+        total = off * _excess_integral(u0, u0 + off * d, stop, cd)
+    if right > start:
+        on = np.clip((center + distance(start)) / length, 0.0, 1.0)
+        total += (1 - on) * _excess_integral(u0 + on * d, u1, stop, cd)
+    return total, right >= start
+
+
 class SurfaceEmission:
     """Prescribed bed exchange integrated over accepted replay intervals.
 
     Each interval's integrated release enters at its left endpoint. Refining
     accepted intervals refines the resulting transport timing. Forcing and
     emission have independent outputs and share the same fixed grid and clock.
+    For patches with a start threshold, moving[boundary, patch] records
+    sand motion at accepted replay times. Other columns are False, and
+    moving is None when all patches use the memoryless law.
     """
 
     def __init__(
@@ -200,7 +284,7 @@ class SurfaceEmission:
             self.forcing_id,
             representation,
             list(self.materials),
-            [asdict(p) for p in self.patches],
+            [p._configuration() for p in self.patches],
             [asdict(d) for d in self.classes],
             drag_coefficient,
             reference_height,
@@ -209,6 +293,9 @@ class SurfaceEmission:
         digest = hashlib.sha256(
             json.dumps(config, sort_keys=True, allow_nan=False).encode()
         )
+        if self.moving is not None:
+            digest.update(self.moving.tobytes())
+            self.moving.setflags(write=False)
         for a in (
             self.emitted,
             self.remaining,
@@ -249,23 +336,61 @@ class SurfaceEmission:
         ref[:, 2] = grid.bounds[2][0] + reference_height / jac
         return ref
 
+    def _initial_motion(self, boundaries):
+        """Apply the first wind to each patch's prescribed initial state."""
+        motion = np.zeros(len(self.patches), dtype=bool)
+        self.moving = None
+        if all(p.start_threshold is None for p in self.patches):
+            return motion
+        stop = self.classes[0].threshold
+        for p, patch in enumerate(self.patches):
+            if patch.start_threshold is None:
+                continue
+            if patch.start_threshold < stop or any(
+                d.threshold != stop for d in self.classes
+            ):
+                raise ValueError(
+                    "sand motion requires a common class threshold "
+                    "at or below the patch start threshold"
+                )
+            speed = self.friction_velocity[0, p]
+            motion[p] = speed > stop and (
+                patch.initially_moving or speed >= patch.start_threshold
+            )
+        self.moving = np.empty((boundaries, len(motion)), dtype=bool)
+        self.moving[0] = motion
+        return motion
+
     def _integrate(self, forcing, knots, wind, drag_coefficient):
         mass = np.array([p.available for p in self.patches], dtype=float)
         self.remaining = np.empty((len(forcing.times), *mass.shape))
         self.remaining[0] = mass
         self.emitted = np.zeros((len(forcing.frames), *mass.shape))
+        motion = self._initial_motion(len(forcing.times))
+        stop = self.classes[0].threshold
         for k, (start, end) in enumerate(
             zip(knots[:-1], knots[1:], strict=True)
         ):
             i = np.searchsorted(forcing.times, start, side="right") - 1
             for p, patch in enumerate(self.patches):
-                for j, dust in enumerate(self.classes):
-                    integral = _excess_integral(
+                if patch.start_threshold is not None:
+                    integral, motion[p] = _moving_integral(
                         wind[k, p],
                         wind[k + 1, p],
-                        dust.threshold,
+                        stop,
+                        patch.start_threshold,
                         drag_coefficient,
+                        motion[p],
+                        self.friction_velocity[k + 1, p],
                     )
+                for j, dust in enumerate(self.classes):
+                    if patch.start_threshold is None:
+                        integral = _excess_integral(
+                            wind[k, p],
+                            wind[k + 1, p],
+                            dust.threshold,
+                            drag_coefficient,
+                        )
                     dm = min(
                         mass[p, j],
                         patch.area
@@ -277,6 +402,8 @@ class SurfaceEmission:
                     self.emitted[i, p, j] += dm
             if end == forcing.times[i + 1]:
                 self.remaining[i + 1] = mass
+                if self.moving is not None:
+                    self.moving[i + 1] = motion
 
     def bind(self, forcing, layout):
         """Check compatibility and construct stable weighted resolved slots."""

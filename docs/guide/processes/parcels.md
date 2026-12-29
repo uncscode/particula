@@ -597,6 +597,16 @@ For finite bed patches, specify a mass and threshold for each size class.
 Use the remaining bed inventory and the airborne, deposited and exported
 totals to check what each gust removed. [Two gusts over a dune](../../studies/examples/particle-processes/gust_dust_emission.py)
 
+When hopping sand drives [dust emission](../../theory/dynamics/surface-emission.md#theory-dust-from-sand),
+set `BedPatch.start_threshold` to the sand's starting friction velocity
+and every `DustClass.threshold` to its stopping friction velocity. Supply
+both in m/s, with start at least as high as stop. Each patch remembers
+motion independently. Set `initially_moving=True` on a patch if sand is
+already moving in the band between thresholds. Otherwise it starts at rest.
+Read `surface.moving[run.index]` for the motion at a completed boundary.
+For restart, rebuild the same source with the original inputs and restore
+the grid checkpoint. Omitting the start keeps the single-threshold law.
+
 For an independent CFD comparison, import the pressure-corrected face fluxes
 and compare the replay with the scalar transported by the host at the same
 time. The example download supplies the frozen cavity data. [OpenFOAM cavity replay](../../studies/validation/prescribed-flow/cavity_replay.py)

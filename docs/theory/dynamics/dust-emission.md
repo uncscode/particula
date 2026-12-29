@@ -362,7 +362,7 @@ How much dust does one landing free? On our looser soil about two thirds of a 5 
 > The wind sets how often the ground is hit, and the ground sets what comes loose. Ask what share it gives, over what length, and how much of it has already fallen back.
 
 <a id="theory-12.2.2-p29"></a>
-Particula’s [wind-driven emission](surface-emission.md#theory-dust-from-sand) can carry this case. It releases dust from a finite patch as the wind passes a threshold. That page shows how to choose the threshold and the coefficient so that, while sand moves, the release is $\alpha$ times the sand flux of §12.1. The law has no memory. In a wind between the stop and the start it releases dust even if the sand lies at rest. To see what a second gust can lift, [follow the dry mass from the bed into the air](surface-emission.md) for each size class.
+Particula’s [wind-driven emission](surface-emission.md#theory-dust-from-sand) can carry this case. It releases dust from a finite patch as the wind passes a threshold. That page shows how to choose the threshold and the coefficient so that, while sand moves, the release is $\alpha$ times the sand flux of §12.1. Give the patch a start threshold as well so that a wind between the stop and the start lifts dust only if sand was already moving. To see what a second gust can lift, [follow the dry mass from the bed into the air](surface-emission.md) for each size class.
 
 <a id="theory-12.2.2-p30"></a>
 Our dust has now left the field. The coarse part has already started to fall, and the fine part can stay up for days. What happens to it on the way, and how can someone far downwind tell where it came from? [Section 12.3](dust-transport.md#theory-12.3-p1) travels with the dust.

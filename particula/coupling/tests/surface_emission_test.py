@@ -187,3 +187,242 @@ def test_internal_wind_knot_and_patch_area():
     np.testing.assert_allclose(surf.emitted[0, 0], [2.0, 8.0 / 3.0])
     with pytest.raises(ValueError, match="area exceeds"):
         source(steady, gust, "binned", patches=(replace(PATCH, area=11.0),))
+
+
+@pytest.mark.parametrize(
+    ("minutes", "grams"),
+    [
+        ([8] * 60, 0.0),
+        ([8, 7] * 30, 0.0),
+        ([9] + [8] * 59, 1.670),
+        ([9, 7] * 30, 1.892),
+    ],
+)
+def test_hourly_sand_histories(minutes, grams):
+    """Reproduce constant minute holds, not linear ramps between samples."""
+    dust = replace(
+        CLASSES[0], threshold=np.sqrt(0.100 / 1.2), coefficient=1.795e-6
+    )
+    patch = BedPatch(
+        "sand", 0, 1.0, (1.0,), start_threshold=np.sqrt(0.150 / 1.2)
+    )
+    holds = {u: setup([u, u], [0.0, 60.0]) for u in set(minutes)}
+    total = 0.0
+    for speed in minutes:
+        surf = SurfaceEmission(
+            *holds[speed],
+            [patch],
+            [dust],
+            LAYOUT.materials,
+            reference_height=2.0,
+            ejection_height=0.25,
+            drag_coefficient=0.0016313,
+            representation="binned",
+        )
+        total += surf.emitted[0, 0, 0]
+        patch = replace(
+            patch,
+            available=tuple(surf.remaining[-1, 0]),
+            initially_moving=surf.moving[-1, 0],
+        )
+    assert round(total * 1000, 3) == grams
+
+
+def test_motion_crossings_and_internal_knot():
+    """At unit acceleration, start at 2 s and stop at 5 s."""
+    patch = replace(
+        PATCH, area=1.0, available=(50.0, 50.0), start_threshold=2.0
+    )
+    _, gust = setup([0, 3, 0], [0, 3, 6])
+    coarse, _ = setup([0, 0], [0, 6])
+    split, _ = setup([0] * 7, range(7))
+    whole = source(coarse, gust, "binned", patches=[patch])
+    parts = source(split, gust, "binned", patches=[patch])
+    # Integrate (u² - 1) from 2 to 3, then 3 to 2 and 2 to 1.
+    expected = [0, 0, 16 / 3, 16 / 3, 4 / 3, 0]
+    np.testing.assert_allclose(parts.emitted[:, 0, 0], expected, rtol=1e-14)
+    np.testing.assert_array_equal(parts.moving[:, 0], [0, 0, 1, 1, 1, 0, 0])
+    np.testing.assert_allclose(whole.emitted, sum(expected), rtol=1e-14)
+    # Splitting changes the order of subtractions from the finite bed.
+    for surf in (whole, parts):
+        np.testing.assert_allclose(
+            surf.remaining[-1], 38, rtol=0, atol=np.spacing(38.0)
+        )
+
+
+@pytest.mark.parametrize("north", [0.6, 1.0])
+def test_vector_reversal_and_tangent(north):
+    """Stop on the way in (including a touch), restart on the way out."""
+    patch = replace(
+        PATCH,
+        area=1.0,
+        available=(50.0, 50.0),
+        start_threshold=np.hypot(1.5, north),
+    )
+    _, wind = setup([-2, 2], [0, 4], north=north)
+
+    # With east x=t-2, integrate x² + north² - 1 on each active leg.
+    def primitive(x):
+        return x**3 / 3 + (north**2 - 1) * x
+
+    off = -0.8 if north == 0.6 else 0.0
+    kg = primitive(off) - primitive(-2) + primitive(2) - primitive(1.5)
+    for times in ([0, 4], [0, 1, 2, 3, 4]):
+        forcing, _ = setup([0] * len(times), times)
+        surf = source(forcing, wind, "binned", patches=[patch])
+        np.testing.assert_allclose(surf.emitted.sum(axis=0), kg, rtol=1e-14)
+        assert surf.moving[-1, 0]
+
+
+def test_equal_thresholds_preserve_single_threshold_release():
+    """Identical start and stop levels preserve the exact original integral."""
+    forcing, wind = setup([0, 1, 1, 2, -2, 0], range(6))
+    plain = source(forcing, wind, "resolved")
+    equal = source(
+        forcing, wind, "resolved", patches=[replace(PATCH, start_threshold=1.0)]
+    )
+    assert plain.moving is None
+    for key in ("emitted", "remaining", "records"):
+        np.testing.assert_array_equal(getattr(equal, key), getattr(plain, key))
+
+
+@pytest.mark.parametrize("mode", ["binned", "resolved"])
+@pytest.mark.parametrize(
+    ("initial", "speed", "coarse"), [(True, 1.5, 2.5), (False, 2, 10 / 3)]
+)
+def test_independent_patches_share_motion_across_classes(
+    mode, initial, speed, coarse, tmp_path
+):
+    """Restart in the band, with depleted fines and a second patch at rest."""
+    patch = replace(PATCH, area=1.0, start_threshold=2.0, available=(0.1, 10.0))
+    patches = [
+        replace(patch, start_threshold=2.5),
+        replace(patch, name="toe", initially_moving=initial),
+    ]
+    forcing, flow = setup([speed, 1.5, 1.5], [0, 1, 2])
+
+    def fresh():
+        return GridRun(
+            forcing,
+            LAYOUT,
+            np.zeros((1, LAYOUT.width)),
+            surface=source(forcing, flow, mode, patches=patches),
+        )
+
+    run = fresh()
+    run.advance()
+    path = tmp_path / "moving.npz"
+    run.checkpoint(path)
+    with np.load(path) as archive:
+        saved = dict(archive)
+    np.testing.assert_array_equal(saved["surface_moving"], [False, True])
+    clone = fresh()
+    clone.restore(path)
+    assert clone.index == 1
+    run.advance()
+    clone.advance()
+    for key, value in run.snapshot().items():
+        np.testing.assert_array_equal(clone.snapshot()[key], value)
+    out = clone.budget()
+    kg = np.array([[0, 0], [0.1, coarse]])
+    np.testing.assert_allclose(
+        out["surface_emitted_kg"], kg, rtol=1e-15, atol=0
+    )
+    np.testing.assert_allclose(
+        out["surface_bed_kg"] + kg,
+        [p.available for p in patches],
+        rtol=1e-15,
+        atol=0,
+    )
+    airborne = (
+        out["state"][2:].reshape(2, 2).sum(axis=0)
+        if mode == "binned"
+        else out["airborne"][2:]
+    )
+    np.testing.assert_allclose(
+        airborne,
+        kg.sum(axis=0) @ np.array([d.fractions for d in CLASSES]),
+        rtol=1e-14,
+    )
+
+    for bad in ([True, False], [0, 1], None):
+        if bad is None:
+            del saved["surface_moving"]
+        else:
+            saved["surface_moving"] = bad
+        np.savez(path, **saved)
+        with pytest.raises(ValueError, match="sand motion"):
+            clone.restore(path)
+        assert clone.index == 2
+
+
+def test_motion_validation_and_replay_identity():
+    """Reject ambiguous sand properties and bind motion even with zero flux."""
+    for invalid in (0, -1, np.inf, np.nan, True, [2]):
+        with pytest.raises(ValueError, match="start threshold"):
+            replace(PATCH, start_threshold=invalid)
+    with pytest.raises(ValueError, match="initially_moving"):
+        replace(PATCH, initially_moving=True)
+    with pytest.raises(ValueError, match="boolean"):
+        replace(PATCH, start_threshold=2.0, initially_moving=1)
+    forcing, flow = setup([0, 0], [0, 1])
+    with pytest.raises(ValueError, match="common class threshold"):
+        source(
+            forcing,
+            flow,
+            "binned",
+            patches=[replace(PATCH, start_threshold=0.9)],
+        )
+    patch = replace(PATCH, start_threshold=2.0)
+    classes = (CLASSES[0], replace(CLASSES[1], threshold=1.1))
+    with pytest.raises(ValueError, match="common class threshold"):
+        SurfaceEmission(
+            forcing,
+            flow,
+            [patch],
+            classes,
+            LAYOUT.materials,
+            reference_height=2.0,
+            ejection_height=0.25,
+            drag_coefficient=1.0,
+            representation="binned",
+        )
+    sources = [
+        source(forcing, flow, "binned", patches=[p])
+        for p in (
+            PATCH,
+            patch,
+            replace(patch, initially_moving=True),
+            replace(patch, start_threshold=3.0),
+        )
+    ]
+    assert len({s.identity for s in sources}) == len(sources)
+    for surf in sources[1:]:
+        assert not surf.moving.flags.writeable
+        assert not surf.moving.any()
+
+
+def test_scaled_tangent_stops_before_band():
+    """A non-unit drag must not round a tangent above the stop level."""
+    cd = 0.0016313
+    stop = np.sqrt(cd)
+    dust = replace(CLASSES[0], threshold=stop)
+    patch = BedPatch("sand", 0, 1.0, (500.0,), start_threshold=0.3)
+    _, wind = setup([-8.5, 5.0], [0, 13.5], north=1.0)
+    for times in ([0, 13.5], [0, 8.5, 13.5]):
+        forcing, _ = setup([0] * len(times), times)
+        surf = SurfaceEmission(
+            forcing,
+            wind,
+            [patch],
+            [dust],
+            LAYOUT.materials,
+            reference_height=2.0,
+            ejection_height=0.25,
+            drag_coefficient=cd,
+            representation="binned",
+        )
+        # The excess equals east² until east reaches zero. The final
+        # wind is too weak to restart the patch.
+        np.testing.assert_allclose(surf.emitted.sum(), 8.5**3 / 3, rtol=1e-14)
+        assert not surf.moving[-1, 0]

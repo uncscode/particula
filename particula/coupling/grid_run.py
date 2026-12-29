@@ -600,6 +600,8 @@ class GridRun:
             )
         if self.surface is not None:
             data["surface_bed_kg"] = self.surface.remaining[self.index]
+            if self.surface.moving is not None:
+                data["surface_moving"] = self.surface.moving[self.index]
         data.pop("world", None)
         save_archive(
             path,
@@ -632,12 +634,8 @@ class GridRun:
                 or meta["history"] != self._history_id(idx)
             ):
                 raise ValueError("checkpoint configuration or time mismatch")
-            if self.surface is not None and not np.array_equal(
-                archive["surface_bed_kg"], self.surface.remaining[idx]
-            ):
-                raise ValueError(
-                    "checkpoint surface bed disagrees with source phase"
-                )
+            if self.surface is not None:
+                self._check_checkpoint_surface(archive, idx)
             names = ["state", "imports", "exports"]
             if self.releases:
                 names += ["positions", "cells", "status", "event_time"]
@@ -662,6 +660,26 @@ class GridRun:
                 a.assign(v)
         self.index = idx
         self._faulted = False
+
+    def _check_checkpoint_surface(self, archive, idx):
+        if not np.array_equal(
+            archive["surface_bed_kg"], self.surface.remaining[idx]
+        ):
+            raise ValueError(
+                "checkpoint surface bed disagrees with source phase"
+            )
+        # Like bed mass, motion is precomputed for the entire replay.
+        # Restore the cursor only after checking the saved boundary.
+        if self.surface.moving is not None:
+            motion = archive.get("surface_moving")
+            if (
+                motion is None
+                or motion.dtype != np.bool_
+                or not np.array_equal(motion, self.surface.moving[idx])
+            ):
+                raise ValueError(
+                    "checkpoint sand motion disagrees with source phase"
+                )
 
     def _check_checkpoint_particles(self, values, bed_mass, index):
         expected = self.bed_residual.copy()
