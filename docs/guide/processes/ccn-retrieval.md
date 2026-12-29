@@ -131,3 +131,25 @@ channel, without counting noise. The counter integrates continuously within
 each fitted size interval. CCN activation tests the weighted nodes against
 the critical diameter, so even a common κ can give a different count near
 a sharp cutoff.
+
+To predict raw pulses for one extending counter, apply coincidence to its
+total expected rate. This example uses unit efficiency for dry diameters
+above 10 nm through 1 µm and a counted flow of 1 L/min. Supply your fitted
+or evolved statistical particles and the detector's pulse time in seconds.
+
+```python
+from particula.instruments.coincidence import get_coincidence_recorded_rate
+from particula.particles.statistical_observations import get_counter_response
+
+def predict_pulses(particles, pulse_time):
+    expected = get_counter_response(
+        particles, [10e-9, 1e-6], [1.0], flow=1e-3 / 60
+    )
+    return get_coincidence_recorded_rate(expected, pulse_time)
+```
+
+The result gives mean pulses per second by box and channel. Apply the
+model separately to channels only if their detectors have independent dead
+times. Channels sharing a detector can also lose counts to one another.
+See [correct raw pulse rates for coincidence](../data-model/measurement-processing.md#correct-raw-pulse-rates-for-coincidence)
+for the arrival assumptions and limits of the inverse.

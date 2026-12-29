@@ -183,6 +183,41 @@ Corrections for coincidence and detection efficiency require instrument
 evidence. For instruments with different sampling schedules, see
 [Compare instruments on a common time grid](measurement-collections.md).
 
+## Correct raw pulse rates for coincidence
+
+Check which output you recorded. **Skip this correction if the instrument
+already reports a live-time-corrected concentration.** For raw pulses from
+an extending (paralyzable) counter, each arrival restarts the dead time,
+even when the detector misses that particle. Supply the effective pulse
+time $t$ in seconds for the instrument and threshold you used.
+
+For independent Poisson arrivals at a steady rate $\lambda$ (s⁻¹), the mean
+recorded rate is $m = \lambda \exp(-\lambda t)$. The rate peaks at
+$m = 1/(et)$ when $\lambda = 1/t$. Two true rates give each positive reading
+below the peak. Use the correction only when independent evidence places
+the counter on the rising branch ($\lambda t \leq 1$). At the peak there is
+one solution. Above it the function raises `ValueError` because there is no
+solution. Small reading errors near the peak can cause large errors in the
+inferred rate. [Collins, Dick and Romay (2013)](https://doi.org/10.1080/02786826.2012.737049)
+
+For example, convert a raw reading of 10,000 cm⁻³ to pulses per second
+using the counted flow, correct the rate, then divide by the same flow.
+The [TSI 3772/3771 manual, revision F, p. 6-3](https://www.kenelec.com.au/wp-content/uploads/2016/06/TSI_3771_3772_Manual.pdf#page=69)
+gives a nominal 0.35 µs pulse time for this example.
+
+```python
+from particula.instruments.coincidence import get_coincidence_corrected_rate
+
+flow_cm3_s = 1000 / 60  # 1 L/min
+raw_rate = 10_000 * flow_cm3_s
+corrected_rate = get_coincidence_corrected_rate(raw_rate, pulse_time=0.35e-6)
+print(f"{corrected_rate / flow_cm3_s:.2f} cm⁻³")  # 10640.35 cm⁻³
+```
+
+The increase rounds to 6.4%, as in Table 6-1. The mathematical peak does
+not extend the instrument's operating range. To predict raw rates from
+a simulated population, [apply the forward model to the expected count rate](../processes/ccn-retrieval.md#sample-statistical-particles).
+
 ## Apply a causal filter across input batches
 
 The built-in voltage mean orders readings by UTC time within the signal.
