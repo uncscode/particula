@@ -888,30 +888,45 @@ Re-exported from: `particula.equilibria.equilibria_strategies`
 
 Liquid-vapor partitioning equilibrium strategy.
 
-Wraps the partitioning helpers to compute equilibrium between gas and
-condensed phases while exposing structured results.
+The built-in BAT model divides each condensed organic between alpha
+and beta using its own binary mixture with water. Crossing a miscibility
+limit can put a semivolatile and its seed in separate liquids even
+when dry. The solver balances mass for that allocation without testing
+whether a single liquid is more stable or averaging the two predictions.
 
 **Parameters**
 
-- `water_activity` (`float | None`) (default: `None`) — Target water activity (0-1 range). Defaults to 0.5.
+- `water_activity` (`float | None`) (default: `None`) — Target water activity in [0, 1]. BAT defaults to 0.5.
+- `activity_model` (`object | None`) (default: `None`) — Mixture model with its own partitioning rules. Omit to use BAT.
 
 **Examples**
 
+Lower only the semivolatile's O:C across the limit. Each row gives
+water activity, O:C and condensed organic mass excluding water
+(µg/m³). The seed stays in alpha as the semivolatile moves to beta.
+
 ```pycon
 >>> import numpy as np
->>> strategy = LiquidVaporPartitioningStrategy(water_activity=0.75)
->>> result = strategy.solve(
-...     c_star_j_dry=np.array([1e-6, 1e-4, 1e-2]),
-...     concentration_organic_matter=np.array([1.0, 5.0, 10.0]),
-...     molar_mass=np.array([200.0, 200.0, 200.0]),
-...     oxygen2carbon=np.array([0.2, 0.3, 0.5]),
-...     density=np.array([1200.0, 1200.0, 1200.0]),
-... )
->>> isinstance(result.partition_coefficients, np.ndarray)
-True
+>>> from particula.equilibria import LiquidVaporPartitioningStrategy
+>>> inventory = np.array([2.0, 6.0])  # seed and semivolatile, µg/m³
+>>> for aw in (0.0, 0.3):
+...     for oc in (0.335294, 0.335292):
+...         result = LiquidVaporPartitioningStrategy(aw).solve(
+...             c_star_j_dry=np.array([0.0, 5.0]),  # µg/m³
+...             concentration_organic_matter=inventory,
+...             molar_mass=np.full(2, 200.0),  # g/mol
+...             oxygen2carbon=np.array([0.8, oc]),
+...             density=np.full(2, 1400.0),  # kg/m³
+...         )
+...         organic = inventory * result.partition_coefficients
+...         print(aw, oc, f"{organic.sum():.4f}")
+0.0 0.335294 5.0000
+0.0 0.335292 3.0000
+0.3 0.335294 5.8084
+0.3 0.335292 4.1277
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L126-L402)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L126-L418)
 
 ### particula.equilibria.LiquidVaporPartitioningStrategy.activity_model
 
@@ -921,7 +936,7 @@ True
 activity_model = activity_model
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L165-L165)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L181-L181)
 
 ### particula.equilibria.LiquidVaporPartitioningStrategy.mixture_water_activity
 
@@ -931,7 +946,7 @@ activity_model = activity_model
 mixture_water_activity = water_activity
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L153-L153)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L169-L169)
 
 ### particula.equilibria.LiquidVaporPartitioningStrategy.water_activity
 
@@ -941,7 +956,7 @@ mixture_water_activity = water_activity
 water_activity = float(water_activity)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L160-L160)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L176-L176)
 
 ### particula.equilibria.LiquidVaporPartitioningStrategy.__init__
 
@@ -953,7 +968,7 @@ def __init__(water_activity: float | None = None, *, activity_model=None) -> Non
 
 Initialize the strategy with the requested water activity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L149-L165)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L165-L181)
 
 ### particula.equilibria.LiquidVaporPartitioningStrategy._convert_to_result
 
@@ -963,7 +978,7 @@ Initialize the strategy with the requested water activity.
 def _convert_to_result(alpha: PhaseOutput, beta: Optional[PhaseOutput], system: SystemOutput, error_value: float) -> EquilibriumResult
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L285-L326)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L301-L342)
 
 ### particula.equilibria.LiquidVaporPartitioningStrategy._extract_error
 
@@ -973,7 +988,7 @@ def _convert_to_result(alpha: PhaseOutput, beta: Optional[PhaseOutput], system: 
 def _extract_error(system: SystemOutput, fit_result: OptimizeResult) -> float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L393-L402)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L409-L418)
 
 ### particula.equilibria.LiquidVaporPartitioningStrategy._is_valid_phase_output
 
@@ -983,7 +998,7 @@ def _extract_error(system: SystemOutput, fit_result: OptimizeResult) -> float
 def _is_valid_phase_output(phase: Sequence[object]) -> bool
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L389-L391)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L405-L407)
 
 ### particula.equilibria.LiquidVaporPartitioningStrategy._mixture_result
 
@@ -993,7 +1008,7 @@ def _is_valid_phase_output(phase: Sequence[object]) -> bool
 def _mixture_result(bulk, inventories) -> MixtureEquilibriumResult
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L344-L387)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L360-L403)
 
 ### particula.equilibria.LiquidVaporPartitioningStrategy._to_phase
 
@@ -1003,7 +1018,7 @@ def _mixture_result(bulk, inventories) -> MixtureEquilibriumResult
 def _to_phase(phase: PhaseOutput) -> PhaseConcentrations
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L328-L342)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L344-L358)
 
 ### particula.equilibria.LiquidVaporPartitioningStrategy.solve
 
@@ -1018,7 +1033,7 @@ Solve for equilibrium state using liquid-vapor partitioning.
 The built-in BAT solver brackets liquid mole balances independently
 of the optional initial guess. A failed balance raises RuntimeError.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L197-L283)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L213-L299)
 
 ### particula.equilibria.LiquidVaporPartitioningStrategy.get_name
 
