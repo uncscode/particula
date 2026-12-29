@@ -1029,9 +1029,10 @@ def _parse_page(path):
     return path, Links(path.read_text())
 
 
-def _study_inputs(dist, links):
+def _study_inputs(dist, links, study_runs):
     """Map registered sources and published results to referring articles."""
     inputs = {}
+    homes = {key: home for home, runs in study_runs.items() for key in runs}
     for key, config in registry().items():
         source = config["source"]
         if not source.startswith("docs/studies/") or not source.endswith(".py"):
@@ -1041,6 +1042,8 @@ def _study_inputs(dist, links):
             f"/downloads/{key}.py",
             f"/downloads/{key}.zip",
         ]
+        if key in homes:
+            urls.append(f"/{homes[key]}")
         # Only index files present in both the checkout and the built site.
         # Deleted files and unknown result bundles still trigger a full run.
         results = SITE / "results" / key
@@ -1057,7 +1060,7 @@ def _study_inputs(dist, links):
     return inputs
 
 
-def theory_inputs(dist, pages, sections):
+def theory_inputs(dist, pages, sections, study_runs):
     """Index Theory articles, figures and the studies they reference."""
     routes = set(sections.values())
     inputs = {}
@@ -1079,7 +1082,7 @@ def theory_inputs(dist, pages, sections):
             inputs.setdefault("docs" + figure, []).append(path)
         for link in article.study_links:
             links[unquote(urlsplit(link).path).rstrip("/")].add(path)
-    inputs.update(_study_inputs(dist, links))
+    inputs.update(_study_inputs(dist, links, study_runs))
     return inputs
 
 
@@ -1111,12 +1114,12 @@ def verify():
     errors.extend(api_errors)
     errors.extend(check_inventory(dist, pages))
     errors.extend(issues)
-    studies = (
-        route(r["source"])
+    study_runs = {
+        route(r["source"]): r["study"].get("runs", [])
         for r in docs_topics.load()["resources"]
         if "study" in r
-    )
-    errors.extend(check_discovery(dist, pages, studies))
+    }
+    errors.extend(check_discovery(dist, pages, study_runs.keys()))
     errors.extend(check_llms_index(dist))
     data = json.loads((SITE / ".cache/griffe.json").read_text())
     modules = []
@@ -1136,7 +1139,7 @@ def verify():
     report = {
         "html_pages": len(pages),
         "theory_sections": theory,
-        "theory_inputs": theory_inputs(dist, pages, theory),
+        "theory_inputs": theory_inputs(dist, pages, theory, study_runs),
         "api_modules": len(modules),
         "legacy_api_anchors": sum(map(len, api_anchors.values())),
         "redirects": redirected,

@@ -28,7 +28,7 @@ def test_theory_inputs_cover_shared_figures_and_index_pages(
         tmp_path / "theory/a/index.html": article,
         tmp_path / "theory/b/index.html": article,
     }
-    assert site.theory_inputs(tmp_path, pages, sections) == {
+    assert site.theory_inputs(tmp_path, pages, sections, {}) == {
         "docs/theory/index.md": [],
         "docs/theory/a.md": ["/theory/a/"],
         "docs/theory/b/index.md": ["/theory/b/"],
@@ -662,10 +662,41 @@ def test_registered_studies_select_all_referring_articles(
     }
     pages[dist / "d/index.html"] = site.Links(menu)
     sections = {"1.1": "/a/", "1.2": "/b/", "1.3": "/c/", "1.4": "/d/"}
-    inputs = site.theory_inputs(dist, pages, sections)
+    inputs = site.theory_inputs(dist, pages, sections, {})
     assert inputs == {
         source: ["/a/", "/b/", "/c/"],
         "website/results/example/manifest.json": ["/a/", "/b/", "/c/"],
         "website/results/example/figure-1-1.png": ["/a/", "/b/", "/c/"],
         "docs/studies/other.py": [],
+    }
+
+
+def test_study_home_selects_articles_for_every_run(tmp_path, monkeypatch):
+    """An article can reference a study without linking to its calculations."""
+    home = "studies/literature/example"
+    runs = ["first", "second"]
+    monkeypatch.setattr(site, "PAGES", [])
+    monkeypatch.setattr(site, "SITE", tmp_path / "website")
+    monkeypatch.setattr(
+        site,
+        "registry",
+        lambda: {key: {"source": f"docs/{home}/{key}.py"} for key in runs},
+    )
+    dist = tmp_path / "dist"
+    for root in (site.SITE, dist):
+        results = root / "results/second"
+        results.mkdir(parents=True)
+        (results / "manifest.json").touch()
+    pages = {
+        dist / "a/index.html": site.Links(f'<a href="/{home}/#data">Study</a>'),
+        dist / "b/index.html": site.Links(
+            f'<a href="/{home}/second/">Calculation</a>'
+        ),
+    }
+    sections = {"1.1": "/a/", "1.2": "/b/"}
+    inputs = site.theory_inputs(dist, pages, sections, {home: runs})
+    assert inputs == {
+        f"docs/{home}/first.py": ["/a/"],
+        f"docs/{home}/second.py": ["/a/", "/b/"],
+        "website/results/second/manifest.json": ["/a/", "/b/"],
     }
