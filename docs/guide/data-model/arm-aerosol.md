@@ -63,10 +63,12 @@ particle properties and assumptions. [ARM size-distribution processing report](h
 
 ### Choose a POPS size calibration
 
-The same optical pulse can fall in different diameter ranges depending on
-the calibration material. For bin 8, the [ARM POPS handbook, §§1.0 and 1.1.6](https://www.osti.gov/servlets/purl/3012391)
+In the [ARM stream definition, version 1.0](https://pcm.arm.gov/pcm/api/dods/microaospops1m.b1),
+both spectra use the same count rate per detector channel. Each calibration
+assigns its own optical diameter limits. For bin 8, the
+[ARM POPS handbook, §§1.0 and 1.1.6](https://www.osti.gov/servlets/purl/3012391)
 gives **250–350 nm** for polystyrene latex spheres (PSL) and **469–540 nm**
-for ammonium sulfate. Both are optical diameters.
+for ammonium sulfate.
 
 Read a local `microaospops1m.b1` file twice to compare the two assignments.
 The default is `pops_calibration="psl"`, including for PSL-only files.
@@ -86,8 +88,8 @@ Each import uses one spectrum. The sulfate option requires
 If any is missing, the reader raises `ValueError`. Compare number per bin
 using each spectrum’s own log width. In a synthetic file with 20 cm⁻³
 in bin 8, both imports recover 2 × 10⁷ m⁻³ despite different densities
-per decade. This check used the [ARM stream definition, version 1.0](https://pcm.arm.gov/pcm/api/dods/microaospops1m.b1)
-and synthetic NetCDF data. An original site file has yet to be verified.
+per decade. This check used synthetic NetCDF data. An original site file
+has yet to be verified.
 
 `save_measurement` retains the selected `material` and the `source` mapping
 of variable names to supplied calibration text, including any refractive
