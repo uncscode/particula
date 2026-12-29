@@ -8,12 +8,13 @@ from particula.particles import (
     get_lognormal_pmf_distribution,
 )
 
+pytestmark = pytest.mark.filterwarnings("error::RuntimeWarning")
+
 _RADIUS = np.geomspace(1e-9, 1e-7, 1001)
 _MODES = np.array([30e-9, 10e-6])
 _COUNTS = np.array([1.0, 4.0])
 
 
-@pytest.mark.filterwarnings("error::RuntimeWarning")
 @pytest.mark.parametrize("gsd", [1.10, 1.12, 1.127])
 @pytest.mark.parametrize("kind", ["continuous_pdf", "discrete"])
 def test_zero_area_rejects_the_whole_mixture(kind, gsd):
@@ -37,7 +38,6 @@ def test_zero_area_rejects_the_whole_mixture(kind, gsd):
     assert str(factory_exc.value) == str(exc.value)
 
 
-@pytest.mark.filterwarnings("error::RuntimeWarning")
 @pytest.mark.parametrize("gsd", [1.128, 1.13, 1.20, 1.40])
 @pytest.mark.parametrize("kind", ["continuous_pdf", "discrete"])
 def test_clipped_modes_keep_their_own_counts(kind, gsd):
@@ -92,7 +92,6 @@ def test_pmf_uses_each_modes_bin_sum_on_an_irregular_grid():
     np.testing.assert_allclose(actual, expected, rtol=2e-14, atol=0)
 
 
-@pytest.mark.filterwarnings("error::RuntimeWarning")
 def test_unrepresentable_density_or_population_raises():
     """Reject overflow both before and after applying the air volume."""
     with pytest.raises(ValueError, match="population"):
@@ -261,12 +260,28 @@ def test_combined_population_must_have_a_finite_total(
     generator, radii, scales, gsd, count
 ):
     """Even finite bins can overflow when summed or integrated."""
-    with pytest.raises(ValueError, match="population"):
+    with pytest.raises(ValueError, match="^Lognormal population"):
         generator(
             np.array(radii),
             np.array(scales),
             np.full(2, gsd),
             np.full(2, count),
+        )
+
+    # A small volume makes the stored counts representable. The density
+    # reduction still overflows, but only after the modes are combined.
+    with pytest.raises(ValueError, match="^Lognormal number density"):
+        create_lognormal_binned_particle_data(
+            distribution_type=(
+                "discrete"
+                if generator is get_lognormal_pmf_distribution
+                else "continuous_pdf"
+            ),
+            radius_bins=radii,
+            mode=scales,
+            geometric_standard_deviation=[gsd, gsd],
+            number_concentration=[count, count],
+            volume=1e-10,
         )
 
 
@@ -286,7 +301,7 @@ def test_finite_counts_cannot_overflow_on_density_read():
 def test_rounded_pdf_mixture_must_still_integrate_to_the_requested_total():
     """Subnormal trapezoids can round differently after adding two modes."""
     unit = np.finfo(float).smallest_subnormal
-    with pytest.raises(ValueError, match="population"):
+    with pytest.raises(ValueError, match="^Lognormal population"):
         get_lognormal_pdf_distribution(
             np.array([1.0, 2.0, 3.0]),
             np.array([1.0, 3.0]),
@@ -328,4 +343,21 @@ def test_factory_checks_each_density_before_mixing(kind):
             geometric_standard_deviation=[1.003, 1.13],
             number_concentration=[1.0, np.finfo(float).tiny],
             volume=1e100,
+        )
+
+
+@pytest.mark.parametrize(
+    ("generator", "nodes"),
+    [
+        (get_lognormal_pdf_distribution, [1.0]),
+        (get_lognormal_pmf_distribution, [1.0, 2.0]),
+        (get_lognormal_pdf_distribution, [1.0, 2.0, 2.0]),
+        (get_lognormal_pmf_distribution, [1.0, 3.0, 2.0]),
+    ],
+)
+def test_direct_generators_reject_invalid_grids(generator, nodes):
+    """Reject missing or nonpositive intervals before normalization."""
+    with pytest.raises(ValueError, match="increasing grid"):
+        generator(
+            np.array(nodes), np.array([1.0]), np.array([1.4]), np.array([1.0])
         )
