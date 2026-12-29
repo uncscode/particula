@@ -20,6 +20,11 @@ class SettlingShape:
     @property
     def shape_factor(self) -> ShapeFactor:
         """Return the dimensionless settling drag multiplier."""
+        # Distribution controls are mutable, even after construction.
+        if self.distribution_type == "particle_resolved" and isinstance(
+            self._shape_factor, np.ndarray
+        ):
+            raise ValueError("particle_resolved requires a scalar shape_factor")
         return self._shape_factor
 
     @shape_factor.setter
@@ -40,8 +45,6 @@ class SettlingShape:
         if isinstance(factor, float):
             return self
         _shape_factor(factor, bins=size)
-        if self.distribution_type == "particle_resolved":
-            raise ValueError("particle_resolved requires a scalar shape_factor")
         if np.count_nonzero(selected) == size:
             return self
         subset = copy(self)
@@ -56,7 +59,7 @@ class SettlingBuilder(BuilderABC):
 
     def set_shape_factor(self, shape_factor: ShapeFactor) -> Self:
         """Set common or per-bin drag relative to equal-volume spheres."""
-        self.shape_factor = _shape_factor(shape_factor)
+        self.shape_factor = copy(_shape_factor(shape_factor))
         return self
 
     def set_parameters(self, parameters: dict) -> Self:
@@ -64,5 +67,5 @@ class SettlingBuilder(BuilderABC):
         settings = parameters.copy()
         factor = _shape_factor(settings.pop("shape_factor", self.shape_factor))
         super().set_parameters(settings)
-        self.shape_factor = factor
+        self.shape_factor = copy(factor)
         return self

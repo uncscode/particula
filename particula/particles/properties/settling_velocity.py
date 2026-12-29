@@ -382,8 +382,9 @@ def get_particle_settling_velocity_with_drag(
             default is 9.80665.
         re_threshold: Reynolds number threshold (dimensionless),
             default is 0.1. Applies only to the standard law.
-        tol: Absolute velocity tolerance for the solver (m/s),
-            default is 1e-6.
+        tol: Absolute speed tolerance (m/s), default 1e-6. The dense
+            solver further limits the tolerance to 1e-13 times the
+            shape-adjusted Stokes speed for fine particles.
         max_iter: Maximum evaluations for the standard minimizer or
             iterations for the dense-particle root solver (default 100).
         shape_factor: Dynamic drag ratio χ relative to a sphere of equal

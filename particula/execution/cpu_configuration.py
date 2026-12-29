@@ -113,7 +113,21 @@ _CONFIGURATION_TYPES = (
 )
 
 
-def _excluded_attributes(value):
+def _spherical_settling(strategy, particles):
+    """Validate bin alignment before eliding the spherical default."""
+    factor = strategy.shape_factor
+    if particles is not None and isinstance(factor, np.ndarray):
+        if getattr(particles, "distribution_type", None) not in (
+            "discrete",
+            "continuous_pdf",
+        ):
+            raise ValueError("resolved particles require a scalar shape_factor")
+        if factor.size != particles.n_particles:
+            raise ValueError("shape_factor must have one value per bin")
+    return np.all(np.asarray(factor) == 1)
+
+
+def _excluded_attributes(value, particles=None):
     """Return transient or non-CPU attributes omitted from CPU identity."""
     # CPUExecutionContext owns stochastic draws, and latent energy is an
     # output diagnostic. Neither identifies the physical configuration.
@@ -140,8 +154,7 @@ def _excluded_attributes(value):
     if isinstance(
         value, (wl.WallLossStrategy, SedimentationCoagulationStrategy)
     ):
-        # Preserve pre-option checkpoint identities for spheres.
-        if np.all(np.asarray(value.shape_factor) == 1):
+        if _spherical_settling(value, particles):
             excluded.add("_shape_factor")
     if type(value) is SedimentationCoagulationStrategy:
         if callable(value.collision_efficiency):
@@ -163,7 +176,7 @@ def _excluded_attributes(value):
     return excluded
 
 
-def _freeze(value):
+def _freeze(value, *, particles=None):
     """Represent configuration as data, without retaining live objects."""
     if value is None or type(value) in (str, bool, int, float):
         return value
@@ -174,7 +187,7 @@ def _freeze(value):
             raise ValueError("configuration arrays must be finite numeric data")
         return ("array", value.dtype.str, value.shape, value.tobytes())
     if type(value) in (tuple, list):
-        return tuple(_freeze(item) for item in value)
+        return tuple(_freeze(item, particles=particles) for item in value)
     if isinstance(value, ac.ActivityStrategy):
         from particula.particles.prepared_activity import provider_identity
 
@@ -182,12 +195,15 @@ def _freeze(value):
         if identity is not None:
             return _freeze(identity)
     if type(value) in _CONFIGURATION_TYPES:
-        excluded = _excluded_attributes(value)
+        excluded = _excluded_attributes(value, particles)
         # Preserve the existing schema-2 keys even when a standalone
         # statistical call populated these transient ledgers.
         ledgers = {"last_statistical_sink", "last_statistical_source"}
         attributes = tuple(
-            (name, None if name in ledgers else _freeze(item))
+            (
+                name,
+                None if name in ledgers else _freeze(item, particles=particles),
+            )
             for name, item in sorted(vars(value).items())
             if name not in excluded
         )
@@ -202,7 +218,7 @@ def condensation_identity(strategy):
     return _freeze(strategy)
 
 
-def cpu_process_identity(process):
+def cpu_process_identity(process, *, particles=None):
     """Retain native configuration without imposing GPU capability limits."""
     from particula.dynamics.chemistry.process import GasChemistry
     from particula.dynamics.chemistry.resolved import ResolvedChemistry
@@ -225,4 +241,4 @@ def cpu_process_identity(process):
         )
     if type(process) not in NATIVE_PROCESSES:
         raise TypeError("CPU restart requires a supported native runnable")
-    return _freeze(process)
+    return _freeze(process, particles=particles)

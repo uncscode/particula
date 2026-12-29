@@ -145,7 +145,9 @@ class CPUSimulation:
             if isinstance(process, RunnableSequence)
             else (process,)
         )
-        self._plans = tuple(cpu_process_identity(p) for p in leaves)
+        self._plans = tuple(
+            cpu_process_identity(p, particles=aerosol.particles) for p in leaves
+        )
         if not leaves or any(not hasattr(p, "_namespace") for p in leaves):
             raise ValueError(
                 "CPU restart profile requires native built-in runnables"

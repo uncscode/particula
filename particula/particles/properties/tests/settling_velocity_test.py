@@ -597,5 +597,7 @@ def test_standard_drag_shape_in_force_balance():
     np.testing.assert_allclose(drag, weight, rtol=5e-8, atol=0)
     with pytest.raises(ValueError, match="Re <= 1000"):
         solve(*args, drag_model="schiller_naumann_dense")
+    with pytest.raises(ValueError, match="denser than the fluid"):
+        solve(1e-6, 1.2, 1.2, 1.8e-5, 1, drag_model="schiller_naumann_dense")
     with pytest.raises(ValueError, match="drag_model"):
         solve(*args, drag_model="unknown")

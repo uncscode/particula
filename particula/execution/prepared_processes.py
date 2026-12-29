@@ -419,8 +419,9 @@ def _coupled_wall_plan(strategy, geometry):
 
 def _require_spherical_settling(strategy):
     """Warp kernels cannot apply a dynamic shape factor."""
-    if np.any(np.asarray(getattr(strategy, "shape_factor", 1.0)) != 1):
-        raise ValueError("prepared settling requires shape_factor=1")
+    factor = getattr(strategy, "shape_factor", 1.0)
+    if np.ndim(factor) or factor != 1:
+        raise ValueError("prepared settling requires scalar shape_factor=1")
 
 
 def _wall_loss_plan(strategy, *, statistical=False):

@@ -693,6 +693,10 @@ the same keyword. In Stokes flow, χ divides the speed. With
 `settling_model="drag"`, χ multiplies drag at each trial speed and the
 shape-adjusted Stokes speed determines the slip cutoff. The finite-Re
 extension assumes that χ stays constant over the speeds considered.
+Close to the cutoff, increasing χ can restore slip and briefly increase
+the predicted speed. For the 41.26328 µm water drop above, changing χ
+from 1 to 1.001 raises the speed from 0.05402 to 0.05429 m/s. This jump
+comes from the model switch.
 
 To retain slip throughout a separate calculation for dense particles
 in dilute suspension, pass `drag_model="schiller_naumann_dense"` to

@@ -461,3 +461,36 @@ def test_settling_shape_restart(tmp_path, family):
     strategy.shape_factor = 1.5
     with pytest.raises(ValueError, match="configuration"):
         CPUSimulation.resume(loaded, process)
+
+
+@pytest.mark.parametrize("family", ["wall_loss", "coagulation"])
+def test_restart_validates_shape_factor_layout_before_unity_elision(family):
+    """A unity vector is equivalent to a sphere only for a matching grid."""
+    from particula.dynamics import (
+        Coagulation,
+        CombineCoagulationStrategy,
+        SedimentationCoagulationStrategy,
+        SphericalWallLossStrategy,
+        WallLoss,
+    )
+
+    initial, _, dt = scenario(family)
+    initial.particles.distribution_type = "discrete"
+    size = initial.particles.n_particles
+    if family == "coagulation":
+        strategy = SedimentationCoagulationStrategy("discrete")
+        process = Coagulation(CombineCoagulationStrategy([strategy]))
+    else:
+        strategy = SphericalWallLossStrategy(0.1, 0.1)
+        process = WallLoss(strategy)
+    sphere = CPUSimulation(initial, process, time_step=dt).checkpoint()
+    strategy.shape_factor = np.ones(size)
+    CPUSimulation.resume(sphere, process)
+    strategy.shape_factor = np.ones(size - 1)
+    with pytest.raises(ValueError, match="one value per bin"):
+        CPUSimulation.resume(sphere, process)
+    strategy.shape_factor = np.linspace(1, 2, size)
+    saved = CPUSimulation(initial, process, time_step=dt).checkpoint()
+    strategy.shape_factor = strategy.shape_factor[::-1]
+    with pytest.raises(ValueError, match="configuration"):
+        CPUSimulation.resume(saved, process)
