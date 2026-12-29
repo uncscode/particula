@@ -1117,8 +1117,8 @@ Integrate the resultant of horizontal drift and settling on a sphere.
 
 The uniform field is projected onto the local outward normal. Rotational
 symmetry permits the same surface average for either horizontal axis.
-The full surface integral also applies at zero charge. It can differ
-slightly from the neutral strategy's numerical Debye approximation.
+At zero charge, this surface integral is equivalent to the neutral
+strategy's first Debye function formulation.
 Image forces and wall potential are excluded.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L1253-L1330)
@@ -1311,7 +1311,7 @@ Inherited from: `particula.dynamics.wall_loss.wall_loss_strategies.SphericalWall
 
 Return the spherical wall loss coefficient for the given state.
 
-The neutral strategy uses the spherical Debye approximation.
+The neutral strategy evaluates the first Debye function.
 The coupled strategy also reads the current particle charges and
 integrates the resultant drift over the sphere.
 
@@ -2065,7 +2065,7 @@ def loss_coefficient(particle: ParticleData, temperature: float, pressure: float
 
 Return the spherical wall loss coefficient for the given state.
 
-The neutral strategy uses the spherical Debye approximation.
+The neutral strategy evaluates the first Debye function.
 The coupled strategy also reads the current particle charges and
 integrates the resultant drift over the sphere.
 

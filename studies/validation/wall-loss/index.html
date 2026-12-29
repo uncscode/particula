@@ -99,10 +99,12 @@ was 0.418 percentage points. Halving the timestep shifted means by at most
 This supports resolution of the central ten-point effect, not a zero timestep
 error claim for all cases or resolution of every small effect in the scan.</p>
 <p>Doubling the reference diameter grid from 121 to 241 points changed the largest
-survival difference by at most 0.009 percentage points. CPU Particula wall-loss
-coefficients differed from quadrature by at most 0.1001%, within the preset
-0.5% gate. This finite coefficient approximation is separate from Monte Carlo
-uncertainty. All retained mass states were finite/nonnegative; remaining mass
+survival difference by at most 0.009 percentage points. In the original
+study and the saved publication rerun, CPU wall-loss coefficients differed
+from surface quadrature by at most 0.1001%, within the preset 0.5% gate.
+Both runs predate the correction to the CPU Debye integral. The independent
+reference curves and the CUDA removal law are unchanged.</p>
+<p>All retained mass states were finite and nonnegative. Remaining mass
 fraction and particle survival fraction agreed within 3.34e-16. Wall deposition
 removes mass, so total airborne mass is not conserved.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="measure-decay-near-1-µm-before-adopting-an-additive-correction">Measure decay near 1 µm before adopting an additive correction</h2><a class="sl-anchor-link" href="#measure-decay-near-1-µm-before-adopting-an-additive-correction"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Measure decay near 1 µm before adopting an additive correction”</span></a></div>

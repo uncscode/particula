@@ -185,6 +185,13 @@ plt.show()
 # %% [markdown]
 # ## Locate the sizes that were preferentially removed
 #
+# To read the survival of a size class, divide the final height by the
+# initial height at the same radius. After 100 minutes, the bin nearest
+# 100 nm radius (101.9 nm) retains 97.7% of its initial number, while
+# the bin nearest 1 µm radius (981.7 nm) retains 32.7%. The summed
+# concentration still retains about 92% because the more numerous small
+# particles carry more weight in the total.
+#
 # The second figure retains concentrations in m⁻³ per bin rather than normalizing
 # each spectrum. A change in relative mode heights reflects selective removal;
 # it is not evidence that particles moved between bins. The initial distribution
@@ -267,3 +274,9 @@ for _ in range(10):
 # refinement, then account for [dilution](../sources-and-dilution/cpu_dilution.py) and possible
 # [coagulation](../../../tutorials/coagulation-populations/coagulation_5_time_evolution.py). Those mechanisms
 # can lower number for different reasons and should be separated by their budgets.
+#
+# To test an electric field, use `CoupledSphericalWallLossStrategy` with
+# the same radius and mixing in both runs. Set the field to zero for the
+# control. This holds the [surface integration](../../../../guide/processes/wall-loss.md#electric-drift-on-curved-walls)
+# fixed while you vary the field. Use measured charges when available. The
+# [factory example](wall_loss_builders_factory.py) uses prescribed charges.
