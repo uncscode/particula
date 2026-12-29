@@ -31685,6 +31685,8 @@ Return UTC nanoseconds for an aware timestamp.
 
 Provide public dynamics strategies, construction APIs, and runnables.
 
+``Breakup`` divides discrete particles and accounts for unresolved fines.
+
 Re-exports wall loss, dilution, condensation, and coagulation utilities,
 strategies, builders, factories, and runnable processes for access through
 :mod:`particula.dynamics`. Condensation exports include mass-transfer
@@ -31723,6 +31725,7 @@ helpers remain concrete-only.
 - `particula.dynamics._parcel_experiment`
 - `particula.dynamics._parcel_forcing`
 - `particula.dynamics._parcel_warp`
+- `particula.dynamics.breakup`
 - `particula.dynamics.chemistry`
 - `particula.dynamics.coagulation`
 - `particula.dynamics.condensation`
@@ -35290,6 +35293,410 @@ def _view(values)
 Bind one packed host vector without a conversion or device transfer.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_warp.py#L17-L30)
+
+---
+
+# particula.dynamics.breakup
+
+*module*
+
+Spontaneous particle breakup on a discrete mass grid (Theory §5.5).
+
+The loss and daughter terms follow Eqs. 5.5.1.1–2, with the mass condition
+of Gabriel and Salvarani (2016), https://arxiv.org/abs/1309.2480.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/breakup.py#L1-L1)
+
+## particula.dynamics.breakup.Breakup
+
+*class*
+
+```python
+class Breakup(RunnableABC)
+```
+
+Bases: `particula.runnable.RunnableABC`
+
+Break neutral particles into smaller pieces in discrete CPU bins.
+
+Use a fresh instance per simulation. All boxes use the same mass grid
+and rates. Within each box, every bin must have the same fixed material
+mass fractions. Only represented counts change. Inherited ``rate``
+returns the net resolved tendency in m⁻³ s⁻¹, shape (boxes, bins).
+
+**Parameters**
+
+- `mass` (`ArrayLike`) — Strictly increasing positive bin masses in kg, shape (bins,). The first mass is the cutoff for unresolved fragments.
+- `breakup_rate` (`ArrayLike`) — Nonnegative rates in s⁻¹, shape (bins,). For explicit Euler stepping, each rate times the substep in seconds must be at most one, including in initially empty bins.
+- `daughter_density` (`Callable[[NDArray[np.float64], float], ArrayLike]`) — Function of a 2-D array of daughter masses and a scalar parent mass (both kg). Return nonnegative pieces per kg as a scalar or matching array. Use a smooth density whose mass integral recovers each parent to 1e-12 relative accuracy with 64-point Gauss–Legendre quadrature per interval. Require finite yield with at most 1e-12 of the estimated fine pieces below 2⁻¹⁰⁴ times the cutoff.
+- `daughter_yield` (`ArrayLike | None`) (default: `None`) — Optional independent expected pieces per burst, shape (bins,). Supply this to reject a mismatch in the number integral, which the mass check alone cannot detect.
+
+Each successful substep accumulates the number and mass crossing below
+the cutoff. Fines do not break again. Read both counters alongside the
+remaining bin inventory. Neither counter is part of the aerosol.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/breakup.py#L124-L278)
+
+### particula.dynamics.breakup.Breakup._composition
+
+*attribute* · *instance attribute*
+
+```python
+_composition: NDArray[np.float64] | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/breakup.py#L194-L194)
+
+### particula.dynamics.breakup.Breakup._fines
+
+*attribute* · *instance attribute*
+
+```python
+_fines = np.empty((0, 2))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/breakup.py#L193-L193)
+
+### particula.dynamics.breakup.Breakup._mass
+
+*attribute* · *instance attribute*
+
+```python
+_mass = _nonnegative('mass', mass)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/breakup.py#L163-L163)
+
+### particula.dynamics.breakup.Breakup._net_loss
+
+*attribute* · *instance attribute*
+
+```python
+_net_loss = self._mass @ self._resolved + self._unresolved[1] / self._mass
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/breakup.py#L190-L192)
+
+### particula.dynamics.breakup.Breakup._rates
+
+*attribute* · *instance attribute*
+
+```python
+_rates = _nonnegative('breakup_rate', breakup_rate)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/breakup.py#L171-L171)
+
+### particula.dynamics.breakup.Breakup._same_bin
+
+*attribute* · *instance attribute*
+
+```python
+_same_bin = self._resolved.diagonal().copy()
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/breakup.py#L188-L188)
+
+### particula.dynamics.breakup.Breakup.fines_mass
+
+*property*
+
+```python
+fines_mass: NDArray[np.float64]
+```
+
+Cumulative kg per box, empty until first positive step.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/breakup.py#L202-L204)
+
+### particula.dynamics.breakup.Breakup.fines_number
+
+*property*
+
+```python
+fines_number: NDArray[np.float64]
+```
+
+Cumulative pieces per box, empty until first positive step.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/breakup.py#L197-L199)
+
+### particula.dynamics.breakup.Breakup.__init__
+
+*method*
+
+```python
+def __init__(mass: ArrayLike, breakup_rate: ArrayLike, daughter_density: Callable[[NDArray[np.float64], float], ArrayLike], daughter_yield: ArrayLike | None = None) -> None
+```
+
+Integrate the supplied daughter law once on the fixed grid.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/breakup.py#L154-L194)
+
+### particula.dynamics.breakup.Breakup._execute_box
+
+*method*
+
+```python
+def _execute_box(aerosol, time_step, sub_steps=1)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/breakup.py#L237-L263)
+
+### particula.dynamics.breakup.Breakup._prepare_commit
+
+*method*
+
+```python
+def _prepare_commit(workers, uses_context)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/breakup.py#L265-L278)
+
+### particula.dynamics.breakup.Breakup._rate_box
+
+*method*
+
+```python
+def _rate_box(aerosol)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/breakup.py#L228-L235)
+
+### particula.dynamics.breakup.Breakup._validate_batch
+
+*method*
+
+```python
+def _validate_batch(aerosol)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/breakup.py#L209-L226)
+
+### particula.dynamics.breakup.Breakup._writer_fields
+
+*method*
+
+```python
+def _writer_fields(aerosol)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/breakup.py#L206-L207)
+
+### particula.dynamics.breakup.Breakup.__or__
+
+*method*
+
+```python
+def __or__(other: RunnableABC) -> RunnableSequence
+```
+
+Inherited from: `particula.runnable.RunnableABC`
+
+Chain this Runnable with another using the '|' operator.
+
+This method enables an easy way to sequence processes, so they
+can be executed in a defined order.
+
+**Parameters**
+
+- `other` (`RunnableABC`) — Another Runnable to append after this one.
+
+**Returns**
+
+- (`RunnableSequence`) — A sequence containing both processes.
+
+**Examples**
+
+```py title="Chaining two processes"
+combined_process = process1 | process2
+final_aerosol = combined_process.execute(aerosol, time_step=1.0)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L323-L344)
+
+### particula.dynamics.breakup.Breakup._advance_box
+
+*method*
+
+```python
+def _advance_box(aerosol, time_step)
+```
+
+Inherited from: `particula.runnable.RunnableABC`
+
+Dispatch one staged interval through the native extension seam.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L208-L210)
+
+### particula.dynamics.breakup.Breakup._box_worker
+
+*method*
+
+```python
+def _box_worker(box, boxes, transaction)
+```
+
+Inherited from: `particula.runnable.RunnableABC`
+
+Create isolated hook state for a single box.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L196-L198)
+
+### particula.dynamics.breakup.Breakup._is_stochastic
+
+*method*
+
+```python
+def _is_stochastic(aerosol)
+```
+
+Inherited from: `particula.runnable.RunnableABC`
+
+Report whether this process requires independent box streams.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L192-L194)
+
+### particula.dynamics.breakup.Breakup.execute
+
+*method*
+
+```python
+def execute(aerosol: Aerosol, time_step: float, sub_steps: int = 1, *, context=None, time: float = 0.0) -> Aerosol
+```
+
+Inherited from: `particula.runnable.RunnableABC`
+
+Advance every box, committing atomically after each process substep.
+
+Contexts own independent logical-box random streams. Completed substeps
+remain committed if a later one fails. Custom subclasses overriding
+this method retain responsibility for their own execution semantics.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L125-L183)
+
+### particula.dynamics.breakup.Breakup.prepare
+
+*method*
+
+```python
+def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, statistical_coupling=None, statistical_capacity=None, time: float = 0.0) -> PreparedOwner
+```
+
+Inherited from: `particula.runnable.RunnableABC`
+
+Upload native state once and prepare supported resident GPU physics.
+
+**Parameters**
+
+- `aerosol` (`Aerosol`) — Initial native particle, gas and environment state.
+- `time_step` (`float`) — Fixed duration of each complete process cycle [s].
+- `backend` (`Backend | None`) (default: `None`) — Backend.WARP by default; CPU execution uses execute().
+- `device` (`str`) (default: `'cuda:0'`) — Explicit Warp device, default CUDA device zero.
+- `root_seed` (`int`) (default: `0`) — Seed for persistent random streams. In a coupled statistical cycle, collisions, binomial loss and ion events share one counter per logical box. Fresh preparation resets counters, so choose a new seed for an independent segment.
+- `logical_box_ids` (default: `None`) — Optional stable identities in physical box order.
+- `process_registry` (default: `None`) — Exact-type custom GPU adapter registrations.
+- `condensation_reduction` (`str`) (default: `'auto'`) — Slot summation mode (auto, serial, chunked).
+- `coagulation_work_config` (default: `None`) — Coagulation budgets and maximum parallel pair-search lanes per box (CoagulationWorkConfig).
+- `coagulation_subcycling` (default: `None`) — Optional bounded adaptive policy.
+- `statistical_coupling` (default: `None`) — Optional end-of-cycle ions and exchange.
+- `statistical_capacity` (default: `None`) — Fixed flank slots per statistical box, including vacant slots for births, daughters and transfers.
+- `time` (`float`) (default: `0.0`) — Absolute initial simulation time [s].
+
+**Returns**
+
+- (`PreparedOwner`) — An owned prepared simulation. Use its context manager or close().
+- (`PreparedOwner`) — snapshot() returns detached CPU state for analysis and plotting.
+
+**Raises**
+
+- `ValueError` — If process physics or state cannot be represented.
+- `RuntimeError` — If the requested runtime/device is unavailable.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L216-L281)
+
+### particula.dynamics.breakup.Breakup.rate
+
+*method*
+
+```python
+def rate(aerosol: Aerosol) -> Any
+```
+
+Inherited from: `particula.runnable.RunnableABC`
+
+Evaluate detached box hooks and retain a leading box axis.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L117-L123)
+
+### particula.dynamics.breakup.Breakup.resume
+
+*method*
+
+```python
+def resume(checkpoint: PreparedCheckpoint, *, backend: Backend | None = None, device: str | None = None, process_registry=None, retry_subcycling=None) -> PreparedOwner
+```
+
+Inherited from: `particula.runnable.RunnableABC`
+
+Resume exact saved state using the same process configuration.
+
+**Parameters**
+
+- `checkpoint` (`PreparedCheckpoint`) — Exact continuation returned by a prepared owner.
+- `backend` (`Backend | None`) (default: `None`) — Backend.WARP by default.
+- `device` (`str | None`) (default: `None`) — Exact checkpoint device by default; migration rejects.
+- `process_registry` (default: `None`) — Compatible caller-supplied GPU implementations.
+- `retry_subcycling` (default: `None`) — Explicitly relax a saved adaptive coagulation policy while retaining the outer timestep and random streams.
+
+**Returns**
+
+- (`PreparedOwner`) — A new owner preserving state, RNG words, timestep and counters.
+- (`PreparedOwner`) — Capture is explicit again; native graph handles are never restored.
+
+**Raises**
+
+- `ValueError` — If configuration, order, schema or device differs, or
+current population cannot be admitted (e.g. unequal Brownian
+counts after a later process injected new particles).
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L283-L321)
+
+## particula.dynamics.breakup._nonnegative
+
+*function*
+
+```python
+def _nonnegative(name: str, values: ArrayLike) -> NDArray[np.float64]
+```
+
+Own finite real values without silently dropping masks or phase.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/breakup.py#L16-L23)
+
+## particula.dynamics.breakup._project
+
+*function*
+
+```python
+def _project(matrix, mantissa, exponent, diagonal=None)
+```
+
+Apply daughter yields, optionally subtracting one parent per event.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/breakup.py#L76-L121)
+
+## particula.dynamics.breakup._yields
+
+*function*
+
+```python
+def _yields(mass, density)
+```
+
+Integrate one column per parent, keeping both daughter moments.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/breakup.py#L26-L73)
 
 ---
 
@@ -210738,12 +211145,12 @@ Read and interpret instrument measurements.
 *attribute* · *module attribute*
 
 ```python
-ARM_AEROSOL_INSTRUMENTS = (ArmAerosolInstrument('aossmps.b1', 'Scanning mobility particle sizer', '3.0', (_SPECTRUM, _TOTAL), 'diameter_mobility', 'electrical_mobility'), ArmAerosolInstrument('aosnanosmps.b1', 'Nano scanning mobility particle sizer', '1.0', (_SPECTRUM, _TOTAL), 'diameter_mobility', 'electrical_mobility'), ArmAerosolInstrument('aosaps.b1', 'Aerodynamic particle sizer', '1.3', (_SPECTRUM, _TOTAL), 'diameter_aerodynamic', 'aerodynamic'), ArmAerosolInstrument('aosuhsas.b1', 'Ultra-high sensitivity aerosol spectrometer', '1.3', (_SPECTRUM, _TOTAL), 'diameter_optical', 'optical'), ArmAerosolInstrument('microaospops1m.b1', 'Portable optical particle spectrometer (micro-AOS)', '1.0', (Channel('dN_dlogDp', 'number_per_log10_diameter', '1/cm^3', False), _TOTAL), 'diameter_optical', 'optical'), ArmAerosolInstrument('aafpcasp.b1', 'Passive cavity aerosol spectrometer probe', '1.0', (Channel('size_distribution', 'number_per_bin', '1/cm^3'), Channel('total_number_concentration', 'number_concentration', '1/cm^3')), 'optical_diameter', 'optical'), ArmAerosolInstrument('aosopc.b1', 'Optical particle counter', '1.1', (Channel('total_N_conc', 'number_concentration', '1/cm^3', False))), ArmAerosolInstrument('aoscpcf.b1', 'Fine condensation particle counter', '4.0', (_CPC)), ArmAerosolInstrument('aoscpcuf.b1', 'Ultrafine condensation particle counter', '5.2', (_CPC)), ArmAerosolInstrument('aosccn1col.b1', 'Single-column cloud condensation nuclei counter', '3.9', _CCN), ArmAerosolInstrument('aosacsm.b1', 'Quadrupole aerosol chemical speciation monitor', '3.5', _SPECIES), ArmAerosolInstrument('aosacsmtofspec.b1', 'Time-of-flight aerosol chemical speciation monitor', '1.1', _SPECIES), ArmAerosolInstrument('aossp2bc60s.b1', 'Single-particle soot photometer', '1.2', (Channel('sp2_rbc_conc', 'refractory_black_carbon_mass_concentration', 'ng m-3'), Channel('sp2_cnts', 'number_per_bin', 'm-3')), 'bin'), ArmAerosolInstrument('aosaeth2spot.b1', 'Dual-spot aethalometer', '4.1', (Channel('equivalent_black_carbon', 'equivalent_black_carbon_mass_concentration', 'ng/m^3'))), ArmAerosolInstrument('aosnephdry.b1', 'Dry nephelometer', '3.5', _neph('Dry')), ArmAerosolInstrument('aosnephwet.b1', 'RH-scanning nephelometer', '3.4', _neph('Wet')), ArmAerosolInstrument('aoscaps3w.b1', 'Three-wavelength cavity attenuated phase shift monitor', '1.2', tuple((Channel(Bext_{color}, 'extinction_coefficient', 'Mm-1') for color in ('B', 'G', 'R')))), ArmAerosolInstrument('aosclap3w.c1', 'Continuous light absorption photometer', '1.3', tuple((Channel(Ba_{color}_CLAP3W_1, 'absorption_coefficient', '1/Mm') for color in ('B', 'G', 'R')))), ArmAerosolInstrument('aospsap3w.b1', 'Particle soot absorption photometer', '3.6', _TRANSMISSION), ArmAerosolInstrument('aostaprgb.b1', 'Tricolor absorption photometer', '1.1', _TRANSMISSION), *(ArmAerosolInstrument(aosccn2col{column}.b1, Dual-column CCN counter, column {column.upper()}, '2.13', (*_CCN, Channel('temp_unstable', 'temperature_instability_flag', '1', False), Channel('seconds_after_transition', 'elapsed_time', 's', False))) for column in ('a', 'b')), ArmAerosolInstrument('aoshtdmakappa.c1', 'Humidified tandem differential mobility analyzer', '1.0', (Channel('dry_diameter_setting', 'dry_mobility_diameter', 'nm', False), Channel('dma_rh_avg', 'relative_humidity', '%'), Channel('growth_factor_calculated', 'peak_growth_factor', '1'), Channel('kappa_calculated', 'hygroscopicity_parameter', '1'))), ArmAerosolInstrument('csphotaodfiltqav3.a1', 'Cimel sun photometer, AERONET V3 Level 2.0', '1.1', tuple((channel for band in _CIMEL_BANDS_NM for channel in (Channel(aod_{band}, 'aerosol_optical_depth', '1', False), Channel(wavelength_{band}, 'wavelength', 'nm', False))))), ArmAerosolInstrument('aoscaps.b1', 'Single-wavelength CAPS extinction monitor', '1.1', (Channel('Bext_R', 'extinction_coefficient', 'Mm-1'), Channel('impactor_state', 'impactor_state', '1'))), ArmAerosolInstrument('aaffims.b1', 'Airborne fast integrated mobility spectrometer', '1.0', (Channel('number_concentration', 'reported_size_resolved_number_concentration', '1/cm^3', False), Channel('heated_flag', 'heated_sample_flag', '1', False)), 'geometric_diameter', 'geometric'))
+ARM_AEROSOL_INSTRUMENTS = (ArmAerosolInstrument('aossmps.b1', 'Scanning mobility particle sizer', '3.0', (_SPECTRUM, _TOTAL), 'diameter_mobility', 'electrical_mobility'), ArmAerosolInstrument('aosnanosmps.b1', 'Nano scanning mobility particle sizer', '1.0', (_SPECTRUM, _TOTAL), 'diameter_mobility', 'electrical_mobility'), ArmAerosolInstrument('aosaps.b1', 'Aerodynamic particle sizer', '1.3', (_SPECTRUM, _TOTAL), 'diameter_aerodynamic', 'aerodynamic'), ArmAerosolInstrument('aosuhsas.b1', 'Ultra-high sensitivity aerosol spectrometer', '1.3', (_SPECTRUM, _TOTAL), 'diameter_optical', 'optical'), ArmAerosolInstrument('microaospops1m.b1', 'Portable optical particle spectrometer (micro-AOS)', '1.0', (Channel('dN_dlogDp', 'number_per_log10_diameter', '1/cm^3', False), _TOTAL), 'diameter_optical', 'optical'), ArmAerosolInstrument('aafpcasp.b1', 'Passive cavity aerosol spectrometer probe', '1.0', (Channel('size_distribution', 'number_per_bin', '1/cm^3'), Channel('total_number_concentration', 'number_concentration', '1/cm^3')), 'optical_diameter', 'optical'), ArmAerosolInstrument('aosopc.b1', 'Optical particle counter', '1.1', (Channel('total_N_conc', 'number_concentration', '1/cm^3', False))), ArmAerosolInstrument('aoscpcf.b1', 'Fine condensation particle counter', '4.0', (_CPC)), ArmAerosolInstrument('aoscpcuf.b1', 'Ultrafine condensation particle counter', '5.2', (_CPC)), ArmAerosolInstrument('aosccn1col.b1', 'Single-column cloud condensation nuclei counter', '3.9', _CCN), ArmAerosolInstrument('aosacsm.b1', 'Quadrupole aerosol chemical speciation monitor', '3.5', _SPECIES), ArmAerosolInstrument('aosacsmtofspec.b1', 'Time-of-flight aerosol chemical speciation monitor', '1.1', _SPECIES), ArmAerosolInstrument('aossp2bc60s.b1', 'Single-particle soot photometer', '1.2', (Channel('sp2_rbc_conc', 'refractory_black_carbon_mass_concentration', 'ng m-3'), Channel('sp2_cnts', 'number_per_bin', 'm-3')), 'bin'), ArmAerosolInstrument('aosaeth2spot.b1', 'Dual-spot aethalometer', '4.1', (Channel('equivalent_black_carbon', 'equivalent_black_carbon_mass_concentration', 'ng/m^3'))), ArmAerosolInstrument('aosnephdry.b1', 'Dry nephelometer', '3.5', _neph('Dry')), ArmAerosolInstrument('aosnephwet.b1', 'RH-scanning nephelometer', '3.4', _neph('Wet')), ArmAerosolInstrument('aoscaps3w.b1', 'Three-wavelength cavity attenuated phase shift monitor', '1.2', (*(Channel(Bext_{color}, 'extinction_coefficient', 'Mm-1') for color in ('B', 'G', 'R')), Channel('internal_pressure', 'pressure', 'torr', qc=False, optional=True), _CAPS_TEMPERATURE)), ArmAerosolInstrument('aosclap3w.c1', 'Continuous light absorption photometer', '1.3', tuple((Channel(Ba_{color}_CLAP3W_1, 'absorption_coefficient', '1/Mm') for color in ('B', 'G', 'R')))), ArmAerosolInstrument('aospsap3w.b1', 'Particle soot absorption photometer', '3.6', _TRANSMISSION), ArmAerosolInstrument('aostaprgb.b1', 'Tricolor absorption photometer', '1.1', _TRANSMISSION), *(ArmAerosolInstrument(aosccn2col{column}.b1, Dual-column CCN counter, column {column.upper()}, '2.13', (*_CCN, Channel('temp_unstable', 'temperature_instability_flag', '1', False), Channel('seconds_after_transition', 'elapsed_time', 's', False))) for column in ('a', 'b')), ArmAerosolInstrument('aoshtdmakappa.c1', 'Humidified tandem differential mobility analyzer', '1.0', (Channel('dry_diameter_setting', 'dry_mobility_diameter', 'nm', False), Channel('dma_rh_avg', 'relative_humidity', '%'), Channel('growth_factor_calculated', 'peak_growth_factor', '1'), Channel('kappa_calculated', 'hygroscopicity_parameter', '1'))), ArmAerosolInstrument('csphotaodfiltqav3.a1', 'Cimel sun photometer, AERONET V3 Level 2.0', '1.1', tuple((channel for band in _CIMEL_BANDS_NM for channel in (Channel(aod_{band}, 'aerosol_optical_depth', '1', False), Channel(wavelength_{band}, 'wavelength', 'nm', False))))), ArmAerosolInstrument('aoscaps.b1', 'Single-wavelength CAPS extinction monitor', '1.1', (Channel('Bext_R', 'extinction_coefficient', 'Mm-1'), Channel('impactor_state', 'impactor_state', '1'), Channel('caps_pressure', 'pressure', 'Pa', qc=False, optional=True), _CAPS_TEMPERATURE)), ArmAerosolInstrument('aaffims.b1', 'Airborne fast integrated mobility spectrometer', '1.0', (Channel('number_concentration', 'reported_size_resolved_number_concentration', '1/cm^3', False), Channel('heated_flag', 'heated_sample_flag', '1', False)), 'geometric_diameter', 'geometric'))
 ```
 
 Re-exported from: `particula.instruments.arm_aerosol_catalog`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L103-L315)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L124-L344)
 
 ## particula.instruments.ArmAerosolInstrument
 
@@ -210757,7 +211164,7 @@ Re-exported from: `particula.instruments.arm_aerosol_catalog`
 
 One instrument configuration with its local measurement processing.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L30-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L31-L63)
 
 ### particula.instruments.ArmAerosolInstrument.axis
 
@@ -210767,7 +211174,7 @@ One instrument configuration with its local measurement processing.
 axis: str = ''
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L39-L39)
 
 ### particula.instruments.ArmAerosolInstrument.basis
 
@@ -210777,7 +211184,7 @@ axis: str = ''
 basis: str = ''
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L39-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L40-L40)
 
 ### particula.instruments.ArmAerosolInstrument.channels
 
@@ -210787,7 +211194,7 @@ basis: str = ''
 channels: tuple[Channel, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L37-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L38-L38)
 
 ### particula.instruments.ArmAerosolInstrument.name
 
@@ -210797,7 +211204,7 @@ channels: tuple[Channel, ...]
 name: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L35-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L36-L36)
 
 ### particula.instruments.ArmAerosolInstrument.revision
 
@@ -210807,7 +211214,7 @@ name: str
 revision: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L36-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L37-L37)
 
 ### particula.instruments.ArmAerosolInstrument.stream
 
@@ -210817,7 +211224,7 @@ revision: str
 stream: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L35-L35)
 
 ### particula.instruments.ArmAerosolInstrument.__init__
 
@@ -210844,7 +211251,7 @@ when every set QC bit is assessed as Indeterminate.
 For POPS, select "psl" (default) or "ammonium_sulfate" with
 pops_calibration.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L41-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L42-L63)
 
 ## particula.instruments.ImmersionActivity
 
@@ -211649,8 +212056,12 @@ channel. By default any nonzero QC code also masks the observation.
 - (`Measurement`) — bounds remain beside each scan, with averaging and QC metadata
 - (`Measurement`) — in the profile. SP2 retains reported number per bin (m⁻³), size
 - (`Measurement`) — limits (m), calibration attributes and time bounds when supplied.
+- (`Measurement`) — CAPS extinction and nephelometer scattering retain their reported
+- (`Measurement`) — reference conditions. Optional pressure (Pa), temperature (K) and
+- (`Measurement`) — density factors are screened separately. No density correction is
+- (`Measurement`) — applied. CAPS ambient temperature is measured near the instrument.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L527-L663)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L548-L693)
 
 ## particula.instruments.read_arm_environment
 
@@ -212151,7 +212562,7 @@ Read local ARM NetCDF aerosol observations into measurement products.
 _ACSM_STREAMS = {'aosacsm.b1', 'aosacsmtofspec.b1'}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L25-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L26-L26)
 
 ## particula.instruments.arm_aerosol._LENGTH
 
@@ -212161,7 +212572,7 @@ _ACSM_STREAMS = {'aosacsm.b1', 'aosacsmtofspec.b1'}
 _LENGTH = {'nm': 1e-09, 'um': 1e-06, 'm': 1.0}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L43-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L49-L49)
 
 ## particula.instruments.arm_aerosol._POPS_STREAM
 
@@ -212171,7 +212582,7 @@ _LENGTH = {'nm': 1e-09, 'um': 1e-06, 'm': 1.0}
 _POPS_STREAM = 'microaospops1m.b1'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L27-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L28-L28)
 
 ## particula.instruments.arm_aerosol._PROFILES
 
@@ -212181,7 +212592,7 @@ _POPS_STREAM = 'microaospops1m.b1'
 _PROFILES = {item.stream: item for item in ARM_AEROSOL_INSTRUMENTS}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L24-L24)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L25-L25)
 
 ## particula.instruments.arm_aerosol._SP2_STREAM
 
@@ -212191,17 +212602,17 @@ _PROFILES = {item.stream: item for item in ARM_AEROSOL_INSTRUMENTS}
 _SP2_STREAM = 'aossp2bc60s.b1'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L27-L27)
 
 ## particula.instruments.arm_aerosol._UNITS
 
 *attribute* · *module attribute*
 
 ```python
-_UNITS = {'m-3': ('1/m^3', 1.0), '1/cm^3': ('1/m^3', 1000000.0), 'ug/m^3': ('kg/m^3', 1e-09), 'ng/m^3': ('kg/m^3', 1e-12), 'ng m-3': ('kg/m^3', 1e-12), '1/Mm': ('1/m', 1e-06), 'Mm-1': ('1/m', 1e-06), '%': ('1', 0.01), 'nm': ('m', 1e-09), 's': ('s', 1.0), 'unitless': ('1', 1.0), '1': ('1', 1.0)}
+_UNITS = {'m-3': ('1/m^3', 1.0, 0.0), '1/cm^3': ('1/m^3', 1000000.0, 0.0), 'ug/m^3': ('kg/m^3', 1e-09, 0.0), 'ng/m^3': ('kg/m^3', 1e-12, 0.0), 'ng m-3': ('kg/m^3', 1e-12, 0.0), '1/Mm': ('1/m', 1e-06, 0.0), 'Mm-1': ('1/m', 1e-06, 0.0), '%': ('1', 0.01, 0.0), 'nm': ('m', 1e-09, 0.0), 's': ('s', 1.0, 0.0), 'unitless': ('1', 1.0, 0.0), '1': ('1', 1.0, 0.0), 'Pa': ('Pa', 1.0, 0.0), 'hPa': ('Pa', 100.0, 0.0), 'torr': ('Pa', torr, 0.0), 'K': ('K', 1.0, 0.0), 'degC': ('K', 1.0, zero_Celsius)}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L29-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L30-L48)
 
 ## particula.instruments.arm_aerosol._acsm_context
 
@@ -212213,7 +212624,7 @@ def _acsm_context(dataset, stream, columns, context)
 
 Keep efficiencies and both time cell edges attached to each scan.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L256-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L262-L299)
 
 ## particula.instruments.arm_aerosol._acsm_metadata
 
@@ -212225,7 +212636,7 @@ def _acsm_metadata(mass, flag)
 
 Keep the file's QC definitions and corresponding stored mass limits.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L324-L348)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L330-L354)
 
 ## particula.instruments.arm_aerosol._attribute_value
 
@@ -212237,7 +212648,7 @@ def _attribute_value(value)
 
 Convert classic and NetCDF-4 attributes to portable manifest values.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L243-L253)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L249-L259)
 
 ## particula.instruments.arm_aerosol._averaging_context
 
@@ -212249,7 +212660,7 @@ def _averaging_context(dataset, profile, columns, context)
 
 Keep the timing and calibration of ACSM and SP2 observations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L384-L403)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L390-L409)
 
 ## particula.instruments.arm_aerosol._channel_metadata
 
@@ -212259,9 +212670,9 @@ Keep the timing and calibration of ACSM and SP2 observations.
 def _channel_metadata(variable, channel)
 ```
 
-Preserve wavelength selectors and the meanings of instrument states.
+Keep source wavelengths, reference conditions and instrument states.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L501-L510)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L509-L531)
 
 ## particula.instruments.arm_aerosol._channel_slice
 
@@ -212271,7 +212682,7 @@ Preserve wavelength selectors and the meanings of instrument states.
 def _channel_slice(channel, instrument, variables)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L203-L219)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L209-L225)
 
 ## particula.instruments.arm_aerosol._column
 
@@ -212281,7 +212692,7 @@ def _channel_slice(channel, instrument, variables)
 def _column(name, array, dtype)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L222-L228)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L228-L234)
 
 ## particula.instruments.arm_aerosol._flag_metadata
 
@@ -212293,7 +212704,7 @@ def _flag_metadata(variable)
 
 Keep the source codes paired with their instrument-specific meanings.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L486-L498)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L494-L506)
 
 ## particula.instruments.arm_aerosol._grid
 
@@ -212303,7 +212714,7 @@ Keep the source codes paired with their instrument-specific meanings.
 def _grid(variables, instrument)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L172-L200)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L178-L206)
 
 ## particula.instruments.arm_aerosol._indeterminate_bits
 
@@ -212315,7 +212726,7 @@ def _indeterminate_bits(attributes)
 
 ARM numbers the bits of an ACSM integer flag from one.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L351-L359)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L357-L365)
 
 ## particula.instruments.arm_aerosol._open
 
@@ -212325,7 +212736,7 @@ ARM numbers the bits of an ACSM integer flag from one.
 def _open(path)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L46-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L52-L68)
 
 ## particula.instruments.arm_aerosol._profile
 
@@ -212337,7 +212748,7 @@ def _profile(stream, keep_indeterminate)
 
 Include stream-specific screening in the measurement identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L513-L524)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L534-L545)
 
 ## particula.instruments.arm_aerosol._quality_flags
 
@@ -212349,7 +212760,7 @@ def _quality_flags(variables, name, dims, index)
 
 Read one QC code per observation or a separate code per channel.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L231-L240)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L237-L246)
 
 ## particula.instruments.arm_aerosol._read_channel
 
@@ -212359,7 +212770,7 @@ Read one QC code per observation or a separate code per channel.
 def _read_channel(variables, instrument: ArmAerosolInstrument, channel: Channel, grid, *, keep_indeterminate)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L426-L483)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L432-L491)
 
 ## particula.instruments.arm_aerosol._screened_values
 
@@ -212371,7 +212782,7 @@ def _screened_values(variables, name, dims, index, *, require_qc=False, allowed_
 
 Mask a field using its own QC and retain the source codes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L362-L381)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L368-L387)
 
 ## particula.instruments.arm_aerosol._select_pops_calibration
 
@@ -212383,7 +212794,7 @@ def _select_pops_calibration(instrument, variables, profile, requested)
 
 Pair one POPS spectrum with its grid and retain ARM's source text.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L92-L135)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L98-L141)
 
 ## particula.instruments.arm_aerosol._select_sp2
 
@@ -212395,7 +212806,7 @@ def _select_sp2(instrument, dod_version, variables)
 
 Select the available SP2 channels and their revision-specific QC.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L406-L423)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L412-L429)
 
 ## particula.instruments.arm_aerosol._sp2_grid
 
@@ -212407,7 +212818,7 @@ def _sp2_grid(variables)
 
 Keep ARM's size limits without inventing a diameter or median.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L138-L169)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L144-L175)
 
 ## particula.instruments.arm_aerosol._stream
 
@@ -212417,7 +212828,7 @@ Keep ARM's size limits without inventing a diameter or median.
 def _stream(dataset, path, requested)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L65-L89)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L71-L95)
 
 ## particula.instruments.arm_aerosol._time_bounds
 
@@ -212429,7 +212840,7 @@ def _time_bounds(variables, columns, context, timing)
 
 Keep source interval edges and units without moving scan timestamps.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L296-L321)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L302-L327)
 
 ## particula.instruments.arm_aerosol.read_arm_aerosol
 
@@ -212464,8 +212875,12 @@ channel. By default any nonzero QC code also masks the observation.
 - (`Measurement`) — bounds remain beside each scan, with averaging and QC metadata
 - (`Measurement`) — in the profile. SP2 retains reported number per bin (m⁻³), size
 - (`Measurement`) — limits (m), calibration attributes and time bounds when supplied.
+- (`Measurement`) — CAPS extinction and nephelometer scattering retain their reported
+- (`Measurement`) — reference conditions. Optional pressure (Pa), temperature (K) and
+- (`Measurement`) — density factors are screened separately. No density correction is
+- (`Measurement`) — applied. CAPS ambient temperature is measured near the instrument.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L527-L663)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L548-L693)
 
 ---
 
@@ -212482,10 +212897,20 @@ ARM aerosol instrument profiles keyed by datastream class and level.
 *attribute* · *module attribute*
 
 ```python
-ARM_AEROSOL_INSTRUMENTS = (ArmAerosolInstrument('aossmps.b1', 'Scanning mobility particle sizer', '3.0', (_SPECTRUM, _TOTAL), 'diameter_mobility', 'electrical_mobility'), ArmAerosolInstrument('aosnanosmps.b1', 'Nano scanning mobility particle sizer', '1.0', (_SPECTRUM, _TOTAL), 'diameter_mobility', 'electrical_mobility'), ArmAerosolInstrument('aosaps.b1', 'Aerodynamic particle sizer', '1.3', (_SPECTRUM, _TOTAL), 'diameter_aerodynamic', 'aerodynamic'), ArmAerosolInstrument('aosuhsas.b1', 'Ultra-high sensitivity aerosol spectrometer', '1.3', (_SPECTRUM, _TOTAL), 'diameter_optical', 'optical'), ArmAerosolInstrument('microaospops1m.b1', 'Portable optical particle spectrometer (micro-AOS)', '1.0', (Channel('dN_dlogDp', 'number_per_log10_diameter', '1/cm^3', False), _TOTAL), 'diameter_optical', 'optical'), ArmAerosolInstrument('aafpcasp.b1', 'Passive cavity aerosol spectrometer probe', '1.0', (Channel('size_distribution', 'number_per_bin', '1/cm^3'), Channel('total_number_concentration', 'number_concentration', '1/cm^3')), 'optical_diameter', 'optical'), ArmAerosolInstrument('aosopc.b1', 'Optical particle counter', '1.1', (Channel('total_N_conc', 'number_concentration', '1/cm^3', False))), ArmAerosolInstrument('aoscpcf.b1', 'Fine condensation particle counter', '4.0', (_CPC)), ArmAerosolInstrument('aoscpcuf.b1', 'Ultrafine condensation particle counter', '5.2', (_CPC)), ArmAerosolInstrument('aosccn1col.b1', 'Single-column cloud condensation nuclei counter', '3.9', _CCN), ArmAerosolInstrument('aosacsm.b1', 'Quadrupole aerosol chemical speciation monitor', '3.5', _SPECIES), ArmAerosolInstrument('aosacsmtofspec.b1', 'Time-of-flight aerosol chemical speciation monitor', '1.1', _SPECIES), ArmAerosolInstrument('aossp2bc60s.b1', 'Single-particle soot photometer', '1.2', (Channel('sp2_rbc_conc', 'refractory_black_carbon_mass_concentration', 'ng m-3'), Channel('sp2_cnts', 'number_per_bin', 'm-3')), 'bin'), ArmAerosolInstrument('aosaeth2spot.b1', 'Dual-spot aethalometer', '4.1', (Channel('equivalent_black_carbon', 'equivalent_black_carbon_mass_concentration', 'ng/m^3'))), ArmAerosolInstrument('aosnephdry.b1', 'Dry nephelometer', '3.5', _neph('Dry')), ArmAerosolInstrument('aosnephwet.b1', 'RH-scanning nephelometer', '3.4', _neph('Wet')), ArmAerosolInstrument('aoscaps3w.b1', 'Three-wavelength cavity attenuated phase shift monitor', '1.2', tuple((Channel(Bext_{color}, 'extinction_coefficient', 'Mm-1') for color in ('B', 'G', 'R')))), ArmAerosolInstrument('aosclap3w.c1', 'Continuous light absorption photometer', '1.3', tuple((Channel(Ba_{color}_CLAP3W_1, 'absorption_coefficient', '1/Mm') for color in ('B', 'G', 'R')))), ArmAerosolInstrument('aospsap3w.b1', 'Particle soot absorption photometer', '3.6', _TRANSMISSION), ArmAerosolInstrument('aostaprgb.b1', 'Tricolor absorption photometer', '1.1', _TRANSMISSION), *(ArmAerosolInstrument(aosccn2col{column}.b1, Dual-column CCN counter, column {column.upper()}, '2.13', (*_CCN, Channel('temp_unstable', 'temperature_instability_flag', '1', False), Channel('seconds_after_transition', 'elapsed_time', 's', False))) for column in ('a', 'b')), ArmAerosolInstrument('aoshtdmakappa.c1', 'Humidified tandem differential mobility analyzer', '1.0', (Channel('dry_diameter_setting', 'dry_mobility_diameter', 'nm', False), Channel('dma_rh_avg', 'relative_humidity', '%'), Channel('growth_factor_calculated', 'peak_growth_factor', '1'), Channel('kappa_calculated', 'hygroscopicity_parameter', '1'))), ArmAerosolInstrument('csphotaodfiltqav3.a1', 'Cimel sun photometer, AERONET V3 Level 2.0', '1.1', tuple((channel for band in _CIMEL_BANDS_NM for channel in (Channel(aod_{band}, 'aerosol_optical_depth', '1', False), Channel(wavelength_{band}, 'wavelength', 'nm', False))))), ArmAerosolInstrument('aoscaps.b1', 'Single-wavelength CAPS extinction monitor', '1.1', (Channel('Bext_R', 'extinction_coefficient', 'Mm-1'), Channel('impactor_state', 'impactor_state', '1'))), ArmAerosolInstrument('aaffims.b1', 'Airborne fast integrated mobility spectrometer', '1.0', (Channel('number_concentration', 'reported_size_resolved_number_concentration', '1/cm^3', False), Channel('heated_flag', 'heated_sample_flag', '1', False)), 'geometric_diameter', 'geometric'))
+ARM_AEROSOL_INSTRUMENTS = (ArmAerosolInstrument('aossmps.b1', 'Scanning mobility particle sizer', '3.0', (_SPECTRUM, _TOTAL), 'diameter_mobility', 'electrical_mobility'), ArmAerosolInstrument('aosnanosmps.b1', 'Nano scanning mobility particle sizer', '1.0', (_SPECTRUM, _TOTAL), 'diameter_mobility', 'electrical_mobility'), ArmAerosolInstrument('aosaps.b1', 'Aerodynamic particle sizer', '1.3', (_SPECTRUM, _TOTAL), 'diameter_aerodynamic', 'aerodynamic'), ArmAerosolInstrument('aosuhsas.b1', 'Ultra-high sensitivity aerosol spectrometer', '1.3', (_SPECTRUM, _TOTAL), 'diameter_optical', 'optical'), ArmAerosolInstrument('microaospops1m.b1', 'Portable optical particle spectrometer (micro-AOS)', '1.0', (Channel('dN_dlogDp', 'number_per_log10_diameter', '1/cm^3', False), _TOTAL), 'diameter_optical', 'optical'), ArmAerosolInstrument('aafpcasp.b1', 'Passive cavity aerosol spectrometer probe', '1.0', (Channel('size_distribution', 'number_per_bin', '1/cm^3'), Channel('total_number_concentration', 'number_concentration', '1/cm^3')), 'optical_diameter', 'optical'), ArmAerosolInstrument('aosopc.b1', 'Optical particle counter', '1.1', (Channel('total_N_conc', 'number_concentration', '1/cm^3', False))), ArmAerosolInstrument('aoscpcf.b1', 'Fine condensation particle counter', '4.0', (_CPC)), ArmAerosolInstrument('aoscpcuf.b1', 'Ultrafine condensation particle counter', '5.2', (_CPC)), ArmAerosolInstrument('aosccn1col.b1', 'Single-column cloud condensation nuclei counter', '3.9', _CCN), ArmAerosolInstrument('aosacsm.b1', 'Quadrupole aerosol chemical speciation monitor', '3.5', _SPECIES), ArmAerosolInstrument('aosacsmtofspec.b1', 'Time-of-flight aerosol chemical speciation monitor', '1.1', _SPECIES), ArmAerosolInstrument('aossp2bc60s.b1', 'Single-particle soot photometer', '1.2', (Channel('sp2_rbc_conc', 'refractory_black_carbon_mass_concentration', 'ng m-3'), Channel('sp2_cnts', 'number_per_bin', 'm-3')), 'bin'), ArmAerosolInstrument('aosaeth2spot.b1', 'Dual-spot aethalometer', '4.1', (Channel('equivalent_black_carbon', 'equivalent_black_carbon_mass_concentration', 'ng/m^3'))), ArmAerosolInstrument('aosnephdry.b1', 'Dry nephelometer', '3.5', _neph('Dry')), ArmAerosolInstrument('aosnephwet.b1', 'RH-scanning nephelometer', '3.4', _neph('Wet')), ArmAerosolInstrument('aoscaps3w.b1', 'Three-wavelength cavity attenuated phase shift monitor', '1.2', (*(Channel(Bext_{color}, 'extinction_coefficient', 'Mm-1') for color in ('B', 'G', 'R')), Channel('internal_pressure', 'pressure', 'torr', qc=False, optional=True), _CAPS_TEMPERATURE)), ArmAerosolInstrument('aosclap3w.c1', 'Continuous light absorption photometer', '1.3', tuple((Channel(Ba_{color}_CLAP3W_1, 'absorption_coefficient', '1/Mm') for color in ('B', 'G', 'R')))), ArmAerosolInstrument('aospsap3w.b1', 'Particle soot absorption photometer', '3.6', _TRANSMISSION), ArmAerosolInstrument('aostaprgb.b1', 'Tricolor absorption photometer', '1.1', _TRANSMISSION), *(ArmAerosolInstrument(aosccn2col{column}.b1, Dual-column CCN counter, column {column.upper()}, '2.13', (*_CCN, Channel('temp_unstable', 'temperature_instability_flag', '1', False), Channel('seconds_after_transition', 'elapsed_time', 's', False))) for column in ('a', 'b')), ArmAerosolInstrument('aoshtdmakappa.c1', 'Humidified tandem differential mobility analyzer', '1.0', (Channel('dry_diameter_setting', 'dry_mobility_diameter', 'nm', False), Channel('dma_rh_avg', 'relative_humidity', '%'), Channel('growth_factor_calculated', 'peak_growth_factor', '1'), Channel('kappa_calculated', 'hygroscopicity_parameter', '1'))), ArmAerosolInstrument('csphotaodfiltqav3.a1', 'Cimel sun photometer, AERONET V3 Level 2.0', '1.1', tuple((channel for band in _CIMEL_BANDS_NM for channel in (Channel(aod_{band}, 'aerosol_optical_depth', '1', False), Channel(wavelength_{band}, 'wavelength', 'nm', False))))), ArmAerosolInstrument('aoscaps.b1', 'Single-wavelength CAPS extinction monitor', '1.1', (Channel('Bext_R', 'extinction_coefficient', 'Mm-1'), Channel('impactor_state', 'impactor_state', '1'), Channel('caps_pressure', 'pressure', 'Pa', qc=False, optional=True), _CAPS_TEMPERATURE)), ArmAerosolInstrument('aaffims.b1', 'Airborne fast integrated mobility spectrometer', '1.0', (Channel('number_concentration', 'reported_size_resolved_number_concentration', '1/cm^3', False), Channel('heated_flag', 'heated_sample_flag', '1', False)), 'geometric_diameter', 'geometric'))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L103-L315)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L124-L344)
+
+## particula.instruments.arm_aerosol_catalog._CAPS_TEMPERATURE
+
+*attribute* · *module attribute*
+
+```python
+_CAPS_TEMPERATURE = Channel('ambient_temperature', 'temperature', 'K', qc=False, optional=True)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L68-L70)
 
 ## particula.instruments.arm_aerosol_catalog._CCN
 
@@ -212495,7 +212920,7 @@ ARM_AEROSOL_INSTRUMENTS = (ArmAerosolInstrument('aossmps.b1', 'Scanning mobility
 _CCN = (Channel('N_CCN', 'ccn_number_concentration', '1/cm^3'), Channel('supersaturation_calculated', 'supersaturation', '%', False))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L68-L71)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L72-L75)
 
 ## particula.instruments.arm_aerosol_catalog._CIMEL_BANDS_NM
 
@@ -212505,7 +212930,7 @@ _CCN = (Channel('N_CCN', 'ccn_number_concentration', '1/cm^3'), Channel('supersa
 _CIMEL_BANDS_NM = (340, 380, 440, 500, 675, 870, 1020, 1640)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L72-L72)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L76-L76)
 
 ## particula.instruments.arm_aerosol_catalog._CPC
 
@@ -212515,7 +212940,7 @@ _CIMEL_BANDS_NM = (340, 380, 440, 500, 675, 870, 1020, 1640)
 _CPC = Channel('concentration', 'number_concentration', '1/cm^3')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L66-L66)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L67-L67)
 
 ## particula.instruments.arm_aerosol_catalog._SPECIES
 
@@ -212525,7 +212950,7 @@ _CPC = Channel('concentration', 'number_concentration', '1/cm^3')
 _SPECIES = tuple((Channel(species, 'mass_concentration', 'ug/m^3') for species in ('total_organics', 'sulfate', 'nitrate', 'ammonium', 'chloride')))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L73-L82)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L77-L86)
 
 ## particula.instruments.arm_aerosol_catalog._SPECTRUM
 
@@ -212535,7 +212960,7 @@ _SPECIES = tuple((Channel(species, 'mass_concentration', 'ug/m^3') for species i
 _SPECTRUM = Channel('dN_dlogDp', 'number_per_log10_diameter', '1/cm^3')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L67-L67)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L71-L71)
 
 ## particula.instruments.arm_aerosol_catalog._TOTAL
 
@@ -212545,7 +212970,7 @@ _SPECTRUM = Channel('dN_dlogDp', 'number_per_log10_diameter', '1/cm^3')
 _TOTAL = Channel('total_N_conc', 'number_concentration', '1/cm^3')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L65-L65)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L66-L66)
 
 ## particula.instruments.arm_aerosol_catalog._TRANSMISSION
 
@@ -212555,7 +212980,7 @@ _TOTAL = Channel('total_N_conc', 'number_concentration', '1/cm^3')
 _TRANSMISSION = tuple((Channel('transmittance_' + color, 'transmittance', 'unitless') for color in ('blue', 'green', 'red')))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L83-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L87-L90)
 
 ## particula.instruments.arm_aerosol_catalog.ArmAerosolInstrument
 
@@ -212567,7 +212992,7 @@ class ArmAerosolInstrument
 
 One instrument configuration with its local measurement processing.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L30-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L31-L63)
 
 ### particula.instruments.arm_aerosol_catalog.ArmAerosolInstrument.axis
 
@@ -212577,7 +213002,7 @@ One instrument configuration with its local measurement processing.
 axis: str = ''
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L39-L39)
 
 ### particula.instruments.arm_aerosol_catalog.ArmAerosolInstrument.basis
 
@@ -212587,7 +213012,7 @@ axis: str = ''
 basis: str = ''
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L39-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L40-L40)
 
 ### particula.instruments.arm_aerosol_catalog.ArmAerosolInstrument.channels
 
@@ -212597,7 +213022,7 @@ basis: str = ''
 channels: tuple[Channel, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L37-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L38-L38)
 
 ### particula.instruments.arm_aerosol_catalog.ArmAerosolInstrument.name
 
@@ -212607,7 +213032,7 @@ channels: tuple[Channel, ...]
 name: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L35-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L36-L36)
 
 ### particula.instruments.arm_aerosol_catalog.ArmAerosolInstrument.revision
 
@@ -212617,7 +213042,7 @@ name: str
 revision: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L36-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L37-L37)
 
 ### particula.instruments.arm_aerosol_catalog.ArmAerosolInstrument.stream
 
@@ -212627,7 +213052,7 @@ revision: str
 stream: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L35-L35)
 
 ### particula.instruments.arm_aerosol_catalog.ArmAerosolInstrument.__init__
 
@@ -212654,7 +213079,7 @@ when every set QC bit is assessed as Indeterminate.
 For POPS, select "psl" (default) or "ammonium_sulfate" with
 pops_calibration.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L41-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L42-L63)
 
 ## particula.instruments.arm_aerosol_catalog.Channel
 
@@ -212666,7 +213091,17 @@ class Channel
 
 One calibrated ARM field, its quantity, source unit and QC contract.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L11-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L11-L28)
+
+### particula.instruments.arm_aerosol_catalog.Channel.optional
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+optional: bool = False
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L19-L19)
 
 ### particula.instruments.arm_aerosol_catalog.Channel.qc
 
@@ -212718,14 +213153,14 @@ is_spectrum: bool
 
 Whether this field resolves number by size bin.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L21-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L22-L28)
 
 ### particula.instruments.arm_aerosol_catalog.Channel.__init__
 
 *method*
 
 ```python
-def __init__(variable: str, quantity: str, unit: str, qc: bool = True) -> None
+def __init__(variable: str, quantity: str, unit: str, qc: bool = True, optional: bool = False) -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L0-L0)
@@ -212738,7 +213173,7 @@ def __init__(variable: str, quantity: str, unit: str, qc: bool = True) -> None
 def _neph(condition: str) -> tuple[Channel, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L89-L100)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol_catalog.py#L93-L121)
 
 ---
 

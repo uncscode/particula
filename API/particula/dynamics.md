@@ -4,6 +4,8 @@
 
 Provide public dynamics strategies, construction APIs, and runnables.
 
+``Breakup`` divides discrete particles and accounts for unresolved fines.
+
 Re-exports wall loss, dilution, condensation, and coagulation utilities,
 strategies, builders, factories, and runnable processes for access through
 :mod:`particula.dynamics`. Condensation exports include mass-transfer
@@ -42,6 +44,7 @@ helpers remain concrete-only.
 - `particula.dynamics._parcel_experiment`
 - `particula.dynamics._parcel_forcing`
 - `particula.dynamics._parcel_warp`
+- `particula.dynamics.breakup`
 - `particula.dynamics.chemistry`
 - `particula.dynamics.coagulation`
 - `particula.dynamics.condensation`
