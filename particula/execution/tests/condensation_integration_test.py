@@ -41,8 +41,6 @@ from particula.execution.adapters.condensation import (
     WarpCondensationState,
 )
 from particula.gas import EnvironmentData, GasData
-from particula.gas.properties.dynamic_viscosity import get_dynamic_viscosity
-from particula.gas.properties.mean_free_path import get_molecule_mean_free_path
 from particula.gas.properties.pressure_function import get_partial_pressure
 from particula.gas.properties.thermal_conductivity import (
     get_thermal_conductivity,
@@ -512,18 +510,11 @@ def _p2_oracle(case: _WarpCase) -> tuple[np.ndarray, np.ndarray]:
         proposal = np.zeros_like(masses)
         for box in range(masses.shape[0]):
             temperature = float(case.temperature[box])
-            pressure = float(case.pressure[box])
-            viscosity = get_dynamic_viscosity(
-                temperature,
-                reference_viscosity=constants.REF_VISCOSITY_AIR_STP,
-                reference_temperature=constants.REF_TEMPERATURE_STP,
+            vapor_diffusion = 2.0e-5
+            speed = np.sqrt(
+                8 * constants.GAS_CONSTANT * temperature / (np.pi * 0.018)
             )
-            mean_free_path = get_molecule_mean_free_path(
-                molar_mass=0.018,
-                temperature=temperature,
-                pressure=pressure,
-                dynamic_viscosity=viscosity,
-            )
+            mean_free_path = 3 * vapor_diffusion / speed
             for slot in range(masses.shape[1]):
                 if concentration[box, slot] == 0.0:
                     continue
@@ -533,7 +524,6 @@ def _p2_oracle(case: _WarpCase) -> tuple[np.ndarray, np.ndarray]:
                 volume = mass / 1000.0
                 radius = (3.0 * volume / (4.0 * np.pi)) ** (1.0 / 3.0)
                 knudsen = get_knudsen_number(mean_free_path, radius)
-                vapor_diffusion = 2.0e-5
                 transport = get_first_order_mass_transport_k(
                     particle_radius=radius,
                     vapor_transition=get_vapor_transition_correction(

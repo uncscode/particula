@@ -89,7 +89,8 @@ def build_case():
 # C(x)=C₀−N m₀(x−1). The diffusion equation is
 # dx/dt=3 D f(Kn) r [C(x)−C_sat exp(A/r)]/(ρ r₀³), with
 # A=2 σ M/(R T ρ) and unit-accommodation correction
-# f(Kn)=0.75(1+Kn)/(Kn²+1.283 Kn+0.75). The reference below writes these relations
+# f(Kn)=0.75(1+Kn)/(Kn²+1.283 Kn+0.75). Use Kn=3D/(c̄r), where c̄ is the
+# mean molecular speed. The reference below writes these relations
 # directly and cross-checks DOP853 against Radau. It does not call Particula's
 # rate, activity, radius, or gas-budget helpers. The constants are specified
 # explicitly to make this an independent implementation check.
@@ -99,20 +100,13 @@ def build_case():
 def reference(method):
     """Solve the independently specified scalar mass-ratio equation."""
     c = CONFIGURATION
-    temperature, pressure = c["temperature_K"], c["pressure_Pa"]
+    temperature = c["temperature_K"]
     molar, density = c["molar_mass_kg_mol"], c["density_kg_m3"]
     radius0 = c["radius_m"]
     gas_constant = 8.31446261815324
     mass0 = 4 * np.pi * density * radius0**3 / 3
-    viscosity = (
-        1.716e-5
-        * (temperature / 273.15) ** 1.5
-        * 383.55
-        / (temperature + 110.4)
-    )
-    path = (2 * viscosity / pressure) / np.sqrt(
-        8 * molar / (np.pi * gas_constant * temperature)
-    )
+    speed = np.sqrt(8 * gas_constant * temperature / (np.pi * molar))
+    path = 3 * c["diffusion_m2_s"] / speed
     kelvin = (
         2
         * c["surface_tension_N_m"]

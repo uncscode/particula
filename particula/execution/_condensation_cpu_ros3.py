@@ -23,10 +23,10 @@ from particula.dynamics.condensation._optimized_cpu import (
     _INV_SPHERE,
     _MAX_KELVIN,
     FastCPUPlan,
-    _air_mean_free_path,
 )
 from particula.dynamics.condensation.condensation_strategies import (
     MIN_PARTICLE_RADIUS_M,
+    _vapor_path,
 )
 from particula.execution.ode import TrialDomainError
 from particula.util.constants import GAS_CONSTANT
@@ -123,10 +123,12 @@ def _analytic_box_blocks(  # noqa: C901
     temp = bp.temperature if temperature is None else float(temperature)
     pres = bp.pressure if pressure is None else float(pressure)
     if temperature is None and pressure is None and dynamic_viscosity is None:
-        mfp_air = bp.mfp_air
+        vapor_paths = bp.vapor_paths
         pure_vp = bp.pure_vp
     else:
-        mfp_air = _air_mean_free_path(temp, pres, dynamic_viscosity)
+        vapor_paths = _vapor_path(
+            bp.vol_molar, bp.vol_diff, temp, pres, dynamic_viscosity
+        )
         if temperature is not None:
             vp_strat = plan.strategy.vapor_pressure_strategy
             if isinstance(vp_strat, (list, tuple)):
@@ -169,7 +171,7 @@ def _analytic_box_blocks(  # noqa: C901
     dr_dm = r_over_3vol[:, None] * plan.inv_density[targets][None, :]  # (N, V)
 
     # Knudsen, Fuchs-Sutugin transition, K_tr and d(K_tr)/d(r)
-    kn = (inv_r[:, None] * mfp_air) * bp.sqrt_air_molar[None, :]  # (N, V)
+    kn = inv_r[:, None] * vapor_paths[None, :]  # (N, V)
     a_fs = bp.a_num[None, :]  # (1, V)
     b_fs = bp.a_lin[None, :]  # (1, V)
     d_fs = kn * (kn + b_fs) + a_fs

@@ -33,6 +33,7 @@ from particula.dynamics.condensation.condensation_strategies import (
     CondensationLatentHeat,
     _native_gas_pressures,
     _native_neutral_activities,
+    _vapor_path,
 )
 from particula.dynamics.condensation.species_mapping import (
     condensation_population_weights,
@@ -53,13 +54,7 @@ from particula.particles.surface_strategies import (
     SurfaceStrategyMolar,
     SurfaceStrategyVolume,
 )
-from particula.util.constants import (
-    GAS_CONSTANT,
-    MOLECULAR_WEIGHT_AIR,
-    REF_TEMPERATURE_STP,
-    REF_VISCOSITY_AIR_STP,
-    SUTHERLAND_CONSTANT,
-)
+from particula.util.constants import GAS_CONSTANT
 
 _INV_SPHERE = 3.0 / (4.0 * math.pi)
 _FOUR_PI = 4.0 * math.pi
@@ -83,7 +78,6 @@ class _BoxFastPlan:
     vol_molar: NDArray[np.float64]
     vol_diff: NDArray[np.float64]
     vol_acc: NDArray[np.float64]
-    sqrt_air_molar: NDArray[np.float64]
     a_num: NDArray[np.float64]
     a_lin: NDArray[np.float64]
     pure_vp: NDArray[np.float64]
@@ -91,7 +85,7 @@ class _BoxFastPlan:
     thermal_conductivity: float
     temperature: float
     pressure: float
-    mfp_air: float
+    vapor_paths: NDArray[np.float64]
     weights: NDArray[np.float64]
     volume: float
 
@@ -202,9 +196,7 @@ def _compute_frozen_transport_and_equilibrium(
             _MIN_RADIUS_F32,
         )
         inv_r32 = np.float32(1.0) / r32
-        vkn32 = (
-            inv_r32[:, None] * np.float32(bp.mfp_air)
-        ) * bp.sqrt_air_molar.astype(np.float32)[None, :]
+        vkn32 = inv_r32[:, None] * bp.vapor_paths.astype(np.float32)[None, :]
         an32 = bp.a_num.astype(np.float32)[None, :]
         al32 = bp.a_lin.astype(np.float32)[None, :]
         tr32 = (an32 * (np.float32(1.0) + vkn32)) / (
@@ -229,7 +221,7 @@ def _compute_frozen_transport_and_equilibrium(
             np.cbrt(total_vol * _INV_SPHERE), MIN_PARTICLE_RADIUS_M
         )
         inv_r = 1.0 / radius
-        vkn = (inv_r[:, None] * bp.mfp_air) * bp.sqrt_air_molar[None, :]
+        vkn = inv_r[:, None] * bp.vapor_paths[None, :]
         tr = (bp.a_num[None, :] * (1.0 + vkn)) / (
             vkn * (vkn + bp.a_lin[None, :]) + bp.a_num[None, :]
         )
@@ -361,30 +353,17 @@ def _broadcast_species(
     return arr.astype(np.float64, copy=False)
 
 
-def _air_mean_free_path(
-    temperature: float,
-    pressure: float,
-    dynamic_viscosity: float | None = None,
-) -> float:
-    """Compute carrier-air mean free path [m] matching native CPU physics."""
-    if dynamic_viscosity is None:
-        visc = (
-            REF_VISCOSITY_AIR_STP
-            * (temperature / REF_TEMPERATURE_STP) ** 1.5
-            * (REF_TEMPERATURE_STP + SUTHERLAND_CONSTANT)
-            / (temperature + SUTHERLAND_CONSTANT)
+def _batched_vapor_paths(molar, diffusion, temps, press, viscosity):
+    """Compute a (box, vapor) path matrix [m] from current forcing."""
+    if viscosity is not None:
+        # The legacy scalar gas helper validates scalar T and P.
+        return np.stack(
+            [
+                _vapor_path(molar, diffusion, t, p, mu)
+                for t, p, mu in zip(temps, press, viscosity, strict=True)
+            ]
         )
-    else:
-        visc = float(dynamic_viscosity)
-    return (
-        2.0
-        * visc
-        / pressure
-        * math.sqrt(
-            (math.pi * GAS_CONSTANT * temperature)
-            / (8.0 * MOLECULAR_WEIGHT_AIR)
-        )
-    )
+    return _vapor_path(molar, diffusion, temps[:, None], press, None)
 
 
 def build_fast_cpu_plan(  # noqa: C901
@@ -566,26 +545,10 @@ def build_fast_cpu_plan(  # noqa: C901
         vol_molar = molar0[sources].astype(np.float64, copy=True)
         vol_diff = diff0[sources].astype(np.float64, copy=True)
         vol_acc = acc0[sources].astype(np.float64, copy=True)
-        sqrt_air_molar = np.sqrt(MOLECULAR_WEIGHT_AIR / vol_molar)
         a_num = _FS_NUM * vol_acc
         a_lin = 1.0 + _FS_DEN * vol_acc
-        if dynamic_viscosity is None:
-            visc_all = (
-                REF_VISCOSITY_AIR_STP
-                * (temps_all / REF_TEMPERATURE_STP) ** 1.5
-                * (REF_TEMPERATURE_STP + SUTHERLAND_CONSTANT)
-                / (temps_all + SUTHERLAND_CONSTANT)
-            )
-        else:
-            visc_all = np.asarray(dynamic_viscosity, dtype=np.float64)
-        mfp_all = (
-            2.0
-            * visc_all
-            / press_all
-            * np.sqrt(
-                (math.pi * GAS_CONSTANT * temps_all)
-                / (8.0 * MOLECULAR_WEIGHT_AIR)
-            )
+        mfp_all = _batched_vapor_paths(
+            vol_molar, vol_diff, temps_all, press_all, dynamic_viscosity
         )
         weights_all = particles.population / particles.volume[:, None]
         temp_cache: dict[
@@ -621,7 +584,6 @@ def build_fast_cpu_plan(  # noqa: C901
                     vol_molar=vol_molar,
                     vol_diff=vol_diff,
                     vol_acc=vol_acc,
-                    sqrt_air_molar=sqrt_air_molar,
                     a_num=a_num,
                     a_lin=a_lin,
                     pure_vp=pure_vp_vol,
@@ -629,7 +591,7 @@ def build_fast_cpu_plan(  # noqa: C901
                     thermal_conductivity=tk,
                     temperature=temp,
                     pressure=float(press_all[box]),
-                    mfp_air=float(mfp_all[box]),
+                    vapor_paths=mfp_all[box],
                     weights=weights_all[box],
                     volume=float(particles.volume[box]),
                 )
@@ -665,7 +627,6 @@ def build_fast_cpu_plan(  # noqa: C901
                     vol_molar=vol_molar,
                     vol_diff=vol_diff,
                     vol_acc=vol_acc,
-                    sqrt_air_molar=np.sqrt(MOLECULAR_WEIGHT_AIR / vol_molar),
                     a_num=_FS_NUM * vol_acc,
                     a_lin=1.0 + _FS_DEN * vol_acc,
                     pure_vp=pure_vp_full[sources].astype(np.float64, copy=True),
@@ -677,7 +638,9 @@ def build_fast_cpu_plan(  # noqa: C901
                     ),
                     temperature=temp,
                     pressure=pres,
-                    mfp_air=_air_mean_free_path(temp, pres, visc_b),
+                    vapor_paths=_vapor_path(
+                        vol_molar, vol_diff, temp, pres, visc_b
+                    ),
                     weights=condensation_population_weights(
                         view.particles
                     ).copy(),
@@ -861,7 +824,7 @@ def _evaluate_box_rates_blocked(  # noqa: C901
     population: NDArray[np.float64],
     gas_conc: NDArray[np.float64],
     temp: float,
-    mfp_air: float,
+    vapor_paths: NDArray[np.float64],
     pure_vp: NDArray[np.float64],
     *,
     mixed_precision: bool = False,
@@ -881,7 +844,7 @@ def _evaluate_box_rates_blocked(  # noqa: C901
     p_gas = gas_conc[bp.sources] * (rt / bp.vol_molar)
     k_scale = (_FOUR_PI * bp.vol_diff)[None, :]
     m_inv_rt = (bp.vol_molar * inv_rt)[None, :]
-    mfp_s = (mfp_air * bp.sqrt_air_molar)[None, :]
+    mfp_s = vapor_paths[None, :]
     a_num = bp.a_num[None, :]
     a_lin = bp.a_lin[None, :]
     vp = pure_vp[None, :]
@@ -1038,12 +1001,14 @@ def evaluate_fast_box_rates(  # noqa: C901
     temp = bp.temperature if temperature is None else float(temperature)
     pres = bp.pressure if pressure is None else float(pressure)
     if temperature is None and pressure is None and dynamic_viscosity is None:
-        mfp_air = bp.mfp_air
+        vapor_paths = bp.vapor_paths
         pure_vp = bp.pure_vp
         latent_heat = bp.latent_heat
         thermal_k = bp.thermal_conductivity
     else:
-        mfp_air = _air_mean_free_path(temp, pres, dynamic_viscosity)
+        vapor_paths = _vapor_path(
+            bp.vol_molar, bp.vol_diff, temp, pres, dynamic_viscosity
+        )
         if temperature is not None:
             # Re-evaluate temperature-dependent vapor pressure / latent heat
             vp_strat = plan.strategy.vapor_pressure_strategy
@@ -1093,7 +1058,7 @@ def evaluate_fast_box_rates(  # noqa: C901
             population,
             gas_conc,
             temp,
-            mfp_air,
+            vapor_paths,
             pure_vp,
             mixed_precision=mixed_precision,
             latent_heat=latent_heat,
@@ -1113,9 +1078,7 @@ def evaluate_fast_box_rates(  # noqa: C901
             _MIN_RADIUS_F32,
         )
         inv_r32 = np.float32(1.0) / r32
-        vkn32 = (
-            inv_r32[:, None] * np.float32(mfp_air)
-        ) * bp.sqrt_air_molar.astype(np.float32)[None, :]
+        vkn32 = inv_r32[:, None] * vapor_paths.astype(np.float32)[None, :]
         an32 = bp.a_num.astype(np.float32)[None, :]
         al32 = bp.a_lin.astype(np.float32)[None, :]
         tr32 = (an32 * (np.float32(1.0) + vkn32)) / (
@@ -1140,7 +1103,7 @@ def evaluate_fast_box_rates(  # noqa: C901
             np.cbrt(total_vol * _INV_SPHERE), MIN_PARTICLE_RADIUS_M
         )
         inv_r = 1.0 / radius
-        vkn = (inv_r[:, None] * mfp_air) * bp.sqrt_air_molar[None, :]
+        vkn = inv_r[:, None] * vapor_paths[None, :]
         tr = (bp.a_num[None, :] * (1.0 + vkn)) / (
             vkn * (vkn + bp.a_lin[None, :]) + bp.a_num[None, :]
         )
@@ -1345,26 +1308,12 @@ def _batched_box_thermo(  # noqa: C901
     b_press = (
         base_press if press is None else np.asarray(press, dtype=np.float64)
     )
-    if viscosity is None:
-        visc = (
-            REF_VISCOSITY_AIR_STP
-            * (b_temps / REF_TEMPERATURE_STP) ** 1.5
-            * (REF_TEMPERATURE_STP + SUTHERLAND_CONSTANT)
-            / (b_temps + SUTHERLAND_CONSTANT)
-        )
-    else:
-        visc = np.asarray(viscosity, dtype=np.float64)
-    b_mfps = (
-        2.0
-        * visc
-        / b_press
-        * np.sqrt(
-            (math.pi * GAS_CONSTANT * b_temps) / (8.0 * MOLECULAR_WEIGHT_AIR)
-        )
+    bp0 = plan.boxes[0]
+    b_mfps = _batched_vapor_paths(
+        bp0.vol_molar, bp0.vol_diff, b_temps, b_press, viscosity
     )
     if temps is None:
         return b_temps, b_mfps, base_vp
-    bp0 = plan.boxes[0]
     n_boxes = b_temps.size
     n_vol = bp0.sources.size
     vp_strat = plan.strategy.vapor_pressure_strategy
@@ -1425,9 +1374,7 @@ def _evaluate_batched_3d_rates(  # noqa: C901
             _MIN_RADIUS_F32,
         )
         inv_r32 = np.float32(1.0) / r32
-        vkn32 = (
-            inv_r32[:, :, None] * mfps.astype(np.float32)[:, None, None]
-        ) * bp0.sqrt_air_molar.astype(np.float32)[None, None, :]
+        vkn32 = inv_r32[:, :, None] * mfps.astype(np.float32)[:, None, :]
         an32 = bp0.a_num.astype(np.float32)[None, None, :]
         al32 = bp0.a_lin.astype(np.float32)[None, None, :]
         tr32 = (an32 * (np.float32(1.0) + vkn32)) / (
@@ -1454,9 +1401,7 @@ def _evaluate_batched_3d_rates(  # noqa: C901
             np.cbrt(total_vol * _INV_SPHERE), MIN_PARTICLE_RADIUS_M
         )
         inv_r = 1.0 / radius
-        vkn = (inv_r[:, :, None] * mfps[:, None, None]) * bp0.sqrt_air_molar[
-            None, None, :
-        ]
+        vkn = inv_r[:, :, None] * mfps[:, None, :]
         tr = (bp0.a_num[None, None, :] * (1.0 + vkn)) / (
             vkn * (vkn + bp0.a_lin[None, None, :]) + bp0.a_num[None, None, :]
         )
@@ -1609,7 +1554,9 @@ def execute_mass_condensation_cpu(  # noqa: C901
         b_temps = np.array(
             [bp.temperature for bp in plan.boxes], dtype=np.float64
         )
-        b_mfps = np.array([bp.mfp_air for bp in plan.boxes], dtype=np.float64)
+        b_mfps = np.array(
+            [bp.vapor_paths for bp in plan.boxes], dtype=np.float64
+        )
         b_pure_vp = np.stack([bp.pure_vp for bp in plan.boxes], axis=0)
         b_vols = np.array([bp.volume for bp in plan.boxes], dtype=np.float64)
         b_weights_fixed = np.stack([bp.weights for bp in plan.boxes], axis=0)

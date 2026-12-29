@@ -2413,24 +2413,22 @@ def _cpu_mass_transfer(  # noqa: C901
             )
 
             for species_idx in range(n_species):
+                diffusion_value = diffusion_coefficient_vapor[species_idx]
+                if diffusion_value <= 0.0:
+                    diffusion_value = diffusion_particle
                 vapor_knudsen = knudsen_number
                 if native_transport:
-                    vapor_knudsen = (
-                        get_molecule_mean_free_path(
-                            molar_mass=gas.molar_mass[species_idx],
-                            temperature=box_temperature,
-                            pressure=box_pressure,
-                            dynamic_viscosity=dynamic_viscosity,
-                        )
-                        / radius
+                    speed = np.sqrt(
+                        8
+                        * constants.GAS_CONSTANT
+                        * box_temperature
+                        / (np.pi * gas.molar_mass[species_idx])
                     )
+                    vapor_knudsen = 3 * diffusion_value / (speed * radius)
                 transition = get_vapor_transition_correction(
                     knudsen_number=vapor_knudsen,
                     mass_accommodation=mass_accommodation[species_idx],
                 )
-                diffusion_value = diffusion_coefficient_vapor[species_idx]
-                if diffusion_value <= 0.0:
-                    diffusion_value = diffusion_particle
                 mass_transport = get_first_order_mass_transport_k(
                     particle_radius=radius,
                     vapor_transition=transition,

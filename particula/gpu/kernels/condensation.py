@@ -90,6 +90,7 @@ _DEFAULT_SURFACE_TENSION = 0.072
 _DEFAULT_MASS_ACCOMMODATION = 1.0
 _DEFAULT_DIFFUSION_COEFFICIENT = 2.0e-5
 _GAS_CONSTANT = wp.constant(wp.float64(constants.GAS_CONSTANT))
+_PI = wp.constant(wp.float64(3.141592653589793))
 _MOLECULAR_WEIGHT_AIR = wp.constant(wp.float64(constants.MOLECULAR_WEIGHT_AIR))
 _MIN_NATIVE_RADIUS = wp.constant(wp.float64(1e-10))
 _REF_VISCOSITY_AIR_STP = wp.constant(
@@ -507,6 +508,12 @@ def validate_condensation_activity_surface_config(  # noqa: C901
 
 
 @wp.func
+def _vapor_path_factor_wp(molar_mass: wp.float64, rt: wp.float64) -> wp.float64:
+    """Return 3 / mean thermal speed [s/m] for Kn = 3 D / (c̄ r)."""
+    return wp.float64(3.0) * wp.sqrt(_PI * molar_mass / (wp.float64(8.0) * rt))
+
+
+@wp.func
 def binary_activity_wp(table: Any, organic_fraction: wp.float64, material: int):
     """Interpolate one material on the uniform binary mole-fraction grid."""
     intervals = table.shape[0] // 2 - 1
@@ -600,18 +607,23 @@ def _condensation_mass_transfer_impl(  # noqa: C901
             mobility,
             boltzmann_constant,
         )
+        diffusion_value = diffusion_coefficient_vapor[gas_idx]
+        if diffusion_value <= wp.float64(0.0):
+            diffusion_value = diffusion_coefficient_particle
+        # Only the raw proposal API takes an explicit transport path.
         vapor_knudsen = knudsen_number
         if native == wp.int32(1):
-            vapor_knudsen *= wp.sqrt(
-                _MOLECULAR_WEIGHT_AIR / molar_mass[gas_idx]
+            vapor_knudsen = (
+                diffusion_value
+                * _vapor_path_factor_wp(
+                    molar_mass[gas_idx], gas_constant * temperature_value
+                )
+                / radius
             )
         transition = vapor_transition_correction_wp(
             vapor_knudsen,
             mass_accommodation[gas_idx],
         )
-        diffusion_value = diffusion_coefficient_vapor[gas_idx]
-        if diffusion_value <= wp.float64(0.0):
-            diffusion_value = diffusion_coefficient_particle
         mass_transport = first_order_mass_transport_k_wp(
             radius,
             transition,
@@ -737,20 +749,23 @@ def _condensation_mass_transfer_impl(  # noqa: C901
         if gas_idx < 0:
             mass_transfer[box_idx, particle_idx, species_idx] = wp.float64(0.0)
             continue
-        # Particle mobility uses air; native vapor transport uses the mapped
-        # molecule's mean free path, as in the native CPU condensation law.
+        diffusion_value = diffusion_coefficient_vapor[gas_idx]
+        if diffusion_value <= wp.float64(0.0):
+            diffusion_value = diffusion_coefficient_particle
+        # Only the raw proposal API takes an explicit transport path.
         vapor_knudsen = knudsen_number
         if native == wp.int32(1):
-            vapor_knudsen *= wp.sqrt(
-                _MOLECULAR_WEIGHT_AIR / molar_mass[gas_idx]
+            vapor_knudsen = (
+                diffusion_value
+                * _vapor_path_factor_wp(
+                    molar_mass[gas_idx], gas_constant * temperature_value
+                )
+                / radius
             )
         transition = vapor_transition_correction_wp(
             vapor_knudsen,
             mass_accommodation[gas_idx],
         )
-        diffusion_value = diffusion_coefficient_vapor[gas_idx]
-        if diffusion_value <= wp.float64(0.0):
-            diffusion_value = diffusion_coefficient_particle
         mass_transport = first_order_mass_transport_k_wp(
             radius,
             transition,

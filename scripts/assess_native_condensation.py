@@ -80,9 +80,13 @@ def initial(strategy_type, equilibrium):
 
 def reference(duration, equilibrium, times, *, viscosity=VISCOSITY):
     """Cross-check radius equations with two tight independent integrations."""
-    mean_free_path = (2 * viscosity / PRESSURE) / np.sqrt(
-        8 * MOLAR_MASS / (np.pi * GAS_CONSTANT * TEMPERATURE)
-    )
+    if viscosity is None:
+        speed = np.sqrt(8 * GAS_CONSTANT * TEMPERATURE / (np.pi * MOLAR_MASS))
+        mean_free_path = 3 * DIFFUSION / speed
+    else:
+        mean_free_path = (2 * viscosity / PRESSURE) / np.sqrt(
+            8 * MOLAR_MASS / (np.pi * GAS_CONSTANT * TEMPERATURE)
+        )
 
     def rate(time, radius):
         knudsen = mean_free_path / (RADIUS * radius[0])

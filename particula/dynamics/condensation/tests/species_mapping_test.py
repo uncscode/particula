@@ -340,14 +340,15 @@ def native_strategy(strategy_type, gas, mapping, **kwargs):
     ],
 )
 @pytest.mark.parametrize("volume", [0.25, 1.0, 4.0])
+@pytest.mark.parametrize("viscosity", [None, 1.8e-5])
 def test_native_mapped_rates_against_independent_equations(
-    strategy_type, volume
+    strategy_type, volume, viscosity
 ):
     """Verify gas/particle permutation with an independent transport oracle."""
     particle, gas, mapping = make_state(volume=volume)
     strategy = native_strategy(strategy_type, gas, mapping)
     before = snapshot(particle, gas)
-    temperature, pressure, viscosity = 298.0, 101325.0, 1.8e-5
+    temperature, pressure = 298.0, 101325.0
     actual = strategy.mass_transfer_rate(
         particle, gas, temperature, pressure, dynamic_viscosity=viscosity
     )
@@ -363,9 +364,13 @@ def test_native_mapped_rates_against_independent_equations(
         (1, 1, 0.2, 1e-5, 0.7),
     ):
         molar = gas.molar_mass[source]
-        path = (2 * viscosity / pressure) / np.sqrt(
-            8 * molar / (np.pi * GAS_CONSTANT * temperature)
-        )
+        if viscosity is None:
+            speed = np.sqrt(8 * GAS_CONSTANT * temperature / (np.pi * molar))
+            path = 3 * diffusion / speed
+        else:
+            path = (2 * viscosity / pressure) / np.sqrt(
+                8 * molar / (np.pi * GAS_CONSTANT * temperature)
+            )
         kn = path / radius
         correction = (0.75 * alpha * (1 + kn)) / (
             kn**2 + kn + 0.283 * alpha * kn + 0.75 * alpha

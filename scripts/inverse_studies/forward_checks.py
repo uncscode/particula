@@ -14,7 +14,9 @@ def assess(device):
     for radius in (0.8, 1.0, 1.2):
 
         def reference(r):
-            (m, g), _ = local_reference(r, case.VAPOR, 1.4, 0.0)
+            (m, g), _ = local_reference(
+                r, case.VAPOR, 1.4, 0.0, viscosity=VISCOSITY
+            )
             return np.cbrt(m / case.MASS), g
 
         expected, vapor = reference(radius)

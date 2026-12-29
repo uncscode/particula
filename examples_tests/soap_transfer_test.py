@@ -110,8 +110,8 @@ def _radius(coating):
 def _flux(vapor, coating):
     """Evaluate the transport and Kelvin equations in mass units."""
     r = _radius(coating)
-    viscosity = 1.716e-5 * (300 / 273.15) ** 1.5 * (273.15 + 110.4) / 410.4
-    kn = viscosity / 101325 * sqrt(pi * R * 300 / (2 * 0.150)) / r
+    speed = sqrt(8 * R * 300 / (pi * 0.150))
+    kn = 3 * 1.18e-5 / (speed * r)
     beta = 0.075 * (1 + kn) / (kn**2 + kn + 0.0283 * kn + 0.075)
     activity = (coating / 150) / (coating / 150 + 1e-8 / 220)
     kelvin = exp(2e-10 * 0.150 / (1500 * R * 300 * r))
@@ -403,7 +403,7 @@ def _check_dry_phases(demo, result, volume, total, coating, stop, host):
     assert measured["fraction"] == pytest.approx(
         coating / (coating + 1e-8), abs=1e-9
     )
-    if stop == 3600:
+    if stop == 10800:
         np.testing.assert_allclose(phases * 1e9, host, atol=2e-6, rtol=0)
 
 
@@ -459,7 +459,7 @@ def test_prepared_dry_exchange(demo, volume, total, coating, host, device):
     with process.prepare(state, device=device, time_step=10.0) as prepared:
         if device == "cuda:0":
             prepared.capture()
-        for stop in (0, 10, 180, 360, 1800, 3600):
+        for stop in (0, 10, 180, 360, 1800, 3600, 10800):
             if stop:
                 prepared.run(stop // 10 - prepared.completed_steps)
             while cpu.time < stop:

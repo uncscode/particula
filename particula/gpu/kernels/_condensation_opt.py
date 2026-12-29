@@ -27,10 +27,10 @@ from particula.gpu.dynamics.condensation_funcs import (
 from particula.gpu.kernels._population_validation import native_slot_density
 from particula.gpu.kernels.condensation import (
     _MIN_NATIVE_RADIUS,
-    _MOLECULAR_WEIGHT_AIR,
     ACTIVITY_MODE_BAT,
     ACTIVITY_MODE_IDEAL,
     SURFACE_TENSION_MODE_COMPOSITION_WEIGHTED,
+    _vapor_path_factor_wp,
     binary_activity_wp,
 )
 from particula.gpu.properties.particle_properties import (
@@ -62,7 +62,7 @@ _RADIUS_SCALE_DOWN = wp.constant(wp.float32(1.0e-6))
 class _OptFixedScratch:
     """Compact O(S + G + B*G) scratch retained by prepared optimized calls."""
 
-    sqrt_air_over_molar_mass: Any
+    path_factor: Any
     inv_density: Any
     inv_molar_mass_reference: Any
     partial_pressure: Any
@@ -73,7 +73,6 @@ class _OptFixedScratch:
     # Compact FP32 buffers allocated only for algorithm_mode="mixed_precision".
     inv_density_f32: Any = None
     molar_mass_f32: Any = None
-    sqrt_air_molar_f32: Any = None
     fs_a_num_f32: Any = None
     fs_a_lin_f32: Any = None
     sigma_molar_f32: Any = None
@@ -89,22 +88,6 @@ class _OptFixedScratch:
     mb_delta: Any = None
     mb_fast_ok: Any = None
     all_positive_vapor_diff: bool = False
-
-
-@no_type_check
-@wp.kernel
-def _prepare_sqrt_air_molar_kernel(
-    molar_mass: wp.array(dtype=wp.float64),
-    sqrt_air_over_molar_mass: wp.array(dtype=wp.float64),
-):
-    """Precompute sqrt(M_air / M_g) once per gas species at setup."""
-    g = wp.tid()
-    mm = molar_mass[g]
-    sqrt_air_over_molar_mass[g] = (
-        wp.sqrt(_MOLECULAR_WEIGHT_AIR / mm)
-        if mm > wp.float64(0.0)
-        else wp.float64(0.0)
-    )
 
 
 @no_type_check
@@ -144,6 +127,7 @@ def _prepare_box_gas_factors_kernel(
     temperature: wp.array(dtype=wp.float64),
     substep_time_step: wp.float64,
     partial_pressure: wp.array2d(dtype=wp.float64),
+    path_factor: wp.array2d(dtype=wp.float64),
     rate_prefactor: wp.array2d(dtype=wp.float64),
     fs_a_num: wp.array(dtype=wp.float64),
     fs_a_lin: wp.array(dtype=wp.float64),
@@ -154,6 +138,7 @@ def _prepare_box_gas_factors_kernel(
     rt = _GAS_R * temperature[box]
     mm = molar_mass[g]
     partial_pressure[box, g] = gas_concentration[box, g] * (rt / mm)
+    path_factor[box, g] = _vapor_path_factor_wp(mm, rt)
     diff = diffusion_coefficient_vapor[g]
     if diff > wp.float64(0.0):
         rate_prefactor[box, g] = (
@@ -183,6 +168,7 @@ def _prepare_box_gas_factors_mp_kernel(
     mean_free_path: wp.array(dtype=wp.float64),
     substep_time_step: wp.float64,
     partial_pressure: wp.array2d(dtype=wp.float64),
+    path_factor: wp.array2d(dtype=wp.float64),
     rate_prefactor: wp.array2d(dtype=wp.float64),
     rate_prefactor_f32: wp.array2d(dtype=wp.float32),
     fs_a_num_f32: wp.array(dtype=wp.float32),
@@ -196,6 +182,7 @@ def _prepare_box_gas_factors_mp_kernel(
     rt = _GAS_R * temperature[box]
     mm = molar_mass[g]
     partial_pressure[box, g] = gas_concentration[box, g] * (rt / mm)
+    path_factor[box, g] = _vapor_path_factor_wp(mm, rt)
     diff = diffusion_coefficient_vapor[g]
     if diff > wp.float64(0.0):
         pref = ((_FOUR_PI * diff * mm) / rt) * substep_time_step
@@ -238,13 +225,7 @@ def prepare_opt_scratch(
             > 0.0
         )
     )
-    sqrt_air_molar = wp.empty(n_gas, dtype=wp.float64, device=device)
-    wp.launch(
-        _prepare_sqrt_air_molar_kernel,
-        dim=n_gas,
-        inputs=[gas_molar_mass, sqrt_air_molar],
-        device=device,
-    )
+    path_factor = wp.empty((n_boxes, n_gas), dtype=wp.float64, device=device)
     inv_density = wp.empty(n_species, dtype=wp.float64, device=device)
     wp.launch(
         _prepare_reciprocals_kernel,
@@ -286,7 +267,7 @@ def prepare_opt_scratch(
         mb_fast_ok = wp.empty((n_boxes, n_gas), dtype=wp.int32, device=device)
     if algorithm_mode != "mixed_precision":
         return _OptFixedScratch(
-            sqrt_air_over_molar_mass=sqrt_air_molar,
+            path_factor=path_factor,
             inv_density=inv_density,
             inv_molar_mass_reference=inv_molar_ref,
             partial_pressure=partial_pressure,
@@ -305,11 +286,9 @@ def prepare_opt_scratch(
 
     inv_density_f32 = wp.empty(n_species, dtype=wp.float32, device=device)
     molar_mass_f32 = wp.empty(n_gas, dtype=wp.float32, device=device)
-    sqrt_air_molar_f32 = wp.empty(n_gas, dtype=wp.float32, device=device)
     for src, dst, dim in (
         (inv_density, inv_density_f32, n_species),
         (gas_molar_mass, molar_mass_f32, n_gas),
-        (sqrt_air_molar, sqrt_air_molar_f32, n_gas),
     ):
         wp.launch(
             _cast_vector_f64_to_f32_kernel,
@@ -318,7 +297,7 @@ def prepare_opt_scratch(
             device=device,
         )
     return _OptFixedScratch(
-        sqrt_air_over_molar_mass=sqrt_air_molar,
+        path_factor=path_factor,
         inv_density=inv_density,
         inv_molar_mass_reference=inv_molar_ref,
         partial_pressure=partial_pressure,
@@ -328,7 +307,6 @@ def prepare_opt_scratch(
         sigma_molar=sigma_molar,
         inv_density_f32=inv_density_f32,
         molar_mass_f32=molar_mass_f32,
-        sqrt_air_molar_f32=sqrt_air_molar_f32,
         fs_a_num_f32=wp.empty(n_gas, dtype=wp.float32, device=device),
         fs_a_lin_f32=wp.empty(n_gas, dtype=wp.float32, device=device),
         sigma_molar_f32=wp.zeros(n_species, dtype=wp.float32, device=device),
@@ -359,7 +337,7 @@ def _fused_proposal_isothermal_kernel(  # noqa: C901
     rate_prefactor: wp.array2d(dtype=wp.float64),
     vapor_pressure: wp.array2d(dtype=wp.float64),
     molar_mass: wp.array(dtype=wp.float64),
-    sqrt_air_over_molar_mass: wp.array(dtype=wp.float64),
+    path_factor: wp.array2d(dtype=wp.float64),
     sigma_molar: wp.array(dtype=wp.float64),
     activity_parameters: wp.array(dtype=wp.float64),
     effective_surface_tension: wp.array2d(dtype=wp.float64),
@@ -465,7 +443,21 @@ def _fused_proposal_isothermal_kernel(  # noqa: C901
                 work_mass_transfer[box_idx, particle_idx, species_idx] = zero
             candidate[box_idx, particle_idx, species_idx] = zero
             continue
-        vapor_knudsen = knudsen_number * sqrt_air_over_molar_mass[gas_idx]
+        diffusion_value = diffusion_coefficient_vapor[gas_idx]
+        if diffusion_value <= zero:
+            if particle_diff_computed == 0:
+                slip = cunningham_slip_correction_wp(knudsen_number)
+                mob = aerodynamic_mobility_wp(
+                    radius, slip, dynamic_viscosity[box_idx]
+                )
+                diffusion_coefficient_particle = diffusion_coefficient_wp(
+                    temperature_value, mob, _KB
+                )
+                particle_diff_computed = int(1)
+            diffusion_value = diffusion_coefficient_particle
+        vapor_knudsen = (
+            diffusion_value * path_factor[box_idx, gas_idx] * inv_radius
+        )
         a_num = fs_a_num[gas_idx]
         transition = (a_num * (one + vapor_knudsen)) / (
             vapor_knudsen * (vapor_knudsen + fs_a_lin[gas_idx]) + a_num
@@ -503,17 +495,8 @@ def _fused_proposal_isothermal_kernel(  # noqa: C901
         if pref > zero:
             val = (radius * transition * pref) * pressure_delta
         else:
-            if particle_diff_computed == 0:
-                slip = cunningham_slip_correction_wp(knudsen_number)
-                mob = aerodynamic_mobility_wp(
-                    radius, slip, dynamic_viscosity[box_idx]
-                )
-                diffusion_coefficient_particle = diffusion_coefficient_wp(
-                    temperature_value, mob, _KB
-                )
-                particle_diff_computed = int(1)
             mass_transport = first_order_mass_transport_k_wp(
-                radius, transition, diffusion_coefficient_particle
+                radius, transition, diffusion_value
             )
             val = (
                 (mass_transport * pressure_delta * molar_mass[gas_idx]) * inv_rt
@@ -539,7 +522,7 @@ def _fused_proposal_gate_bound_kernel(  # noqa: C901
     rate_prefactor: wp.array2d(dtype=wp.float64),
     vapor_pressure: wp.array2d(dtype=wp.float64),
     molar_mass: wp.array(dtype=wp.float64),
-    sqrt_air_over_molar_mass: wp.array(dtype=wp.float64),
+    path_factor: wp.array2d(dtype=wp.float64),
     sigma_molar: wp.array(dtype=wp.float64),
     activity_parameters: wp.array(dtype=wp.float64),
     effective_surface_tension: wp.array2d(dtype=wp.float64),
@@ -652,11 +635,6 @@ def _fused_proposal_gate_bound_kernel(  # noqa: C901
             candidate[box_idx, particle_idx, species_idx] = zero
             continue
         mm = molar_mass[gas_idx]
-        vapor_knudsen = knudsen_number * sqrt_air_over_molar_mass[gas_idx]
-        a_num = fs_a_num[gas_idx]
-        transition = (a_num * (one + vapor_knudsen)) / (
-            vapor_knudsen * (vapor_knudsen + fs_a_lin[gas_idx]) + a_num
-        )
         diffusion_value = diffusion_coefficient_vapor[gas_idx]
         if diffusion_value <= zero:
             if particle_diff_computed == 0:
@@ -669,6 +647,13 @@ def _fused_proposal_gate_bound_kernel(  # noqa: C901
                 )
                 particle_diff_computed = int(1)
             diffusion_value = diffusion_coefficient_particle
+        vapor_knudsen = (
+            diffusion_value * path_factor[box_idx, gas_idx] * inv_radius
+        )
+        a_num = fs_a_num[gas_idx]
+        transition = (a_num * (one + vapor_knudsen)) / (
+            vapor_knudsen * (vapor_knudsen + fs_a_lin[gas_idx]) + a_num
+        )
         if surface_tension_mode == SURFACE_TENSION_MODE_COMPOSITION_WEIGHTED:
             sig_mm = effective_surface_tension[box_idx, particle_idx] * mm
         else:
@@ -761,7 +746,7 @@ def _fused_proposal_mixed_precision_kernel(  # noqa: C901
     vapor_pressure: wp.array2d(dtype=wp.float64),
     molar_mass: wp.array(dtype=wp.float64),
     molar_mass_f32: wp.array(dtype=wp.float32),
-    sqrt_air_molar_f32: wp.array(dtype=wp.float32),
+    path_factor: wp.array2d(dtype=wp.float64),
     sigma_molar_f32: wp.array(dtype=wp.float32),
     activity_parameters: wp.array(dtype=wp.float64),
     effective_surface_tension: wp.array2d(dtype=wp.float64),
@@ -888,7 +873,22 @@ def _fused_proposal_mixed_precision_kernel(  # noqa: C901
                 work_mass_transfer[box_idx, particle_idx, species_idx] = zero64
             candidate[box_idx, particle_idx, species_idx] = zero64
             continue
-        vkn32 = kn32 * sqrt_air_molar_f32[gas_idx]
+        diffusion_value = diffusion_coefficient_vapor[gas_idx]
+        if diffusion_value <= zero64:
+            if particle_diff_computed == 0:
+                slip = cunningham_slip_correction_wp(wp.float64(kn32))
+                mob = aerodynamic_mobility_wp(
+                    wp.float64(r32), slip, dynamic_viscosity[box_idx]
+                )
+                diffusion_coefficient_particle = diffusion_coefficient_wp(
+                    temperature_value, mob, _KB
+                )
+                particle_diff_computed = int(1)
+            diffusion_value = diffusion_coefficient_particle
+        vkn32 = (
+            wp.float32(diffusion_value * path_factor[box_idx, gas_idx])
+            * inv_r32
+        )
         a_num32 = fs_a_num_f32[gas_idx]
         tr32 = (a_num32 * (one32 + vkn32)) / (
             vkn32 * (vkn32 + fs_a_lin_f32[gas_idx]) + a_num32
@@ -938,19 +938,10 @@ def _fused_proposal_mixed_precision_kernel(  # noqa: C901
             if pref32 > zero32:
                 val = wp.float64(r32 * tr32 * pref32) * pressure_delta
             else:
-                if particle_diff_computed == 0:
-                    slip = cunningham_slip_correction_wp(wp.float64(kn32))
-                    mob = aerodynamic_mobility_wp(
-                        wp.float64(r32), slip, dynamic_viscosity[box_idx]
-                    )
-                    diffusion_coefficient_particle = diffusion_coefficient_wp(
-                        temperature_value, mob, _KB
-                    )
-                    particle_diff_computed = int(1)
                 mass_transport = first_order_mass_transport_k_wp(
                     wp.float64(r32),
                     wp.float64(tr32),
-                    diffusion_coefficient_particle,
+                    diffusion_value,
                 )
                 val = (
                     mass_transfer_rate_wp(
@@ -963,18 +954,6 @@ def _fused_proposal_mixed_precision_kernel(  # noqa: C901
                     * time_step
                 )
         else:
-            diffusion_value = diffusion_coefficient_vapor[gas_idx]
-            if diffusion_value <= zero64:
-                if particle_diff_computed == 0:
-                    slip = cunningham_slip_correction_wp(wp.float64(kn32))
-                    mob = aerodynamic_mobility_wp(
-                        wp.float64(r32), slip, dynamic_viscosity[box_idx]
-                    )
-                    diffusion_coefficient_particle = diffusion_coefficient_wp(
-                        temperature_value, mob, _KB
-                    )
-                    particle_diff_computed = int(1)
-                diffusion_value = diffusion_coefficient_particle
             mass_transport = first_order_mass_transport_k_wp(
                 wp.float64(r32), wp.float64(tr32), diffusion_value
             )
@@ -1611,14 +1590,12 @@ def _single_launch_4substep_isothermal_coop(  # noqa: C901
     gas_concentration: wp.array2d(dtype=wp.float64),
     vapor_pressure: wp.array2d(dtype=wp.float64),
     molar_mass: wp.array(dtype=wp.float64),
-    sqrt_air_molar: wp.array(dtype=wp.float64),
     surface_tension: wp.array(dtype=wp.float64),
     activity_parameters: wp.array(dtype=wp.float64),
     mass_accommodation: wp.array(dtype=wp.float64),
     diffusion_vapor: wp.array(dtype=wp.float64),
     latent_heat_values: wp.array(dtype=wp.float64),
     latent_heat_enabled: wp.int32,
-    mean_free_path: wp.array(dtype=wp.float64),
     temperature: wp.array(dtype=wp.float64),
     volume: wp.array(dtype=wp.float64),
     substep_dt: wp.float64,
@@ -1655,7 +1632,6 @@ def _single_launch_4substep_isothermal_coop(  # noqa: C901
     temp = temperature[box]
     rt = _GAS_R * temp
     inv_rt = one / rt
-    mfp = mean_free_path[box]
     inv_vol = one / volume[box]
     wi = int(water_species_index)
     is_ideal = (
@@ -1669,7 +1645,7 @@ def _single_launch_4substep_isothermal_coop(  # noqa: C901
     diff0 = diffusion_vapor[0]
     pref0 = (_FOUR_PI * diff0 * mm0 * inv_rt) * substep_dt
     rt_over_mm0 = rt / mm0
-    vkn_scale0 = sqrt_air_molar[0]
+    mfp = diff0 * _vapor_path_factor_wp(mm0, rt)
     alpha0 = mass_accommodation[0]
     a_num0 = _FS_NUM * alpha0
     a_lin0 = one + _FS_DEN * alpha0
@@ -1679,7 +1655,6 @@ def _single_launch_4substep_isothermal_coop(  # noqa: C901
         lh0 = latent_heat_values[0]
         tk0 = _thermal_conductivity_wp(temp)
     mfp32 = wp.float32(mfp)
-    vkn_scale32 = wp.float32(vkn_scale0)
     a_num32 = wp.float32(a_num0)
     a_lin32 = wp.float32(a_lin0)
     mm32 = wp.float32(mm0)
@@ -1746,7 +1721,7 @@ def _single_launch_4substep_isothermal_coop(  # noqa: C901
                             kc32 = (
                                 wp.float32(2.0) * inv_r32 * inv_rt32
                             ) / wp.float32(density[0])
-                        vkn32 = (mfp32 * inv_r32) * vkn_scale32
+                        vkn32 = mfp32 * inv_r32
                         tr32 = (a_num32 * (wp.float32(1.0) + vkn32)) / (
                             vkn32 * (vkn32 + a_lin32) + a_num32
                         )
@@ -1774,7 +1749,7 @@ def _single_launch_4substep_isothermal_coop(  # noqa: C901
                             k_common = (wp.float64(2.0) * inv_r) / (
                                 density[0] * rt
                             )
-                        vkn = (mfp * inv_r) * vkn_scale0
+                        vkn = mfp * inv_r
                         tr = (a_num0 * (one + vkn)) / (
                             vkn * (vkn + a_lin0) + a_num0
                         )
@@ -2124,14 +2099,12 @@ def advance_fixed_substeps_optimized(  # noqa: C901
                 p.gas_concentration,
                 p.gas_vapor_pressure,
                 p.gas_molar_mass,
-                opt.sqrt_air_over_molar_mass,
                 p.surface_tension,
                 p.kappas,
                 p.mass_accommodation,
                 p.diffusion_coefficient_vapor,
                 p.latent_heat_values,
                 p.latent_heat_enabled,
-                p.mean_free_path,
                 p.refresh_temperature,
                 p.particle_volume,
                 p.substep_time_step,
@@ -2198,6 +2171,7 @@ def advance_fixed_substeps_optimized(  # noqa: C901
                     p.mean_free_path,
                     p.substep_time_step,
                     opt.partial_pressure,
+                    opt.path_factor,
                     opt.rate_prefactor,
                     opt.rate_prefactor_f32,
                     opt.fs_a_num_f32,
@@ -2223,7 +2197,7 @@ def advance_fixed_substeps_optimized(  # noqa: C901
                     p.gas_vapor_pressure,
                     p.gas_molar_mass,
                     opt.molar_mass_f32,
-                    opt.sqrt_air_molar_f32,
+                    opt.path_factor,
                     opt.sigma_molar_f32,
                     p.kappas,
                     p.effective_surface_tension,
@@ -2266,6 +2240,7 @@ def advance_fixed_substeps_optimized(  # noqa: C901
                     p.refresh_temperature,
                     p.substep_time_step,
                     opt.partial_pressure,
+                    opt.path_factor,
                     opt.rate_prefactor,
                     opt.fs_a_num,
                     opt.fs_a_lin,
@@ -2289,7 +2264,7 @@ def advance_fixed_substeps_optimized(  # noqa: C901
                         opt.rate_prefactor,
                         p.gas_vapor_pressure,
                         p.gas_molar_mass,
-                        opt.sqrt_air_over_molar_mass,
+                        opt.path_factor,
                         opt.sigma_molar,
                         p.kappas,
                         p.effective_surface_tension,
@@ -2329,7 +2304,7 @@ def advance_fixed_substeps_optimized(  # noqa: C901
                         opt.rate_prefactor,
                         p.gas_vapor_pressure,
                         p.gas_molar_mass,
-                        opt.sqrt_air_over_molar_mass,
+                        opt.path_factor,
                         opt.sigma_molar,
                         p.kappas,
                         p.effective_surface_tension,

@@ -217,7 +217,7 @@ class CondensationODE:
                             dtype=np.float64,
                         ),
                         np.array(
-                            [bp.mfp_air for bp in self._fast_plan.boxes],
+                            [bp.vapor_paths for bp in self._fast_plan.boxes],
                             dtype=np.float64,
                         ),
                         np.stack(

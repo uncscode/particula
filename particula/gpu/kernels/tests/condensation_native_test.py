@@ -177,19 +177,10 @@ def _oracle(state):  # noqa: C901
     weights = p.population / p.volume[:, None]
     total = np.zeros_like(masses)
     energy = np.zeros_like(gases)
-    temp, pressure, dt = (
-        state.kwargs[x] for x in ("temperature", "pressure", "time_step")
-    )
+    temp, dt = state.kwargs["temperature"], state.kwargs["time_step"]
     rgas = constants.GAS_CONSTANT
-    mu = (
-        constants.REF_VISCOSITY_AIR_STP
-        * (temp / constants.REF_TEMPERATURE_STP) ** 1.5
-        * (constants.REF_TEMPERATURE_STP + constants.SUTHERLAND_CONSTANT)
-        / (temp + constants.SUTHERLAND_CONSTANT)
-    )
-    mean_path = (
-        2 * mu / pressure / np.sqrt(8 * gas.molar_mass / (np.pi * rgas * temp))
-    )
+    speed = np.sqrt(8 * rgas * temp / (np.pi * gas.molar_mass))
+    mean_path = 3 * state.diffusion / speed
     for _ in range(4):
         proposal = np.zeros_like(masses)
         for b in range(masses.shape[0]):

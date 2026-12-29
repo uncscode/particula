@@ -94,7 +94,7 @@ def build_case():
 # A=2σM/(RTρ). Within a closed segment, gas concentration follows its own
 # inventory: C=Cstart−NρVdry(x−xstart). Substituting these into the spherical
 # diffusion flux gives dx/dt=3Dr f(Kn)(C−Ceq)/(ρ rdry³). The kinetic correction
-# uses unit accommodation and the same declared transport law. This reference
+# uses unit accommodation and Kn=3D/(c̄r) with mean speed c̄. This reference
 # is written independently of Particula's mass-transfer and activity functions.
 # Radau and BDF must agree more tightly than the displayed solver error target.
 
@@ -102,15 +102,8 @@ def build_case():
 # %%
 def reference(method):
     """Cross-check a scalar volume equation with two independent SciPy solvers."""
-    viscosity = (
-        1.716e-5
-        * (TEMPERATURE / 273.15) ** 1.5
-        * 383.55
-        / (TEMPERATURE + 110.4)
-    )
-    mean_free_path = (2 * viscosity / PRESSURE) / np.sqrt(
-        8 * MOLAR / (np.pi * GAS_CONSTANT * TEMPERATURE)
-    )
+    speed = np.sqrt(8 * GAS_CONSTANT * TEMPERATURE / (np.pi * MOLAR))
+    mean_free_path = 3 * DIFFUSION / speed
     kelvin_length = 2 * SIGMA * MOLAR / (GAS_CONSTANT * TEMPERATURE * RHO)
     x = 1.0
     water, gas = [], []
