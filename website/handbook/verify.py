@@ -72,6 +72,18 @@ def verify_epub(file, ids=None):
         folder = Path(temp)
         with ZipFile(file) as book:
             package = etree.fromstring(book.read("book.opf"))
+            rights = package.findtext(".//{*}rights", "")
+            require(
+                "MIT License for Particula material" in rights
+                and "Sources and permissions" in rights,
+                "Incomplete EPUB rights metadata",
+            )
+            copyright_page = etree.fromstring(book.read("copyright.xhtml"))
+            notice = " ".join(Path("license").read_text().split())
+            require(
+                notice in " ".join(" ".join(copyright_page.itertext()).split()),
+                "Missing EPUB license text",
+            )
             spine = [item.get("idref") for item in package.find("{*}spine")]
             require(
                 spine == [*FRONT, "nav", *ids.values(), "credits"],

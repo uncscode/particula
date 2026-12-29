@@ -33,7 +33,7 @@ access. There is no scheduled publication or Pages deployment.
 
 For local verification start at the repository root with the
 [site environment](../README.md#run-locally), Node 26.13.0, Python 3.12,
-Chrome or Chromium, Poppler, Java and the
+Chrome or Chromium, Liberation 2.1.5, DejaVu 2.37, Poppler, Java and the
 [EPUBCheck 5.3.0 distribution](https://github.com/w3c/epubcheck/releases/tag/v5.3.0).
 Use the archive checksum pinned in the workflow. Allow memory for printing a
 single document with thousands of pages. Use the repository resource wrapper
@@ -103,7 +103,10 @@ selected routes. Run it on each independent export. Check the physical proof
 for readable URLs, unclipped lines and legible symbols. Review the actual
 font versions and any Type 3 glyphs separately. The font check uses PDF
 names, embedding and subset flags. It cannot authenticate a font program.
-The notices reproduce the [DejaVu 2.37 license](https://github.com/dejavu-fonts/dejavu-fonts/blob/version_2_37/LICENSE)
+On Linux, use a job-local `FONTCONFIG_FILE` with the two font directories
+and a writable cache if system fallbacks introduce other families. Check
+the article characters against the installed fonts and inspect the PDF
+for missing glyphs. The notices reproduce the [DejaVu 2.37 license](https://github.com/dejavu-fonts/dejavu-fonts/blob/version_2_37/LICENSE)
 and the license shipped with Liberation 2.1.5 (Arch package
 `ttf-liberation 2.1.5-2`), with trailing spaces removed. Review changes to
 fallback fonts or bundled font files before accepting a new proof.
