@@ -93,6 +93,21 @@ _MARKDOWN_H1 = "data-handbook-markdown-h1"
 class _ArticleParser(HTMLParser):
     """Read active headings and IDs from rendered article markup."""
 
+    # Python 3.12 only enables raw text for script and style by default.
+    # Match the website's scripting-enabled HTML fragment parser. Older
+    # patch releases also lack a separate escapable text mode.
+    CDATA_CONTENT_ELEMENTS = (
+        "script",
+        "style",
+        "xmp",
+        "iframe",
+        "noembed",
+        "noframes",
+        "noscript",
+    )
+    if not hasattr(HTMLParser, "RCDATA_CONTENT_ELEMENTS"):
+        CDATA_CONTENT_ELEMENTS += ("textarea", "title")
+
     def __init__(self):
         super().__init__()
         self.ids = Counter()
@@ -101,6 +116,8 @@ class _ArticleParser(HTMLParser):
         self.heading = None
 
     def handle_starttag(self, tag, attrs):
+        if tag == "plaintext":
+            raise ValueError("Unsupported plaintext element")
         if not self.template_depth:
             self.ids.update(value for name, value in attrs if name == "id")
             if tag == "h1":
@@ -113,6 +130,8 @@ class _ArticleParser(HTMLParser):
     def handle_startendtag(self, tag, attrs):
         if tag == "template":
             raise ValueError("Self-closing template is unsupported")
+        if tag in self.CDATA_CONTENT_ELEMENTS or tag in ("textarea", "title"):
+            raise ValueError(f"Self-closing text element is unsupported: {tag}")
         super().handle_startendtag(tag, attrs)
 
     def handle_data(self, data):

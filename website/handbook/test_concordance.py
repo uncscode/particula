@@ -199,6 +199,7 @@ class ConcordanceTests(unittest.TestCase):
             inert,
             f"{inert}\n\n{raw}",
             f"<template><iframe></template>{raw}</iframe></template>",
+            f"<iframe>\n\n{heading}\n\n</iframe>",
         ):
             with self.subTest(replacement=replacement):
                 changed = source.replace(heading, replacement, 1)
@@ -211,6 +212,36 @@ class ConcordanceTests(unittest.TestCase):
                     self.assertRaisesRegex(ValueError, "H1"),
                 ):
                     load()
+
+    def test_text_elements(self):
+        """Only the container and markup outside its text can supply IDs."""
+        for tag in (
+            "iframe",
+            "xmp",
+            "noembed",
+            "noframes",
+            "noscript",
+            "script",
+            "style",
+            "textarea",
+            "title",
+        ):
+            with self.subTest(tag=tag):
+                self.assertEqual(
+                    _page_metadata(f"# Visible\n\n<{tag}><h1></{tag}>")[0],
+                    ["Visible"],
+                )
+                headings, ids = _page_metadata(
+                    f'<{tag} id="container">\n\n# Hidden\n\n'
+                    f'<a id="hidden"></a></{tag}>\n\n'
+                    '# Visible\n\n<a id="active"></a>'
+                )
+                self.assertEqual(headings, ["Visible"])
+                self.assertEqual(ids, {"container": 1, "active": 1})
+        with self.assertRaisesRegex(ValueError, "Self-closing text"):
+            _page_metadata("<iframe/>\n\n# Hidden")
+        with self.assertRaisesRegex(ValueError, "plaintext"):
+            _page_metadata("<plaintext>\n\n# Hidden")
 
     def test_template_headings(self):
         """Only active H1s establish article identity."""
@@ -246,6 +277,7 @@ class ConcordanceTests(unittest.TestCase):
         anchor = '<a id="theory-2.2.2"></a>'
         for markup in (
             f"<!-- {anchor} -->",
+            f"<iframe>{anchor}</iframe>",
             f"<template>{anchor}</template>",
             f"<template><template></template>{anchor}</template>",
             f"`{anchor}`",
