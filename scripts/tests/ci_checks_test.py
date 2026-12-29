@@ -1,9 +1,17 @@
 """Exercise the PR and merge queue checks using the actual workflow steps."""
 
+import http.client
+import io
+import json
+import re
+import runpy
 import shutil
 import subprocess
 import tomllib
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 import yaml
@@ -200,7 +208,7 @@ def test_only_success_passes(workflows, check):
     gate = jobs[check]
     assert passes(gate)
     for dependency in dependencies:
-        for outcome in ("failure", "cancelled", "skipped"):
+        for outcome in ("failure", "cancelled", "skipped", ""):
             assert not passes(gate, **{dependency: outcome}), (
                 dependency,
                 outcome,
@@ -451,7 +459,8 @@ def test_only_verified_main_pushes_skip_duplicate_jobs(workflows):
             "github.event_name == 'push' && github.repository == 'uncscode/particula' "
             "&& github.ref == 'refs/heads/main'"
         )
-        assert jobs[job]["needs"] == "queue"
+        expected = ["queue", "priority"] if job == "source-tests" else "queue"
+        assert jobs[job]["needs"] == expected
         assert f"!cancelled() && ({RECHECK})" in jobs[job]["if"]
     build = workflows["documentation"]["jobs"]["build"]
     assert build["needs"] == "queue" and build["if"] == "${{ !cancelled() }}"
@@ -469,3 +478,241 @@ def test_only_verified_main_pushes_skip_duplicate_jobs(workflows):
     )
     for job in ("release-plan", "validate"):
         assert "queue" not in workflows["pypi"]["jobs"][job]["if"]
+
+
+def _condition(expression, event="pull_request", mode="trial", **context):
+    """Evaluate the trusted workflow's boolean and numeric guard subset."""
+    expression = expression.removeprefix("${{").removesuffix("}}").strip()
+    expression = expression.replace("&&", " and ").replace("||", " or ")
+    return eval(  # noqa: S307 - static workflow expression, no builtins
+        re.sub(r"!(?!=)", "not ", expression),
+        {"__builtins__": {}},
+        {
+            "github": SimpleNamespace(event_name=event),
+            "vars": SimpleNamespace(CI_QUEUE_PRIORITY=mode),
+            **context,
+        },
+    )
+
+
+@pytest.mark.parametrize(
+    ("event", "mode", "enabled"),
+    [
+        ("pull_request", "", False),
+        ("pull_request", "other", False),
+        ("pull_request", "observe", True),
+        ("pull_request", "trial", True),
+        ("merge_group", "trial", False),
+        ("push", "trial", False),
+        ("release", "trial", False),
+        ("workflow_dispatch", "trial", False),
+    ],
+)
+def test_priority_is_optional_and_pr_only(workflows, event, mode, enabled):
+    """Keep all other jobs independent and never check out PR code here."""
+    jobs = workflows["pypi"]["jobs"]
+    priority = jobs["priority"]
+    assert _condition(priority["if"], event, mode) is enabled
+    assert priority["permissions"] == {"actions": "read"}
+    assert priority["continue-on-error"] is True
+    assert priority["timeout-minutes"] == 1
+    assert [
+        key for key, job in jobs.items() if "priority" in job.get("needs", [])
+    ] == ["source-tests"]
+    (step,) = priority["steps"]
+    assert "uses" not in step and "${{" not in step["run"]
+    assert step["env"] == {
+        "MODE": "${{ vars.CI_QUEUE_PRIORITY }}",
+        "GH_TOKEN": "${{ github.token }}",
+    }
+
+
+def _limit(
+    jobs, decision, result="success", event="pull_request", outcome="success"
+):
+    """Follow the real step output through both workflow expressions."""
+    probe = SimpleNamespace(
+        outcome=outcome, outputs=SimpleNamespace(decision=decision)
+    )
+    output = _condition(
+        jobs["priority"]["outputs"]["decision"],
+        steps=SimpleNamespace(probe=probe),
+    )
+    priority = SimpleNamespace(
+        result=result, outputs=SimpleNamespace(decision=output)
+    )
+    return _condition(
+        jobs["source-tests"]["strategy"]["max-parallel"],
+        event,
+        needs=SimpleNamespace(priority=priority),
+    )
+
+
+def test_priority_fallbacks(workflows):
+    """A failed, missing or skipped probe cannot restrict the matrix."""
+    jobs = workflows["pypi"]["jobs"]
+    for result in ("skipped", "failure", "cancelled", ""):
+        assert _limit(jobs, "trial-active", result=result) == 12
+        assert _limit(jobs, "trial-active", outcome=result) == 12
+    for output in ("", "6", "unknown"):
+        assert _limit(jobs, output) == 12
+    for event in ("merge_group", "push", "release"):
+        assert _limit(jobs, "trial-active", event=event) == 12
+
+
+@pytest.mark.parametrize(
+    ("event", "result", "reuse", "cancelled", "expected"),
+    [
+        ("pull_request", "skipped", "", False, True),
+        ("merge_group", "skipped", "", False, True),
+        ("pull_request", "skipped", "", True, False),
+        ("push", "success", "true", False, False),
+        ("push", "success", "", False, True),
+        ("push", "failure", "true", False, True),
+    ],
+)
+def test_source_guard(workflows, event, result, reuse, cancelled, expected):
+    """Test the source condition without relying on any priority result."""
+    queue = SimpleNamespace(result=result, outputs=SimpleNamespace(reuse=reuse))
+    assert (
+        _condition(
+            workflows["pypi"]["jobs"]["source-tests"]["if"],
+            event,
+            needs=SimpleNamespace(queue=queue),
+            cancelled=lambda: cancelled,
+        )
+        is expected
+    )
+
+
+def _run(**fields):
+    return {
+        "event": "merge_group",
+        "repository": {"full_name": "uncscode/particula"},
+        "head_branch": "gh-readonly-queue/main/pr-123-" + "a" * 40,
+        "head_sha": "b" * 40,
+        "path": ".github/workflows/pypi.yml",
+        "status": "queued",
+        "conclusion": None,
+        **fields,
+    }
+
+
+@pytest.mark.parametrize(
+    ("runs", "mode", "reason", "proposed", "selected"),
+    [
+        ([], "trial", "idle", 12, 12),
+        ([_run()], "trial", "active", 6, 6),
+        (
+            [
+                _run(
+                    status="in_progress",
+                    path=".github/workflows/documentation.yml",
+                )
+            ],
+            "trial",
+            "active",
+            6,
+            6,
+        ),
+        (
+            [_run(), _run(path=".github/workflows/lint.yml")],
+            "trial",
+            "active",
+            6,
+            6,
+        ),
+        (
+            [_run(status="completed", conclusion="success")],
+            "trial",
+            "idle",
+            12,
+            12,
+        ),
+        (
+            [
+                _run(path=".github/workflows/other.yml"),
+                _run(head_branch="gh-readonly-queue/staging/pr-12-" + "a" * 40),
+            ],
+            "trial",
+            "idle",
+            12,
+            12,
+        ),
+        ([_run()], "observe", "active", 6, 12),
+        ([_run()], "disabled", "disabled", 12, 12),
+        ([_run(), {}], "trial", "unknown", 12, 12),
+        ([_run(head_sha="bad")], "trial", "unknown", 12, 12),
+        ([_run(), _run(head_branch="main")], "trial", "unknown", 12, 12),
+        ([_run(status="completed")], "trial", "unknown", 12, 12),
+        ([_run(conclusion="success")], "trial", "unknown", 12, 12),
+        ([_run(path=".github/workflows/lint.yml")], "trial", "active", 6, 6),
+        (
+            [_run(repository={"full_name": "other/repo"})],
+            "trial",
+            "unknown",
+            12,
+            12,
+        ),
+        ([_run(event="pull_request")], "trial", "unknown", 12, 12),
+        ([_run(status="unexpected")], "trial", "unknown", 12, 12),
+        ("mismatch", "trial", "unknown", 12, 12),
+        ("pagination", "trial", "unknown", 12, 12),
+        ("malformed", "trial", "unknown", 12, 12),
+        ("denied", "trial", "unknown", 12, 12),
+        ("timeout", "trial", "unknown", 12, 12),
+    ],
+)
+def test_priority_snapshot(
+    workflows, tmp_path, monkeypatch, runs, mode, reason, proposed, selected
+):
+    """Run the inline script with a single stubbed Actions request."""
+    jobs = workflows["pypi"]["jobs"]
+    step = jobs["priority"]["steps"][0]
+    script = tmp_path / "probe.py"
+    script.write_text(step["run"])
+    summary, output = tmp_path / "summary", tmp_path / "output"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    monkeypatch.setenv("GITHUB_REPOSITORY", "uncscode/particula")
+    monkeypatch.setenv("MODE", mode)
+    monkeypatch.setenv("GH_TOKEN", "fixture")
+
+    rows = runs if isinstance(runs, list) else [_run()]
+    data = {"workflow_runs": rows, "total_count": len(rows)}
+    if runs == "mismatch":
+        data["workflow_runs"] = []
+    response = io.BytesIO(
+        b"{" if runs == "malformed" else json.dumps(data).encode()
+    )
+    response.status = 403 if runs == "denied" else 200
+    response.getheader = Mock(
+        return_value='rel="next"' if runs == "pagination" else ""
+    )
+    connection = Mock()
+    monkeypatch.setattr(http.client, "HTTPSConnection", connection)
+    client = connection.return_value
+    client.getresponse.return_value = response
+    if runs == "timeout":
+        client.getresponse.side_effect = TimeoutError
+
+    runpy.run_path(str(script))
+    if reason == "disabled":
+        connection.assert_not_called()
+    else:
+        connection.assert_called_once_with("api.github.com", timeout=5)
+        client.request.assert_called_once()
+        method, path = client.request.call_args.args
+        assert method == "GET"
+        url = urlsplit(path)
+        assert url.path == "/repos/uncscode/particula/actions/runs"
+        query = parse_qs(url.query)
+        assert query["event"] == ["merge_group"]
+        assert query["created"][0].startswith(">=")
+        assert query["per_page"] == ["100"] and "status" not in query
+    decision = output.read_text().strip().removeprefix("decision=")
+    assert _limit(jobs, decision) == selected
+    assert re.fullmatch(
+        rf"Proposed {proposed}, selected {selected} \({reason}, [0-9]+\.[0-9]{{2}} s\)\n",
+        summary.read_text(),
+    )

@@ -177,6 +177,82 @@ removing a replacement. Keep `ci-docs` and `ci-plugins` required unless
 equivalent checks cover those jobs. The original six checks alone leave
 documentation and plugin failures unguarded.
 
+#### Trial merge queue priority
+
+Leave the Actions repository variable `CI_QUEUE_PRIORITY` unset for normal
+operation. A maintainer can set it to `observe` to run the read-only
+`priority` job on PRs. Its summary shows the proposed and selected limits,
+reason and request time. Check the job's own wait for a runner too. In
+`trial`, a successful active decision limits that PR to six simultaneous
+source jobs. All 12 shards still run. Idle, unknown, denied, failed or
+missing decisions keep 12 slots, as do unrecognized settings. Merge groups
+skip the probe and retain 12 slots.
+
+The probe reads one page of up to 100 merge-group runs created in the last
+two hours. It looks for queued or running Python, documentation or lint
+workflows on the main queue and counts each SHA once. Older runs can be
+missed. Incomplete pages keep normal parallelism. This snapshot is separate
+from verification for reuse on main. GitHub applies
+[`max-parallel`](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/run-job-variations)
+per matrix. Two capped PRs can use 12 slots between them. No capacity is
+reserved, other jobs run independently and existing matrices keep their
+initial limit. Superseded PR runs still cancel.
+
+##### Measure a trial
+
+Collect comparable baseline, observation and trial periods separately.
+Use a completed UTC window with the same package-test configuration. With
+GitHub CLI read access and `jq`, save the
+[Actions runs](https://docs.github.com/en/rest/actions/workflow-runs)
+and their jobs locally. Choose a fresh directory and a short enough window
+to stay below the API search limit of 1,000 runs per workflow. Keep raw
+responses and reports out of commits.
+
+```bash
+set -eo pipefail
+out=.artifacts/ci-baseline
+window=2026-12-29T16:30:00Z..2026-12-29T17:44:00Z
+api=repos/uncscode/particula/actions
+mkdir -p "$out"
+for name in pypi documentation lint; do
+  gh api --paginate -X GET "$api/workflows/$name.yml/runs" -f created="$window" -f per_page=100 |
+    jq -s --arg name "$name" '{($name): [.[].workflow_runs[] | select(.event == "pull_request" or .event == "merge_group")]}'
+done | jq -s add > "$out/runs.json"
+jq -r '.[][] | select(.run_attempt == 1 and .conclusion == "success") | .id' "$out/runs.json" |
+while read -r id; do
+  gh api --paginate "$api/runs/$id/jobs?per_page=100" | jq -s '[.[].jobs[]]' > "$out/$id.json"
+done
+python -m scripts.ci_queue_replay "$out" > "$out/report.json"
+jq '.counts, .summary' "$out/report.json"
+```
+
+The report groups workflows by event and commit. Review exclusions first.
+Only complete successful first attempts in the window contribute to overlap
+counts, so inspect window edges, failures, cancellations and reruns for
+missing traffic. Times are seconds. Elapsed time runs from the earliest
+workflow creation to the last of the five gates, including probe delay and
+late matrix creation. Record any prior wait from queue entry separately
+when available. Traces include job creation-to-start delays, runtimes,
+total runner time and PRs already active or starting during a group.
+Summaries give counts, medians and nearest-rank p90s. Compare idle PRs
+separately and split out long Theory Chrome steps (at least three minutes).
+
+Replay uncapped traces at 12, 6, 4 and 3 slots, focusing on PRs starting
+during a group. Jobs keep their durations and start order, starting no
+earlier than observed. Only the coverage gate shifts with the last shard.
+An opportunity means these new PRs would occupy fewer slots while a merge
+job waited to start. Start delay includes scheduling overhead. This cannot
+predict how GitHub allocates runners or how much time a group would save.
+
+Keep the cap off if waits mostly precede new PRs or documentation execution
+dominates. For a first review, compare at least 20 overlapping groups per
+period. Look for a 10% or larger reduction in median busy group elapsed time
+with at most a 10% increase in PR p90 and no lost checks or coverage.
+Reassess if the workload changes or evidence is inconclusive. Remove the
+variable immediately for missing checks, blocked PRs or excessive PR delay.
+New runs return to normal. Revert the workflow change if its dependency
+itself causes problems.
+
 #### Updating Python dependencies in CI
 
 Pull requests, merge groups and pushes to `main` use

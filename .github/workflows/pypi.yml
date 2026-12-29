@@ -53,8 +53,94 @@ jobs:
         python -m pip wheel --no-deps -w wheel .
         python scripts/check_install_profiles.py wheel/*.whl ${{ matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12' && '--extended' || '' }}
 
+  # Advisory only. Never check out PR code or use this snapshot for CI reuse.
+  priority:
+    if: >-
+      github.event_name == 'pull_request' &&
+      (vars.CI_QUEUE_PRIORITY == 'observe' || vars.CI_QUEUE_PRIORITY == 'trial')
+    permissions:
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    continue-on-error: true
+    outputs:
+      decision: ${{ steps.probe.outcome == 'success' && steps.probe.outputs.decision || 'normal' }}
+    steps:
+      - id: probe
+        env:
+          MODE: ${{ vars.CI_QUEUE_PRIORITY }}
+          GH_TOKEN: ${{ github.token }}
+        shell: python3 -I {0}
+        run: |
+          import json, os, re, time
+          from datetime import datetime, timedelta, timezone
+          from http.client import HTTPSConnection
+          from urllib.parse import urlencode
+
+          def active_groups():
+              # Avoid inconsistent status-filtered counts. Cover the 90-minute
+              # queue timeout with one complete page or decline to cap.
+              cutoff = datetime.now(timezone.utc) - timedelta(hours=2)
+              query = urlencode({
+                  "event": "merge_group", "per_page": 100,
+                  "created": cutoff.strftime(">=%Y-%m-%dT%H:%M:%SZ"),
+                  "exclude_pull_requests": "true",
+              })
+              repo = os.environ["GITHUB_REPOSITORY"]
+              api = HTTPSConnection("api.github.com", timeout=5)
+              api.request("GET", f"/repos/{repo}/actions/runs?{query}", headers={
+                  "Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                  "User-Agent": "particula-ci", "Connection": "close",
+              })
+              with api.getresponse() as response:
+                  if response.status != 200 or 'rel="next"' in response.getheader("Link", ""):
+                      raise ValueError
+                  data = json.load(response)
+              runs, count = data["workflow_runs"], data["total_count"]
+              if (type(count) is not int or not isinstance(runs, list)
+                      or len(runs) != count or count > 100):
+                  raise ValueError
+              owners = {".github/workflows/pypi.yml", ".github/workflows/lint.yml",
+                        ".github/workflows/documentation.yml"}
+              active = set()
+              for run in runs:
+                  sha, status = run["head_sha"], run["status"]
+                  branch = re.fullmatch(r"gh-readonly-queue/(.+)/pr-[0-9]+-[0-9a-f]{40}",
+                                        run["head_branch"])
+                  if (run["event"] != "merge_group" or run["repository"]["full_name"] != repo
+                          or not branch or not re.fullmatch("[0-9a-f]{40}", sha)
+                          or not re.fullmatch(r"\.github/workflows/[^/]+\.ya?ml", run["path"])):
+                      raise ValueError
+                  if status == "completed" and isinstance(run["conclusion"], str):
+                      continue
+                  if status not in ("queued", "in_progress") or run["conclusion"] is not None:
+                      raise ValueError
+                  if branch[1] == "main" and run["path"] in owners:
+                      active.add(sha)
+              return active
+
+          start = time.monotonic()
+          mode = os.environ["MODE"]
+          decision, proposed, reason = "normal", 12, "disabled"
+          if mode in ("observe", "trial"):
+              try:
+                  if active_groups():
+                      proposed, reason = 6, "active"
+                      if mode == "trial":
+                          decision = "trial-active"
+                  else:
+                      reason = "idle"
+              except Exception:
+                  reason = "unknown"
+          elapsed = time.monotonic() - start
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              print(f"Proposed {proposed}, selected {6 if decision == 'trial-active' else 12} "
+                    f"({reason}, {elapsed:.2f} s)", file=summary)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print(f"decision={decision}", file=output)
+
   source-tests:
-    needs: queue
+    needs: [queue, priority]
     if: >-
       github.event_name != 'workflow_dispatch' &&
       (github.event_name != 'release' || (!startsWith(github.event.release.tag_name, 'handbook-') && !startsWith(github.event.release.tag_name, 'chemistry-catalog-v') && !startsWith(github.event.release.tag_name, 'particula-helper-v') && !startsWith(github.event.release.tag_name, 'particula-aiomfac-v'))) &&
@@ -62,6 +148,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      max-parallel: ${{ github.event_name == 'pull_request' && needs.priority.result == 'success' && needs.priority.outputs.decision == 'trial-active' && 6 || 12 }}
       matrix:
         python-version: ["3.12", "3.13", "3.14"]
         suite: [package, execution, examples-and-scripts, remote]
