@@ -35,6 +35,12 @@ def parcel():
     )
 
 
+def test_reject_single_water_tolerance():
+    """Multi-vapor Radau has its own state and error scales."""
+    with pytest.raises(ValueError, match="cpu_rtol"):
+        run_parcel(parcel(), updraft=1, timestep=1, steps=1, cpu_rtol=1e-7)
+
+
 def test_no_exchange_ascent():
     """Moist gas plus unchanging condensate follows the dry-heat-capacity adiabat."""
     state = parcel()
