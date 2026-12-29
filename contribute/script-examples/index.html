@@ -57,7 +57,21 @@ explicit. Reviewers check the science and all private material before staging.</
 <p>After building, set <code dir="auto">CHROMIUM_EXECUTABLE</code> to the path of Chrome or Chromium
 and run <code dir="auto">npm --prefix website run test:theory</code>. This uses the installed
 Playwright Core and the routes in <code dir="auto">website/.cache/verification.json</code>.
-Documentation CI runs the same browser check after the build.</p>
+The local command checks every numbered section at both widths. Documentation
+CI always builds and verifies the full site. A push to upstream <code dir="auto">main</code>
+can reuse the Chrome result from a verified merge group at the same head
+and base commits. Routine pull requests, merge groups and pushes without
+that proof run Chrome on six fixed pages, all affected numbered
+articles (including those using changed figures) and two more pages drawn
+from the rest. The Git tree determines the two rotating pages, so retrying
+the same content repeats the selection. Chrome logs both picks. Article
+registrations can include navigation and topic entries. Standalone catalog
+edits, shared rendering changes, version bumps, uncertain comparisons,
+nightly runs, published releases and manual runs use the full browser suite.
+To reproduce the shorter selection locally, set <code dir="auto">THEORY_BASE_SHA</code> to the full
+base commit SHA. The comparison ends at the checked-out commit and excludes
+uncommitted edits. Keep the representative routes in
+<code dir="auto">website/scripts/theory-routes.mjs</code> current when moving an article.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="register-a-study">Register a study</h2><a class="sl-anchor-link" href="#register-a-study"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Register a study”</span></a></div>
 <p>Choose one primary home below <code dir="auto">docs/studies/</code>: <code dir="auto">examples/</code>, <code dir="auto">tutorials/</code>,
 <code dir="auto">literature/</code>, <code dir="auto">explorations/</code>, <code dir="auto">validation/</code>, or <code dir="auto">benchmarks/</code>. The main resource in
