@@ -132,3 +132,21 @@ rendered links, pagination or surrounding prose. The registry covers numbered
 articles. Keep supplementary pages, old part landing pages
 and their indexes accessible separately. A former part can span several
 new parts, so its old links cannot all redirect to one new part.
+
+## Maintain the seven part indexes
+
+From the repository root, run `python website/handbook/part_indexes.py`
+after editing the registry. It replaces the alphabetical lists between the
+letter navigation and the handbook index link. Keep introductions and symbol
+links above that block. Each part lists local passages with the aliases
+used across the edition. A link to a term in another part names the destination.
+Use the subject directories in `part_indexes.py` to find the indexes. The
+original measurement address now opens Part III.
+
+Run `npm --prefix website run build` to check the actual Astro output.
+The final step reads the registry through `part_indexes.py --targets`,
+compares the article titles and fragment counts in the rendered HTML and
+checks the part transitions and links in each index entry. It excludes
+template content and markup inside HTML text elements. To repeat just that
+check against an existing build, run `node website/scripts/check-handbook.mjs`
+with `PARTICULA_DOCS_PYTHON` set to the site Python interpreter.

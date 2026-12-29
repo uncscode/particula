@@ -4,6 +4,8 @@ description: Follow a grain from a cloud or a collecting plate to an orbit or a 
 
 # VII · Planetary Aerosols and Cosmic Dust
 
+<a id="v--planetary-aerosols-and-cosmic-dust"></a>
+
 *The Dust That Builds Worlds*
 
 **[Index for this part](subject-index.md)** · [Keywords](#keywords) · [Symbols](#symbols)
