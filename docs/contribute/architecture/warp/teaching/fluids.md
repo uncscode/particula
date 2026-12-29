@@ -304,12 +304,27 @@ and this block in one Python file. The function `brownian_step` also
 accepts fixed inputs, so you can check the scale and sign before
 drawing random vectors.
 
-For a 100 nm particle in the air conditions below, the standard deviation
-of each displacement component is about 1.2 nm over 1 ns. Near 0.3 m, adjacent
-float32 positions are about 30 nm apart. Adding a typical displacement
-there would leave the stored coordinate unchanged. Store positions in
+Use the 1 ns step to test position storage. For a 100 nm particle in the
+air below (298.15 K, viscosity 1.81 × 10⁻⁵ Pa·s and mean free path 68 nm),
+the Davies correction gives $D \approx 7.12 \times 10^{-10}$ m²/s. The
+kernel prescribes an overdamped Gaussian step with a standard deviation
+of **1.2 nm per axis**. Near 0.3 m, adjacent float32 positions are about
+30 nm apart, so a typical step would round away. Store positions in
 `wp.vec3d` and convert the displacement to double precision before
 adding it. The random draws can stay in `wp.vec3`.
+
+How far would a free particle spread in 1 ns? Hold the diameter at
+100 nm (no growth) and assume a sphere of density 1000 kg/m³ in still
+air. With linear drag and the same slip correction, its
+[velocity relaxation time](../../../../theory/properties/drag-inertia-settling.md#theory-3.3.2-eq1)
+is $\tau \approx 90.6$ ns. With a stationary thermal velocity distribution,
+velocities along one axis just 1 ns apart are still strongly correlated.
+The [one-axis displacement variance](../../../../theory/properties/brownian-motion.md#theory-3.5.2-eq1)
+at lag $t$ is $2D[t-\tau(1-e^{-t/\tau})]$
+([Li and Raizen, Eq. 5](https://arxiv.org/pdf/1211.1458v1#page=3)).
+Its square root gives **0.089 nm** at 1 ns. Independent diffusive steps
+approximate free motion over lags much longer than $\tau$, when velocity
+memory has largely decayed.
 
 ```python
 @wp.func
@@ -366,19 +381,24 @@ squared distance sums three squared components and has mean `6 D dt`.
 
 Save the Brownian kernel and rate, saturation, growth and displacement
 blocks above in order, followed by this loop. On CUDA, call
-`simulate_aerosol()` for two 1 ns steps. To check time resolution,
-reset the NumPy random seed to the same value before each run and
+`simulate_aerosol()` for two 1 ns steps. To check how sensitive growth
+is to the time step, reset the NumPy random seed to the same value
+before each run and
 compare the final diameters with `simulate_aerosol(n_steps=4, dt=5e-10)`.
 Both runs cover 2 ns. The dry core sets a lower bound on diameter, but
 that bound alone cannot establish accuracy.
 
-To measure motion, also run
+To check the stored displacements, also run
 `simulate_aerosol(n_steps=0)` with the same seed. Subtract those starting
 positions from each run's final positions in double precision, then
 multiply by `1e9` to read the displacements in nanometres. Reducing the
 step changes the number of random draws, so individual paths need not
-agree. The loop defaults to CUDA. Use `device="cpu"` for a Warp CPU
-check and keep the device the same across runs.
+agree. At fixed $D$, two independent half steps each have half the
+variance, so their sum has the same variance as one full step. The loop
+updates $D$ as particles grow, but it never carries velocity from one
+step to the next. Halving the step cannot recover velocity memory.
+The loop defaults to CUDA. Use `device="cpu"` for a Warp CPU check and
+keep the device the same across runs.
 
 The CUDA loop below updates diameter and position. It computes a
 coagulation loss rate but never applies it to `concentrations`, so the
