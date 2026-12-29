@@ -726,10 +726,11 @@ def _wet_exchange_start(budget, gas_active, keys):
     if NH3_298.aqueous not in active or HCL_298.aqueous not in active:
         return scale, np.maximum(budget.aqueous, scale * 0.05), None
 
-    # Ions absent from all gas reactions have no signed gas terms to
+    # Ions absent from active gas reactions have no signed gas terms to
     # cancel. Scale their balances by their own positive inventories so
     # a water-based floor cannot hide the loss of a trace ion.
-    fixed = (budget.conserved > 0) & ~np.any(budget.matrix, axis=1)
+    exchanging = np.any(budget.matrix[:, gas_active], axis=1)
+    fixed = (budget.conserved > 0) & ~exchanging
     fixed[: len(budget.model.neutrals)] = False
     scale[fixed] = budget.conserved[fixed]
 
