@@ -11814,9 +11814,9 @@
         ],
         "relations": [
           {
-            "target": "docs/theory/clouds/cloud-processing-wet-deposition.md",
-            "fragment": "theory-6.4.3-eq1",
-            "label": "How much of an air column do falling drops collect?"
+            "target": "docs/guide/processes/activity/kappa.md",
+            "fragment": "find-the-water-content-at-90-humidity",
+            "label": "How much water do the salt particles take up?"
           }
         ]
       },
