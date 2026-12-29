@@ -21,7 +21,7 @@ from particula.optics.surface import Surface
 
 @dataclass(frozen=True)
 class ShortwaveFlux:
-    """Spectral shortwave fluxes at every interface and optional top radiance.
+    """Spectral shortwave fluxes and optional boundary radiances.
 
     Attributes:
         wavelength_m: Increasing vacuum wavelengths [m].
@@ -43,6 +43,9 @@ class ShortwaveFlux:
             (interface, wavelength). The CPU solver includes the beam and
             both diffuse hemispheres. Absent from Warp downloads and
             optional for manually constructed results.
+        sky_radiance: Optional downward diffuse radiance at the bottom
+            interface [W m⁻² sr⁻¹ m⁻¹], one per wavelength. The ground
+            observer looks along the direction specified by view.
     """
 
     wavelength_m: np.ndarray
@@ -56,6 +59,7 @@ class ShortwaveFlux:
     view: tuple | None
     band_bounds_m: np.ndarray | None = None
     actinic_flux: np.ndarray | None = None
+    sky_radiance: np.ndarray | None = None
 
     @property
     def net_down(self):
@@ -146,7 +150,8 @@ class ShortwaveFlux:
         Returns:
             (ShortwaveFlux): Componentwise differences (this case minus
                 reference), retaining spectral densities and both source
-                records. Actinic flux is included when both cases supply it.
+                records. Actinic flux and sky radiance are each included
+                when both cases supply that quantity.
 
         Raises:
             ValueError: Coordinates, integration metadata or views differ.
@@ -179,6 +184,12 @@ class ShortwaveFlux:
                 self.actinic_flux - reference.actinic_flux
                 if self.actinic_flux is not None
                 and reference.actinic_flux is not None
+                else None
+            ),
+            sky_radiance=(
+                self.sky_radiance - reference.sky_radiance
+                if self.sky_radiance is not None
+                and reference.sky_radiance is not None
                 else None
             ),
         )
@@ -354,65 +365,20 @@ def _transport_optics(column, index, streams, delta_m):
     return depth, albedo, moments[..., :limit]
 
 
-def solve_shortwave(
-    column: SpectralColumn,
-    sun: SolarInput,
-    surface: Surface,
-    *,
-    streams=8,
-    view_zenith_deg=None,
-    relative_azimuth_deg=0.0,
-    fourier_order=None,
-    delta_m=True,
+def _angular_quadrature(
+    streams,
+    view_zenith_deg,
+    relative_azimuth_deg,
+    fourier_order,
+    include_sky_radiance,
 ):
-    """Solve scalar plane-parallel shortwave transfer through a layered column.
-
-    The discrete-ordinate solver includes multiple scattering and surface
-    reflection. Returned direct irradiance uses the unscaled extinction depth.
-    With delta-M scaling, unresolved forward-scattered light contributes to
-    diffuse downward irradiance. Actinic flux integrates radiance over all
-    directions without cosine weighting, counting that forward light once
-    in the scaled direct-normal beam. At or below the horizon (mu0 = 0),
-    only diffuse light and independent surface emission contribute.
-
-    Args:
-        column: Top-first layer optical properties on a common wavelength grid.
-        sun: Spectral direct-normal and diffuse-horizontal irradiance densities
-            [W m⁻² m⁻¹] at the upper interface, with the solar zenith cosine.
-        surface: Reflecting lower boundary on the column wavelength grid.
-        streams (int): Number of Gauss–Legendre ordinates per hemisphere, 2–32.
-        view_zenith_deg (float | None): Optional angle [degrees] from the
-            upward normal to the observer in [0, 90). A zero-weight ordinate
-            resolves this view.
-        relative_azimuth_deg (float): Azimuth [degrees] between surface-to-Sun
-            and surface-to-observer directions. At 180 the observer lies across
-            the surface normal from the Sun, in the specular plane.
-        fourier_order (int | None): Highest azimuthal harmonic for a
-            directional solve, 0–64. The default is 2 * streams - 1. Flux alone
-            uses order zero.
-        delta_m (bool): Apply delta-M scaling using the phase moment of order
-            ``2 * streams`` if available.
-
-    Returns:
-        (ShortwaveFlux): Spectral irradiances and actinic energy flux
-            [W m⁻² m⁻¹] at each interface and optionally the spectral
-            radiance leaving the column top [W m⁻² sr⁻¹ m⁻¹] in the
-            requested viewing direction.
-
-    Raises:
-        ValueError: Spectral grids differ or the stream count, viewing
-            geometry or Fourier order is invalid.
-    """
-    require_same_grid(
-        column.wavelength_m, sun.wavelength_m, "Solar wavelengths"
-    )
-    require_same_grid(
-        column.wavelength_m, surface.wavelength_m, "Surface wavelengths"
-    )
+    """Validate the view and append a zero-weight ordinate if requested."""
     if not isinstance(streams, (int, np.integer)) or not 2 <= streams <= 32:
         raise ValueError("Require 2–32 streams per hemisphere")
     if not np.isfinite(relative_azimuth_deg):
         raise ValueError("Relative azimuth must be finite")
+    if include_sky_radiance and view_zenith_deg is None:
+        raise ValueError("Sky radiance requires view_zenith_deg")
     if view_zenith_deg is not None and not 0 <= view_zenith_deg < 90:
         raise ValueError("View zenith must be in [0, 90) degrees")
     if fourier_order is not None and (
@@ -432,6 +398,79 @@ def solve_shortwave(
         if view_zenith_deg is None
         else (2 * streams - 1 if fourier_order is None else fourier_order)
     )
+    return mu, weight, modes
+
+
+def solve_shortwave(
+    column: SpectralColumn,
+    sun: SolarInput,
+    surface: Surface,
+    *,
+    streams=8,
+    view_zenith_deg=None,
+    relative_azimuth_deg=0.0,
+    fourier_order=None,
+    delta_m=True,
+    include_sky_radiance=False,
+):
+    """Solve scalar plane-parallel shortwave transfer through a layered column.
+
+    The discrete-ordinate solver includes multiple scattering and surface
+    reflection. Returned direct irradiance uses the unscaled extinction depth.
+    With delta-M scaling, unresolved forward-scattered light contributes to
+    diffuse downward irradiance. Actinic flux integrates radiance over all
+    directions without cosine weighting, counting that forward light once
+    in the scaled direct-normal beam. At or below the horizon (mu0 = 0),
+    only diffuse light and independent surface emission contribute.
+
+    Args:
+        column: Top-first layer optical properties on a common wavelength grid.
+        sun: Spectral direct-normal and diffuse-horizontal irradiance densities
+            [W m⁻² m⁻¹] at the upper interface, with the solar zenith cosine.
+        surface: Reflecting lower boundary on the column wavelength grid.
+        streams (int): Number of Gauss–Legendre ordinates per hemisphere, 2–32.
+        view_zenith_deg (float | None): Optional angle [degrees] from the
+            upward normal in [0, 90). A zero-weight ordinate resolves the
+            direction toward the top observer and the ground observer's
+            line of sight into the sky.
+        relative_azimuth_deg (float): Azimuth [degrees] from the Sun to
+            the viewing direction. At 180 the top observer lies across the
+            surface normal from the Sun, in the specular plane.
+        fourier_order (int | None): Highest azimuthal harmonic for a
+            directional solve, 0–64. The default is 2 * streams - 1. Flux alone
+            uses order zero.
+        delta_m (bool): Apply delta-M scaling using the phase moment of order
+            ``2 * streams`` if available.
+        include_sky_radiance (bool): Also return downward diffuse radiance
+            at the ground. Requires view_zenith_deg. At zero relative
+            azimuth and equal solar and view zeniths the observer looks
+            at the Sun. The direct beam and any unresolved delta-M peak
+            are excluded. Avoid near-Sun views of strongly forward-scattering
+            layers unless angular convergence has been established.
+
+    Returns:
+        (ShortwaveFlux): Spectral irradiances and actinic energy flux
+            [W m⁻² m⁻¹] at each interface and optionally the spectral
+            radiances at the top and ground [W m⁻² sr⁻¹ m⁻¹], each
+            with shape (wavelength,).
+
+    Raises:
+        ValueError: Spectral grids differ or the stream count, viewing
+            geometry or Fourier order is invalid.
+    """
+    require_same_grid(
+        column.wavelength_m, sun.wavelength_m, "Solar wavelengths"
+    )
+    require_same_grid(
+        column.wavelength_m, surface.wavelength_m, "Surface wavelengths"
+    )
+    mu, weight, modes = _angular_quadrature(
+        streams,
+        view_zenith_deg,
+        relative_azimuth_deg,
+        fourier_order,
+        include_sky_radiance,
+    )
     mu0 = sun.mu0 if sun.mu0 > 0 else 1.0
     beam = (
         sun.direct_normal if sun.mu0 > 0 else np.zeros_like(sun.direct_normal)
@@ -445,6 +484,7 @@ def solve_shortwave(
     up = np.zeros_like(direct)
     actinic_flux = np.empty_like(direct)
     radiance = None if view_zenith_deg is None else np.zeros(nwave)
+    sky_radiance = np.zeros(nwave) if include_sky_radiance else None
     max_moments = min(2 * streams, column.phase_moments.shape[-1])
     bases = [
         _phase_basis(np.r_[mu, -mu, mu0], m, max_moments)
@@ -505,6 +545,15 @@ def solve_shortwave(
                     * np.cos(m * (np.pi - np.deg2rad(relative_azimuth_deg)))
                 )
                 radiance[index] += u[0, :, -1] * factor
+            if sky_radiance is not None:
+                # Both the beam and sky ray travel opposite their sight
+                # lines, so their azimuth difference needs no pi shift.
+                factor = (
+                    1
+                    if m == 0
+                    else 2 * np.cos(m * np.deg2rad(relative_azimuth_deg))
+                )
+                sky_radiance[index] += d[-1, :, -1] * factor
     return ShortwaveFlux(
         column.wavelength_m,
         column.interface_height_m,
@@ -517,6 +566,7 @@ def solve_shortwave(
         None if radiance is None else (view_zenith_deg, relative_azimuth_deg),
         sun.band_bounds_m,
         actinic_flux=actinic_flux,
+        sky_radiance=sky_radiance,
     )
 
 
