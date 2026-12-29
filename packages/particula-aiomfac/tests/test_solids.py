@@ -37,6 +37,19 @@ def test_unresolved_solid_transfer_reports_salt_and_bracket():
         )
 
 
+def test_undefined_saturation_rejects_solid_transfer(monkeypatch):
+    """A NaN trial must never be accepted as an undersaturated liquid."""
+    from particula_aiomfac.solids import _SolidSystem
+
+    monkeypatch.setattr(
+        _SolidSystem, "saturation_for", lambda self, state: np.array([np.nan])
+    )
+    with pytest.raises(
+        ConvergenceError, match=r"undefined saturation for NaCl at transfer"
+    ):
+        solve_solid_liquid(_provider(), [1.0, 1.0], 298.15, {"NaCl": "halite"})
+
+
 def test_halite_saturation_precipitation_and_redissolution():
     """Recover saturation, then dissolve the entire crystal on dilution."""
     model = _provider()

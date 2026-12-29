@@ -603,6 +603,10 @@ def solve_ionic_solid_liquid(
     Alternatively, supply conserved_moles in conserved_species_matrix row
     order for an electroneutral inventory after a gas or interfacial trial.
     In that case pass empty neutral_moles and ion_moles mappings.
+
+    Raises:
+        ConvergenceError: If a solid transfer encounters undefined saturation
+            or exhausts its iterations, or phase balances cannot be verified.
     """
     if not np.isfinite(temperature) or temperature <= 0:
         raise ValueError("temperature must be finite and positive in K")
