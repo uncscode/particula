@@ -11,7 +11,21 @@ does not authorize a release.
 
 ## Reproduce the campaign
 
-Run on the actual CUDA host, with no competing GPU experiments:
+Fetch the recorded executable revision into a new directory. The meaning of
+`legacy` changed after this run, so running the commands on today's `main`
+would measure a different Brownian comparison.
+
+```bash
+git init particula-rtx5060
+cd particula-rtx5060
+git fetch --depth=1 https://github.com/uncscode/particula.git 464738b147526193709ba206e51c9b946d375494
+git switch --detach FETCH_HEAD
+```
+
+Stay in that directory and use a Linux CUDA host with no competing GPU work.
+Use Python 3.12.12 with the revision's dependencies and Warp 1.11.1.
+Run the campaign on `cuda:0`, check CPU/CUDA parity, then export the
+qualified results to a local file.
 
 ```bash
 python -u -m scripts.gpu_studies.campaign \
@@ -19,7 +33,7 @@ python -u -m scripts.gpu_studies.campaign \
 python -u -m scripts.validate_gpu_campaign_parity \
   .artifacts/gpu-campaign/cpu-parity.json
 python -m scripts.publish_gpu_campaign \
-  .artifacts/gpu-campaign docs/data/gpu/rtx5060.json
+  .artifacts/gpu-campaign .artifacts/gpu-campaign/rtx5060.json
 ```
 
 The fixed matrix has 104 jobs: 100 case/mode timing runs and four scientific
@@ -37,18 +51,19 @@ Brownian baseline, which measures resident work only. JIT/context startup is
 warmed. Graph recording and its first replay have distinct costs.
 
 "Direct" refers to retained low-level kernel calls without repeated public
-wrapper preflight. The old Brownian implementation is a CUDA comparison, not a
-CPU reference. Native NumPy comparisons are limited to matching condensation
+wrapper preflight. The [original Brownian worker](https://github.com/uncscode/particula/blob/464738b147526193709ba206e51c9b946d375494/scripts/gpu_studies/worker.py#L68-L78)
+set `brownian_parallel=None` on the prepared CUDA call. This selected pairs
+serially in each box for the full timestep, without recording or replaying a
+substep schedule.
+
+Native NumPy comparisons are limited to matching condensation
 and dilution semantics. Condensation workloads include exponential dilution and
 four equal coupled condensation substeps. Full-array CPU/CUDA parity is checked
 separately after timing. Direct/prepared/captured/legacy GPU results must match
-exactly within each common case before publication. For Brownian comparisons,
-the current sampler determines the collision substeps that fit its trial
-budget. The serial comparison replays those durations with the same initial
-particles and RNG. The worker generates that schedule before timing.
+exactly within each common case before publication.
 
 Campaign result hashes cover native aerosol arrays, ordered gas names and the
-population tag. They do not hash raw RNG words. Random-state equivalence and
+distribution type. They do not hash raw RNG words. Random-state equivalence and
 canonical checkpoint continuation are checked separately by the Brownian and
 prepared restart/capture regression suites.
 
@@ -56,6 +71,20 @@ Memory admission is the smaller of 6 GiB and 75% of available device memory,
 with a conservative primary/scratch/restore estimate. Observed memory is the
 Warp memory-pool high-water mark and excludes CUDA context and driver storage.
 Both admission and observed-allocation gates must pass.
+
+### Brownian substep replay
+
+Starting with [`20c50dad5`](https://github.com/uncscode/particula/commit/20c50dad56aa7bd95d503cb76cf58bc84ad6e997),
+the worker first runs a separate prepared simulation to record the substep
+durations the sampler admits within its collision trial budget. This happens
+outside the timer. The timed legacy run starts from the same particles and
+random generator state. For each recorded duration in order, it runs the
+serial selector and then applies the selected collisions.
+
+The [original GPU comparison](campaign.md#measured-cost-of-residency) gives
+no speedup estimate for replay. To report one, time both CUDA modes again
+with synchronization, verify identical starting states and substep durations,
+and compare final aerosol state hashes.
 
 ## Measured cost of residency
 
