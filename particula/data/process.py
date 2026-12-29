@@ -76,8 +76,10 @@ def _field_axes(definition: dict) -> list[dict]:
         {
             "name": axis["name"],
             "unit": axis["output_unit"],
-            "values": grid["coordinates"][axis["name"]],
-            "basis": axis["basis"],
+            # SP2 reports bin limits without a diameter basis and may
+            # omit medians. Compare the limits even when both are absent.
+            "values": grid["coordinates"].get(axis["name"]),
+            "basis": axis.get("basis"),
             **bin_metadata,
         }
     ]
