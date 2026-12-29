@@ -90,6 +90,14 @@ class EditionTests(unittest.TestCase):
         self.assertIn(TITLE, pages["cover"].find("img").get("alt"))
         guidance = " ".join(pages["copyright"].text_content().split())
         self.assertIn("edition and the permanent key", guidance)
+        self.assertIn(
+            "If the heading has no key, cite the edition and article title.",
+            guidance,
+        )
+        self.assertIn(
+            "individual sections and Sources and permissions at the back",
+            guidance,
+        )
         self.assertIn("Roman numerals", guidance)
         self.assertIn("cite the original research", guidance)
         notice = pages["copyright"].find('div[@class="license"]')
