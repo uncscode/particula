@@ -227,6 +227,7 @@ def plan_condensation(  # noqa: C901
     """Freeze representable physical parameters before any upload."""
     from particula._cpu_batch import box_view
     from particula.dynamics.condensation.condensation_strategies import (
+        _VAPOR_PATH_MODEL,
         CondensationIsothermal,
         CondensationLatentHeat,
     )
@@ -314,6 +315,7 @@ def plan_condensation(  # noqa: C901
                 molar_mass=tuple(float(x) for x in molar),
                 vapor=vapor,
                 diffusion=tuple(float(x) for x in diffusion),
+                vapor_path=_VAPOR_PATH_MODEL,
                 accommodation=tuple(float(x) for x in accommodation),
                 tensions=tensions,
                 surface_mode=surface_mode,

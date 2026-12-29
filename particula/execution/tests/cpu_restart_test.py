@@ -132,6 +132,40 @@ def test_changed_adaptive_physics_and_callable_forcing_reject():
         checkpoint_condensation(forced)
 
 
+def test_condensation_restart_rejects_legacy_default_derivative():
+    """An unmarked viscosity-path derivative cannot seed a diffusion step."""
+    from dataclasses import replace
+
+    initial, strategy = case()
+    legacy = CondensationODE(initial, strategy, dynamic_viscosity=1.8e-5)
+    legacy.step(1e-3)
+    saved = checkpoint_condensation(legacy)
+    assert saved.fsal_k1 is not None
+    # Before the path correction both defaults and explicit viscosity used
+    # the same strategy identity. Only the latter still uses that physics.
+    assert "vapor_path" not in dict(saved.configuration[2])
+    resumed = resume_condensation(saved, strategy)
+    assert resumed.time == saved.time
+    with pytest.raises(ValueError, match="physics differs"):
+        resume_condensation(replace(saved, viscosity=None), strategy)
+
+
+def test_fixed_condensation_rejects_unmarked_transport():
+    """Native process identity must include the default vapor path too."""
+    from dataclasses import replace
+
+    initial, process, dt = scenario("condensation")
+    saved = CPUSimulation(initial, process, time_step=dt).checkpoint()
+    module, name, attributes = saved.processes[0]
+    params = dict(attributes)
+    law, kind, fields = params["condensation_strategy"]
+    old_fields = tuple(pair for pair in fields if pair[0] != "vapor_path")
+    params["condensation_strategy"] = law, kind, old_fields
+    old = module, name, tuple(params.items())
+    with pytest.raises(ValueError, match="configuration"):
+        CPUSimulation.resume(replace(saved, processes=(old,)), process)
+
+
 def test_auxiliary_fields_and_inventory_ledgers_survive_disk(tmp_path):
     """Restart retains additive tracer values, removals and field descriptors."""
     from particula import FieldSpec

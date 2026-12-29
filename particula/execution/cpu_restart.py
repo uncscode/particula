@@ -55,7 +55,9 @@ def checkpoint_condensation(owner):
         raise TypeError("requires CondensationODE")
     forcing = checkpoint_forcing(owner._forcing)
     solver = owner.solver
-    plan = condensation_identity(owner._strategy)
+    plan = condensation_identity(
+        owner._strategy, dynamic_viscosity=owner._viscosity
+    )
     base = pack_native(owner._base)
     version = 5
     if owner._statistical_layout is not None:
@@ -113,7 +115,7 @@ def resume_condensation(saved, strategy):
         or saved.schema_version not in (3, 4, 5, 6)
     ):
         raise ValueError("unsupported adaptive condensation checkpoint")
-    plan = condensation_identity(strategy)
+    plan = condensation_identity(strategy, dynamic_viscosity=saved.viscosity)
     if plan != saved.configuration:
         raise ValueError("condensation physics differs from checkpoint")
     initial_time = AdaptiveSolver._scalar(saved.time, "time", positive=False)

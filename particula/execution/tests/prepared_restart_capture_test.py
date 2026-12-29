@@ -536,3 +536,17 @@ def test_condensation_tuner_with_real_simulation():
         simulation.capture()
         simulation.run(2)
         check(simulation.snapshot())
+
+
+def test_unmarked_condensation_transport_cannot_resume(device):
+    """Prepared fixed steps reject the older viscosity-based process plan."""
+    initial, process, dt = scenario("condensation")
+    with process.prepare(initial, time_step=dt, device=device) as owner:
+        saved = owner.checkpoint()
+    plan = saved.processes[0]
+    old = replace(
+        plan,
+        parameters=tuple(p for p in plan.parameters if p[0] != "vapor_path"),
+    )
+    with pytest.raises(ValueError, match="configuration"):
+        process.resume(replace(saved, processes=(old,)))

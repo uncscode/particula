@@ -10,6 +10,12 @@ it with the population-weighted particle mass change (kg).
 The [glyoxal chamber example](../../studies/literature/evaporation-and-uptake/glyoxal_chamber.py)
 adds reversible transfer and particle chemistry during a measured chamber dilution.
 
+**Upgrading existing runs.** Omit `dynamic_viscosity` to use the corrected
+[vapor diffusion path](#vapor-diffusivity-and-the-collision-limit).
+If you copied the earlier latent heat example, remove its explicit
+`dynamic_viscosity=1.8e-5` argument. That argument retains the previous
+rates, which can exceed the kinetic collision limit.
+
 ## Complete direct-process context
 
 In a [direct Warp condensation step](../gpu/direct/condensation.md), first bind
@@ -95,7 +101,13 @@ unit accommodation, the 5 nm radius coefficient fell from 3.116 to
 was still 59% higher at 10 µm radius. Equilibrium vapor pressure is
 unchanged. Rerun transient growth, evaporation, coupled studies and fits
 from initial conditions. Rebuild prepared plans and keep checkpoints
-with the code revision that produced them. Earlier saved figures and
+with the code revision that produced them. A condensation checkpoint
+using the previous default path fails the physics or configuration check
+even if the package version matches. This prevents reuse of rates saved
+under the previous law. CPU runs with an explicit viscosity keep their
+original restart identity.
+
+Earlier saved figures and
 timing records retain their original calculations. For example, the
 saved cloud chamber cycles, biomass burning and soot histories need
 a new run before comparing growth rates with current code. The

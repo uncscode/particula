@@ -93,8 +93,10 @@ lists actual CUDA checks and remaining scientific boundaries.
 For explicit atmospheric ions, use the separate
 [atmospheric collision configuration](#atmospheric-ion-collisions) below.
 
-Condensation retains configured transport coefficients and uses the mapped vapor
-material's molar mass for transport mean free paths, matching native CPU physics.
+Condensation uses each mapped vapor’s diffusivity and molar mass at the
+current box temperature, matching the [default CPU diffusion path](../processes/condensation.md#vapor-diffusivity-and-the-collision-limit).
+Restarting an older viscosity-based plan with this transport law fails
+the configuration check.
 It requires compatible
 material/surface density, surface-tension model and molar masses. Ideal mass or
 volume activity has narrower single-material/inactive support. Unsupported

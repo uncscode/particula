@@ -12,6 +12,7 @@ from particula.dynamics import (
 )
 from particula.dynamics.condensation.condensation_strategies import (
     MIN_PARTICLE_RADIUS_M,
+    _vapor_path,
 )
 from particula.dynamics.condensation.species_mapping import (
     CondensationSpeciesMap,
@@ -19,7 +20,6 @@ from particula.dynamics.condensation.species_mapping import (
 )
 from particula.gas import (
     WaterBuckStrategy,
-    get_molecule_mean_free_path,
     get_partial_pressure,
 )
 from particula.particles import (
@@ -73,10 +73,12 @@ def _check_transport(state: Aerosol, params: dict) -> None:
                 gas.concentration[0], gas.molar_mass, temperature
             )
             radius = np.maximum(state.particles.radii[0], MIN_PARTICLE_RADIUS_M)
-            path = get_molecule_mean_free_path(
+            path = _vapor_path(
                 molar_mass=float(gas.molar_mass[params["water_gas_index"]]),
+                diffusion=params["diffusion_coefficient"],
                 temperature=temperature,
                 pressure=state.environment.pressure[0],
+                dynamic_viscosity=None,
             )
             transition = get_vapor_transition_correction(
                 knudsen_number=path / radius,

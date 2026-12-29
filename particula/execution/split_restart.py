@@ -8,7 +8,7 @@ checkpoint needs no hidden half-step or component-controller state.
 
 from dataclasses import dataclass
 
-from particula.execution.cpu_configuration import _freeze
+from particula.execution.cpu_configuration import _freeze, condensation_identity
 from particula.execution.cpu_simulation import pack_native, unpack_native
 from particula.execution.splitting import (
     Flow,
@@ -49,7 +49,10 @@ def _identity(node):
     elif type(advance) is _CondensationAdvance:
         configuration = (
             "condensation",
-            _freeze(advance._strategy),
+            condensation_identity(
+                advance._strategy,
+                dynamic_viscosity=advance._controls.get("dynamic_viscosity"),
+            ),
             tuple(
                 (name, _freeze(value))
                 for name, value in sorted(advance._controls.items())
