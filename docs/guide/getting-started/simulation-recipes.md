@@ -312,7 +312,7 @@ a = run_simulation(water, aerosol=binding, output=history).arrays
 ```
 
 Check the change in each phase in kilograms. The five rows span 0–2 ms
-in 0.5 ms intervals. Expect about 1.685 × 10⁻⁶ kg of net uptake. Recording
+in 0.5 ms intervals. Expect about 1.664 × 10⁻⁶ kg of net uptake. Recording
 `gas_concentration` retains the entire gas axis in kg/m³ of air.
 
 ```python
@@ -328,6 +328,9 @@ A reordered gas axis, a second process, a different solver or a device
 override fails validation. Resolution and sweep expansion check for
 finite initial partial pressures in every gas lane, including inert
 gases, and finite positive transport coefficients for water in every bin.
+The [vapor diffusion path](../processes/condensation.md#vapor-diffusivity-and-the-collision-limit)
+uses the supplied diffusivity. Changing pressure alone leaves the
+coefficient unchanged. Supply a diffusivity appropriate to the conditions.
 The runner checks total water after each step
 against its initial value within 10⁻¹² relative before publishing. There
 are no pair interactions, so `slot_pair_steps` is zero.
@@ -342,8 +345,8 @@ Running beyond it would require a model for removing droplets or
 retaining a nonvolatile core.
 
 For example, start the 0.25 m³ box at 98% saturation and step by 100 µs.
-The smallest bin first reaches zero at step 119. Ending there preserves
-the native result. A 120-step recipe fails before step 120. The same
+The smallest bin first reaches zero at step 134. Ending there preserves
+the native result. A 135-step recipe fails before step 135. The same
 boundary applies with two 100 µs substeps per 200 µs step.
 
 For both 98% and 102% saturation at 0.25 and 2 m³, the recorded masses
@@ -351,7 +354,7 @@ and concentrations matched direct native stepping. Total water agreed
 within 2 × 10⁻¹⁵ relative. Subtracting the much larger vapor inventories
 costs precision, so the separate transfer check uses 10⁻¹¹. At matched
 times, halving the 100 µs step changed individual masses by at most
-4.68 × 10⁻⁴ relative and vapor by at most 8.07 × 10⁻⁸. Halving again
+4.25 × 10⁻⁴ relative and vapor by at most 7.84 × 10⁻⁸. Halving again
 roughly halved each difference. Repeat this check for new conditions.
 Conserving water alone cannot establish timestep accuracy.
 

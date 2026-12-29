@@ -271,14 +271,19 @@ def test_unicode_replay_and_pinned_histogram(tmp_path, count):
         run_analysis(request_for(direct, time_row=1), parent=direct)
 
 
-@pytest.mark.parametrize("field", ["pressure", "inert"])
-def test_water_preflight_before_build(tmp_path, field):
-    """Validate all pressure lanes and water transport for each resolver."""
+@pytest.mark.parametrize("invalid", ["inert", 0.0, np.inf, np.nan])
+def test_water_preflight_before_build(tmp_path, monkeypatch, invalid):
+    """Reject partial pressure overflow and invalid transport in one bin."""
     box = water_box()
-    if field == "pressure":
-        box.environment.pressure[0] = 1e-300
-    else:
+    if invalid == "inert":
         box.gas.concentration[0, 0] = 1e305
+    else:
+        # At fixed diffusivity, low pressure no longer overflows Kn².
+        # Inject the invalid coefficient directly at the preflight boundary.
+        monkeypatch.setattr(
+            "particula.recipes._condensation.get_first_order_mass_transport_k",
+            lambda *args: np.array([1e-10, invalid, 1e-10, 1e-10]),
+        )
     binding = tmp_path / "input"
     save_aerosol(box, binding)
     original = binding.read_bytes()
@@ -293,6 +298,27 @@ def test_water_preflight_before_build(tmp_path, field):
                 resolve(source, aerosol=binding)
         build.assert_not_called()
     assert binding.read_bytes() == original
+
+
+def test_water_preflight_at_fixed_diffusivity(tmp_path):
+    """Pressure alone cannot change transport, even at the old overflow case."""
+    box = water_box()
+    binding = tmp_path / "input"
+    histories = []
+    for pressure in (101325.0, 1e-300):  # Numerical stress, not a physical box.
+        box.environment.pressure[0] = pressure
+        save_aerosol(box, binding)
+        original = binding.read_bytes()
+        plan = resolve_simulation(WATER, aerosol=binding)
+        sweep = expand_sweep(MATRIX, aerosol=binding)
+        assert sweep.cases[0].simulation_sha256 == plan.sha256
+        result = run_simulation(
+            WATER, aerosol=binding, output=tmp_path / f"output-{pressure}"
+        )
+        histories.append(result.arrays)
+        assert binding.read_bytes() == original
+    for field in ("particle_masses", "gas_concentration"):
+        np.testing.assert_array_equal(histories[0][field], histories[1][field])
 
 
 @pytest.mark.parametrize(
