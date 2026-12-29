@@ -18,7 +18,21 @@ The two-minute size density is in particles/cm³ per decade of physical diameter
 
 The two predictions archives in `full-transfer/` contain final spectra at 192 and 288 cells. Each stores four segments with axes (growth law, time sample, measured size channel). `published-spectra.npz` contains the aligned Figure 9a and Figure 10b densities, with missing values outside each fit. `stage=999` in the stage table pools stages 09–17 for the excimer/LED segments and the scored samples of the other named segments. The shape mismatch is one-half the sum of the absolute differences in normalized per-bin particle fractions. The log-density error factor is computed from the absolute log₁₀ density errors weighted by bin width and time sample, using the stated offset. Cleaning periods and initialization samples are identified separately. The paper clock is the archive time plus 6.5 h.
 
-Measured data and archived fitted model series are derived from the [Donahue and CLOUD collaboration figure archive](https://doi.org/10.5281/zenodo.19695085) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Transformations include median time matching, the paper's calibrated sulfuric acid scaling, linear-density recovery from plotted logs, overlap integration and interpolation. The zero floor in the archived log spectrum cannot distinguish all unresolved values below one particle/cm³ per decade. The full model comparison uses that convention consistently; the 50 particles/cm³ per decade display cutoff is separate.
+Measured data and archived fitted model series are derived from the [Donahue and CLOUD collaboration figure archive](https://doi.org/10.5281/zenodo.19695085) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Transformations include median time matching, the paper's calibrated sulfuric acid scaling, linear-density recovery from plotted logs, overlap integration and interpolation. The [decoder](../dunne-cloud/companion/extract_run1833.py) maps nonpositive plotted log densities to zero. A plotted zero can mean no detections or an unresolved density ≤1 particle/cm³ per decade. The 50 particles/cm³ per decade display cutoff does not enter the spectral scores.
+
+### Reproduce the late spectral factors
+
+Run `python studies/cloud-1833/full-transfer/late_scores.py` from the repository root with NumPy. The [CPU calculation](full-transfer/late_scores.py) reads the saved `mixed` predictions in `predictions-288.npz` and the observations in `spectra.npz`. It selects stages 21–25, skips the first spectrum used to initialize the segment and excludes scans flagged by `small_missing` in `forcing.csv` (none in this segment). Dropping the first four channels leaves 61 centers from 4.0 to 63.5 nm. All 198 remaining scans contribute, including those with zero total observed density.
+
+For prediction x, decoded observation y and additive offset c in particles/cm³ per decade, average `abs(log10((x + c) / (y + c)))` over channels with weights `diff(edges)[4:]`, then equally over scans. Raise 10 to that mean. The primary `factor` in [stage scores](full-transfer/stage-scores.csv) keeps x continuous and uses c = 1, so even a prediction between 0 and 1 incurs error against a decoded zero.
+
+| Growth law | Primary | Set x ≤ 1 to zero, c = 1 | Continuous x, c = 10 (`factor_floor10`) |
+|---|---:|---:|---:|
+| Vapor transfer | 2.72 | 2.59 | 1.48 |
+| Hard sphere | 2.73 | 2.61 | 1.48 |
+| Attraction | 2.81 | 2.67 | 1.49 |
+
+Of 11,143 decoded zeros in 12,078 bins, 6,325 coincide with positive attraction predictions ≤1. Matching the cutoff across all bins lowers each factor by more than the primary spread while preserving the ordering. Raising the offset separately reduces the influence of low densities on the log ratio. These checks cannot identify the true densities behind the archived zeros.
 
 ## Regenerate the figures from the final results
 
