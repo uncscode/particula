@@ -542,8 +542,10 @@ if __name__ == "__main__":
 # two calculations for a single starting mixture. A repeat ramp with a longer
 # residence time at each humidity would test the role of kinetic lag.
 #
-# The [archived time-step check](https://github.com/uncscode/particula/blob/main/studies/aiomfac-mixing-state/README.md)
-# used the earlier viscosity path for 16 IDs at the same 6 ms plateaus.
-# Dividing each plateau into two steps moved two of their first detections
-# one saved interval later. Two and four steps gave the same onset brackets
-# for all 16. Their maximum water-mass difference was 0.13%.
+# The [time-step check](https://github.com/uncscode/particula/blob/main/studies/aiomfac-mixing-state/timestep-refinement-diffusion.json)
+# repeats the 6 ms plateaus for 16 IDs. One and two substeps gave the
+# same onset brackets. With four substeps, ID 599 first showed two liquids one sample
+# later, at 114 ms instead of 108 ms. The other 15 brackets stayed fixed.
+# The maximum relative difference in particle water mass between two
+# and four substeps was 0.13%. The [original comparison](https://github.com/uncscode/particula/blob/main/studies/aiomfac-mixing-state/README.md)
+# used the earlier viscosity path.
