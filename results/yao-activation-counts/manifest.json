@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 1.746108277933672,
+  "package_source_sha256": "dae20fe426499acb4cb5a3932bbd2550e3e39960d262e895cc0219bac6d1c670",
+  "scientific_source_sha256": "19955c1b2f8266e6a8ad0d28b71f40646364c90284da88c9b04ea27b3a19fceb",
+  "input_sha256": {
+    "website/public/study-data/yao-activation/figure-data.zip": "4a36f4c15847cd7a5358fbdaecbcc1df1b03a3960bb4053a7a40823db6d58348"
+  },
+  "example": "yao-activation-counts",
+  "fingerprint": "5c03fe666857bf79e66bd41e67a2cd6527692d35ee3f0b1d9a274846ca470d22",
+  "source": "docs/studies/literature/yao-activation/compare.py",
+  "revision": "5c0f1736b93735bb997ed4cf3eba86d7307ab5f4",
+  "package_dirty": false,
+  "executed_at": "2026-12-28T14:29:23.361529+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.5.0",
+    "numpy": "2.3.4",
+    "polars": "2.2.0",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [
+      {
+        "text": "fixed CCN/cm\u00b3 at 0.02% and 0.08%: 169, 4394\nfeedback CCN/cm\u00b3 at 0.02% and 0.08%: 169, 3428\nslow CCN/cm\u00b3 at 0.02% and 0.08%: 154, 4220\n"
+      }
+    ],
+    [
+      {
+        "text": "Change from sulfate alone (cm\u207b\u00b3)    Fixed    Feedback\n100 m, wet >2 \u00b5m                     +330        -417\n100 m, above critical diameter      -1048       -1837\n200 m, wet >2 \u00b5m                     +452        -177\n200 m, above critical diameter       +288        -314\n"
+      }
+    ],
+    [
+      {
+        "text": "Particles/cm\u00b3 at 100 m       (2, 3] \u00b5m      >3 \u00b5m      >5 \u00b5m\nsulfate                            735       3001       1236\nfixed                              490       3576        893\nfeedback                             0       3319        977\n"
+      }
+    ],
+    [
+      {
+        "text": "feedback: gap 742.84 cm\u207b\u00b3, half-width 371.42 cm\u207b\u00b3\nslow: gap 28.82 cm\u207b\u00b3, half-width 14.41 cm\u207b\u00b3\n"
+      }
+    ],
+    [
+      {
+        "text": "Nitrate   History      CCN at 0.02%   Wet change    Gap at 0.08%\n\u00b5g/m\u00b3                   (cm\u207b\u00b3)        (cm\u207b\u00b3)         (cm\u207b\u00b3)\n 2.81     feedback         72          -238       reference\n 2.81     fixed            72           +81          -150.6\n 2.81     slow             72          +191          -125.8\n14.05     feedback        106          -417       reference\n14.05     fixed           106          +246          +481.2\n14.05     slow            106          +358          +677.5\n"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "092b0b8a45c8ce777b4d00b051ddde266e82131ea4b293de3126c226fe810a86"
+  }
+}
