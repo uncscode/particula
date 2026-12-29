@@ -4,6 +4,8 @@ description: Follow a particle from the inlet to a reported concentration, compa
 
 # Part III · Aerosol Measurement and Characterization
 
+<a id="part-ii--aerosol-measurement-and-characterization"></a>
+
 *Making the Invisible Measurable*
 
 **[Index for this part](subject-index.md)** · [Keywords](#keywords) · [Symbols](#symbols)

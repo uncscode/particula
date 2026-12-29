@@ -268,6 +268,16 @@ try {
       links.map(link => ({ label: link.textContent.trim(), url: link.href })));
     assert.deepEqual(editions, downloads(), 'Handbook links must match the verified edition');
     assert.equal(await page.locator('.theory-section, .theory-note').count(), 0);
+    // The observations application shares its aliases with measurement.
+    // Follow the alias locally, then cross to the original subject URL.
+    const observations = origin + '/theory/parts/observations-remote-sensing/subject-index/';
+    await page.goto(observations);
+    await page.locator('main #hygroscopic-growth + a').click();
+    await page.waitForURL(observations + '#growth-factor');
+    await page.locator('main #growth-factor').locator('..')
+      .getByRole('link', { name: 'Hygroscopicity in Part III' }).click();
+    await page.waitForURL(origin + '/theory/parts/part-ii/subject-index/#hygroscopicity');
+    assert.equal(await page.locator('main #hygroscopicity:target').count(), 1);
     await page.close();
     return exercisedShift;
   }));

@@ -4,6 +4,8 @@ description: Find a measurement method, instrument or worked example by name or 
 
 # Part III · Subject index
 
+<a id="part-ii--subject-index"></a>
+
 [Return to Part III · Aerosol Measurement and Characterization](index.md) or [look up a symbol](index.md#symbols).
 
 Follow **main** for the explanation. A **worked example** follows a calculation or comparison. An **application** uses the method in another setting. The section numbers here follow the handbook outline. Each link opens the relevant passage on a page numbered 10.x.
@@ -25,6 +27,7 @@ Follow **main** for the explanation. A **worked example** follows a calculation 
 - <a id="ams"></a>AMS · see [Aerosol mass spectrometry](#aerosol-mass-spectrometry)
 - <a id="angular-truncation"></a>[Angular truncation in Part IV](../observations-remote-sensing/subject-index.md#angular-truncation)
 - <a id="aod"></a>[AOD in Part IV](../observations-remote-sensing/subject-index.md#aod)
+- <a id="apparent-size"></a>Apparent size · see [Equivalent diameters](#equivalent-diameters)
 
 ## B
 
@@ -43,9 +46,9 @@ Follow **main** for the explanation. A **worked example** follows a calculation 
 - <a id="cavity-extinction"></a>[Cavity extinction in Part IV](../observations-remote-sensing/subject-index.md#cavity-extinction)
 - <a id="ccn"></a>CCN · see [Cloud condensation nuclei](#cloud-condensation-nuclei)
 - <a id="ceilometers"></a>[Ceilometers in Part IV](../observations-remote-sensing/subject-index.md#ceilometers)
-- <a id="chemical-mass-closure"></a>**Chemical mass closure** · main [III.2.8](../../measurements/mass-closure.md#theory-10.3.1) · worked example [III.2.8](../../measurements/mass-closure.md#theory-10.3-p1) · see also [Field closure](#field-closure)
-- <a id="cloud-condensation-nuclei"></a>**Cloud condensation nuclei** · main [III.3.2](../../measurements/ccn-counters.md#theory-10.20.1) · worked example [III.3.2](../../measurements/ccn-counters.md#theory-10.20-p1) · see also [Activated fraction](#activated-fraction)
-- <a id="cloud-probes"></a>**Cloud probes** · main [III.3.4](../../measurements/airborne-cloud-probes.md#theory-10.22.1) · worked example [III.3.4](../../measurements/airborne-cloud-probes.md#theory-10.22-p1) · see also [Cloud radar](#cloud-radar)
+- <a id="chemical-mass-closure"></a>**Chemical mass closure** · main [III.2.8](../../measurements/mass-closure.md#theory-10.3.1) · worked example [III.2.8](../../measurements/mass-closure.md#theory-10.3-p1) · see also [Field closure in Part IV](../observations-remote-sensing/subject-index.md#field-closure)
+- <a id="cloud-condensation-nuclei"></a>**Cloud condensation nuclei** · main [III.3.2](../../measurements/ccn-counters.md#theory-10.20.1) · worked example [III.3.2](../../measurements/ccn-counters.md#theory-10.20-p1) · see also [Activated fraction](#activated-fraction), [Activation, marine particles in Part V](../part-iii/subject-index.md#activation-marine-particles)
+- <a id="cloud-probes"></a>**Cloud probes** · main [III.3.4](../../measurements/airborne-cloud-probes.md#theory-10.22.1) · worked example [III.3.4](../../measurements/airborne-cloud-probes.md#theory-10.22-p1) · see also [Cloud radar in Part IV](../observations-remote-sensing/subject-index.md#cloud-radar)
 - <a id="cloud-radar"></a>[Cloud radar in Part IV](../observations-remote-sensing/subject-index.md#cloud-radar)
 - <a id="coincidence"></a>**Coincidence** · main [III.1.2](../../measurements/condensation-counters.md#theory-10.6.2-p2) · application [III.1.6](../../measurements/optical-counters-and-spectrometers.md#theory-10.10.2-p15) · see also [Optical particle counters](#optical-particle-counters)
 - <a id="collocation"></a>[Collocation in Part IV](../observations-remote-sensing/subject-index.md#collocation)
@@ -74,10 +77,10 @@ Follow **main** for the explanation. A **worked example** follows a calculation 
 - <a id="effective-density"></a>**Effective density** · main [III.2.6](../../measurements/particle-mass-classifiers.md#theory-10.17.2-p1) · worked example [III.2.6](../../measurements/particle-mass-classifiers.md#theory-10.17-p1) · see also [Particle mass classifiers](#particle-mass-classifiers)
 - <a id="elastic-lidar"></a>[Elastic lidar in Part IV](../observations-remote-sensing/subject-index.md#elastic-lidar)
 - <a id="electrical-low-pressure-impactor"></a>**Electrical low-pressure impactor** · main [III.1.5](../../measurements/impactors-cyclones-and-electrical-collection-stages.md#theory-10.9.2-p13) · see also [Impactors](#impactors)
-- <a id="electrical-mobility"></a>**Electrical mobility** · main [III.1.3](../../measurements/mobility-scans.md#theory-10.7.1-p2) · see also [Differential mobility analyzer](#differential-mobility-analyzer)
+- <a id="electrical-mobility"></a>**Electrical mobility** · main [III.1.3](../../measurements/mobility-scans.md#theory-10.7.1-p2) · see also [Mobility diameter](#mobility-diameter), [Differential mobility analyzer](#differential-mobility-analyzer)
 - <a id="elemental-carbon"></a>Elemental carbon · see [Thermal-optical carbon](#thermal-optical-carbon)
 - <a id="elpi"></a>ELPI · see [Electrical low-pressure impactor](#electrical-low-pressure-impactor)
-- <a id="equivalent-diameters"></a>**Equivalent diameters** · main [III.1.1](../../measurements/inlet-sampling.md#theory-10.1.1-p2) · see also [Optical diameter](#optical-diameter)
+- <a id="equivalent-diameters"></a>**Equivalent diameters** · main [III.1.1](../../measurements/inlet-sampling.md#theory-10.1.1-p2) · see also [Aerodynamic diameter](#aerodynamic-diameter), [Optical diameter](#optical-diameter), [Pollen hydration in Part V](../part-iii/subject-index.md#pollen-hydration)
 - <a id="extinction"></a>[Extinction in Part IV](../observations-remote-sensing/subject-index.md#extinction)
 
 ## F
@@ -110,7 +113,7 @@ Follow **main** for the explanation. A **worked example** follows a calculation 
 - <a id="impactors"></a>**Impactors** · main [III.1.5](../../measurements/impactors-cyclones-and-electrical-collection-stages.md#theory-10.9.1-p1) · worked example [III.1.5](../../measurements/impactors-cyclones-and-electrical-collection-stages.md#theory-10.9-p1) · see also [Cyclones](#cyclones)
 - <a id="incandescence"></a>**Incandescence** · main [III.2.7](../../measurements/incandescence.md#theory-10.18.1) · see also [Black carbon, refractory](#black-carbon-refractory)
 - <a id="independent-observations"></a>[Independent observations in Part IV](../observations-remote-sensing/subject-index.md#independent-observations)
-- <a id="inlet-efficiency"></a>**Inlet efficiency** · main [III.1.1](../../measurements/inlet-sampling.md#theory-10.1.1-p3) · worked example [III.1.1](../../measurements/inlet-sampling.md#theory-10.1-p1) · see also [Shared errors](#shared-errors)
+- <a id="inlet-efficiency"></a>**Inlet efficiency** · main [III.1.1](../../measurements/inlet-sampling.md#theory-10.1.1-p3) · worked example [III.1.1](../../measurements/inlet-sampling.md#theory-10.1-p1) · see also [Shared errors in Part IV](../observations-remote-sensing/subject-index.md#shared-errors)
 - <a id="inp"></a>INP · see [Ice-nucleating particles](#ice-nucleating-particles)
 - <a id="ion-chromatography"></a>**Ion chromatography** · main [III.2.3](../../measurements/filter-chemistry.md#theory-10.14.1) · see also [Filter chemistry](#filter-chemistry)
 
@@ -135,7 +138,7 @@ Follow **main** for the explanation. A **worked example** follows a calculation 
 - <a id="mixing-state"></a>**Mixing state** · main [III.2.5](../../measurements/single-particle-mass-spectra.md#theory-10.16.3-p1) · worked example [III.2.5](../../measurements/single-particle-mass-spectra.md#theory-10.16-p1) · see also [Single-particle mass spectra](#single-particle-mass-spectra)
 - <a id="mixing-state-index"></a>**Mixing-state index (χ)** · main [III.2.5](../../measurements/single-particle-mass-spectra.md#theory-10.16.3-p7) · see also [Mixing state](#mixing-state)
 - <a id="mobile-sampling"></a>[Mobile sampling in Part IV](../observations-remote-sensing/subject-index.md#mobile-sampling)
-- <a id="mobility-diameter"></a>**Mobility diameter** · main [III.1.3](../../measurements/mobility-scans.md#theory-10.7.1-p3) · application [III.2.6](../../measurements/particle-mass-classifiers.md#theory-10.17.1-p14) · see also [Aerodynamic diameter](#aerodynamic-diameter)
+- <a id="mobility-diameter"></a>**Mobility diameter** · main [III.1.3](../../measurements/mobility-scans.md#theory-10.7.1-p3) · application [III.2.6](../../measurements/particle-mass-classifiers.md#theory-10.17.1-p14) · see also [Single-charge diameter](#single-charge-diameter), [Aerodynamic diameter](#aerodynamic-diameter)
 - <a id="multiangle-imaging"></a>[Multiangle imaging in Part IV](../observations-remote-sensing/subject-index.md#multiangle-imaging)
 
 ## N
@@ -159,7 +162,7 @@ Follow **main** for the explanation. A **worked example** follows a calculation 
 - <a id="pm"></a>PM · see [Particulate matter](#particulate-matter)
 - <a id="pm-"></a>PM₂.₅ · see [Particulate matter](#particulate-matter)
 - <a id="polarimetry"></a>[Polarimetry in Part IV](../observations-remote-sensing/subject-index.md#polarimetry)
-- <a id="projected-area"></a>**Projected area** · main [III.1.7](../../measurements/microscopy-morphology-and-particle-images.md#theory-10.11.2) · see also [Microscopy](#microscopy)
+- <a id="projected-area"></a>**Projected area** · main [III.1.7](../../measurements/microscopy-morphology-and-particle-images.md#theory-10.11.2) · see also [Microscopy](#microscopy), [Void fraction in Part VII](../part-v/subject-index.md#void-fraction)
 - <a id="pulse-overlap"></a>Pulse overlap · see [Coincidence](#coincidence)
 
 ## R
@@ -177,6 +180,7 @@ Follow **main** for the explanation. A **worked example** follows a calculation 
 - <a id="scattering-measurements"></a>[Scattering measurements in Part IV](../observations-remote-sensing/subject-index.md#scattering-measurements)
 - <a id="sensor-networks"></a>[Sensor networks in Part IV](../observations-remote-sensing/subject-index.md#sensor-networks)
 - <a id="shared-errors"></a>[Shared errors in Part IV](../observations-remote-sensing/subject-index.md#shared-errors)
+- <a id="silhouette"></a>Silhouette · see [Projected area](#projected-area)
 - <a id="single-charge-diameter"></a>**Single-charge diameter** · main [III.1.3](../../measurements/mobility-scans.md#theory-10.7.1-p3) · see also [Mobility diameter](#mobility-diameter)
 - <a id="single-particle-mass-spectra"></a>**Single-particle mass spectra** · main [III.2.5](../../measurements/single-particle-mass-spectra.md#theory-10.16.1) · see also [Mixing state](#mixing-state)
 - <a id="smps"></a>SMPS · see [Scanning mobility particle sizer](#scanning-mobility-particle-sizer)
@@ -193,7 +197,7 @@ Follow **main** for the explanation. A **worked example** follows a calculation 
 - <a id="teom"></a>TEOM · see [Tapered element oscillating microbalance](#tapered-element-oscillating-microbalance)
 - <a id="thermal-conditioning"></a>Thermal conditioning · see [Volatility](#volatility)
 - <a id="thermal-optical-carbon"></a>**Thermal-optical carbon** · main [III.2.3](../../measurements/filter-chemistry.md#theory-10.14.3) · see also [Black carbon, refractory](#black-carbon-refractory)
-- <a id="time-alignment"></a>**Time alignment** · main [III.1.3](../../measurements/mobility-scans.md#theory-10.7.3) · see also [Aircraft profiles](#aircraft-profiles)
+- <a id="time-alignment"></a>**Time alignment** · main [III.1.3](../../measurements/mobility-scans.md#theory-10.7.3) · see also [Aircraft profiles in Part IV](../observations-remote-sensing/subject-index.md#aircraft-profiles)
 - <a id="time-lag"></a>Time lag · see [Time alignment](#time-alignment)
 - <a id="turbulent-fluxes"></a>[Turbulent fluxes in Part IV](../observations-remote-sensing/subject-index.md#turbulent-fluxes)
 

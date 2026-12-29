@@ -1,0 +1,101 @@
+"""Compare the handbook navigation and indexes with the citation registry."""
+
+import hashlib
+import json
+import re
+import unittest
+from dataclasses import asdict
+from pathlib import Path
+
+import concordance
+from part_indexes import index_path, rendered_targets, updated_index
+
+
+class StructureTests(unittest.TestCase):
+    """A locator must still lead to its article after a change of edition."""
+
+    @classmethod
+    def setUpClass(cls):
+        """Load the registry once for the three consistency checks."""
+        cls.book = concordance.load()
+
+    def test_frozen_occurrences(self):
+        """Pin all seven fields and order against the December index."""
+        rows = [asdict(entry) for entry in self.book.entries]
+        self.assertEqual(len(rows), 587)
+        self.assertEqual(
+            hashlib.sha256(
+                json.dumps(rows, sort_keys=True).encode()
+            ).hexdigest(),
+            "5efbdbb700617566d3d052cc9dc39b6e5c59b10d644c33528bca10dfb213ff21",
+        )
+        articles = rendered_targets(self.book)["articles"]
+        self.assertEqual(len(articles), 145)
+        self.assertEqual(sum(len(a["ids"]) for a in articles.values()), 661)
+
+    def test_generated_indexes(self):
+        """Local entries inherit aliases and name remote destinations."""
+        for part in concordance.PARTS:
+            self.assertEqual(
+                index_path(part).read_text(), updated_index(self.book, part)
+            )
+        weather = index_path("II").read_text()
+        self.assertIn(
+            "Water activity · see [Activity, water](#activity-water)", weather
+        )
+        observations = index_path("IV").read_text()
+        for alias, term in [
+            ("Hydrometeor imaging", "Cloud probes"),
+            ("Hygroscopic growth", "Growth factor"),
+            ("Sampling losses", "Inlet efficiency"),
+            ("Line losses", "Inlet efficiency"),
+            ("Time lag", "Time alignment"),
+        ]:
+            self.assertIn(f"{alias} · see [{term}]", observations)
+        self.assertIn(
+            "[Hygroscopicity in Part III]"
+            "(../part-ii/subject-index.md#hygroscopicity)",
+            observations,
+        )
+
+    def test_reading_order_and_indexes(self):
+        """Check the ordered menu and every local and global index target."""
+        book = self.book
+        nav = json.loads(Path("website/navigation.json").read_text())
+        menu = next(item for item in nav if item["label"] == "Handbook")
+        chapters = []
+        indexes = {}
+        for part in menu["items"]:
+            if "items" not in part:
+                continue
+            roman = part["label"].split()[1]
+            _, *groups, index = part["items"]
+            for group in groups:
+                if group["label"] != "Related reading":
+                    chapters.append(group)
+            indexes[roman] = Path(f"docs/{index['slug']}.md").read_text()
+        self.assertEqual(len(chapters), 30)
+        self.assertEqual(
+            [
+                (item["label"], item["slug"])
+                for chapter in chapters
+                for item in chapter["items"]
+            ],
+            [(f"{s.january} {s.title}", s.route) for s in book.sections],
+        )
+        combined = Path("docs/theory/subject-index.md").read_text()
+        for entry in book.index_rows("january"):
+            section = book.lookup("key", entry["permanent_key"])
+            target = (
+                section.route.removeprefix("theory/") + ".md#" + entry["anchor"]
+            )
+            for text in (combined, indexes[entry["selected_part"]]):
+                with self.subTest(target=target, number=section.january):
+                    self.assertRegex(
+                        text,
+                        r"\[[^\]\n]*\b"
+                        + re.escape(section.january)
+                        + r"\b[^\]\n]*\]\((?:\.\./\.\./)?"
+                        + re.escape(target)
+                        + r"\)",
+                    )

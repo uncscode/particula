@@ -4,6 +4,8 @@ description: Follow particles from fields, factories, rooms and vehicles to a me
 
 # VI · Aerosols and Human Activity
 
+<a id="iv--aerosols-and-human-activity"></a>
+
 *The Air We Shape*
 
 **[Index for this part](subject-index.md)** · [Keywords](#keywords-by-question) · [Symbols](#symbols-in-context)

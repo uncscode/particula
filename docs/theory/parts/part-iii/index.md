@@ -4,6 +4,8 @@ description: Trace sea spray, dust, smoke, ash and pollen from their sources to 
 
 # V · Aerosols in Natural Systems
 
+<a id="iii--aerosols-in-natural-systems"></a>
+
 *The Earth in Suspension*
 
 **[Index for this part](subject-index.md)** · [Keywords](#keywords) · [Symbols](#symbols)
