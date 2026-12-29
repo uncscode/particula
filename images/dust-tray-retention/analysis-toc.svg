@@ -2,14 +2,14 @@
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <svg xmlns:xlink="http://www.w3.org/1999/xlink" width="216pt" height="216pt" viewBox="0 0 216 216" xmlns="http://www.w3.org/2000/svg" version="1.1">
- <title>A Particula-based model reduces mean error in three- hour dust median diameter by 37%</title>
- <desc>Wind-tunnel schematic with airflow, airborne dust and a floor tray. Across the four winds, the predicted median diameter of dust retained on the trays at three hours missed the measured median by an average of 4.48 µm when the 30-minute median was carried forward and 2.84 µm with Particula-based transport and retention. The largest improvement occurred at 6 m/s.</desc>
+ <title>A Particula-based model reduces mean error in three-hour dust median diameter by 36%</title>
+ <desc>Wind-tunnel schematic with airflow, airborne dust and a floor tray. Across the four winds, the predicted median diameter of dust retained on the trays at three hours missed the measured median by an average of 4.48 µm when the 30-minute median was carried forward and 2.87 µm with Particula-based transport and retention. The largest improvement occurred at 6 m/s.</desc>
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:title>A Particula-based model reduces mean error in three- hour dust median diameter by 37%</dc:title>
-    <dc:description>Wind-tunnel schematic with airflow, airborne dust and a floor tray. Across the four winds, the predicted median diameter of dust retained on the trays at three hours missed the measured median by an average of 4.48 µm when the 30-minute median was carried forward and 2.84 µm with Particula-based transport and retention. The largest improvement occurred at 6 m/s.</dc:description>
+    <dc:title>A Particula-based model reduces mean error in three-hour dust median diameter by 36%</dc:title>
+    <dc:description>Wind-tunnel schematic with airflow, airborne dust and a floor tray. Across the four winds, the predicted median diameter of dust retained on the trays at three hours missed the measured median by an average of 4.48 µm when the 30-minute median was carried forward and 2.87 µm with Particula-based transport and retention. The largest improvement occurred at 6 m/s.</dc:description>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -241,27 +241,27 @@ z
    </g>
    <g id="line2d_1">
     <path d="M 111.59329 72.994966
-L 92.028746 72.994966
+L 92.366964 72.994966
 " clip-path="url(#pdc40788d5b)" style="fill: none; stroke: #9ca9a6; stroke-width: 1.8; stroke-linecap: round"/>
    </g>
    <g id="line2d_2">
     <path d="M 89.953522 97.443931
-L 107.56373 97.443931
+L 108.282624 97.443931
 " clip-path="url(#pdc40788d5b)" style="fill: none; stroke: #9ca9a6; stroke-width: 1.8; stroke-linecap: round"/>
    </g>
    <g id="line2d_3">
     <path d="M 90.231992 116.250828
-L 89.764703 116.250828
+L 89.766279 116.250828
 " clip-path="url(#pdc40788d5b)" style="fill: none; stroke: #9ca9a6; stroke-width: 1.8; stroke-linecap: round"/>
    </g>
    <g id="line2d_4">
     <path d="M 71.891174 135.057724
-L 68.473359 135.057724
+L 68.279072 135.057724
 " clip-path="url(#pdc40788d5b)" style="fill: none; stroke: #9ca9a6; stroke-width: 1.8; stroke-linecap: round"/>
    </g>
    <g id="line2d_5">
     <path d="M 194.296471 153.864621
-L 102.313192 153.864621
+L 103.13988 153.864621
 " clip-path="url(#pdc40788d5b)" style="fill: none; stroke: #9ca9a6; stroke-width: 1.8; stroke-linecap: round"/>
    </g>
    <g id="matplotlib.axis_1">
@@ -1175,11 +1175,11 @@ z
 " style="stroke: #135963; stroke-width: 0.8"/>
     </defs>
     <g clip-path="url(#pdc40788d5b)">
-     <use xlink:href="#m4123de81a9" x="92.028746" y="72.994966" style="fill: #135963; stroke: #135963; stroke-width: 0.8"/>
-     <use xlink:href="#m4123de81a9" x="107.56373" y="97.443931" style="fill: #135963; stroke: #135963; stroke-width: 0.8"/>
-     <use xlink:href="#m4123de81a9" x="89.764703" y="116.250828" style="fill: #135963; stroke: #135963; stroke-width: 0.8"/>
-     <use xlink:href="#m4123de81a9" x="68.473359" y="135.057724" style="fill: #135963; stroke: #135963; stroke-width: 0.8"/>
-     <use xlink:href="#m4123de81a9" x="102.313192" y="153.864621" style="fill: #135963; stroke: #135963; stroke-width: 0.8"/>
+     <use xlink:href="#m4123de81a9" x="92.366964" y="72.994966" style="fill: #135963; stroke: #135963; stroke-width: 0.8"/>
+     <use xlink:href="#m4123de81a9" x="108.282624" y="97.443931" style="fill: #135963; stroke: #135963; stroke-width: 0.8"/>
+     <use xlink:href="#m4123de81a9" x="89.766279" y="116.250828" style="fill: #135963; stroke: #135963; stroke-width: 0.8"/>
+     <use xlink:href="#m4123de81a9" x="68.279072" y="135.057724" style="fill: #135963; stroke: #135963; stroke-width: 0.8"/>
+     <use xlink:href="#m4123de81a9" x="103.13988" y="153.864621" style="fill: #135963; stroke: #135963; stroke-width: 0.8"/>
     </g>
    </g>
    <g id="text_11">
@@ -1323,8 +1323,8 @@ z
     </g>
    </g>
    <g id="text_12">
-    <!-- 2.84 µm -->
-    <g style="fill: #135963" transform="translate(49.265021 66.412552) scale(0.09 -0.09)">
+    <!-- 2.87 µm -->
+    <g style="fill: #135963" transform="translate(49.603239 66.412552) scale(0.09 -0.09)">
      <defs>
       <path id="DejaVuSans-Bold-32" d="M 1844 884
 L 3897 884
@@ -1348,11 +1348,21 @@ Q 3472 2313 2841 1759
 L 1844 884
 z
 " transform="scale(0.015625)"/>
+      <path id="DejaVuSans-Bold-37" d="M 428 4666
+L 3944 4666
+L 3944 3988
+L 2125 0
+L 953 0
+L 2675 3781
+L 428 3781
+L 428 4666
+z
+" transform="scale(0.015625)"/>
      </defs>
      <use xlink:href="#DejaVuSans-Bold-32"/>
      <use xlink:href="#DejaVuSans-Bold-2e" transform="translate(69.580078 0)"/>
      <use xlink:href="#DejaVuSans-Bold-38" transform="translate(107.568359 0)"/>
-     <use xlink:href="#DejaVuSans-Bold-34" transform="translate(177.148438 0)"/>
+     <use xlink:href="#DejaVuSans-Bold-37" transform="translate(177.148438 0)"/>
      <use xlink:href="#DejaVuSans-Bold-20" transform="translate(246.728516 0)"/>
      <use xlink:href="#DejaVuSans-Bold-b5" transform="translate(281.542969 0)"/>
      <use xlink:href="#DejaVuSans-Bold-6d" transform="translate(355.126953 0)"/>
