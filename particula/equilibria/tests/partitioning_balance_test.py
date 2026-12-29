@@ -448,7 +448,7 @@ def test_unrepresentable_vapor_ratio_fails_explicitly():
 
 
 def test_absent_species_preserves_shared_saturation_limit():
-    """An unused volatility cannot change the populated liquids' balance."""
+    """An absent species need not have a finite combined saturation."""
     _, _, system, _ = partitioning.liquid_vapor_partitioning(
         np.array([0.0, 2e20, 2e20, 1e156]),
         np.array([1e-10, 1e20, 1e20, 0.0]),
@@ -488,4 +488,23 @@ def test_unrepresentable_balance_intermediate_fails_explicitly(total):
             np.ones((2, 2)),
             np.zeros((2, 2)),
             np.array([[1.0, 0.0], [1.0, 0.0]]),
+        )
+
+
+def test_objective_reports_overflow_in_combined_water():
+    """Each liquid can hold a representable amount of water in isolation."""
+    inventory = 2.2e307
+    # The trial liquid moles give a half-condensed first species. The
+    # second condenses fully, adding 9.9e307 µg/m³ of water per phase.
+    saturation = 1.5 * inventory + (0.5 * inventory * 9) / 18.015
+    with pytest.raises(RuntimeError, match="balance"):
+        partitioning.liquid_vapor_obj_function(
+            np.array([1.0, 0.5]),
+            np.array([saturation, 0.0]),
+            np.full(2, inventory),
+            np.ones((2, 2)),
+            np.array([[0.0, 0.0], [0.9, 0.9]]),
+            np.full((2, 2), 0.5),
+            np.ones(2),
+            error_only=False,
         )
