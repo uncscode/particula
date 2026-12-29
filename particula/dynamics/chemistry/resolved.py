@@ -1,4 +1,4 @@
-"""Closed gas, bulk particle and collision-limited uptake in resolved boxes."""
+"""Closed gas, bulk particle and reactive uptake in resolved boxes."""
 
 import json
 from dataclasses import astuple
@@ -53,6 +53,7 @@ class _BoxKinetics:
         self.net = np.asarray(bound.net)
         self.kinds = bound.kinds
         self.sources = bound.sources
+        self.transport = bound.transport
         self.speed = np.sqrt(8 * GAS_CONSTANT * temp / (np.pi * self.gm))
         if not np.all(np.isfinite(self.k)):
             raise ValueError("nonfinite chemistry rate coefficient")
@@ -97,6 +98,16 @@ class _BoxKinetics:
                 extent = (
                     (self.k[r] * self.speed[source] * 0.25) * gas[source] * area
                 )
+                if self.transport:
+                    diffusion, gamma = self.transport[source]
+                    if diffusion > 0:
+                        # Fuchs–Sutugin, Pöschl et al. (2007), Eq. 19 with
+                        # Particula's 0.283. Use q = D/Kn to avoid Kn².
+                        q = self.speed[source] * radius / 3
+                        factor = (0.75 * q + 0.283 * diffusion) / (
+                            q + diffusion
+                        )
+                        extent *= diffusion / (diffusion + gamma * q * factor)
                 dg[source] -= self.weights[active] @ extent
                 dp[active] += (extent / self.reference[active])[
                     :, None
@@ -121,8 +132,9 @@ class ResolvedChemistry(BoxProcess):
     """Couple a version-2 mechanism across gas and resolved particle masses.
 
     Bulk rates use mol/m³ of instantaneous particle material. Uptake uses
-    a spherical collision area, prescribed net uptake probability and mean
-    molecular speed. RK23 absolute tolerances use mol/m³ of air for gas
+    a spherical collision area and mean molecular speed. An optional gas
+    diffusivity (m²/s) limits the combined uptake at each current radius.
+    RK23 absolute tolerances use mol/m³ of air for gas
     and mol/m³ of the initial particle volume for each process interval.
     """
 

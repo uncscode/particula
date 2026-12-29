@@ -53,10 +53,17 @@ def _reaction_kinds(mechanism, species, lanes, n_gas):
     indices = dict(zip(species, lanes, strict=True))
     kinds, sources = [], []
     gamma = np.zeros(n_gas)
+    diffusion = {}
     for reaction in mechanism.reactions:
         source = indices[reaction.reactants[0][0]]
         if reaction.law == "reactive_uptake":
             kind = UPTAKE
+            value = reaction.diffusion_m2_per_s
+            if diffusion.setdefault(source, value) != value:
+                raise ValueError(
+                    f"{reaction.reactants[0][0]}: all uptake channels must "
+                    "specify the same diffusion_m2_per_s or all omit it"
+                )
             gamma[source] += reaction.coefficient
         else:
             kind = GAS if source < n_gas else BULK
@@ -65,7 +72,13 @@ def _reaction_kinds(mechanism, species, lanes, n_gas):
     if np.any(gamma > 1):
         raise ValueError("summed reactive uptake probabilities exceed one")
 
-    return kinds, sources
+    # One gas supply per particle, shared across all its product branches.
+    transport = ()
+    if any(diffusion.values()):
+        transport = tuple(
+            (diffusion.get(i) or 0.0, float(gamma[i])) for i in range(n_gas)
+        )
+    return kinds, sources, transport
 
 
 @dataclass(frozen=True)
@@ -74,6 +87,8 @@ class ResolvedBinding:
 
     Densities are kg/m³ of material and molar masses are kg/mol. Unmapped
     material contributes to geometry without participating in any reaction.
+    When diffusion is enabled, transport holds (D in m²/s, summed gamma)
+    per gas lane. Zero D denotes a lane without a diffusion correction.
     """
 
     mechanism: ReactionMechanism
@@ -87,6 +102,7 @@ class ResolvedBinding:
     parameters: tuple
     kinds: tuple
     sources: tuple
+    transport: tuple = ()
 
     @classmethod
     def create(cls, mechanism, aerosol, particle_columns, gas_overrides):
@@ -147,7 +163,9 @@ class ResolvedBinding:
         if not np.all(np.isfinite(masses) & (masses > 0)):
             raise ValueError("molar masses must be finite and positive")
         net, orders, rates = _compile_network(mechanism, species, masses[lanes])
-        kinds, sources = _reaction_kinds(mechanism, species, lanes, n_gas)
+        kinds, sources, transport = _reaction_kinds(
+            mechanism, species, lanes, n_gas
+        )
 
         def layout(rows):
             table = np.zeros((len(rows), masses.size), dtype=int)
@@ -166,6 +184,7 @@ class ResolvedBinding:
             rates,
             tuple(kinds),
             tuple(sources),
+            transport,
         )
 
     def validate(self, aerosol):
