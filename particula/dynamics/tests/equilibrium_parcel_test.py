@@ -234,6 +234,15 @@ def test_cold_endpoint(dew_point):
         )
 
 
+@pytest.mark.parametrize("pressure", [[100000, 611.2], [1e200, 1e-200]])
+def test_saturated_pressure_floor(pressure):
+    """Even an underflowing pressure ratio reports the warm domain error."""
+    with pytest.raises(ValueError, match="273.15"):
+        get_equilibrium_parcel(
+            pressure, temperature=300, dew_point=290, liquid="retain"
+        )
+
+
 def test_freezing_launch():
     """Even the shortest ascent from freezing must leave the warm range."""
     with pytest.raises(ValueError, match="273.15"):
