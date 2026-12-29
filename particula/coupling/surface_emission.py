@@ -4,7 +4,7 @@ import hashlib
 import json
 from dataclasses import asdict, dataclass
 from fractions import Fraction
-from math import isfinite
+from math import isfinite, isqrt, sqrt
 from numbers import Real
 
 import numpy as np
@@ -141,83 +141,78 @@ def _excess_integral(u0, u1, threshold, cd):
     return result / threshold**2
 
 
-def _minimum_speed(u0, u1, center, scale, stop):
-    """Resolve near-tangencies without widening the stopping threshold."""
-    closest = u0 + center * (u1 - u0)
-    minimum = scale * np.sqrt(np.sum(closest**2))
-    if 0 < center < 1:
-        # A rounded projection can move an exact contact by one ulp.
-        # Recompute the squared distance to the line from the original
-        # binary inputs in this narrow region, including near misses.
-        magnitude = scale * max(np.linalg.norm(u0), np.linalg.norm(u1))
-        if abs(minimum - stop) <= 8 * np.finfo(float).eps * magnitude:
-            x, y = map(Fraction, map(float, u0))
-            u, v = map(Fraction, map(float, u1))
-            squared = (x * v - y * u) ** 2 / ((u - x) ** 2 + (v - y) ** 2)
-            minimum = scale * np.sqrt(float(squared))
-    return minimum
+def _squared_speed(wind, cd):
+    """Return exact squared friction speed for the supplied binary inputs."""
+    x, y = map(Fraction, map(float, wind))
+    return Fraction(float(cd)) * (x * x + y * y)
 
 
-def _motion_limits(u0, u1, stop, start, cd, moving, right):
-    """Return the stop and restart times on one linear wind segment.
+def _crossing(a, b, c, duration, *, rising):
+    """Solve a t² + 2 b t + c = 0 on fractional time and return seconds."""
+    disc = b * b - a * c
+    if disc < 0:
+        return np.inf
+    # Preserve exact contact at a checkpoint. Even 25 * (7 / 25) in
+    # floating point would put a stop just beyond the seventh second.
+    product = disc.numerator * disc.denominator
+    root = isqrt(product)
+    if root * root == product:
+        offset = Fraction(root, disc.denominator)
+        return float(duration * (-b + (offset if rising else -offset)) / a)
+    # For irrational roots, use the product of roots on the side that
+    # would lose precision by subtracting two nearly equal numbers.
+    q = -float(b) + (1 if b < 0 else -1) * sqrt(disc)
+    time = q / float(a) if rising == (b < 0) else float(c) / q
+    return float(duration) * min(1.0, max(0.0, time))
 
-    Along a straight wind segment the speed can only decrease then
-    increase. A moving patch can stop once (even at a tangent), then
-    restart once. Sand moves before the first limit and at or after
-    the second. Times are fractions of the segment.
+
+def _motion_limits(u0, u1, stop, start, cd, moving, duration):
+    """Return the stop and restart seconds on one linear wind segment.
+
+    Squared friction speed is convex. Sand can stop once, including
+    at a tangent, then restart once. Compute the quadratic in exact
+    arithmetic so rounding a near miss cannot change all later releases.
     """
-    scale = np.sqrt(cd)
-    if not moving and right < start:
-        return 0.0, np.inf
-
-    d = u1 - u0
-    length_squared = d @ d
-    if length_squared == 0:
-        return np.inf, np.inf
-
-    center = -(u0 @ d) / length_squared
-    minimum = _minimum_speed(u0, u1, center, scale, stop)
-    if moving and right > stop and not (0 < center < 1 and minimum <= stop):
-        return np.inf, np.inf
-
-    def time_offset(level):
-        # Friction speed² = minimum² + Cd |d|² (time - center)².
-        excess = max(0.0, (level - minimum) * (level + minimum))
-        return np.sqrt(excess / (cd * length_squared))
-
+    x, y = map(Fraction, map(float, u0))
+    u, v = map(Fraction, map(float, u1))
+    dx, dy = u - x, v - y
+    drag = Fraction(float(cd))
+    a = drag * (dx * dx + dy * dy)
+    b = drag * (x * dx + y * dy)
+    c = drag * (x * x + y * y)
+    right = a + 2 * b + c
+    low = Fraction(float(stop)) ** 2
+    high = Fraction(float(start)) ** 2
     off, on = 0.0, np.inf
+    seconds = Fraction(float(duration))
     if moving:
-        off = np.clip(center - time_offset(stop), 0.0, 1.0)
-    if right >= start:
-        on = (
-            1.0
-            if right == start
-            else np.clip(center + time_offset(start), 0.0, 1.0)
-        )
+        if b >= 0 or (-b > a and right > low):
+            return np.inf, np.inf
+        off = _crossing(a, b, c - low, seconds, rising=False)
+    if off <= duration and right >= high:
+        on = _crossing(a, b, c - high, seconds, rising=True)
     return off, on
 
 
-def _motion_schedule(knots, breaks, wind, speeds, stop, start, cd, moving):
+def _motion_schedule(knots, breaks, wind, stop, start, cd, moving):
     """Yield mean excess and end state for each replay subinterval."""
     if start == stop:
         for k in range(len(knots) - 1):
             yield (
                 _excess_integral(wind[k], wind[k + 1], stop, cd),
-                speeds[k + 1] > stop,
+                _squared_speed(wind[k + 1], cd) > Fraction(float(stop)) ** 2,
             )
         return
 
     # Determine contacts once from the original sounding endpoints. An
     # interpolated replay boundary can round a tangent into a near miss.
     for a, b in zip(breaks[:-1], breaks[1:], strict=True):
-        off, on = _motion_limits(
-            wind[a], wind[b], stop, start, cd, moving, speeds[b]
-        )
-        delta = wind[b] - wind[a]
         times = knots[a : b + 1] - knots[a]
         duration = times[-1]
-        off *= duration
-        on *= duration
+        off, on = _motion_limits(
+            wind[a], wind[b], stop, start, cd, moving, duration
+        )
+        delta = wind[b] - wind[a]
         for lo, hi in zip(times[:-1], times[1:], strict=True):
             total = 0.0
             for left, right in ((lo, min(hi, off)), (max(lo, on), hi)):
@@ -388,7 +383,7 @@ class SurfaceEmission:
         ref[:, 2] = grid.bounds[2][0] + reference_height / jac
         return ref
 
-    def _initial_motion(self, boundaries):
+    def _initial_motion(self, boundaries, wind, cd):
         """Apply the first wind to each patch's prescribed initial state."""
         motion = np.zeros(len(self.patches), dtype=bool)
         self.moving = None
@@ -405,9 +400,10 @@ class SurfaceEmission:
                     "sand motion requires a common class threshold "
                     "at or below the patch start threshold"
                 )
-            speed = self.friction_velocity[0, p]
-            motion[p] = speed > stop and (
-                patch.initially_moving or speed >= patch.start_threshold
+            speed_sq = _squared_speed(wind[p], cd)
+            motion[p] = speed_sq > Fraction(float(stop)) ** 2 and (
+                patch.initially_moving
+                or speed_sq >= Fraction(patch.start_threshold) ** 2
             )
         self.moving = np.empty((boundaries, len(motion)), dtype=bool)
         self.moving[0] = motion
@@ -418,14 +414,15 @@ class SurfaceEmission:
         self.remaining = np.empty((len(forcing.times), *mass.shape))
         self.remaining[0] = mass
         self.emitted = np.zeros((len(forcing.frames), *mass.shape))
-        motion = self._initial_motion(len(forcing.times))
+        motion = self._initial_motion(
+            len(forcing.times), wind[0], drag_coefficient
+        )
         stop = self.classes[0].threshold
         schedules = {
             p: _motion_schedule(
                 knots,
                 breaks,
                 wind[:, p],
-                self.friction_velocity[:, p],
                 stop,
                 patch.start_threshold,
                 drag_coefficient,

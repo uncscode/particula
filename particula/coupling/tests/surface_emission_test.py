@@ -499,3 +499,61 @@ def test_mixed_patch_modes_and_zero_drag(drag):
     expected = np.array([[2.0, 2.5], [0.0, 0.0], [2.0, 2.5]]) * drag
     np.testing.assert_array_equal(surf.emitted[0], expected)
     np.testing.assert_array_equal(surf.moving, [[False, False, drag > 0]] * 2)
+
+
+@pytest.mark.parametrize(
+    (
+        "left",
+        "right",
+        "duration",
+        "contact",
+        "drag",
+        "stop",
+        "start",
+        "kg",
+        "moving",
+    ),
+    [
+        ((-1, 1), (3, np.nextafter(1.0, np.inf)), 6, 1.5, 1, 1, 4, 554, True),
+        ((-1, 2), (2, -1), 6, 3, 1 / 128, 1 / 16, 1 / 4, 9, False),
+        ((-7, 1), (18, 1), 25, 7, 1, 1, 50, 343 / 3, False),
+    ],
+)
+def test_motion_at_roundoff_boundary(
+    left, right, duration, contact, drag, stop, start, kg, moving
+):
+    """Separate a sub-ulp miss, a scaled contact and an exact event second."""
+    patch = BedPatch(
+        "bed", 0, 1.0, (1000.0,), start_threshold=start, initially_moving=True
+    )
+    profiles = tuple(
+        Sounding(
+            [0, 5], [288, 288], [1e5, 0.99e5], [0.01, 0.01], [u, u], [v, v]
+        )
+        for u, v in (left, right, right)
+    )
+    wind = ChangingSoundingFlow(
+        SoundingSequence(
+            (0, duration, duration + 60), profiles, "0 s", "tangent"
+        )
+    )
+    for times in (
+        [0, duration + 60],
+        [0, 0.4, contact, duration, duration + 60],
+    ):
+        forcing, _ = setup([0] * len(times), times)
+        surf = SurfaceEmission(
+            forcing,
+            wind,
+            [patch],
+            [replace(CLASSES[0], threshold=stop)],
+            LAYOUT.materials,
+            reference_height=2.0,
+            ejection_height=0.25,
+            drag_coefficient=drag,
+            representation="binned",
+        )
+        assert surf.moving[-1, 0] == moving
+        if contact in times:
+            assert surf.moving[times.index(contact), 0] == moving
+        np.testing.assert_allclose(surf.emitted.sum(), kg, rtol=1e-14)
