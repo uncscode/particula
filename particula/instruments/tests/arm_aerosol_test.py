@@ -1,5 +1,6 @@
 """Exercise the ARM instrument schemas with offline NetCDF files."""
 
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -8,7 +9,11 @@ from scipy.io import netcdf_file
 
 pl = pytest.importorskip("polars")
 pytest.importorskip("jsonschema")
-from particula.data import save_measurement  # noqa: E402
+from particula.data import (  # noqa: E402
+    MeasurementCollection,
+    correct_clock,
+    save_measurement,
+)
 from particula.instruments import (  # noqa: E402
     ARM_AEROSOL_INSTRUMENTS,
     read_arm_aerosol,
@@ -410,6 +415,182 @@ def test_sp2_requires_qc_for_current_or_unknown_revision(tmp_path, revision):
         del ds.variables["qc_sp2_rbc_conc"]
     with pytest.raises(ValueError, match="Missing required quality flag"):
         read_arm_aerosol(path)
+
+
+@pytest.mark.parametrize("storage", ["classic", "netcdf4"])
+@pytest.mark.parametrize("stream", ["aosacsm.b1", "aosacsmtofspec.b1"])
+def test_acsm_efficiencies_and_interval_ends(tmp_path, stream, storage):
+    """Retain scan context through filtering, storage and window selection."""
+    path = tmp_path / "acsm.nc"
+    writer = (
+        netcdf_file
+        if storage == "classic"
+        else pytest.importorskip("netCDF4").Dataset
+    )
+    rie = ["RIE_ORG", "RIE_SO4", "RIE_NH4", "RIE_NO3", "RIE_CL"]
+    with writer(path, "w") as ds:
+        ds.datastream = "sgp" + stream.replace(".", "E13.")
+        ds.averaging_interval = "30 minutes"
+        ds.averaging_interval_comment = "Average over the previous interval"
+        ds.createDimension("time", 4)
+        ds.createDimension("bound", 2)
+        time = ds.createVariable("time", "d", ("time",))
+        time.units = "seconds since 2024-01-01 00:00:00 0:00"
+        time.bounds = "time_bounds"
+        time[:] = [1800, 3600, 5400, 7200]
+        bounds = ds.createVariable("time_bounds", "d", ("time", "bound"))
+        bounds.bound_offsets = np.array([-1800.0, 0.0])
+        bounds[:] = [[0, 1800], [1800, 3600], [3600, 5400], [5400, 7200]]
+        for name, (_, unit, _) in _SCHEMAS[stream].items():
+            qc = name.startswith("qc_")
+            v = ds.createVariable(name, "i" if qc else "f", ("time",))
+            v.units = unit
+            v[:] = 0 if qc else [1, 1, 3, 3]
+        ce = ds.createVariable("CE", "f", ("time",))
+        ce.units = "1"
+        ce.long_name = "Collection efficiency"
+        ce.missing_value = -9999
+        ce[:] = [0.5, 0.75, -9999, 1]
+        if stream == "aosacsm.b1":
+            for index, name in enumerate(rie):
+                v = ds.createVariable(name, "f", ("time",))
+                v.units = "1"
+                v[:] = np.arange(4) + index + 1
+
+    product = read_arm_aerosol(path)
+    assert product.product_id == read_arm_aerosol(path).product_id
+    frame = product.frame
+    assert frame["CE"].to_list() == [0.5, 0.75, None, 1]
+    np.testing.assert_allclose(frame["sulfate"] * 1e9, [1, 1, 3, 3])
+    context = product.manifest["context_variables"]
+    assert context["CE"]["source_unit"] == "1"
+    assert context["CE"]["long_name"] == "Collection efficiency"
+    timing = product.manifest["profile"]["averaging"]
+    assert timing["timestamp"] == "end"
+    assert timing["averaging_interval"] == "30 minutes"
+    assert timing["averaging_interval_comment"].endswith("previous interval")
+    assert timing["bound_offsets"] == [-1800, 0]
+    assert context["time_bounds_start"]["source_unit"] == (
+        "seconds since 2024-01-01 00:00:00 0:00"
+    )
+    subset = product.filter(pl.col("scan_id").is_in([1, 3]))
+    saved = save_measurement(subset, tmp_path / "saved")
+    assert saved.product_id == subset.product_id != product.product_id
+    assert saved.manifest == subset.manifest
+    assert saved.frame["CE"].to_list() == [0.75, 1]
+    assert saved.frame["time_bounds_start"].to_list() == [1800, 5400]
+    assert saved.frame["time_bounds_end"].to_list() == [3600, 7200]
+    for index, name in enumerate(rie):
+        if stream == "aosacsm.b1":
+            assert saved.frame[name].to_list() == [index + 2, index + 4]
+            assert context[name]["source_unit"] == "1"
+        else:
+            assert name not in frame.columns
+
+    start = datetime(2024, 1, 1, tzinfo=UTC)
+    stop = start + timedelta(hours=2)
+
+    def hourly(acsm):
+        return (
+            MeasurementCollection({"acsm": acsm})
+            .select_time(start, stop)
+            .average(
+                every="1h",
+                origin=start,
+                weighting="sample",
+                fields={"acsm": ["sulfate"]},
+            )
+            .align_windows(how="grid")
+            .collect()["acsm.sulfate"]
+            * 1e9
+        )
+
+    shifted = correct_clock(
+        product,
+        offset_seconds=-1800,
+        start=start,
+        stop=stop + timedelta(minutes=30),
+        source="Synthetic ACSM interval ends to starts",
+    )
+    assert shifted.product_id != product.product_id
+    assert shifted.frame["reported_time_utc"].equals(frame["time_utc"])
+    assert shifted.frame["time_utc"].to_list() == [
+        start + timedelta(seconds=s) for s in frame["time_bounds_start"]
+    ]
+    np.testing.assert_allclose(hourly(product), [1, 2])
+    np.testing.assert_allclose(hourly(shifted), [1, 3])
+
+
+def test_acsm_optional_context_and_quality(tmp_path):
+    """A comment alone supplies no duration and CE flags never mask mass."""
+    path = tmp_path / "acsm.nc"
+    _write(path, "aosacsm.b1")
+    bare = read_arm_aerosol(path)
+    assert "CE" not in bare.frame.columns
+    assert "time_bounds_start" not in bare.frame.columns
+    with netcdf_file(path, "a") as ds:
+        ds.averaging_interval_comment_1 = "previous averaging interval"
+        ds.averaging_interval_comment_2 = "See site log"
+        ce = ds.createVariable("CE", "f", ("time",))
+        ce.units = "1"
+        ce[:] = [0.5, 0.75]
+        qc = ds.createVariable("qc_CE", "i", ("time",))
+        qc.bit_4_assessment = "Indeterminate"
+        qc[:] = [8, 0]
+    product = read_arm_aerosol(path, keep_indeterminate=True)
+    timing = product.manifest["profile"]["averaging"]
+    assert (
+        timing["averaging_interval_comment_1"] == "previous averaging interval"
+    )
+    assert timing["averaging_interval_comment_2"] == "See site log"
+    assert "averaging_interval" not in timing
+    assert "time_bounds_start" not in product.frame.columns
+    assert product.frame["time_utc"].equals(bare.frame["time_utc"])
+    assert product.frame["CE"].to_list() == [None, 0.75]
+    assert product.frame["qc_CE"].to_list() == [8, 0]
+    assert product.frame["sulfate"].equals(bare.frame["sulfate"])
+
+
+def test_acsm_bounds_follow_source_even_when_intervals_vary(tmp_path):
+    """Separate variable-length intervals from gaps in the record."""
+    path = tmp_path / "acsm.nc"
+    _write(path, "aosacsmtofspec.b1")
+    with netcdf_file(path, "a") as ds:
+        ds.createDimension("bound", 2)
+        ds.variables["time"].bounds = "edges"
+        edges = ds.createVariable("edges", "d", ("time", "bound"))
+        edges.units = "seconds since 2023-12-31 23:59:00 UTC"
+        edges[:] = [[30, 60], [110, 120]]
+    product = read_arm_aerosol(path)
+    context = product.manifest["context_variables"]["time_bounds_start"]
+    assert context["source_variable"] == "edges"
+    assert context["source_unit"] == "seconds since 2023-12-31 23:59:00 UTC"
+    assert product.frame["time_bounds_start"].to_list() == [30, 110]
+    assert product.frame["time_bounds_end"].to_list() == [60, 120]
+
+
+def test_acsm_context_is_scoped_and_requires_scan_alignment(tmp_path):
+    """Reject malformed ACSM context without changing other ARM streams."""
+    path = tmp_path / "local.nc"
+    for stream in ("aoscpcf.b1", "aosacsm.b1"):
+        _write(path, stream)
+        with netcdf_file(path, "a") as ds:
+            ds.averaging_interval = "30 minutes"
+            ds.createDimension("bound", 2)
+            ds.createVariable("CE", "f", ("bound",))[:] = 0.5
+            ds.createVariable("time_bounds", "d", ("bound", "time"))[:] = 0
+        if stream == "aoscpcf.b1":
+            cpc = read_arm_aerosol(path)
+            assert "averaging" not in cpc.manifest["profile"]
+            assert "CE" not in cpc.frame.columns
+            assert "time_bounds_start" not in cpc.frame.columns
+        else:
+            with pytest.raises(ValueError, match="dimensions for CE"):
+                read_arm_aerosol(path)
+            with netcdf_file(path, "a") as ds:
+                del ds.variables["CE"]
+            with pytest.raises(ValueError, match="two bounds per scan"):
+                read_arm_aerosol(path)
 
 
 @pytest.mark.parametrize("storage", ["classic", "netcdf4"])
