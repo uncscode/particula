@@ -382,3 +382,27 @@ def test_reject_unresolved_or_divergent_number_near_zero(exponent):
                 (exponent + 2) * (m / parent) ** exponent / parent
             ),
         )
+
+
+def test_rate_combines_parents_before_rounding_overflow():
+    """A density loss larger than float64 can be offset by daughters."""
+    mass = [1e-18, 2e-18]
+    aerosol = _state(mass, [1e308, 1e308], (0.5,))
+    process = _binary(mass, [1, 1])
+    assert_allclose(process.rate(aerosol), [[-1e308, -1e308]], rtol=1e-14)
+
+
+def test_fines_fit_even_when_event_count_underflows():
+    """The number integral can amplify a very small event count."""
+    mass = [1e-18]
+    pieces = 2.0**62
+    process = Breakup(
+        mass=mass,
+        breakup_rate=[1e-230],
+        daughter_density=lambda m, parent: (
+            np.exp(-pieces * (m / parent)) * pieces**2 / parent
+        ),
+        daughter_yield=[pieces],
+    )
+    process.execute(_state(mass, [1]), 1e-100)
+    assert_allclose(process.fines_number, [4.61168601843e-312], rtol=1e-11)

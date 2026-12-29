@@ -382,9 +382,11 @@ the lowest interval repeatedly down to 2⁻¹⁰⁴ times the cutoff and
 integrates the last interval to zero. A law with infinitely many pieces
 is unsupported. If that last interval contributes more than 10⁻¹² of the
 estimated fine count, the process rejects the law because it cannot
-resolve the count near zero.
+resolve the count near zero. This check can reject finite but steep
+densities. It cannot prove that the integral converges. Check that the
+law has a finite number of daughters before using it.
 
-Even then, narrow peaks can escape the samples. One missed fine fragment
+Narrow peaks can escape the samples. One missed fine fragment
 can change the count without noticeably changing the mass. Supply
 `daughter_yield` when you know the expected number of pieces per burst
 for each parent. The process then checks that integral to the same relative
