@@ -11,6 +11,7 @@ from zipfile import ZipFile
 
 import pikepdf
 from build import NAME, outline, require
+from check_credits import check_epub, check_pdf, check_text
 from front import FRONT, TITLE
 from lxml import etree
 from playwright.sync_api import sync_playwright
@@ -32,6 +33,15 @@ def verify_pdf(file, ids=None):
             for a in doc.pages[1].get("/Annots", [])
         }
         require(PROJECT_LINKS <= links, "Missing PDF project links")
+        first = doc.Root.Dests["/credits"][0].objgen
+        start = next(
+            i for i, page in enumerate(doc.pages) if page.objgen == first
+        )
+        credit_links = {
+            str(a.get("/A", {}).get("/URI", ""))
+            for page in doc.pages[start:]
+            for a in page.get("/Annots", [])
+        }
     text = subprocess.check_output(  # noqa: S603 - local PDF, no shell
         [shutil.which("pdftotext"), "-layout", file, "-"], text=True
     )
@@ -40,6 +50,9 @@ def verify_pdf(file, ids=None):
         "Unrendered PDF flowchart",
     )
     pages = text.rstrip("\f").split("\f")
+    check_pdf(
+        file, pages, start, outline()[1] if ids is None else ids, credit_links
+    )
     require(TITLE in " ".join(pages[1].split()), "Missing title page")
     notice = " ".join(Path("license").read_text().split())
     require(notice in " ".join(pages[2].split()), "Missing license text")
@@ -61,7 +74,7 @@ def verify_epub(file, ids=None):
             package = etree.fromstring(book.read("book.opf"))
             spine = [item.get("idref") for item in package.find("{*}spine")]
             require(
-                spine == [*FRONT, "nav", *ids.values()],
+                spine == [*FRONT, "nav", *ids.values(), "credits"],
                 "Unexpected EPUB reading order",
             )
             art = package.find(".//{*}item[@properties='cover-image']")
@@ -82,6 +95,7 @@ def verify_epub(file, ids=None):
                 and book.read("particula.png").startswith(b"\x89PNG"),
                 "Missing Particula wordmark",
             )
+            check_epub(book, ids)
             book.extractall(folder)
         with (folder / "book.css").open("a") as css:
             css.write("\nmath, svg { display: none !important; }")
@@ -104,11 +118,21 @@ def verify_epub(file, ids=None):
         )
         expected = [
             (folder / f"{key}.xhtml").as_uri()
-            for key in [*FRONT, *ids.values()]
+            for key in [*FRONT, *ids.values(), "credits"]
         ]
         require(routes == expected, "Incomplete or reordered reader navigation")
         for url in routes:
             page.goto(url)
+            if url == (folder / "credits.xhtml").as_uri():
+                check_text(
+                    page.locator("body").inner_text(),
+                    ids,
+                    set(
+                        page.locator("a").evaluate_all(
+                            "links => links.map(a => a.getAttribute('href'))"
+                        )
+                    ),
+                )
             errors = page.evaluate("""async () => {
               await document.fonts.ready;
               const all = s => Array.from(document.querySelectorAll(s));

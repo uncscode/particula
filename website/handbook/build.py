@@ -15,6 +15,7 @@ from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
+from credits import add_credits
 from front import FRONT, TITLE, front_pages, render_cover
 from lxml import etree, html
 from PIL import Image
@@ -499,6 +500,12 @@ Wide tables may require landscape view.</meta>
 def valid_edition(value):
     """Require vMAJOR.MINOR.PATCH with canonical decimal components."""
     return bool(re.fullmatch(r"v(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){2}", value))
+
+
+def prepare_export(nav, all_ids, articles):
+    """Finish the selected edition before printing and packaging."""
+    add_credits(nav, all_ids, articles)
+    validate_links(articles)
 
 
 def main():
