@@ -513,7 +513,7 @@ $$
 $$
 
 <a id="theory-6.4.3-p2"></a>
-Give $P$ and $D$ in one unit. See how [the tubes swept out by falling drops in §V.4.2](../dynamics/precipitation-attribution.md#theory-14.2.1-eq9) give this result. For a given depth, how hard it rains matters only through the size of the drops. For drops that shrink, the calculation below adds up the fall layer by layer.
+Give $P$ and $D$ in one unit. See how [the tubes swept out by falling drops in §V.4.2](../dynamics/precipitation-attribution.md#theory-14.2.1-eq9) give this result. For a given depth, how hard it rains matters only through the size of the drops. For drops that shrink, the calculation below adds up the fall layer by layer. The [Créteil rain study](../../studies/literature/creteil-rain/index.md) uses the sodium in the first sample to limit how much chlorine those drops could have collected from particles with the pre-rain composition.
 
 ### Which particles does rain miss?
 
