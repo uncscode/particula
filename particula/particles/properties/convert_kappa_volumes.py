@@ -119,7 +119,7 @@ def get_kappa_from_volumes(
         The kappa parameter (float or NDArray).
 
     Examples:
-        ``` py
+        ``` py title="Estimate κ from solute and water volumes"
         import particula as par
         kappa_val = par.particles.get_kappa_from_volumes(1e-19, 4e-19, 0.95)
         print(f"{kappa_val:.5f}")
