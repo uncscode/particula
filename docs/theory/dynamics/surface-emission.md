@@ -18,7 +18,7 @@ $$
 
 $F_i$ is airborne dry mass emitted per unit erodible surface area and time. A threshold can depend on the size of surface grains, their cohesion and gravity. The Shao–Lu analysis treats loosely arranged spherical grains on a dry, bare surface. Saltating parent grains and the aerosols they liberate can have different diameters. Here the input classes specify the *emitted* aerosol, with an independently prescribed threshold and flux coefficient. Applying the law to field conditions requires size-resolved flux and surface observations. [Shao and Lu (2000)](https://doi.org/10.1029/2000JD900304)
 
-Each class has one threshold, and the law keeps no memory of whether grains were already moving. It does not compute the sand that hops along the ground, and it has no soil moisture or crust. Represent those by the threshold and the bed mass you supply. [Section 12.1](wind-erosion.md#theory-12.1.1-p7) shows how a lower stopping threshold, gusts, crusts and water change the outcome. Over flat, bare ground in neutral air, a roughness length $z_0$ gives the drag coefficient for a wind measured at height $z$ as $C_D=[0.4/\ln(z/z_0)]^2$.
+By default each class responds to the current wind alone. You can also make release depend on whether sand is already hopping. In either case you supply the thresholds and bed masses. The model has no soil moisture or crust law. [Section 12.1](wind-erosion.md#theory-12.1.1-p7) shows how a lower stopping threshold, gusts, crusts and water change the outcome. Over flat, bare ground in neutral air, a roughness length $z_0$ gives the drag coefficient for a wind measured at height $z$ as $C_D=[0.4/\ln(z/z_0)]^2$.
 
 <a id="theory-dust-from-sand"></a>
 ### Dust from hopping sand
@@ -31,7 +31,11 @@ $$
 
 Here $C=6.1$ is the flux constant of section 12.1, not the drag coefficient, and the air density is 1.2 kg m⁻³. With these rounded numbers the release agrees within 1%.
 
-With several sizes, give each class its share of the emitted mass as part of $E$. Set the bed mass to the dust that impacts can free, not to all the soil. The threshold here is the friction velocity that *keeps* sand moving. In a wind between the stop and the start the law therefore emits dust even if the sand lies at rest, which section 12.1 does not. It also does not track the loose sand, so a crusted field that runs out of sand must be stopped by hand.
+With several sizes, give each class its share of the emitted mass as part of $E$. Set the bed mass to the dust that impacts can free, not to all the soil. This calculation assumes a continuing supply of loose sand. Only the dust inventory can run out.
+
+At 2 m above the example bed, an 8 m/s wind can keep sand hopping but cannot start it. Did a gust set the sand moving first? To let that history decide the release, supply **two friction velocities for the sand** in m/s. Set every `DustClass.threshold` to the same stop value and set `BedPatch.start_threshold` to the start value. For the example stresses and air density these are $\sqrt{0.100/1.2}$ and $\sqrt{0.150/1.2}$ m/s respectively. They are illustrative inputs. [Martin and Kok (2018)](https://doi.org/10.1029/2017JF004416) discuss evidence for distinct thresholds in the field.
+
+Each patch begins at rest unless you set `initially_moving=True`. At or above the start, sand moves. At or below the stop it rests. Between them it keeps its last state. All classes on the patch emit only while the same sand moves, using the stop in the flux equation above. One class can run out while the others continue. Equal thresholds give the original flux with zero release at equality. Omitting the start keeps the original independent class thresholds.
 
 <a id="theory-gust-integration"></a>
 ## Integrating a gust and depleting the bed
@@ -43,9 +47,9 @@ $$
 \qquad B'_{pi} = B_{pi} - \Delta M_{pi}.
 $$
 
-Use the physical area covered by erodible material, including the represented crosswind thickness of a 2-D slice. Each patch samples its local wind at the horizontal center of its bottom cell. With componentwise linear wind between sounding records, $u^2+v^2$ is quadratic in time. The integral splits at sounding times and at crossings of the threshold. For example, a steadily reversing wind can pass below threshold and resume emitting during one output interval.
+Use the physical area covered by erodible material, including the represented crosswind thickness of a 2-D slice. Each patch samples its local wind at the horizontal center of its bottom cell. With componentwise linear wind between sounding records, $u^2+v^2$ is quadratic in time. The integral splits at sounding times and at threshold crossings. A reversing wind can reach the stop and then the start within one output interval. Even touching the stop brings moving sand to rest. Supplying a different wind at each minute mark gives linear ramps between those samples. A minute held at constant wind needs the same wind at both ends.
 
-The calculation integrates the flux before advancing the interval. Both airborne representations inject its integral at the left endpoint, an operator-splitting approximation for the positions and fates of newly emitted material. Refine accepted intervals to resolve the emission timing relative to deposition and boundary crossings. The offline source precomputes the schedule on the recorded grid. Resolved mode reserves one weighted slot for each nonzero patch–class–interval combination before any mass moves. The checkpoint records the accepted interval, stable record IDs and remaining patch masses.
+The calculation integrates the flux before advancing the interval. Both airborne representations inject its integral at the left endpoint, an operator-splitting approximation for the positions and fates of newly emitted material. Refine accepted intervals to resolve the emission timing relative to deposition and boundary crossings. The offline source precomputes the schedule on the recorded grid. Resolved mode reserves one weighted slot for each nonzero patch–class–interval combination before any mass moves. The checkpoint records the accepted interval, stable record IDs, remaining patch masses and, when enabled, patch motion. Restore checks the saved motion against the precomputed schedule at that boundary before advancing.
 
 <a id="theory-dust-bed-budget"></a>
 ## Closing the dry-material budget
