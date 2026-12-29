@@ -28,7 +28,7 @@ Bases: `Protocol`
 
 A deployment capable of resolving an operation role to one product.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L118-L123)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L120-L125)
 
 ### particula.data.process.InstrumentProducts.compatible_product
 
@@ -40,7 +40,7 @@ def compatible_product(contract: FieldContract) -> Measurement
 
 Return the sole product compatible with the physical contract.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L121-L123)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L123-L125)
 
 ## particula.data.process.MeasurementProcess
 
@@ -68,7 +68,7 @@ A versioned Polars operation over physically declared inputs.
 - `history_parameters` (`tuple[str, str] | None`) (default: `None`) — Names of the trailing sample count and maximum clock gap (seconds) for an ordered process.
 - `correction` (`str | None`) (default: `None`) — Optional correction identifier, also checked against vendor preamble records before applying it.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L183-L603)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L185-L605)
 
 ### particula.data.process.MeasurementProcess.coefficient_units
 
@@ -78,7 +78,7 @@ A versioned Polars operation over physically declared inputs.
 coefficient_units: dict[str, str] = field(default_factory=dict)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L218-L218)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L220-L220)
 
 ### particula.data.process.MeasurementProcess.correction
 
@@ -88,7 +88,7 @@ coefficient_units: dict[str, str] = field(default_factory=dict)
 correction: str | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L229-L229)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L231-L231)
 
 ### particula.data.process.MeasurementProcess.history_parameters
 
@@ -98,7 +98,7 @@ correction: str | None = None
 history_parameters: tuple[str, str] | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L228-L228)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L230-L230)
 
 ### particula.data.process.MeasurementProcess.implementation
 
@@ -108,7 +108,7 @@ history_parameters: tuple[str, str] | None = None
 implementation: Callable[..., pl.Expr]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L217-L217)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L219-L219)
 
 ### particula.data.process.MeasurementProcess.inputs
 
@@ -118,7 +118,7 @@ implementation: Callable[..., pl.Expr]
 inputs: dict[str, FieldContract]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L214-L214)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L216-L216)
 
 ### particula.data.process.MeasurementProcess.mode
 
@@ -128,7 +128,7 @@ inputs: dict[str, FieldContract]
 mode: str = 'elementwise'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L225-L225)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L227-L227)
 
 ### particula.data.process.MeasurementProcess.operation
 
@@ -138,7 +138,7 @@ mode: str = 'elementwise'
 operation: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L212-L212)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L214-L214)
 
 ### particula.data.process.MeasurementProcess.output
 
@@ -148,7 +148,7 @@ operation: str
 output: FieldContract
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L215-L215)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L217-L217)
 
 ### particula.data.process.MeasurementProcess.output_field
 
@@ -158,7 +158,7 @@ output: FieldContract
 output_field: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L216-L216)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L218-L218)
 
 ### particula.data.process.MeasurementProcess.parameter_schema
 
@@ -168,7 +168,7 @@ output_field: str
 parameter_schema: dict = field(default_factory=lambda : {'type': 'object', 'additionalProperties': False})
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L219-L224)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L221-L226)
 
 ### particula.data.process.MeasurementProcess.parameters
 
@@ -178,7 +178,7 @@ parameter_schema: dict = field(default_factory=lambda : {'type': 'object', 'addi
 parameters: dict = field(default_factory=dict)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L230-L230)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L232-L232)
 
 ### particula.data.process.MeasurementProcess.positive_inputs
 
@@ -188,7 +188,7 @@ parameters: dict = field(default_factory=dict)
 positive_inputs: tuple[str, ...] = ()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L226-L226)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L228-L228)
 
 ### particula.data.process.MeasurementProcess.same_volume_basis
 
@@ -198,7 +198,7 @@ positive_inputs: tuple[str, ...] = ()
 same_volume_basis: bool = False
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L227-L227)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L229-L229)
 
 ### particula.data.process.MeasurementProcess.version
 
@@ -208,7 +208,7 @@ same_volume_basis: bool = False
 version: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L213-L213)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L215-L215)
 
 ### particula.data.process.MeasurementProcess.__init__
 
@@ -230,7 +230,7 @@ def __post_init__() -> None
 
 Reject incomplete contracts before they can enter a registry.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L232-L270)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L234-L272)
 
 ### particula.data.process.MeasurementProcess._arguments
 
@@ -240,7 +240,7 @@ Reject incomplete contracts before they can enter a registry.
 def _arguments() -> tuple[dict, str | None]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L299-L332)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L301-L334)
 
 ### particula.data.process.MeasurementProcess._calibrations
 
@@ -250,7 +250,7 @@ def _arguments() -> tuple[dict, str | None]
 def _calibrations(selector: str, deployment: dict) -> tuple[dict, pl.Expr, list]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L562-L603)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L564-L605)
 
 ### particula.data.process.MeasurementProcess._check_compatibility
 
@@ -262,7 +262,7 @@ def _check_compatibility(products: dict[str, Measurement], parents: dict) -> Non
 
 Check selected coordinates, conditions and previous corrections.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L533-L560)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L535-L562)
 
 ### particula.data.process.MeasurementProcess.bind
 
@@ -274,7 +274,7 @@ def bind(output: str, **inputs: str) -> Recipe
 
 Bind role and result aliases for ordered Python composition.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L334-L338)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L336-L340)
 
 ### particula.data.process.MeasurementProcess.configure
 
@@ -286,7 +286,7 @@ def configure(**parameters: object) -> MeasurementProcess
 
 Validate parameters and select a calibration reference or group.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L293-L297)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L295-L299)
 
 ### particula.data.process.MeasurementProcess.describe
 
@@ -298,7 +298,7 @@ def describe() -> dict
 
 Return an independently editable description for recipe authors.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L272-L291)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L274-L293)
 
 ### particula.data.process.MeasurementProcess.execute
 
@@ -324,7 +324,7 @@ Compute a value-added product on the first input's UTC clock.
 - `ValueError` — Roles, units, deployment, clock or calibration fail
 the operation contract.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L340-L531)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L342-L533)
 
 ## particula.data.process._anchor_clock
 
@@ -336,7 +336,7 @@ def _anchor_clock(product: Measurement) -> tuple[tuple[str, ...], dict]
 
 Select timestamp columns and matching records for the output clock.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L126-L133)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L128-L135)
 
 ## particula.data.process._any_channel
 
@@ -360,7 +360,7 @@ def _applied_corrections(product: Measurement) -> set[str]
 
 Carry forward declared process and vendor-enabled correction records.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L104-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L106-L117)
 
 ## particula.data.process._empty_labels
 
@@ -382,7 +382,7 @@ def _field_axes(definition: dict) -> list[dict]
 
 Return the selected field's ordered coordinates in their stored units.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L61-L83)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L61-L85)
 
 ## particula.data.process._mask_input
 
@@ -394,7 +394,7 @@ def _mask_input(value: pl.Expr, keep: pl.Expr, dimensions: int) -> pl.Expr
 
 Mask rejected scans while preserving the input's channel shape.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L86-L92)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L88-L94)
 
 ## particula.data.process._project_role
 
@@ -406,7 +406,7 @@ def _project_role(product: Measurement, role: str, contract: FieldContract, cloc
 
 Normalize one input and qualify its columns and upstream scan IDs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L136-L180)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L138-L182)
 
 ## particula.data.process._tag
 
@@ -426,4 +426,4 @@ def _tag(condition: pl.Expr, reason: str) -> pl.Expr
 def _unit_transform(source: str, target: str) -> tuple[float, float]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L95-L101)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/process.py#L97-L103)

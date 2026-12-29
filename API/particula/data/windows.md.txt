@@ -226,7 +226,7 @@ def _quality_filter(frame: pl.LazyFrame, product: Measurement, alias: str, exclu
 
 Retain the analyst's selected records for one instrument.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/windows.py#L397-L418)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/windows.py#L398-L419)
 
 ## particula.data.windows._retained_duration
 
@@ -262,7 +262,7 @@ def _window_field(product: Measurement, name: str, definitions: dict, spectrum: 
 
 Determine the reduction and validate any spectrum coordinates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/windows.py#L376-L394)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/windows.py#L376-L395)
 
 ## particula.data.windows.average_members
 
@@ -274,7 +274,7 @@ def average_members(members: dict[str, Measurement], events: tuple[CampaignEvent
 
 Compute independent member summaries before joining their window keys.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/windows.py#L421-L551)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/windows.py#L422-L552)
 
 ## particula.data.windows.checked_clock
 

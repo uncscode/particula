@@ -18,7 +18,7 @@ Bases: `particula.data.measurement.NumberSizeSpectrum`
 
 Number per log10 aerodynamic diameter.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L420-L423)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L452-L455)
 
 ### particula.data.measurement.AerodynamicNumberSpectrum.diameter_basis
 
@@ -28,7 +28,7 @@ Number per log10 aerodynamic diameter.
 diameter_basis = 'aerodynamic'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L423-L423)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L455-L455)
 
 ### particula.data.measurement.AerodynamicNumberSpectrum.grids
 
@@ -40,7 +40,7 @@ grids = manifest['grids']
 
 Inherited from: `particula.data.measurement.Measurement`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L119-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L151-L151)
 
 ### particula.data.measurement.AerodynamicNumberSpectrum.lazy_frame
 
@@ -52,7 +52,7 @@ lazy_frame = scans.with_columns(pl.lit(manifest['source_sha256']).alias('source_
 
 Inherited from: `particula.data.measurement.Measurement`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L114-L116)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L146-L148)
 
 ### particula.data.measurement.AerodynamicNumberSpectrum.lazy_issues
 
@@ -64,7 +64,7 @@ lazy_issues = issues
 
 Inherited from: `particula.data.measurement.Measurement`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L117-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L149-L149)
 
 ### particula.data.measurement.AerodynamicNumberSpectrum.manifest
 
@@ -76,7 +76,7 @@ manifest = manifest
 
 Inherited from: `particula.data.measurement.Measurement`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L118-L118)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L150-L150)
 
 ### particula.data.measurement.AerodynamicNumberSpectrum.frame
 
@@ -90,7 +90,7 @@ Inherited from: `particula.data.measurement.Measurement`
 
 Collect the selected scans in memory, including their source IDs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L163-L165)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L195-L197)
 
 ### particula.data.measurement.AerodynamicNumberSpectrum.issues
 
@@ -104,7 +104,7 @@ Inherited from: `particula.data.measurement.Measurement`
 
 Collect source-located diagnostics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L168-L170)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L200-L202)
 
 ### particula.data.measurement.AerodynamicNumberSpectrum.product_id
 
@@ -118,7 +118,7 @@ Inherited from: `particula.data.measurement.Measurement`
 
 Identify the source interpretation, deployment and selected scans.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L146-L160)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L178-L192)
 
 ### particula.data.measurement.AerodynamicNumberSpectrum.__init__
 
@@ -132,7 +132,7 @@ Inherited from: `particula.data.measurement.NumberSizeSpectrum`
 
 Require a number-per-decade spectrum on a compatible grid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L342-L358)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L374-L390)
 
 ### particula.data.measurement.AerodynamicNumberSpectrum._per_bin
 
@@ -146,7 +146,7 @@ Inherited from: `particula.data.measurement.NumberSizeSpectrum`
 
 Integrate dN/dlog10(D) over each bin using its grid width.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L379-L394)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L411-L426)
 
 ### particula.data.measurement.AerodynamicNumberSpectrum.available_operations
 
@@ -160,7 +160,7 @@ Inherited from: `particula.data.measurement.NumberSizeSpectrum`
 
 Report the spectrum integral.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L405-L411)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L437-L443)
 
 ### particula.data.measurement.AerodynamicNumberSpectrum.bin_number_concentration
 
@@ -174,7 +174,7 @@ Inherited from: `particula.data.measurement.NumberSizeSpectrum`
 
 Return number concentration per measured bin, retaining nulls.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L396-L403)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L428-L435)
 
 ### particula.data.measurement.AerodynamicNumberSpectrum.integrated_number
 
@@ -197,7 +197,7 @@ use the reciprocal of the reported channels per decade.
 - (`pl.LazyFrame`) — profile's concentration unit. A missing channel yields a null
 - (`pl.LazyFrame`) — total for that scan.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L360-L377)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L392-L409)
 
 ### particula.data.measurement.AerodynamicNumberSpectrum._delimited_schema
 
@@ -211,7 +211,7 @@ Inherited from: `particula.data.measurement.Measurement`
 
 Derive the combined scan schema from the recorded file segments.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L131-L143)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L163-L175)
 
 ### particula.data.measurement.AerodynamicNumberSpectrum._flag_column
 
@@ -225,7 +225,7 @@ Inherited from: `particula.data.measurement.Measurement`
 
 Return the name of the scan-level flag column, if present.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L264-L272)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L296-L304)
 
 ### particula.data.measurement.AerodynamicNumberSpectrum.filter
 
@@ -248,7 +248,7 @@ Select scans while retaining the original source diagnostics.
 - (`Self`) — Measurement of the same type with a lazily filtered scan table.
 - (`Self`) — The manifest and diagnostics still describe the full source.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L172-L209)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L204-L241)
 
 ### particula.data.measurement.AerodynamicNumberSpectrum.flag_summary
 
@@ -271,7 +271,7 @@ Count each quality condition once per scan.
 
 - `ValueError` — The measurement has no declared quality flags.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L274-L300)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L306-L332)
 
 ### particula.data.measurement.AerodynamicNumberSpectrum.quality_summary
 
@@ -302,7 +302,7 @@ Summarize a scalar field after explicit source-quality exclusions.
 - `ValueError` — The field is undeclared or the requested flag
 exclusions require a missing vendor status field.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L211-L262)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L243-L294)
 
 ## particula.data.measurement.Measurement
 
@@ -321,7 +321,7 @@ Measurements from one source, with a row per accepted scan.
 - `manifest` — Import provenance, including the profile and source layouts.
 - `grids` — Coordinate definitions keyed by the grid ID stored on each scan that contains spectral or array data.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L88-L310)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L120-L342)
 
 ### particula.data.measurement.Measurement.grids
 
@@ -331,7 +331,7 @@ Measurements from one source, with a row per accepted scan.
 grids = manifest['grids']
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L119-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L151-L151)
 
 ### particula.data.measurement.Measurement.lazy_frame
 
@@ -341,7 +341,7 @@ grids = manifest['grids']
 lazy_frame = scans.with_columns(pl.lit(manifest['source_sha256']).alias('source_sha256'))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L114-L116)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L146-L148)
 
 ### particula.data.measurement.Measurement.lazy_issues
 
@@ -351,7 +351,7 @@ lazy_frame = scans.with_columns(pl.lit(manifest['source_sha256']).alias('source_
 lazy_issues = issues
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L117-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L149-L149)
 
 ### particula.data.measurement.Measurement.manifest
 
@@ -361,7 +361,7 @@ lazy_issues = issues
 manifest = manifest
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L118-L118)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L150-L150)
 
 ### particula.data.measurement.Measurement.frame
 
@@ -373,7 +373,7 @@ frame: pl.DataFrame
 
 Collect the selected scans in memory, including their source IDs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L163-L165)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L195-L197)
 
 ### particula.data.measurement.Measurement.issues
 
@@ -385,7 +385,7 @@ issues: pl.DataFrame
 
 Collect source-located diagnostics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L168-L170)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L200-L202)
 
 ### particula.data.measurement.Measurement.product_id
 
@@ -397,7 +397,7 @@ product_id: str
 
 Identify the source interpretation, deployment and selected scans.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L146-L160)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L178-L192)
 
 ### particula.data.measurement.Measurement.__init__
 
@@ -419,7 +419,7 @@ Validate scan columns and coordinates against the source layouts.
 
 - `ValueError` — Scan column types or grids disagree with the layouts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L100-L129)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L132-L161)
 
 ### particula.data.measurement.Measurement._delimited_schema
 
@@ -431,7 +431,7 @@ def _delimited_schema(manifest)
 
 Derive the combined scan schema from the recorded file segments.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L131-L143)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L163-L175)
 
 ### particula.data.measurement.Measurement._flag_column
 
@@ -443,7 +443,7 @@ def _flag_column() -> str | None
 
 Return the name of the scan-level flag column, if present.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L264-L272)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L296-L304)
 
 ### particula.data.measurement.Measurement.available_operations
 
@@ -455,7 +455,7 @@ def available_operations() -> dict[str, tuple[str, ...]]
 
 Map compatible operation names to their required input names.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L302-L310)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L334-L342)
 
 ### particula.data.measurement.Measurement.filter
 
@@ -476,7 +476,7 @@ Select scans while retaining the original source diagnostics.
 - (`Self`) — Measurement of the same type with a lazily filtered scan table.
 - (`Self`) — The manifest and diagnostics still describe the full source.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L172-L209)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L204-L241)
 
 ### particula.data.measurement.Measurement.flag_summary
 
@@ -497,7 +497,7 @@ Count each quality condition once per scan.
 
 - `ValueError` — The measurement has no declared quality flags.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L274-L300)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L306-L332)
 
 ### particula.data.measurement.Measurement.quality_summary
 
@@ -526,7 +526,7 @@ Summarize a scalar field after explicit source-quality exclusions.
 - `ValueError` — The field is undeclared or the requested flag
 exclusions require a missing vendor status field.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L211-L262)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L243-L294)
 
 ## particula.data.measurement.MobilityNumberSpectrum
 
@@ -540,7 +540,7 @@ Bases: `particula.data.measurement.NumberSizeSpectrum`
 
 Number per log10 electrical-mobility diameter.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L414-L417)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L446-L449)
 
 ### particula.data.measurement.MobilityNumberSpectrum.diameter_basis
 
@@ -550,7 +550,7 @@ Number per log10 electrical-mobility diameter.
 diameter_basis = 'electrical_mobility'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L417-L417)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L449-L449)
 
 ### particula.data.measurement.MobilityNumberSpectrum.grids
 
@@ -562,7 +562,7 @@ grids = manifest['grids']
 
 Inherited from: `particula.data.measurement.Measurement`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L119-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L151-L151)
 
 ### particula.data.measurement.MobilityNumberSpectrum.lazy_frame
 
@@ -574,7 +574,7 @@ lazy_frame = scans.with_columns(pl.lit(manifest['source_sha256']).alias('source_
 
 Inherited from: `particula.data.measurement.Measurement`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L114-L116)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L146-L148)
 
 ### particula.data.measurement.MobilityNumberSpectrum.lazy_issues
 
@@ -586,7 +586,7 @@ lazy_issues = issues
 
 Inherited from: `particula.data.measurement.Measurement`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L117-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L149-L149)
 
 ### particula.data.measurement.MobilityNumberSpectrum.manifest
 
@@ -598,7 +598,7 @@ manifest = manifest
 
 Inherited from: `particula.data.measurement.Measurement`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L118-L118)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L150-L150)
 
 ### particula.data.measurement.MobilityNumberSpectrum.frame
 
@@ -612,7 +612,7 @@ Inherited from: `particula.data.measurement.Measurement`
 
 Collect the selected scans in memory, including their source IDs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L163-L165)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L195-L197)
 
 ### particula.data.measurement.MobilityNumberSpectrum.issues
 
@@ -626,7 +626,7 @@ Inherited from: `particula.data.measurement.Measurement`
 
 Collect source-located diagnostics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L168-L170)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L200-L202)
 
 ### particula.data.measurement.MobilityNumberSpectrum.product_id
 
@@ -640,7 +640,7 @@ Inherited from: `particula.data.measurement.Measurement`
 
 Identify the source interpretation, deployment and selected scans.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L146-L160)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L178-L192)
 
 ### particula.data.measurement.MobilityNumberSpectrum.__init__
 
@@ -654,7 +654,7 @@ Inherited from: `particula.data.measurement.NumberSizeSpectrum`
 
 Require a number-per-decade spectrum on a compatible grid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L342-L358)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L374-L390)
 
 ### particula.data.measurement.MobilityNumberSpectrum._per_bin
 
@@ -668,7 +668,7 @@ Inherited from: `particula.data.measurement.NumberSizeSpectrum`
 
 Integrate dN/dlog10(D) over each bin using its grid width.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L379-L394)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L411-L426)
 
 ### particula.data.measurement.MobilityNumberSpectrum.available_operations
 
@@ -682,7 +682,7 @@ Inherited from: `particula.data.measurement.NumberSizeSpectrum`
 
 Report the spectrum integral.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L405-L411)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L437-L443)
 
 ### particula.data.measurement.MobilityNumberSpectrum.bin_number_concentration
 
@@ -696,7 +696,7 @@ Inherited from: `particula.data.measurement.NumberSizeSpectrum`
 
 Return number concentration per measured bin, retaining nulls.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L396-L403)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L428-L435)
 
 ### particula.data.measurement.MobilityNumberSpectrum.integrated_number
 
@@ -719,7 +719,7 @@ use the reciprocal of the reported channels per decade.
 - (`pl.LazyFrame`) — profile's concentration unit. A missing channel yields a null
 - (`pl.LazyFrame`) — total for that scan.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L360-L377)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L392-L409)
 
 ### particula.data.measurement.MobilityNumberSpectrum._delimited_schema
 
@@ -733,7 +733,7 @@ Inherited from: `particula.data.measurement.Measurement`
 
 Derive the combined scan schema from the recorded file segments.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L131-L143)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L163-L175)
 
 ### particula.data.measurement.MobilityNumberSpectrum._flag_column
 
@@ -747,7 +747,7 @@ Inherited from: `particula.data.measurement.Measurement`
 
 Return the name of the scan-level flag column, if present.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L264-L272)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L296-L304)
 
 ### particula.data.measurement.MobilityNumberSpectrum.filter
 
@@ -770,7 +770,7 @@ Select scans while retaining the original source diagnostics.
 - (`Self`) — Measurement of the same type with a lazily filtered scan table.
 - (`Self`) — The manifest and diagnostics still describe the full source.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L172-L209)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L204-L241)
 
 ### particula.data.measurement.MobilityNumberSpectrum.flag_summary
 
@@ -793,7 +793,7 @@ Count each quality condition once per scan.
 
 - `ValueError` — The measurement has no declared quality flags.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L274-L300)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L306-L332)
 
 ### particula.data.measurement.MobilityNumberSpectrum.quality_summary
 
@@ -824,7 +824,7 @@ Summarize a scalar field after explicit source-quality exclusions.
 - `ValueError` — The field is undeclared or the requested flag
 exclusions require a missing vendor status field.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L211-L262)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L243-L294)
 
 ## particula.data.measurement.NumberSizeSpectrum
 
@@ -838,7 +838,7 @@ Bases: `particula.data.measurement.Measurement`
 
 Number per log10 diameter on an explicit physical diameter basis.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L337-L411)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L369-L443)
 
 ### particula.data.measurement.NumberSizeSpectrum.diameter_basis
 
@@ -848,7 +848,7 @@ Number per log10 diameter on an explicit physical diameter basis.
 diameter_basis: str | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L340-L340)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L372-L372)
 
 ### particula.data.measurement.NumberSizeSpectrum.grids
 
@@ -860,7 +860,7 @@ grids = manifest['grids']
 
 Inherited from: `particula.data.measurement.Measurement`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L119-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L151-L151)
 
 ### particula.data.measurement.NumberSizeSpectrum.lazy_frame
 
@@ -872,7 +872,7 @@ lazy_frame = scans.with_columns(pl.lit(manifest['source_sha256']).alias('source_
 
 Inherited from: `particula.data.measurement.Measurement`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L114-L116)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L146-L148)
 
 ### particula.data.measurement.NumberSizeSpectrum.lazy_issues
 
@@ -884,7 +884,7 @@ lazy_issues = issues
 
 Inherited from: `particula.data.measurement.Measurement`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L117-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L149-L149)
 
 ### particula.data.measurement.NumberSizeSpectrum.manifest
 
@@ -896,7 +896,7 @@ manifest = manifest
 
 Inherited from: `particula.data.measurement.Measurement`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L118-L118)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L150-L150)
 
 ### particula.data.measurement.NumberSizeSpectrum.frame
 
@@ -910,7 +910,7 @@ Inherited from: `particula.data.measurement.Measurement`
 
 Collect the selected scans in memory, including their source IDs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L163-L165)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L195-L197)
 
 ### particula.data.measurement.NumberSizeSpectrum.issues
 
@@ -924,7 +924,7 @@ Inherited from: `particula.data.measurement.Measurement`
 
 Collect source-located diagnostics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L168-L170)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L200-L202)
 
 ### particula.data.measurement.NumberSizeSpectrum.product_id
 
@@ -938,7 +938,7 @@ Inherited from: `particula.data.measurement.Measurement`
 
 Identify the source interpretation, deployment and selected scans.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L146-L160)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L178-L192)
 
 ### particula.data.measurement.NumberSizeSpectrum.__init__
 
@@ -950,7 +950,7 @@ def __init__(scans: pl.LazyFrame, issues: pl.LazyFrame, manifest: dict) -> None
 
 Require a number-per-decade spectrum on a compatible grid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L342-L358)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L374-L390)
 
 ### particula.data.measurement.NumberSizeSpectrum._per_bin
 
@@ -962,7 +962,7 @@ def _per_bin() -> pl.Expr
 
 Integrate dN/dlog10(D) over each bin using its grid width.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L379-L394)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L411-L426)
 
 ### particula.data.measurement.NumberSizeSpectrum.available_operations
 
@@ -974,7 +974,7 @@ def available_operations() -> dict[str, tuple[str, ...]]
 
 Report the spectrum integral.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L405-L411)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L437-L443)
 
 ### particula.data.measurement.NumberSizeSpectrum.bin_number_concentration
 
@@ -986,7 +986,7 @@ def bin_number_concentration() -> pl.LazyFrame
 
 Return number concentration per measured bin, retaining nulls.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L396-L403)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L428-L435)
 
 ### particula.data.measurement.NumberSizeSpectrum.integrated_number
 
@@ -1007,7 +1007,7 @@ use the reciprocal of the reported channels per decade.
 - (`pl.LazyFrame`) — profile's concentration unit. A missing channel yields a null
 - (`pl.LazyFrame`) — total for that scan.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L360-L377)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L392-L409)
 
 ### particula.data.measurement.NumberSizeSpectrum._delimited_schema
 
@@ -1021,7 +1021,7 @@ Inherited from: `particula.data.measurement.Measurement`
 
 Derive the combined scan schema from the recorded file segments.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L131-L143)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L163-L175)
 
 ### particula.data.measurement.NumberSizeSpectrum._flag_column
 
@@ -1035,7 +1035,7 @@ Inherited from: `particula.data.measurement.Measurement`
 
 Return the name of the scan-level flag column, if present.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L264-L272)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L296-L304)
 
 ### particula.data.measurement.NumberSizeSpectrum.filter
 
@@ -1058,7 +1058,7 @@ Select scans while retaining the original source diagnostics.
 - (`Self`) — Measurement of the same type with a lazily filtered scan table.
 - (`Self`) — The manifest and diagnostics still describe the full source.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L172-L209)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L204-L241)
 
 ### particula.data.measurement.NumberSizeSpectrum.flag_summary
 
@@ -1081,7 +1081,7 @@ Count each quality condition once per scan.
 
 - `ValueError` — The measurement has no declared quality flags.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L274-L300)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L306-L332)
 
 ### particula.data.measurement.NumberSizeSpectrum.quality_summary
 
@@ -1112,7 +1112,7 @@ Summarize a scalar field after explicit source-quality exclusions.
 - `ValueError` — The field is undeclared or the requested flag
 exclusions require a missing vendor status field.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L211-L262)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L243-L294)
 
 ## particula.data.measurement.OpticalNumberSpectrum
 
@@ -1126,7 +1126,7 @@ Bases: `particula.data.measurement.NumberSizeSpectrum`
 
 Number per log10 optical-equivalent diameter.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L426-L429)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L458-L461)
 
 ### particula.data.measurement.OpticalNumberSpectrum.diameter_basis
 
@@ -1136,7 +1136,7 @@ Number per log10 optical-equivalent diameter.
 diameter_basis = 'optical'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L429-L429)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L461-L461)
 
 ### particula.data.measurement.OpticalNumberSpectrum.grids
 
@@ -1148,7 +1148,7 @@ grids = manifest['grids']
 
 Inherited from: `particula.data.measurement.Measurement`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L119-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L151-L151)
 
 ### particula.data.measurement.OpticalNumberSpectrum.lazy_frame
 
@@ -1160,7 +1160,7 @@ lazy_frame = scans.with_columns(pl.lit(manifest['source_sha256']).alias('source_
 
 Inherited from: `particula.data.measurement.Measurement`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L114-L116)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L146-L148)
 
 ### particula.data.measurement.OpticalNumberSpectrum.lazy_issues
 
@@ -1172,7 +1172,7 @@ lazy_issues = issues
 
 Inherited from: `particula.data.measurement.Measurement`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L117-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L149-L149)
 
 ### particula.data.measurement.OpticalNumberSpectrum.manifest
 
@@ -1184,7 +1184,7 @@ manifest = manifest
 
 Inherited from: `particula.data.measurement.Measurement`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L118-L118)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L150-L150)
 
 ### particula.data.measurement.OpticalNumberSpectrum.frame
 
@@ -1198,7 +1198,7 @@ Inherited from: `particula.data.measurement.Measurement`
 
 Collect the selected scans in memory, including their source IDs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L163-L165)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L195-L197)
 
 ### particula.data.measurement.OpticalNumberSpectrum.issues
 
@@ -1212,7 +1212,7 @@ Inherited from: `particula.data.measurement.Measurement`
 
 Collect source-located diagnostics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L168-L170)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L200-L202)
 
 ### particula.data.measurement.OpticalNumberSpectrum.product_id
 
@@ -1226,7 +1226,7 @@ Inherited from: `particula.data.measurement.Measurement`
 
 Identify the source interpretation, deployment and selected scans.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L146-L160)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L178-L192)
 
 ### particula.data.measurement.OpticalNumberSpectrum.__init__
 
@@ -1240,7 +1240,7 @@ Inherited from: `particula.data.measurement.NumberSizeSpectrum`
 
 Require a number-per-decade spectrum on a compatible grid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L342-L358)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L374-L390)
 
 ### particula.data.measurement.OpticalNumberSpectrum._per_bin
 
@@ -1254,7 +1254,7 @@ Inherited from: `particula.data.measurement.NumberSizeSpectrum`
 
 Integrate dN/dlog10(D) over each bin using its grid width.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L379-L394)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L411-L426)
 
 ### particula.data.measurement.OpticalNumberSpectrum.available_operations
 
@@ -1268,7 +1268,7 @@ Inherited from: `particula.data.measurement.NumberSizeSpectrum`
 
 Report the spectrum integral.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L405-L411)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L437-L443)
 
 ### particula.data.measurement.OpticalNumberSpectrum.bin_number_concentration
 
@@ -1282,7 +1282,7 @@ Inherited from: `particula.data.measurement.NumberSizeSpectrum`
 
 Return number concentration per measured bin, retaining nulls.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L396-L403)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L428-L435)
 
 ### particula.data.measurement.OpticalNumberSpectrum.integrated_number
 
@@ -1305,7 +1305,7 @@ use the reciprocal of the reported channels per decade.
 - (`pl.LazyFrame`) — profile's concentration unit. A missing channel yields a null
 - (`pl.LazyFrame`) — total for that scan.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L360-L377)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L392-L409)
 
 ### particula.data.measurement.OpticalNumberSpectrum._delimited_schema
 
@@ -1319,7 +1319,7 @@ Inherited from: `particula.data.measurement.Measurement`
 
 Derive the combined scan schema from the recorded file segments.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L131-L143)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L163-L175)
 
 ### particula.data.measurement.OpticalNumberSpectrum._flag_column
 
@@ -1333,7 +1333,7 @@ Inherited from: `particula.data.measurement.Measurement`
 
 Return the name of the scan-level flag column, if present.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L264-L272)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L296-L304)
 
 ### particula.data.measurement.OpticalNumberSpectrum.filter
 
@@ -1356,7 +1356,7 @@ Select scans while retaining the original source diagnostics.
 - (`Self`) — Measurement of the same type with a lazily filtered scan table.
 - (`Self`) — The manifest and diagnostics still describe the full source.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L172-L209)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L204-L241)
 
 ### particula.data.measurement.OpticalNumberSpectrum.flag_summary
 
@@ -1379,7 +1379,7 @@ Count each quality condition once per scan.
 
 - `ValueError` — The measurement has no declared quality flags.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L274-L300)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L306-L332)
 
 ### particula.data.measurement.OpticalNumberSpectrum.quality_summary
 
@@ -1410,7 +1410,7 @@ Summarize a scalar field after explicit source-quality exclusions.
 - `ValueError` — The field is undeclared or the requested flag
 exclusions require a missing vendor status field.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L211-L262)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L243-L294)
 
 ## particula.data.measurement.ParticleCountRate
 
@@ -1424,7 +1424,7 @@ Bases: `particula.data.measurement.Measurement`
 
 A measurement containing detector count rate in declared units.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L313-L334)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L345-L366)
 
 ### particula.data.measurement.ParticleCountRate.grids
 
@@ -1436,7 +1436,7 @@ grids = manifest['grids']
 
 Inherited from: `particula.data.measurement.Measurement`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L119-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L151-L151)
 
 ### particula.data.measurement.ParticleCountRate.lazy_frame
 
@@ -1448,7 +1448,7 @@ lazy_frame = scans.with_columns(pl.lit(manifest['source_sha256']).alias('source_
 
 Inherited from: `particula.data.measurement.Measurement`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L114-L116)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L146-L148)
 
 ### particula.data.measurement.ParticleCountRate.lazy_issues
 
@@ -1460,7 +1460,7 @@ lazy_issues = issues
 
 Inherited from: `particula.data.measurement.Measurement`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L117-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L149-L149)
 
 ### particula.data.measurement.ParticleCountRate.manifest
 
@@ -1472,7 +1472,7 @@ manifest = manifest
 
 Inherited from: `particula.data.measurement.Measurement`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L118-L118)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L150-L150)
 
 ### particula.data.measurement.ParticleCountRate.frame
 
@@ -1486,7 +1486,7 @@ Inherited from: `particula.data.measurement.Measurement`
 
 Collect the selected scans in memory, including their source IDs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L163-L165)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L195-L197)
 
 ### particula.data.measurement.ParticleCountRate.issues
 
@@ -1500,7 +1500,7 @@ Inherited from: `particula.data.measurement.Measurement`
 
 Collect source-located diagnostics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L168-L170)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L200-L202)
 
 ### particula.data.measurement.ParticleCountRate.product_id
 
@@ -1514,7 +1514,7 @@ Inherited from: `particula.data.measurement.Measurement`
 
 Identify the source interpretation, deployment and selected scans.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L146-L160)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L178-L192)
 
 ### particula.data.measurement.ParticleCountRate.__init__
 
@@ -1526,7 +1526,7 @@ def __init__(scans: pl.LazyFrame, issues: pl.LazyFrame, manifest: dict) -> None
 
 Require a profile that declares a detector count-rate field.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L316-L327)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L348-L359)
 
 ### particula.data.measurement.ParticleCountRate.available_operations
 
@@ -1538,7 +1538,7 @@ def available_operations() -> dict[str, tuple[str, ...]]
 
 Include sample flow as a prerequisite for number concentration.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L329-L334)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L361-L366)
 
 ### particula.data.measurement.ParticleCountRate._delimited_schema
 
@@ -1552,7 +1552,7 @@ Inherited from: `particula.data.measurement.Measurement`
 
 Derive the combined scan schema from the recorded file segments.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L131-L143)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L163-L175)
 
 ### particula.data.measurement.ParticleCountRate._flag_column
 
@@ -1566,7 +1566,7 @@ Inherited from: `particula.data.measurement.Measurement`
 
 Return the name of the scan-level flag column, if present.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L264-L272)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L296-L304)
 
 ### particula.data.measurement.ParticleCountRate.filter
 
@@ -1589,7 +1589,7 @@ Select scans while retaining the original source diagnostics.
 - (`Self`) — Measurement of the same type with a lazily filtered scan table.
 - (`Self`) — The manifest and diagnostics still describe the full source.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L172-L209)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L204-L241)
 
 ### particula.data.measurement.ParticleCountRate.flag_summary
 
@@ -1612,7 +1612,7 @@ Count each quality condition once per scan.
 
 - `ValueError` — The measurement has no declared quality flags.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L274-L300)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L306-L332)
 
 ### particula.data.measurement.ParticleCountRate.quality_summary
 
@@ -1643,7 +1643,19 @@ Summarize a scalar field after explicit source-quality exclusions.
 - `ValueError` — The field is undeclared or the requested flag
 exclusions require a missing vendor status field.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L211-L262)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L243-L294)
+
+## particula.data.measurement._diameter_count
+
+*function*
+
+```python
+def _diameter_count(grid: dict, source_format: str) -> int
+```
+
+Validate a measured diameter grid and its bounds or log widths.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L87-L117)
 
 ## particula.data.measurement._instrument_grid_schema
 
@@ -1653,9 +1665,9 @@ exclusions require a missing vendor status field.
 def _instrument_grid_schema(manifest: dict, spec: dict) -> dict
 ```
 
-Validate the instrument diameter grid and its fixed-width columns.
+Validate the instrument size grid and its fixed-width columns.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L41-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L41-L61)
 
 ## particula.data.measurement._instrument_schema
 
@@ -1669,6 +1681,18 @@ Validate stored instrument grids and derive the scan schema.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L14-L38)
 
+## particula.data.measurement._size_bin_count
+
+*function*
+
+```python
+def _size_bin_count(grid: dict) -> int
+```
+
+Validate reported size limits with or without source bin medians.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L64-L84)
+
 ## particula.data.measurement.measurement
 
 *function*
@@ -1679,4 +1703,4 @@ def measurement(scans: pl.LazyFrame, issues: pl.LazyFrame, manifest: dict) -> Me
 
 Select the product by measured quantities and coordinate basis.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L432-L449)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L464-L481)
