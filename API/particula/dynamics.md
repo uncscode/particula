@@ -45,6 +45,7 @@ helpers remain concrete-only.
 - `particula.dynamics.coagulation`
 - `particula.dynamics.condensation`
 - `particula.dynamics.dilution`
+- `particula.dynamics.equilibrium_parcel`
 - `particula.dynamics.forced_parcel`
 - `particula.dynamics.ions`
 - `particula.dynamics.multivapor_parcel`
