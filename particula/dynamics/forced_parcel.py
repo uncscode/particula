@@ -379,8 +379,8 @@ def _split_anchors(start, target, nominal, minimum, growth):
 def _rk23_split(start, target, nominal, minimum):
     """Check neighboring clocks at the step bounds and stage transitions."""
     # Even a zero error estimate limits the next proposal. Prefer a
-    # split that can reach the target on that proposal. Keep a shorter
-    # valid prefix for further adaptive steps if no such pair exists.
+    # split that can reach the target on that proposal. Otherwise keep
+    # the longest valid first step found to allow more growth next time.
     growth = _step_factor("rk23", 0.0)
     fallback = None
     # Quarter stages repeat every four spacings on a uniform grid.
@@ -397,7 +397,7 @@ def _rk23_split(start, target, nominal, minimum):
                 ):
                     if target - mid <= growth * (mid - start):
                         return mid
-                    if fallback is None:
+                    if fallback is None or mid > fallback:
                         fallback = mid
             left = math.nextafter(left, start)
             right = math.nextafter(right, target)
