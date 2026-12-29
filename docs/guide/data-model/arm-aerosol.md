@@ -254,11 +254,14 @@ A nonzero or missing `qc_sp2_cnts` code masks only the affected bin.
 Mass uses its own QC. Revisions 1.0 and 1.1 can omit QC. Revision 1.2
 and unknown revisions require QC for each reported channel. The MOSAiC
 1.0 file spells the mass field `SP2_rBC_conc`. Mass-only files remain
-readable.
+readable. If a file includes bin concentrations, missing or invalid limits,
+inconsistent medians or absent required QC stop the entire import.
 
 Use `time_bounds_start` and `time_bounds_end` for each scan when supplied.
 Check their `source_unit` in `sp2.manifest["context_variables"]`. Bounds
-without units inherit the time coordinate's units. The profile's `averaging`
+without units inherit the time coordinate's units. The edges are numeric
+source values. For a bare `s`, confirm the time origin before aligning
+scans with a filter. The profile's `averaging`
 entry keeps the original `time_unit` and any `bound_offsets`. The reader
 leaves `time_utc` unchanged and infers no intervals from gaps between scans.
 Reimport the original NetCDF to recover these details in older measurements.

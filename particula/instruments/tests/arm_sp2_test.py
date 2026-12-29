@@ -251,3 +251,51 @@ def test_sp2_mass_only_context(tmp_path):
     )
     assert product.frame["time_bounds_start"].to_list() == [0, None, 180]
     assert product.frame["sp2_rbc_conc"].to_list() == [1e-10, None, 3e-10]
+
+
+@pytest.mark.parametrize("medians", [True, False])
+def test_sp2_process_bin_coordinates(tmp_path, medians):
+    """Processes can select a valid channel but cannot mix different limits."""
+    pytest.importorskip("pint")
+    from particula.data import FieldContract, MeasurementProcess
+
+    path = tmp_path / "sp2.nc"
+    _write(path, medians=medians)
+    product = read_arm_aerosol(path)
+    bins = FieldContract("number_per_bin", "1/m^3", axes=("bin",))
+    process = MeasurementProcess(
+        "example.sp2.first_bin_mean",
+        "1",
+        inputs={"left": bins, "right": bins},
+        output=FieldContract("number_concentration", "1/m^3"),
+        output_field="first_bin_mean",
+        implementation=lambda left, right: (left.arr.get(0) + right.arr.get(0))
+        / 2,
+    )
+    result = process.execute(left=product, right=product)
+    assert result.frame["first_bin_mean"].to_list() == [5e7, 3e7, None]
+    assert (
+        result.manifest["lineage"]["parents"]["left"]["field"]["grids"]
+        == product.grids
+    )
+    with netcdf_file(path, "a") as ds:
+        ds.variables["bin_bounds"][0, 0] = 0.09
+    with pytest.raises(ValueError, match="common coordinate grid"):
+        process.execute(left=product, right=read_arm_aerosol(path))
+
+
+def test_sp2_absent_context(tmp_path):
+    """Missing calibration and interval metadata stay unknown."""
+    path = tmp_path / "sp2.nc"
+    _write(path)
+    with netcdf_file(path, "a") as ds:
+        del ds.variables["time_bounds"]
+        for key in ("Calibration", "cal_values", "dod_version"):
+            del ds._attributes[key]
+    product = read_arm_aerosol(path)
+    profile = product.manifest["profile"]
+    assert profile["sp2_calibration"] == {}
+    assert profile["averaging"] == {"time_unit": _EPOCH}
+    assert "time_bounds_start" not in product.frame.columns
+    assert "time_bounds_end" not in product.frame.columns
+    assert product.frame["sp2_cnts"].to_list()[1] == [3e7, None]
