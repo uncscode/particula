@@ -16,7 +16,9 @@ zero wall potential and optional electric-field drift. Also provides
 and
 ``Dilution`` are the supported dilution construction APIs; low-level aerosol
 mutation and finite-step helpers remain available only from the concrete
-``particula.dynamics.dilution`` module.
+``particula.dynamics.dilution`` module. The separate CPU helper
+``get_material_vapor_exchange_step`` exchanges one vapor with a material
+whose stored mass stays outside the ventilated gas columns.
 
 Nucleation exports provide the bounded public construction surface for immutable
 activation and kinetic potential-rate strategies. ``NucleationSourceConfig``
@@ -48,6 +50,7 @@ helpers remain concrete-only.
 - `particula.dynamics.equilibrium_parcel`
 - `particula.dynamics.forced_parcel`
 - `particula.dynamics.ions`
+- `particula.dynamics.material_vapor`
 - `particula.dynamics.multivapor_parcel`
 - `particula.dynamics.nucleation`
 - `particula.dynamics.optical_heating`
