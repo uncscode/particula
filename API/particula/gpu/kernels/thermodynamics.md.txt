@@ -17,12 +17,36 @@ use the canonical water/ice equations and reserve all four parameter slots.
 *attribute* · *module attribute*
 
 ```python
-THERMODYNAMICS_MODE_BUCK = wp.int32(1)
+THERMODYNAMICS_MODE_BUCK = wp.int32(BUCK_MODES['auto'])
 ```
 
-Canonical Buck water/ice mode; all four parameter slots are unused.
+Buck over ice below 273.15 K and liquid at and above it.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L42-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L45-L45)
+
+## particula.gpu.kernels.thermodynamics.THERMODYNAMICS_MODE_BUCK_ICE
+
+*attribute* · *module attribute*
+
+```python
+THERMODYNAMICS_MODE_BUCK_ICE = wp.int32(BUCK_MODES['ice'])
+```
+
+Buck over ice, extrapolated above 273.15 K.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L51-L51)
+
+## particula.gpu.kernels.thermodynamics.THERMODYNAMICS_MODE_BUCK_LIQUID
+
+*attribute* · *module attribute*
+
+```python
+THERMODYNAMICS_MODE_BUCK_LIQUID = wp.int32(BUCK_MODES['liquid'])
+```
+
+Buck over liquid water, including supercooled water.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L48-L48)
 
 ## particula.gpu.kernels.thermodynamics.THERMODYNAMICS_MODE_CONSTANT
 
@@ -34,7 +58,7 @@ THERMODYNAMICS_MODE_CONSTANT = wp.int32(0)
 
 Constant vapor-pressure mode; parameter zero is pressure in Pa.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L39-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L42-L42)
 
 ## particula.gpu.kernels.thermodynamics.ThermodynamicsConfig
 
@@ -59,7 +83,7 @@ because the evaluator uses canonical water/ice equations.
 - `parameters` (`Any`) — Per-species ``wp.float64`` parameters with shape ``(n_species, 4)``. Slot zero is constant-mode pressure in Pa; all four slots are reserved and unused for Buck mode.
 - `molar_mass_reference` (`Any`) — Ordered ``wp.float64`` compatibility fingerprint with shape ``(n_species,)``.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L60-L83)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L69-L92)
 
 ### particula.gpu.kernels.thermodynamics.ThermodynamicsConfig.allow_zero_pressure
 
@@ -69,7 +93,7 @@ because the evaluator uses canonical water/ice equations.
 allow_zero_pressure: bool = False
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L83-L83)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L92-L92)
 
 ### particula.gpu.kernels.thermodynamics.ThermodynamicsConfig.modes
 
@@ -79,7 +103,7 @@ allow_zero_pressure: bool = False
 modes: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L80-L80)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L89-L89)
 
 ### particula.gpu.kernels.thermodynamics.ThermodynamicsConfig.molar_mass_reference
 
@@ -89,7 +113,7 @@ modes: Any
 molar_mass_reference: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L82-L82)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L91-L91)
 
 ### particula.gpu.kernels.thermodynamics.ThermodynamicsConfig.parameters
 
@@ -99,7 +123,7 @@ molar_mass_reference: Any
 parameters: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L81-L81)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L90-L90)
 
 ### particula.gpu.kernels.thermodynamics.ThermodynamicsConfig.__init__
 
@@ -145,7 +169,7 @@ equations.
 - `ValueError` — If an input violates the device-array contract or the
 configuration is invalid. ``gas.vapor_pressure`` is unchanged.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L386-L445)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L406-L465)
 
 ## particula.gpu.kernels.thermodynamics.validate_thermodynamics_config
 
@@ -179,4 +203,4 @@ parameters, calculate vapor pressure, or refresh ``gas.vapor_pressure``.
 - `ValueError` — If the configuration schema, device locality, values, or
 ordered molar-mass fingerprint is invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L141-L248)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L150-L257)

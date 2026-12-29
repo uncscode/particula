@@ -125637,7 +125637,7 @@ def _excluded_attributes(value)
 
 Return transient or non-CPU attributes omitted from CPU identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L116-L141)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L116-L144)
 
 ## particula.execution.cpu_configuration._freeze
 
@@ -125649,7 +125649,7 @@ def _freeze(value)
 
 Represent configuration as data, without retaining live objects.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L144-L175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L147-L178)
 
 ## particula.execution.cpu_configuration.condensation_identity
 
@@ -125661,7 +125661,7 @@ def condensation_identity(strategy)
 
 Retain all declared CPU transport, mapping and thermodynamic inputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L178-L180)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L181-L183)
 
 ## particula.execution.cpu_configuration.cpu_process_identity
 
@@ -125673,7 +125673,7 @@ def cpu_process_identity(process)
 
 Retain native configuration without imposing GPU capability limits.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L183-L206)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L186-L209)
 
 ---
 
@@ -131882,7 +131882,7 @@ Particle absolute tolerance is kg per representative; gas absolute
 tolerance is kg/m³. Step durations are seconds. Error control covers
 condensation only, not error from the enclosing sequential composition.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L38-L75)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L41-L78)
 
 ### particula.execution.gpu_coupled.GPUCondensationControls.first_step
 
@@ -131892,7 +131892,7 @@ condensation only, not error from the enclosing sequential composition.
 first_step: float = 1e-06
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L51-L51)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L54-L54)
 
 ### particula.execution.gpu_coupled.GPUCondensationControls.gas_atol
 
@@ -131902,7 +131902,7 @@ first_step: float = 1e-06
 gas_atol: float = 1e-12
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L50-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L53-L53)
 
 ### particula.execution.gpu_coupled.GPUCondensationControls.max_step
 
@@ -131912,7 +131912,7 @@ gas_atol: float = 1e-12
 max_step: float = 1000.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L53-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L56-L56)
 
 ### particula.execution.gpu_coupled.GPUCondensationControls.max_trials
 
@@ -131922,7 +131922,7 @@ max_step: float = 1000.0
 max_trials: int = 100
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L54-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L57-L57)
 
 ### particula.execution.gpu_coupled.GPUCondensationControls.method
 
@@ -131932,7 +131932,7 @@ max_trials: int = 100
 method: str = 'ros3'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L47-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L50-L50)
 
 ### particula.execution.gpu_coupled.GPUCondensationControls.min_step
 
@@ -131942,7 +131942,7 @@ method: str = 'ros3'
 min_step: float = 1e-14
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L52-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L55-L55)
 
 ### particula.execution.gpu_coupled.GPUCondensationControls.particle_atol
 
@@ -131952,7 +131952,7 @@ min_step: float = 1e-14
 particle_atol: float = 1e-25
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L49-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L52-L52)
 
 ### particula.execution.gpu_coupled.GPUCondensationControls.rtol
 
@@ -131962,7 +131962,7 @@ particle_atol: float = 1e-25
 rtol: float = 1e-05
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L48-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L51-L51)
 
 ### particula.execution.gpu_coupled.GPUCondensationControls.__init__
 
@@ -131984,7 +131984,7 @@ def __post_init__()
 
 Reject invalid controls before physical state is allocated.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L56-L75)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L59-L78)
 
 ## particula.execution.gpu_coupled.GPUCoupledSimulation
 
@@ -132017,7 +132017,7 @@ Observations/checkpoints are available only between complete cycles.
 - `resident` (default: `False`) — Keep stage handoff and adaptive decisions on CUDA.
 - `coagulation_subcycling` (default: `None`) — Optional prepared coagulation policy for splitting collision work within each fixed event interval.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L121-L508)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L124-L511)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation._bat_table
 
@@ -132027,7 +132027,7 @@ Observations/checkpoints are available only between complete cycles.
 _bat_table = plan.values['bat_table']
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L181-L181)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L184-L184)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation._events
 
@@ -132037,7 +132037,7 @@ _bat_table = plan.values['bat_table']
 _events = prepare_simulation(events, aerosol, device=device, time_step=time_step, root_seed=root_seed, logical_box_ids=logical_box_ids, coagulation_subcycling=coagulation_subcycling, time=time)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L186-L195)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L189-L198)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation._molar_mass
 
@@ -132047,7 +132047,7 @@ _events = prepare_simulation(events, aerosol, device=device, time_step=time_step
 _molar_mass = aerosol.gas.molar_mass.copy()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L183-L183)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L186-L186)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation._vapor
 
@@ -132057,7 +132057,7 @@ _molar_mass = aerosol.gas.molar_mass.copy()
 _vapor = plan.values['vapor']
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L182-L182)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L185-L185)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.completed_steps
 
@@ -132069,7 +132069,7 @@ completed_steps
 
 Return successfully completed coupled cycles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L275-L278)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L278-L281)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.controls
 
@@ -132081,7 +132081,7 @@ controls
 
 Return immutable condensation controls.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L238-L240)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L241-L243)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.device
 
@@ -132093,7 +132093,7 @@ device
 
 Return the prepared event device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L259-L261)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L262-L264)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.order
 
@@ -132105,7 +132105,7 @@ order
 
 Return the frozen sequential composition order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L233-L235)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L236-L238)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.time
 
@@ -132117,7 +132117,7 @@ time
 
 Return the last complete cycle time, never an intermediate time.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L269-L272)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L272-L275)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.time_step
 
@@ -132129,7 +132129,7 @@ time_step
 
 Return the frozen event interval [s].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L264-L266)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L267-L269)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.__enter__
 
@@ -132141,7 +132141,7 @@ def __enter__()
 
 Enter the active owner's explicit resource scope.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L501-L504)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L504-L507)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.__exit__
 
@@ -132153,7 +132153,7 @@ def __exit__(*_exc)
 
 Release event resources on normal exit and exceptions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L506-L508)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L509-L511)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.__init__
 
@@ -132165,7 +132165,7 @@ def __init__(aerosol, events, strategy, *, device, time_step, order='events-firs
 
 Validate both components and allocate persistent event resources.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L146-L201)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L149-L204)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation._accumulate_condensation_work
 
@@ -132177,7 +132177,7 @@ def _accumulate_condensation_work(flow)
 
 Record work without downloading physical state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L335-L341)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L338-L344)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation._condense
 
@@ -132187,7 +132187,7 @@ Record work without downloading physical state.
 def _condense(start, end)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L280-L333)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L283-L336)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation._configure
 
@@ -132197,7 +132197,7 @@ def _condense(start, end)
 def _configure(strategy, order, controls)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L222-L230)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L225-L233)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation._initialize_condensation
 
@@ -132209,7 +132209,7 @@ def _initialize_condensation(aerosol, resident)
 
 Allocate one resident adaptive owner when explicitly requested.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L203-L220)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L206-L223)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation._initialize_counters
 
@@ -132219,7 +132219,7 @@ Allocate one resident adaptive owner when explicitly requested.
 def _initialize_counters()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L242-L249)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L245-L252)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation._ready
 
@@ -132229,7 +132229,7 @@ def _initialize_counters()
 def _ready()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L251-L256)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L254-L259)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation._saturation
 
@@ -132239,7 +132239,7 @@ def _ready()
 def _saturation(gas, temperature)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L408-L421)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L411-L424)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.capture_events
 
@@ -132251,7 +132251,7 @@ def capture_events()
 
 Capture only the fixed event sequence.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L483-L487)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L486-L490)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.checkpoint
 
@@ -132263,7 +132263,7 @@ def checkpoint()
 
 Explicitly download exact event/RNG continuation between cycles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L489-L495)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L492-L498)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.close
 
@@ -132275,7 +132275,7 @@ def close()
 
 Release persistent event resources, including captured graphs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L497-L499)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L500-L502)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.coagulation_diagnostics
 
@@ -132287,7 +132287,7 @@ def coagulation_diagnostics()
 
 Return compact diagnostics for the most recent collision interval.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L479-L481)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L482-L484)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.diagnostics
 
@@ -132299,7 +132299,7 @@ def diagnostics()
 
 Download box reductions and derive observed saturation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L433-L443)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L436-L446)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.run
 
@@ -132311,7 +132311,7 @@ def run(steps)
 
 Complete a nonnegative integer number of fixed coupled cycles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L397-L406)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L400-L409)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.snapshot
 
@@ -132323,7 +132323,7 @@ def snapshot()
 
 Explicitly download detached native state after a complete cycle.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L423-L431)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L426-L434)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.step
 
@@ -132340,7 +132340,7 @@ grid point are admitted only when that tolerance is below a quarter
 cycle. The event clock, physical interval and restart state are
 unchanged.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L343-L395)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L346-L398)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.update_environment
 
@@ -132352,7 +132352,7 @@ def update_environment(temperature=None, pressure=None)
 
 Explicitly upload between-cycle temperature [K] and pressure [Pa].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L445-L451)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L448-L454)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.update_gas
 
@@ -132364,7 +132364,7 @@ def update_gas(concentration)
 
 Explicitly upload full-gas concentration [kg/m³] between cycles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L453-L457)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L456-L460)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.update_gas_species
 
@@ -132383,7 +132383,7 @@ current device temperature. Each species may occur in only one mapping.
 Validation precedes physical mutation. This explicit forcing boundary
 uploads only prescribed targets and reads scalar validation status.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L459-L477)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L462-L480)
 
 ## particula.execution.gpu_coupled._condensation_profile
 
@@ -132395,7 +132395,7 @@ def _condensation_profile(aerosol, strategy, method)
 
 Validate the shared GPU profile, including empty boundary populations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L107-L118)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L110-L121)
 
 ## particula.execution.gpu_coupled._validate_events
 
@@ -132407,7 +132407,7 @@ def _validate_events(processes, aerosol)
 
 Exclude derived-field consumers and unsupported custom ownership.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L78-L104)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L81-L107)
 
 ---
 
@@ -146735,7 +146735,7 @@ def _activity_plan(activity, particles, gas, pairs, vapor)
 
 Translate material activities to the direct solver configuration.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L125-L220)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L126-L221)
 
 ## particula.execution.prepared_condensation._surface_plan
 
@@ -146747,7 +146747,7 @@ def _surface_plan(surface, particles)
 
 Require an exact static or single-phase volume-weighted surface law.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L77-L122)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L78-L123)
 
 ## particula.execution.prepared_condensation._vapor_plan
 
@@ -146759,7 +146759,7 @@ def _vapor_plan(strategy, width, *, allow_zero=False)
 
 Freeze constant/Buck definitions in complete gas order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L35-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L36-L75)
 
 ## particula.execution.prepared_condensation._vector
 
@@ -146771,7 +146771,7 @@ def _vector(value, width, name, *, positive=False)
 
 Normalize finite nonnegative scalar/vector metadata without aliasing.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L20-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L21-L33)
 
 ## particula.execution.prepared_condensation.compile_condensation
 
@@ -146783,7 +146783,7 @@ def compile_condensation(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Allocate retained thermodynamics, species maps and transport sidecars.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L391-L540)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L392-L541)
 
 ## particula.execution.prepared_condensation.configure_reduction
 
@@ -146795,7 +146795,7 @@ def configure_reduction(plans, mode, shape, device, *, statistical=False)
 
 Freeze the summation order in built-in condensation checkpoints.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L345-L388)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L346-L389)
 
 ## particula.execution.prepared_condensation.plan_condensation
 
@@ -146807,7 +146807,7 @@ def plan_condensation(process, aerosol, *, allow_zero_vapor=False) -> _ProcessPl
 
 Freeze representable physical parameters before any upload.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L223-L342)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L224-L343)
 
 ---
 
@@ -164608,7 +164608,7 @@ Methods:
 > - "Atmospheric Pressure Unit Conversions,"
 >   [Wikipedia](https://en.wikipedia.org/wiki/Pascal_(unit))
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L46-L149)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L47-L150)
 
 ### particula.gas.AntoineVaporPressureBuilder.a
 
@@ -164618,7 +164618,7 @@ Methods:
 a = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L105-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L106-L106)
 
 ### particula.gas.AntoineVaporPressureBuilder.b
 
@@ -164628,7 +164628,7 @@ a = None
 b = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L106-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L107-L107)
 
 ### particula.gas.AntoineVaporPressureBuilder.c
 
@@ -164638,7 +164638,7 @@ b = None
 c = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L107-L107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L108-L108)
 
 ### particula.gas.AntoineVaporPressureBuilder.required_parameters
 
@@ -164665,7 +164665,7 @@ Initialize the Antoine vapor pressure builder.
 Sets up the builder with required parameters (a, b, c) for
 creating an AntoineVaporPressureStrategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L96-L107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L97-L108)
 
 ### particula.gas.AntoineVaporPressureBuilder.build
 
@@ -164682,7 +164682,7 @@ coefficients.
 
 - (`AntoineVaporPressureStrategy`) — Configured with coefficients a, b, and c.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L141-L149)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L142-L150)
 
 ### particula.gas.AntoineVaporPressureBuilder.set_a
 
@@ -164694,7 +164694,7 @@ def set_a(a: float, a_units: Optional[str] = None) -> AntoineVaporPressureBuilde
 
 Set the coefficient 'a' of the Antoine equation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L109-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L110-L120)
 
 ### particula.gas.AntoineVaporPressureBuilder.set_b
 
@@ -164706,7 +164706,7 @@ def set_b(b: float, b_units: str = 'K') -> AntoineVaporPressureBuilder
 
 Set the coefficient 'b' of the Antoine equation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L121-L129)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L122-L130)
 
 ### particula.gas.AntoineVaporPressureBuilder.set_c
 
@@ -164718,7 +164718,7 @@ def set_c(c: float, c_units: str = 'K') -> AntoineVaporPressureBuilder
 
 Set the coefficient 'c' of the Antoine equation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L131-L139)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L132-L140)
 
 ### particula.gas.AntoineVaporPressureBuilder.check_keys
 
@@ -164864,7 +164864,7 @@ vp = strategy.pure_vapor_pressure(temperature=373.15)
 > - Kelvin-based adaptation:
 >   https://onlinelibrary.wiley.com/doi/pdf/10.1002/9781118135341.app1
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L249-L330)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L250-L331)
 
 ### particula.gas.AntoineVaporPressureStrategy.MMHG_TO_PA
 
@@ -164874,7 +164874,7 @@ vp = strategy.pure_vapor_pressure(temperature=373.15)
 MMHG_TO_PA = 133.322
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L285-L285)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L286-L286)
 
 ### particula.gas.AntoineVaporPressureStrategy.a
 
@@ -164884,7 +164884,7 @@ MMHG_TO_PA = 133.322
 a = a
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L300-L300)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L301-L301)
 
 ### particula.gas.AntoineVaporPressureStrategy.b
 
@@ -164894,7 +164894,7 @@ a = a
 b = b
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L301-L301)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L302-L302)
 
 ### particula.gas.AntoineVaporPressureStrategy.c
 
@@ -164904,7 +164904,7 @@ b = b
 c = c
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L302-L302)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L303-L303)
 
 ### particula.gas.AntoineVaporPressureStrategy.__init__
 
@@ -164922,7 +164922,7 @@ Initialize the Antoine Vapor Pressure strategy.
 - `b` (`Union[float, NDArray[np.float64]]`) (default: `0.0`) — Coefficient 'b' in the Antoine equation (K).
 - `c` (`Union[float, NDArray[np.float64]]`) (default: `0.0`) — Coefficient 'c' in the Antoine equation (K).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L287-L302)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L288-L303)
 
 ### particula.gas.AntoineVaporPressureStrategy.pure_vapor_pressure
 
@@ -164957,7 +164957,7 @@ vapor_pressure = strategy.pure_vapor_pressure(
 > - Kelvin form:
 >     https://onlinelibrary.wiley.com/doi/pdf/10.1002/9781118135341.app1
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L304-L330)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L305-L331)
 
 ### particula.gas.AntoineVaporPressureStrategy.concentration
 
@@ -164992,7 +164992,7 @@ concentration = strategy.concentration(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L87-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L88-L116)
 
 ### particula.gas.AntoineVaporPressureStrategy.partial_pressure
 
@@ -165026,7 +165026,7 @@ partial_pressure = strategy.partial_pressure(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L60-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L61-L86)
 
 ### particula.gas.AntoineVaporPressureStrategy.saturation_concentration
 
@@ -165059,7 +165059,7 @@ saturation_concentration = strategy.saturation_concentration(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L147-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L148-L173)
 
 ### particula.gas.AntoineVaporPressureStrategy.saturation_ratio
 
@@ -165094,7 +165094,7 @@ saturation_ratio = strategy.saturation_ratio(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L117-L145)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L118-L146)
 
 ## particula.gas.ArblasterLiquidVaporPressureStrategy
 
@@ -165129,7 +165129,7 @@ strategy = ArblasterLiquidVaporPressureStrategy(coeffs)
 vp = strategy.pure_vapor_pressure(3000.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L546-L600)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L534-L588)
 
 ### particula.gas.ArblasterLiquidVaporPressureStrategy.coefficients
 
@@ -165139,7 +165139,7 @@ vp = strategy.pure_vapor_pressure(3000.0)
 coefficients = coefficients
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L574-L574)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L562-L562)
 
 ### particula.gas.ArblasterLiquidVaporPressureStrategy.__init__
 
@@ -165155,7 +165155,7 @@ Initialize with the 5-term polynomial coefficients.
 
 - `coefficients` (`tuple[float, float, float, float, float]`) — Tuple ``(A, B, C, D, E)`` for the correlation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L568-L574)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L556-L562)
 
 ### particula.gas.ArblasterLiquidVaporPressureStrategy.pure_vapor_pressure
 
@@ -165181,7 +165181,7 @@ Calculate vapor pressure from the 5-term polynomial.
 vp = strategy.pure_vapor_pressure(3000.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L576-L600)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L564-L588)
 
 ### particula.gas.ArblasterLiquidVaporPressureStrategy.concentration
 
@@ -165216,7 +165216,7 @@ concentration = strategy.concentration(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L87-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L88-L116)
 
 ### particula.gas.ArblasterLiquidVaporPressureStrategy.partial_pressure
 
@@ -165250,7 +165250,7 @@ partial_pressure = strategy.partial_pressure(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L60-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L61-L86)
 
 ### particula.gas.ArblasterLiquidVaporPressureStrategy.saturation_concentration
 
@@ -165283,7 +165283,7 @@ saturation_concentration = strategy.saturation_concentration(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L147-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L148-L173)
 
 ### particula.gas.ArblasterLiquidVaporPressureStrategy.saturation_ratio
 
@@ -165318,7 +165318,7 @@ saturation_ratio = strategy.saturation_ratio(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L117-L145)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L118-L146)
 
 ## particula.gas.ClausiusClapeyronStrategy
 
@@ -165369,7 +165369,7 @@ vp = strategy.pure_vapor_pressure(temperature=310)
 > - "Clausius–Clapeyron relation,"
 >   [Wikipedia](https://en.wikipedia.org/wiki/Clausius%E2%80%93Clapeyron_relation).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L333-L413)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L334-L414)
 
 ### particula.gas.ClausiusClapeyronStrategy.latent_heat
 
@@ -165379,7 +165379,7 @@ vp = strategy.pure_vapor_pressure(temperature=310)
 latent_heat = latent_heat
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L383-L383)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L384-L384)
 
 ### particula.gas.ClausiusClapeyronStrategy.pressure_initial
 
@@ -165389,7 +165389,7 @@ latent_heat = latent_heat
 pressure_initial = pressure_initial
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L385-L385)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L386-L386)
 
 ### particula.gas.ClausiusClapeyronStrategy.temperature_initial
 
@@ -165399,7 +165399,7 @@ pressure_initial = pressure_initial
 temperature_initial = temperature_initial
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L384-L384)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L385-L385)
 
 ### particula.gas.ClausiusClapeyronStrategy.__init__
 
@@ -165418,7 +165418,7 @@ heat of vaporization and the specific gas constant of the substance.
 - `temperature_initial` (`Union[float, NDArray[np.float64]]`) — Initial temperature in Kelvin.
 - `pressure_initial` (`Union[float, NDArray[np.float64]]`) — Initial vapor pressure in Pascals.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L369-L385)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L370-L386)
 
 ### particula.gas.ClausiusClapeyronStrategy.pure_vapor_pressure
 
@@ -165450,7 +165450,7 @@ vapor_pressure = strategy.pure_vapor_pressure(
 >
 > - https://en.wikipedia.org/wiki/Clausius%E2%80%93Clapeyron_relation
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L387-L413)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L388-L414)
 
 ### particula.gas.ClausiusClapeyronStrategy.concentration
 
@@ -165485,7 +165485,7 @@ concentration = strategy.concentration(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L87-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L88-L116)
 
 ### particula.gas.ClausiusClapeyronStrategy.partial_pressure
 
@@ -165519,7 +165519,7 @@ partial_pressure = strategy.partial_pressure(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L60-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L61-L86)
 
 ### particula.gas.ClausiusClapeyronStrategy.saturation_concentration
 
@@ -165552,7 +165552,7 @@ saturation_concentration = strategy.saturation_concentration(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L147-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L148-L173)
 
 ### particula.gas.ClausiusClapeyronStrategy.saturation_ratio
 
@@ -165587,7 +165587,7 @@ saturation_ratio = strategy.saturation_ratio(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L117-L145)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L118-L146)
 
 ## particula.gas.ClausiusClapeyronVaporPressureBuilder
 
@@ -165644,7 +165644,7 @@ Methods:
 > - Equation: dP/dT = L / (R * T^2)
 >   https://en.wikipedia.org/wiki/Clausius%E2%80%93Clapeyron_relation
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L152-L264)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L153-L265)
 
 ### particula.gas.ClausiusClapeyronVaporPressureBuilder.latent_heat
 
@@ -165654,7 +165654,7 @@ Methods:
 latent_heat = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L210-L210)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L211-L211)
 
 ### particula.gas.ClausiusClapeyronVaporPressureBuilder.pressure_initial
 
@@ -165664,7 +165664,7 @@ latent_heat = None
 pressure_initial = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L212-L212)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L213-L213)
 
 ### particula.gas.ClausiusClapeyronVaporPressureBuilder.temperature_initial
 
@@ -165674,7 +165674,7 @@ pressure_initial = None
 temperature_initial = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L211-L211)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L212-L212)
 
 ### particula.gas.ClausiusClapeyronVaporPressureBuilder.required_parameters
 
@@ -165702,7 +165702,7 @@ Sets up the builder with required parameters for creating a
 ClausiusClapeyronStrategy, including latent heat, initial
 temperature, and initial pressure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L197-L212)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L198-L213)
 
 ### particula.gas.ClausiusClapeyronVaporPressureBuilder.build
 
@@ -165718,7 +165718,7 @@ Validate parameters and return a ClausiusClapeyronStrategy object.
 
 - (`ClausiusClapeyronStrategy`) — Configured with latent heat, initial Temperature, and Pressure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L253-L264)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L254-L265)
 
 ### particula.gas.ClausiusClapeyronVaporPressureBuilder.set_latent_heat
 
@@ -165730,7 +165730,7 @@ def set_latent_heat(latent_heat: float, latent_heat_units: str) -> ClausiusClape
 
 Set the latent heat of vaporization: Default units J/mol.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L214-L225)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L215-L226)
 
 ### particula.gas.ClausiusClapeyronVaporPressureBuilder.set_pressure_initial
 
@@ -165742,7 +165742,7 @@ def set_pressure_initial(pressure_initial: float, pressure_initial_units: str) -
 
 Set the initial pressure. Default units: Pa.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L240-L251)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L241-L252)
 
 ### particula.gas.ClausiusClapeyronVaporPressureBuilder.set_temperature_initial
 
@@ -165754,7 +165754,7 @@ def set_temperature_initial(temperature_initial: float, temperature_initial_unit
 
 Set the initial temperature. Default units: K.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L227-L238)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L228-L239)
 
 ### particula.gas.ClausiusClapeyronVaporPressureBuilder.check_keys
 
@@ -166174,7 +166174,7 @@ setting the constant vapor pressure and then building the strategy object.
 > - Equation: P = vapor_pressure
 >   https://en.wikipedia.org/wiki/Vapor_pressure
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L267-L330)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L268-L331)
 
 ### particula.gas.ConstantVaporPressureBuilder.vapor_pressure
 
@@ -166184,7 +166184,7 @@ setting the constant vapor pressure and then building the strategy object.
 vapor_pressure = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L308-L308)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L309-L309)
 
 ### particula.gas.ConstantVaporPressureBuilder.required_parameters
 
@@ -166210,7 +166210,7 @@ Initialize the Constant vapor pressure builder.
 
 Sets up the builder with the required vapor_pressure parameter.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L301-L308)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L302-L309)
 
 ### particula.gas.ConstantVaporPressureBuilder.build
 
@@ -166226,7 +166226,7 @@ Validate parameters and return ConstantVaporPressureStrategy.
 
 - (`ConstantVaporPressureStrategy`) — Configured with vapor_pressure in Pa.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L323-L330)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L324-L331)
 
 ### particula.gas.ConstantVaporPressureBuilder.set_vapor_pressure
 
@@ -166238,7 +166238,7 @@ def set_vapor_pressure(vapor_pressure: float, vapor_pressure_units: str) -> Cons
 
 Set the constant vapor pressure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L310-L321)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L311-L322)
 
 ### particula.gas.ConstantVaporPressureBuilder.check_keys
 
@@ -166378,7 +166378,7 @@ vp = strategy.pure_vapor_pressure(temperature=300)
 >
 > - None
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L186-L246)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L187-L247)
 
 ### particula.gas.ConstantVaporPressureStrategy.vapor_pressure
 
@@ -166388,7 +166388,7 @@ vp = strategy.pure_vapor_pressure(temperature=300)
 vapor_pressure = vapor_pressure
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L222-L222)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L223-L223)
 
 ### particula.gas.ConstantVaporPressureStrategy.__init__
 
@@ -166404,7 +166404,7 @@ Initialize the Constant Vapor Pressure strategy.
 
 - `vapor_pressure` (`Union[float, NDArray[np.float64]]`) — The constant vapor pressure value in Pascals.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L216-L222)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L217-L223)
 
 ### particula.gas.ConstantVaporPressureStrategy.pure_vapor_pressure
 
@@ -166433,7 +166433,7 @@ vapor_pressure = strategy.pure_vapor_pressure(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L224-L246)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L225-L247)
 
 ### particula.gas.ConstantVaporPressureStrategy.concentration
 
@@ -166468,7 +166468,7 @@ concentration = strategy.concentration(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L87-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L88-L116)
 
 ### particula.gas.ConstantVaporPressureStrategy.partial_pressure
 
@@ -166502,7 +166502,7 @@ partial_pressure = strategy.partial_pressure(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L60-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L61-L86)
 
 ### particula.gas.ConstantVaporPressureStrategy.saturation_concentration
 
@@ -166535,7 +166535,7 @@ saturation_concentration = strategy.saturation_concentration(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L147-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L148-L173)
 
 ### particula.gas.ConstantVaporPressureStrategy.saturation_ratio
 
@@ -166570,7 +166570,7 @@ saturation_ratio = strategy.saturation_ratio(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L117-L145)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L118-L146)
 
 ## particula.gas.EnvironmentData
 
@@ -167635,7 +167635,7 @@ boiling point. A logistic weight provides a smooth changeover.
 Methods:
 - pure_vapor_pressure: Compute the blended vapor pressure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L603-L664)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L591-L652)
 
 ### particula.gas.LiquidClausiusHybridStrategy.boiling_point
 
@@ -167645,7 +167645,7 @@ Methods:
 boiling_point = boiling_point
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L639-L639)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L627-L627)
 
 ### particula.gas.LiquidClausiusHybridStrategy.clausius_strategy
 
@@ -167655,7 +167655,7 @@ boiling_point = boiling_point
 clausius_strategy = ClausiusClapeyronStrategy(latent_heat, temperature_initial, pressure_initial)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L636-L638)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L624-L626)
 
 ### particula.gas.LiquidClausiusHybridStrategy.liquid_strategy
 
@@ -167665,7 +167665,7 @@ clausius_strategy = ClausiusClapeyronStrategy(latent_heat, temperature_initial, 
 liquid_strategy = ArblasterLiquidVaporPressureStrategy(coefficients)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L633-L635)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L621-L623)
 
 ### particula.gas.LiquidClausiusHybridStrategy.transition_width
 
@@ -167675,7 +167675,7 @@ liquid_strategy = ArblasterLiquidVaporPressureStrategy(coefficients)
 transition_width = transition_width
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L640-L640)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L628-L628)
 
 ### particula.gas.LiquidClausiusHybridStrategy.__init__
 
@@ -167696,7 +167696,7 @@ Initialize the hybrid vapor pressure strategy.
 - `boiling_point` (`float`) — Temperature where weighting is 0.5.
 - `transition_width` (`float`) (default: `10.0`) — Width of the logistic transition in Kelvin.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L614-L640)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L602-L628)
 
 ### particula.gas.LiquidClausiusHybridStrategy.pure_vapor_pressure
 
@@ -167722,7 +167722,7 @@ Smoothly combine liquid and Clausius–Clapeyron approaches.
 vp = strategy.pure_vapor_pressure(boiling_point + 50.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L642-L664)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L630-L652)
 
 ### particula.gas.LiquidClausiusHybridStrategy.concentration
 
@@ -167757,7 +167757,7 @@ concentration = strategy.concentration(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L87-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L88-L116)
 
 ### particula.gas.LiquidClausiusHybridStrategy.partial_pressure
 
@@ -167791,7 +167791,7 @@ partial_pressure = strategy.partial_pressure(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L60-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L61-L86)
 
 ### particula.gas.LiquidClausiusHybridStrategy.saturation_concentration
 
@@ -167824,7 +167824,7 @@ saturation_concentration = strategy.saturation_concentration(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L147-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L148-L173)
 
 ### particula.gas.LiquidClausiusHybridStrategy.saturation_ratio
 
@@ -167859,7 +167859,7 @@ saturation_ratio = strategy.saturation_ratio(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L117-L145)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L118-L146)
 
 ## particula.gas.PowerLawLatentHeat
 
@@ -168274,7 +168274,7 @@ References:
   Organics. Environmental Science & Technology, 40(8), 2635–2643.
   [DOI](https://doi.org/10.1021/es052297c)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L333-L439)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L334-L440)
 
 ### particula.gas.SaturationConcentrationVaporPressureBuilder.molar_mass
 
@@ -168284,7 +168284,7 @@ References:
 molar_mass = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L386-L386)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L387-L387)
 
 ### particula.gas.SaturationConcentrationVaporPressureBuilder.saturation_concentration
 
@@ -168294,7 +168294,7 @@ molar_mass = None
 saturation_concentration = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L385-L385)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L386-L386)
 
 ### particula.gas.SaturationConcentrationVaporPressureBuilder.temperature
 
@@ -168304,7 +168304,7 @@ saturation_concentration = None
 temperature = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L387-L387)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L388-L388)
 
 ### particula.gas.SaturationConcentrationVaporPressureBuilder.required_parameters
 
@@ -168332,7 +168332,7 @@ Sets up the builder with required parameters for creating a
 ConstantVaporPressureStrategy from saturation concentration,
 molar mass, and temperature.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L370-L387)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L371-L388)
 
 ### particula.gas.SaturationConcentrationVaporPressureBuilder.build
 
@@ -168351,7 +168351,7 @@ ideal-gas relationship between concentration and partial pressure.
 - (`ConstantVaporPressureStrategy`) — ConstantVaporPressureStrategy containing the calculated vapor
 - (`ConstantVaporPressureStrategy`) — pressure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L423-L439)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L424-L440)
 
 ### particula.gas.SaturationConcentrationVaporPressureBuilder.set_saturation_concentration
 
@@ -168382,7 +168382,7 @@ Set the saturation concentration (C*, C^sat).
 > )
 > ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L389-L421)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L390-L422)
 
 ### particula.gas.SaturationConcentrationVaporPressureBuilder.check_keys
 
@@ -168546,7 +168546,7 @@ Builder for TableVaporPressureStrategy.
 Allows setting lookup tables of vapor pressure and temperature, handling
 optional unit conversion before constructing the strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L472-L517)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L480-L525)
 
 ### particula.gas.TableVaporPressureBuilder.vapor_pressure_table
 
@@ -168556,7 +168556,7 @@ optional unit conversion before constructing the strategy.
 vapor_pressure_table: NDArray[np.float64] | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L492-L492)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L500-L500)
 
 ### particula.gas.TableVaporPressureBuilder.required_parameters
 
@@ -168596,7 +168596,7 @@ Sets up the builder with required parameters for creating a
 TableVaporPressureStrategy from lookup tables of vapor pressure
 and temperature.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L482-L492)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L490-L500)
 
 ### particula.gas.TableVaporPressureBuilder.build
 
@@ -168608,7 +168608,7 @@ def build() -> TableVaporPressureStrategy
 
 Validate and construct a TableVaporPressureStrategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L510-L517)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L518-L525)
 
 ### particula.gas.TableVaporPressureBuilder.set_vapor_pressure_table
 
@@ -168620,7 +168620,7 @@ def set_vapor_pressure_table(vapor_pressure_table: NDArray[np.float64], vapor_pr
 
 Set the vapor pressure lookup table.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L494-L508)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L502-L516)
 
 ### particula.gas.TableVaporPressureBuilder.check_keys
 
@@ -168787,7 +168787,7 @@ strategy = TableVaporPressureStrategy(
 vp = strategy.pure_vapor_pressure(295.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L472-L543)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L460-L531)
 
 ### particula.gas.TableVaporPressureStrategy.temperatures
 
@@ -168797,7 +168797,7 @@ vp = strategy.pure_vapor_pressure(295.0)
 temperatures = table_temps[idx]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L531-L531)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L519-L519)
 
 ### particula.gas.TableVaporPressureStrategy.vapor_pressures
 
@@ -168807,7 +168807,7 @@ temperatures = table_temps[idx]
 vapor_pressures = table_pressures[idx]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L530-L530)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L518-L518)
 
 ### particula.gas.TableVaporPressureStrategy.__init__
 
@@ -168828,7 +168828,7 @@ Initialize the Table Vapor Pressure strategy.
 
 - `ValueError` — If temperature and pressure tables differ in length.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L509-L531)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L497-L519)
 
 ### particula.gas.TableVaporPressureStrategy.pure_vapor_pressure
 
@@ -168840,7 +168840,7 @@ def pure_vapor_pressure(temperature: Union[float, NDArray[np.float64]]) -> Union
 
 Interpolate the vapor pressure for the given temperature.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L533-L543)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L521-L531)
 
 ### particula.gas.TableVaporPressureStrategy.concentration
 
@@ -168875,7 +168875,7 @@ concentration = strategy.concentration(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L87-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L88-L116)
 
 ### particula.gas.TableVaporPressureStrategy.partial_pressure
 
@@ -168909,7 +168909,7 @@ partial_pressure = strategy.partial_pressure(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L60-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L61-L86)
 
 ### particula.gas.TableVaporPressureStrategy.saturation_concentration
 
@@ -168942,7 +168942,7 @@ saturation_concentration = strategy.saturation_concentration(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L147-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L148-L173)
 
 ### particula.gas.TableVaporPressureStrategy.saturation_ratio
 
@@ -168977,7 +168977,7 @@ saturation_ratio = strategy.saturation_ratio(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L117-L145)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L118-L146)
 
 ## particula.gas.VaporPressureFactory
 
@@ -169061,36 +169061,44 @@ Bases: `particula.gas.vapor_pressure_strategies.VaporPressureStrategy`
 
 Re-exported from: `particula.gas.vapor_pressure_strategies`
 
-Vapor pressure strategy using the Buck equation for water.
+Use Buck saturation pressure over the chosen water surface.
 
-This class computes water vapor pressure using the Buck equation, an
-empirically derived correlation often applied in meteorology to determine
-the saturation vapor pressure of water.
+**Parameters**
 
-Methods:
-- partial_pressure: Compute partial pressure from concentration.
-- concentration: Compute concentration from partial pressure.
-- saturation_ratio: Compute ratio of partial pressure to saturation
-  pressure.
-- saturation_concentration: Compute concentration at saturation pressure.
-- pure_vapor_pressure: Computes water vapor pressure from the Buck
-  equation.
+- `phase` (`str`) (default: `'auto'`) — "auto" uses ice below 273.15 K and liquid at and above it. "liquid" includes supercooled droplets. "ice" extrapolates the ice fit above 273.15 K. The choice does not model freezing.
 
 **Examples**
 
-```py title="Water Buck Vapor Pressure Example"
-strategy = WaterBuckStrategy()
-vp = strategy.pure_vapor_pressure(temperature=298.15)
-# Returns water vapor pressure in Pascals
+```py
+strategy = WaterBuckStrategy(phase="liquid")
+pressure_pa = strategy.pure_vapor_pressure(258.15)  # 191.41 Pa
 ```
 
-> **References**
->
-> - A. L. Buck, "New Equations for Computing Vapor Pressure...",
->   J. Appl. Meteor. Climatol. 20(12), 1527–1532 (1981).
-> - https://en.wikipedia.org/wiki/Arden_Buck_equation
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L417-L457)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L416-L469)
+### particula.gas.WaterBuckStrategy.phase
+
+*property* · *writable*
+
+```python
+phase: str
+```
+
+Return the configured Buck reference surface or "auto".
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L437-L439)
+
+### particula.gas.WaterBuckStrategy.__init__
+
+*method*
+
+```python
+def __init__(phase: str = 'auto') -> None
+```
+
+Select the saturation reference for all evaluations.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L432-L434)
 
 ### particula.gas.WaterBuckStrategy.pure_vapor_pressure
 
@@ -169100,32 +169108,17 @@ vp = strategy.pure_vapor_pressure(temperature=298.15)
 def pure_vapor_pressure(temperature: Union[float, NDArray[np.float64]]) -> Union[float, NDArray[np.float64]]
 ```
 
-Calculate vapor pressure using the Buck equation for water vapor.
+Evaluate the configured Buck fit.
 
 **Parameters**
 
-- `temperature` (`Union[float, NDArray[np.float64]]`) — Temperature in Kelvin.
+- `temperature` (`Union[float, NDArray[np.float64]]`) — Positive scalar or array of temperatures in K.
 
 **Returns**
 
-- (`Union[float, NDArray[np.float64]]`) — Vapor pressure in Pascals.
+- (`Union[float, NDArray[np.float64]]`) — Saturation vapor pressure in Pa with the temperature shape.
 
-**Examples**
-
-``` py title="Water Buck Vapor Pressure Calculation"
-vapor_pressure = strategy.pure_vapor_pressure(
-    temperature=300
-)
-```
-
-> **References**
->
-> - Buck, A. L., 1981: New Equations for Computing Vapor Pressure and
->   Enhancement Factor. J. Appl. Meteor. Climatol., 20, 1527-1532,
->   https://doi.org/10.1175/1520-0450(1981)020<1527:NEFCVP>2.0.CO;2.
-> - https://en.wikipedia.org/wiki/Arden_Buck_equation
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L445-L469)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L446-L457)
 
 ### particula.gas.WaterBuckStrategy.concentration
 
@@ -169160,7 +169153,7 @@ concentration = strategy.concentration(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L87-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L88-L116)
 
 ### particula.gas.WaterBuckStrategy.partial_pressure
 
@@ -169194,7 +169187,7 @@ partial_pressure = strategy.partial_pressure(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L60-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L61-L86)
 
 ### particula.gas.WaterBuckStrategy.saturation_concentration
 
@@ -169227,7 +169220,7 @@ saturation_concentration = strategy.saturation_concentration(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L147-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L148-L173)
 
 ### particula.gas.WaterBuckStrategy.saturation_ratio
 
@@ -169262,7 +169255,7 @@ saturation_ratio = strategy.saturation_ratio(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L117-L145)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L118-L146)
 
 ## particula.gas.WaterBuckVaporPressureBuilder
 
@@ -169276,20 +169269,23 @@ Bases: `particula.abc_builder.BuilderABC`
 
 Re-exported from: `particula.gas.vapor_pressure_builders`
 
-Builder class for WaterBuckStrategy.
+Build a Buck strategy with an optional saturation reference.
 
-This class facilitates the building of the WaterBuckStrategy object.
-Which as of now has no additional parameters to set but could be
-extended in the future (e.g., ice-only calculations).
+The default "auto" uses ice below 273.15 K and liquid at and above it.
+Choose "liquid" for supercooled droplets or "ice" for a fixed ice
+reference (extrapolated above 273.15 K).
 
-> **Example**
->
-> ```py title="WaterBuckVaporPressureBuilder"
-> import particula as par
-> strategy = par.gas.WaterBuckVaporPressureBuilder().build()
-> ```
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L443-L477)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L442-L469)
+### particula.gas.WaterBuckVaporPressureBuilder.phase
+
+*attribute* · *instance attribute*
+
+```python
+phase = 'auto'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L454-L454)
 
 ### particula.gas.WaterBuckVaporPressureBuilder.required_parameters
 
@@ -169308,14 +169304,12 @@ Inherited from: `particula.abc_builder.BuilderABC`
 *method*
 
 ```python
-def __init__()
+def __init__() -> None
 ```
 
-Initialize the Water Buck vapor pressure builder.
+Start with the temperature-dependent reference.
 
-Sets up the builder for creating a WaterBuckStrategy.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L456-L461)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L451-L454)
 
 ### particula.gas.WaterBuckVaporPressureBuilder.build
 
@@ -169325,46 +169319,45 @@ Sets up the builder for creating a WaterBuckStrategy.
 def build() -> WaterBuckStrategy
 ```
 
-Build and return a WaterBuckStrategy object.
+Build the configured water vapor pressure strategy.
 
-**Returns**
-
-- (`WaterBuckStrategy`) — Configured for water-specific Buck vapor pressure.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L463-L469)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L475-L477)
 
 ### particula.gas.WaterBuckVaporPressureBuilder.check_keys
 
 *method*
 
 ```python
-def check_keys(parameters: dict[str, Any]) -> None
+def check_keys(parameters: dict) -> None
 ```
 
-Inherited from: `particula.abc_builder.BuilderABC`
+Allow only the optional phase, which has no units.
 
-Check if the keys are present and valid.
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L461-L464)
 
-**Parameters**
+### particula.gas.WaterBuckVaporPressureBuilder.set_parameters
 
-- `parameters` (`dict[str, Any]`) — The parameters dictionary to check.
+*method*
 
-**Raises**
-
-- `ValueError` — If any required key is missing or if trying to set
-an invalid parameter.
-
-**Examples**
-
-```py
-builder = Builder()
-builder.check_keys({
-    "parameter1": 1,
-    "parameter2": 2,
-})
+```python
+def set_parameters(parameters: dict) -> WaterBuckVaporPressureBuilder
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/abc_builder.py#L53-L94)
+Apply the optional phase from the vapor pressure factory.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L466-L473)
+
+### particula.gas.WaterBuckVaporPressureBuilder.set_phase
+
+*method*
+
+```python
+def set_phase(phase: str) -> WaterBuckVaporPressureBuilder
+```
+
+Select "auto", "liquid" or "ice" for the saturation pressure.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L456-L459)
 
 ### particula.gas.WaterBuckVaporPressureBuilder.pre_build_check
 
@@ -169390,43 +169383,6 @@ builder.pre_build_check()
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/abc_builder.py#L132-L151)
-
-### particula.gas.WaterBuckVaporPressureBuilder.set_parameters
-
-*method*
-
-```python
-def set_parameters(parameters: dict[str, Any]) -> BuilderABC
-```
-
-Inherited from: `particula.abc_builder.BuilderABC`
-
-Set parameters from a dictionary, handling any '_units' suffix.
-
-**Parameters**
-
-- `parameters` (`dict[str, Any]`) — The parameters dictionary to set.
-
-**Returns**
-
-- `BuilderABC` (`BuilderABC`) — This builder object with the set parameters.
-
-**Raises**
-
-- `ValueError` — If any required key is missing.
-- `Warning` — If using default units for any parameter.
-
-**Examples**
-
-```py
-builder = Builder().set_parameters({
-    "parameter1": 1,
-    "parameter2": 2,
-    "parameter2_units": "K",
-})
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/abc_builder.py#L96-L130)
 
 ## particula.gas.get_antoine_vapor_pressure
 
@@ -169482,45 +169438,38 @@ par.gas.get_antoine_vapor_pressure(
 *function*
 
 ```python
-def get_buck_vapor_pressure(temperature: Union[float, NDArray[np.float64]]) -> Union[float, NDArray[np.float64]]
+def get_buck_vapor_pressure(temperature: Union[float, NDArray[np.float64]], phase: str = 'auto') -> Union[float, NDArray[np.float64]]
 ```
 
 Re-exported from: `particula.gas.properties.vapor_pressure_module`
 
-Calculate vapor pressure using the Buck equation for water vapor.
+Calculate Buck saturation vapor pressure over liquid water or ice.
 
-Uses separate empirical formulas below 0 °C and above 0 °C to compute
-water vapor pressure.
+The fits use temperature T in °C and give pressure in Pa without a
+moist-air enhancement factor.
 
-- For T < 0 °C, as
-    p = 6.1115 × exp( (23.036 - T/333.7) × T / (279.82 + T ) ) × 100
-- For T ≥ 0 °C, as
-    p = 6.1121 × exp( (18.678 - T/234.5) × T / (257.14 + T ) ) × 100
-    - p is Vapor pressure [Pa].
-    - T is Temperature in Celsius [°C] (converted internally from Kelvin).
+- Ice: p = 6.1115 × exp((23.036 - T/333.7) × T / (279.82 + T)) × 100
+- Liquid: p = 6.1121 × exp((18.678 - T/234.5) × T / (257.14 + T)) × 100
 
 **Parameters**
 
-- `temperature` (`Union[float, NDArray[np.float64]]`) — Temperature in Kelvin [K].
+- `temperature` (`Union[float, NDArray[np.float64]]`) — Positive absolute temperature in K, scalar or array.
+- `phase` (`str`) (default: `'auto'`) — "auto" uses ice below 273.15 K and liquid at and above it. "liquid" includes supercooled water. "ice" always uses the ice fit, an extrapolation above 273.15 K.
 
 **Returns**
 
-- (`Union[float, NDArray[np.float64]]`) — Vapor pressure in Pascals [Pa].
+- (`Union[float, NDArray[np.float64]]`) — Saturation vapor pressure in Pa with the input temperature shape.
 
-**Examples**
+**Raises**
 
-```py title="Example usage"
-import particula as par
-par.gas.get_buck_vapor_pressure(273.15)
-# Output: ~611 Pa (around ice point)
-```
+- `ValueError` — If the phase is unknown or temperature is invalid.
 
 > **References**
 >
-> - Buck, A. L., (1981)
-> - https://en.wikipedia.org/wiki/Arden_Buck_equation
+> Buck Research Instruments, CR-1A User's Manual, Appendix 1, Note 1.
+> https://www.hygrometers.com/wp-content/uploads/CR-1A-users-manual-2009-12.pdf#page=21
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/vapor_pressure_module.py#L121-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/vapor_pressure_module.py#L128-L169)
 
 ## particula.gas.get_clausius_clapeyron_vapor_pressure
 
@@ -173593,6 +173542,18 @@ Vapor pressure modules for calculating the vapor pressure of a gas.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/vapor_pressure_module.py#L1-L1)
 
+## particula.gas.properties.vapor_pressure_module._validate_buck_phase
+
+*function*
+
+```python
+def _validate_buck_phase(phase: str) -> str
+```
+
+Require one reference surface or the historical temperature switch.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/vapor_pressure_module.py#L121-L125)
+
 ## particula.gas.properties.vapor_pressure_module.get_antoine_vapor_pressure
 
 *function*
@@ -173645,43 +173606,36 @@ par.gas.get_antoine_vapor_pressure(
 *function*
 
 ```python
-def get_buck_vapor_pressure(temperature: Union[float, NDArray[np.float64]]) -> Union[float, NDArray[np.float64]]
+def get_buck_vapor_pressure(temperature: Union[float, NDArray[np.float64]], phase: str = 'auto') -> Union[float, NDArray[np.float64]]
 ```
 
-Calculate vapor pressure using the Buck equation for water vapor.
+Calculate Buck saturation vapor pressure over liquid water or ice.
 
-Uses separate empirical formulas below 0 °C and above 0 °C to compute
-water vapor pressure.
+The fits use temperature T in °C and give pressure in Pa without a
+moist-air enhancement factor.
 
-- For T < 0 °C, as
-    p = 6.1115 × exp( (23.036 - T/333.7) × T / (279.82 + T ) ) × 100
-- For T ≥ 0 °C, as
-    p = 6.1121 × exp( (18.678 - T/234.5) × T / (257.14 + T ) ) × 100
-    - p is Vapor pressure [Pa].
-    - T is Temperature in Celsius [°C] (converted internally from Kelvin).
+- Ice: p = 6.1115 × exp((23.036 - T/333.7) × T / (279.82 + T)) × 100
+- Liquid: p = 6.1121 × exp((18.678 - T/234.5) × T / (257.14 + T)) × 100
 
 **Parameters**
 
-- `temperature` (`Union[float, NDArray[np.float64]]`) — Temperature in Kelvin [K].
+- `temperature` (`Union[float, NDArray[np.float64]]`) — Positive absolute temperature in K, scalar or array.
+- `phase` (`str`) (default: `'auto'`) — "auto" uses ice below 273.15 K and liquid at and above it. "liquid" includes supercooled water. "ice" always uses the ice fit, an extrapolation above 273.15 K.
 
 **Returns**
 
-- (`Union[float, NDArray[np.float64]]`) — Vapor pressure in Pascals [Pa].
+- (`Union[float, NDArray[np.float64]]`) — Saturation vapor pressure in Pa with the input temperature shape.
 
-**Examples**
+**Raises**
 
-```py title="Example usage"
-import particula as par
-par.gas.get_buck_vapor_pressure(273.15)
-# Output: ~611 Pa (around ice point)
-```
+- `ValueError` — If the phase is unknown or temperature is invalid.
 
 > **References**
 >
-> - Buck, A. L., (1981)
-> - https://en.wikipedia.org/wiki/Arden_Buck_equation
+> Buck Research Instruments, CR-1A User's Manual, Appendix 1, Note 1.
+> https://www.hygrometers.com/wp-content/uploads/CR-1A-users-manual-2009-12.pdf#page=21
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/vapor_pressure_module.py#L121-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/vapor_pressure_module.py#L128-L169)
 
 ## particula.gas.properties.vapor_pressure_module.get_clausius_clapeyron_vapor_pressure
 
@@ -173768,7 +173722,7 @@ the same workflow:
 logger = logging.getLogger('particula')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L43-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L44-L44)
 
 ## particula.gas.vapor_pressure_builders.AntoineVaporPressureBuilder
 
@@ -173831,7 +173785,7 @@ Methods:
 > - "Atmospheric Pressure Unit Conversions,"
 >   [Wikipedia](https://en.wikipedia.org/wiki/Pascal_(unit))
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L46-L149)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L47-L150)
 
 ### particula.gas.vapor_pressure_builders.AntoineVaporPressureBuilder.a
 
@@ -173841,7 +173795,7 @@ Methods:
 a = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L105-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L106-L106)
 
 ### particula.gas.vapor_pressure_builders.AntoineVaporPressureBuilder.b
 
@@ -173851,7 +173805,7 @@ a = None
 b = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L106-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L107-L107)
 
 ### particula.gas.vapor_pressure_builders.AntoineVaporPressureBuilder.c
 
@@ -173861,7 +173815,7 @@ b = None
 c = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L107-L107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L108-L108)
 
 ### particula.gas.vapor_pressure_builders.AntoineVaporPressureBuilder.required_parameters
 
@@ -173888,7 +173842,7 @@ Initialize the Antoine vapor pressure builder.
 Sets up the builder with required parameters (a, b, c) for
 creating an AntoineVaporPressureStrategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L96-L107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L97-L108)
 
 ### particula.gas.vapor_pressure_builders.AntoineVaporPressureBuilder.build
 
@@ -173905,7 +173859,7 @@ coefficients.
 
 - (`AntoineVaporPressureStrategy`) — Configured with coefficients a, b, and c.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L141-L149)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L142-L150)
 
 ### particula.gas.vapor_pressure_builders.AntoineVaporPressureBuilder.set_a
 
@@ -173917,7 +173871,7 @@ def set_a(a: float, a_units: Optional[str] = None) -> AntoineVaporPressureBuilde
 
 Set the coefficient 'a' of the Antoine equation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L109-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L110-L120)
 
 ### particula.gas.vapor_pressure_builders.AntoineVaporPressureBuilder.set_b
 
@@ -173929,7 +173883,7 @@ def set_b(b: float, b_units: str = 'K') -> AntoineVaporPressureBuilder
 
 Set the coefficient 'b' of the Antoine equation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L121-L129)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L122-L130)
 
 ### particula.gas.vapor_pressure_builders.AntoineVaporPressureBuilder.set_c
 
@@ -173941,7 +173895,7 @@ def set_c(c: float, c_units: str = 'K') -> AntoineVaporPressureBuilder
 
 Set the coefficient 'c' of the Antoine equation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L131-L139)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L132-L140)
 
 ### particula.gas.vapor_pressure_builders.AntoineVaporPressureBuilder.check_keys
 
@@ -174091,7 +174045,7 @@ Methods:
 > - Equation: dP/dT = L / (R * T^2)
 >   https://en.wikipedia.org/wiki/Clausius%E2%80%93Clapeyron_relation
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L152-L264)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L153-L265)
 
 ### particula.gas.vapor_pressure_builders.ClausiusClapeyronVaporPressureBuilder.latent_heat
 
@@ -174101,7 +174055,7 @@ Methods:
 latent_heat = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L210-L210)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L211-L211)
 
 ### particula.gas.vapor_pressure_builders.ClausiusClapeyronVaporPressureBuilder.pressure_initial
 
@@ -174111,7 +174065,7 @@ latent_heat = None
 pressure_initial = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L212-L212)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L213-L213)
 
 ### particula.gas.vapor_pressure_builders.ClausiusClapeyronVaporPressureBuilder.temperature_initial
 
@@ -174121,7 +174075,7 @@ pressure_initial = None
 temperature_initial = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L211-L211)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L212-L212)
 
 ### particula.gas.vapor_pressure_builders.ClausiusClapeyronVaporPressureBuilder.required_parameters
 
@@ -174149,7 +174103,7 @@ Sets up the builder with required parameters for creating a
 ClausiusClapeyronStrategy, including latent heat, initial
 temperature, and initial pressure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L197-L212)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L198-L213)
 
 ### particula.gas.vapor_pressure_builders.ClausiusClapeyronVaporPressureBuilder.build
 
@@ -174165,7 +174119,7 @@ Validate parameters and return a ClausiusClapeyronStrategy object.
 
 - (`ClausiusClapeyronStrategy`) — Configured with latent heat, initial Temperature, and Pressure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L253-L264)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L254-L265)
 
 ### particula.gas.vapor_pressure_builders.ClausiusClapeyronVaporPressureBuilder.set_latent_heat
 
@@ -174177,7 +174131,7 @@ def set_latent_heat(latent_heat: float, latent_heat_units: str) -> ClausiusClape
 
 Set the latent heat of vaporization: Default units J/mol.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L214-L225)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L215-L226)
 
 ### particula.gas.vapor_pressure_builders.ClausiusClapeyronVaporPressureBuilder.set_pressure_initial
 
@@ -174189,7 +174143,7 @@ def set_pressure_initial(pressure_initial: float, pressure_initial_units: str) -
 
 Set the initial pressure. Default units: Pa.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L240-L251)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L241-L252)
 
 ### particula.gas.vapor_pressure_builders.ClausiusClapeyronVaporPressureBuilder.set_temperature_initial
 
@@ -174201,7 +174155,7 @@ def set_temperature_initial(temperature_initial: float, temperature_initial_unit
 
 Set the initial temperature. Default units: K.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L227-L238)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L228-L239)
 
 ### particula.gas.vapor_pressure_builders.ClausiusClapeyronVaporPressureBuilder.check_keys
 
@@ -174342,7 +174296,7 @@ setting the constant vapor pressure and then building the strategy object.
 > - Equation: P = vapor_pressure
 >   https://en.wikipedia.org/wiki/Vapor_pressure
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L267-L330)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L268-L331)
 
 ### particula.gas.vapor_pressure_builders.ConstantVaporPressureBuilder.vapor_pressure
 
@@ -174352,7 +174306,7 @@ setting the constant vapor pressure and then building the strategy object.
 vapor_pressure = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L308-L308)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L309-L309)
 
 ### particula.gas.vapor_pressure_builders.ConstantVaporPressureBuilder.required_parameters
 
@@ -174378,7 +174332,7 @@ Initialize the Constant vapor pressure builder.
 
 Sets up the builder with the required vapor_pressure parameter.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L301-L308)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L302-L309)
 
 ### particula.gas.vapor_pressure_builders.ConstantVaporPressureBuilder.build
 
@@ -174394,7 +174348,7 @@ Validate parameters and return ConstantVaporPressureStrategy.
 
 - (`ConstantVaporPressureStrategy`) — Configured with vapor_pressure in Pa.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L323-L330)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L324-L331)
 
 ### particula.gas.vapor_pressure_builders.ConstantVaporPressureBuilder.set_vapor_pressure
 
@@ -174406,7 +174360,7 @@ def set_vapor_pressure(vapor_pressure: float, vapor_pressure_units: str) -> Cons
 
 Set the constant vapor pressure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L310-L321)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L311-L322)
 
 ### particula.gas.vapor_pressure_builders.ConstantVaporPressureBuilder.check_keys
 
@@ -174544,7 +174498,7 @@ References:
   Organics. Environmental Science & Technology, 40(8), 2635–2643.
   [DOI](https://doi.org/10.1021/es052297c)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L333-L439)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L334-L440)
 
 ### particula.gas.vapor_pressure_builders.SaturationConcentrationVaporPressureBuilder.molar_mass
 
@@ -174554,7 +174508,7 @@ References:
 molar_mass = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L386-L386)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L387-L387)
 
 ### particula.gas.vapor_pressure_builders.SaturationConcentrationVaporPressureBuilder.saturation_concentration
 
@@ -174564,7 +174518,7 @@ molar_mass = None
 saturation_concentration = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L385-L385)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L386-L386)
 
 ### particula.gas.vapor_pressure_builders.SaturationConcentrationVaporPressureBuilder.temperature
 
@@ -174574,7 +174528,7 @@ saturation_concentration = None
 temperature = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L387-L387)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L388-L388)
 
 ### particula.gas.vapor_pressure_builders.SaturationConcentrationVaporPressureBuilder.required_parameters
 
@@ -174602,7 +174556,7 @@ Sets up the builder with required parameters for creating a
 ConstantVaporPressureStrategy from saturation concentration,
 molar mass, and temperature.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L370-L387)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L371-L388)
 
 ### particula.gas.vapor_pressure_builders.SaturationConcentrationVaporPressureBuilder.build
 
@@ -174621,7 +174575,7 @@ ideal-gas relationship between concentration and partial pressure.
 - (`ConstantVaporPressureStrategy`) — ConstantVaporPressureStrategy containing the calculated vapor
 - (`ConstantVaporPressureStrategy`) — pressure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L423-L439)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L424-L440)
 
 ### particula.gas.vapor_pressure_builders.SaturationConcentrationVaporPressureBuilder.set_saturation_concentration
 
@@ -174652,7 +174606,7 @@ Set the saturation concentration (C*, C^sat).
 > )
 > ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L389-L421)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L390-L422)
 
 ### particula.gas.vapor_pressure_builders.SaturationConcentrationVaporPressureBuilder.check_keys
 
@@ -174814,7 +174768,7 @@ Builder for TableVaporPressureStrategy.
 Allows setting lookup tables of vapor pressure and temperature, handling
 optional unit conversion before constructing the strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L472-L517)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L480-L525)
 
 ### particula.gas.vapor_pressure_builders.TableVaporPressureBuilder.vapor_pressure_table
 
@@ -174824,7 +174778,7 @@ optional unit conversion before constructing the strategy.
 vapor_pressure_table: NDArray[np.float64] | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L492-L492)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L500-L500)
 
 ### particula.gas.vapor_pressure_builders.TableVaporPressureBuilder.required_parameters
 
@@ -174864,7 +174818,7 @@ Sets up the builder with required parameters for creating a
 TableVaporPressureStrategy from lookup tables of vapor pressure
 and temperature.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L482-L492)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L490-L500)
 
 ### particula.gas.vapor_pressure_builders.TableVaporPressureBuilder.build
 
@@ -174876,7 +174830,7 @@ def build() -> TableVaporPressureStrategy
 
 Validate and construct a TableVaporPressureStrategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L510-L517)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L518-L525)
 
 ### particula.gas.vapor_pressure_builders.TableVaporPressureBuilder.set_vapor_pressure_table
 
@@ -174888,7 +174842,7 @@ def set_vapor_pressure_table(vapor_pressure_table: NDArray[np.float64], vapor_pr
 
 Set the vapor pressure lookup table.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L494-L508)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L502-L516)
 
 ### particula.gas.vapor_pressure_builders.TableVaporPressureBuilder.check_keys
 
@@ -175018,20 +174972,23 @@ class WaterBuckVaporPressureBuilder(BuilderABC)
 
 Bases: `particula.abc_builder.BuilderABC`
 
-Builder class for WaterBuckStrategy.
+Build a Buck strategy with an optional saturation reference.
 
-This class facilitates the building of the WaterBuckStrategy object.
-Which as of now has no additional parameters to set but could be
-extended in the future (e.g., ice-only calculations).
+The default "auto" uses ice below 273.15 K and liquid at and above it.
+Choose "liquid" for supercooled droplets or "ice" for a fixed ice
+reference (extrapolated above 273.15 K).
 
-> **Example**
->
-> ```py title="WaterBuckVaporPressureBuilder"
-> import particula as par
-> strategy = par.gas.WaterBuckVaporPressureBuilder().build()
-> ```
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L443-L477)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L442-L469)
+### particula.gas.vapor_pressure_builders.WaterBuckVaporPressureBuilder.phase
+
+*attribute* · *instance attribute*
+
+```python
+phase = 'auto'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L454-L454)
 
 ### particula.gas.vapor_pressure_builders.WaterBuckVaporPressureBuilder.required_parameters
 
@@ -175050,14 +175007,12 @@ Inherited from: `particula.abc_builder.BuilderABC`
 *method*
 
 ```python
-def __init__()
+def __init__() -> None
 ```
 
-Initialize the Water Buck vapor pressure builder.
+Start with the temperature-dependent reference.
 
-Sets up the builder for creating a WaterBuckStrategy.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L456-L461)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L451-L454)
 
 ### particula.gas.vapor_pressure_builders.WaterBuckVaporPressureBuilder.build
 
@@ -175067,46 +175022,45 @@ Sets up the builder for creating a WaterBuckStrategy.
 def build() -> WaterBuckStrategy
 ```
 
-Build and return a WaterBuckStrategy object.
+Build the configured water vapor pressure strategy.
 
-**Returns**
-
-- (`WaterBuckStrategy`) — Configured for water-specific Buck vapor pressure.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L463-L469)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L475-L477)
 
 ### particula.gas.vapor_pressure_builders.WaterBuckVaporPressureBuilder.check_keys
 
 *method*
 
 ```python
-def check_keys(parameters: dict[str, Any]) -> None
+def check_keys(parameters: dict) -> None
 ```
 
-Inherited from: `particula.abc_builder.BuilderABC`
+Allow only the optional phase, which has no units.
 
-Check if the keys are present and valid.
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L461-L464)
 
-**Parameters**
+### particula.gas.vapor_pressure_builders.WaterBuckVaporPressureBuilder.set_parameters
 
-- `parameters` (`dict[str, Any]`) — The parameters dictionary to check.
+*method*
 
-**Raises**
-
-- `ValueError` — If any required key is missing or if trying to set
-an invalid parameter.
-
-**Examples**
-
-```py
-builder = Builder()
-builder.check_keys({
-    "parameter1": 1,
-    "parameter2": 2,
-})
+```python
+def set_parameters(parameters: dict) -> WaterBuckVaporPressureBuilder
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/abc_builder.py#L53-L94)
+Apply the optional phase from the vapor pressure factory.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L466-L473)
+
+### particula.gas.vapor_pressure_builders.WaterBuckVaporPressureBuilder.set_phase
+
+*method*
+
+```python
+def set_phase(phase: str) -> WaterBuckVaporPressureBuilder
+```
+
+Select "auto", "liquid" or "ice" for the saturation pressure.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L456-L459)
 
 ### particula.gas.vapor_pressure_builders.WaterBuckVaporPressureBuilder.pre_build_check
 
@@ -175132,43 +175086,6 @@ builder.pre_build_check()
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/abc_builder.py#L132-L151)
-
-### particula.gas.vapor_pressure_builders.WaterBuckVaporPressureBuilder.set_parameters
-
-*method*
-
-```python
-def set_parameters(parameters: dict[str, Any]) -> BuilderABC
-```
-
-Inherited from: `particula.abc_builder.BuilderABC`
-
-Set parameters from a dictionary, handling any '_units' suffix.
-
-**Parameters**
-
-- `parameters` (`dict[str, Any]`) — The parameters dictionary to set.
-
-**Returns**
-
-- `BuilderABC` (`BuilderABC`) — This builder object with the set parameters.
-
-**Raises**
-
-- `ValueError` — If any required key is missing.
-- `Warning` — If using default units for any parameter.
-
-**Examples**
-
-```py
-builder = Builder().set_parameters({
-    "parameter1": 1,
-    "parameter2": 2,
-    "parameter2_units": "K",
-})
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/abc_builder.py#L96-L130)
 
 ---
 
@@ -175312,7 +175229,7 @@ vp = strategy.pure_vapor_pressure(temperature=373.15)
 > - Kelvin-based adaptation:
 >   https://onlinelibrary.wiley.com/doi/pdf/10.1002/9781118135341.app1
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L249-L330)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L250-L331)
 
 ### particula.gas.vapor_pressure_strategies.AntoineVaporPressureStrategy.MMHG_TO_PA
 
@@ -175322,7 +175239,7 @@ vp = strategy.pure_vapor_pressure(temperature=373.15)
 MMHG_TO_PA = 133.322
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L285-L285)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L286-L286)
 
 ### particula.gas.vapor_pressure_strategies.AntoineVaporPressureStrategy.a
 
@@ -175332,7 +175249,7 @@ MMHG_TO_PA = 133.322
 a = a
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L300-L300)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L301-L301)
 
 ### particula.gas.vapor_pressure_strategies.AntoineVaporPressureStrategy.b
 
@@ -175342,7 +175259,7 @@ a = a
 b = b
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L301-L301)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L302-L302)
 
 ### particula.gas.vapor_pressure_strategies.AntoineVaporPressureStrategy.c
 
@@ -175352,7 +175269,7 @@ b = b
 c = c
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L302-L302)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L303-L303)
 
 ### particula.gas.vapor_pressure_strategies.AntoineVaporPressureStrategy.__init__
 
@@ -175370,7 +175287,7 @@ Initialize the Antoine Vapor Pressure strategy.
 - `b` (`Union[float, NDArray[np.float64]]`) (default: `0.0`) — Coefficient 'b' in the Antoine equation (K).
 - `c` (`Union[float, NDArray[np.float64]]`) (default: `0.0`) — Coefficient 'c' in the Antoine equation (K).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L287-L302)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L288-L303)
 
 ### particula.gas.vapor_pressure_strategies.AntoineVaporPressureStrategy.pure_vapor_pressure
 
@@ -175405,7 +175322,7 @@ vapor_pressure = strategy.pure_vapor_pressure(
 > - Kelvin form:
 >     https://onlinelibrary.wiley.com/doi/pdf/10.1002/9781118135341.app1
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L304-L330)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L305-L331)
 
 ### particula.gas.vapor_pressure_strategies.AntoineVaporPressureStrategy.concentration
 
@@ -175440,7 +175357,7 @@ concentration = strategy.concentration(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L87-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L88-L116)
 
 ### particula.gas.vapor_pressure_strategies.AntoineVaporPressureStrategy.partial_pressure
 
@@ -175474,7 +175391,7 @@ partial_pressure = strategy.partial_pressure(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L60-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L61-L86)
 
 ### particula.gas.vapor_pressure_strategies.AntoineVaporPressureStrategy.saturation_concentration
 
@@ -175507,7 +175424,7 @@ saturation_concentration = strategy.saturation_concentration(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L147-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L148-L173)
 
 ### particula.gas.vapor_pressure_strategies.AntoineVaporPressureStrategy.saturation_ratio
 
@@ -175542,7 +175459,7 @@ saturation_ratio = strategy.saturation_ratio(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L117-L145)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L118-L146)
 
 ## particula.gas.vapor_pressure_strategies.ArblasterLiquidVaporPressureStrategy
 
@@ -175575,7 +175492,7 @@ strategy = ArblasterLiquidVaporPressureStrategy(coeffs)
 vp = strategy.pure_vapor_pressure(3000.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L546-L600)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L534-L588)
 
 ### particula.gas.vapor_pressure_strategies.ArblasterLiquidVaporPressureStrategy.coefficients
 
@@ -175585,7 +175502,7 @@ vp = strategy.pure_vapor_pressure(3000.0)
 coefficients = coefficients
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L574-L574)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L562-L562)
 
 ### particula.gas.vapor_pressure_strategies.ArblasterLiquidVaporPressureStrategy.__init__
 
@@ -175601,7 +175518,7 @@ Initialize with the 5-term polynomial coefficients.
 
 - `coefficients` (`tuple[float, float, float, float, float]`) — Tuple ``(A, B, C, D, E)`` for the correlation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L568-L574)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L556-L562)
 
 ### particula.gas.vapor_pressure_strategies.ArblasterLiquidVaporPressureStrategy.pure_vapor_pressure
 
@@ -175627,7 +175544,7 @@ Calculate vapor pressure from the 5-term polynomial.
 vp = strategy.pure_vapor_pressure(3000.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L576-L600)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L564-L588)
 
 ### particula.gas.vapor_pressure_strategies.ArblasterLiquidVaporPressureStrategy.concentration
 
@@ -175662,7 +175579,7 @@ concentration = strategy.concentration(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L87-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L88-L116)
 
 ### particula.gas.vapor_pressure_strategies.ArblasterLiquidVaporPressureStrategy.partial_pressure
 
@@ -175696,7 +175613,7 @@ partial_pressure = strategy.partial_pressure(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L60-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L61-L86)
 
 ### particula.gas.vapor_pressure_strategies.ArblasterLiquidVaporPressureStrategy.saturation_concentration
 
@@ -175729,7 +175646,7 @@ saturation_concentration = strategy.saturation_concentration(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L147-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L148-L173)
 
 ### particula.gas.vapor_pressure_strategies.ArblasterLiquidVaporPressureStrategy.saturation_ratio
 
@@ -175764,7 +175681,7 @@ saturation_ratio = strategy.saturation_ratio(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L117-L145)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L118-L146)
 
 ## particula.gas.vapor_pressure_strategies.ClausiusClapeyronStrategy
 
@@ -175813,7 +175730,7 @@ vp = strategy.pure_vapor_pressure(temperature=310)
 > - "Clausius–Clapeyron relation,"
 >   [Wikipedia](https://en.wikipedia.org/wiki/Clausius%E2%80%93Clapeyron_relation).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L333-L413)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L334-L414)
 
 ### particula.gas.vapor_pressure_strategies.ClausiusClapeyronStrategy.latent_heat
 
@@ -175823,7 +175740,7 @@ vp = strategy.pure_vapor_pressure(temperature=310)
 latent_heat = latent_heat
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L383-L383)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L384-L384)
 
 ### particula.gas.vapor_pressure_strategies.ClausiusClapeyronStrategy.pressure_initial
 
@@ -175833,7 +175750,7 @@ latent_heat = latent_heat
 pressure_initial = pressure_initial
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L385-L385)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L386-L386)
 
 ### particula.gas.vapor_pressure_strategies.ClausiusClapeyronStrategy.temperature_initial
 
@@ -175843,7 +175760,7 @@ pressure_initial = pressure_initial
 temperature_initial = temperature_initial
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L384-L384)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L385-L385)
 
 ### particula.gas.vapor_pressure_strategies.ClausiusClapeyronStrategy.__init__
 
@@ -175862,7 +175779,7 @@ heat of vaporization and the specific gas constant of the substance.
 - `temperature_initial` (`Union[float, NDArray[np.float64]]`) — Initial temperature in Kelvin.
 - `pressure_initial` (`Union[float, NDArray[np.float64]]`) — Initial vapor pressure in Pascals.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L369-L385)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L370-L386)
 
 ### particula.gas.vapor_pressure_strategies.ClausiusClapeyronStrategy.pure_vapor_pressure
 
@@ -175894,7 +175811,7 @@ vapor_pressure = strategy.pure_vapor_pressure(
 >
 > - https://en.wikipedia.org/wiki/Clausius%E2%80%93Clapeyron_relation
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L387-L413)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L388-L414)
 
 ### particula.gas.vapor_pressure_strategies.ClausiusClapeyronStrategy.concentration
 
@@ -175929,7 +175846,7 @@ concentration = strategy.concentration(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L87-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L88-L116)
 
 ### particula.gas.vapor_pressure_strategies.ClausiusClapeyronStrategy.partial_pressure
 
@@ -175963,7 +175880,7 @@ partial_pressure = strategy.partial_pressure(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L60-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L61-L86)
 
 ### particula.gas.vapor_pressure_strategies.ClausiusClapeyronStrategy.saturation_concentration
 
@@ -175996,7 +175913,7 @@ saturation_concentration = strategy.saturation_concentration(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L147-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L148-L173)
 
 ### particula.gas.vapor_pressure_strategies.ClausiusClapeyronStrategy.saturation_ratio
 
@@ -176031,7 +175948,7 @@ saturation_ratio = strategy.saturation_ratio(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L117-L145)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L118-L146)
 
 ## particula.gas.vapor_pressure_strategies.ConstantVaporPressureStrategy
 
@@ -176074,7 +175991,7 @@ vp = strategy.pure_vapor_pressure(temperature=300)
 >
 > - None
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L186-L246)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L187-L247)
 
 ### particula.gas.vapor_pressure_strategies.ConstantVaporPressureStrategy.vapor_pressure
 
@@ -176084,7 +176001,7 @@ vp = strategy.pure_vapor_pressure(temperature=300)
 vapor_pressure = vapor_pressure
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L222-L222)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L223-L223)
 
 ### particula.gas.vapor_pressure_strategies.ConstantVaporPressureStrategy.__init__
 
@@ -176100,7 +176017,7 @@ Initialize the Constant Vapor Pressure strategy.
 
 - `vapor_pressure` (`Union[float, NDArray[np.float64]]`) — The constant vapor pressure value in Pascals.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L216-L222)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L217-L223)
 
 ### particula.gas.vapor_pressure_strategies.ConstantVaporPressureStrategy.pure_vapor_pressure
 
@@ -176129,7 +176046,7 @@ vapor_pressure = strategy.pure_vapor_pressure(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L224-L246)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L225-L247)
 
 ### particula.gas.vapor_pressure_strategies.ConstantVaporPressureStrategy.concentration
 
@@ -176164,7 +176081,7 @@ concentration = strategy.concentration(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L87-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L88-L116)
 
 ### particula.gas.vapor_pressure_strategies.ConstantVaporPressureStrategy.partial_pressure
 
@@ -176198,7 +176115,7 @@ partial_pressure = strategy.partial_pressure(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L60-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L61-L86)
 
 ### particula.gas.vapor_pressure_strategies.ConstantVaporPressureStrategy.saturation_concentration
 
@@ -176231,7 +176148,7 @@ saturation_concentration = strategy.saturation_concentration(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L147-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L148-L173)
 
 ### particula.gas.vapor_pressure_strategies.ConstantVaporPressureStrategy.saturation_ratio
 
@@ -176266,7 +176183,7 @@ saturation_ratio = strategy.saturation_ratio(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L117-L145)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L118-L146)
 
 ## particula.gas.vapor_pressure_strategies.LiquidClausiusHybridStrategy
 
@@ -176287,7 +176204,7 @@ boiling point. A logistic weight provides a smooth changeover.
 Methods:
 - pure_vapor_pressure: Compute the blended vapor pressure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L603-L664)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L591-L652)
 
 ### particula.gas.vapor_pressure_strategies.LiquidClausiusHybridStrategy.boiling_point
 
@@ -176297,7 +176214,7 @@ Methods:
 boiling_point = boiling_point
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L639-L639)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L627-L627)
 
 ### particula.gas.vapor_pressure_strategies.LiquidClausiusHybridStrategy.clausius_strategy
 
@@ -176307,7 +176224,7 @@ boiling_point = boiling_point
 clausius_strategy = ClausiusClapeyronStrategy(latent_heat, temperature_initial, pressure_initial)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L636-L638)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L624-L626)
 
 ### particula.gas.vapor_pressure_strategies.LiquidClausiusHybridStrategy.liquid_strategy
 
@@ -176317,7 +176234,7 @@ clausius_strategy = ClausiusClapeyronStrategy(latent_heat, temperature_initial, 
 liquid_strategy = ArblasterLiquidVaporPressureStrategy(coefficients)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L633-L635)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L621-L623)
 
 ### particula.gas.vapor_pressure_strategies.LiquidClausiusHybridStrategy.transition_width
 
@@ -176327,7 +176244,7 @@ liquid_strategy = ArblasterLiquidVaporPressureStrategy(coefficients)
 transition_width = transition_width
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L640-L640)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L628-L628)
 
 ### particula.gas.vapor_pressure_strategies.LiquidClausiusHybridStrategy.__init__
 
@@ -176348,7 +176265,7 @@ Initialize the hybrid vapor pressure strategy.
 - `boiling_point` (`float`) — Temperature where weighting is 0.5.
 - `transition_width` (`float`) (default: `10.0`) — Width of the logistic transition in Kelvin.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L614-L640)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L602-L628)
 
 ### particula.gas.vapor_pressure_strategies.LiquidClausiusHybridStrategy.pure_vapor_pressure
 
@@ -176374,7 +176291,7 @@ Smoothly combine liquid and Clausius–Clapeyron approaches.
 vp = strategy.pure_vapor_pressure(boiling_point + 50.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L642-L664)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L630-L652)
 
 ### particula.gas.vapor_pressure_strategies.LiquidClausiusHybridStrategy.concentration
 
@@ -176409,7 +176326,7 @@ concentration = strategy.concentration(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L87-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L88-L116)
 
 ### particula.gas.vapor_pressure_strategies.LiquidClausiusHybridStrategy.partial_pressure
 
@@ -176443,7 +176360,7 @@ partial_pressure = strategy.partial_pressure(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L60-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L61-L86)
 
 ### particula.gas.vapor_pressure_strategies.LiquidClausiusHybridStrategy.saturation_concentration
 
@@ -176476,7 +176393,7 @@ saturation_concentration = strategy.saturation_concentration(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L147-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L148-L173)
 
 ### particula.gas.vapor_pressure_strategies.LiquidClausiusHybridStrategy.saturation_ratio
 
@@ -176511,7 +176428,7 @@ saturation_ratio = strategy.saturation_ratio(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L117-L145)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L118-L146)
 
 ## particula.gas.vapor_pressure_strategies.TableVaporPressureStrategy
 
@@ -176558,7 +176475,7 @@ strategy = TableVaporPressureStrategy(
 vp = strategy.pure_vapor_pressure(295.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L472-L543)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L460-L531)
 
 ### particula.gas.vapor_pressure_strategies.TableVaporPressureStrategy.temperatures
 
@@ -176568,7 +176485,7 @@ vp = strategy.pure_vapor_pressure(295.0)
 temperatures = table_temps[idx]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L531-L531)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L519-L519)
 
 ### particula.gas.vapor_pressure_strategies.TableVaporPressureStrategy.vapor_pressures
 
@@ -176578,7 +176495,7 @@ temperatures = table_temps[idx]
 vapor_pressures = table_pressures[idx]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L530-L530)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L518-L518)
 
 ### particula.gas.vapor_pressure_strategies.TableVaporPressureStrategy.__init__
 
@@ -176599,7 +176516,7 @@ Initialize the Table Vapor Pressure strategy.
 
 - `ValueError` — If temperature and pressure tables differ in length.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L509-L531)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L497-L519)
 
 ### particula.gas.vapor_pressure_strategies.TableVaporPressureStrategy.pure_vapor_pressure
 
@@ -176611,7 +176528,7 @@ def pure_vapor_pressure(temperature: Union[float, NDArray[np.float64]]) -> Union
 
 Interpolate the vapor pressure for the given temperature.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L533-L543)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L521-L531)
 
 ### particula.gas.vapor_pressure_strategies.TableVaporPressureStrategy.concentration
 
@@ -176646,7 +176563,7 @@ concentration = strategy.concentration(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L87-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L88-L116)
 
 ### particula.gas.vapor_pressure_strategies.TableVaporPressureStrategy.partial_pressure
 
@@ -176680,7 +176597,7 @@ partial_pressure = strategy.partial_pressure(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L60-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L61-L86)
 
 ### particula.gas.vapor_pressure_strategies.TableVaporPressureStrategy.saturation_concentration
 
@@ -176713,7 +176630,7 @@ saturation_concentration = strategy.saturation_concentration(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L147-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L148-L173)
 
 ### particula.gas.vapor_pressure_strategies.TableVaporPressureStrategy.saturation_ratio
 
@@ -176748,7 +176665,7 @@ saturation_ratio = strategy.saturation_ratio(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L117-L145)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L118-L146)
 
 ## particula.gas.vapor_pressure_strategies.VaporPressureStrategy
 
@@ -176789,7 +176706,7 @@ Methods:
 > - "Vapor Pressure,"
 > [Wikipedia](https://en.wikipedia.org/wiki/Vapor_pressure).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L31-L183)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L32-L184)
 
 ### particula.gas.vapor_pressure_strategies.VaporPressureStrategy.concentration
 
@@ -176822,7 +176739,7 @@ concentration = strategy.concentration(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L87-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L88-L116)
 
 ### particula.gas.vapor_pressure_strategies.VaporPressureStrategy.partial_pressure
 
@@ -176854,7 +176771,7 @@ partial_pressure = strategy.partial_pressure(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L60-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L61-L86)
 
 ### particula.gas.vapor_pressure_strategies.VaporPressureStrategy.pure_vapor_pressure
 
@@ -176871,7 +176788,7 @@ temperature. Units are in Pascals Pa=kg/(m·s²).
 
 - `temperature` (`Union[float, NDArray[np.float64]]`) — Temperature in Kelvin.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L174-L183)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L175-L184)
 
 ### particula.gas.vapor_pressure_strategies.VaporPressureStrategy.saturation_concentration
 
@@ -176902,7 +176819,7 @@ saturation_concentration = strategy.saturation_concentration(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L147-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L148-L173)
 
 ### particula.gas.vapor_pressure_strategies.VaporPressureStrategy.saturation_ratio
 
@@ -176935,7 +176852,7 @@ saturation_ratio = strategy.saturation_ratio(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L117-L145)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L118-L146)
 
 ## particula.gas.vapor_pressure_strategies.WaterBuckStrategy
 
@@ -176947,36 +176864,44 @@ class WaterBuckStrategy(VaporPressureStrategy)
 
 Bases: `particula.gas.vapor_pressure_strategies.VaporPressureStrategy`
 
-Vapor pressure strategy using the Buck equation for water.
+Use Buck saturation pressure over the chosen water surface.
 
-This class computes water vapor pressure using the Buck equation, an
-empirically derived correlation often applied in meteorology to determine
-the saturation vapor pressure of water.
+**Parameters**
 
-Methods:
-- partial_pressure: Compute partial pressure from concentration.
-- concentration: Compute concentration from partial pressure.
-- saturation_ratio: Compute ratio of partial pressure to saturation
-  pressure.
-- saturation_concentration: Compute concentration at saturation pressure.
-- pure_vapor_pressure: Computes water vapor pressure from the Buck
-  equation.
+- `phase` (`str`) (default: `'auto'`) — "auto" uses ice below 273.15 K and liquid at and above it. "liquid" includes supercooled droplets. "ice" extrapolates the ice fit above 273.15 K. The choice does not model freezing.
 
 **Examples**
 
-```py title="Water Buck Vapor Pressure Example"
-strategy = WaterBuckStrategy()
-vp = strategy.pure_vapor_pressure(temperature=298.15)
-# Returns water vapor pressure in Pascals
+```py
+strategy = WaterBuckStrategy(phase="liquid")
+pressure_pa = strategy.pure_vapor_pressure(258.15)  # 191.41 Pa
 ```
 
-> **References**
->
-> - A. L. Buck, "New Equations for Computing Vapor Pressure...",
->   J. Appl. Meteor. Climatol. 20(12), 1527–1532 (1981).
-> - https://en.wikipedia.org/wiki/Arden_Buck_equation
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L417-L457)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L416-L469)
+### particula.gas.vapor_pressure_strategies.WaterBuckStrategy.phase
+
+*property* · *writable*
+
+```python
+phase: str
+```
+
+Return the configured Buck reference surface or "auto".
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L437-L439)
+
+### particula.gas.vapor_pressure_strategies.WaterBuckStrategy.__init__
+
+*method*
+
+```python
+def __init__(phase: str = 'auto') -> None
+```
+
+Select the saturation reference for all evaluations.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L432-L434)
 
 ### particula.gas.vapor_pressure_strategies.WaterBuckStrategy.pure_vapor_pressure
 
@@ -176986,32 +176911,17 @@ vp = strategy.pure_vapor_pressure(temperature=298.15)
 def pure_vapor_pressure(temperature: Union[float, NDArray[np.float64]]) -> Union[float, NDArray[np.float64]]
 ```
 
-Calculate vapor pressure using the Buck equation for water vapor.
+Evaluate the configured Buck fit.
 
 **Parameters**
 
-- `temperature` (`Union[float, NDArray[np.float64]]`) — Temperature in Kelvin.
+- `temperature` (`Union[float, NDArray[np.float64]]`) — Positive scalar or array of temperatures in K.
 
 **Returns**
 
-- (`Union[float, NDArray[np.float64]]`) — Vapor pressure in Pascals.
+- (`Union[float, NDArray[np.float64]]`) — Saturation vapor pressure in Pa with the temperature shape.
 
-**Examples**
-
-``` py title="Water Buck Vapor Pressure Calculation"
-vapor_pressure = strategy.pure_vapor_pressure(
-    temperature=300
-)
-```
-
-> **References**
->
-> - Buck, A. L., 1981: New Equations for Computing Vapor Pressure and
->   Enhancement Factor. J. Appl. Meteor. Climatol., 20, 1527-1532,
->   https://doi.org/10.1175/1520-0450(1981)020<1527:NEFCVP>2.0.CO;2.
-> - https://en.wikipedia.org/wiki/Arden_Buck_equation
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L445-L469)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L446-L457)
 
 ### particula.gas.vapor_pressure_strategies.WaterBuckStrategy.concentration
 
@@ -177046,7 +176956,7 @@ concentration = strategy.concentration(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L87-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L88-L116)
 
 ### particula.gas.vapor_pressure_strategies.WaterBuckStrategy.partial_pressure
 
@@ -177080,7 +176990,7 @@ partial_pressure = strategy.partial_pressure(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L60-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L61-L86)
 
 ### particula.gas.vapor_pressure_strategies.WaterBuckStrategy.saturation_concentration
 
@@ -177113,7 +177023,7 @@ saturation_concentration = strategy.saturation_concentration(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L147-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L148-L173)
 
 ### particula.gas.vapor_pressure_strategies.WaterBuckStrategy.saturation_ratio
 
@@ -177148,7 +177058,7 @@ saturation_ratio = strategy.saturation_ratio(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L117-L145)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L118-L146)
 
 ---
 
@@ -177216,6 +177126,7 @@ Resolve a public GPU symbol on first access and cache it in this module.
 
 **Modules**
 
+- `particula.gpu._vapor_pressure`
 - `particula.gpu.conversion`
 - `particula.gpu.dynamics`
 - `particula.gpu.kernels`
@@ -177233,6 +177144,36 @@ Resolve a public GPU symbol on first access and cache it in this module.
 - `particula.gpu.statistical_source`
 - `particula.gpu.statistical_transport`
 - `particula.gpu.warp_types`
+
+---
+
+# particula.gpu._vapor_pressure
+
+*module*
+
+Stable Buck mode codes shared by host planning and Warp kernels.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/_vapor_pressure.py#L1-L1)
+
+## particula.gpu._vapor_pressure.BUCK_MODES
+
+*attribute* · *module attribute*
+
+```python
+BUCK_MODES = {'auto': 1, 'liquid': 2, 'ice': 3}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/_vapor_pressure.py#L4-L4)
+
+## particula.gpu._vapor_pressure.BUCK_PHASES
+
+*attribute* · *module attribute*
+
+```python
+BUCK_PHASES = {mode: phase for (phase, mode) in BUCK_MODES.items()}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/_vapor_pressure.py#L5-L5)
 
 ---
 
@@ -202298,12 +202239,36 @@ use the canonical water/ice equations and reserve all four parameter slots.
 *attribute* · *module attribute*
 
 ```python
-THERMODYNAMICS_MODE_BUCK = wp.int32(1)
+THERMODYNAMICS_MODE_BUCK = wp.int32(BUCK_MODES['auto'])
 ```
 
-Canonical Buck water/ice mode; all four parameter slots are unused.
+Buck over ice below 273.15 K and liquid at and above it.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L42-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L45-L45)
+
+## particula.gpu.kernels.thermodynamics.THERMODYNAMICS_MODE_BUCK_ICE
+
+*attribute* · *module attribute*
+
+```python
+THERMODYNAMICS_MODE_BUCK_ICE = wp.int32(BUCK_MODES['ice'])
+```
+
+Buck over ice, extrapolated above 273.15 K.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L51-L51)
+
+## particula.gpu.kernels.thermodynamics.THERMODYNAMICS_MODE_BUCK_LIQUID
+
+*attribute* · *module attribute*
+
+```python
+THERMODYNAMICS_MODE_BUCK_LIQUID = wp.int32(BUCK_MODES['liquid'])
+```
+
+Buck over liquid water, including supercooled water.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L48-L48)
 
 ## particula.gpu.kernels.thermodynamics.THERMODYNAMICS_MODE_CONSTANT
 
@@ -202315,7 +202280,7 @@ THERMODYNAMICS_MODE_CONSTANT = wp.int32(0)
 
 Constant vapor-pressure mode; parameter zero is pressure in Pa.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L39-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L42-L42)
 
 ## particula.gpu.kernels.thermodynamics.ThermodynamicsConfig
 
@@ -202340,7 +202305,7 @@ because the evaluator uses canonical water/ice equations.
 - `parameters` (`Any`) — Per-species ``wp.float64`` parameters with shape ``(n_species, 4)``. Slot zero is constant-mode pressure in Pa; all four slots are reserved and unused for Buck mode.
 - `molar_mass_reference` (`Any`) — Ordered ``wp.float64`` compatibility fingerprint with shape ``(n_species,)``.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L60-L83)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L69-L92)
 
 ### particula.gpu.kernels.thermodynamics.ThermodynamicsConfig.allow_zero_pressure
 
@@ -202350,7 +202315,7 @@ because the evaluator uses canonical water/ice equations.
 allow_zero_pressure: bool = False
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L83-L83)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L92-L92)
 
 ### particula.gpu.kernels.thermodynamics.ThermodynamicsConfig.modes
 
@@ -202360,7 +202325,7 @@ allow_zero_pressure: bool = False
 modes: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L80-L80)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L89-L89)
 
 ### particula.gpu.kernels.thermodynamics.ThermodynamicsConfig.molar_mass_reference
 
@@ -202370,7 +202335,7 @@ modes: Any
 molar_mass_reference: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L82-L82)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L91-L91)
 
 ### particula.gpu.kernels.thermodynamics.ThermodynamicsConfig.parameters
 
@@ -202380,7 +202345,7 @@ molar_mass_reference: Any
 parameters: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L81-L81)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L90-L90)
 
 ### particula.gpu.kernels.thermodynamics.ThermodynamicsConfig.__init__
 
@@ -202426,7 +202391,7 @@ equations.
 - `ValueError` — If an input violates the device-array contract or the
 configuration is invalid. ``gas.vapor_pressure`` is unchanged.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L386-L445)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L406-L465)
 
 ## particula.gpu.kernels.thermodynamics.validate_thermodynamics_config
 
@@ -202460,7 +202425,7 @@ parameters, calculate vapor pressure, or refresh ``gas.vapor_pressure``.
 - `ValueError` — If the configuration schema, device locality, values, or
 ordered molar-mass fingerprint is invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L141-L248)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/thermodynamics.py#L150-L257)
 
 ---
 

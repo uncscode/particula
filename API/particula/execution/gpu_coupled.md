@@ -25,7 +25,7 @@ Particle absolute tolerance is kg per representative; gas absolute
 tolerance is kg/m³. Step durations are seconds. Error control covers
 condensation only, not error from the enclosing sequential composition.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L38-L75)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L41-L78)
 
 ### particula.execution.gpu_coupled.GPUCondensationControls.first_step
 
@@ -35,7 +35,7 @@ condensation only, not error from the enclosing sequential composition.
 first_step: float = 1e-06
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L51-L51)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L54-L54)
 
 ### particula.execution.gpu_coupled.GPUCondensationControls.gas_atol
 
@@ -45,7 +45,7 @@ first_step: float = 1e-06
 gas_atol: float = 1e-12
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L50-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L53-L53)
 
 ### particula.execution.gpu_coupled.GPUCondensationControls.max_step
 
@@ -55,7 +55,7 @@ gas_atol: float = 1e-12
 max_step: float = 1000.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L53-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L56-L56)
 
 ### particula.execution.gpu_coupled.GPUCondensationControls.max_trials
 
@@ -65,7 +65,7 @@ max_step: float = 1000.0
 max_trials: int = 100
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L54-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L57-L57)
 
 ### particula.execution.gpu_coupled.GPUCondensationControls.method
 
@@ -75,7 +75,7 @@ max_trials: int = 100
 method: str = 'ros3'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L47-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L50-L50)
 
 ### particula.execution.gpu_coupled.GPUCondensationControls.min_step
 
@@ -85,7 +85,7 @@ method: str = 'ros3'
 min_step: float = 1e-14
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L52-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L55-L55)
 
 ### particula.execution.gpu_coupled.GPUCondensationControls.particle_atol
 
@@ -95,7 +95,7 @@ min_step: float = 1e-14
 particle_atol: float = 1e-25
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L49-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L52-L52)
 
 ### particula.execution.gpu_coupled.GPUCondensationControls.rtol
 
@@ -105,7 +105,7 @@ particle_atol: float = 1e-25
 rtol: float = 1e-05
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L48-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L51-L51)
 
 ### particula.execution.gpu_coupled.GPUCondensationControls.__init__
 
@@ -127,7 +127,7 @@ def __post_init__()
 
 Reject invalid controls before physical state is allocated.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L56-L75)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L59-L78)
 
 ## particula.execution.gpu_coupled.GPUCoupledSimulation
 
@@ -160,7 +160,7 @@ Observations/checkpoints are available only between complete cycles.
 - `resident` (default: `False`) — Keep stage handoff and adaptive decisions on CUDA.
 - `coagulation_subcycling` (default: `None`) — Optional prepared coagulation policy for splitting collision work within each fixed event interval.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L121-L508)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L124-L511)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation._bat_table
 
@@ -170,7 +170,7 @@ Observations/checkpoints are available only between complete cycles.
 _bat_table = plan.values['bat_table']
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L181-L181)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L184-L184)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation._events
 
@@ -180,7 +180,7 @@ _bat_table = plan.values['bat_table']
 _events = prepare_simulation(events, aerosol, device=device, time_step=time_step, root_seed=root_seed, logical_box_ids=logical_box_ids, coagulation_subcycling=coagulation_subcycling, time=time)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L186-L195)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L189-L198)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation._molar_mass
 
@@ -190,7 +190,7 @@ _events = prepare_simulation(events, aerosol, device=device, time_step=time_step
 _molar_mass = aerosol.gas.molar_mass.copy()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L183-L183)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L186-L186)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation._vapor
 
@@ -200,7 +200,7 @@ _molar_mass = aerosol.gas.molar_mass.copy()
 _vapor = plan.values['vapor']
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L182-L182)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L185-L185)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.completed_steps
 
@@ -212,7 +212,7 @@ completed_steps
 
 Return successfully completed coupled cycles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L275-L278)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L278-L281)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.controls
 
@@ -224,7 +224,7 @@ controls
 
 Return immutable condensation controls.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L238-L240)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L241-L243)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.device
 
@@ -236,7 +236,7 @@ device
 
 Return the prepared event device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L259-L261)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L262-L264)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.order
 
@@ -248,7 +248,7 @@ order
 
 Return the frozen sequential composition order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L233-L235)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L236-L238)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.time
 
@@ -260,7 +260,7 @@ time
 
 Return the last complete cycle time, never an intermediate time.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L269-L272)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L272-L275)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.time_step
 
@@ -272,7 +272,7 @@ time_step
 
 Return the frozen event interval [s].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L264-L266)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L267-L269)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.__enter__
 
@@ -284,7 +284,7 @@ def __enter__()
 
 Enter the active owner's explicit resource scope.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L501-L504)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L504-L507)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.__exit__
 
@@ -296,7 +296,7 @@ def __exit__(*_exc)
 
 Release event resources on normal exit and exceptions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L506-L508)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L509-L511)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.__init__
 
@@ -308,7 +308,7 @@ def __init__(aerosol, events, strategy, *, device, time_step, order='events-firs
 
 Validate both components and allocate persistent event resources.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L146-L201)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L149-L204)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation._accumulate_condensation_work
 
@@ -320,7 +320,7 @@ def _accumulate_condensation_work(flow)
 
 Record work without downloading physical state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L335-L341)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L338-L344)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation._condense
 
@@ -330,7 +330,7 @@ Record work without downloading physical state.
 def _condense(start, end)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L280-L333)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L283-L336)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation._configure
 
@@ -340,7 +340,7 @@ def _condense(start, end)
 def _configure(strategy, order, controls)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L222-L230)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L225-L233)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation._initialize_condensation
 
@@ -352,7 +352,7 @@ def _initialize_condensation(aerosol, resident)
 
 Allocate one resident adaptive owner when explicitly requested.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L203-L220)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L206-L223)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation._initialize_counters
 
@@ -362,7 +362,7 @@ Allocate one resident adaptive owner when explicitly requested.
 def _initialize_counters()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L242-L249)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L245-L252)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation._ready
 
@@ -372,7 +372,7 @@ def _initialize_counters()
 def _ready()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L251-L256)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L254-L259)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation._saturation
 
@@ -382,7 +382,7 @@ def _ready()
 def _saturation(gas, temperature)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L408-L421)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L411-L424)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.capture_events
 
@@ -394,7 +394,7 @@ def capture_events()
 
 Capture only the fixed event sequence.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L483-L487)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L486-L490)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.checkpoint
 
@@ -406,7 +406,7 @@ def checkpoint()
 
 Explicitly download exact event/RNG continuation between cycles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L489-L495)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L492-L498)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.close
 
@@ -418,7 +418,7 @@ def close()
 
 Release persistent event resources, including captured graphs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L497-L499)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L500-L502)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.coagulation_diagnostics
 
@@ -430,7 +430,7 @@ def coagulation_diagnostics()
 
 Return compact diagnostics for the most recent collision interval.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L479-L481)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L482-L484)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.diagnostics
 
@@ -442,7 +442,7 @@ def diagnostics()
 
 Download box reductions and derive observed saturation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L433-L443)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L436-L446)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.run
 
@@ -454,7 +454,7 @@ def run(steps)
 
 Complete a nonnegative integer number of fixed coupled cycles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L397-L406)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L400-L409)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.snapshot
 
@@ -466,7 +466,7 @@ def snapshot()
 
 Explicitly download detached native state after a complete cycle.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L423-L431)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L426-L434)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.step
 
@@ -483,7 +483,7 @@ grid point are admitted only when that tolerance is below a quarter
 cycle. The event clock, physical interval and restart state are
 unchanged.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L343-L395)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L346-L398)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.update_environment
 
@@ -495,7 +495,7 @@ def update_environment(temperature=None, pressure=None)
 
 Explicitly upload between-cycle temperature [K] and pressure [Pa].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L445-L451)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L448-L454)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.update_gas
 
@@ -507,7 +507,7 @@ def update_gas(concentration)
 
 Explicitly upload full-gas concentration [kg/m³] between cycles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L453-L457)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L456-L460)
 
 ### particula.execution.gpu_coupled.GPUCoupledSimulation.update_gas_species
 
@@ -526,7 +526,7 @@ current device temperature. Each species may occur in only one mapping.
 Validation precedes physical mutation. This explicit forcing boundary
 uploads only prescribed targets and reads scalar validation status.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L459-L477)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L462-L480)
 
 ## particula.execution.gpu_coupled._condensation_profile
 
@@ -538,7 +538,7 @@ def _condensation_profile(aerosol, strategy, method)
 
 Validate the shared GPU profile, including empty boundary populations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L107-L118)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L110-L121)
 
 ## particula.execution.gpu_coupled._validate_events
 
@@ -550,4 +550,4 @@ def _validate_events(processes, aerosol)
 
 Exclude derived-field consumers and unsupported custom ownership.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L78-L104)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_coupled.py#L81-L107)

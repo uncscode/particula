@@ -62,6 +62,7 @@ Resolve a public GPU symbol on first access and cache it in this module.
 
 **Modules**
 
+- `particula.gpu._vapor_pressure`
 - `particula.gpu.conversion`
 - `particula.gpu.dynamics`
 - `particula.gpu.kernels`

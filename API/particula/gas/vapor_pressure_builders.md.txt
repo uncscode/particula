@@ -31,7 +31,7 @@ the same workflow:
 logger = logging.getLogger('particula')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L43-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L44-L44)
 
 ## particula.gas.vapor_pressure_builders.AntoineVaporPressureBuilder
 
@@ -94,7 +94,7 @@ Methods:
 > - "Atmospheric Pressure Unit Conversions,"
 >   [Wikipedia](https://en.wikipedia.org/wiki/Pascal_(unit))
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L46-L149)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L47-L150)
 
 ### particula.gas.vapor_pressure_builders.AntoineVaporPressureBuilder.a
 
@@ -104,7 +104,7 @@ Methods:
 a = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L105-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L106-L106)
 
 ### particula.gas.vapor_pressure_builders.AntoineVaporPressureBuilder.b
 
@@ -114,7 +114,7 @@ a = None
 b = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L106-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L107-L107)
 
 ### particula.gas.vapor_pressure_builders.AntoineVaporPressureBuilder.c
 
@@ -124,7 +124,7 @@ b = None
 c = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L107-L107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L108-L108)
 
 ### particula.gas.vapor_pressure_builders.AntoineVaporPressureBuilder.required_parameters
 
@@ -151,7 +151,7 @@ Initialize the Antoine vapor pressure builder.
 Sets up the builder with required parameters (a, b, c) for
 creating an AntoineVaporPressureStrategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L96-L107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L97-L108)
 
 ### particula.gas.vapor_pressure_builders.AntoineVaporPressureBuilder.build
 
@@ -168,7 +168,7 @@ coefficients.
 
 - (`AntoineVaporPressureStrategy`) — Configured with coefficients a, b, and c.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L141-L149)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L142-L150)
 
 ### particula.gas.vapor_pressure_builders.AntoineVaporPressureBuilder.set_a
 
@@ -180,7 +180,7 @@ def set_a(a: float, a_units: Optional[str] = None) -> AntoineVaporPressureBuilde
 
 Set the coefficient 'a' of the Antoine equation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L109-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L110-L120)
 
 ### particula.gas.vapor_pressure_builders.AntoineVaporPressureBuilder.set_b
 
@@ -192,7 +192,7 @@ def set_b(b: float, b_units: str = 'K') -> AntoineVaporPressureBuilder
 
 Set the coefficient 'b' of the Antoine equation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L121-L129)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L122-L130)
 
 ### particula.gas.vapor_pressure_builders.AntoineVaporPressureBuilder.set_c
 
@@ -204,7 +204,7 @@ def set_c(c: float, c_units: str = 'K') -> AntoineVaporPressureBuilder
 
 Set the coefficient 'c' of the Antoine equation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L131-L139)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L132-L140)
 
 ### particula.gas.vapor_pressure_builders.AntoineVaporPressureBuilder.check_keys
 
@@ -354,7 +354,7 @@ Methods:
 > - Equation: dP/dT = L / (R * T^2)
 >   https://en.wikipedia.org/wiki/Clausius%E2%80%93Clapeyron_relation
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L152-L264)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L153-L265)
 
 ### particula.gas.vapor_pressure_builders.ClausiusClapeyronVaporPressureBuilder.latent_heat
 
@@ -364,7 +364,7 @@ Methods:
 latent_heat = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L210-L210)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L211-L211)
 
 ### particula.gas.vapor_pressure_builders.ClausiusClapeyronVaporPressureBuilder.pressure_initial
 
@@ -374,7 +374,7 @@ latent_heat = None
 pressure_initial = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L212-L212)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L213-L213)
 
 ### particula.gas.vapor_pressure_builders.ClausiusClapeyronVaporPressureBuilder.temperature_initial
 
@@ -384,7 +384,7 @@ pressure_initial = None
 temperature_initial = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L211-L211)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L212-L212)
 
 ### particula.gas.vapor_pressure_builders.ClausiusClapeyronVaporPressureBuilder.required_parameters
 
@@ -412,7 +412,7 @@ Sets up the builder with required parameters for creating a
 ClausiusClapeyronStrategy, including latent heat, initial
 temperature, and initial pressure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L197-L212)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L198-L213)
 
 ### particula.gas.vapor_pressure_builders.ClausiusClapeyronVaporPressureBuilder.build
 
@@ -428,7 +428,7 @@ Validate parameters and return a ClausiusClapeyronStrategy object.
 
 - (`ClausiusClapeyronStrategy`) — Configured with latent heat, initial Temperature, and Pressure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L253-L264)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L254-L265)
 
 ### particula.gas.vapor_pressure_builders.ClausiusClapeyronVaporPressureBuilder.set_latent_heat
 
@@ -440,7 +440,7 @@ def set_latent_heat(latent_heat: float, latent_heat_units: str) -> ClausiusClape
 
 Set the latent heat of vaporization: Default units J/mol.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L214-L225)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L215-L226)
 
 ### particula.gas.vapor_pressure_builders.ClausiusClapeyronVaporPressureBuilder.set_pressure_initial
 
@@ -452,7 +452,7 @@ def set_pressure_initial(pressure_initial: float, pressure_initial_units: str) -
 
 Set the initial pressure. Default units: Pa.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L240-L251)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L241-L252)
 
 ### particula.gas.vapor_pressure_builders.ClausiusClapeyronVaporPressureBuilder.set_temperature_initial
 
@@ -464,7 +464,7 @@ def set_temperature_initial(temperature_initial: float, temperature_initial_unit
 
 Set the initial temperature. Default units: K.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L227-L238)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L228-L239)
 
 ### particula.gas.vapor_pressure_builders.ClausiusClapeyronVaporPressureBuilder.check_keys
 
@@ -605,7 +605,7 @@ setting the constant vapor pressure and then building the strategy object.
 > - Equation: P = vapor_pressure
 >   https://en.wikipedia.org/wiki/Vapor_pressure
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L267-L330)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L268-L331)
 
 ### particula.gas.vapor_pressure_builders.ConstantVaporPressureBuilder.vapor_pressure
 
@@ -615,7 +615,7 @@ setting the constant vapor pressure and then building the strategy object.
 vapor_pressure = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L308-L308)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L309-L309)
 
 ### particula.gas.vapor_pressure_builders.ConstantVaporPressureBuilder.required_parameters
 
@@ -641,7 +641,7 @@ Initialize the Constant vapor pressure builder.
 
 Sets up the builder with the required vapor_pressure parameter.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L301-L308)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L302-L309)
 
 ### particula.gas.vapor_pressure_builders.ConstantVaporPressureBuilder.build
 
@@ -657,7 +657,7 @@ Validate parameters and return ConstantVaporPressureStrategy.
 
 - (`ConstantVaporPressureStrategy`) — Configured with vapor_pressure in Pa.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L323-L330)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L324-L331)
 
 ### particula.gas.vapor_pressure_builders.ConstantVaporPressureBuilder.set_vapor_pressure
 
@@ -669,7 +669,7 @@ def set_vapor_pressure(vapor_pressure: float, vapor_pressure_units: str) -> Cons
 
 Set the constant vapor pressure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L310-L321)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L311-L322)
 
 ### particula.gas.vapor_pressure_builders.ConstantVaporPressureBuilder.check_keys
 
@@ -807,7 +807,7 @@ References:
   Organics. Environmental Science & Technology, 40(8), 2635–2643.
   [DOI](https://doi.org/10.1021/es052297c)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L333-L439)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L334-L440)
 
 ### particula.gas.vapor_pressure_builders.SaturationConcentrationVaporPressureBuilder.molar_mass
 
@@ -817,7 +817,7 @@ References:
 molar_mass = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L386-L386)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L387-L387)
 
 ### particula.gas.vapor_pressure_builders.SaturationConcentrationVaporPressureBuilder.saturation_concentration
 
@@ -827,7 +827,7 @@ molar_mass = None
 saturation_concentration = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L385-L385)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L386-L386)
 
 ### particula.gas.vapor_pressure_builders.SaturationConcentrationVaporPressureBuilder.temperature
 
@@ -837,7 +837,7 @@ saturation_concentration = None
 temperature = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L387-L387)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L388-L388)
 
 ### particula.gas.vapor_pressure_builders.SaturationConcentrationVaporPressureBuilder.required_parameters
 
@@ -865,7 +865,7 @@ Sets up the builder with required parameters for creating a
 ConstantVaporPressureStrategy from saturation concentration,
 molar mass, and temperature.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L370-L387)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L371-L388)
 
 ### particula.gas.vapor_pressure_builders.SaturationConcentrationVaporPressureBuilder.build
 
@@ -884,7 +884,7 @@ ideal-gas relationship between concentration and partial pressure.
 - (`ConstantVaporPressureStrategy`) — ConstantVaporPressureStrategy containing the calculated vapor
 - (`ConstantVaporPressureStrategy`) — pressure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L423-L439)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L424-L440)
 
 ### particula.gas.vapor_pressure_builders.SaturationConcentrationVaporPressureBuilder.set_saturation_concentration
 
@@ -915,7 +915,7 @@ Set the saturation concentration (C*, C^sat).
 > )
 > ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L389-L421)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L390-L422)
 
 ### particula.gas.vapor_pressure_builders.SaturationConcentrationVaporPressureBuilder.check_keys
 
@@ -1077,7 +1077,7 @@ Builder for TableVaporPressureStrategy.
 Allows setting lookup tables of vapor pressure and temperature, handling
 optional unit conversion before constructing the strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L472-L517)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L480-L525)
 
 ### particula.gas.vapor_pressure_builders.TableVaporPressureBuilder.vapor_pressure_table
 
@@ -1087,7 +1087,7 @@ optional unit conversion before constructing the strategy.
 vapor_pressure_table: NDArray[np.float64] | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L492-L492)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L500-L500)
 
 ### particula.gas.vapor_pressure_builders.TableVaporPressureBuilder.required_parameters
 
@@ -1127,7 +1127,7 @@ Sets up the builder with required parameters for creating a
 TableVaporPressureStrategy from lookup tables of vapor pressure
 and temperature.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L482-L492)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L490-L500)
 
 ### particula.gas.vapor_pressure_builders.TableVaporPressureBuilder.build
 
@@ -1139,7 +1139,7 @@ def build() -> TableVaporPressureStrategy
 
 Validate and construct a TableVaporPressureStrategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L510-L517)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L518-L525)
 
 ### particula.gas.vapor_pressure_builders.TableVaporPressureBuilder.set_vapor_pressure_table
 
@@ -1151,7 +1151,7 @@ def set_vapor_pressure_table(vapor_pressure_table: NDArray[np.float64], vapor_pr
 
 Set the vapor pressure lookup table.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L494-L508)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L502-L516)
 
 ### particula.gas.vapor_pressure_builders.TableVaporPressureBuilder.check_keys
 
@@ -1281,20 +1281,23 @@ class WaterBuckVaporPressureBuilder(BuilderABC)
 
 Bases: `particula.abc_builder.BuilderABC`
 
-Builder class for WaterBuckStrategy.
+Build a Buck strategy with an optional saturation reference.
 
-This class facilitates the building of the WaterBuckStrategy object.
-Which as of now has no additional parameters to set but could be
-extended in the future (e.g., ice-only calculations).
+The default "auto" uses ice below 273.15 K and liquid at and above it.
+Choose "liquid" for supercooled droplets or "ice" for a fixed ice
+reference (extrapolated above 273.15 K).
 
-> **Example**
->
-> ```py title="WaterBuckVaporPressureBuilder"
-> import particula as par
-> strategy = par.gas.WaterBuckVaporPressureBuilder().build()
-> ```
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L443-L477)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L442-L469)
+### particula.gas.vapor_pressure_builders.WaterBuckVaporPressureBuilder.phase
+
+*attribute* · *instance attribute*
+
+```python
+phase = 'auto'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L454-L454)
 
 ### particula.gas.vapor_pressure_builders.WaterBuckVaporPressureBuilder.required_parameters
 
@@ -1313,14 +1316,12 @@ Inherited from: `particula.abc_builder.BuilderABC`
 *method*
 
 ```python
-def __init__()
+def __init__() -> None
 ```
 
-Initialize the Water Buck vapor pressure builder.
+Start with the temperature-dependent reference.
 
-Sets up the builder for creating a WaterBuckStrategy.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L456-L461)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L451-L454)
 
 ### particula.gas.vapor_pressure_builders.WaterBuckVaporPressureBuilder.build
 
@@ -1330,46 +1331,45 @@ Sets up the builder for creating a WaterBuckStrategy.
 def build() -> WaterBuckStrategy
 ```
 
-Build and return a WaterBuckStrategy object.
+Build the configured water vapor pressure strategy.
 
-**Returns**
-
-- (`WaterBuckStrategy`) — Configured for water-specific Buck vapor pressure.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L463-L469)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L475-L477)
 
 ### particula.gas.vapor_pressure_builders.WaterBuckVaporPressureBuilder.check_keys
 
 *method*
 
 ```python
-def check_keys(parameters: dict[str, Any]) -> None
+def check_keys(parameters: dict) -> None
 ```
 
-Inherited from: `particula.abc_builder.BuilderABC`
+Allow only the optional phase, which has no units.
 
-Check if the keys are present and valid.
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L461-L464)
 
-**Parameters**
+### particula.gas.vapor_pressure_builders.WaterBuckVaporPressureBuilder.set_parameters
 
-- `parameters` (`dict[str, Any]`) — The parameters dictionary to check.
+*method*
 
-**Raises**
-
-- `ValueError` — If any required key is missing or if trying to set
-an invalid parameter.
-
-**Examples**
-
-```py
-builder = Builder()
-builder.check_keys({
-    "parameter1": 1,
-    "parameter2": 2,
-})
+```python
+def set_parameters(parameters: dict) -> WaterBuckVaporPressureBuilder
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/abc_builder.py#L53-L94)
+Apply the optional phase from the vapor pressure factory.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L466-L473)
+
+### particula.gas.vapor_pressure_builders.WaterBuckVaporPressureBuilder.set_phase
+
+*method*
+
+```python
+def set_phase(phase: str) -> WaterBuckVaporPressureBuilder
+```
+
+Select "auto", "liquid" or "ice" for the saturation pressure.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_builders.py#L456-L459)
 
 ### particula.gas.vapor_pressure_builders.WaterBuckVaporPressureBuilder.pre_build_check
 
@@ -1395,40 +1395,3 @@ builder.pre_build_check()
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/abc_builder.py#L132-L151)
-
-### particula.gas.vapor_pressure_builders.WaterBuckVaporPressureBuilder.set_parameters
-
-*method*
-
-```python
-def set_parameters(parameters: dict[str, Any]) -> BuilderABC
-```
-
-Inherited from: `particula.abc_builder.BuilderABC`
-
-Set parameters from a dictionary, handling any '_units' suffix.
-
-**Parameters**
-
-- `parameters` (`dict[str, Any]`) — The parameters dictionary to set.
-
-**Returns**
-
-- `BuilderABC` (`BuilderABC`) — This builder object with the set parameters.
-
-**Raises**
-
-- `ValueError` — If any required key is missing.
-- `Warning` — If using default units for any parameter.
-
-**Examples**
-
-```py
-builder = Builder().set_parameters({
-    "parameter1": 1,
-    "parameter2": 2,
-    "parameter2_units": "K",
-})
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/abc_builder.py#L96-L130)

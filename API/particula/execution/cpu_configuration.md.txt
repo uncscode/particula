@@ -41,7 +41,7 @@ def _excluded_attributes(value)
 
 Return transient or non-CPU attributes omitted from CPU identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L116-L141)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L116-L144)
 
 ## particula.execution.cpu_configuration._freeze
 
@@ -53,7 +53,7 @@ def _freeze(value)
 
 Represent configuration as data, without retaining live objects.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L144-L175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L147-L178)
 
 ## particula.execution.cpu_configuration.condensation_identity
 
@@ -65,7 +65,7 @@ def condensation_identity(strategy)
 
 Retain all declared CPU transport, mapping and thermodynamic inputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L178-L180)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L181-L183)
 
 ## particula.execution.cpu_configuration.cpu_process_identity
 
@@ -77,4 +77,4 @@ def cpu_process_identity(process)
 
 Retain native configuration without imposing GPU capability limits.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L183-L206)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L186-L209)

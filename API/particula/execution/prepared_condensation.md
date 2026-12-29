@@ -20,7 +20,7 @@ def _activity_plan(activity, particles, gas, pairs, vapor)
 
 Translate material activities to the direct solver configuration.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L125-L220)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L126-L221)
 
 ## particula.execution.prepared_condensation._surface_plan
 
@@ -32,7 +32,7 @@ def _surface_plan(surface, particles)
 
 Require an exact static or single-phase volume-weighted surface law.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L77-L122)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L78-L123)
 
 ## particula.execution.prepared_condensation._vapor_plan
 
@@ -44,7 +44,7 @@ def _vapor_plan(strategy, width, *, allow_zero=False)
 
 Freeze constant/Buck definitions in complete gas order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L35-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L36-L75)
 
 ## particula.execution.prepared_condensation._vector
 
@@ -56,7 +56,7 @@ def _vector(value, width, name, *, positive=False)
 
 Normalize finite nonnegative scalar/vector metadata without aliasing.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L20-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L21-L33)
 
 ## particula.execution.prepared_condensation.compile_condensation
 
@@ -68,7 +68,7 @@ def compile_condensation(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Allocate retained thermodynamics, species maps and transport sidecars.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L391-L540)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L392-L541)
 
 ## particula.execution.prepared_condensation.configure_reduction
 
@@ -80,7 +80,7 @@ def configure_reduction(plans, mode, shape, device, *, statistical=False)
 
 Freeze the summation order in built-in condensation checkpoints.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L345-L388)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L346-L389)
 
 ## particula.execution.prepared_condensation.plan_condensation
 
@@ -92,4 +92,4 @@ def plan_condensation(process, aerosol, *, allow_zero_vapor=False) -> _ProcessPl
 
 Freeze representable physical parameters before any upload.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L223-L342)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L224-L343)
