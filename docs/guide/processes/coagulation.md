@@ -793,11 +793,21 @@ The strategy system operates on the same distribution types used elsewhere in pa
 - "continuous_pdf" – radius number-density PDFs (`dn/dr` in m⁻⁴).
 - "particle_resolved" – ensembles of individual particles with stochastic pair selection.
 
-Select the appropriate mode at initialization (or via builders/factory). Particle-resolved paths use kernel-radius binning and count-weighted merges; discrete/continuous paths apply gain/loss rate updates.
+Select the distribution type when you initialize the strategy or use a builder
+or factory.
 
 ### Particle-resolved coagulation
 
-`CoagulationStrategyABC.step` handles particle-resolved updates by mapping to a kernel radius grid, drawing collision pairs, and updating via `collide_pairs`:
+`CoagulationStrategyABC.step` uses a kernel radius grid to sample collision
+pairs among active particles. The native step maps the selected pairs back to
+their slots in `ParticleData` and merges them in place. For each merge, it adds
+the donor’s mass of each species and its charge to the recipient, then zeros
+the donor’s masses, charge and population. The recipient keeps its population
+weight. All active particles must start with the same weight.
+
+To trace a merge, inspect `masses`, `charge` and `population` before and after
+`step`. The distribution strategy’s `collide_pairs` method is a separate
+operation you can call directly. The native step does not call it.
 
 ```python
 resolved_particles = par.particles.create_resolved_particle_data(
@@ -1120,7 +1130,10 @@ Yes. Build charged and turbulent strategies with the same `distribution_type`, t
 
 ### How does particle-resolved stepping differ from discrete bins?
 
-Particle-resolved mode bins a kernel radius grid, draws collision pairs stochastically, and calls `collide_pairs`; discrete/continuous modes apply gain/loss rates directly to concentrations.
+The [particle-resolved step](#particle-resolved-coagulation) samples collision
+pairs and merges their species masses and charges directly in `ParticleData`.
+Discrete bins and continuous PDFs use gain and loss rates to update the
+population in each bin.
 
 ## See Also
 
