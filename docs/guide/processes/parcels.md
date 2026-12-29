@@ -480,6 +480,9 @@ indexing. Each inventory entry is kg per physical cell. Change the shape to
 `(32, 1, 8)` for a vertical section or `(32, 8, 8)` for a volume and set
 bounds appropriate to the experiment.
 
+Check the air balance before advancing the tracer. For this periodic wind,
+both five-second intervals should give zero net gain in every cell.
+
 ```python
 import numpy as np
 from particula.coupling import FlowFactory, FlowGrid
@@ -497,6 +500,8 @@ grid = FlowGrid((32, 8, 1), ((0, 160), (-20, 20), (0, 5)),
 forcing = GridReplay.record(grid, wind, [0, 5, 10],
                             DirectionalMixing((0.5, 0.2, 0)),
                             provenance="uniform wind control")
+gain = forcing.net_volume_gain_fraction()
+np.testing.assert_array_equal(gain, np.zeros((2, 256)))
 mass = np.zeros((len(grid.volume), 1))
 mass[4, 0] = 1e-6
 run = GridRun(forcing, InventoryLayout(("organic",)), mass)
@@ -504,6 +509,25 @@ for frame in forcing.frames:
     run.advance()
 np.testing.assert_allclose(run.budget()["state"], [1e-6])
 ```
+
+For volume-based forcing, `GridReplay` checks that neighboring cells agree
+on shared faces but allows a net gain or loss of air in each cell.
+`gain[i, j]` is the air volume entering cell `j` minus the volume leaving it
+between `forcing.times[i]` and `forcing.times[i + 1]`, divided by that cell's
+physical volume. A value of +1 means one cell volume of net inflow over the
+interval. Negative values mean net outflow. Small residuals can come from
+roundoff, so use a tolerance appropriate to the precision of your forcing.
+
+For example, a 1 m/s wind blowing along a row of 1 m cubes for one second
+fills the last cell with one extra cell volume if the inlet is open and
+the outlet is closed. The wall blocks outflow while the upstream face still
+admits air. A uniform tracer can then concentrate at the wall even when
+its mass budget closes. Check the boundaries if you expect incompressible
+flow. Net outflow can be physical when rising air expands.
+
+With fixed `dry_air_mass`, the face transfers are in kg of dry air.
+`GridReplay` requires them to balance in each cell and
+`net_volume_gain_fraction()` raises `ValueError` for this forcing.
 
 `DirectionalMixing` supplies grid-line diffusivities (m²/s). The terrain
 grid uses a diagonal diffusion approximation in layer coordinates. To model

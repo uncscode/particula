@@ -7,6 +7,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 import numpy as np
+from numpy.typing import NDArray
 
 from particula.coupling.flows import (
     FlowStrategy,
@@ -95,7 +96,11 @@ def _dry_mass(value, transfer):
 
 
 def validated_interval(grid, f):
-    """Own one accepted interval and check volume and mixing conservation."""
+    """Copy an interval and check shared faces, mixing and boundary rules.
+
+    Fixed dry-air mass requires balanced transfers in every cell. Volume
+    transfers may leave a net gain or loss within a cell.
+    """
     n = len(grid.volume)
     if not np.isfinite([f.start, f.end]).all() or f.end <= f.start:
         raise ValueError("invalid accepted times")
@@ -207,6 +212,26 @@ class GridReplay(FlowStrategy):
                 "replay needs matching geometry, mixing and interval endpoints"
             )
         return self.frames[k]
+
+    def net_volume_gain_fraction(self) -> NDArray[np.float64]:
+        """Report net advective air gain in units of each cell's volume.
+
+        Returns:
+            A dimensionless array of shape (intervals, cells). Row i gives
+            inflow minus outflow (m³) from times[i] to times[i + 1], divided
+            by each physical cell volume (m³) in cell ID order. Positive
+            values indicate gain and negative values indicate loss.
+
+        Raises:
+            ValueError: Only volume-based forcing has transfers in m³.
+        """
+        if self.frames[0].dry_air_mass is not None:
+            raise ValueError("net volume gain requires volume-based forcing")
+        volume = self.grid.volume
+        gain = np.empty((len(self.frames), len(volume)), dtype=np.float64)
+        for i, frame in enumerate(self.frames):
+            gain[i] = -frame.transfer.sum(axis=1) / volume
+        return gain
 
     def save(self, path):
         """Write the forcing, geometry, conventions and provenance."""

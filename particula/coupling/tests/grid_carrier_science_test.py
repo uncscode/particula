@@ -7,6 +7,7 @@ import pytest
 import warp as wp
 from particula.coupling import grid_warp
 from particula.coupling.flow_replay import (
+    GridReplay,
     LiveGrid,
     _dry_mass,
     validated_interval,
@@ -39,6 +40,31 @@ def _still_interval(grid):
         speed=np.zeros((cells, 3)),
         diffusivity=np.zeros((cells, 3)),
     )
+
+
+def test_net_volume_gain_uses_physical_volumes_and_interval_totals():
+    """A 3 m³/s transfer connects terrain cells of 3 and 2 m³."""
+    grid = FlowGrid((2, 1, 1), ((0, 4), (0, 1), (0, 2)), bed=(0, 1, 1))
+    frames = []
+    for start, end in [(0, 0.5), (0.5, 1.5)]:
+        frame = replace(_still_interval(grid), start=start, end=end)
+        frame.transfer[0, 1] = 3 * (end - start)
+        frame.transfer[1, 0] = -frame.transfer[0, 1]
+        frame.mixing[0, 1] = frame.mixing[1, 0] = 0.25
+        frames.append(frame)
+    replay = GridReplay(grid, frames, "terrain transfer")
+    np.testing.assert_array_equal(
+        replay.net_volume_gain_fraction(), [[-0.5, 0.75], [-1, 1.5]]
+    )
+
+
+def test_net_volume_gain_rejects_dry_air_units():
+    """A balanced dry-air replay has no volume transfers to diagnose."""
+    grid = _two_cells()
+    frame = replace(_still_interval(grid), dry_air_mass=np.array([2.0, 3.0]))
+    replay = GridReplay(grid, [frame], "fixed dry air")
+    with pytest.raises(ValueError, match="volume-based"):
+        replay.net_volume_gain_fraction()
 
 
 def test_fixed_dry_air_mass_requires_cellwise_flux_balance():

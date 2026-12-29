@@ -116,6 +116,9 @@ def test_replay_refinement_restart_uptake(device, tmp_path):
         pytest.skip("NVIDIA CUDA unavailable")
     case = read_cavity(DATA)
     forcing = case.forcing
+    np.testing.assert_allclose(
+        forcing.net_volume_gain_fraction(), 0, rtol=0, atol=1e-14
+    )
     grid = forcing.grid
     initial = grid.volume * case.concentration[0]
     layout = InventoryLayout(("tracer",))
