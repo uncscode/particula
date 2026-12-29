@@ -205,10 +205,10 @@ jobs:
 
     - name: Test repository scripts
       if: matrix.suite == 'examples-and-scripts'
-      # Pytest runs @pytest.mark.slow by default. Without this filter the full
-      # oxygen uptake sweep adds several minutes on every Python version.
-      # Keep the smoke test here and the full sweep in slow-examples.
-      # A blanket -m "not slow" would also drop peroxy and SIMBA checks.
+      # Pytest runs @pytest.mark.slow by default. Keep the catalog inventories
+      # and smoke tests here, and run both full sweeps once in slow-examples.
+      # Target the peroxy sweep by name so the extended oxygen products test
+      # in the same file and the slow SIMBA checks still run on every PR.
       # Keep module-scoped offline releases and package builds on one worker.
       # Bound native threads alongside the catalog's own process pool.
       env:
@@ -220,7 +220,7 @@ jobs:
         python -m pytest -p scripts.ci_test_timings
         -n 2 --dist=loadfile --max-worker-restart=0 scripts/tests
         --ignore=scripts/tests/remote_skill_test.py -Werror
-        -k "not (slow and catalog_uptake_test)" --durations=20
+        -k "not (slow and (catalog_uptake_test or test_all_peroxy_boxes))" --durations=20
         --ci-timings="$RUNNER_TEMP/timings/scripts.json" $COVERAGE_ARGS
         ${COVERAGE_ARGS:+--cov-config=scripts/tests/coverage.ini}
 
@@ -469,6 +469,8 @@ jobs:
           python -m pytest examples_tests -Werror -m "slow and not performance" --durations=10
       - name: Verify the complete oxygen uptake catalog
         run: python -m pytest scripts/tests/catalog_uptake_test.py -Werror -m slow --durations=10
+      - name: Verify every peroxy box
+        run: python -m pytest scripts/tests/catalog_peroxy_test.py::test_all_peroxy_boxes -Werror -m slow --durations=10
 
   validate:
     if: github.event_name != 'release' || (!startsWith(github.event.release.tag_name, 'handbook-') && !startsWith(github.event.release.tag_name, 'chemistry-catalog-v') && !startsWith(github.event.release.tag_name, 'particula-helper-v') && !startsWith(github.event.release.tag_name, 'particula-aiomfac-v'))

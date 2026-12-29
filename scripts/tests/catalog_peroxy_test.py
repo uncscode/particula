@@ -177,13 +177,30 @@ def _extent(catalog, rid, path, molecular_rate, volume, prescribed):
     return row
 
 
+def test_peroxy_boxes_smoke(release, tmp_path):
+    """Check each branch in both catalogs at both volumes and O2 controls."""
+    catalog, snapshots = release
+    pins = reservoir._peroxy_pins()
+    # R4, R6a and R6d, including all three named rates and a literal law.
+    for key, labels in (
+        ("mcm", (144, 112, 122)),
+        ("mcm-full", (10004, 10005, 13058)),
+    ):
+        for label in labels:
+            rid = snapshots[key]["id"] + f"/{label}"
+            assert rid in pins
+            for i in range(4):
+                _check_peroxy(catalog, tmp_path / "peroxy.lock", (i, rid))
+
+
 @pytest.mark.slow
 def test_all_peroxy_boxes(release, tmp_path):
     """Replay every ID with alternating volume and oxygen ownership."""
     catalog, _ = release
     # Assign volume and ownership before dispatch, independent of completion.
-    cases = enumerate(sorted(reservoir._peroxy_pins()))
-    run_sweep(_check_peroxy, catalog, tmp_path, cases)
+    pins = reservoir._peroxy_pins()
+    assert len(pins) == 2278
+    run_sweep(_check_peroxy, catalog, tmp_path, enumerate(sorted(pins)))
 
 
 def _check_peroxy(catalog, path, case):
