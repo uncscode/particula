@@ -175,7 +175,7 @@ def _to_crossing(a, b, c, level, stop_sq):
 
 
 def _motion_step(left, right, low, high, drag, moving):
-    """Return normalized release and end state for distinct thresholds.
+    """Return normalized release and end state, resting at stop equality.
 
     Keep squared speeds and contact decisions exact for the supplied
     binary data. Rounding a near miss to contact can alter all later
@@ -199,10 +199,10 @@ def _motion_step(left, right, low, high, drag, moving):
     if end > high:
         # Integrate the rising leg backward from the final wind.
         total += _to_crossing(a, -(a + b), end, high, low)
-    return total, end >= high
+    return total, end > low and end >= high
 
 
-def _motion_schedule(knots, wind, records, samples, stop, patch, cd):
+def _motion_schedule(knots, records, samples, stop, patch, cd):
     """Yield the initial state, then mean excess and state at each knot."""
     low = Fraction(float(stop)) ** 2
     high = Fraction(patch.start_threshold) ** 2
@@ -212,14 +212,8 @@ def _motion_schedule(knots, wind, records, samples, stop, patch, cd):
     speed_sq = drag * sum(v * v for v in left)
     moving = speed_sq > low and (patch.initially_moving or speed_sq >= high)
     yield 0.0, moving
-    for k, right in enumerate(winds):
-        if low == high:
-            integral = _excess_integral(wind[k], wind[k + 1], stop, cd)
-            moving = drag * sum(v * v for v in right) > low
-        else:
-            integral, moving = _motion_step(
-                left, right, low, high, drag, moving
-            )
+    for right in winds:
+        integral, moving = _motion_step(left, right, low, high, drag, moving)
         yield integral, moving
         left = right
 
@@ -396,12 +390,10 @@ class SurfaceEmission:
             original = samples[np.searchsorted(sample_times, records)]
         self.wind_times = knots.copy()
         self.friction_velocity = np.sqrt(cd) * np.linalg.norm(wind, axis=2)
-        schedules = self._motion_schedules(knots, wind, records, original, cd)
+        schedules = self._motion_schedules(knots, records, original, cd)
         self._integrate(forcing, knots, wind, schedules, cd)
 
-    def _motion_schedules(
-        self, knots, wind, records, samples, drag_coefficient
-    ):
+    def _motion_schedules(self, knots, records, samples, drag_coefficient):
         schedules = {}
         stop = self.classes[0].threshold
         for p, patch in enumerate(self.patches):
@@ -416,7 +408,6 @@ class SurfaceEmission:
                 )
             schedules[p] = _motion_schedule(
                 knots,
-                wind[:, p],
                 records,
                 samples[:, p],
                 stop,
