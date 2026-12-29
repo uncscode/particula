@@ -119,7 +119,7 @@ still need a check against an original file.
 | Single-column cloud condensation nuclei counter | [`aosccn1col.b1`](https://pcm.arm.gov/pcm/api/dods/aosccn1col.b1) · 3.9 | CCN number concentration and calculated supersaturation (fraction) | `enaaosccn1colC1.b1.20190615.000000.nc` |
 | Quadrupole aerosol chemical speciation monitor | [`aosacsm.b1`](https://pcm.arm.gov/pcm/api/dods/aosacsm.b1) · 3.5 | Organics, sulfate, nitrate, ammonium and chloride mass concentrations | `sgpaosacsmE13.b1.20230420.000109.nc` |
 | Time-of-flight aerosol chemical speciation monitor | [`aosacsmtofspec.b1`](https://pcm.arm.gov/pcm/api/dods/aosacsmtofspec.b1) · 1.1 | Organics, sulfate, nitrate, ammonium and chloride mass concentrations | Schema fixture |
-| Single-particle soot photometer | [`aossp2bc60s.b1`](https://pcm.arm.gov/pcm/api/dods/aossp2bc60s.b1) · 1.2 | Refractory black carbon mass concentration, number per size bin, calibration and averaging interval | `mosaossp2bc60sM1.b1.20200411.000000.nc` |
+| Single-particle soot photometer | [`aossp2bc60s.b1`](https://pcm.arm.gov/pcm/api/dods/aossp2bc60s.b1) · 1.2 | Refractory black carbon mass concentration, number per size bin, calibration and averaging interval | `mosaossp2bc60sM1.b1.20200411.000000.nc` (mass only). Synthetic files verify bins, calibration and intervals. |
 | Dual-spot aethalometer | [`aosaeth2spot.b1`](https://pcm.arm.gov/pcm/api/dods/aosaeth2spot.b1) · 4.1 | Equivalent black carbon mass concentration at 880 nm | Schema fixture |
 | Dry nephelometer | [`aosnephdry.b1`](https://pcm.arm.gov/pcm/api/dods/aosnephdry.b1) · 3.5 | Blue, green and red scattering coefficients and sample RH (fraction) | `sgpaosnephdryE13.b1.20240701.000001.nc` |
 | RH-scanning nephelometer | [`aosnephwet.b1`](https://pcm.arm.gov/pcm/api/dods/aosnephwet.b1) · 3.4 | Blue, green and red scattering coefficients and sample RH (fraction) | `sgpaosnephwetE13.b1.20230420.000004.nc` |
@@ -253,9 +253,8 @@ the 0.08–0.20 and 0.20–0.50 µm bins retain 5 × 10⁷ and 10⁶ m⁻³ resp
 A nonzero or missing `qc_sp2_cnts` code masks only the affected bin.
 Mass uses its own QC. Revisions 1.0 and 1.1 can omit QC. Revision 1.2
 and unknown revisions require QC for each reported channel. The MOSAiC
-1.0 file spells the mass field `SP2_rBC_conc`. The original MOSAiC check
-covered mass. Synthetic files test the additional bin and interval fields.
-Mass-only files remain readable.
+1.0 file spells the mass field `SP2_rBC_conc`. Mass-only files remain
+readable.
 
 Use `time_bounds_start` and `time_bounds_end` for each scan when supplied.
 Check their `source_unit` in `sp2.manifest["context_variables"]`. Bounds
