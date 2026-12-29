@@ -216,11 +216,12 @@ def create_lognormal_binned_particle_data(
     Raises:
         ValueError: If inputs do not define a valid distribution. Discrete PMFs
             require at least three positive, strictly increasing nodes; PDFs
-            require at least two. The existing PMF converter needs two
+            require at least two. The PMF generator needs two
             intervals to extrapolate its last bin width. Both generators
             reject a mode with zero or nonfinite area on the radius grid.
             The represented count of each mode must be finite and at least
-            the smallest normal float64 value.
+            the smallest normal float64 value. The stored population must
+            also recover the requested total number density.
     """
     radius = (
         np.logspace(-9, -4, 250)
@@ -277,7 +278,16 @@ def create_lognormal_binned_particle_data(
         geometric_standard_deviation=deviations,
         number_of_particles=counts,
     )
-    result.validate_representation()
+    # This public read validates storage and converts it back to density.
+    # The division by volume or the subsequent reduction can still overflow.
+    with np.errstate(over="ignore", under="ignore", invalid="ignore"):
+        density_total = result.number_density[0]
+        if not np.isfinite(density_total) or not np.isclose(
+            density_total, numbers.sum(), rtol=1e-12, atol=0
+        ):
+            raise ValueError(
+                "Lognormal number density cannot be represented at this volume."
+            )
     return result
 
 

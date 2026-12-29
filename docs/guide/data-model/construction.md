@@ -212,10 +212,12 @@ The factory multiplies each concentration by the air volume before
 distributing counts over the nodes. It rejects modal counts outside the
 normal float64 range. Both generators check that the integrated or summed
 contribution of each mode matches its requested count to within a relative
-tolerance of `1e-12` before combining the modes.
+tolerance of `1e-12` before combining the modes. They reject a nonfinite
+combined total. The factory also checks that reading the stored population
+back as number density recovers the requested total to the same tolerance.
 
 Lognormal discrete PMFs require at least three positive, strictly
-increasing nodes because the retained converter extrapolates its last bin
+increasing nodes because the generator extrapolates the last bin
 width from two intervals. Lognormal PDFs require two nodes. Direct radius
 initialization still accepts two discrete bins with caller-supplied weights.
 Binned kind is always explicit; legacy `pdf`/`pmf` aliases are not used.

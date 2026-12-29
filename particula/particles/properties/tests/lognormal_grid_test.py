@@ -148,21 +148,17 @@ def test_volume_cannot_erase_one_mode(kind):
 
 
 @pytest.mark.parametrize("kind", ["continuous_pdf", "discrete"])
-def test_volume_scales_counts_before_rounding_the_profile(kind):
-    """Tiny concentrations become normal counts in a large air volume."""
-    radii = np.array([1.0, 2.0, 3.0])
-    concentration = 2 * np.finfo(float).smallest_subnormal
-    data = create_lognormal_binned_particle_data(
-        distribution_type=kind,
-        radius_bins=radii,
-        mode=2.0,
-        geometric_standard_deviation=1.4,
-        number_concentration=concentration,
-        volume=1e100,
-    )
-    row = data.population[0]
-    count = np.trapezoid(row, radii) if kind == "continuous_pdf" else row.sum()
-    np.testing.assert_allclose(count, concentration * 1e100, rtol=1e-12, atol=0)
+def test_density_must_survive_conversion_back_from_counts(kind):
+    """A large volume can mask rounding during a number density read."""
+    with pytest.raises(ValueError, match="number density"):
+        create_lognormal_binned_particle_data(
+            distribution_type=kind,
+            radius_bins=[1.0, 2.0, 3.0],
+            mode=2.0,
+            geometric_standard_deviation=1.4,
+            number_concentration=2 * np.finfo(float).smallest_subnormal,
+            volume=1e100,
+        )
 
 
 def test_normal_count_cannot_disappear_across_large_radius_intervals():
@@ -202,15 +198,17 @@ def test_count_rescues_a_representable_tail_bin(kind):
     )
 
 
-def test_pmf_rejects_collapsed_extrapolated_bin_width():
-    """An underflowed last width must not shift counts to the other bins."""
-    with pytest.raises(ValueError, match="bin width"):
-        get_lognormal_pmf_distribution(
-            np.array([1e-180, 2e-180, 3e-180]),
-            np.array([4e-180]),
-            np.array([1.4]),
-            np.array([1.0]),
-        )
+@pytest.mark.parametrize("width", [1.0e-180, 2.0e-162])
+def test_uniform_pmf_grid_retains_the_last_bin(width):
+    """A squared interval may underflow even when every width is equal."""
+    nodes = np.array([1.0, 2.0, 3.0])
+    actual = get_lognormal_pmf_distribution(
+        nodes * width, np.array([4 * width]), np.array([1.4]), np.array([1.0])
+    )
+    weights = np.exp(-0.5 * (np.log(nodes / 4) / np.log(1.4)) ** 2) / nodes
+    np.testing.assert_allclose(
+        actual, weights / weights.sum(), rtol=1e-12, atol=0
+    )
 
 
 @pytest.mark.parametrize(
@@ -238,3 +236,48 @@ def test_check_realized_counts_before_mixing(generator):
         else actual.sum()
     )
     np.testing.assert_allclose(total, 2e9, rtol=1e-12, atol=0)
+
+
+@pytest.mark.parametrize(
+    ("generator", "radii", "scales", "gsd", "count"),
+    [
+        (
+            get_lognormal_pmf_distribution,
+            [1.0, 2.0, 3.0],
+            [1.0, 3.0],
+            1.1,
+            1.2e308,
+        ),
+        (
+            get_lognormal_pdf_distribution,
+            [1e-9, 2e-9, 3e-9],
+            [1.6e-9, 2.3e-9],
+            1.4,
+            9e298,
+        ),
+    ],
+)
+def test_combined_population_must_have_a_finite_total(
+    generator, radii, scales, gsd, count
+):
+    """Even finite bins can overflow when summed or integrated."""
+    with pytest.raises(ValueError, match="population"):
+        generator(
+            np.array(radii),
+            np.array(scales),
+            np.full(2, gsd),
+            np.full(2, count),
+        )
+
+
+def test_finite_counts_cannot_overflow_on_density_read():
+    """A tiny volume can put density ordinates beyond float64 range."""
+    with pytest.raises(ValueError, match="number density"):
+        create_lognormal_binned_particle_data(
+            distribution_type="continuous_pdf",
+            radius_bins=[1e-9, 2e-9, 3e-9],
+            mode=2e-9,
+            geometric_standard_deviation=1.4,
+            number_concentration=1e301,
+            volume=1e-20,
+        )
