@@ -27,6 +27,8 @@ Between 64 and 82 minutes, the central fixed-composition model reproduces the de
 
 *Table 1. Each change is relative to the same droplet at 64 minutes. Narrow resonances in the spectra constrain the optical calculation independently of the four peak-height ratios.*
 
+How can nitrate fade over the experiment yet rise slightly in Table 1? The table covers only the last 18 minutes and expresses nitrate relative to total glycine. To compare the two ions directly, divide the nitrate change factor (1.012) by the sulfate change factor (1.100). The common glycine signal cancels. Nitrate relative to sulfate fell by 8.0% ($1.012/1.100 = 0.920$). The central optical model predicts almost the same fall with both ion inventories held fixed, so that decline alone cannot establish nitric acid loss.
+
 Varying the radius, resonance assignment and damping changed which bands agreed. None of the 13,068 optical cases reproduced all four observed fold changes within 10%. [Measured spectra and optical variations](optics.md)
 
 ## Two chemical fits agree on the signals and disagree on the product

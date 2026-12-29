@@ -4,7 +4,11 @@ Would reducing the supply of gas-phase ammonia change the Raman signal of a trap
 
 ## Switch the gas and compare matched droplets
 
-Starting from the fitted 64-minute state, we compared 18 further minutes on bypass with a switch to cleaner nitrogen. In this example the upstream scrubber removes 90% of the ammonia, one quarter of the original gas concentration comes from downstream of the scrubber, and gas at the droplet takes three minutes to respond on an exponential time scale. The treated droplet receives 43.7% of the bypass arm’s integrated ammonia exposure. These gas-delivery parameters are design assumptions. The original experiment reported a flow of 30 sccm.
+Starting from the fitted 64-minute state, we compared 18 further minutes on bypass with a switch to cleaner nitrogen. In this example the upstream scrubber removes 90% of the ammonia, one quarter of the original gas concentration comes from downstream of the scrubber, and gas at the droplet takes three minutes to respond on an exponential time scale. Even after complete flushing, the ammonia concentration at the droplet would stay at 32.5% of the bypass value. The downstream source still supplies 25%, and a tenth of the upstream 75% gets through.
+
+The droplet starts the switch at the full bypass concentration. After $t$ minutes the fraction remaining is $0.325 + 0.675\exp(-t/3)$. Averaging over the 18 minutes gives $0.325 + 0.675(3/18)(1-\exp(-6))$, or 43.7% of the bypass exposure. These gas-delivery parameters are design assumptions. The original experiment reported a flow of 30 sccm.
+
+For the same integrated exposure, the two uptake laws give slightly different Raman signals. Compare each switched droplet with its own bypass prediction.
 
 | Fitted explanation | Change in 878/898 on bypass | Change after simulated switch |
 | --- | ---: | ---: |

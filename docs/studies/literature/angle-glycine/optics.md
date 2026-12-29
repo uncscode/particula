@@ -23,7 +23,9 @@ Each change is relative to the corresponding 64-minute ratio. Total glycine is e
 
 ## How much can a different resonance assignment change the answer?
 
-We varied the inferred radius independently at each time over ±2 nm in 0.125 nm steps. The 13,068 combinations covered two assignments at each time and three assumed levels of resonance damping. We evaluated the optical comparison on an NVIDIA GeForce RTX 5060 and fitted the molecular peaks for every combination on CPU. The closest joint fit was selected using all four later ratios. Its largest relative error was 18.6%, calculated on the four 82-to-64-minute fold changes. Although 219 combinations recovered both the sulfate rise and the decline in glycinium relative to zwitterion, none of the 13,068 reproduced all four fold changes to within 10%.
+The closest joint fit improves the prediction for the two glycine forms at the expense of the two bands from the same ion. For the latter pair (1740/878 cm⁻¹), the measured ratio fell to 0.7709 times its initial value. The closest joint fit left it at 0.9141. The declines differ by 14.3 percentage points, but the predicted ratio is about 18.6% too high ($0.9141/0.7709 - 1$). This was the largest relative error among the four ratios for that fit.
+
+We varied the inferred radius independently at each time over ±2 nm in 0.125 nm steps. The 13,068 combinations covered two assignments at each time and three assumed levels of resonance damping. We evaluated the optical comparison on an NVIDIA GeForce RTX 5060 and fitted the molecular peaks for every combination on CPU. We selected the case with the smallest maximum relative error across all four 82-to-64-minute fold changes. Although 219 combinations recovered both the sulfate rise and the decline in glycinium relative to zwitterion, none of the 13,068 reproduced all four fold changes to within 10%.
 
 ![Measured changes and their peak-extraction sensitivity beside the central optical prediction and the grid case with the smallest maximum relative error across the four ratios.](../../../images/angle-glycine/opt-ratios.webp)
 

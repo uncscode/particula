@@ -15,7 +15,9 @@ We fitted nonnegative amplitudes to all but the last three readings in each burs
 | Initial gas plus continuing input | 2.39 | 5.27 |
 | Initial gas plus an emptying reservoir | 2.36 | 5.21 |
 
-We developed the alternatives after inspecting the records, so the tests are retrospective. For each burst, we selected a reservoir decay time using the early readings of the other six. All seven selections reached four hours, the longest time tested. A source that decays over hours supplies TFA at an almost constant rate during a 110–120 s burst.
+We developed the alternatives after inspecting the records, so the tests are retrospective. For each burst, we selected a reservoir decay time using the early readings of the other six. All seven selections reached four hours, the longest time tested.
+
+Even the longest burst could reveal much more about gas clearance than about the reservoir lifetime. In 120 s the sweep removes $1-\exp(-120/270)$, or 35.9% of the initial gas. Over those same two minutes, the supply rate from a four-hour reservoir falls by only $1-\exp(-120/14400)$, or 0.83%. The reservoir therefore acts almost like a steady source. Across the seven bursts, the two models’ predictions for the final three readings differed by less than 0.09 ppt in each [window mean](data.md).
 
 The longer the assumed decay time, the more TFA the reservoir needs to supply the same initial flux. The fitted four-hour reservoir would need to hold 772–1,605 ng at the first reading. A 24-hour decay would require 4,619–9,605 ng, exceeding the 3,519 ng available in 11.5 L at the illustrative 306 ng/L. The fit establishes neither the lifetime nor where TFA was stored.
 

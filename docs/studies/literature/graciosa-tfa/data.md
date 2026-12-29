@@ -82,6 +82,12 @@ We averaged eight equal blocks of path probabilities and inventories by size bef
 - `reference.json` holds the budget and gallery values. `paths.csv` gives the sampling fraction, fraction of outlet volume resolved, original water demand in mL/min and percentage of vapor capacity used. `transfer.csv` records accommodation, Henry multipliers for outlet and returning drops, pH, returning dry diameter in µm, speed in m/s, flow and mixing ratios. The total counts gas and dissolved acid in ppt equivalent.
 - `checks.json` contains sensitivity limits, transfer and refinement checks and false-positive probabilities. `bath.csv` and `storage.csv` give the depletion and reservoir estimates. In `label.csv`, `ka` is the uptake rate in s⁻¹, `extra` is the delay before gas entry in seconds, `predicted` is excess label in ppt and `power` is the fraction of simulations that detected the delay.
 
+### Check the first prediction against the tank readings
+
+Each prediction in the [burst plot](index.md) represents three readings. In `tank.csv`, the June 17 burst starts at 18:31:02 UTC. The final readings at 18:32:32, 18:32:42 and 18:32:52 average 181.59 ppt. Their midpoint is 100 s after the start, so select `day = 0` and `center_s = 100` in `windows.csv`. All four rows share that observed mean.
+
+Subtract the observed mean from each prediction before rounding. Initial gas alone (`wash`) falls short by 28.59 ppt. Continuing input (`floor`) and reservoir release (`wall`) overshoot by just 0.08 and 0.03 ppt. To reconstruct the [seven-burst errors](timing.md), average the absolute differences separately for each mode, weighting all seven bursts equally.
+
 ## Verify the files
 
 Compare SHA-256 hashes before using the original downloads or the study extracts.

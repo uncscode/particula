@@ -92,6 +92,8 @@ We followed gas, salt, water and TFA from the same simulated flights into a 1.5 
 | Gradual acidification with water loss | 0.00782 | 0.03048 |
 | Remain at pH 8.1 | 0.00732 | 0.00715 |
 
+Most of the gas in the abrupt case came out of the droplets inside the tube. Start with the 0.06326 ppt equivalent in the last row of the [transfer calculation](#finite-contact-limits-how-much-acid-can-move-between-drops). That total already includes 0.00732 ppt of inlet gas, leaving 0.05594 ppt equivalent dissolved. At the detector, only about 0.00026 ppt equivalent remained dissolved (0.06326 − 0.06300). Keeping the droplets at pH 8.1 instead left the gas mixing ratio slightly below its inlet value.
+
 The imposed chemistry mattered much more than time resolution. Halving the maximum time step from 2.5 to 1.25 ms changed the abrupt prediction by 0.000026 ppt. Giving returning drops a pH of 1.2 and a tenfold lower Henry coefficient raised the prediction to 3.29 ppt.
 
 The abrupt case scales linearly with source concentration at fixed pH, partition coefficients, transfer rates and flow. Multiplying 306 ng/L by $202.01/0.06300$ gives 0.981 mg/L. This formal extrapolation includes acid supplied by returning water. Whether the chemistry could remain unchanged over that concentration range is unknown.
