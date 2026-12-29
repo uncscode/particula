@@ -9,6 +9,7 @@ from unittest.mock import patch
 from concordance import (
     DOCS,
     Concordance,
+    _page_metadata,
     display_type,
     load,
     split_terms,
@@ -131,16 +132,70 @@ class ConcordanceTests(unittest.TestCase):
             {"main", "worked example", "application"},
         )
 
+    def test_volume_index(self):
+        """Keep global aliases but only local locations in each volume."""
+        volumes = {
+            part: self.book.volume_index("january", part)
+            for part in ("I", "II", "III", "IV", "V", "VI", "VII")
+        }
+        self.assertEqual(
+            volumes["II"]["Activity, water"]["aliases"], ("Water activity",)
+        )
+        for name, aliases in {
+            "Cloud probes": ("Hydrometeor imaging",),
+            "Growth factor": ("Hygroscopic growth",),
+            "Inlet efficiency": ("Sampling losses", "Line losses"),
+            "Time alignment": ("Time lag",),
+        }.items():
+            self.assertEqual(volumes["IV"][name]["aliases"], aliases)
+        self.assertEqual(
+            volumes["IV"]["Growth factor"]["see_also"],
+            {"Hygroscopicity": ("III",)},
+        )
+        self.assertEqual(
+            volumes["II"]["Activity, water"]["see_also"],
+            {"Köhler activation": ("II",)},
+        )
+        count = 0
+        for part, terms in volumes.items():
+            for term in terms.values():
+                for row in term["locations"]:
+                    self.assertEqual(row["selected_part"], part)
+                    count += 1
+                for name, targets in term["see_also"].items():
+                    self.assertTrue(targets)
+                    for target in targets:
+                        self.assertIn(name, volumes[target])
+        self.assertEqual(count, 587)
+
     def test_index_compatibility(self):
         """Pin historical destinations even when a neighbor also exists."""
         records = sorted(
-            f"{e.preferred_term}|{e.permanent_key}|{e.anchor}"
+            f"{e.preferred_term}|{e.permanent_key}|{e.anchor}|{e.entry_type}"
             for e in self.book.entries
         )
         self.assertEqual(
             hashlib.sha256("\n".join(records).encode()).hexdigest(),
-            "c255f8d514985c9f271bcd7c8feebd71c676708742ee60f6c13241b508e565ee",
+            "5752a6f8b3bded63edbcb9a17838a584f5a4d3dca4f7020d3ac379e23562ce99",
         )
+
+        for edition in ("december", "january"):
+            for row, entry in zip(
+                self.book.index_rows(edition), self.book.entries, strict=True
+            ):
+                self.assertEqual(row["entry_type"], entry.entry_type)
+
+    def test_template_headings(self):
+        """Only active H1s establish article identity."""
+        template = "<template>\n\n# Hidden\n\n</template>"
+        self.assertEqual(_page_metadata(template)[0], [])
+        self.assertEqual(
+            _page_metadata(template + "\n\n# Visible")[0], ["Visible"]
+        )
+        with self.assertRaisesRegex(ValueError, "Self-closing template"):
+            _page_metadata('<template/><a id="hidden"></a>')
+        with self.assertRaisesRegex(ValueError, "Unclosed template"):
+            _page_metadata("<template>")
 
     def test_actinic_flux(self):
         """Pin the main occurrence independently of the lookup table."""
