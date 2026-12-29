@@ -212,19 +212,17 @@ chemistry.execute(aerosol, time_step=1.0)
 The suffix selects the format. The reader rejects duplicate keys, unknown
 versions, unrecognized reaction fields and unsupported rate units.
 
-Version 1 can also parse `{"type":"photolysis","units":"1/s"}` on a single
-first-order reaction. Parsing a custom declaration does not make it
-executable. Direct `mechanism.bind` rejects it. Only the reviewed
-[isolated CAMx CB6r5 row 1 lock](#run-an-isolated-photolysis-box)
-accepts a supplied branch frequency through `bind_closed_box` with the
-default oxygen policy. Likewise, the version 1 `e3sm_ho2no2` declaration
-records a [specific catalog binding](#check-e3sm-peroxynitric-acid-formation).
-A standalone declaration cannot supply its source lock.
+Version 1 accepts one `photolysis` reaction in a custom gas network with
+constant or Arrhenius reactions. For a fixed frequency you can also use a
+first-order `constant` rate in `1/s`. Record the light conditions and the
+source of the frequency with your inputs.
 
-In a custom network, you can represent a fixed
-[NO₂ photolysis frequency](../../theory/chemistry/ozone-chemistry.md#theory-2.3.2)
-with a first-order `constant` rate in `1/s`. Record the light conditions and
-the source of the frequency with your inputs.
+A single photolysis reaction still requires the reviewed
+[isolated CAMx CB6r5 row 1 lock](#run-an-isolated-photolysis-box) through
+`bind_closed_box` with the default oxygen policy. The version 1
+`e3sm_ho2no2` declaration likewise records a
+[specific catalog binding](#check-e3sm-peroxynitric-acid-formation).
+A standalone declaration cannot supply its source lock.
 
 A gas ID matches the exact name after `gas:` unless the study supplies an
 override. Each ID binds to one distinct existing column. Rebind after
@@ -235,6 +233,82 @@ balance checks on reactions with complete compositions. Closed reactions
 always undergo molar mass balance validation.
 For a worked example, [follow sulfur from gas to particles](../../theory/thermodynamics/elemental-budgets.md#theory-1.3.1-p4)
 and see why a balanced reaction can still put an atom in the wrong place.
+
+### Run a custom network through dusk
+
+For a synthetic 600 s example, let NO react with O₃ while the
+[NO₂ photolysis frequency](../../theory/chemistry/ozone-chemistry.md#theory-2.3.2)
+falls linearly to zero. This example assumes prompt O₃ formation after
+photolysis. The combined reaction consumes one O₂ for atom balance.
+Setting its kinetic order to zero makes the branch rate J(t) × [NO₂].
+Use this approximation only while O₂ is abundant.
+
+Start with a CPU aerosol `state` at 298 K and 101325 Pa. In the order
+NO, NO₂, O₃, O₂, use molar masses of 0.030006, 0.046005, 0.047997 and
+0.031998 kg/mol. Multiply the starting concentrations of 4e-10, 2e-9,
+1.2e-6 and 8.6 mol/m³ by those masses to initialize the gas in kg/m³.
+
+```python
+from particula.dynamics.chemistry import ReactionMechanism
+from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
+from particula.execution.cpu_simulation import CPUSimulation
+
+network = ReactionMechanism.from_dict({
+    "version": 1,
+    "basis": "mol/m^3-air",
+    "species": {
+        "gas:NO": {"elements": {"N": 1, "O": 1}},
+        "gas:NO2": {"elements": {"N": 1, "O": 2}},
+        "gas:O3": {"elements": {"O": 3}},
+        "gas:O2": {"elements": {"O": 2}},
+    },
+    "reactions": [
+        {
+            "id": "titration",
+            "reactants": {"gas:NO": 1, "gas:O3": 1},
+            "products": {"gas:NO2": 1, "gas:O2": 1},
+            "rate": {"type": "constant", "k": 1.1e4, "units": "m^3/mol/s"},
+        },
+        {
+            "id": "light",
+            "reactants": {"gas:NO2": 1, "gas:O2": 1},
+            "products": {"gas:NO": 1, "gas:O3": 1},
+            "orders": {"gas:O2": 0},
+            "rate": {"type": "photolysis", "units": "1/s"},
+        },
+    ],
+})
+history = {
+    "format": "particula.photolysis/1",
+    "channel": "light",
+    "branching_included": True,
+    "units": "1/s",
+    "times_s": [0, 600],
+    "series": {
+        "source": "model",
+        "provenance": "Synthetic linear dusk",
+        "interpolation": "linear",
+        "max_gap_s": 600,
+        "values": [0.008, 0],
+        "qc": [0, 0],
+    },
+}
+solver = ChemistrySolver(method="rk23", rtol=1e-9, atol=1e-20)
+process = GasChemistry(network.bind(state.gas), solver, photolysis=history)
+process.initialize_budget(state)
+run = CPUSimulation(state, process, time_step=600)
+run.step(600)
+report = process.report(run.snapshot())
+print(report["channels"]["light"]["extent_mol_m3"])
+```
+
+Match `channel` to the reaction ID. Supply a branch frequency in 1/s
+at every sample, following the [history rules](#run-an-isolated-photolysis-box).
+The final sample sets the end of coverage. RK23 evaluates J at each stage
+and splits steps at sample times. Use `previous` for a stepped series.
+Keep all gases freely evolving, include each elemental composition and use
+a scalar absolute tolerance. The report saves the history in
+`report["photolysis"]`. Supply the same history and provenance on restart.
 
 ## Import an NCAR mechanism
 

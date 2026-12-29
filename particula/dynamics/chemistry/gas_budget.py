@@ -24,7 +24,10 @@ from particula.dynamics.chemistry.catalog.gas_box import (
     _signed_sum,
 )
 from particula.dynamics.chemistry.catalog.gas_forcing import _read_forcing
-from particula.dynamics.chemistry.catalog.photolysis import _Photolysis
+from particula.dynamics.chemistry.catalog.photolysis import (
+    _Photolysis,
+    _read_photolysis,
+)
 from particula.dynamics.chemistry.catalog.store import _fingerprint, _json
 from particula.execution.ode import StepStatistics
 from particula.extension_fields import FieldSpec
@@ -165,20 +168,44 @@ def _specs(identity, count):
     yield FieldSpec(_PREFIX + "config_" + _fingerprint(identity), ("box",), "1")
 
 
+def _compile_photolysis(bound, data):
+    """Keep catalog histories inside their verified, isolated binding."""
+    reactions = bound.mechanism.reactions
+    if (
+        not bound.requires_photolysis
+        or len(reactions) == 1
+        or bound.catalog_record is not None
+    ):
+        if data is not None:
+            raise ValueError(
+                "photolysis input requires a custom network branch"
+            )
+        return (
+            _Photolysis.from_binding(bound)
+            if bound.requires_photolysis
+            else None
+        ), None
+    branch = next(r for r in reactions if r.law == "photolysis")
+    if data is None:
+        raise IncompatibleBoxInputError(
+            "photolysis", f"missing J for {branch.name}"
+        )
+    history = _read_photolysis(data, branch.name, None)
+    return _Photolysis.from_history(history), _json(history)
+
+
 class _GasBudget:
     """Describe one CPU ledger. All evolving values live on the aerosol."""
 
-    def __init__(self, process, name, prescribed, forcing):
+    def __init__(self, process, name, prescribed, forcing, photolysis):
         """Freeze input identity and define native field schemas."""
         bound = process.bound
         if any(not atoms for _, atoms in bound.mechanism.species):
             raise IncompatibleBoxInputError(
                 "species", "complete elemental compositions required"
             )
-        self.photolysis = (
-            _Photolysis.from_binding(bound)
-            if bound.requires_photolysis
-            else None
+        self.photolysis, self.network_history = _compile_photolysis(
+            bound, photolysis
         )
         names = [bound.gas_names[i] for i in bound.indices]
         try:
@@ -230,6 +257,8 @@ class _GasBudget:
             bound.catalog_channels,
             bound.evolving_oxygen,
         )
+        if self.network_history is not None:
+            self.identity += (self.network_history,)
         self.specs = tuple(
             _specs(
                 (name, process.configuration(), self.identity),
@@ -543,6 +572,37 @@ class _GasBudget:
             return None
         return i, float(kinetics.coefficients[0])
 
+    def _stage_kinetics(self, process, aerosol, initial, extents):
+        """Select coupled rates or the isolated first-order decay model."""
+        bound = process.bound
+        fields = aerosol.fields
+        if self.network_history is not None:
+            return bound._network_kinetics(aerosol.environment.temperature[0])
+        if self.photolysis:
+            reactant = bound.orders[0].index(1)
+            density = fields[_PREFIX + "initial"][0, self.indices[reactant]]
+            # Another process may supply NO2 after a zero start. The
+            # cumulative extent retains a scale even after that gas depletes.
+            reference = max(
+                float(density) / bound.molar_masses[reactant],
+                float(initial[reactant]),
+                float(extents[0]),
+            )
+            absolute = process.solver.atol
+            relative = process.solver.rtol * reference
+            return _PhotolysisKinetics(
+                np.asarray(bound.stoichiometry).T,
+                reactant,
+                min(absolute, relative or absolute, reference),
+                self.photolysis.times[-1],
+            )
+        if bound.requires_pressure:
+            air = aerosol.environment
+            return bound._kinetics(
+                float(air.temperature[0]), pressure=float(air.pressure[0])
+            )
+        return bound._kinetics(aerosol.environment.temperature[0])
+
     def advance(self, process, aerosol, start, stop):
         """Stage one box, its accepted roundoff and its complete budget."""
         from particula.dynamics.chemistry.process import _integrate_gas_extents
@@ -565,30 +625,7 @@ class _GasBudget:
         extents = self.extents(fields, 0)
         if self.photolysis:
             segments = self.photolysis.segments(start, stop)
-            reactant = bound.orders[0].index(1)
-            density = fields[_PREFIX + "initial"][0, self.indices[reactant]]
-            # Another process may supply NO2 after a zero start. The
-            # cumulative extent retains a scale even after that gas depletes.
-            reference = max(
-                float(density) / bound.molar_masses[reactant],
-                float(initial[reactant]),
-                float(extents[0]),
-            )
-            absolute = process.solver.atol
-            relative = process.solver.rtol * reference
-            kinetics = _PhotolysisKinetics(
-                np.asarray(bound.stoichiometry).T,
-                reactant,
-                min(absolute, relative or absolute, reference),
-                self.photolysis.times[-1],
-            )
-        elif bound.requires_pressure:
-            air = aerosol.environment
-            kinetics = bound._kinetics(
-                float(air.temperature[0]), pressure=float(air.pressure[0])
-            )
-        else:
-            kinetics = bound._kinetics(aerosol.environment.temperature[0])
+        kinetics = self._stage_kinetics(process, aerosol, initial, extents)
         final, extents, stats, errors = _integrate_gas_extents(
             kinetics,
             initial,
@@ -727,5 +764,7 @@ class _GasBudget:
             exposure_mol_s_m3=exposure,
             forcing=json.loads(self.schedule.record) if self.schedule else None,
         )
+        if self.network_history is not None:
+            result["photolysis"] = json.loads(self.network_history)
         result["sha256"] = _fingerprint(result)
         return result

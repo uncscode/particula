@@ -425,6 +425,18 @@ def test_no_unforced_execution(case):
         GasChemistry(box.bound, prescribed=["NO2"])
     with pytest.raises(ValueError, match="evolving"):
         GasChemistry(box.bound, forcing=case["inputs"]["photolysis"])
+    with pytest.raises(ValueError, match="custom network"):
+        GasChemistry(box.bound, photolysis=case["inputs"]["photolysis"])
+    copied = mechanism.to_dict()
+    copied["reactions"].append(
+        dict(
+            copied["reactions"][0],
+            id="thermal",
+            rate={"type": "constant", "units": "1/s", "k": 0.001},
+        )
+    )
+    with pytest.raises(ValueError, match="isolated"):
+        ReactionMechanism.from_dict(copied)
     with pytest.raises(ValueError, match="rk23"):
         GasChemistry(box.bound, ChemistrySolver(method="ros3"))
     gas = GasChemistry(box.bound)
