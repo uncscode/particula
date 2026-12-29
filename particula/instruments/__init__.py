@@ -11,6 +11,10 @@ from particula.instruments.arm_met import (
     arm_environment_from_fields,
     read_arm_environment,
 )
+from particula.instruments.frozen_wells import (
+    ImmersionActivity,
+    infer_immersion_activity,
+)
 
 if TYPE_CHECKING:
     from particula.instruments.arm_aerosol import read_arm_aerosol
@@ -56,6 +60,8 @@ __all__ = [
     "read_arm_aerosol",
     "read_atom_amp",
     "read_earthdata_flight",
+    "ImmersionActivity",
+    "infer_immersion_activity",
     "Instrument",
     "MobilitySizer",
     "ParticleCounter",
