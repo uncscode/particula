@@ -380,6 +380,7 @@ def test_sedimentation_restart_retains_settling_model(model, tmp_path):
     path = tmp_path / "sedimentation.pcr"
     save_cpu_checkpoint(original.checkpoint(), path)
     loaded = load_cpu_checkpoint(path)
+    assert "collision_efficiency" not in repr(loaded.processes)
     if model == "stokes":
         assert "settling_model" not in repr(loaded.processes)
     resumed = CPUSimulation.resume(loaded, process)
@@ -389,4 +390,43 @@ def test_sedimentation_restart_retains_settling_model(model, tmp_path):
     assert original.checkpoint().rng == resumed.checkpoint().rng
     strategy.settling_model = "drag" if model == "stokes" else "stokes"
     with pytest.raises(ValueError, match="configuration"):
+        CPUSimulation.resume(loaded, process)
+
+
+def test_sedimentation_efficiency_restart(tmp_path):
+    """A combined run retains a scalar and rejects unidentified pair laws."""
+    from particula.dynamics import (
+        BrownianCoagulationStrategy,
+        Coagulation,
+        CombineCoagulationStrategy,
+        SedimentationCoagulationStrategy,
+    )
+
+    initial, _, dt = scenario("coagulation")
+    kind = "particle_resolved"
+    settling = SedimentationCoagulationStrategy(
+        kind, settling_model="drag", collision_efficiency=np.float32(0.5)
+    )
+    process = Coagulation(
+        CombineCoagulationStrategy(
+            [BrownianCoagulationStrategy(kind), settling]
+        )
+    )
+    owner = CPUSimulation(initial, process, time_step=dt)
+    path = tmp_path / "efficiency.pcr"
+    save_cpu_checkpoint(owner.checkpoint(), path)
+    loaded = load_cpu_checkpoint(path)
+    restored = CPUSimulation.resume(loaded, process)
+    owner.step(dt)
+    restored.step(dt)
+    equal_state(owner.snapshot(), restored.snapshot())
+    assert owner.checkpoint().rng == restored.checkpoint().rng
+    for changed in (None, 0, 0.25):
+        settling.collision_efficiency = changed
+        with pytest.raises(ValueError, match="configuration"):
+            CPUSimulation.resume(loaded, process)
+    settling.collision_efficiency = lambda small, large: 0.5
+    with pytest.raises(TypeError, match="collision_efficiency"):
+        CPUSimulation(initial, process, time_step=dt)
+    with pytest.raises(TypeError, match="collision_efficiency"):
         CPUSimulation.resume(loaded, process)

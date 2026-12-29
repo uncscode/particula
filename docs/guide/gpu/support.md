@@ -79,7 +79,8 @@ physical population cap. Exact tiled pair reductions have bounded scratch but qu
 work; explicit trial and collision budgets reject overloaded steps before
 writers. Equal active represented counts remain required. Prepared settling
 preserves native mean density, while direct settling uses particle effective
-density. No CPU bin interpolation is introduced.
+density. Both use unit efficiency. Preparation rejects a supplied
+`collision_efficiency`. No CPU bin interpolation is introduced.
 See [configuration](direct/coagulation-configuration.md).
 
 Direct collision outputs and persistent RNG are caller-owned, same-device
@@ -118,7 +119,8 @@ random stream stay on the selected device between committed steps. Each
 collision uses the weighted pair law and updates the rates before the next
 draw. The host reads control scalars to advance the event loop. This owner
 supports Brownian, charged, Stokes sedimentation, turbulent shear and supported
-van der Waals mechanisms. Preparation rejects `settling_model="drag"`.
+van der Waals mechanisms. Preparation rejects `settling_model="drag"`
+and any supplied `collision_efficiency`.
 Turbulent DNS is available on native CPU.
 
 ```python

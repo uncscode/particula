@@ -16,6 +16,7 @@ References:
       and physics (3rd ed.). John Wiley & Sons. Chapter 13, Equation 13A.4.
 """
 
+from collections.abc import Callable
 from numbers import Real
 
 import numpy as np
@@ -36,44 +37,65 @@ from particula.particles.properties.slip_correction_module import (
 from particula.util.constants import GAS_CONSTANT, MOLECULAR_WEIGHT_AIR
 from particula.util.validate_inputs import validate_inputs
 
+CollisionEfficiency = float | Callable[[float, float], float]
+
+_MISSING_EFFICIENCY = (
+    "No built-in collision efficiency. Supply collision_efficiency or set "
+    "calculate_collision_efficiency=False for geometric collisions."
+)
+
 
 def calculate_collision_efficiency_function(
     radius1: float, radius2: float
 ) -> float:
-    """Calculate the collision efficiency between two particles (placeholder).
+    """Retain the legacy placeholder for radii in metres.
 
-    This function calculates the collision efficiency E for two particles
-    of radii radius1 and radius2, which can depend on additional factors
-    (e.g., fluid flow or electrostatic forces). Currently not implemented.
-
-    Args:
-        radius1: The radius of the first particle [m].
-        radius2: The radius of the second particle [m].
-
-    Returns:
-        Collision efficiency [dimensionless].
-
-    Examples:
-        ```py
-        # Not implemented
-        calculate_collision_efficiency_function(1e-7, 2e-7)
-        # Raises NotImplementedError
-        ```
-
-    References:
-        - Saffman, P. G., & Turner, J. S. (1956). On the collision of drops
-          in turbulent clouds. Journal of Fluid Mechanics, 1(1), 16-30.
+    Raises:
+        NotImplementedError: Always. Pass a user function to the kernel.
     """
-    # Implement the actual collision efficiency calculation here
-    raise NotImplementedError(
-        "Collision efficiency calculation not implemented yet."
-    )
+    raise NotImplementedError(_MISSING_EFFICIENCY)
+
+
+def _efficiency_value(value: object) -> float:
+    """Require a dimensionless collision fraction, including both endpoints."""
+    if (
+        isinstance(value, (bool, np.bool_, np.timedelta64))
+        or not isinstance(value, (int, float, np.integer, np.floating))
+        or not 0 <= value <= 1
+    ):
+        raise ValueError(
+            "collision_efficiency must give a finite real scalar in [0, 1]"
+        )
+    return float(value)
+
+
+def _normalize_efficiency(
+    efficiency: CollisionEfficiency | None,
+) -> CollisionEfficiency | None:
+    """Keep user functions intact and store constants as Python floats."""
+    if efficiency is None or callable(efficiency):
+        return efficiency
+    return _efficiency_value(efficiency)
+
+
+def _pair_vector(values: NDArray[np.float64], name: str) -> NDArray[np.float64]:
+    """Validate a vector before pair broadcasting or scalar callback use."""
+    if (
+        not isinstance(values, np.ndarray)
+        or values.ndim != 1
+        or values.dtype.kind not in "iuf"
+        or not np.all(np.isfinite(values))
+    ):
+        raise ValueError(f"{name} must be a finite real 1D array")
+    return np.asarray(values, dtype=np.float64)
 
 
 def get_sedimentation_kernel_sp2016(
     particle_radius: NDArray[np.float64],
     settling_velocities: NDArray[np.float64],
     calculate_collision_efficiency: bool = True,
+    *,
+    collision_efficiency: CollisionEfficiency | None = None,
 ) -> NDArray[np.float64]:
     """Calculate sedimentation kernel for aerosol particles (Eq 13A.4).
 
@@ -88,17 +110,20 @@ def get_sedimentation_kernel_sp2016(
         - Eᵢⱼ : collision efficiency (dimensionless).
 
     Args:
-        particle_radius: Array of particle radii [m].
-        settling_velocities: Array of particle settling velocities [m/s].
-        calculate_collision_efficiency: Set to False to assume unit collision
-            efficiency (Eᵢⱼ = 1) for every pair. Defaults to True.
+        particle_radius: Nonnegative, finite 1D array of radii [m].
+        settling_velocities: Matching finite 1D array of velocities [m/s].
+        calculate_collision_efficiency: True (default) requires a supplied
+            efficiency. False assumes unity and rejects a supplied value.
+        collision_efficiency: Dimensionless constant or deterministic function
+            of (smaller radius, larger radius) in metres. Return a finite real
+            scalar in [0, 1], including for equal radii.
 
     Returns:
         Sedimentation kernel matrix [m³/s], shape (n, n).
 
     Raises:
-        NotImplementedError: The default (True) requests a collision
-            efficiency calculation that is not yet implemented.
+        ValueError: Invalid vectors, efficiency, or flag combination.
+        NotImplementedError: True without a supplied efficiency.
 
     Examples:
         ```py title="Example"
@@ -119,32 +144,36 @@ def get_sedimentation_kernel_sp2016(
         - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry
           and physics (3rd ed.). John Wiley & Sons. Chapter 13, Equation 13A.4.
     """
-    diameter_matrix = 2 * (
-        particle_radius[:, np.newaxis] + particle_radius[np.newaxis, :]
-    )
-    velocity_diff_matrix = np.abs(
-        settling_velocities[:, np.newaxis] - settling_velocities[np.newaxis, :]
-    )
+    if not isinstance(calculate_collision_efficiency, (bool, np.bool_)):
+        raise ValueError("calculate_collision_efficiency must be boolean")
+    if calculate_collision_efficiency and collision_efficiency is None:
+        raise NotImplementedError(_MISSING_EFFICIENCY)
+    if not calculate_collision_efficiency and collision_efficiency is not None:
+        raise ValueError(
+            "collision_efficiency conflicts with "
+            "calculate_collision_efficiency=False"
+        )
 
-    if calculate_collision_efficiency:
-        # An empty vector never calls the placeholder to report the error.
-        if not particle_radius.size:
-            raise NotImplementedError(
-                "Collision efficiency calculation not implemented yet."
-            )
-        collision_efficiency_matrix = np.vectorize(
-            calculate_collision_efficiency_function
-        )(particle_radius[:, np.newaxis], particle_radius[np.newaxis, :])
-    else:
-        collision_efficiency_matrix = np.ones_like(diameter_matrix)
+    radius = _pair_vector(particle_radius, "particle_radius")
+    speed = _pair_vector(settling_velocities, "settling_velocities")
+    if radius.shape != speed.shape or np.any(radius < 0):
+        raise ValueError(
+            "require nonnegative radii and one velocity per radius"
+        )
+    diameter = 2 * (radius[:, None] + radius[None, :])
+    kernel = np.pi / 4 * diameter**2 * np.abs(speed[:, None] - speed[None, :])
 
-    return (
-        np.pi
-        / 4
-        * diameter_matrix**2
-        * velocity_diff_matrix
-        * collision_efficiency_matrix
-    )
+    if callable(collision_efficiency):
+        # Evaluate each unordered pair once, independent of storage order.
+        for i, first in enumerate(radius):
+            for j in range(i, radius.size):
+                small, large = sorted((float(first), float(radius[j])))
+                factor = _efficiency_value(collision_efficiency(small, large))
+                kernel[i, j] *= factor
+                kernel[j, i] = kernel[i, j]
+    elif collision_efficiency is not None:
+        kernel *= _efficiency_value(collision_efficiency)
+    return kernel
 
 
 def _validate_settling_model(settling_model: str) -> None:
@@ -213,6 +242,7 @@ def get_sedimentation_kernel_sp2016_via_system_state(
     calculate_collision_efficiency: bool = True,
     *,
     settling_model: str = "stokes",
+    collision_efficiency: CollisionEfficiency | None = None,
 ) -> NDArray[np.float64]:
     """Calculate the sedimentation kernel (Equation 13A.4) via system state.
 
@@ -230,8 +260,11 @@ def get_sedimentation_kernel_sp2016_via_system_state(
         particle_density: Common density or one density per radius [kg/m³].
         temperature: Temperature [K].
         pressure: Pressure [Pa].
-        calculate_collision_efficiency: Set to False to assume unit collision
-            efficiency (Eᵢⱼ = 1) for every pair. Defaults to True.
+        calculate_collision_efficiency: True (default) requires a supplied
+            efficiency. False assumes unity and rejects a supplied value.
+        collision_efficiency: Dimensionless constant or deterministic function
+            of (smaller radius, larger radius) in metres. Return a finite real
+            scalar in [0, 1], including for equal radii.
         settling_model: "stokes" (default) or "drag" for positive-radius
             rigid spheres denser than air.
 
@@ -241,9 +274,8 @@ def get_sedimentation_kernel_sp2016_via_system_state(
     Raises:
         TypeError: If drag inputs lack an array of radii or a scalar or
             array of densities.
-        ValueError: For an unknown settling model or invalid drag inputs.
-        NotImplementedError: The default (True) requests a collision
-            efficiency calculation that is not yet implemented.
+        ValueError: Invalid settling model, inputs or efficiency controls.
+        NotImplementedError: True without a supplied efficiency.
 
     Examples:
         ```py title="Example"
@@ -286,4 +318,5 @@ def get_sedimentation_kernel_sp2016_via_system_state(
         particle_radius=particle_radius,
         settling_velocities=np.asarray(settling_velocities, dtype=np.float64),
         calculate_collision_efficiency=calculate_collision_efficiency,
+        collision_efficiency=collision_efficiency,
     )

@@ -13,7 +13,11 @@ from ..coagulation_strategy.coagulation_strategy_abc import (
 from ..coagulation_strategy.sedimentation_coagulation_strategy import (
     SedimentationCoagulationStrategy,
 )
-from ..sedimentation_kernel import _validate_settling_model
+from ..sedimentation_kernel import (
+    CollisionEfficiency,
+    _normalize_efficiency,
+    _validate_settling_model,
+)
 
 
 class SedimentationCoagulationBuilder(
@@ -30,10 +34,12 @@ class SedimentationCoagulationBuilder(
         distribution_type: Representation of the particle
             size distribution.
         settling_model: "stokes" (default) or "drag" for rigid spheres.
+        collision_efficiency: Optional constant or radius-pair function.
 
     Methods:
     - set_distribution_type : Set the distribution type.
     - set_settling_model : Select the settling law.
+    - set_collision_efficiency : Set a constant or radius-pair function.
     - build : Validate parameters and return a
       SedimentationCoagulationStrategy instance.
 
@@ -57,6 +63,17 @@ class SedimentationCoagulationBuilder(
         BuilderABC.__init__(self, required_parameters)
         coagulation_builder_mixin.BuilderDistributionTypeMixin.__init__(self)
         self.settling_model = "stokes"
+        self.collision_efficiency: CollisionEfficiency | None = None
+
+    def set_collision_efficiency(
+        self, collision_efficiency: CollisionEfficiency | None
+    ) -> Self:
+        """Set a fraction in [0, 1] or a function of ordered radii [m].
+
+        Pass None to restore geometric collisions.
+        """
+        self.collision_efficiency = _normalize_efficiency(collision_efficiency)
+        return self
 
     def set_settling_model(self, settling_model: str) -> Self:
         """Choose the settling law for the next strategy.
@@ -76,11 +93,12 @@ class SedimentationCoagulationBuilder(
         return self
 
     def check_keys(self, parameters: dict) -> None:
-        """Allow the optional unitless model alongside distribution settings."""
+        """Check distribution and optional sedimentation settings."""
         valid = {
             "distribution_type",
             "distribution_type_units",
             "settling_model",
+            "collision_efficiency",
         }
         if unknown := parameters.keys() - valid:
             raise ValueError(
@@ -91,10 +109,14 @@ class SedimentationCoagulationBuilder(
             raise ValueError("Missing required parameter(s): distribution_type")
 
     def set_parameters(self, parameters: dict) -> Self:
-        """Load the distribution type and optional settling model."""
+        """Load the distribution and optional sedimentation settings."""
         model = parameters.get("settling_model", self.settling_model)
         _validate_settling_model(model)
+        efficiency = _normalize_efficiency(
+            parameters.get("collision_efficiency", self.collision_efficiency)
+        )
         super().set_parameters(parameters)
+        self.collision_efficiency = efficiency
         self.settling_model = model
         return self
 
@@ -104,4 +126,5 @@ class SedimentationCoagulationBuilder(
         return SedimentationCoagulationStrategy(
             distribution_type=self.distribution_type,
             settling_model=self.settling_model,
+            collision_efficiency=self.collision_efficiency,
         )

@@ -257,3 +257,84 @@ def test_drag_rejects_invalid_common_density_before_empty_return(density, size):
             False,
             settling_model="drag",
         )
+
+
+@pytest.mark.parametrize("factor", [0, 0.5, 1.0])
+def test_prescribed_efficiency_scales_fixed_speed_kernel(factor):
+    """Scalar and pair function scale the entire geometric matrix."""
+    radius = np.array([3e-6, 1e-6, 3e-6])
+    velocity = np.array([0.02, 0.0, 0.01])
+    geometric = get_sedimentation_kernel_sp2016(radius, velocity, False)
+    assert geometric[0, 2] > 0
+    for efficiency in (factor, lambda small, large: factor):
+        actual = get_sedimentation_kernel_sp2016(
+            radius, velocity, collision_efficiency=efficiency
+        )
+        np.testing.assert_array_equal(actual, factor * geometric)
+
+
+def test_pair_efficiency_uses_ordered_radii_and_permuted_speeds():
+    """Size-dependent factors use metres and commute with reordering."""
+    radius = np.array([4e-6, 1e-6, 2e-6])
+    velocity = np.array([0.03, 0.01, 0.0])
+    geometric = get_sedimentation_kernel_sp2016(radius, velocity, False)
+    factors = np.array([[1, 0.25, 0.5], [0.25, 1, 0.5], [0.5, 0.5, 1]])
+
+    def ratio(small, large):
+        assert 1e-6 <= small <= large <= 4e-6
+        return small / large
+
+    for order in ([0, 1, 2], [2, 0, 1]):
+        actual = get_sedimentation_kernel_sp2016(
+            radius[order], velocity[order], True, collision_efficiency=ratio
+        )
+        np.testing.assert_array_equal(actual, actual.T)
+        np.testing.assert_array_equal(
+            actual, (factors * geometric)[np.ix_(order, order)]
+        )
+
+
+@pytest.mark.parametrize(
+    "invalid", [-0.01, 1.01, np.inf, np.nan, True, 1j, "0.5", np.array([0.5])]
+)
+def test_invalid_efficiency_or_pair_result(invalid):
+    """Reject invalid factors even if the geometric rate vanishes."""
+    values = np.ones(2)
+    for efficiency in (invalid, lambda a, b: invalid):
+        with pytest.raises(ValueError, match="collision_efficiency"):
+            get_sedimentation_kernel_sp2016(
+                values, values, collision_efficiency=efficiency
+            )
+
+
+@pytest.mark.parametrize("model", ["stokes", "drag"])
+def test_efficiency_controls_on_empty_system(model):
+    """An empty population still validates the choice without calling a fit."""
+    kernel = get_sedimentation_kernel_sp2016_via_system_state
+    args = (np.empty(0), 1000.0, 298.15, 101325)
+    with pytest.raises(ValueError, match="calculate_collision_efficiency"):
+        kernel(*args, False, settling_model=model, collision_efficiency=1.0)
+    with pytest.raises(ValueError, match="collision_efficiency"):
+        kernel(*args, settling_model=model, collision_efficiency=-1)
+    assert kernel(
+        *args, settling_model=model, collision_efficiency=lambda a, b: 1 / 0
+    ).shape == (0, 0)
+
+
+@pytest.mark.parametrize(
+    ("radius", "velocity"),
+    [
+        ([-1.0], [1.0]),
+        ([np.nan], [1.0]),
+        ([1.0], [np.inf]),
+        ([1.0], [1j]),
+        ([1.0, 2.0], [1.0]),
+        ([[1.0]], [1.0]),
+    ],
+)
+def test_efficiency_requires_valid_pair_vectors(radius, velocity):
+    """Bad inputs must not broadcast or pass through a zero factor."""
+    with pytest.raises(ValueError):
+        get_sedimentation_kernel_sp2016(
+            np.array(radius), np.array(velocity), collision_efficiency=0
+        )

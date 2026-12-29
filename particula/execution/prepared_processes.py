@@ -353,6 +353,10 @@ def _plan_coagulation_mechanisms(  # noqa: C901
                 raise ValueError(
                     "prepared sedimentation requires settling_model='stokes'"
                 )
+            if child.collision_efficiency is not None:
+                raise ValueError(
+                    "prepared sedimentation rejects collision_efficiency"
+                )
             mechanisms.append("sedimentation_sp2016")
             values["mean_sedimentation_density"] = True
         elif type(child) is TurbulentShearCoagulationStrategy:

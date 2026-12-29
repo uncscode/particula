@@ -208,11 +208,21 @@ def test_drag_uses_mean_material_density_and_restores_free_slots():
     drag = SedimentationCoagulationStrategy(
         "particle_resolved", settling_model="drag"
     )
+    reduced = SedimentationCoagulationStrategy(
+        "particle_resolved",
+        settling_model="drag",
+        collision_efficiency=lambda small, large: small / large,
+    )
     combined = CombineCoagulationStrategy([drag, default])
     for strategy, value in (
         (default, 2.98772724e-5),
         (drag, 4.14752647e-6),
         (combined, 2.98772724e-5 + 4.14752647e-6),
+        (reduced, 4.14752647e-7),
+        (
+            CombineCoagulationStrategy([default, reduced]),
+            2.98772724e-5 + 4.14752647e-7,
+        ),
     ):
         expected = np.zeros((3, 3))
         expected[0, 1] = expected[1, 0] = value
@@ -265,3 +275,65 @@ def test_binned_drag_rates_include_buoyancy_in_both_algorithm_modes():
             np.testing.assert_allclose(
                 actual, baseline * ratio, rtol=1e-11, atol=0
             )
+
+
+def test_efficiency_scales_binned_rates_for_both_settling_laws():
+    """Constant and pair efficiencies propagate through both CPU rate paths."""
+    for kind in ("discrete", "continuous_pdf"):
+        particle = create_lognormal_binned_particle_data(
+            distribution_type=kind,
+            radius_bins=np.geomspace(1e-7, 1e-6, 16),
+            mode=[4e-7],
+            geometric_standard_deviation=[1.5],
+            number_concentration=[1e8],
+        )
+        for law in ("stokes", "drag"):
+            strategy = SedimentationCoagulationStrategy(
+                kind, settling_model=law
+            )
+            for mode in ("reference", "optimized"):
+                strategy.collision_efficiency = None
+                baseline = strategy.net_rate(
+                    particle, 273.15, 60000, algorithm_mode=mode
+                )
+                assert np.any(baseline)
+                for efficiency in (0.5, lambda small, large: 0.5):
+                    strategy.collision_efficiency = efficiency
+                    actual = strategy.net_rate(
+                        particle, 273.15, 60000, algorithm_mode=mode
+                    )
+                    np.testing.assert_allclose(
+                        actual, baseline * 0.5, rtol=1e-12, atol=0
+                    )
+
+
+def test_efficiency_scales_wet_encounters_and_conserves_material():
+    """One full-pair event merges two distinct members without losing mass."""
+    from particula.dynamics import Coagulation
+    from particula.dynamics.coagulation.tests.statistical_coagulation_test import (
+        _inventory,
+        _two_modes,
+    )
+
+    aerosol = _two_modes([1, 1], buffer_capacity=1)
+    aerosol.particles.volume[0] = 1e-16
+    initial = _inventory(aerosol.particles)
+    strategy = SedimentationCoagulationStrategy("particle_resolved")
+    process = Coagulation(strategy)
+    geometric = process.rate(aerosol)
+    assert geometric[0] < 0
+    before = aerosol.particles.boxes[0]
+    strategy.collision_efficiency = lambda small, large: np.nan
+    with np.testing.assert_raises_regex(ValueError, "collision_efficiency"):
+        process.execute(aerosol, 1e4)
+    assert aerosol.particles.boxes[0] is before
+    np.testing.assert_array_equal(_inventory(aerosol.particles), initial)
+    strategy.collision_efficiency = 0
+    np.testing.assert_array_equal(process.rate(aerosol), 0)
+    strategy.collision_efficiency = lambda small, large: 0.5
+    np.testing.assert_array_equal(process.rate(aerosol), geometric * 0.5)
+    process.execute(aerosol, 1e4)
+    assert aerosol.particles.population.sum() == 1
+    np.testing.assert_allclose(
+        _inventory(aerosol.particles), initial, rtol=3e-15, atol=0
+    )
