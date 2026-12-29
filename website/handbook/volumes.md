@@ -7,9 +7,11 @@ For example, to verify a candidate locally, run the following.
 
 ```bash
 python website/handbook/volumes.py v0.2.0 --output .artifacts/volumes
-for file in .artifacts/volumes/part-*/*.epub; do
-  java -Xmx3g -jar epubcheck-5.3.0/epubcheck.jar "$file" --failonwarnings || exit 1
-done
+(
+  for file in .artifacts/volumes/part-*/*.epub; do
+    java -Xmx3g -jar epubcheck-5.3.0/epubcheck.jar "$file" --failonwarnings || exit 1
+  done
+)
 ```
 
 Append `--parts IV VII` to the Python command for selected volumes. Each
