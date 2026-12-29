@@ -449,6 +449,87 @@ def execution(request):
     return request.param
 
 
+@pytest.mark.parametrize("water", [10.0, 50.0])
+def test_wet_mixed_salt_starts(execution, water):
+    """Vary the initial NH4Cl split with fixed dissolved NaNO3."""
+    groups = {
+        "NaNO3": {202: 1, 245: 1},
+        "water": {16: 1},
+        "NH4Cl": {204: 1, 242: 1},
+        "HCl": {205: 1, 242: 1},
+    }
+    # Synthetic product for a numerical test of the single-liquid model.
+    model = ActivityFactory().get_strategy(
+        "aiomfac",
+        {
+            "mixture": MixtureSpec(groups),
+            "material_mapping": dict(enumerate(groups)),
+            "phase_mode": "stable",
+            "solids": {"NH4Cl": SolidSalt(np.log10(22.1))},
+        },
+    )
+    for crystal in (0, 500, 1000):
+        feed = SpeciesInventory(
+            liquid_neutrals={"water": water},
+            liquid_ions={202: 22.990, 245: 62.004},
+            solids={"NH4Cl": crystal * 0.053491},
+            gases={
+                "NH3": (1000 - crystal) * 0.017030,
+                "HCl": (1000 - crystal) * 0.036461,
+            },
+        )
+        out = model.equilibrate_species(
+            species_inventory=feed,
+            temperature=298.15,
+            gas_reactions={"NH3": NH3_298, "HCl": HCL_298},
+            phase_mode="single_liquid",
+            execution=execution,
+        )
+        inv = out.inventory
+        assert out.residual < 1e-7
+        assert out.mass_balance_error < 1e-8
+        assert inv.liquid_neutrals["water"] == pytest.approx(water, rel=1e-10)
+        # Reconstruct nmol/m³ from the physical reservoirs.
+        na = inv.liquid_ions[202] / 0.022990
+        nitrate = inv.liquid_ions[245] / 0.062004
+        ammonium = inv.liquid_ions[204] / 0.018038
+        proton = inv.liquid_ions[205] / 0.001008
+        chloride = inv.liquid_ions[242] / 0.035453
+        salt = inv.solids["NH4Cl"] / 0.053491
+        base = inv.gases["NH3"] / 0.017030
+        acid = inv.gases["HCl"] / 0.036461
+        np.testing.assert_allclose(
+            [
+                na,
+                nitrate,
+                ammonium + salt + base,
+                chloride + salt + acid,
+                proton + acid,
+                na + ammonium + proton,
+            ],
+            [1000, 1000, 1000, 1000, base, nitrate + chloride],
+            rtol=1e-9,
+            atol=0,
+        )
+        assert salt > 0
+        assert out.condensed.liquids.beta is None
+        liquid = out.condensed.liquids.alpha
+        product = liquid.ion_activity_products[
+            liquid.electrolyte_ids.index((204, 242))
+        ]
+        assert product == pytest.approx(22.1, rel=1e-8)
+        # Saturation fixes the pressure product irrespective of H+ activity.
+        pressure = R * 298.15 * 1e-9 / 101325
+        assert base * acid * pressure**2 == pytest.approx(
+            22.1 * np.exp(-NH3_298.log_k - HCL_298.log_k), rel=1e-8, abs=0
+        )
+        amounts = [base, acid, salt, ammonium, chloride, proton]
+        if crystal == 0:
+            reference = amounts
+        else:
+            np.testing.assert_allclose(amounts, reference, rtol=1e-8, atol=0)
+
+
 def _hcl_exchange(amount, execution="cpu"):
     groups = {
         "water": {16: 1},

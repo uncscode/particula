@@ -764,6 +764,13 @@ def _wet_exchange_start(budget, gas_active, keys):
     scale[proton] = max(budget.conserved[proton], paired, floor)
     baseline = np.maximum(budget.aqueous, scale * 0.05)
     baseline[ammonium] = max(baseline[ammonium], paired)
+    # With other anions present, the chloride seed sets a charge ratio.
+    # Counting the initial crystal here can drive the first gas steps far
+    # outside the spectator inventories. Use the usual gas seed or the
+    # chloride excess over the pair, independent of the crystal fraction.
+    baseline[chloride] = max(
+        0.05 * scale[chloride], budget.conserved[chloride] - paired
+    )
     return scale, baseline
 
 

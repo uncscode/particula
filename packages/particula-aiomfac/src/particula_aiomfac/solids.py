@@ -378,6 +378,7 @@ class _SolidSystem:
     stoich: np.ndarray
     constants: np.ndarray
     transfers: np.ndarray
+    solid_names: tuple
     projection: _ReactiveProjection | None = None
 
     def analytical(self, free):
@@ -457,7 +458,13 @@ class _SolidSystem:
                 # A limiting independent ion is absent at this endpoint.
                 return -1e10
             _, phases = self.liquid(base + amount * nu, stable)
-            return self.saturation_for(phases.alpha)[j]
+            saturation = self.saturation_for(phases.alpha)[j]
+            if np.isnan(saturation):
+                raise ConvergenceError(
+                    f"undefined saturation for {self.solid_names[j]} "
+                    f"at transfer {amount:g} mol/m³"
+                )
+            return saturation
 
         lo = 0.0
         hi = min(limit, max(self.total.sum() * 1e-9, np.finfo(float).tiny))
@@ -465,13 +472,23 @@ class _SolidSystem:
         while value < 0 and hi < limit:
             lo, hi = hi, min(2 * hi, limit)
             value = affinity(hi)
-        amount = (
-            hi
-            if value <= 0
-            else brentq(
-                affinity, lo, hi, xtol=np.nextafter(0.0, 1.0), rtol=1e-12
+        amount = hi
+        if value > 0:
+            amount, info = brentq(
+                affinity,
+                lo,
+                hi,
+                xtol=np.nextafter(0.0, 1.0),
+                rtol=1e-12,
+                full_output=True,
+                disp=False,
             )
-        )
+            if not info.converged:
+                raise ConvergenceError(
+                    f"solid transfer for {self.solid_names[j]} did not "
+                    "converge after "
+                    f"{info.iterations} iterations in [{lo:g}, {hi:g}] mol/m³"
+                )
         return base + amount * nu, limit - amount
 
     def equilibrate(self, stable, free, precip):
@@ -635,6 +652,7 @@ def solve_ionic_solid_liquid(
             stoich,
             constants,
             transfers,
+            tuple(solids),
             projection,
         )
         mass, phases, saturation, precip = system.wet(

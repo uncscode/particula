@@ -186,8 +186,10 @@ With liquid water present, the NH₃ and HCl reactions consume and release
 H⁺, respectively. Their proton contributions can cancel even when both
 gas amounts are appreciable. For this pair, the direct aqueous gas
 exchange solver uses the smaller of the total ammonium and chloride
-inventories (mol/m³) to initialize the fit. Mixtures with sulfate or
-carbonate chemistry use a separate reactive solver.
+inventories (mol/m³) to initialize the fit. When other anions are present,
+the initial chloride charge ratio uses the total chloride and ammonium
+inventories, including gas and crystal. Mixtures with sulfate or carbonate
+chemistry use a separate reactive solver.
 
 Water can dominate the total mass even when a trace ion has a large
 relative error. The direct wet solver checks each active component across
@@ -199,6 +201,13 @@ to the absolute natural log of the ratio of sources to sinks instead.
 An unresolved balance raises `ConvergenceError`. For wet NH₄Cl, check
 ammonium equivalents and chloride separately, including any remaining
 crystals and both gases.
+
+If a solid transfer runs out of iterations, `ConvergenceError` identifies
+the salt and the trial interval in mol/m³. This interval belongs to one
+step of the calculation. To check sensitivity to the initial gas and
+crystal split, keep the water, component totals, temperature and allowed
+phases fixed. Agreement across starts checks numerical consistency.
+It does not establish that a concentrated brine is physically stable.
 
 For example, with only HCl exchange and no nitrate solid or surface,
 the liquid nitrate mass (ion 245) should stay constant. If you also
