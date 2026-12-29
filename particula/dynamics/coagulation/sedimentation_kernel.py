@@ -174,6 +174,14 @@ def _drag_speeds(
         raise ValueError(
             "drag requires 1D radii and matching or common density"
         )
+    for name, values in (
+        ("particle_radius", radius),
+        ("particle_density", density),
+    ):
+        if np.asarray(values).dtype.kind not in "iuf" or not np.all(
+            np.isfinite(values)
+        ):
+            raise ValueError(f"drag requires finite real {name}")
     if np.any(radius <= 0):
         raise ValueError("drag requires positive particle radii")
     if np.any(density <= air_density):
