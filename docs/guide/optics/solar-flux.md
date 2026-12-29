@@ -70,6 +70,24 @@ The ground absorbs 284.2 W/m² less over dusty ground. Of that difference,
 air as reflected sunlight travels back through it. With identical incoming
 sunlight, these three signed changes sum to zero within rounding.
 
+What fraction of the sunlight reaching the dusty ground does it reflect?
+For broadband surface albedo over the modeled wavelength range, use the
+bottom interface (`-1`) of the `soil` solution for both irradiances. The
+solver already reports horizontal fluxes, so add the direct and diffuse
+components without applying another cosine factor.
+
+```python
+incident = soil.integrate(soil.direct_down[-1] + soil.diffuse_down[-1])
+reflected = soil.integrate(soil.up[-1])
+albedo = reflected / incident if incident > 0 else None
+```
+
+Here the ground reflects 331.7 W/m² of the 1075.9 W/m² it receives.
+The dimensionless ratio gives an albedo of 0.308. Integrating before
+dividing gives more weight to bands that receive more sunlight. A simple
+average of spectral albedos misses that weighting. In darkness the
+incident irradiance is zero, so albedo is undefined (`None`).
+
 For a broadband calculation, the reference provides
 reduced quadrature. Full REPTRAN quadrature gives finer band averages.
 To check angular convergence, increase the stream count while holding the
