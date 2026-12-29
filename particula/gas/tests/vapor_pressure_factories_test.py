@@ -126,6 +126,10 @@ def test_unknown_buck_phase_never_falls_back(phase):
         get_buck_vapor_pressure(258.15, phase=phase)
     with pytest.raises(ValueError, match="phase"):
         WaterBuckStrategy(phase=phase)
+    law = WaterBuckStrategy(phase="liquid")
+    with pytest.raises(ValueError, match="phase"):
+        law.phase = phase
+    assert law.phase == "liquid"
     with pytest.raises(ValueError, match="phase"):
         WaterBuckVaporPressureBuilder().set_phase(phase)
     with pytest.raises(ValueError, match="phase"):

@@ -431,12 +431,29 @@ class WaterBuckStrategy(VaporPressureStrategy):
 
     def __init__(self, phase: str = "auto") -> None:
         """Select the saturation reference for all evaluations."""
-        self.phase = _validate_buck_phase(phase)
+        self.phase = phase
+
+    @property
+    def phase(self) -> str:
+        """Return the configured Buck reference surface or "auto"."""
+        return self._phase
+
+    @phase.setter
+    def phase(self, phase: str) -> None:
+        """Reject unsupported phases before CPU evaluation or GPU planning."""
+        self._phase = _validate_buck_phase(phase)
 
     def pure_vapor_pressure(
         self, temperature: Union[float, NDArray[np.float64]]
     ) -> Union[float, NDArray[np.float64]]:
-        """Return Buck pressure in Pa for scalar or array temperature in K."""
+        """Evaluate the configured Buck fit.
+
+        Args:
+            temperature: Positive scalar or array of temperatures in K.
+
+        Returns:
+            Saturation vapor pressure in Pa with the temperature shape.
+        """
         return get_buck_vapor_pressure(temperature, phase=self.phase)
 
 
