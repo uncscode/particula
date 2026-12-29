@@ -746,7 +746,7 @@ _fsal = bool(fsal)
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L160-L160)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L161-L161)
 
 ### particula.dynamics.chemistry.process._FirstOrderSolver._fsal_k1
 
@@ -758,7 +758,7 @@ _fsal_k1: Array | None = None
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L161-L161)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L162-L162)
 
 ### particula.dynamics.chemistry.process._FirstOrderSolver._state
 
@@ -770,7 +770,7 @@ _state = value
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L141-L141)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L142-L142)
 
 ### particula.dynamics.chemistry.process._FirstOrderSolver._time
 
@@ -782,7 +782,7 @@ _time = self._scalar(time, 'time', positive=False)
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L142-L142)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L143-L143)
 
 ### particula.dynamics.chemistry.process._FirstOrderSolver._trial_k4
 
@@ -794,7 +794,7 @@ _trial_k4: Array | None = None
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L162-L162)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L163-L163)
 
 ### particula.dynamics.chemistry.process._FirstOrderSolver.atol
 
@@ -806,7 +806,7 @@ atol = self._tolerance(atol, value.shape, 'atol', True)
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L156-L156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L157-L157)
 
 ### particula.dynamics.chemistry.process._FirstOrderSolver.last_error
 
@@ -818,7 +818,7 @@ last_error = None
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L159-L159)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L160-L160)
 
 ### particula.dynamics.chemistry.process._FirstOrderSolver.max_step
 
@@ -830,7 +830,7 @@ max_step = self._scalar(max_step, 'max_step')
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L144-L144)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L145-L145)
 
 ### particula.dynamics.chemistry.process._FirstOrderSolver.max_trials
 
@@ -842,7 +842,7 @@ max_trials = max_trials
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L154-L154)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L155-L155)
 
 ### particula.dynamics.chemistry.process._FirstOrderSolver.method
 
@@ -854,7 +854,7 @@ method = method
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L139-L139)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L140-L140)
 
 ### particula.dynamics.chemistry.process._FirstOrderSolver.min_step
 
@@ -866,7 +866,7 @@ min_step = self._scalar(min_step, 'min_step')
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L143-L143)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L144-L144)
 
 ### particula.dynamics.chemistry.process._FirstOrderSolver.next_step
 
@@ -878,7 +878,7 @@ next_step = first_step
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L157-L157)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L158-L158)
 
 ### particula.dynamics.chemistry.process._FirstOrderSolver.problem
 
@@ -890,7 +890,7 @@ problem = problem
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L138-L138)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L139-L139)
 
 ### particula.dynamics.chemistry.process._FirstOrderSolver.rtol
 
@@ -902,7 +902,7 @@ rtol = self._tolerance(rtol, value.shape, 'rtol', False)
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L155-L155)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L156-L156)
 
 ### particula.dynamics.chemistry.process._FirstOrderSolver.statistics
 
@@ -914,7 +914,7 @@ statistics = StepStatistics()
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L158-L158)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L159-L159)
 
 ### particula.dynamics.chemistry.process._FirstOrderSolver.state
 
@@ -928,7 +928,7 @@ Inherited from: `particula.execution.ode.AdaptiveSolver`
 
 Return detached accepted state in the caller's declared units.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L185-L187)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L189-L191)
 
 ### particula.dynamics.chemistry.process._FirstOrderSolver.time
 
@@ -942,7 +942,7 @@ Inherited from: `particula.execution.ode.AdaptiveSolver`
 
 Return accepted absolute time in seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L190-L192)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L194-L196)
 
 ### particula.dynamics.chemistry.process._FirstOrderSolver._rk23
 
@@ -990,7 +990,7 @@ Inherited from: `particula.execution.ode.AdaptiveSolver`
 
 Validate configuration and detach initial state before any rates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L109-L162)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L110-L163)
 
 ### particula.dynamics.chemistry.process._FirstOrderSolver._check
 
@@ -1002,7 +1002,7 @@ def _check(state)
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L194-L198)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L198-L202)
 
 ### particula.dynamics.chemistry.process._FirstOrderSolver._linearize
 
@@ -1016,7 +1016,7 @@ Inherited from: `particula.execution.ode.AdaptiveSolver`
 
 Factor the Rosenbrock matrix once for all stages of one trial.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L228-L312)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L232-L316)
 
 ### particula.dynamics.chemistry.process._FirstOrderSolver._rate
 
@@ -1028,7 +1028,7 @@ def _rate(time, state)
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L200-L210)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L204-L214)
 
 ### particula.dynamics.chemistry.process._FirstOrderSolver._ros2
 
@@ -1040,7 +1040,7 @@ def _ros2(t, y, h)
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L314-L322)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L318-L326)
 
 ### particula.dynamics.chemistry.process._FirstOrderSolver._ros3
 
@@ -1060,7 +1060,7 @@ Coefficients: KineticPreProcessor/KPP int/rosenbrock.f90, Ros3,
 Git blob baf1ef64538a5128db5e1154ac7fd1b39c41f665. The Jacobian
 convention here is df_i/dy_j, without KPP's storage transpose.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L324-L363)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L328-L367)
 
 ### particula.dynamics.chemistry.process._FirstOrderSolver._scalar
 
@@ -1072,7 +1072,7 @@ def _scalar(value, name, positive=True)
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L164-L171)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L165-L175)
 
 ### particula.dynamics.chemistry.process._FirstOrderSolver._tolerance
 
@@ -1084,7 +1084,7 @@ def _tolerance(value, shape, name, positive)
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L173-L182)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L177-L186)
 
 ### particula.dynamics.chemistry.process._FirstOrderSolver._trial
 
@@ -1096,7 +1096,7 @@ def _trial(h, end)
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L365-L372)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L369-L376)
 
 ## particula.dynamics.chemistry.process._GasBoxSolver
 
@@ -1132,7 +1132,7 @@ _fsal = bool(fsal)
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L160-L160)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L161-L161)
 
 ### particula.dynamics.chemistry.process._GasBoxSolver._fsal_k1
 
@@ -1144,7 +1144,7 @@ _fsal_k1: Array | None = None
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L161-L161)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L162-L162)
 
 ### particula.dynamics.chemistry.process._GasBoxSolver._state
 
@@ -1156,7 +1156,7 @@ _state = value
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L141-L141)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L142-L142)
 
 ### particula.dynamics.chemistry.process._GasBoxSolver._time
 
@@ -1168,7 +1168,7 @@ _time = self._scalar(time, 'time', positive=False)
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L142-L142)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L143-L143)
 
 ### particula.dynamics.chemistry.process._GasBoxSolver._trial_k4
 
@@ -1180,7 +1180,7 @@ _trial_k4: Array | None = None
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L162-L162)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L163-L163)
 
 ### particula.dynamics.chemistry.process._GasBoxSolver.atol
 
@@ -1192,7 +1192,7 @@ atol = self._tolerance(atol, value.shape, 'atol', True)
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L156-L156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L157-L157)
 
 ### particula.dynamics.chemistry.process._GasBoxSolver.last_error
 
@@ -1204,7 +1204,7 @@ last_error = None
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L159-L159)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L160-L160)
 
 ### particula.dynamics.chemistry.process._GasBoxSolver.max_step
 
@@ -1216,7 +1216,7 @@ max_step = self._scalar(max_step, 'max_step')
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L144-L144)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L145-L145)
 
 ### particula.dynamics.chemistry.process._GasBoxSolver.max_trials
 
@@ -1228,7 +1228,7 @@ max_trials = max_trials
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L154-L154)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L155-L155)
 
 ### particula.dynamics.chemistry.process._GasBoxSolver.method
 
@@ -1240,7 +1240,7 @@ method = method
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L139-L139)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L140-L140)
 
 ### particula.dynamics.chemistry.process._GasBoxSolver.min_step
 
@@ -1252,7 +1252,7 @@ min_step = self._scalar(min_step, 'min_step')
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L143-L143)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L144-L144)
 
 ### particula.dynamics.chemistry.process._GasBoxSolver.next_step
 
@@ -1264,7 +1264,7 @@ next_step = first_step
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L157-L157)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L158-L158)
 
 ### particula.dynamics.chemistry.process._GasBoxSolver.problem
 
@@ -1276,7 +1276,7 @@ problem = problem
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L138-L138)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L139-L139)
 
 ### particula.dynamics.chemistry.process._GasBoxSolver.rtol
 
@@ -1288,7 +1288,7 @@ rtol = self._tolerance(rtol, value.shape, 'rtol', False)
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L155-L155)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L156-L156)
 
 ### particula.dynamics.chemistry.process._GasBoxSolver.statistics
 
@@ -1300,7 +1300,7 @@ statistics = StepStatistics()
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L158-L158)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L159-L159)
 
 ### particula.dynamics.chemistry.process._GasBoxSolver.state
 
@@ -1314,7 +1314,7 @@ Inherited from: `particula.execution.ode.AdaptiveSolver`
 
 Return detached accepted state in the caller's declared units.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L185-L187)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L189-L191)
 
 ### particula.dynamics.chemistry.process._GasBoxSolver.time
 
@@ -1328,7 +1328,7 @@ Inherited from: `particula.execution.ode.AdaptiveSolver`
 
 Return accepted absolute time in seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L190-L192)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L194-L196)
 
 ### particula.dynamics.chemistry.process._GasBoxSolver._rk23_candidate
 
@@ -1364,7 +1364,7 @@ Inherited from: `particula.execution.ode.AdaptiveSolver`
 
 Validate configuration and detach initial state before any rates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L109-L162)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L110-L163)
 
 ### particula.dynamics.chemistry.process._GasBoxSolver._check
 
@@ -1376,7 +1376,7 @@ def _check(state)
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L194-L198)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L198-L202)
 
 ### particula.dynamics.chemistry.process._GasBoxSolver._linearize
 
@@ -1390,7 +1390,7 @@ Inherited from: `particula.execution.ode.AdaptiveSolver`
 
 Factor the Rosenbrock matrix once for all stages of one trial.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L228-L312)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L232-L316)
 
 ### particula.dynamics.chemistry.process._GasBoxSolver._rate
 
@@ -1402,7 +1402,7 @@ def _rate(time, state)
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L200-L210)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L204-L214)
 
 ### particula.dynamics.chemistry.process._GasBoxSolver._rk23
 
@@ -1414,7 +1414,7 @@ def _rk23(t, y, h, *, end=None)
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L216-L226)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L220-L230)
 
 ### particula.dynamics.chemistry.process._GasBoxSolver._ros2
 
@@ -1426,7 +1426,7 @@ def _ros2(t, y, h)
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L314-L322)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L318-L326)
 
 ### particula.dynamics.chemistry.process._GasBoxSolver._ros3
 
@@ -1446,7 +1446,7 @@ Coefficients: KineticPreProcessor/KPP int/rosenbrock.f90, Ros3,
 Git blob baf1ef64538a5128db5e1154ac7fd1b39c41f665. The Jacobian
 convention here is df_i/dy_j, without KPP's storage transpose.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L324-L363)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L328-L367)
 
 ### particula.dynamics.chemistry.process._GasBoxSolver._scalar
 
@@ -1458,7 +1458,7 @@ def _scalar(value, name, positive=True)
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L164-L171)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L165-L175)
 
 ### particula.dynamics.chemistry.process._GasBoxSolver._tolerance
 
@@ -1470,7 +1470,7 @@ def _tolerance(value, shape, name, positive)
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L173-L182)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L177-L186)
 
 ### particula.dynamics.chemistry.process._GasBoxSolver._trial
 
@@ -1482,7 +1482,7 @@ def _trial(h, end)
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L365-L372)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L369-L376)
 
 ## particula.dynamics.chemistry.process._advance
 
