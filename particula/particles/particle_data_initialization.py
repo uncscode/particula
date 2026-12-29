@@ -12,8 +12,7 @@ from numpy.typing import ArrayLike, NDArray
 from particula.particles.particle_data import ParticleData
 from particula.particles.particle_data_builder import ParticleDataBuilder
 from particula.particles.properties.lognormal_size_distribution import (
-    get_lognormal_pdf_distribution,
-    get_lognormal_pmf_distribution,
+    _lognormal_grid_distribution,
     get_lognormal_sample_distribution,
 )
 from particula.util.convert_units import get_unit_conversion
@@ -255,11 +254,6 @@ def create_lognormal_binned_particle_data(
         density_units=density_units,
         volume_units=volume_units,
     )
-    generator = (
-        get_lognormal_pdf_distribution
-        if distribution_type == "continuous_pdf"
-        else get_lognormal_pmf_distribution
-    )
     # Convert to represented counts before distributing over nodes.
     # Rounding a concentration profile first can erase a whole mode.
     with np.errstate(over="ignore", under="ignore"):
@@ -273,13 +267,15 @@ def create_lognormal_binned_particle_data(
                 f"Lognormal mode[{invalid[0]}] number density or count is "
                 "outside the normal float64 range at this volume."
             )
-    result.population[0] = generator(
+    result.population[0] = _lognormal_grid_distribution(
         x_values=radius,
         mode=modes,
         geometric_standard_deviation=deviations,
         number_of_particles=counts,
+        discrete=distribution_type == "discrete",
+        volume=result.volume[0],
     )
-    # This public read validates storage and converts it back to density.
+    # This public read validates storage and checks the combined density.
     # The division by volume or the subsequent reduction can still overflow.
     with np.errstate(over="ignore", under="ignore", invalid="ignore"):
         density_total = result.number_density[0]

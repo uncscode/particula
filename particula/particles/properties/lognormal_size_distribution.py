@@ -134,6 +134,20 @@ def get_lognormal_pmf_distribution(
     )
 
 
+def _check_modal_inventory(
+    realized: np.float64 | NDArray[np.float64],
+    requested: NDArray[np.float64],
+    quantity: str,
+) -> None:
+    """Reject a lost mode before summing could hide its contribution."""
+    lost = np.flatnonzero(~np.isclose(realized, requested, rtol=1e-12, atol=0))
+    if lost.size:
+        raise ValueError(
+            f"Lognormal mode[{lost[0]}] {quantity} cannot be represented "
+            "on this grid."
+        )
+
+
 def _lognormal_grid_distribution(
     x_values: NDArray[np.float64],
     mode: NDArray[np.float64],
@@ -141,8 +155,13 @@ def _lognormal_grid_distribution(
     number_of_particles: NDArray[np.float64],
     *,
     discrete: bool,
+    volume: float | None = None,
 ) -> NDArray[np.float64]:
-    """Normalize each column in the requested measure before mixing modes."""
+    """Normalize each column before mixing modes.
+
+    When the factory supplies represented counts and an air volume in m³,
+    also check each mode after conversion back to number density.
+    """
     if not (
         x_values.ndim == 1
         and geometric_standard_deviation.shape
@@ -206,13 +225,14 @@ def _lognormal_grid_distribution(
         total = inventory(np.exp(log_density))
         counts = np.asarray(number_of_particles, dtype=np.float64).ravel()
         contributions = np.exp(log_density + (np.log(counts) - np.log(total)))
-        realized = inventory(contributions)
-        # Check each modal inventory before summing can hide a lost mode.
-        lost = np.flatnonzero(~np.isclose(realized, counts, rtol=1e-12, atol=0))
-        if lost.size:
-            raise ValueError(
-                f"Lognormal mode[{lost[0]}] population cannot be represented "
-                "on this grid."
+        _check_modal_inventory(inventory(contributions), counts, "population")
+        if volume is not None:
+            # Conversion can round away a smaller mode even if its stored
+            # counts are accurate and the total density looks correct.
+            _check_modal_inventory(
+                inventory(contributions / volume),
+                counts / volume,
+                "number density",
             )
         population = contributions.sum(axis=1)
         combined = inventory(population)
