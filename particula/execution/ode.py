@@ -9,6 +9,7 @@ These names are concrete implementation APIs, not package-root exports.
 """
 
 from dataclasses import dataclass
+from math import isfinite
 from typing import Any, Callable, cast
 
 import numpy as np
@@ -90,7 +91,7 @@ def _step_factor(method, norm):
     exponent = -1 / (2 if method == "ros2" else 3)
     if norm <= 1:
         return 5.0 if norm == 0 else min(5.0, max(0.2, 0.9 * norm**exponent))
-    if not np.isfinite(norm):
+    if not isfinite(norm):
         return 0.5
     return max(0.1, min(0.5, 0.9 * norm**exponent))
 
@@ -163,10 +164,13 @@ class AdaptiveSolver:
 
     @staticmethod
     def _scalar(value, name, positive=True):
-        if isinstance(value, (bool, np.bool_)) or np.ndim(value) != 0:
+        # Repeated step bounds are normally already Python floats.
+        if type(value) is not float and (
+            isinstance(value, (bool, np.bool_)) or np.ndim(value) != 0
+        ):
             raise ValueError(f"{name} must be a finite scalar")
         value = float(value)
-        if not np.isfinite(value) or (value <= 0 if positive else value < 0):
+        if not isfinite(value) or (value <= 0 if positive else value < 0):
             raise ValueError(f"{name} is outside its valid range")
         return value
 
@@ -405,7 +409,7 @@ class AdaptiveSolver:
                     scale = self.atol + self.rtol * np.maximum(
                         np.abs(self._state), np.abs(candidate)
                     )
-                    norm = float(np.max(np.abs(error) / scale))
+                    norm = float((np.abs(error) / scale).max())
             except (TrialDomainError, FloatingPointError) as error:
                 last_domain_error = error
                 domain_failure = True

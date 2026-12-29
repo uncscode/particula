@@ -416,13 +416,22 @@ def test_workflow_requires_same_run_tests_and_verified_artifacts():
         "remote",
     }
     steps = {step["name"]: step for step in shards["steps"] if "name" in step}
-    assert "pytest-xdist" in steps["Install dependencies"]["run"]
+    install = steps["Install dependencies"]["run"]
+    assert "ipykernel pytest-xdist" in install
+    assert "install_args+=(pytest-xdist)" in install
+    assert steps["Test remaining package"]["env"] == {
+        "OPENBLAS_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "OMP_NUM_THREADS": "1",
+        "NUMEXPR_NUM_THREADS": "1",
+    }
     common = '-Werror -m "not slow and not performance"'
     for name, suite, report, command in (
         (
             "Test remaining package",
             "package",
             "package",
+            "-n 2 --dist=loadfile --max-worker-restart=0 "
             f"{common} --ignore=particula/execution --ignore=particula/optics "
             "--ignore=particula/dynamics/tests/parcel_rk23_test.py "
             "--ignore=particula/gpu/kernels/tests/charged_fast_path_test.py "
