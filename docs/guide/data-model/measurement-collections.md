@@ -223,7 +223,7 @@ hour were sampled.
 With all three pairs, the ratio of the means is 1,000 / 3.16. Remove the
 indicated readings and each instrument still has two readings and 0.20
 coverage. The particle mean rises to 1,250 while the CO₂ mean falls to
-2.37. Dividing those means gives **1.67 times** the complete ratio.
+2.37. Their ratio is about **1.67 times** the complete ratio.
 
 <details>
 <summary>Run this setup to create the two synthetic measurements</summary>
@@ -279,12 +279,15 @@ sensors = {
 </details>
 
 Run the setup above, then mark each unpaired interval on **both** members.
-Each event applies to one member. Giving all four events the same kind
-lets you exclude them together before averaging.
+Each event targets the excess field on one member, leaving other channels
+available. Giving all four events the same kind lets you exclude them
+together before averaging.
 
 ```python
 gaps = [
-    CampaignEvent("unpaired", t0 + i * step, t0 + (i + 1) * step, member)
+    CampaignEvent(
+        "unpaired", t0 + i * step, t0 + (i + 1) * step, member, field="excess"
+    )
     for i in (0, 1)
     for member in sensors
 ]
@@ -316,7 +319,9 @@ assert isclose(separate["co2.excess"], 2.37)
 assert isclose(paired["particles.excess"], 1000)
 assert isclose(paired["co2.excess"], 3.16)
 complete_ratio = (500 + 1500 + 1000) / (1.58 + 4.74 + 3.16)
+separate_ratio = separate["particles.excess"] / separate["co2.excess"]
 paired_ratio = paired["particles.excess"] / paired["co2.excess"]
+assert isclose(separate_ratio / complete_ratio, 5 / 3)
 assert isclose(paired_ratio, complete_ratio)
 ```
 
