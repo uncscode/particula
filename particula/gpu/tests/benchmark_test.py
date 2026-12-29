@@ -948,6 +948,7 @@ def _cpu_mass_transfer(
         pressure: Gas pressure in pascals.
         time_step: Time step duration in seconds.
         out: Optional buffer to reuse for mass transfer outputs.
+        native_transport: Use the vapor diffusion path for native steps.
 
     Returns:
         Mass transfer array shaped like particle masses.
@@ -1001,24 +1002,24 @@ def _cpu_mass_transfer(
             )
 
             for species_idx in range(n_species):
+                diffusion_value = diffusion_coefficient_vapor[species_idx]
+                if diffusion_value <= 0.0:
+                    diffusion_value = diffusion_particle
                 vapor_knudsen = knudsen_number
                 if native_transport:
+                    mean_speed = np.sqrt(
+                        8.0
+                        * constants.GAS_CONSTANT
+                        * temperature
+                        / (np.pi * gas.molar_mass[species_idx])
+                    )
                     vapor_knudsen = (
-                        get_molecule_mean_free_path(
-                            molar_mass=gas.molar_mass[species_idx],
-                            temperature=temperature,
-                            pressure=pressure,
-                            dynamic_viscosity=dynamic_viscosity,
-                        )
-                        / radius
+                        3.0 * diffusion_value / (mean_speed * radius)
                     )
                 transition = get_vapor_transition_correction(
                     knudsen_number=vapor_knudsen,
                     mass_accommodation=mass_accommodation[species_idx],
                 )
-                diffusion_value = diffusion_coefficient_vapor[species_idx]
-                if diffusion_value <= 0.0:
-                    diffusion_value = diffusion_particle
                 mass_transport = get_first_order_mass_transport_k(
                     particle_radius=radius,
                     vapor_transition=transition,
