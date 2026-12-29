@@ -150,6 +150,10 @@ class ReleaseTests(unittest.TestCase):
             "missing",
             "digest",
             "race",
+            "denied",
+            "wrong_sha",
+            "wrong_ref",
+            "promotion",
             None,
         ):
             with self.subTest(fault=fault):
@@ -157,43 +161,83 @@ class ReleaseTests(unittest.TestCase):
 
     def stage(self, fault):
         """Record writes and vary remote responses."""
-        writes = []
+        events = []
         assets = []
         draft = {"id": 5, "prerelease": False, "assets": assets}
 
         def fake(path, method="GET", data=None):
-            if path.startswith("git/"):
-                if fault == "tag" or (fault == "race" and assets):
-                    return [{"ref": "refs/tags/" + TAG}]
-                return [{"ref": "refs/tags/" + TAG + "1"}]
+            if path == "git/matching-refs/tags/" + TAG:
+                self.assertEqual(method, "GET")
+                suffix = "" if fault == "tag" else "1"
+                return [{"ref": "refs/tags/" + TAG + suffix}]
             if path.startswith("releases?"):
+                self.assertEqual(method, "GET")
                 return [{"tag_name": TAG}] if fault == "draft" else []
+            if path == "git/refs":
+                events.append("reserve")
+                return self.reserve(method, data, fault)
             if method == "GET":
                 self.assertEqual(path, "releases/5")
+                events.append("inspect")
                 return draft
-            writes.append(method)
+            if method == "PATCH":
+                events.append("promote")
+                self.assertEqual(path, "releases/5")
+                self.assertEqual(data, {"draft": False, "make_latest": "false"})
+                if fault == "promotion":
+                    raise RuntimeError("promotion failed")
+                return
+            self.assertEqual(method, "POST")
             if path == "releases":
+                events.append("draft")
                 self.assertTrue(data["draft"])
                 self.assertEqual(data["target_commitish"], ENV["GITHUB_SHA"])
                 self.assertEqual(data["tag_name"], TAG)
                 draft.update(data)
                 return draft
-            if method == "PATCH":
-                self.assertEqual(path, "releases/5")
-                self.assertEqual(data, {"draft": False, "make_latest": "false"})
-                return
+            self.assertTrue(path.startswith("releases/5/assets?name="))
+            events.append("upload")
             self.upload(path, data, fault, assets)
 
         with patch.object(release, "api", fake):
             if fault:
                 with self.assertRaises((ValueError, RuntimeError)):
                     release.publish(ENV, OUTPUT)
-                self.assertNotIn("PATCH", writes)
-                if fault in ("tag", "draft"):
-                    self.assertFalse(writes)
             else:
                 release.publish(ENV, OUTPUT)
-                self.assertEqual(writes, ["POST"] * 19 + ["PATCH"])
+        self.check_order(events, fault)
+
+    def check_order(self, events, fault):
+        """Failed requests leave all remote records intact."""
+        checked = ["draft"] + ["upload"] * 18 + ["inspect"]
+        if fault in ("tag", "draft"):
+            self.assertEqual(events, [])
+        elif fault == "upload":
+            self.assertEqual(events, ["draft"] + ["upload"] * 3)
+        elif fault in ("missing", "digest"):
+            self.assertEqual(events, checked)
+        elif fault in ("race", "denied", "wrong_sha", "wrong_ref"):
+            self.assertEqual(events, checked + ["reserve"])
+        else:
+            self.assertEqual(events, checked + ["reserve", "promote"])
+
+    def reserve(self, method, data, fault):
+        """Model a competing tag, insufficient permission or a bad response."""
+        ref = "refs/tags/" + TAG
+        sha = ENV["GITHUB_SHA"]
+        self.assertEqual(method, "POST")
+        self.assertEqual(data, {"ref": ref, "sha": sha})
+        if fault == "race":
+            raise RuntimeError("422 Reference already exists")
+        if fault == "denied":
+            raise RuntimeError("403 Resource not accessible by integration")
+        return {
+            "ref": ref + "-other" if fault == "wrong_ref" else ref,
+            "object": {
+                "type": "commit",
+                "sha": "b" * 40 if fault == "wrong_sha" else sha,
+            },
+        }
 
     @staticmethod
     def upload(path, data, fault, assets):
