@@ -182,11 +182,11 @@ The supplied `HCL_298` and `NH3_298` reactions in
 specifies stoichiometry, the natural logarithm of the equilibrium constant,
 temperature, reference pressure and signed gas charge.
 
-These reactions need a liquid reference. In a completely dry parcel with
-NH₄Cl declared as a solid, both reactions enabled and positive totals of
-ammonium and chloride equivalents, `equilibrate_species` raises `ValueError`.
-This applies whether the material starts as NH₃ and HCl gas, solid NH₄Cl
-or a mixture of both. The solver does not evaluate dry gas–solid exchange.
+These reactions need a liquid reference. With both reactions enabled and
+NH₄Cl declared as a solid, `equilibrate_species` raises `ValueError` in a
+completely dry parcel if both gases are present or if NH₄Cl is supplied
+or forms from dry ions. The solver does not evaluate dry gas–solid exchange.
+Chloride in halite alone does not count as HCl gas.
 
 Read `state.residual` as the dimensionless error in the gas or surface
 equations evaluated by the solver. If it skips those equations, the value
