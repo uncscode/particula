@@ -39,3 +39,5 @@ nav li:has(> ol) > a { font-weight: bold; }
 .cover.volume { page: volume-front; }
 .cover.volume img { height: 262.4mm; object-fit: contain; }
 .titlepage .volume-label { font-size: 21pt; color: #975222; }
+#credits p { break-inside: avoid; }
+code, kbd, samp { font-family: "Liberation Mono", "DejaVu Sans Mono", monospace; }

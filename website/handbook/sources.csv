@@ -1,0 +1,36 @@
+route,anchor,label,source
+theory/chemistry/volcanic-sulfate,martinsson,CC BY 4.0,https://doi.org/10.5194/acp-25-10677-2025
+theory/chemistry/volcanic-sulfate,vernier,CC BY 4.0,https://doi.org/10.5194/egusphere-2025-6226
+theory/clouds/mixed-phase-clouds,mignani,CC BY 4.0,https://doi.org/10.5194/acp-19-877-2019
+theory/dynamics/ash-fallout,aubry,CC BY,https://doi.org/10.1029/2022GL102633
+theory/dynamics/ash-fallout,mastin,CC BY 3.0,https://doi.org/10.5194/acp-16-9399-2016
+theory/dynamics/ash-fallout,gabellini,CC BY,https://doi.org/10.3389/feart.2020.575874
+theory/dynamics/ash-fallout,diaz,CC BY,https://doi.org/10.1038/s41598-022-05854-z
+theory/dynamics/boundary-layer,sondes,CC BY 4.0,https://doi.org/10.25592/uhhfdm.10279
+theory/dynamics/boundary-layer,falkenberg,CC BY 4.0,https://doi.org/10.25592/uhhfdm.14516
+theory/dynamics/boundary-layer,scintillometer,CC BY 4.0,https://doi.org/10.25592/uhhfdm.11980
+theory/dynamics/boundary-layer,dwd,CC BY 4.0,https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/
+theory/dynamics/dust-deposition,waza,CC BY 4.0,https://doi.org/10.5194/amt-12-6647-2019
+theory/dynamics/dust-deposition,engelbrecht,CC BY 3.0,https://doi.org/10.5194/acp-17-11467-2017
+theory/dynamics/dust-deposition,gonzalez,CC BY 4.0,https://doi.org/10.5194/acp-23-7177-2023
+theory/dynamics/dust-deposition,smestad,CC BY 4.0,https://doi.org/10.1038/s41598-019-56868-z
+theory/dynamics/dust-emission,moroccodata,CC BY 4.0,https://doi.org/10.5281/zenodo.7956203
+theory/dynamics/dust-transport,ryder,CC BY 4.0,https://doi.org/10.5194/acp-18-17225-2018
+theory/dynamics/dust-transport,ryder2019,CC BY 4.0,https://doi.org/10.5194/acp-19-15353-2019
+theory/dynamics/fire-emissions,butler,CC BY 4.0,https://doi.org/10.5194/acp-26-839-2026
+theory/dynamics/fog-visibility,pace,CC BY 4.0,https://doi.org/10.5281/zenodo.19220993
+theory/dynamics/interface-fires,mcavoy,CC BY 4.0,https://doi.org/10.3390/rs18172943
+theory/dynamics/interface-fires,baliaka,CC BY 4.0,https://doi.org/10.1126/sciadv.aei4455
+theory/dynamics/plume-rise,karle,CC BY 4.0,https://doi.org/10.5194/amt-18-6727-2025
+theory/dynamics/smoke-aging,hodshire,CC BY 4.0,https://doi.org/10.5194/acp-21-6839-2021
+theory/dynamics/smoke-visibility,mckendry,CC BY 4.0,https://doi.org/10.5194/acp-19-835-2019
+theory/dynamics/smoke-visibility,slater,CC BY 4.0,https://doi.org/10.5194/acp-22-2937-2022
+theory/dynamics/smoke-visibility,zhang,CC BY 4.0,https://doi.org/10.5194/acp-19-14493-2019
+theory/dynamics/smoke-visibility,pan,CC BY 4.0,https://doi.org/10.5194/acp-22-9681-2022
+theory/dynamics/surface-contrasts,ewing,CC BY-NC,https://doi.org/10.1007/s10021-009-9232-x
+theory/dynamics/wind-erosion,oceano,CC0,https://doi.org/10.5061/dryad.rn8pk0p5n
+theory/industry/industrial-sprays-and-drying,francia,CC BY,https://doi.org/10.1002/aic.14767
+theory/measurements/ccn-counters,xu,CC BY 4.0,https://doi.org/10.5281/zenodo.22008294
+theory/optics/surface-and-sensor,modis,,https://mcst.gsfc.nasa.gov/calibration/parameters
+theory/planetary/retrieving-layers-on-distant-worlds,grantdata,CC BY 4.0,https://doi.org/10.5281/zenodo.8360121
+theory/planetary/venus-clouds-and-titan-haze,fan,CC BY 4.0,https://zenodo.org/records/6466566

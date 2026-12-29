@@ -86,3 +86,32 @@ build, even when the edition and sources match.
    Direct links use the edition tag and fixed `particula-handbook.pdf` and
    `particula-handbook.epub` filenames. To withdraw a link, restore the prior
    known-good edition or the empty default and rebuild the site.
+
+## Check the credits in a proof
+
+Every export ends with **Sources and permissions**. Match a numbered credit
+in a caption or reference to the same number in the back matter. Numbers
+belong to that export. The [source list](sources.csv) uses article routes
+and reference anchors so that section numbers can change. The MODIS entry
+matches the NASA detector tables link in the caption. When adding a source,
+check its authors, title, stable link, version, changes, any supplied notices
+and any exclusions. Keep the reference and caption with the article. Update
+the list and [credit details](credits.py) together.
+
+The verifier compares extracted text, links and font notices against the
+selected routes. Run it on each independent export. Check the physical proof
+for readable URLs, unclipped lines and legible symbols. Review the actual
+font versions and any Type 3 glyphs separately. The font check uses PDF
+names, embedding and subset flags. It cannot authenticate a font program.
+The notices reproduce the [DejaVu 2.37 license](https://github.com/dejavu-fonts/dejavu-fonts/blob/version_2_37/LICENSE)
+and the license shipped with Liberation 2.1.5 (Arch package
+`ttf-liberation 2.1.5-2`), with trailing spaces removed. Review changes to
+fallback fonts or bundled font files before accepting a new proof.
+
+These checks do not establish permission to distribute. In particular,
+verify the unspecified BY versions in the ash and spray references and the
+BY-NC terms for the Ewing source. Check archive files against their own
+terms, including [Titan](https://doi.org/10.5281/zenodo.6466566) and
+[KSJ](https://doi.org/10.5281/zenodo.22008294). Confirm the KAUST Campus
+station acknowledgment with the data headers. Review figure provenance,
+contributor permissions, artwork and branding separately before publication.
