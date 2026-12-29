@@ -13,6 +13,9 @@ zero molecular depolarization and an unpolarized beam directly overhead.
 
 ## Read the two analyzers
 
+Use a development build of Particula that includes
+`solve_polarized_rayleigh`. The function is unavailable in v0.5.0.
+
 Pass the vertical optical depth and the **outgoing** angle from upward
 vertical. Zero means the instrument looks straight down. The returned
 Stokes vector is radiance divided by incident irradiance, in sr⁻¹.
@@ -74,7 +77,8 @@ $$
 The solver uses Gauss–Legendre quadrature and doubles a thin slab to the
 requested depth. Increasing `streams` from 16 (default) to 32 per hemisphere
 changes both $I$ and $Q$ by less than $10^{-8}$ sr⁻¹ in the example.
-Check convergence again after changing depth or angle. The numerical
+Check convergence again after changing depth or angle, especially for
+nearly horizontal rays where convergence can be slower. The numerical
 range is 0–100 in optical depth, 0–89.99° in view angle and 2–32 streams.
 The depth and angle limits bound the slant path used in doubling.
 
