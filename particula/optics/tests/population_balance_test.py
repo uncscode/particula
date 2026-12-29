@@ -246,7 +246,7 @@ def test_phase_matrix_across_scattering_strengths():
 
 
 def test_incoherent_sum_cancels_opposite_retardances():
-    """Cancel circular polarization without cancelling scattered power.
+    """Cancel conversion from incident Stokes U to V while retaining power.
 
     Particula (2026), incoherent addition in a common reference frame
     https://github.com/uncscode/particula/blob/8b537d55cbeb33d4441d10395b0655f9c78b92a3/docs/guide/optics/population-extinction.md#population-coefficients-and-path-geometry
