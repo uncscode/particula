@@ -63,11 +63,14 @@ def _efficiency_value(value: object) -> float:
         value, Real
     ):
         raise ValueError(message)
+    # Check the original sign before a tiny negative can round to -0.0.
+    if value < 0:
+        raise ValueError(message)
     try:
         factor = float(value)
     except OverflowError as error:
         raise ValueError(message) from error
-    if not np.isfinite(factor) or factor < 0:
+    if not np.isfinite(factor):
         raise ValueError(message)
     return factor
 
@@ -88,10 +91,13 @@ def _pair_vector(values: NDArray[np.float64], name: str) -> NDArray[np.float64]:
         or np.ma.is_masked(values)
         or values.ndim != 1
         or values.dtype.kind not in "iuf"
-        or not np.all(np.isfinite(values))
     ):
         raise ValueError(f"{name} must be an unmasked finite real 1D array")
-    return np.asarray(values, dtype=np.float64)
+    with np.errstate(over="ignore"):
+        vector = np.asarray(values, dtype=np.float64)
+    if not np.all(np.isfinite(vector)):
+        raise ValueError(f"{name} must be finite in float64")
+    return vector
 
 
 def get_sedimentation_kernel_sp2016(
@@ -160,7 +166,7 @@ def get_sedimentation_kernel_sp2016(
 
     radius = _pair_vector(particle_radius, "particle_radius")
     speed = _pair_vector(settling_velocities, "settling_velocities")
-    if radius.shape != speed.shape or np.any(radius < 0):
+    if radius.shape != speed.shape or np.any(particle_radius < 0):
         raise ValueError(
             "require nonnegative radii and one velocity per radius"
         )
