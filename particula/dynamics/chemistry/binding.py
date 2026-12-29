@@ -271,19 +271,15 @@ class BoundMechanism:
             _thermal_rates(self.parameters, temperature),
         )
 
-    def _network_kinetics(self, temperature):
+    def _network_kinetics(self, temperature, index, branch):
         """Keep the time-dependent channel out of the thermal rate table."""
-        index = next(
-            i
-            for i, r in enumerate(self.mechanism.reactions)
-            if r.law == "photolysis"
-        )
         thermal = self.parameters[:index] + self.parameters[index + 1 :]
         return _NetworkKinetics(
-            np.array(self.stoichiometry).T,
-            np.array(self.orders),
+            branch.net,
+            np.array(self.orders[:index] + self.orders[index + 1 :]),
             _thermal_rates(thermal, temperature),
             index,
+            branch,
         )
 
 
@@ -309,16 +305,18 @@ class _NetworkKinetics:
     orders: np.ndarray
     thermal: np.ndarray
     index: int
+    branch: "_PhotolysisKinetics"
 
     def extent_rates(self, state, frequency):
         """Use the same trial inventory for all channels in mol/m³/s."""
-        rates = np.insert(self.thermal, self.index, frequency)
-        return rates * (state**self.orders).prod(axis=1)
+        flux = self.branch.extent_rates(state, frequency)
+        thermal = self.thermal * (state**self.orders).prod(axis=1)
+        return np.insert(thermal, self.index, flux[0])
 
 
 @dataclass(frozen=True)
 class _PhotolysisKinetics:
-    """First-order flux for the single reviewed channel in mol/m³/s."""
+    """First-order flux for one supplied branch in mol/m³/s."""
 
     net: np.ndarray
     reactant: int

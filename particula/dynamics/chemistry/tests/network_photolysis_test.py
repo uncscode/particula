@@ -54,7 +54,7 @@ def _light():
     }
 
 
-def _box():
+def _box(names=NAMES, masses=MOLAR, initial=START):
     return Aerosol(
         particles=ParticleData(
             masses=np.full((1, 1, 1), 1e-18),
@@ -64,11 +64,13 @@ def _box():
             volume=np.ones(1),
             distribution_type="particle_resolved",
         ),
-        gas=GasData(NAMES, MOLAR, (START * MOLAR)[None], np.zeros(4, bool)),
+        gas=GasData(
+            names, masses, (initial * masses)[None], np.zeros(len(names), bool)
+        ),
         environment=EnvironmentData(
             temperature=np.array([298.0]),
             pressure=np.array([101325.0]),
-            saturation_ratio=np.zeros((1, 4)),
+            saturation_ratio=np.zeros((1, len(names))),
         ),
     )
 
@@ -259,3 +261,64 @@ def test_one_relaxation_lifetime(thermal):
     expected = equilibrium + (START[1] - equilibrium) * np.exp(-1)
     observed = run.snapshot().gas.concentration[0, 1] / MOLAR[1]
     assert abs(observed - expected) < solver.rtol * START[:2].sum()
+
+
+def test_empty_downstream_chain():
+    """A fourth transfer starts at zero and follows the equal-rate chain."""
+    names = list("ABCDE")
+    state = _box(names, np.full(5, 0.03), np.array([1.0, 0, 0, 0, 0]))
+    record = {
+        "version": 1,
+        "basis": "mol/m^3-air",
+        "species": {f"gas:{n}": {"elements": {"N": 2}} for n in names},
+        "reactions": [
+            {
+                "id": "light" if a == "A" else a,
+                "reactants": {f"gas:{a}": 1},
+                "products": {f"gas:{b}": 1},
+                "rate": {"type": "photolysis", "units": "1/s"}
+                if a == "A"
+                else {"type": "constant", "units": "1/s", "k": 0.01},
+            }
+            for a, b in zip(names[:-1], names[1:], strict=True)
+        ],
+    }
+    data = _history()
+    data["series"]["values"] = [0.01] * 2
+    process = GasChemistry(
+        ReactionMechanism.from_dict(record).bind(state.gas),
+        SOLVER,
+        photolysis=data,
+    )
+    process.initialize_budget(state)
+    run = CPUSimulation(state, process, time_step=100)
+    run.step(100)
+    first = np.exp(-1) * np.array([1, 1, 1 / 2, 1 / 6])
+    np.testing.assert_allclose(
+        run.snapshot().gas.concentration[0] / 0.03,
+        np.r_[first, 1 - first.sum()],
+        atol=1e-9,
+        rtol=0,
+    )
+
+
+def test_unresolved_network_flux():
+    """A finite dose cannot silently disappear in a rounded stage rate."""
+    record = _mechanism().to_dict()
+    record["reactions"][0]["rate"]["k"] = 0
+    state = _box()
+    state.gas.concentration[0, 1] = 1e-20 * MOLAR[1]
+    duration = 1e307
+    data = _history()
+    data["times_s"] = [0, duration]
+    data["series"].update(values=[1e-307] * 2, max_gap_s=duration)
+    solver = ChemistrySolver(atol=1e-30, first_step=duration, max_step=duration)
+    process = GasChemistry(
+        ReactionMechanism.from_dict(record).bind(state.gas),
+        solver,
+        photolysis=data,
+    )
+    process.initialize_budget(state)
+    run = CPUSimulation(state, process, time_step=duration)
+    with pytest.raises(ValueError, match="photolysis flux underflows"):
+        run.step(duration)
