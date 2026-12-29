@@ -8,16 +8,15 @@ improve readability and testability.
 
 from __future__ import annotations
 
-from typing import Literal, Sequence, cast, overload
+from math import fsum
+from typing import Callable, Literal, Sequence, cast, overload
 
 import numpy as np
 from numpy.typing import NDArray
-from scipy.optimize import Bounds, OptimizeResult, minimize
+from scipy.optimize import OptimizeResult, brentq
 
 from particula.activity.water_activity import get_bat_phases_at_water_activity
 from particula.util.validate_inputs import validate_inputs
-
-EPSILON = 1e-16
 
 PhaseOutput = tuple[NDArray[np.float64], NDArray[np.float64], float, float]
 SystemOutput = tuple[float, float, NDArray[np.float64], float]
@@ -50,7 +49,7 @@ def _calculate_phase(
         c_phase_total: Total concentration (organic + water) in the phase
             [µg/m³].
         c_aq_total: Total aqueous concentration in the phase [µg/m³].
-        denominator: Stabilized denominator ``(1 - mass_fraction_water)``
+        denominator: Denominator ``(1 - mass_fraction_water)``
             inverse with zero-fill when the mass fraction is one.
     """
     q_phase = np.asarray(q_phase, dtype=float)
@@ -58,10 +57,11 @@ def _calculate_phase(
         mass_fraction_water_phase, dtype=float
     )
 
-    denominator = np.where(
-        mass_fraction_water_phase >= 1.0,
-        0.0,
-        1.0 / (1.0 - mass_fraction_water_phase + EPSILON),
+    denominator = np.divide(
+        1.0,
+        1.0 - mass_fraction_water_phase,
+        out=np.zeros_like(mass_fraction_water_phase),
+        where=mass_fraction_water_phase < 1.0,
     )
     c_j_phase = c_j_liquid * q_phase
     c_j_aq_phase = c_j_phase * mass_fraction_water_phase * denominator
@@ -104,49 +104,62 @@ def _calculate_beta_phase(
     )
 
 
-def _calculate_cstar(
-    c_star_j_dry: NDArray[np.float64],
-    gamma_organic_phase: NDArray[np.float64],
-    q_phase: NDArray[np.float64],
-    c_liquid_total: float,
+def _molar_saturation(
+    dry: NDArray[np.float64],
+    gamma: NDArray[np.float64],
     molar_mass: NDArray[np.float64],
-    mass_weighted_molar_mass: float,
+    allocation: NDArray[np.float64] | None = None,
 ) -> NDArray[np.float64]:
-    r"""Calculate phase-specific C* with zero protection.
+    """Convert activity-weighted saturation to µmol/m³ with optional split."""
+    # Dividing first can turn exact saturation into supersaturation.
+    # Separate binary exponents so the mass product need not fit in fp64.
+    dry_part, dry_exp = np.frexp(dry)
+    gamma_part, gamma_exp = np.frexp(gamma)
+    mass_part, mass_exp = np.frexp(molar_mass)
+    part = (dry_part * gamma_part) / mass_part
+    exponent = dry_exp + gamma_exp - mass_exp
+    if allocation is not None:
+        share, share_exp = np.frexp(allocation)
+        part = part * share**2
+        exponent = exponent + 2 * share_exp
+    with np.errstate(over="ignore"):
+        return np.ldexp(part, exponent)
 
-    Implements:
 
-    .. math::
+def _volatility_terms(
+    c_star_j_dry: NDArray[np.float64],
+    molar_mass: NDArray[np.float64],
+    gamma_organic_ab: NDArray[np.float64],
+    q_ab: NDArray[np.float64],
+) -> NDArray[np.float64]:
+    """Return phase contributions to the vapor/liquid ratio [µmol/m³].
 
-        C^*_j = C^*_{j,\mathrm{dry}} \cdot \gamma_{j,\mathrm{phase}} \cdot
-        q_{\mathrm{phase}} \cdot \frac{C_{\mathrm{liq}}}
-        {M_j \cdot n_{\mathrm{phase}}}
-
-    Here n_phase is the molar concentration of the phase. In a single liquid,
-    C_liq / n_phase is its number-mean molar mass.
-
-    Args:
-        c_star_j_dry: Pure-liquid saturation concentrations [µg/m³].
-        gamma_organic_phase: Activity coefficients for the phase [-].
-        q_phase: Phase fraction for the target phase [-].
-        c_liquid_total: Total liquid concentration across phases [µg/m³].
-        molar_mass: Species molar masses [g/mol].
-        mass_weighted_molar_mass: Molar concentration of the phase, the sum
-            of mass concentration over molar mass including water [µmol/m³].
-
-    Returns:
-        Phase-specific C* array [µg/m³]; zeros if the phase is empty.
+    One allocation factor sets the solute mole fraction, the other
+    weights the phase-specific vapor concentrations. The common total
+    liquid mass cancels before division by each phase's molar amount.
     """
-    if mass_weighted_molar_mass <= 0:
-        return np.zeros_like(c_star_j_dry, dtype=float)
-
-    return (
-        c_star_j_dry
-        * gamma_organic_phase
-        * q_phase
-        * c_liquid_total
-        / (molar_mass * mass_weighted_molar_mass)
+    return _molar_saturation(
+        c_star_j_dry[:, None], gamma_organic_ab, molar_mass[:, None], q_ab
     )
+
+
+def _partition_fractions(
+    volatility: NDArray[np.float64], moles: NDArray[np.float64]
+) -> NDArray[np.float64]:
+    """Evaluate the allocation-weighted vapor/liquid ratio in each phase."""
+    # A positive term over an empty phase gives infinite vapor/liquid
+    # ratio. Unallocated phases and involatile species contribute zero.
+    try:
+        with np.errstate(divide="ignore", over="raise"):
+            ratios = np.divide(
+                volatility,
+                moles,
+                out=np.zeros_like(volatility),
+                where=volatility > 0,
+            )
+            return 1.0 / (1.0 + ratios.sum(axis=1))
+    except FloatingPointError as error:
+        raise RuntimeError("Unrepresentable vapor balance ratio.") from error
 
 
 @overload
@@ -213,6 +226,7 @@ def liquid_vapor_obj_function(
 
     Raises:
         ValueError: If input shapes are incompatible.
+        RuntimeError: If the vapor-to-liquid ratio overflows.
 
     Examples:
         >>> import numpy as np
@@ -247,47 +261,14 @@ def liquid_vapor_obj_function(
     c_j_liquid = e_j_partition_guess * concentration_organic_matter
     c_liquid_guess = float(np.sum(c_j_liquid))
 
-    (
-        c_j_alpha,
-        c_j_aq_alpha_arr,
-        c_alpha_total,
-        c_aq_alpha,
-        denominator_alpha,
-    ) = _calculate_alpha_phase(c_j_liquid, q_ab, mass_fraction_water_ab)
-    c_j_beta, c_j_aq_beta_arr, c_beta_total, c_aq_beta, denominator_beta = (
-        _calculate_beta_phase(c_j_liquid, q_ab, mass_fraction_water_ab)
+    organic, aqueous, *_ = _calculate_phase(
+        c_j_liquid[:, None], q_ab, mass_fraction_water_ab
     )
-
-    c_liquid_total = c_alpha_total + c_beta_total
-
-    mass_weighted_molar_mass_alpha = float(
-        np.sum(c_j_alpha / molar_mass) + c_aq_alpha / 18.015
+    moles = (organic / molar_mass[:, None] + aqueous / 18.015).sum(axis=0)
+    volatility = _volatility_terms(
+        c_star_j_dry, molar_mass, gamma_organic_ab, q_ab
     )
-    mass_weighted_molar_mass_beta = float(
-        np.sum(c_j_beta / molar_mass) + c_aq_beta / 18.015
-    )
-
-    c_star_j_via_alpha = _calculate_cstar(
-        c_star_j_dry,
-        gamma_organic_ab[:, 0],
-        q_ab[:, 0],
-        c_liquid_total,
-        molar_mass,
-        mass_weighted_molar_mass_alpha,
-    )
-    c_star_j_via_beta = _calculate_cstar(
-        c_star_j_dry,
-        gamma_organic_ab[:, 1],
-        q_ab[:, 1],
-        c_liquid_total,
-        molar_mass,
-        mass_weighted_molar_mass_beta,
-    )
-
-    c_star_j_new = (
-        c_star_j_via_alpha * q_ab[:, 0] + c_star_j_via_beta * q_ab[:, 1]
-    )
-    e_j_partition_new = 1.0 / (1.0 + c_star_j_new / (c_liquid_total + EPSILON))
+    e_j_partition_new = _partition_fractions(volatility, moles)
 
     c_j_liquid_new = e_j_partition_new * concentration_organic_matter
     c_liquid_total_new = float(np.sum(c_j_liquid_new))
@@ -337,6 +318,201 @@ def liquid_vapor_obj_function(
     return alpha_phase_output, beta_phase_output, system_output
 
 
+def _positive_root(balance: Callable[[float], float], upper: float) -> float:
+    """Solve a decreasing, divided mole balance, including extinction."""
+    if upper == 0 or balance(0.0) <= 0:
+        return 0.0
+    if balance(upper) >= 0:  # Fully condensed, up to roundoff.
+        return upper
+    root = float(
+        brentq(
+            balance,
+            0.0,
+            upper,
+            xtol=np.nextafter(0.0, 1.0),
+            rtol=2e-15,
+            maxiter=2100,  # Allow brackets spanning the float64 exponent range.
+        )
+    )
+    if not 0 < root <= upper:
+        raise RuntimeError("Could not resolve a positive liquid balance.")
+    return root
+
+
+def _single_phase_moles(
+    available: NDArray[np.float64], volatility: NDArray[np.float64]
+) -> float:
+    """Solve sum(available / (moles + volatility)) = 1 for one liquid."""
+    active = available > 0
+    if not np.any(active):
+        return 0.0
+    amount = available[active]
+    cost = volatility[active]
+
+    def balance(moles: float) -> float:
+        # At onset subtract unity from the sum of the saturation limits
+        # before adding the small seed and liquid corrections. For costs
+        # below the liquid amount use the direct ratio to avoid cancellation.
+        # A single term above two guarantees a positive balance. Cap
+        # this end of the bracket before a nearly involatile term overflows.
+        if np.any(amount * 0.5 > moles + cost):
+            return 1.0
+        if moles == 0 and np.any(cost == 0):
+            return 1.0
+        direct = cost < moles
+        limit = amount[~direct] / cost[~direct]
+        excess = fsum([*limit, -1.0])
+        loss = limit * (moles / (moles + cost[~direct]))
+        gain = amount[direct] / (moles + cost[direct])
+        return min(1.0, float(excess - loss.sum() + gain.sum()))
+
+    return _positive_root(balance, float(amount.sum()))
+
+
+def _single_vapor_moles(
+    seed: NDArray[np.float64],
+    available: NDArray[np.float64],
+    vapor_limit: NDArray[np.float64],
+    inventory: float,
+) -> NDArray[np.float64]:
+    """Solve for one volatile fraction with any number of seed species.
+
+    Each phase's vapor contribution [µg/m³] is its seed-free limit
+    times the fraction of moles supplied by the volatile and its water.
+    Subtract the limits first to preserve trace
+    seed at exact saturation, where the two large terms cancel.
+    """
+
+    def balance(fraction: float) -> float:
+        liquid = fraction * available
+        total = seed + liquid
+        # Subtract the smaller correction in each phase. At the empty
+        # endpoint use the seed-free limit for an unseeded phase.
+        dilute = liquid < seed
+        rich = ~dilute
+        excess = inventory - vapor_limit[rich].sum()
+        correction = np.divide(
+            seed, total, out=np.zeros_like(seed), where=total > 0
+        )
+        correction[dilute] = -liquid[dilute] / total[dilute]
+        return float(excess - fraction * inventory + vapor_limit @ correction)
+
+    return seed + available * _positive_root(balance, 1.0)
+
+
+def _solve_phase_moles(
+    available: NDArray[np.float64],
+    volatility: NDArray[np.float64],
+    inventory: NDArray[np.float64],
+    dry: NDArray[np.float64],
+    molar_mass: NDArray[np.float64],
+    gamma: NDArray[np.float64],
+    allocation: NDArray[np.float64],
+    hydration: NDArray[np.float64],
+) -> NDArray[np.float64]:
+    """Find the largest fixed point in liquid µmol/m³, including water.
+
+    With a, b the fully condensed contributions and u, v the volatility
+    terms, each fraction is 1 / (1 + u/A + v/B) for phase totals A, B.
+    Divide each balance by its own total to remove the trivial zero root.
+    For fixed A, solve sum(b / (v + (u + A) * B/A)) = 1. As A grows,
+    B/A can only decrease, so sum(a / (A + u + v / (B/A))) decreases.
+    The right limits at zero distinguish extinction from a positive root.
+    """
+    a, b = available.T
+    u, v = volatility.T
+    if not np.any((a > 0) & (b > 0)):
+        return np.array([_single_phase_moles(a, u), _single_phase_moles(b, v)])
+
+    # With identical allocations and water uptake the phase totals are
+    # in a known ratio. Combining them avoids a noisy ratio near onset.
+    present = inventory > 0
+    split = allocation[np.argmax(present)]
+    if np.all(allocation[present] == split) and np.all(
+        hydration[present, 0] == hydration[present, 1]
+    ):
+        # Identical coefficients need no weighted average. Preserve the
+        # exact effective saturation shared with the one-liquid case.
+        weighted = np.where(
+            gamma[:, 0] == gamma[:, 1], gamma[:, 0], gamma @ split
+        )
+        combined = _molar_saturation(dry, weighted, molar_mass)
+        if np.all(np.isfinite(combined)):
+            total = _single_phase_moles(
+                inventory / molar_mass * hydration[:, 0], combined
+            )
+            return total * split
+
+    volatile = np.any((volatility > 0) & (available > 0), axis=1)
+    if np.count_nonzero(volatile) == 1:
+        index = np.argmax(volatile)
+        with np.errstate(over="ignore"):
+            limit = dry[index] * (
+                gamma[index] * allocation[index] / hydration[index]
+            )
+            total_limit = limit.sum()
+        # The full phase balances need only the weighted molar terms.
+        # Keep them when a reduced equation would overflow in mass units.
+        if np.isfinite(total_limit):
+            return _single_vapor_moles(
+                available[~volatile].sum(axis=0),
+                available[index],
+                limit,
+                inventory[index],
+            )
+    return _coupled_phase_moles(available, volatility)
+
+
+def _coupled_phase_moles(
+    available: NDArray[np.float64], volatility: NDArray[np.float64]
+) -> NDArray[np.float64]:
+    """Bracket the beta-to-alpha ratio inside the alpha balance."""
+    a, b = available.T
+    u, v = volatility.T
+
+    def beta_ratio(alpha: float) -> float:
+        """Return B/A, allowing a self-sustaining beta phase at A=0."""
+        slope = u + alpha
+        fixed = (slope == 0) & (b > 0)
+        with np.errstate(divide="ignore", over="ignore"):
+            remaining = 1.0 - np.sum(b[fixed] / v[fixed])
+        if remaining <= 0:
+            return np.inf
+        active = (slope > 0) & (b > 0)
+        amount, offset, scale = b[active], v[active], slope[active]
+
+        def balance(ratio: float) -> float:
+            with np.errstate(divide="ignore", over="ignore"):
+                return float(
+                    np.sum(amount / (offset + scale * ratio)) - remaining
+                )
+
+        # At vanishing alpha a nearly involatile component can make
+        # the ratio bound infinite. Brent needs finite bracket endpoints.
+        with np.errstate(over="ignore"):
+            upper = np.sum(amount / scale) / remaining
+        return _positive_root(balance, min(float(upper), np.finfo(float).max))
+
+    def alpha_balance(alpha: float) -> float:
+        ratio = beta_ratio(alpha)
+        # A species requiring an absent phase remains in the vapor.
+        active = (a > 0) & ((v == 0) | (ratio > 0))
+        denominator = alpha + u[active]
+        with np.errstate(divide="ignore", over="ignore"):
+            if ratio > 0:
+                denominator += v[active] / ratio
+            return float(np.sum(a[active] / denominator) - 1.0)
+
+    alpha = _positive_root(alpha_balance, float(a.sum()))
+    if alpha > 0:
+        beta = alpha * beta_ratio(alpha)
+    else:
+        # Only species independent of alpha can sustain beta alone.
+        active = (u == 0) & (b > 0)
+        beta = _single_phase_moles(b[active], v[active])
+    return np.array([alpha, beta])
+
+
 @validate_inputs(
     {
         "c_star_j_dry": "nonnegative",
@@ -363,32 +539,32 @@ def liquid_vapor_partitioning(
         gamma_organic_ab: Activity coefficients, shape (n, 2) [-].
         mass_fraction_water_ab: Water mass fractions, shape (n, 2) [-].
         q_ab: Phase fractions for alpha/beta, shape (n, 2) [-].
-        partition_coefficient_guess: Optional initial partition coefficients
-            (bounds [0, 1]); defaults to 0.5 for each species when None.
+        partition_coefficient_guess: Optional length-n array retained for
+            compatibility. The bracketed solve needs no initial guess.
 
     Returns:
         Tuple ``(alpha, beta, system, fit_result)`` where ``alpha`` and ``beta``
         are phase outputs from :func:`liquid_vapor_obj_function`, ``system``
         contains aggregate system values, and ``fit_result`` is the SciPy
-        optimization result.
+        OptimizeResult with the balanced coefficients and squared residual.
 
     Raises:
         ValueError: If array lengths are inconsistent or guess length mismatches
-            the number of species.
+            the number of species, or phase properties are invalid.
+        RuntimeError: If the liquid mole or organic mass balances fail.
     """
     c_star_j_dry = np.asarray(c_star_j_dry, dtype=float)
     concentration_organic_matter = np.asarray(
         concentration_organic_matter, dtype=float
     )
     molar_mass = np.asarray(molar_mass, dtype=float)
-    gamma_organic_ab = np.nan_to_num(np.asarray(gamma_organic_ab, dtype=float))
-    mass_fraction_water_ab = np.nan_to_num(
-        np.asarray(mass_fraction_water_ab, dtype=float)
-    )
-    q_ab = np.nan_to_num(np.asarray(q_ab, dtype=float))
+    gamma_organic_ab = np.asarray(gamma_organic_ab, dtype=float)
+    mass_fraction_water_ab = np.asarray(mass_fraction_water_ab, dtype=float)
+    q_ab = np.asarray(q_ab, dtype=float)
 
     species_count = len(c_star_j_dry)
     expected_length = {
+        species_count,
         len(concentration_organic_matter),
         len(molar_mass),
         gamma_organic_ab.shape[0],
@@ -419,39 +595,67 @@ def liquid_vapor_partitioning(
             "columns."
         )
 
-    if partition_coefficient_guess is None:
-        partition_coefficient_guess = np.full(species_count, 0.5, dtype=float)
-    else:
-        partition_coefficient_guess = np.asarray(
-            partition_coefficient_guess, dtype=float
-        )
-
-    if len(partition_coefficient_guess) != species_count:
+    if partition_coefficient_guess is not None and np.shape(
+        partition_coefficient_guess
+    ) != (species_count,):
         raise ValueError(
             "partition_coefficient_guess length must match c_star_j_dry length."
         )
+    # An unused branch can have undefined properties.
+    gamma_organic_ab = np.where(q_ab == 0, 0.0, gamma_organic_ab)
+    mass_fraction_water_ab = np.where(q_ab == 0, 0.0, mass_fraction_water_ab)
+    if (
+        c_star_j_dry.ndim != 1
+        or concentration_organic_matter.ndim != 1
+        or molar_mass.ndim != 1
+        or not np.all(np.isfinite(molar_mass) & (molar_mass > 0))
+        or np.any(q_ab < 0)
+        or not np.allclose(q_ab.sum(axis=1), 1, rtol=1e-12, atol=0)
+        or not np.all(np.isfinite(gamma_organic_ab))
+        or not np.all(np.isfinite(mass_fraction_water_ab))
+        or np.any(gamma_organic_ab < 0)
+        or np.any((mass_fraction_water_ab < 0) | (mass_fraction_water_ab > 1))
+    ):
+        raise ValueError(
+            "Invalid species or phase properties for partitioning."
+        )
 
-    bounds = Bounds(lb=0, ub=1)
-
-    problem = {
-        "fun": lambda x: liquid_vapor_obj_function(
-            e_j_partition_guess=x,
-            c_star_j_dry=c_star_j_dry,
-            concentration_organic_matter=concentration_organic_matter,
-            gamma_organic_ab=gamma_organic_ab,
-            mass_fraction_water_ab=mass_fraction_water_ab,
-            q_ab=q_ab,
-            molar_mass=molar_mass,
-            error_only=True,
-        ),
-        "x0": partition_coefficient_guess,
-        "bounds": bounds,
-    }
-
-    fit_result = minimize(**problem)
-
+    volatility = _volatility_terms(
+        c_star_j_dry, molar_mass, gamma_organic_ab, q_ab
+    )
+    organic, aqueous, _, _, inverse = _calculate_phase(
+        concentration_organic_matter[:, None], q_ab, mass_fraction_water_ab
+    )
+    available = organic / molar_mass[:, None] + aqueous / 18.015
+    if (
+        not np.all(np.isfinite(available) & np.isfinite(volatility))
+        or np.any(
+            (available.sum(axis=1) == 0) & (concentration_organic_matter > 0)
+        )
+        or np.any(
+            (volatility == 0)
+            & (q_ab > 0)
+            & (gamma_organic_ab > 0)
+            & (c_star_j_dry[:, None] > 0)
+        )
+    ):
+        raise RuntimeError("Unrepresentable liquid-vapor balance terms.")
+    hydration = (
+        1 + molar_mass[:, None] * mass_fraction_water_ab * inverse / 18.015
+    )
+    moles = _solve_phase_moles(
+        available,
+        volatility,
+        concentration_organic_matter,
+        c_star_j_dry,
+        molar_mass,
+        gamma_organic_ab,
+        q_ab,
+        hydration,
+    )
+    fractions = _partition_fractions(volatility, moles)
     alpha, beta, system = liquid_vapor_obj_function(
-        e_j_partition_guess=fit_result.x,
+        e_j_partition_guess=fractions,
         c_star_j_dry=c_star_j_dry,
         concentration_organic_matter=concentration_organic_matter,
         gamma_organic_ab=gamma_organic_ab,
@@ -459,6 +663,31 @@ def liquid_vapor_partitioning(
         q_ab=q_ab,
         molar_mass=molar_mass,
         error_only=False,
+    )
+    realized = np.array(
+        [
+            np.sum(phase[0] / molar_mass) + phase[3] / 18.015
+            for phase in (alpha, beta)
+        ]
+    )
+    condensed = alpha[0] + beta[0]
+    expected = concentration_organic_matter * _partition_fractions(
+        volatility, realized
+    )
+    if (
+        not np.isfinite(system[3])
+        or not np.allclose(fractions, system[2], rtol=1e-10, atol=0)
+        or not np.all(np.isfinite(realized))
+        or not np.allclose(realized, moles, rtol=1e-10, atol=0)
+        or not np.allclose(condensed, expected, rtol=1e-10, atol=0)
+    ):
+        raise RuntimeError("Liquid-vapor partitioning failed the mass balance.")
+    fit_result = OptimizeResult(
+        x=fractions,
+        fun=system[3],
+        success=True,
+        status=0,
+        message="Liquid-vapor mass balance satisfied.",
     )
     return alpha, beta, system, fit_result
 

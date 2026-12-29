@@ -7,7 +7,6 @@ from particula.equilibria import partitioning
 from particula.particles.properties.organic_density_module import (
     get_organic_density_array,
 )
-from scipy.optimize import OptimizeResult
 
 
 def _build_partitioning_inputs(
@@ -67,11 +66,7 @@ def test_calculate_alpha_phase_basic_and_zero_water():
     )
 
     expected_c_j_alpha = c_j_liquid * q_ab[:, 0]
-    expected_denominator = np.where(
-        mass_fraction_water_ab[:, 0] >= 1.0,
-        0.0,
-        1.0 / (1.0 - mass_fraction_water_ab[:, 0] + partitioning.EPSILON),
-    )
+    expected_denominator = np.array([1 / 0.8, 0.0])
     expected_c_j_aq_alpha = (
         expected_c_j_alpha
         * mass_fraction_water_ab[:, 0]
@@ -108,11 +103,7 @@ def test_calculate_beta_phase_basic_and_zero_water():
     )
 
     expected_c_j_beta = c_j_liquid * q_ab[:, 1]
-    expected_denominator = np.where(
-        mass_fraction_water_ab[:, 1] >= 1.0,
-        0.0,
-        1.0 / (1.0 - mass_fraction_water_ab[:, 1] + partitioning.EPSILON),
-    )
+    expected_denominator = np.array([1 / 0.3, 0.0])
     expected_c_j_aq_beta = (
         expected_c_j_beta
         * mass_fraction_water_ab[:, 1]
@@ -130,24 +121,20 @@ def test_calculate_beta_phase_basic_and_zero_water():
     assert c_aq_beta == pytest.approx(expected_c_aq_beta)
 
 
-def test_calculate_cstar_zero_mass_weighted_returns_zero():
-    """Return zeros for C* when mass-weighted molar mass is zero."""
-    c_star_j_dry = np.array([1e-3, 5e-3], dtype=float)
-
-    gamma_phase = np.ones_like(c_star_j_dry)
-    q_phase = np.full_like(c_star_j_dry, 0.5)
-    molar_mass = np.full_like(c_star_j_dry, 200.0)
-
-    c_star_output = partitioning._calculate_cstar(
-        c_star_j_dry=c_star_j_dry,
-        gamma_organic_phase=gamma_phase,
-        q_phase=q_phase,
-        c_liquid_total=1.0,
-        molar_mass=molar_mass,
-        mass_weighted_molar_mass=0.0,
+def test_empty_phase_does_not_condense_volatile_inventory():
+    """An empty liquid takes up only the involatile seed on one update."""
+    _, _, system = partitioning.liquid_vapor_obj_function(
+        np.zeros(2),
+        np.array([0.0, 5.0]),
+        np.array([0.0, 3.0]),
+        np.ones((2, 2)),
+        np.zeros((2, 2)),
+        np.full((2, 2), 0.5),
+        np.full(2, 200.0),
+        error_only=False,
     )
-
-    assert_allclose(c_star_output, np.zeros_like(c_star_j_dry))
+    assert_allclose(system[2], [1.0, 0.0], atol=0)
+    assert system[0] == 0
 
 
 def test_get_properties_beta_none_zero_fill(monkeypatch):
@@ -250,41 +237,6 @@ def test_liquid_vapor_partitioning_single_species_and_zero_concentration():
     assert beta_phase[0].shape == (1,)
     assert np.isfinite(system_output[0])
     assert np.isfinite(system_output[2]).all()
-
-
-def test_partition_coefficient_guess_matches_length(monkeypatch):
-    """Partition guess defaults to correct length and passes into optimizer."""
-    (
-        c_star_j_dry,
-        concentration_organic_matter,
-        molar_mass,
-        _oxygen2carbon,
-        _density,
-        gamma_organic_ab,
-        mass_fraction_water_ab,
-        q_ab,
-    ) = _build_partitioning_inputs(species_count=3)
-
-    captured: dict[str, np.ndarray] = {}
-
-    def _fake_minimize(**kwargs):
-        captured["x0"] = np.asarray(kwargs["x0"])
-        return OptimizeResult(x=np.zeros_like(captured["x0"]))
-
-    monkeypatch.setattr(partitioning, "minimize", _fake_minimize)
-
-    partitioning.liquid_vapor_partitioning(
-        c_star_j_dry=c_star_j_dry,
-        concentration_organic_matter=concentration_organic_matter,
-        molar_mass=molar_mass,
-        gamma_organic_ab=gamma_organic_ab,
-        mass_fraction_water_ab=mass_fraction_water_ab,
-        q_ab=q_ab,
-        partition_coefficient_guess=None,
-    )
-
-    assert "x0" in captured
-    assert captured["x0"].shape == c_star_j_dry.shape
 
 
 def test_partition_coefficient_guess_length_mismatch_raises():

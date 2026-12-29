@@ -178,7 +178,7 @@ def test_partitioning_objective_counts_water_in_both_liquid_phases():
     )
     # Dry alpha/beta inventories are [6,1] and [2,3] µg/m³. The specified
     # water fractions give water:dry mass ratios 1 and 3 in alpha, 1/4
-    # and 1/3 in beta. Allow rounding in the stabilized phase denominator.
+    # and 1/3 in beta.
     assert_array_equal(alpha[0], [6.0, 1.0])
     assert_array_equal(beta[0], [2.0, 3.0])
     assert_allclose(alpha[1], [6.0, 3.0], rtol=5e-14, atol=0)
@@ -205,7 +205,6 @@ def test_dry_partition_update_crosses_saturation_at_unit_activity(vapor):
     )
     assert_array_equal(alpha[0], [0])
     if vapor == 2.5:
-        # The stabilizing denominator adds 1e-16 to the small liquid pool.
         assert_allclose(beta[0], [liquid], rtol=2e-14, atol=0)
         assert system[3] < 1e-28
     elif vapor < 2.5:
@@ -229,7 +228,6 @@ def test_trace_vapor_partitions_into_nonvolatile_carrier(guess):
     )
     # Raoult's law gives vapor = 60 × (liquid / 200) / (10 / 100)
     # in µg/m³. Neglecting trace moles changes the ratio by < 5e-13.
-    # Allow finite-difference optimizer error on the fitted fractions.
     assert fit.success
     assert_allclose(fit.x, [1, 0.25], rtol=0, atol=2e-6)
     assert_allclose(system[2], [1, 0.25], rtol=0, atol=2e-6)
@@ -251,7 +249,6 @@ def test_dry_single_species_partitioning_leaves_saturated_vapor():
         q_ab=np.array([[1.0, 0.0]]),
     )
     assert fit.success
-    # Allow optimizer termination error on a finite-difference gradient.
     assert_allclose(fit.x, [0.75], rtol=0, atol=2e-6)
     assert_allclose(system[2], [0.75], rtol=0, atol=2e-6)
     assert_allclose(total - alpha[0], [saturation], rtol=0, atol=2e-5)

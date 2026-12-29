@@ -180,7 +180,12 @@ def test_solve_handles_beta_none(monkeypatch, inputs):
             molar_mass=molar_mass,
             error_only=False,
         )
-        return alpha, None, system, type("FitResult", (), {"fun": 0.0})()
+        return (
+            alpha,
+            None,
+            system,
+            type("FitResult", (), {"fun": 0.0, "success": True})(),
+        )
 
     monkeypatch.setattr(
         strategies.partitioning, "liquid_vapor_partitioning", _no_beta_partition
@@ -267,7 +272,12 @@ def test_error_field_propagated(monkeypatch, inputs):
             np.ones_like(c_star_j_dry),
             0.123,
         )
-        return alpha, beta, system_out, type("FitResult", (), {"fun": 0.0})()
+        return (
+            alpha,
+            beta,
+            system_out,
+            type("FitResult", (), {"fun": 0.0, "success": True})(),
+        )
 
     monkeypatch.setattr(
         strategies.partitioning, "liquid_vapor_partitioning", _fake_partitioning
