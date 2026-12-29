@@ -430,3 +430,33 @@ def test_pair_vector_must_remain_finite_in_float64():
             np.zeros(1),
             collision_efficiency=lambda small, large: pytest.fail("called"),
         )
+
+
+def test_efficiency_validates_the_converted_factor():
+    """A real scalar with a custom conversion cannot produce negative rates."""
+
+    class NegativeConversion(float):
+        def __float__(self):
+            return -0.5
+
+    for efficiency in (
+        NegativeConversion(0.5),
+        lambda a, b: NegativeConversion(0.5),
+    ):
+        with pytest.raises(ValueError, match="collision_efficiency"):
+            get_sedimentation_kernel_sp2016(
+                np.array([1e-6, 2e-6]),
+                np.array([0.0, 1.0]),
+                collision_efficiency=efficiency,
+            )
+
+
+def test_signaling_nan_rejected_before_float64_cast():
+    """Invalid float32 values must fail without a conversion warning."""
+    invalid = np.array([0, 0x7F800001], dtype=np.uint32).view(np.float32)
+    valid = np.ones(2)
+    for radius, speed in ((invalid, valid), (valid, invalid)):
+        with pytest.raises(ValueError, match="finite"):
+            get_sedimentation_kernel_sp2016(
+                radius, speed, collision_efficiency=0.5
+            )
