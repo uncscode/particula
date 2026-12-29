@@ -565,3 +565,50 @@ def test_motion_at_roundoff_boundary(
         if contact in times:
             assert surf.moving[times.index(contact), 0] == moving
         np.testing.assert_allclose(surf.emitted.sum(), kg, rtol=1e-14)
+
+
+def test_adjacent_replay_times_cannot_empty_a_calm_bed():
+    """Time differences from the segment origin can round to the same float."""
+    start = 0.2500000000000001
+    _, wind = setup([0, 0], [start, 2])
+    times = [start, 1.5, np.nextafter(1.5, np.inf), 2]
+    forcing, _ = setup([0] * 4, times)
+    surf = source(
+        forcing, wind, "binned", patches=[replace(PATCH, start_threshold=2.0)]
+    )
+    np.testing.assert_array_equal(surf.emitted, 0.0)
+    np.testing.assert_array_equal(surf.remaining[-1, 0], PATCH.available)
+
+
+@pytest.mark.parametrize(
+    ("winds", "initial"), [([2.0, -1.0], True), ([1.0, 4.0], False)]
+)
+def test_boundary_immediately_before_and_after_crossing(winds, initial):
+    """The float 1/3 precedes the exact crossing, its successor follows it."""
+    _, wind = setup(winds, [0, 1])
+    times = [0, 1 / 3, np.nextafter(1 / 3, np.inf), 1]
+    forcing, _ = setup([0] * 4, times)
+    patch = replace(
+        PATCH, start_threshold=3.0 if initial else 2.0, initially_moving=initial
+    )
+    surf = source(forcing, wind, "binned", patches=[patch])
+    np.testing.assert_array_equal(surf.moving[1:3, 0], [initial, not initial])
+
+
+def test_replay_ends_inside_a_near_miss():
+    """A partial replay must use both original winds to decide contact."""
+    profiles = tuple(
+        Sounding(
+            [0, 5], [288, 288], [1e5, 0.99e5], [0.01, 0.01], [u, u], [v, v]
+        )
+        for u, v in ((-1.0, 1.0), (3.0, np.nextafter(1.0, np.inf)))
+    )
+    wind = ChangingSoundingFlow(
+        SoundingSequence((0, 6), profiles, "0 s", "near miss")
+    )
+    patch = replace(PATCH, area=1.0, start_threshold=4.0, initially_moving=True)
+    for times in ([0, 2.25], [0, 2.25, 6]):
+        forcing, _ = setup([0] * len(times), times)
+        surf = source(forcing, wind, "binned", patches=[patch])
+        assert surf.moving[1, 0]
+        np.testing.assert_allclose(surf.emitted[0], 0.5625, rtol=1e-14)
