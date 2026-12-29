@@ -3,6 +3,7 @@
 import hashlib
 import json
 from dataclasses import asdict, dataclass
+from fractions import Fraction
 from math import isfinite
 from numbers import Real
 
@@ -140,46 +141,95 @@ def _excess_integral(u0, u1, threshold, cd):
     return result / threshold**2
 
 
-def _moving_integral(u0, u1, stop, start, cd, moving, right):
-    """Return normalized excess during sand motion and the final motion.
+def _minimum_speed(u0, u1, center, scale, stop):
+    """Resolve near-tangencies without widening the stopping threshold."""
+    closest = u0 + center * (u1 - u0)
+    minimum = scale * np.sqrt(np.sum(closest**2))
+    if 0 < center < 1:
+        # A rounded projection can move an exact contact by one ulp.
+        # Recompute the squared distance to the line from the original
+        # binary inputs in this narrow region, including near misses.
+        magnitude = scale * max(np.linalg.norm(u0), np.linalg.norm(u1))
+        if abs(minimum - stop) <= 8 * np.finfo(float).eps * magnitude:
+            x, y = map(Fraction, map(float, u0))
+            u, v = map(Fraction, map(float, u1))
+            squared = (x * v - y * u) ** 2 / ((u - x) ** 2 + (v - y) ** 2)
+            minimum = scale * np.sqrt(float(squared))
+    return minimum
+
+
+def _motion_limits(u0, u1, stop, start, cd, moving, right):
+    """Return the stop and restart times on one linear wind segment.
 
     Along a straight wind segment the speed can only decrease then
     increase. A moving patch can stop once (even at a tangent), then
-    restart once. Times below are fractions of the segment.
+    restart once. Sand moves before the first limit and at or after
+    the second. Times are fractions of the segment.
     """
     scale = np.sqrt(cd)
-    if start == stop:
-        return _excess_integral(u0, u1, stop, cd), right > stop
     if not moving and right < start:
-        return 0.0, False
+        return 0.0, np.inf
 
     d = u1 - u0
     length_squared = d @ d
     if length_squared == 0:
-        return _excess_integral(u0, u1, stop, cd), moving
+        return np.inf, np.inf
 
-    # Project in segment time, without rounding the direction to a unit
-    # vector. Evaluate the nearest wind just as at an explicit knot. A
-    # missed tangent would keep the patch moving through the rising leg.
     center = -(u0 @ d) / length_squared
-    closest = u0 + center * d
-    minimum = scale * np.sqrt(np.sum(closest**2))
+    minimum = _minimum_speed(u0, u1, center, scale, stop)
     if moving and right > stop and not (0 < center < 1 and minimum <= stop):
-        return _excess_integral(u0, u1, stop, cd), True
+        return np.inf, np.inf
 
     def time_offset(level):
         # Friction speed² = minimum² + Cd |d|² (time - center)².
         excess = max(0.0, (level - minimum) * (level + minimum))
         return np.sqrt(excess / (cd * length_squared))
 
-    total = 0.0
+    off, on = 0.0, np.inf
     if moving:
         off = np.clip(center - time_offset(stop), 0.0, 1.0)
-        total = off * _excess_integral(u0, u0 + off * d, stop, cd)
-    if right > start:
-        on = np.clip(center + time_offset(start), 0.0, 1.0)
-        total += (1 - on) * _excess_integral(u0 + on * d, u1, stop, cd)
-    return total, right >= start
+    if right >= start:
+        on = (
+            1.0
+            if right == start
+            else np.clip(center + time_offset(start), 0.0, 1.0)
+        )
+    return off, on
+
+
+def _motion_schedule(knots, breaks, wind, speeds, stop, start, cd, moving):
+    """Yield mean excess and end state for each replay subinterval."""
+    if start == stop:
+        for k in range(len(knots) - 1):
+            yield (
+                _excess_integral(wind[k], wind[k + 1], stop, cd),
+                speeds[k + 1] > stop,
+            )
+        return
+
+    # Determine contacts once from the original sounding endpoints. An
+    # interpolated replay boundary can round a tangent into a near miss.
+    for a, b in zip(breaks[:-1], breaks[1:], strict=True):
+        off, on = _motion_limits(
+            wind[a], wind[b], stop, start, cd, moving, speeds[b]
+        )
+        delta = wind[b] - wind[a]
+        times = knots[a : b + 1] - knots[a]
+        duration = times[-1]
+        off *= duration
+        on *= duration
+        for lo, hi in zip(times[:-1], times[1:], strict=True):
+            total = 0.0
+            for left, right in ((lo, min(hi, off)), (max(lo, on), hi)):
+                if right > left:
+                    total += (right - left) * _excess_integral(
+                        wind[a] + (left / duration) * delta,
+                        wind[a] + (right / duration) * delta,
+                        stop,
+                        cd,
+                    )
+            moving = hi < off or hi >= on
+            yield total / (hi - lo), moving
 
 
 class SurfaceEmission:
@@ -256,10 +306,15 @@ class SurfaceEmission:
         ref = self._reference_points(grid, ejection_height, reference_height)
         knots = forcing.times
         sequence = getattr(flow, "sequence", None)
+        breaks = range(len(knots))
         if sequence is not None:
-            knots = np.union1d(
-                knots, [t for t in sequence.times if knots[0] < t < knots[-1]]
-            )
+            records = [
+                knots[0],
+                *[t for t in sequence.times if knots[0] < t < knots[-1]],
+                knots[-1],
+            ]
+            knots = np.union1d(knots, records)
+            breaks = np.searchsorted(knots, records)
         wind = np.array(
             [flow.reference_air(grid, ref, t, device)[:, :2] for t in knots]
         )
@@ -269,7 +324,7 @@ class SurfaceEmission:
         self.friction_velocity = np.sqrt(drag_coefficient) * np.linalg.norm(
             wind, axis=2
         )
-        self._integrate(forcing, knots, wind, drag_coefficient)
+        self._integrate(forcing, knots, breaks, wind, drag_coefficient)
         self.records = (
             np.argwhere(self.emitted > 0)
             if representation == "resolved"
@@ -358,28 +413,34 @@ class SurfaceEmission:
         self.moving[0] = motion
         return motion
 
-    def _integrate(self, forcing, knots, wind, drag_coefficient):
+    def _integrate(self, forcing, knots, breaks, wind, drag_coefficient):
         mass = np.array([p.available for p in self.patches], dtype=float)
         self.remaining = np.empty((len(forcing.times), *mass.shape))
         self.remaining[0] = mass
         self.emitted = np.zeros((len(forcing.frames), *mass.shape))
         motion = self._initial_motion(len(forcing.times))
         stop = self.classes[0].threshold
+        schedules = {
+            p: _motion_schedule(
+                knots,
+                breaks,
+                wind[:, p],
+                self.friction_velocity[:, p],
+                stop,
+                patch.start_threshold,
+                drag_coefficient,
+                motion[p],
+            )
+            for p, patch in enumerate(self.patches)
+            if patch.start_threshold is not None
+        }
         for k, (start, end) in enumerate(
             zip(knots[:-1], knots[1:], strict=True)
         ):
             i = np.searchsorted(forcing.times, start, side="right") - 1
             for p, patch in enumerate(self.patches):
                 if patch.start_threshold is not None:
-                    integral, motion[p] = _moving_integral(
-                        wind[k, p],
-                        wind[k + 1, p],
-                        stop,
-                        patch.start_threshold,
-                        drag_coefficient,
-                        motion[p],
-                        self.friction_velocity[k + 1, p],
-                    )
+                    integral, motion[p] = next(schedules[p])
                 for j, dust in enumerate(self.classes):
                     if patch.start_threshold is None:
                         integral = _excess_integral(

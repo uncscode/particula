@@ -428,8 +428,17 @@ def test_scaled_tangent_stops_before_band():
         assert not surf.moving[-1, 0]
 
 
-def test_oblique_tangent_and_just_above_stop():
-    """A rotated minimum at (6, 2.5) must agree with an explicit knot."""
+@pytest.mark.parametrize(
+    ("left", "right", "before", "after", "scale"),
+    [
+        ((8.5, -3.5), (3.5, 8.5), 1, 1, 1),
+        ((8.125, 3.65625), (-1.625, 7.71875), 15, 11, 16),
+        ((8.1875, -2.75), (4.28125, 6.625), 14, 11, 16),
+    ],
+)
+def test_oblique_tangent_and_just_above_stop(left, right, before, after, scale):
+    """Rotated minima at speed 6.5 must agree with an explicit knot."""
+    end = before + after
     patch = BedPatch(
         "sand", 0, 1.0, (100.0,), start_threshold=0.6, initially_moving=True
     )
@@ -437,18 +446,24 @@ def test_oblique_tangent_and_just_above_stop():
         Sounding(
             [0, 5], [288, 288], [1e5, 0.99e5], [0.01, 0.01], [u, u], [v, v]
         )
-        for u, v in [(8.5, -3.5), (3.5, 8.5), (3.5, 8.5)]
+        for u, v in (left, right, right)
     )
     wind = ChangingSoundingFlow(
-        SoundingSequence((0, 2, 62), profiles, "0 s", "oblique tangent")
+        SoundingSequence((0, end, end + 60), profiles, "0 s", "oblique tangent")
     )
-    # Excess is (t-1)² on the turn. Only a patch that misses the
-    # stop can emit during the following minute in the band.
-    for times in ([0, 62], [0, 1, 2, 62]):
+    # Excess is ((t-before)/scale)² on the turn. Only a patch that
+    # misses the stop can emit during the following minute in the band.
+    first = before**3 / (3 * scale**2)
+    rest = (after**3 / 3 + 60 * after**2) / scale**2
+    for times in (
+        [0, end + 60],
+        [0, before, end, end + 60],
+        [0, 0.4, end + 60],
+    ):
         forcing, _ = setup([0] * len(times), times)
         for stop, expected in (
-            (0.40625, 1 / 3),
-            (np.nextafter(0.40625, 0), 60 + 2 / 3),
+            (0.40625, first),
+            (np.nextafter(0.40625, 0), first + rest),
         ):
             surf = SurfaceEmission(
                 forcing,
