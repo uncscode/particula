@@ -1,5 +1,7 @@
 """Provide public dynamics strategies, construction APIs, and runnables.
 
+``Breakup`` divides discrete particles and accounts for unresolved fines.
+
 Re-exports wall loss, dilution, condensation, and coagulation utilities,
 strategies, builders, factories, and runnable processes for access through
 :mod:`particula.dynamics`. Condensation exports include mass-transfer
@@ -32,6 +34,8 @@ helpers remain concrete-only.
 # pylint: disable=unused-import, disable=line-too-long
 # flake8: noqa
 # pyright: basic
+
+from particula.dynamics.breakup import Breakup
 
 from particula.dynamics.equilibrium_parcel import (
     EquilibriumParcel,
