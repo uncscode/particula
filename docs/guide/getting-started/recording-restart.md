@@ -859,7 +859,11 @@ Direct system-state diffusion also records the air path and slip, then
 mechanical mobility and the Einstein relation. Passing mobility directly
 records only the Einstein relation. Aerodynamic length takes both slip
 factors as inputs. The shape lookup credits the tabulated ratios.
-Individual collision-radius fits remain pending.
+The [large-aggregate fit](https://doi.org/10.1006/jcis.2002.8634) assumes
+equal aggregates at fractal dimension 1.8. The
+[Smoluchowski fit](https://doi.org/10.1080/02786826.2012.701353) returns
+half the predicted pair radius for identical aggregates. The remaining
+collision-radius fits are pending.
 
 For equilibrium CCN, direct snapshot and history queries distinguish a
 supplied Kelvin length from one calculated at box temperature. Only material

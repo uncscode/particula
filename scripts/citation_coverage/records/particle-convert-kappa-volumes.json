@@ -31,7 +31,7 @@
     },
     "get_solute_volume_from_kappa": {
       "decisions": [
-        {"branch": "volumes", "status": "mapped", "scope": "particle.activation.volumes", "reason": "Use supplied water activity and additive volumes in common units. No activity model or Kelvin length is calculated."},
+        {"branch": "volumes", "status": "mapped", "scope": "particle.activation.volumes", "reason": "Use supplied water activity and nonnegative additive volumes in common units. The inverse requires a positive dry volume. No activity model or Kelvin length is calculated."},
         {"branch": "volume limits", "status": "pending", "scope": "particle.activation.volume_limits", "reason": "Numerical endpoint handling carries no credit for the interior relation on that lane."}
       ],
       "calls": {
@@ -44,7 +44,7 @@
     },
     "get_water_volume_from_kappa": {
       "decisions": [
-        {"branch": "volumes", "status": "mapped", "scope": "particle.activation.volumes", "reason": "Use supplied water activity and additive volumes in common units. No activity model or Kelvin length is calculated."},
+        {"branch": "volumes", "status": "mapped", "scope": "particle.activation.volumes", "reason": "Use supplied water activity and nonnegative additive volumes in common units. The inverse requires a positive dry volume. No activity model or Kelvin length is calculated."},
         {"branch": "volume limits", "status": "pending", "scope": "particle.activation.volume_limits", "reason": "Numerical endpoint handling carries no credit for the interior relation on that lane."}
       ],
       "calls": {
@@ -56,12 +56,13 @@
     },
     "get_kappa_from_volumes": {
       "decisions": [
-        {"branch": "volumes", "status": "mapped", "scope": "particle.activation.volumes", "reason": "Use supplied water activity and additive volumes in common units. No activity model or Kelvin length is calculated."},
+        {"branch": "volumes", "status": "mapped", "scope": "particle.activation.volumes", "reason": "Use supplied water activity and nonnegative additive volumes in common units. The inverse requires a positive dry volume. No activity model or Kelvin length is calculated."},
         {"branch": "volume limits", "status": "pending", "scope": "particle.activation.volume_limits", "reason": "Numerical endpoint handling carries no credit for the interior relation on that lane."}
       ],
       "calls": {
         "np.all": {"status": "reviewed", "reason": "Require the condition across the array."},
         "np.any": {"status": "reviewed", "reason": "Detect a represented branch or invalid lane."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "Align the inputs without changing their units."},
         "np.where": {"status": "reviewed", "reason": "Select the appropriate numerical branch elementwise."},
         "observing": {"status": "reviewed", "reason": "Skip evidence work when collection is absent or masked."},
         "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."},

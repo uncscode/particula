@@ -70,7 +70,7 @@
       "decisions": [
         {"branch": "general capture", "status": "no-independent-claim", "reason": "Isolate validation and evaluation before recording a nonempty finite native result. Masked, failed and overloaded calls supply no independent evidence."},
         {"branch": "direct Brownian queries", "status": "no-independent-claim", "reason": "brownian_kernel._get_brownian_transport uses computed viscosity and slip for mobility and passes mobility to _brownian_diffusivity. _cpu_citations checks native functions and consumed returns through accepted system, kernel, net_rate and Coagulation.rate queries in reference and optimized modes. _cpu_preview lists a conditional candidate for native discrete Brownian configuration."},
-        {"branch": "unqualified consumers", "status": "outside-scope", "reason": "System-state diffusion uses _unobserved_mobility, including wall loss. Statistical coagulation suppresses cache construction and updates. Preflights, rejected attempts, nonnative dispatch, automatic simulation attribution, inline equivalents and aerodynamic_mobility_wp on Warp remain outside this coverage."}
+        {"branch": "unqualified consumers", "status": "outside-scope", "reason": "The inner _unobserved_mobility publishes nothing itself. Direct system-state diffusion and wall queries check contributing transport separately. Statistical coagulation suppresses cache construction and updates. Preflights, rejected attempts, nonnative dispatch, automatic simulation attribution, inline equivalents and aerodynamic_mobility_wp on Warp remain outside this coverage."}
       ],
       "calls": {
         "_current": {"status": "reviewed", "reason": "Detect a masked or inactive collection."},

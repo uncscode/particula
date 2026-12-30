@@ -165,6 +165,86 @@ def test_failed_opaque_and_replaced_calculations(monkeypatch):
     assert not run.cite().snapshots()
 
 
+def test_direct_transport_physical_domain():
+    """Exclude invalid constants but allow buoyancy to reverse the speed."""
+    stokes = particles.get_particle_settling_velocity
+    args = (1e-6, 1000.0, 1.0, 1.8e-5)
+    with citations.collect() as invalid:
+        assert particles.get_diffusion_coefficient(300.0, 1e11, -1.0) < 0
+        assert stokes(*args, gravitational_acceleration=0.0) == 0
+        assert stokes(*args, fluid_density=-1.0) > 0
+    assert not invalid.cite().snapshots()
+    with citations.collect() as buoyant:
+        assert stokes(*args, fluid_density=1100.0, shape_factor=1.1) < 0
+    assert _uses(buoyant) == {
+        "particle.transport.stokes",
+        "particle.transport.shape",
+    }
+
+
+def test_sedimentation_does_not_claim_a_direct_settling_query():
+    """A nested estimate cannot establish direct property evidence."""
+    from particula.dynamics.coagulation.sedimentation_kernel import (
+        get_sedimentation_kernel_sp2016_via_system_state,
+    )
+
+    with citations.collect() as run:
+        for model in ("stokes", "drag"):
+            get_sedimentation_kernel_sp2016_via_system_state(
+                np.array([1e-7, 2e-7]),
+                1000.0,
+                298.15,
+                101325.0,
+                calculate_collision_efficiency=False,
+                settling_model=model,
+            )
+    assert not run.cite().snapshots()
+
+
+def test_replaced_scale_disqualifies_nested_settling(monkeypatch):
+    """The two composed queries must use the native Stokes scaling."""
+    from particula.particles.properties import settling_velocity as settling
+
+    monkeypatch.setattr(settling, "_scale_stokes", lambda speed, factor: speed)
+    with citations.collect() as run:
+        settling.get_particle_settling_velocity_via_system_state(
+            1e-6, 1000.0, 298.15, 101325.0, shape_factor=1.5
+        )
+        settling.get_particle_settling_velocity_with_drag(
+            1e-6, 1000.0, 1.2, 1.8e-5, 1.0, shape_factor=1.5
+        )
+    assert not run.cite().snapshots()
+
+
+def test_invalid_volumes_preserve_results_without_growth_credit():
+    """A single negative volume disqualifies the whole broadcast result."""
+    with citations.collect() as run:
+        water = particles.get_water_volume_from_kappa(
+            np.array([1.0, -1.0]), 0.3, 0.5
+        )
+        np.testing.assert_array_equal(water, [0.3, -0.3])
+        assert particles.get_solute_volume_from_kappa(-1.0, 1.0, 0.5) == -0.5
+        assert particles.get_kappa_from_volumes(1.0, -1.0, 0.5) == -1.0
+        assert particles.get_kappa_from_volumes(-1.0, 1.0, 0.5) == -1.0
+    assert not run.cite().snapshots()
+
+
+def test_volume_caps_and_floor():
+    """Resolve the activity cap even for extended precision input."""
+    activity = np.longdouble(1) - np.longdouble("1e-17")
+    with citations.collect() as capped:
+        particles.get_water_volume_from_kappa(1.0, 0.3, activity)
+        particles.get_kappa_from_volumes(1.0, 0.5, activity)
+        particles.get_solute_volume_from_kappa(1.0, 0.0, 0.5)
+    assert _uses(capped) == {"particle.activation.volume_limits"}
+    with citations.collect() as both:
+        particles.get_kappa_from_volumes(1.0, 0.5, np.array([0.5, 1.0]))
+    assert _uses(both) == {
+        "particle.activation.volume_limits",
+        "particle.activation.volumes",
+    }
+
+
 def test_volume_limits_and_activation():
     """Dry guards, interior volume and the insoluble limit are distinct."""
     with citations.collect() as dry:

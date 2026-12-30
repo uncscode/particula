@@ -652,14 +652,16 @@ exercises the particle settling, inertia and Reynolds number records.
 Direct system-state diffusion reuses the air, slip and mobility methods.
 The aerodynamic size, collision radius, κ volume, forward and inverse
 activation, and CCN records cover the remaining direct queries in this
-review. Collision coefficients await source checks.
+review. Six collision-radius fits await source checks.
 
 Other modules under `particles/properties/` have separate boundaries.
 Lognormal distributions, size conversions and number spectra have their own
 distribution records. Activity, mixing-state entropy, organic density,
 bipolar charging, mass and mole fraction conversions, partial pressure,
-vapor transition, standalone Kelvin functions, Stokes number, Debye
-quadrature and bin sorting are outside this particle transport review.
+vapor transition, standalone Kelvin functions, Debye quadrature and
+bin sorting are outside this particle transport review.
+The Stokes number still needs a turbulence review. Its two supplied time
+scales alone do not establish a response-time or Kolmogorov calculation.
 Imports and re-exports provide no method evidence.
 
 The `particle-friction.json` review covers the

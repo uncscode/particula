@@ -288,6 +288,12 @@ def get_particle_settling_velocity_via_inertia(
     return checked(_scale_stokes, _SCALE)(speed, shape_factor)
 
 
+def _stokes_method():
+    """Check both bindings before entering the masked Stokes query."""
+    checked(_scale_stokes, _SCALE)
+    return checked(get_particle_settling_velocity, _STOKES)
+
+
 @property_query("particle.transport.stokes", *AIR)
 def get_particle_settling_velocity_via_system_state(
     particle_radius: Union[float, NDArray[np.float64]],
@@ -364,7 +370,7 @@ def get_particle_settling_velocity_via_system_state(
         slip_correction_factor,
     )
     # Step 5: Calculate the particle settling velocity
-    return checked(get_particle_settling_velocity, _STOKES)(
+    return _stokes_method()(
         particle_radius=particle_radius,
         particle_density=particle_density,
         slip_correction_factor=slip_correction_factor,
@@ -528,7 +534,7 @@ def get_particle_settling_velocity_with_drag(
             raise ValueError("dense particles must be denser than the fluid")
 
         # Step 2: Compute the Stokes velocity guess (with slip correction).
-        v_stokes = checked(get_particle_settling_velocity, _STOKES)(
+        v_stokes = _stokes_method()(
             particle_radius=radius,
             particle_density=rho_p,
             slip_correction_factor=ccf,

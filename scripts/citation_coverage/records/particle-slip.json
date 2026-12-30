@@ -36,7 +36,7 @@
     "_record_slip": {
       "decisions": [
         {"branch": "completed native return", "scope": "particle.transport.slip.numpy", "status": "pending", "reason": "Records the scalar or array implementation identity. No contributor publication for this code has been verified."},
-        {"branch": "masked, failed, empty, nonfinite or opaque result", "status": "outside-scope", "reason": "These cases supply no independent use. Only the audited direct Brownian query may publish this leaf across its masked boundary. Cached, device, inlined and automatic CPU process attribution remain unqualified."}
+        {"branch": "masked, failed, empty, nonfinite or opaque result", "status": "outside-scope", "reason": "These cases supply no independent use. Audited direct Brownian, system-state settling, diffusion and wall queries separately check their use of the slip law. Cached, device, inlined and automatic CPU process attribution remain unqualified."}
       ],
       "calls": {
         "_current": {"status": "reviewed", "reason": "Requires the current owner to have an active unmasked collection."},
