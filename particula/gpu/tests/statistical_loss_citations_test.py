@@ -35,6 +35,12 @@ from particula.particles.tests.statistical_particle_data_test import (
     _build_test_aerosol,
 )
 
+_NEUTRAL_GEOMETRY = {
+    SphericalWallLossStrategy: "spherical",
+    RectangularWallLossStrategy: "rectangular",
+    CylindricalWallLossStrategy: "cylindrical",
+}
+
 
 @pytest.fixture(params=("cpu", "cuda:0"))
 def device(request):
@@ -151,13 +157,8 @@ def test_statistical_wall_geometry(device, mode, survival):
     from particula.gpu.statistical_loss import WarpStatisticalLoss
 
     gas = wp.array(np.ones((2, 1)), device=device)
-    neutral = {
-        SphericalWallLossStrategy: "spherical",
-        RectangularWallLossStrategy: "rectangular",
-        CylindricalWallLossStrategy: "cylindrical",
-    }
     for strategy in _wall_strategies():
-        geometry = neutral.get(type(strategy))
+        geometry = _NEUTRAL_GEOMETRY.get(type(strategy))
         owner = WarpStatisticalLoss(
             _population(integer=True), device=device, algorithm_mode=mode
         )
@@ -165,12 +166,12 @@ def test_statistical_wall_geometry(device, mode, survival):
             strategy, algorithm_mode=mode, statistical_survival=survival
         )
         with citations.collect() as run:
-            sink = owner.step(process, 290.0, 1e5, 200.0, gas_concentration=gas)
+            sink = owner.step(
+                process, 290.0, 1e5, 2000.0, gas_concentration=gas
+            )
             wp.synchronize_device(device)
         assert np.isfinite(sink["number"]).all()
-        if survival == "expected" or (
-            geometry == "spherical" and mode == "optimized"
-        ):
+        if survival == "expected" or geometry:
             assert sink["number"][0] > 0
         expected = {f"loss.statistical.{survival}", _sink_scope(mode, device)}
         if geometry:
@@ -323,27 +324,44 @@ def test_prepared_capture_requires_a_new_step(device):
 
 @pytest.mark.warp
 @pytest.mark.parametrize("survival", ["expected", "binomial"])
-def test_guarded_sphere_omits_geometry(device, survival):
-    """The optimized sphere exits before evaluating a vanished path."""
+@pytest.mark.parametrize(
+    "mode, temperature, pressure",
+    [
+        ("optimized", 1e-100, 1e300),  # Vanishing path in the fast sphere.
+        ("optimized", 290.0, 1e-305),  # Overflowing Knudsen number.
+        ("reference", 290.0, 1e-305),
+    ],
+)
+def test_guarded_transport_omits_geometry(
+    device, survival, mode, temperature, pressure
+):
+    """A transport guard can leave live particles with a zero wall rate."""
     import warp as wp
 
     from particula.gpu.statistical_loss import WarpStatisticalLoss
 
     fit = _population(integer=survival == "binomial")
-    owner = WarpStatisticalLoss(fit, device=device)
-    process = WallLoss(_wall_strategies()[0], statistical_survival=survival)
     gas = wp.array(np.ones((2, 1)), device=device)
-    # A numerical boundary case only. The molecular path rounds to zero.
-    with citations.collect() as run:
-        sink = owner.step(process, 1e-100, 1e300, 1.0, gas_concentration=gas)
-        wp.synchronize_device(device)
-    np.testing.assert_array_equal(sink["number"], 0.0)
-    np.testing.assert_array_equal(owner.to_cpu().population, fit.population)
-    assert _observed(run) == {
-        f"loss.statistical.{survival}",
-        _sink_scope("optimized", device),
-    }
-    assert "Crump1981Deposition" not in run.cite().data()["works"]
+    for strategy in _wall_strategies():
+        geometry = _NEUTRAL_GEOMETRY.get(type(strategy))
+        if geometry is None or (pressure == 1e300 and geometry != "spherical"):
+            continue
+        owner = WarpStatisticalLoss(fit, device=device, algorithm_mode=mode)
+        process = WallLoss(
+            strategy, algorithm_mode=mode, statistical_survival=survival
+        )
+        with citations.collect() as run:
+            sink = owner.step(
+                process, temperature, pressure, 1.0, gas_concentration=gas
+            )
+            wp.synchronize_device(device)
+        np.testing.assert_array_equal(sink["number"], 0.0)
+        np.testing.assert_array_equal(owner.to_cpu().population, fit.population)
+        assert _observed(run) == {
+            f"loss.statistical.{survival}",
+            _sink_scope(mode, device),
+        }
+        assert "Crump1981Deposition" not in run.cite().data()["works"]
 
 
 @pytest.mark.warp

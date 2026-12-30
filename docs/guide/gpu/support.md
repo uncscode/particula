@@ -404,9 +404,9 @@ to zero, the optimized particle update copies the counts and only a
 separate gas calculation can select decay. Binomial particle survival
 alone does not select that reference.
 
-For neutral deposition, the report follows
-the chamber shape, including a cylinder evaluated with equivalent box
-widths. An optimized sphere needs positive removal for geometry credit.
+For neutral deposition, the report credits the chamber shape only when
+the step removes particles. This includes cylinders evaluated with
+equivalent box widths. Both algorithm modes use this rule.
 The same zero sink can result from a transport guard that skips the model
 or from a valid step in which all particles survive. Charged and coupled
 walls receive no geometry credit here.
