@@ -51,10 +51,31 @@ def _shear_peaks(matrix):
     """Return the largest diagonal and off-diagonal shear entries."""
     # Each native shear term increases with the sum of the radii. The
     # largest radius therefore occurs in both maximizing pairs, even
-    # with ties. Keep only two scalars per child, never another matrix.
+    # with ties. Keep the pair indices in case a callback reorders bins.
     i = matrix.diagonal().argmax()
     row = matrix[i]
-    return row[i], max(row[:i].max(initial=0), row[i + 1 :].max(initial=0))
+    peaks = [((i, i), row[i])]
+    if row.size > 1:
+        if i and (i == row.size - 1 or row[:i].max() >= row[i + 1 :].max()):
+            j = row[:i].argmax()
+        else:
+            j = i + 1 + row[i + 1 :].argmax()
+        peaks.append(((min(i, j), max(i, j)), row[j]))
+    return tuple(peaks)
+
+
+def _sum_shear_peaks(children, dtype, exclude_self_pairs):
+    """Only add entries witnessed at the same material pair."""
+    totals = {}
+    with np.errstate(all="ignore"):
+        for peaks in children:
+            for pair, value in peaks:
+                if exclude_self_pairs and pair[0] == pair[1]:
+                    continue
+                totals[pair] = dtype.type(
+                    totals.get(pair, dtype.type(0)) + value
+                )
+    return tuple(totals.items())
 
 
 class _ChildResults:
@@ -90,14 +111,17 @@ class _ChildResults:
         elif self.peaks and result.dtype.kind == "f":
             from particula.execution._cpu_citations import _SHEAR_KERNEL_USES
 
-            # Match the sum's order and in-place dtype. Other kernels
-            # cannot establish whether shear survives float64 conversion.
-            total = np.zeros(2, dtype=result.dtype)
-            with np.errstate(all="ignore"):
-                for pair in self.peaks:
-                    total += pair
-            peaks = (0 if exclude_self_pairs else total[0], total[1])
-            uses = _SHEAR_KERNEL_USES if float(max(peaks)) > 0 else frozenset()
+            # Use the actual masked sum for shear alone. In a mixed sum,
+            # other terms cannot prove that shear survives conversion.
+            peaks = _sum_shear_peaks(
+                self.peaks, result.dtype, exclude_self_pairs
+            )
+            survives = (
+                any(float(value) > 0 for _, value in peaks)
+                if self.entries
+                else float(result.max(initial=0)) > 0
+            )
+            uses = _SHEAR_KERNEL_USES if survives else frozenset()
             self.entries.add((TurbulentShearCoagulationStrategy, uses))
         return _PendingRates(
             ref(result), frozenset(self.entries), shear_peaks=peaks
