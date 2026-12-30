@@ -10,6 +10,7 @@ from particula.particles._property_citations import (
     activation_uses,
     checked,
     observing,
+    positive_intermediates,
     property_query,
     require_native,
     select,
@@ -163,11 +164,14 @@ def _evaluate(
         require_native(
             type(config) is CCNConfig
             and all(
-                native_real(v) for v in (masses, population, volume, density)
+                native_real(v) and np.all(np.isfinite(v)) and np.all(v >= 0)
+                for v in (masses, population)
             )
-            and (config.kelvin_diameter is not None or native_real(temperature))
             and fixed is None
         )
+        positive_intermediates(volume, density)
+        if observing() and config.kelvin_diameter is None:
+            positive_intermediates(temperature)
     boxes, slots, materials = masses.shape
     common, length = config.bind(boxes, materials, distribution)
     if length is None:
@@ -273,6 +277,8 @@ def evaluate_ccn_history(history, config: CCNConfig) -> CCNResult:
         pop = data["particle_population"]
     elif "particle_concentration" in data:
         pop = data["particle_concentration"]
+        if observing():
+            require_native(native_real(pop))
         if distribution == "discrete":
             pop = pop * data["volume"][..., None]
     else:

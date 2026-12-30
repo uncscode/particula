@@ -71,23 +71,29 @@ def _finite(value):
 def _operand(name, value):
     if name in ("drag_model", "shape_key"):
         return type(value) is str
-    if name in ("boltzmann_constant", "gravitational_acceleration"):
+    if name in (
+        "boltzmann_constant",
+        "gravitational_acceleration",
+        "tol",
+        "max_iter",
+    ):
         return _positive_real(value)
     if name == "fluid_density":
         return _finite(value) and np.all(value >= 0)
     if type(value) is tuple or type(value) is list:
-        return all(_finite(item) for item in value)
+        return all(_operand(name, item) for item in value)
     return _finite(value)
 
 
-def _completed(inputs, result, uses, spectrum):
+def _completed(inputs, result, uses, spectrum, positive):
     if spectrum:
         # _evaluate checks the actual arrays and dry seeds.
         return (
             uses if _finite(result.equilibrium_ccn_number_concentration) else ()
         )
     outputs = result if type(result) is tuple else (result,)
-    if not all(_finite(v) for v in outputs):
+    valid = _positive_real if positive else _finite
+    if not all(valid(v) for v in outputs):
         return ()
     shape = inputs.get("shape_factor", inputs.get("aerodynamic_shape_factor"))
     if shape is not None and np.any(np.asarray(shape) != 1):
@@ -95,7 +101,9 @@ def _completed(inputs, result, uses, spectrum):
     return uses
 
 
-def property_query(*scopes: str, spectrum: bool = False) -> Callable[[_F], _F]:
+def property_query(
+    *scopes: str, spectrum: bool = False, positive: bool = False
+) -> Callable[[_F], _F]:
     """Isolate validation, diagnostics and nested calls from direct credit."""
 
     def decorate(func):
@@ -127,7 +135,7 @@ def property_query(*scopes: str, spectrum: bool = False) -> Callable[[_F], _F]:
                     uses = _selected.get()
                     if not uses:
                         return result
-                    uses = _completed(inputs, result, uses, spectrum)
+                    uses = _completed(inputs, result, uses, spectrum, positive)
             finally:
                 _selected.reset(token)
             for scope in uses:

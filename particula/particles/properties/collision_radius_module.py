@@ -55,7 +55,7 @@ def get_collision_radius_mg1988(
     return gyration_radius
 
 
-@property_query("particle.collision.sr1992")
+@property_query("particle.collision.sr1992", positive=True)
 @validate_inputs(
     {
         "gyration_radius": "positive",
@@ -100,7 +100,7 @@ def get_collision_radius_sr1992(
     return np.sqrt((fractal_dimension + 2) / 3) * gyration_radius
 
 
-@property_query("particle.collision.mzg2002")
+@property_query("particle.collision.mzg2002", positive=True)
 @validate_inputs(
     {
         "gyration_radius": "positive",
@@ -141,12 +141,10 @@ def get_collision_radius_mzg2002(
           Interface Science, 255(1).
           https://doi.org/10.1006/jcis.2002.8634
     """
-    radius = 1.037 * (fractal_prefactor**0.077) * gyration_radius
-    positive_intermediates(radius)
-    return radius
+    return 1.037 * (fractal_prefactor**0.077) * gyration_radius
 
 
-@property_query("particle.collision.tt2012")
+@property_query("particle.collision.tt2012", positive=True)
 @validate_inputs(
     {
         "fractal_dimension": "positive",
@@ -200,12 +198,11 @@ def get_collision_radius_tt2012(
         * (2 * radius_s_i / radius_monomer)
         ** (0.8806 + 0.3497 / fractal_dimension)
     )
-    radius = pair_radius / 2
-    positive_intermediates(radius_s_i, radius)
-    return radius
+    positive_intermediates(radius_s_i)
+    return pair_radius / 2
 
 
-@property_query("particle.collision.wq2022_rg")
+@property_query("particle.collision.wq2022_rg", positive=True)
 @validate_inputs(
     {
         "gyration_radius": "positive",
@@ -253,7 +250,7 @@ def get_collision_radius_wq2022_rg(
     ) * radius_monomer
 
 
-@property_query("particle.collision.wq2022_rg_df")
+@property_query("particle.collision.wq2022_rg_df", positive=True)
 @validate_inputs(
     {
         "fractal_dimension": "positive",
@@ -308,7 +305,7 @@ def get_collision_radius_wq2022_rg_df(
     ) * radius_monomer
 
 
-@property_query("particle.collision.wq2022_rg_df_k0")
+@property_query("particle.collision.wq2022_rg_df_k0", positive=True)
 @validate_inputs(
     {
         "fractal_dimension": "positive",
@@ -370,7 +367,7 @@ def get_collision_radius_wq2022_rg_df_k0(
     ) * radius_monomer
 
 
-@property_query("particle.collision.wq2022_rg_df_k0_a13")
+@property_query("particle.collision.wq2022_rg_df_k0_a13", positive=True)
 @validate_inputs(
     {
         "fractal_dimension": "positive",

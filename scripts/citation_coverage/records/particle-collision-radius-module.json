@@ -32,7 +32,7 @@
       ],
       "calls": {
         "np.sqrt": {"status": "reviewed", "reason": "Evaluate the square root in the reviewed formula."},
-        "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."},
+        "property_query": {"status": "reviewed", "reason": "Mask nested calls and require positive finite collision radii."},
         "validate_inputs": {"status": "reviewed", "reason": "Validate physical operands before arithmetic."}
       }
     },
@@ -41,8 +41,7 @@
         {"branch": "mzg2002", "status": "mapped", "scope": "particle.collision.mzg2002", "reason": "Scale by 1.037 times the prefactor raised to 0.077. The large, equal-aggregate fit assumes D_f = 1.8. The input and returned radii are in m."}
       ],
       "calls": {
-        "positive_intermediates": {"status": "reviewed", "reason": "Withhold credit for a nonpositive or nonfinite collision radius."},
-        "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."},
+        "property_query": {"status": "reviewed", "reason": "Mask nested calls and require positive finite collision radii."},
         "validate_inputs": {"status": "reviewed", "reason": "Validate physical operands before arithmetic."}
       }
     },
@@ -52,8 +51,8 @@
       ],
       "calls": {
         "np.log": {"status": "reviewed", "reason": "Take the natural logarithm."},
-        "positive_intermediates": {"status": "reviewed", "reason": "Require positive finite individual Smoluchowski and returned collision radii."},
-        "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."},
+        "positive_intermediates": {"status": "reviewed", "reason": "Require positive finite individual Smoluchowski radii before crediting a pair result."},
+        "property_query": {"status": "reviewed", "reason": "Mask nested calls and require positive finite collision radii."},
         "validate_inputs": {"status": "reviewed", "reason": "Validate physical operands before arithmetic."}
       }
     },
@@ -62,7 +61,7 @@
         {"branch": "wq2022 rg", "status": "pending", "scope": "particle.collision.wq2022_rg", "reason": "Use linear dependence on gyration radius. The input and returned radii are in m."}
       ],
       "calls": {
-        "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."},
+        "property_query": {"status": "reviewed", "reason": "Mask nested calls and require positive finite collision radii."},
         "validate_inputs": {"status": "reviewed", "reason": "Validate physical operands before arithmetic."}
       }
     },
@@ -71,7 +70,7 @@
         {"branch": "wq2022 rg df", "status": "pending", "scope": "particle.collision.wq2022_rg_df", "reason": "Add fractal dimension scaling. The input and returned radii are in m."}
       ],
       "calls": {
-        "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."},
+        "property_query": {"status": "reviewed", "reason": "Mask nested calls and require positive finite collision radii."},
         "validate_inputs": {"status": "reviewed", "reason": "Validate physical operands before arithmetic."}
       }
     },
@@ -80,7 +79,7 @@
         {"branch": "wq2022 rg df k0", "status": "pending", "scope": "particle.collision.wq2022_rg_df_k0", "reason": "Include fractal prefactor terms. The input and returned radii are in m."}
       ],
       "calls": {
-        "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."},
+        "property_query": {"status": "reviewed", "reason": "Mask nested calls and require positive finite collision radii."},
         "validate_inputs": {"status": "reviewed", "reason": "Validate physical operands before arithmetic."}
       }
     },
@@ -89,7 +88,7 @@
         {"branch": "wq2022 rg df k0 a13", "status": "pending", "scope": "particle.collision.wq2022_rg_df_k0_a13", "reason": "Include the anisotropy term as well. The input and returned radii are in m."}
       ],
       "calls": {
-        "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."},
+        "property_query": {"status": "reviewed", "reason": "Mask nested calls and require positive finite collision radii."},
         "validate_inputs": {"status": "reviewed", "reason": "Validate physical operands before arithmetic."}
       }
     }

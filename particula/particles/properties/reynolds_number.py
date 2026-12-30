@@ -9,7 +9,7 @@ from particula.particles._property_citations import property_query
 from particula.util.validate_inputs import validate_inputs
 
 
-@property_query("particle.transport.reynolds")
+@property_query("particle.transport.reynolds", positive=True)
 @validate_inputs(
     {
         "particle_radius": "positive",

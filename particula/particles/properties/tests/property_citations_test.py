@@ -257,6 +257,7 @@ def test_sedimentation_does_not_claim_a_direct_settling_query():
 
 def test_replaced_scale_disqualifies_nested_settling(monkeypatch):
     """The two composed queries must use the native Stokes scaling."""
+    from particula.dynamics.properties import wall_loss_coefficient as wall
     from particula.particles.properties import settling_velocity as settling
 
     monkeypatch.setattr(settling, "_scale_stokes", lambda speed, factor: speed)
@@ -266,6 +267,33 @@ def test_replaced_scale_disqualifies_nested_settling(monkeypatch):
         )
         settling.get_particle_settling_velocity_with_drag(
             1e-6, 1000.0, 1.2, 1.8e-5, 1.0, shape_factor=1.5
+        )
+        wall.get_spherical_wall_loss_coefficient_via_system_state(
+            0.1, 1e-6, 1000.0, 298.15, 101325.0, 0.5, shape_factor=1.5
+        )
+    assert not run.cite().snapshots()
+
+
+def test_out_of_domain_transport_is_not_observed():
+    """Pending fits also require a physical radius."""
+    with citations.collect() as run:
+        assert (
+            particles.get_collision_radius_wq2022_rg_df_k0(
+                1.8, 0.01, 1e-11, 1e-8
+            )
+            < 0
+        )
+        assert (
+            particles.get_collision_radius_wq2022_rg_df_k0_a13(
+                1.8, 1.0, 100.0, 10e-9, 10e-9
+            )
+            < 0
+        )
+        assert (
+            particles.get_particle_reynolds_number(1e-200, 1e-200, 1.5e-5) == 0
+        )
+        particles.get_particle_settling_velocity_with_drag(
+            50e-6, 1000.0, 1.2, 1.8e-5, 1.0, tol=0.0
         )
     assert not run.cite().snapshots()
 
@@ -312,7 +340,7 @@ def test_volume_limits_and_activation():
     assert _uses(insoluble) == {"particle.activation.kelvin_limit"}
     with citations.collect() as peaks:
         particles.get_kappa_kohler_critical_saturation_ratio(
-            [0.0, 0.3], 1e-7, 2e-9
+            [[0.0, 0.3]], 1e-7, 2e-9
         )
     assert _uses(peaks) == _uses(insoluble) | {"particle.activation.kohler"}
 
@@ -384,6 +412,39 @@ def test_ccn_history_stages_all_rows():
         "particle.activation.ccn",
         "particle.activation.kohler",
     }
+    # An invalid second sample must discard the first sample's evidence.
+    for name, bad in (
+        ("volume", -1.0),
+        ("particle_masses", np.nan),
+        ("particle_population", -1.0),
+    ):
+        row = data.arrays[name][1]
+        initial = row.flat[0]
+        row.flat[0] = bad
+        expected = ccn.evaluate_ccn_history(data, config)
+        with citations.collect() as rejected:
+            actual = ccn.evaluate_ccn_history(data, config)
+        np.testing.assert_array_equal(
+            actual.equilibrium_ccn_number_concentration,
+            expected.equilibrium_ccn_number_concentration,
+        )
+        assert not rejected.cite().snapshots()
+        row.flat[0] = initial
+
+    data.arrays["particle_concentration"] = (
+        data.arrays.pop("particle_population")
+        / data.arrays["volume"][..., None]
+    )
+    with citations.collect() as legacy:
+        ccn.evaluate_ccn_history(data, config)
+    assert _uses(legacy) == _uses(run)
+    with citations.collect() as opaque:
+        data.arrays["particle_concentration"] = data.arrays[
+            "particle_concentration"
+        ].tolist()
+        ccn.evaluate_ccn_history(data, config)
+    assert not opaque.cite().snapshots()
+    data.arrays["particle_population"] = np.stack([p.population, p.population])
     data.arrays["volume"] = data.arrays["volume"][:1]
     with citations.collect() as failed, pytest.raises(IndexError):
         ccn.evaluate_ccn_history(data, config)
