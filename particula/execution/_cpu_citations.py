@@ -447,10 +447,7 @@ def run_shear_query(func, radius, dissipation, *inputs):
             and radius.dtype.kind == "f"
             and _positive_real(radius)
             and all(
-                type(x) is int
-                or type(x) is float
-                or (native_real(x) and isinstance(x, np.floating))
-                for x in args[1:]
+                native_real(x) and type(x) is not np.ndarray for x in args[1:]
             )
             and dissipation >= 0
             and (type(dissipation) is int or np.isfinite(dissipation))
@@ -459,6 +456,12 @@ def run_shear_query(func, radius, dissipation, *inputs):
             return call_unobserved(func, *args)
         if func is shear._NATIVE_EVALUATE:
             result = func(*args)
+            viscosity = inputs[0]
+            # NumPy integers can wrap the denominator before division.
+            if isinstance(viscosity, np.integer) and (
+                120 * int(viscosity) > np.iinfo(viscosity.dtype).max
+            ):
+                return result
             uses = frozenset({_SHEAR})
         elif func is shear._NATIVE_SYSTEM_EVALUATE:
             result, uses = _observe_return("shear_pair", func, *args)
@@ -502,12 +505,14 @@ def run_strategy_query(
         args = (strategy, particle, temperature, pressure)
         with _collection.suppress():
             mode = options.get("algorithm_mode", "optimized")
+            mask = options.get("exclude_self_pairs", False)
             children = _stored(strategy, "strategies")
             kind = _stored(strategy, "distribution_type")
             if not (
                 type(kind) is str
                 and kind == "discrete"
                 and type(children) in (list, tuple)
+                and (type(mask) is bool or type(mask) is np.bool_)
                 and type(particle) is ParticleData
                 and native_real(temperature)
                 and native_real(pressure)
@@ -655,11 +660,8 @@ def _remember(stage, *values, target=_receipt, uses=None):
     for value in values:
         if type(value) is np.ndarray:
             refs.append(ref(value))
-        elif (
-            type(value) is float
-            or type(value) is np.float64
-            or type(value) is np.float32
-            or type(value) is np.longdouble
+        elif type(value) is float or (
+            native_real(value) and isinstance(value, np.floating)
         ):
             refs.append(lambda value=value: value)
         else:

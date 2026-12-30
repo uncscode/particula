@@ -264,3 +264,55 @@ def test_rejected_shear_sum_leaves_no_uses():
             process.execute(aerosol, 1e30)
     np.testing.assert_array_equal(aerosol.particles.population, before)
     assert not run.cite().snapshots()
+
+
+@pytest.mark.parametrize("material_bins", [1, 2])
+def test_excluded_self_pairs_require_surviving_material(material_bins):
+    """Padding must not turn one masked pair into an observed sum."""
+    particles = state.__wrapped__().particles
+    particles.masses[:, material_bins:] = 0
+    particles.population[:, material_bins:] = 0
+    particles.charge[:, material_bins:] = 0
+    combined = dynamics.CombineCoagulationStrategy(
+        [
+            dynamics.BrownianCoagulationStrategy("discrete"),
+            dynamics.TurbulentShearCoagulationStrategy("discrete", 0.01, 1.2),
+        ]
+    )
+    args = particles, 298.15, 101325.0
+    expected = combined.kernel(*args, exclude_self_pairs=True)
+    with citations.collect() as run:
+        result = combined.kernel(*args, exclude_self_pairs=True)
+    np.testing.assert_array_equal(result, expected, strict=True)
+    if material_bins == 1:
+        assert not np.any(result)
+        assert not run.cite().snapshots()
+    else:
+        assert np.count_nonzero(result) == 2
+        assert {
+            "coagulation.brownian.kernel.optimized",
+            "coagulation.shear.kernel",
+        } <= set(run.cite().snapshots()[0].data()["observed"])
+
+
+def test_shear_numpy_scalar_controls():
+    """Native integer dissipation and half-precision air inputs qualify."""
+    from particula.dynamics.coagulation.turbulent_shear_kernel import (
+        get_turbulent_shear_kernel_st1956 as pair,
+    )
+
+    radii = np.array([1e-6])
+    with citations.collect() as supplied:
+        actual = pair(radii, np.int64(1), 1.5e-5)
+    np.testing.assert_array_equal(actual, pair(radii, 1, 1.5e-5))
+    assert supplied.cite().snapshots()[0].data()["observed"] == [
+        "coagulation.shear.kernel"
+    ]
+    system = dynamics.get_turbulent_shear_kernel_st1956_via_system_state
+    args = radii, 0.01, np.float16(300), np.float16(1.2)
+    with citations.collect() as computed:
+        result = system(*args)
+    np.testing.assert_array_equal(result, system(*args), strict=True)
+    assert {"coagulation.shear.kernel", "gas.viscosity.kinematic"} <= set(
+        computed.cite().snapshots()[0].data()["observed"]
+    )

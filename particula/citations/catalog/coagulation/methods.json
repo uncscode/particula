@@ -38,8 +38,8 @@
       "work": "Shima2009SuperDroplet",
       "category": "Definition",
       "priority": "P2",
-      "locator": "arXiv:physics/0701103 manuscript, Eqs. (3)–(4) and text following Eq. (4)",
-      "evidence": "Multiply the contact cross section π(r₁ + r₂)² by the absolute difference in settling speeds and collection efficiency to obtain m³/s. Particula uses unit efficiency or a supplied factor. This definition supplies neither the settling law nor an efficiency model."
+      "locator": "arXiv:physics/0701103 manuscript, Eqs. (1), (3)–(4) and text following Eq. (4)",
+      "evidence": "For droplets sharing the same local air velocity, the relative speed reduces to the absolute difference in settling speeds. Multiply the contact cross section π(r₁ + r₂)² by that speed and collection efficiency to obtain m³/s. Particula uses unit efficiency or a supplied factor. This definition supplies neither the settling law nor an efficiency model."
     },
     {
       "scope": "coagulation.super_droplet.collection",

@@ -176,6 +176,10 @@ class KernelScope:
         if _pending.get() is not None:
             _unqualified.set(True)
         if type(result) is np.ndarray:
+            # Check the material matrix before vacant slots are restored.
+            # A masked one-bin sum retains no entries from any child.
+            if result.shape == (1, 1) and exclude_self_pairs:
+                results.clear()
             _pending.set(_PendingRates(ref(result), frozenset(results)))
         else:
             _pending.set(None)
