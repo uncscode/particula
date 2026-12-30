@@ -163,11 +163,13 @@ def test_process_uses_aerodynamic_axis_and_per_bin_qc(tmp_path):
     path = tmp_path / "aps.nc"
     _write(path, "aosaps.b1")
     with netcdf_file(path, "a") as ds:
-        ds.variables["qc_dN_dlogDp"][0] = [0, 4]
+        ds.variables["dN_dlogDp"][:] = [[2, 3], [5, 7]]
+        ds.variables["qc_dN_dlogDp"][:] = [[0, 4], [0, 0]]
     aps = next(p for p in ARM_AEROSOL_INSTRUMENTS if p.stream == "aosaps.b1")
     m = aps.read(path)
     assert m.frame["dN_dlogDp"][0].to_list() == [2e6, None]
-    assert m.frame["qc_dN_dlogDp"][0].to_list() == [0, 4]
+    assert m.frame["dN_dlogDp"][1].to_list() == [5e6, 7e6]
+    assert m.frame["qc_dN_dlogDp"].to_list() == [[0, 4], [0, 0]]
     assert m.integrated_number().collect()["integrated_number"][0] is None
     process = MeasurementProcess(
         "example.aps.first_channel",
@@ -185,7 +187,7 @@ def test_process_uses_aerodynamic_axis_and_per_bin_qc(tmp_path):
         implementation=lambda spectrum: spectrum.arr.get(0),
     )
     result = process.execute(spectrum=m)
-    assert result.frame["first_channel"][0] == 2e6
+    assert result.frame["first_channel"].to_list() == [2e6, 5e6]
     parent = result.manifest["lineage"]["parents"]["spectrum"]
     assert parent["field"]["grids"] == m.grids
 

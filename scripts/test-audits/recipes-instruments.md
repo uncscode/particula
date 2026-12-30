@@ -8,7 +8,7 @@ No file moved. Every node on the base remains selected.
 | Scope | 4279f669 families / nodes | 656293e | Revised | Base → revised lines | Branch outcomes |
 | --- | --- | --- | --- | --- | --- |
 | Recipes | 60 / 227 | 64 / 234 | 67 / 241 | 687 → 687 | 202 → 202 |
-| Instruments | 50 / 133 | 73 / 178 | 74 / 179 | 1231 → 1232 | 374 → 375 |
+| Instruments | 50 / 133 | 73 / 178 | 80 / 186 | 1231 → 1279 | 374 → 405 |
 
 Between pin and base, water depletion moved to later steps with the revised
 vapor path. The old pressure rejection became a fixed-diffusivity control
@@ -22,13 +22,14 @@ Save the selector list before changing revisions. On Linux with Python 3.12,
 NumPy, SciPy, Pint, jsonschema, Polars, netCDF4 and pyhdf, run from the root.
 
 ```bash
+unset PARTICULA_EARTHDATA_SAMPLES
 mapfile -t files < <(sed -n 's/^### `\(particula\/.*_test.py\)`$/\1/p' scripts/test-audits/recipes-instruments.md)
 python -m pytest -q -Werror --collect-only "${files[@]}"
 python -m coverage run --branch --source=particula/recipes,particula/instruments -m pytest -q -Werror -ra "${files[@]}"
 python -m coverage json --omit='*/tests/*'
 ```
 
-The pin was collected only. On the CPU, 353 passed on the base and 361 on
+The pin was collected only. On the CPU, 353 passed on the base and 368 on
 the revision including the slow Brownian refinement. All 59 cases in
 `earthdata_archive_test.py` skipped in both runs because the original NASA
 files were absent. Their decisions below describe the checks, without
@@ -42,7 +43,10 @@ instead of the supplied value. Supplying a silent surface tension unit
 also failed, as did assuming full accommodation or retaining either base
 schedule control in a sweep. Reversing the AMP response, broadcasting the
 first gain and using the HDF4 offset rule for NetCDF each failed the
-corresponding check.
+corresponding check. Five more isolated changes each failed their target
+assertion. These omitted PCASP normalization, forced uniform UHSAS widths,
+read the first model level, restarted layer indices at the window boundary
+or rejected zero model counts.
 Direct stepping independently checks configuration and recording while
 sharing the native physics. Synthetic calibration tests verify decoding
 and integration only.
@@ -485,6 +489,21 @@ calibrated readings. Unequal widths catch constant-bin integration.
   test_atom_comparison_integrates_nonuniform_log_diameter_bins
 ```
 
+Strengthen read_atom_intercomparison against a second model scan with 40 known
+counts. Repeated labels must retain their positions. Negative counts become
+missing and valid zero survives without observation log-width weighting.
+
+```text
+* test_atom_model_preserves_native_counts
+```
+
+Strengthen earthdata_array._decode against the microgram to kilogram ratio. A
+fill code between positive and zero concentrations must remain masked.
+
+```text
+* test_earthdata_mass_masks_fill_before_conversion
+```
+
 Keep earthdata_array unpacking against known bit patterns and SI conversions.
 Byte orders and offset conventions distinguish swapped metadata from wrongly
 scaled samples.
@@ -536,10 +555,17 @@ catch wrong streams, double scaling and lost axes.
   test_instrument_source_contract[aaffims.b1]
 + test_legacy_pops_and_calibration_scope
   test_catalog_and_spectral_persistence
-  test_process_uses_aerodynamic_axis_and_per_bin_qc
   test_packing_before_conversion_and_qc
   test_missing_qc_and_overlapping_bins
   test_hdf5_input
+```
+
+Strengthen ARM APS decoding and MeasurementProcess against two asymmetric
+spectra. Hand-scaled first channels, separate flags and lineage catch a
+transpose or rejection of an entire scan.
+
+```text
+  test_process_uses_aerodynamic_axis_and_per_bin_qc
 ```
 
 Keep band and scan decoding against actual wavelengths, dry sizes and
@@ -771,6 +797,15 @@ code.
   test_pace_scaled_aod_and_original_qa
 ```
 
+Strengthen read_earthdata_array against a CPL window starting at layer one.
+Two profiles with different layer counts, a fill code and native QA
+distinguish a shifted mask from lost altitude conversion or masking a valid
+flag.
+
+```text
+* test_cpl_layer_window
+```
+
 Keep HDF4 decoding and profile coverage against packed limits and the local
 granule and cell tables. Distinguish offset order from a missing collection or
 unmatched source.
@@ -782,27 +817,46 @@ unmatched source.
 
 ### `particula/instruments/tests/earthdata_flight_test.py`
 
-Keep flight decoding against SI mass on the original volume basis and widths
-on either side of 1 µm. These detect a spurious volume correction and an off-
-by-one breakpoint.
+Keep flight decoding against SI mass on the original volume basis. A missing
+value and a known mass distinguish flag conversion from a spurious volume
+correction.
 
 ```text
   test_sp2_mass
+```
+
+Strengthen earthdata_flight._grid and _spectrum against hand-integrated scans
+with missing bins. APS changes width at 1 µm. LAS and SMPS keep declared
+centers on different bases. PCASP reports counts per bin in micrometre
+intervals. UHSAS midpoint edges span unequal octaves. These distinguish gain,
+diameter, normalization and axis errors.
+
+```text
   test_aps_width_switch
+* test_declared_flight_bins[LAS-optical]
+* test_declared_flight_bins[SMPS-electrical_mobility]
+* test_pcasp_per_bin_counts
+* test_uhsas_unequal_log_spacing
 ```
 
 ### `particula/instruments/tests/earthdata_optics_test.py`
 
-Keep read_merra2_aod, read_merra2_diagnostic and read_maiac_aod against
-synthetic coordinates, packed QA and collection metadata. Period, sign, layer
-and edition variants catch shifted indices, mislabelled flux and unsupported
-retrievals.
+Keep read_merra2_aod and read_maiac_aod against synthetic coordinates, packed
+QA and collection metadata. Time support, windows and editions catch shifted
+indices and unsupported retrievals.
 
 ```text
   test_merra2_aod[M2TMNXAER-monthly_mean]
   test_merra2_aod[M2T1NXAER-hourly_mean]
   test_maiac_window
++ test_maiac_edition_citations
+```
+
+Strengthen read_merra2_diagnostic against a later time and nonzero column
+offset. A second native level, signed budget sentinel and masked cell catch
+fixed indices, sign loss and fill leakage.
+
+```text
   test_merra_native_level_and_flux[M2I3NVAER-SO4-kg kg-1-0-instantaneous]
   test_merra_native_level_and_flux[M2T1NXADG-BCEM001-kg m-2 s-1-None-hourly_mean]
-+ test_maiac_edition_citations
 ```

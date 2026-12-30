@@ -122,3 +122,49 @@ def test_array_profile_coverage():
         product.collection_id for product in aerosol_products()
     }
     assert {row["granule"] for row in cells} <= {f["granule_id"] for f in files}
+
+
+def test_cpl_layer_window(tmp_path):
+    """Apply each profile's layer count at the original column offset."""
+    nc = pytest.importorskip("netCDF4")
+    path = tmp_path / "FIREXAQ-CPL-L2-LAY_ER2_20190815_R0.h5"
+    with nc.Dataset(path, "w") as f:
+        f.createDimension("scan", 2)
+        f.createDimension("slots", 4)
+        f.createDimension("points", 3)
+        f.createGroup("metadata_parameters").createVariable("File_Year", "i4")[
+            ...
+        ] = 2019
+        geo = f.createGroup("geolocation")
+        track = ("scan", "points")
+        geo.createVariable("CPL_Latitude", "f4", track)[:] = 45
+        geo.createVariable("CPL_Longitude", "f4", track)[:] = -105
+        layers = f.createGroup("layer_descriptor")
+        layers.createVariable("Profile_Decimal_Julian_Day", "f8", track)[:] = (
+            227
+        )
+        layers.createVariable("Number_Layers", "i4", ("scan",))[:] = [2, 4]
+        axes = ("scan", "slots")
+        layers.createVariable("Extinction_QC_Flag_532", "i4", axes)[:] = [
+            [0, 1, 2, 3],
+            [4, 5, 6, 7],
+        ]
+        top = layers.createVariable(
+            "Layer_Top_Altitude", "f4", axes, fill_value=-9999
+        )
+        top.units = "km"
+        top[:] = [[6, 4, 3, 2], [8, 7, -9999, 1]]
+    field = "layer_descriptor/Layer_Top_Altitude"
+    result = read_earthdata_array(
+        path, variables=(field,), window={"layer": slice(1, 4)}
+    )
+    altitude = result.fields[field]
+    assert altitude.dimensions == ("profile", "layer") and altitude.units == "m"
+    np.testing.assert_array_equal(
+        altitude.values.filled(np.nan),
+        [[4000, np.nan, np.nan], [7000, np.nan, 1000]],
+    )
+    flags = result.fields["layer_descriptor/Extinction_QC_Flag_532"]
+    np.testing.assert_array_equal(
+        flags.values.filled(-1), [[1, -1, -1], [5, 6, 7]]
+    )
