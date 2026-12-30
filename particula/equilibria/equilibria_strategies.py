@@ -230,8 +230,9 @@ class LiquidVaporPartitioningStrategy(EquilibriaStrategy):
         to obtain its particle-phase organic mass concentration.
 
         With ``citations.collect()``, a successful built-in solve with
-        positive organic inventory records both BAT phase properties and
-        the partitioning balance. Configured mixture providers use their
+        positive organic inventory records the partitioning balance and
+        BAT uses for species with nonzero inventory. Even absent species
+        retain their returned coefficients. Configured providers use their
         own equilibrium methods and are outside this attribution.
 
         Args:
@@ -302,11 +303,12 @@ class LiquidVaporPartitioningStrategy(EquilibriaStrategy):
             raise ValueError("input arrays must be non-empty")
 
         gamma_organic_ab, mass_fraction_water_ab, q_ab = (
-            partitioning.get_properties_for_liquid_vapor_partitioning(
+            partitioning._phase_properties(
                 water_activity_desired=self.water_activity,
                 molar_mass=molar_mass,
                 oxygen2carbon=oxygen2carbon,
                 density=density,
+                inventory=concentration_organic_matter,
             )
         )
 

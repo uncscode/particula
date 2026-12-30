@@ -34,6 +34,7 @@ from __future__ import annotations
 import inspect
 from typing import TYPE_CHECKING, Any, Mapping
 
+from particula._citation_guard import unqualified
 from particula.aerosol import Aerosol
 from particula.equilibria.equilibria_strategies import (
     EquilibriaStrategy,
@@ -46,6 +47,12 @@ if TYPE_CHECKING:
         EquilibriumResult,
         PhaseConcentrations,
     )
+
+
+@unqualified
+def _apply_species(apply_species, aerosol, layout, options):
+    """Keep an opaque provider's internal probes out of the caller's report."""
+    return apply_species(aerosol, layout, **options)
 
 
 class Equilibria(RunnableABC):
@@ -130,8 +137,11 @@ class Equilibria(RunnableABC):
                 raise TypeError(
                     "native species layout requires a species equilibrium model"
                 )
-            reports = apply_species(
-                aerosol, self.species_layout, **self.species_options
+            reports = _apply_species(
+                apply_species,
+                aerosol,
+                self.species_layout,
+                self.species_options,
             )
             aerosol.equilibria_result = reports  # type: ignore[attr-defined]
             return aerosol

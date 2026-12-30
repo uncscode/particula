@@ -9,6 +9,7 @@
     "from contextlib import contextmanager",
     "from math import fsum",
     "from numpy.typing import NDArray",
+    "from particula._citation_guard import unqualified",
     "from particula.activity._capture import activity_query, observing, selected",
     "from particula.activity.water_activity import get_bat_phases_at_water_activity",
     "from particula.equilibria._capture import partitioning_query",
@@ -36,7 +37,7 @@
     "_calculate_phase": {
       "decisions": [
         {"branch": "ordinary water fraction", "reason": "Allocate condensed organic mass in µg/m³ by q. For water fraction w below one, multiply that mass by w/(1−w) to obtain associated water.", "status": "mapped", "scope": "equilibria.partitioning"},
-        {"branch": "unit water fraction", "reason": "The inverse denominator is zero-filled at w = 1. Do not extend the regular formula to this endpoint.", "status": "pending", "scope": "equilibria.partitioning.water_limit"}
+        {"branch": "unit water fraction", "reason": "The inverse denominator is zero-filled at w = 1. Record the limit only for allocated phases of species with positive inventory. Do not extend the regular formula to this endpoint.", "status": "pending", "scope": "equilibria.partitioning.water_limit"}
       ],
       "calls": {
         "float": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."},
@@ -97,7 +98,6 @@
     },
     "liquid_vapor_obj_function": {
       "decisions": [
-        {"branch": "role", "reason": "The deprecated shortcut delegates to a trial update, which does not establish equilibrium.", "status": "no-independent-claim"},
         {"branch": "role", "reason": "Describe scalar and detailed return types only.", "status": "no-independent-claim"}
       ],
       "calls": {}
@@ -258,7 +258,6 @@
     },
     "liquid_vapor_partitioning": {
       "decisions": [
-        {"branch": "role", "reason": "The deprecated shortcut forwards to the checked balance. Only the target records a solve.", "status": "no-independent-claim"},
         {"branch": "supplied properties", "reason": "Validate species dimensions, mask unallocated columns and use supplied coefficients, water fractions and two-column allocations. Reconstruct organic mass from the fractions and the gas plus liquid inventory in µg/m³. This entry point never infers BAT.", "status": "mapped", "scope": "equilibria.partitioning"},
         {"branch": "acceptance", "reason": "Check guess shape only. Compare fractions, phase moles and condensed species concentrations at zero absolute and 10⁻¹⁰ relative tolerance. OptimizeResult packages the checked result without optimization.", "status": "pending", "scope": "equilibria.partitioning.balance"}
       ],
@@ -290,8 +289,15 @@
     },
     "get_properties_for_liquid_vapor_partitioning": {
       "decisions": [
-        {"branch": "role", "reason": "The deprecated shortcut delegates to the BAT property query. It supplies no balance.", "status": "no-independent-claim"},
-        {"branch": "BAT inputs", "reason": "Broadcast scalar activity or use species targets. Evaluate BAT per binary using 18.015/M, O:C and kg/m³ density. Package organic γ, water fraction and complementary allocations, zero-filling missing beta. The activity-water-activity record owns inversion, screened tails and overlap. Property evaluation alone earns no partitioning credit.", "status": "no-independent-claim"}
+        {"branch": "role", "reason": "Forward every requested species for standalone BAT attribution without solving the organic balance.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_phase_properties": {"status": "reviewed", "reason": "Evaluate all binary phase properties. During a solve, only positive inventories supply evidence."}
+      }
+    },
+    "_phase_properties": {
+      "decisions": [
+        {"branch": "BAT inputs", "reason": "Broadcast scalar activity or use species targets. Evaluate BAT per binary using 18.015/M, O:C and kg/m³ density. During a solve, zero-inventory species retain their coefficients but do not contribute BAT evidence. Package organic γ, water fraction and complementary allocations, zero-filling missing beta. The activity-water-activity record owns inversion, screened tails and overlap. Property evaluation alone earns no partitioning credit.", "status": "no-independent-claim"}
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs, failed balances or incompatible results."},
@@ -303,13 +309,15 @@
         "cast": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."},
         "enumerate": {"status": "reviewed", "reason": "Count or iterate species, tuple entries or substeps."},
         "float": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."},
-        "get_bat_phases_at_water_activity": {"status": "reviewed", "reason": "Use the activity topic’s fixed-water-activity inversion and phase screen for one organic."},
         "len": {"status": "reviewed", "reason": "Count or iterate species, tuple entries or substeps."},
         "np.asarray": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."},
         "np.atleast_1d": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."},
         "np.empty": {"status": "reviewed", "reason": "Allocate working arrays or detach returned masses."},
         "np.full": {"status": "reviewed", "reason": "Allocate working arrays or detach returned masses."},
+        "observing": {"status": "reviewed", "reason": "Check opt-in collection, stage accepted uses or isolate opaque calls."},
         "q_alpha_array.ravel": {"status": "reviewed", "reason": "Read the selected binary phase value as a scalar."},
+        "query": {"status": "reviewed", "reason": "Evaluate get_bat_phases_at_water_activity for one organic, optionally with capture suppressed."},
+        "unqualified": {"status": "reviewed", "reason": "Mask a zero-inventory binary, preserving its computed coefficient."},
         "water_activity_desired_array.item": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."}
       }
     }
