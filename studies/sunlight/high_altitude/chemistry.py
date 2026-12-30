@@ -166,6 +166,7 @@ def _check_dark(case, states, seconds):
         seconds = np.asarray(seconds)
         if (
             seconds.shape != (len(states),)
+            or seconds.dtype == np.bool_
             or not np.isfinite(seconds).all()
             or not np.all(seconds[1:] > seconds[:-1])
             or not np.all((seconds >= 0) & (seconds <= 86400))
@@ -176,7 +177,9 @@ def _check_dark(case, states, seconds):
         night = states[seconds >= BOUNDARIES[2]][:, [6, 14]]
         if len(night) and np.any(night != night[0]):
             raise ValueError("light extent or dose changed after sunset")
-    if np.any(dark[:, [4, 6, 7, 9, 10, 11, 12, 14]]):
+    if np.any(dark[:, [4, 6, 7, 9, 10, 11, 12, 14]]) or (
+        not case.thermal and np.any(dark[:, 5])
+    ):
         raise ValueError("nonzero dark production")
 
 
@@ -217,8 +220,8 @@ def audit(case, states, atol=ATOL, *, seconds=None):
         np.diff(states[:, 6:], axis=0) < -slack[1:]
     ):
         raise ValueError("negative or decreasing gross integral")
-    _check_dark(case, states, seconds)
     _check_inactive(case, states)
+    _check_dark(case, states, seconds)
     start = case.initial[:6]
     change = states[:, :6] - start
     expected = extents @ case.net

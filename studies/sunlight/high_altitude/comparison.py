@@ -142,7 +142,9 @@ def evaluate(case):
     )
     if case.mixture == "dark" and not case.thermal:
         k = (
-            coefficients(DRY[case.dry][0], case.scale * 1e9).titration
+            coefficients(
+                DRY[case.dry][0], case.scale * 1e9, case.stress
+            ).titration
             * case.scale
         )
         ratio = 0.125 * np.exp(-35 * k * SAMPLES)
