@@ -264,3 +264,108 @@ def test_resolution_reaches_solver(baseline, field, level, dose):
     assert len(coarse["heights_m_asl"]) == (3 if field == "layers" else 9)
     nodes = 3 if field == "subdivisions" else 12
     assert np.shape(coarse["spectrum"]["flux"]) == (len(times), nodes)
+
+
+def test_signed_spectral_comparison():
+    """Include a knot at 300 s, exclude the larger error one second later."""
+    from studies.sunlight.refine import compare
+
+    def record(times, values, dose, peak):
+        return dict(
+            history=dict(times_s=times, series=dict(values=values)),
+            events_s=dict(rise=0, setting=1000),
+            bands_per_s=[[v, 0] for v in values],
+            dose=dose,
+            peak_per_s=max(values),
+            peak_s=peak,
+        )
+
+    coarse = record(
+        [0, 300, 301, 1000], [0, 2, 5, 0], 300 + 3.5 + 699 * 2.5, 301
+    )
+    fine = record([0, 500, 1000], [0, 1, 0], 500, 500)
+    result = compare(coarse, fine)
+    assert result["dose_relative"] == pytest.approx(2051 / 500 - 1)
+    assert result["peak_relative"] == 4
+    assert result["peak_shift_s"] == -199
+    assert result["max_abs_per_s"] == pytest.approx(5 - 301 / 500)
+    assert result["low_sun_abs_per_s"] == pytest.approx(1.4)
+    assert_allclose(result["band_dose_difference"], [1551, 0])
+
+    reflected = record([0, 699, 700, 1000], [0, 5, 2, 0], 2051, 699)
+    sunset = compare(reflected, fine)
+    assert sunset["low_sun_abs_per_s"] == pytest.approx(1.4)
+    assert sunset["peak_shift_s"] == 199
+
+
+@pytest.mark.parametrize("failure", [None, 1, 2])
+def test_replay_gates_both_pairs(monkeypatch, tmp_path, failure):
+    """Only the last two consecutive pairs of each sequence are gated."""
+    from studies.sunlight import refine
+
+    calls = []
+    check = refine._check
+
+    def stub(settings):
+        return dict.fromkeys(
+            (
+                "dose",
+                "peak_per_s",
+                "peak_s",
+                "max_closure_W_m2_m",
+                "min_layer_absorption_W_m2_m",
+                "history_sha256",
+            ),
+            tuple(vars(settings).values()),
+        )
+
+    def compare(a, b):
+        return dict(
+            dose_relative=0,
+            peak_relative=0,
+            peak_shift_s=0,
+            pair=(a["dose"], b["dose"]),
+        )
+
+    def gate(result):
+        calls.append(result["pair"])
+        if len(calls) == failure:
+            result["peak_relative"] = -0.02
+        check(result)
+
+    monkeypatch.setattr(refine, "run_day", stub)
+    monkeypatch.setattr(refine, "compare", compare)
+    monkeypatch.setattr(refine, "_check", gate)
+    if failure:
+        with pytest.raises(ValueError, match="unresolved"):
+            refine.replay(tmp_path / "days")
+    else:
+        refine.replay(tmp_path / "days")
+    expected = []
+    for field, levels in refine.LEVELS.items():
+        middle, base, fine = [
+            tuple(vars(Settings(**{field: value})).values())
+            for value in levels[1:]
+        ]
+        expected.extend([(middle, base), (base, fine)])
+    assert calls == expected[:failure]
+
+
+def test_injected_energy_error(monkeypatch):
+    """A perturbation to the top reflected flux must stop the handoff."""
+    from types import SimpleNamespace
+
+    original = day._solve
+
+    def broken(*args):
+        solved = original(*args)
+        return SimpleNamespace(
+            up=solved.up + 1.0,
+            direct_down=solved.direct_down,
+            diffuse_down=solved.diffuse_down,
+            absorption=solved.absorption,
+        )
+
+    monkeypatch.setattr(day, "_solve", broken)
+    with pytest.raises(ValueError, match="spectral energy balance"):
+        run_day()
