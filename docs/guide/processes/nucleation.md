@@ -119,7 +119,9 @@ that interval skip the law and values above it raise an error. Skipped
 and rejected calls select no paper.
 
 The citation covers the potential rate before gas limitation. A supplied
-survival factor gives no evidence of how it was obtained. Internal rate calls
+survival factor gives no evidence of how it was obtained. The survival
+helpers leave the collector unchanged, including when the sink evaluates
+Brownian kernel blocks internally. Internal rate calls
 during process queries and particle injection are outside this direct
 collection boundary. The rate papers provide no attribution for species
 mapping, slot allocation or statistical particle admission.
