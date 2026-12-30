@@ -9,9 +9,10 @@ doi:10.2172/5591108) assume about 10 minutes for the Gaussian plume model.
 PNNL-20990 (p. 13) gives a 3-minute sampling time for the Pasquill-Gifford
 crosswind width. The plume calculation makes no averaging-time adjustment.
 
-The instantaneous puff uses constant diffusivities. Its spread depends on
-age, so the Briggs distance and averaging guidance does not apply. Both
-solutions assume uniform horizontal wind and reflection at the ground.
+The instantaneous puff uses constant diffusivities with either a Gaussian
+or a top-hat profile. Its spread depends on age, so the Briggs distance
+and averaging guidance does not apply. Both plume and puff assume uniform
+horizontal wind and reflection at the ground.
 """
 
 import numpy as np
@@ -51,12 +52,14 @@ def gaussian_plume(x, y, z, *, rate, wind, height, stability):
     `rate` (kg/s), positive `wind` speed (m/s), nonnegative effective source
     `height` (m) and Pasquill `stability` class (A–F).
 
-    Use the Briggs open-country widths for 100 m to 10 km downwind and
+    The Briggs open-country widths apply from 100 m to 10 km downwind for
     averages of about 30 minutes (Briggs, 1973, pp. 13, 51). For classes A
     and B the vertical width follows Pasquill's curves only below 100 m.
     It reaches 100 m at 500 m downwind for A and about 830 m for B.
     The function extrapolates for positive distances outside the Briggs
-    range. It returns zero at the source plane and upwind.
+    range. For a positive rate, the concentration at `y = 0`, `z = height`
+    grows without bound as `x` approaches zero from downwind. The function
+    returns zero at the source plane and upwind.
     """
     x, y, z = _coordinates(x, y, z, height)
     if not np.isfinite([rate, wind]).all() or rate < 0 or wind <= 0:
@@ -88,20 +91,21 @@ def puff_concentration(
 
     Only `x`, `y` and `z` (m) broadcast. Supply finite scalars or arrays for
     these coordinates. The result has their broadcast shape.
-    Give one value each for the nonnegative
-    puff `mass` (kg), positive `age` since release (s), signed x velocity
-    `wind` (m/s) and release `height` (m). Both `z` and `height` must be
-    at or above ground. Supply `diffusivity` as one triplet of positive
-    finite constants in x, y, z order (m²/s).
+    Give one value each for the nonnegative puff `mass` (kg), positive
+    `age` since release (s), signed x velocity `wind` (m/s) and release
+    `height` (m). Both `z` and `height` must be at or above ground.
+    Supply `diffusivity` as one triplet of positive finite constants in
+    x, y, z order (m²/s).
 
     To combine puffs at one observation time, call `puff_concentration`
     once per puff with its own age and mass. Add the concentrations at
     the same coordinates.
 
     Choose one `shape`, `"gaussian"` (default) or `"top_hat"`.
-    The top hat has uniform density inside an ellipsoid of semi-axes
-    sqrt(5) times the Gaussian widths, so both have variance 2 K t in
-    free air. Ground reflection folds the vertical distribution.
+    In free air the top hat has uniform density inside an ellipsoid with
+    semi-axes sqrt(5) times the Gaussian widths, so both profiles have
+    variance 2 K t along each axis. Ground reflection adds the image puff
+    wherever it overlaps the direct puff.
     """
     x, y, z = _coordinates(x, y, z, height)
     k = np.asarray(diffusivity, dtype=float)
