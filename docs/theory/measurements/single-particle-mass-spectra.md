@@ -301,7 +301,7 @@ The correction divides the number of spectra in each class by the probability th
 | Sum | 392 | 10,010 | | 4,405 | | 1,504 |
 
 <a id="theory-10.16.3-p20"></a>
-We chose a low $h$ for the sulfate–organic class because pure ammonium sulfate was hard to ablate at 193 nm (10.16.2). A real study must measure the mixture (step 2 [below](#theory-10.16.3-p52)).
+We chose a low $h$ for the sulfate–organic class because pure ammonium sulfate was hard to ablate at 193 nm (Section 10.16.2). A real study must measure the mixture (step 2 [below](#theory-10.16.3-p52)).
 
 <a id="theory-10.16.3-p21"></a>
 On average, $n_j=N_jd_jh_j$ spectra come from class $j$. We solve for the arriving number, and a hat marks an estimate.
@@ -496,7 +496,7 @@ Finish steps 1 to 3 before you look at the number of spectra in each class, so t
 1. Define the classes and the rule that puts a spectrum in one of them. Keep a class “unclassified” for the rest. Test the rule on laboratory spectra, and write down the share that it sorts correctly.
 2. Measure $d$ and $h$ against size for each class, in the same instrument with the same settings and with a particle counter at the inlet. Use laboratory particles with the same mixture of materials as the class, because the mixture changes $h$. Do not take these values from the filter.
 3. Choose the size range. Leave out sizes where $d$ or $h$ of a class that you want to correct is below a limit, for example 0.05. If a class is below the limit at almost all sizes, do not correct it. Say so, and count its spectra as unclassified.
-4. Count all sized particles in this range while the laser is ready. This is $S$. Sort the spectra from the same time and range into the classes, and keep the size of each particle. Dilute the sample once, to test that a pulse hits only one particle (10.16.2).
+4. Count all sized particles in this range while the laser is ready. This is $S$. Sort the spectra from the same time and range into the classes, and keep the size of each particle. Dilute the sample once, to test that a pulse hits only one particle (Section 10.16.2).
 5. Correct. Give each spectrum the weight $1/(dh)$ at its own size, and add the weights of each class. The sum is $\hat N_j$, and its counting error is the square root of the sum of the squared weights. Unclassified spectra get no weight, so the class numbers are too low. Report how many there are.
 6. Test $h$. Add $1/h$ over all spectra in the range. Count each unclassified spectrum as 1, because at least one sized particle stands behind it. Compare the sum with $S$ in the table below. The counting error of the sum is $\sqrt{\sum(1-h)/h^2}$ over the spectra. The sized particles are already counted, so only the pulse is random.
 7. Test $d$. Compare the sum of all $\hat N_j$ with a particle counter at the inlet, for the same laser-ready time and size range. Scale its count to the air flow of the spectrometer. Its own counting error is small if it counts many more particles than give spectra. Convert the size limits first if the counter measures another diameter. The counting error of the sum is $\sqrt{\sum 1/(dh)^2}$ over the spectra, because arriving and sizing are random too. If the counter finds more by over two counting errors, a $d$ or an $h$ is too high, or some particles are silent or unclassified. If it finds fewer, a $d$ or an $h$ is too low. Spectra in the wrong class can cause both.

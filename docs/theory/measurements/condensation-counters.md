@@ -256,7 +256,7 @@ Is 3,747 the number of particles between 3 and 10 nm? The air holds 4,266 of the
 <a id="theory-10.6.1-p32"></a>
 Now change the air or the material. Which changes move both totals while leaving their difference nearly unchanged?
 
-| Case | Change to the code in 10.6.2 | A (cm⁻³) | B (cm⁻³) | B − A (cm⁻³) |
+| Case | Change to the code in Section 10.6.2 | A (cm⁻³) | B (cm⁻³) | B − A (cm⁻³) |
 | --- | --- | ---: | ---: | ---: |
 | Original | None | 3,622 | 7,369 | 3,747 |
 | No nucleation mode | Modes `(aitken,)`, factor 1 | 2,980 | 3,000 | 20 |

@@ -488,6 +488,12 @@ try {
       assert.equal(await page.locator('main #downloads a[aria-describedby="edition-numbering"]').count(), 2);
     }
     assert.equal(await page.locator('.theory-section, .theory-note').count(), 0);
+    const activation = '/theory/clouds/kohler-activation/';
+    await page.goto(origin + activation);
+    const heading = await page.locator('main h1').innerText();
+    await page.goto(origin + '/guide/topics/activity-kappa/');
+    const resource = page.locator(`.topic-resources a[href="${activation}"]`);
+    assert.equal(await resource.innerText(), heading, 'Topic title must match the Handbook heading');
     // The observations application shares its aliases with measurement.
     // Follow the alias locally, then cross to the original subject URL.
     const observations = origin + '/theory/parts/observations-remote-sensing/subject-index/';

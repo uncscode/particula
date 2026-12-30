@@ -546,6 +546,11 @@ def prepare_article(page, catalog):
         key,
         extra=metadata,
     )
+    return (
+        title
+        if page.startswith("theory/") and metadata.get("theorySection")
+        else None
+    )
 
 
 def prepare():
@@ -571,10 +576,16 @@ def prepare():
         ROOT / "docs/contribute/templates/theory-section.md",
         downloads / "theory-section.md",
     )
+    handbook_titles = {}
     for page in PAGES:
         if page == "guide/topics/index.md":
             continue  # The maintained offline entry has a generated explorer.
-        prepare_article(page, catalog)
+        title = prepare_article(page, catalog)
+        if title:
+            handbook_titles["docs/" + page] = title
+    (SITE / ".cache/handbook-titles.json").write_text(
+        json.dumps(handbook_titles)
+    )
     for key, config in registry().items():
         render_example(
             key,
