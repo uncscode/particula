@@ -214,7 +214,15 @@ class DirectionalMixing:
 
 @dataclass(frozen=True)
 class StabilityMixing:
-    """Effective transverse K = U/2 d(sigma²)/dx for a flat rural plume."""
+    """Effective transverse K = U/2 d(sigma²)/dx for a flat rural plume.
+
+    Use one Pasquill stability class (A–F) and measure downwind distance
+    from `source_x` (m). The Briggs open-country widths apply from 100 m
+    to 10 km downwind for averages of about 30 minutes (Briggs, 1973,
+    pp. 13, 51). For classes A and B the vertical width follows Pasquill's
+    curves only below 100 m. It reaches 100 m at 500 m downwind for A
+    and about 830 m for B. The calculation does not enforce these limits.
+    """
 
     stability: str
     source_x: float
