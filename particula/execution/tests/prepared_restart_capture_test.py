@@ -443,9 +443,11 @@ def test_graph_lifetime_ends_on_uncapture_and_close():
 
 
 @pytest.mark.parametrize("mode", ["serial", "chunked"])
-def test_fixed_condensation_policy_resume(device, mode):
+@pytest.mark.parametrize("factor", [None, 0.35])
+def test_fixed_condensation_policy_resume(device, mode, factor):
     """Captured and resumed calls retain the selected summation order."""
     initial, process, dt = scenario("condensation")
+    process.condensation_strategy.heat_transition_factor = factor
     with process.prepare(
         initial, time_step=dt, device=device, condensation_reduction=mode
     ) as original:
@@ -454,6 +456,17 @@ def test_fixed_condensation_policy_resume(device, mode):
         original.run(2)
         saved = original.checkpoint()
         assert saved.processes[0].values["reduction"] == mode
+        if factor is not None:
+            assert (
+                saved.processes[0].values["heat_transition_factor"]
+                == (factor,) * 3
+            )
+            process.condensation_strategy.heat_transition_factor = None
+            with pytest.raises(ValueError, match="configuration"):
+                process.resume(saved)
+            process.condensation_strategy.heat_transition_factor = factor
+        else:
+            assert "heat_transition_factor" not in saved.processes[0].values
         with process.resume(saved) as resumed:
             original.run(2)
             resumed.run(2)

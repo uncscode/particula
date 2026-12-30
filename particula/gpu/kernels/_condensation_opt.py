@@ -21,6 +21,7 @@ import particula.util.constants as constants
 from particula.gpu.dynamics.condensation_funcs import (
     _mass_transfer_rate_latent_heat_wp,
     _thermal_conductivity_wp,
+    _thermal_diffusion_term_wp,
     first_order_mass_transport_k_wp,
     mass_transfer_rate_wp,
 )
@@ -535,6 +536,8 @@ def _fused_proposal_gate_bound_kernel(  # noqa: C901
     diffusion_coefficient_vapor: wp.array(dtype=wp.float64),
     latent_heat: wp.array(dtype=wp.float64),
     latent_heat_enabled: wp.int32,
+    heat_transition_factor: wp.array(dtype=wp.float64),
+    independent_heat: wp.int32,
     dynamic_viscosity: wp.array(dtype=wp.float64),
     mean_free_path: wp.array(dtype=wp.float64),
     temperature: wp.array(dtype=wp.float64),
@@ -718,7 +721,13 @@ def _fused_proposal_gate_bound_kernel(  # noqa: C901
                     species_latent_heat,
                     thermal_conductivity,
                     surface_vapor_pressure,
-                    diffusion_value,
+                    _thermal_diffusion_term_wp(
+                        diffusion_value,
+                        transition,
+                        heat_transition_factor,
+                        independent_heat,
+                        gas_idx,
+                    ),
                     _GAS_R,
                 )
                 * time_step
@@ -759,6 +768,8 @@ def _fused_proposal_mixed_precision_kernel(  # noqa: C901
     diffusion_coefficient_vapor: wp.array(dtype=wp.float64),
     latent_heat: wp.array(dtype=wp.float64),
     latent_heat_enabled: wp.int32,
+    heat_transition_factor: wp.array(dtype=wp.float64),
+    independent_heat: wp.int32,
     dynamic_viscosity: wp.array(dtype=wp.float64),
     mean_free_path_f32: wp.array(dtype=wp.float32),
     inv_rt_f32: wp.array(dtype=wp.float32),
@@ -966,7 +977,13 @@ def _fused_proposal_mixed_precision_kernel(  # noqa: C901
                     species_latent_heat,
                     thermal_conductivity,
                     surface_vapor_pressure,
-                    diffusion_value,
+                    _thermal_diffusion_term_wp(
+                        diffusion_value,
+                        wp.float64(tr32),
+                        heat_transition_factor,
+                        independent_heat,
+                        gas_idx,
+                    ),
                     _GAS_R,
                 )
                 * time_step
@@ -1596,6 +1613,8 @@ def _single_launch_4substep_isothermal_coop(  # noqa: C901
     diffusion_vapor: wp.array(dtype=wp.float64),
     latent_heat_values: wp.array(dtype=wp.float64),
     latent_heat_enabled: wp.int32,
+    heat_transition_factor: wp.array(dtype=wp.float64),
+    independent_heat: wp.int32,
     temperature: wp.array(dtype=wp.float64),
     volume: wp.array(dtype=wp.float64),
     substep_dt: wp.float64,
@@ -1798,7 +1817,13 @@ def _single_launch_4substep_isothermal_coop(  # noqa: C901
                                 lh0,
                                 tk0,
                                 svp,
-                                diff0,
+                                _thermal_diffusion_term_wp(
+                                    diff0,
+                                    tr,
+                                    heat_transition_factor,
+                                    independent_heat,
+                                    0,
+                                ),
                                 _GAS_R,
                             )
                             * substep_dt
@@ -2105,6 +2130,8 @@ def advance_fixed_substeps_optimized(  # noqa: C901
                 p.diffusion_coefficient_vapor,
                 p.latent_heat_values,
                 p.latent_heat_enabled,
+                p.heat_transition_factor,
+                p.independent_heat,
                 p.refresh_temperature,
                 p.particle_volume,
                 p.substep_time_step,
@@ -2210,6 +2237,8 @@ def advance_fixed_substeps_optimized(  # noqa: C901
                     p.diffusion_coefficient_vapor,
                     p.latent_heat_values,
                     p.latent_heat_enabled,
+                    p.heat_transition_factor,
+                    p.independent_heat,
                     p.dynamic_viscosity,
                     opt.mean_free_path_f32,
                     opt.inv_rt_f32,
@@ -2317,6 +2346,8 @@ def advance_fixed_substeps_optimized(  # noqa: C901
                         p.diffusion_coefficient_vapor,
                         p.latent_heat_values,
                         p.latent_heat_enabled,
+                        p.heat_transition_factor,
+                        p.independent_heat,
                         p.dynamic_viscosity,
                         p.mean_free_path,
                         p.refresh_temperature,

@@ -39,6 +39,7 @@ from particula.dynamics.condensation._native_step import (
     validate_native_time_step,
 )
 from particula.dynamics.condensation.mass_transfer import (
+    _transition_factor,
     get_first_order_mass_transport_k,
     get_mass_transfer_rate,
     get_mass_transfer_rate_latent_heat,
@@ -525,6 +526,7 @@ class CondensationStrategy(ABC):
             particle_data, gas, temperature, radius, sources, targets
         )
         heat = self._native_latent_heat_values(gas, temperature)
+        factors = self._native_heat_factors(gas)
         for source, target in zip(sources, targets, strict=True):
             mean_free_path = _vapor_path(
                 molar_mass=float(molar[source]),
@@ -559,9 +561,27 @@ class CondensationStrategy(ABC):
                     get_thermal_conductivity(temperature),
                     equilibrium[:, target],
                     float(diffusion[source]),
+                    vapor_transition_factor=transition
+                    if factors is not None
+                    else None,
+                    heat_transition_factor=None
+                    if factors is None
+                    else factors[source],
                 )
         result[particle_data.population[0] == 0] = 0
         return result
+
+    def _native_heat_factors(self, gas: GasData) -> NDArray[np.float64] | None:
+        """Resolve prescribed heat conductance factors in full gas order."""
+        value = getattr(self, "heat_transition_factor", None)
+        if value is None:
+            return None
+        factors = _transition_factor(value, "heat_transition_factor")
+        if factors.ndim and factors.shape != (len(gas.name),):
+            raise ValueError(
+                "heat_transition_factor must be scalar or full-gas ordered"
+            )
+        return np.broadcast_to(factors, (len(gas.name),))
 
     def _native_latent_heat_values(
         self, gas: GasData, temperature: float
@@ -1687,6 +1707,7 @@ class CondensationLatentHeat(CondensationStrategy):
         species_map: CondensationSpeciesMap | None = None,
         latent_heat_strategy: LatentHeatStrategy | None = None,
         latent_heat: float | NDArray[np.float64] = 0.0,
+        heat_transition_factor: float | NDArray[np.float64] | None = None,
     ):
         """Initialize the CondensationLatentHeat strategy.
 
@@ -1705,6 +1726,11 @@ class CondensationLatentHeat(CondensationStrategy):
                 required for tagged native data. Unmapped lanes do not transfer.
             latent_heat_strategy: Optional latent heat strategy to use.
             latent_heat: Scalar latent heat fallback [J/kg].
+            heat_transition_factor: Dimensionless heat conductance multiplier
+                in (0, 1], scalar or full gas vector, fixed across particles
+                and substeps. A value of 1 selects continuum heat transfer.
+                None shares each radius-dependent vapor transition factor.
+                Thermal accommodation alone does not specify this factor.
         """
         super().__init__(
             molar_mass=molar_mass,
@@ -1717,6 +1743,15 @@ class CondensationLatentHeat(CondensationStrategy):
             vapor_pressure_strategy=vapor_pressure_strategy,
             species_map=species_map,
         )
+        if heat_transition_factor is not None:
+            factors = _transition_factor(
+                heat_transition_factor, "heat_transition_factor"
+            )
+            if factors.ndim > 1:
+                raise ValueError(
+                    "heat_transition_factor must be scalar or full-gas ordered"
+                )
+        self.heat_transition_factor = heat_transition_factor
         self.latent_heat_strategy_input = latent_heat_strategy
         self.latent_heat_input = latent_heat
         self._latent_heat_strategy = self._resolve_latent_heat_strategy(

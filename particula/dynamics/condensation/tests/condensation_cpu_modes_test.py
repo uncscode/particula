@@ -130,6 +130,9 @@ def _multivapor_fixture(
     )
     if latent:
         kwargs["latent_heat"] = 2.26e6
+        kwargs["heat_transition_factor"] = (
+            np.linspace(0.3, 0.9, n_vol) if latent == "separate" else None
+        )
     strategy = cls(**kwargs)
     return aerosol, strategy
 
@@ -145,7 +148,7 @@ def _multivapor_fixture(
         ("bat", 2, 2, False),
     ],
 )
-@pytest.mark.parametrize("latent", [False, True])
+@pytest.mark.parametrize("latent", [False, True, "separate"])
 def test_cpu_fixed_step_modes_match_reference(
     activity_kind, n_mat, n_vol, phased, latent
 ):
@@ -495,7 +498,8 @@ def test_cpu_adaptive_kappa_and_fixed_gas_arrowhead_solver():
 
 @pytest.mark.parametrize("ratio", [2.0, 0.5, 1.015])
 @pytest.mark.parametrize(
-    "activity_kind,latent", [("ideal_molar", False), ("kappa", True)]
+    "activity_kind,latent",
+    [("ideal_molar", False), ("kappa", True), ("ideal_molar", "separate")],
 )
 def test_cpu_multibox_batched_3d_matches_reference(
     ratio, activity_kind, latent
@@ -673,7 +677,7 @@ def test_cpu_multibox_batched_condensation_ode_matches_reference(
 
 
 @pytest.mark.parametrize("activity_kind", ["ideal_molar", "kappa"])
-@pytest.mark.parametrize("latent", [False, True])
+@pytest.mark.parametrize("latent", [False, True, "separate"])
 def test_cpu_l2_blocked_mixed_precision_kappa_and_latent_heat(
     activity_kind, latent
 ):

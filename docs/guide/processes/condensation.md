@@ -119,7 +119,7 @@ On CPU, explicitly passing `dynamic_viscosity` in Pa s to a strategy
 or `CondensationODE` selects the legacy viscosity path for reproducibility.
 That override can exceed the collision limit. Omit it for the default
 diffusion path, including when comparing with native Warp. The latent
-heat model still uses the same transition factor for both resistances.
+heat model shares that vapor transition factor by default.
 
 The historical SIMBA native replay and Liu closed-reservoir comparison
 explicitly retain the viscosity convention of their reference models.
@@ -501,6 +501,30 @@ particle, gas = latent.step(
 energy_released = latent.last_latent_heat_energy  # total energy [J]
 ```
 
+To vary mass accommodation while holding heat conductance fixed, set
+`heat_transition_factor` on the strategy or in the factory parameters.
+The builder exposes `set_heat_transition_factor`. Supply a dimensionless factor in (0, 1] for all gases
+or a vector in full gas order. A value of 1 gives continuum heat transfer.
+The factor stays fixed across radii and substeps. Omitting it shares the
+vapor factor, which changes with radius and mass accommodation.
+
+A thermal accommodation coefficient of 1 can still give a heat factor
+below 1. For example, one can evaluate the Fuchs–Sutugin function with
+thermal accommodation and a Knudsen number based on three times the air
+thermal diffusivity divided by the mean molecular speed of air and the
+drop radius. This is a model choice. Agreement with a numerical heat
+balance checks the approximation without establishing the heat law
+experimentally.
+
+For radius-dependent heat factors, call `get_mass_transfer_rate_latent_heat`
+with broadcastable `vapor_transition_factor` and `heat_transition_factor`
+arrays. Use the same vapor factor already included in
+`first_order_mass_transport`, with bulk diffusivity and conductivity.
+[Equation 5](../../theory/dynamics/condensation-equations.md) shows why the
+ratio only enters the heat correction. Changing the factor changes the
+rate and requires a fresh simulation. Default checkpoints retain their
+existing identity.
+
 When neither a `latent_heat_strategy` nor a positive scalar `latent_heat`
 fallback is configured, the step follows the isothermal path and reports
 `last_latent_heat_energy = 0.0`.
@@ -511,23 +535,12 @@ latent heat. For a PDF, weight each stored ordinate by its radius-node width. Co
 example regression checks this against the actual particle inventory change;
 it is a per-call diagnostic, not a temperature-evolution model.
 
-For the current shipped support boundary, CPU latent-heat conservation is the executable CPU
-integration baseline for future Epic D GPU parity work:
-`particula/integration_tests/condensation_latent_heat_conservation_test.py`.
-It verifies only a finite nonzero condensation transfer, particle water
-gain, gas water loss, total water conservation, and final-step
-`last_latent_heat_energy` agreement with the constant-latent-heat
-bookkeeping path. This baseline is CPU-only and diagnostic/reference only.
-
-The bounded, low-level direct GPU condensation path separately supports an
-optional per-species latent-rate correction in each of its four equal
-substeps, with CPU-oracle/Warp parity coverage. Omitting `latent_heat`, or
-using a zero entry for a species, retains that species' isothermal rate path.
-This is diagnostic bookkeeping, not temperature feedback or strategy/runnable
-thermal coupling. The direct path mutates gas concentration and its inventory finalization
-finalization conserves particle-plus-gas inventory per box and species. It does
-not provide strategy/runnable-level latent-heat support; the separate
-`energy_transfer` diagnostic is described below.
+Prepared fixed-step Warp runs support constant latent heat and the
+same prescribed heat factors. The [direct GPU step](../gpu/direct/condensation.md)
+uses four equal substeps and accepts a full-gas device vector. A zero
+latent heat entry retains the species' isothermal rate. Both paths
+update gas and particle inventories and report signed energy without
+evolving temperature.
 
 ### CondensationIsothermalStaggered (two-pass Gauss-Seidel)
 
@@ -1090,6 +1103,7 @@ see [Statistical particles in an adaptive box](numerical-integration.md#statisti
 | `skip_partitioning_indices` | Species indices to exclude from partitioning. | `None` |
 | `latent_heat_strategy` | Optional latent heat strategy. | `None` |
 | `latent_heat` | Scalar fallback latent heat [J/kg]. | `0.0` |
+| `heat_transition_factor` | Heat conductance multiplier in (0, 1], scalar or full gas order. | `None` shares the vapor factor. |
 | `theta_mode` | Staggered theta selection: `"half"`, `"random"`, `"batch"`. | `"half"` (staggered) |
 | `num_batches` | Gauss-Seidel batch count (clipped to particle count). | `1` |
 | `shuffle_each_step` | Shuffle particle order each step (staggered). | `True` |

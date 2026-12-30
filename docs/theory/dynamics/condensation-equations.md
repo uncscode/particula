@@ -52,53 +52,50 @@ That is why the closed box takes longer to reach the target size.
 
 When condensation results in significant heat release or absorption, the latent heat of vaporization must be considered. This scenario is critical in cloud droplet formation, where the heat effects can influence the condensation rate and local temperature. [§4.4.2](../thermodynamics/condensation-kinetics.md#theory-4.4.2) compares a water drop, where the heat matters, with an organic haze drop, where it does not.
 
-Derivation from Topping, D., & Bane, M. (2022) equation 2.36.
+**Equation 5. Mass change with latent heat**
 
-**Equation 5: Shipped Rate of Mass Change with Latent Heat**
+By default, heat and vapor share a transition factor. Reducing mass
+accommodation then reduces heat conduction by the same fraction. To hold
+heat conduction fixed while changing vapor uptake, prescribe an independent
+heat transition factor.
 
-For species `i`, the shipped latent-heat path first calculates the
-isothermal rate and then divides it by a dimensionless correction:
+For one species, let $f_v$ multiply the bulk vapor diffusivity $D$ and
+$f_h$ multiply the thermal conductivity of air $\kappa$. The first-order
+transport coefficient $k_{\rm cond}=4\pi r D f_v$ in Equation 1 already
+includes $f_v$. With $R_s=R/M$ the specific gas constant in J/(kg K),
+$L$ the latent heat in J/kg and $p_s$ the equilibrium surface pressure
+in Pa at air temperature $T$, the corrected rate is
 
-`dm_i/dt = isothermal_rate_i / correction_i`
+$$
+\frac{dm}{dt} =
+\frac{k_{\rm cond}(p_{\rm gas}-p_s)}{R_s T}
+\frac{1}{1+H f_v/f_h},
+\qquad
+H = \frac{D L p_s}{\kappa R_s T^2}
+\left(\frac{L}{R_s T}-1\right).
+$$
 
-`isothermal_rate_i = k_i × Delta_p_i × M_i / (R × T)`
+To see where the ratio comes from, balance the latent power $L\,dm/dt$
+against conduction $4\pi r\kappa f_h (T_s-T)$ at surface temperature
+$T_s$. For a small temperature difference, expand the surface vapor
+density $p_s/(R_s T)$ to first order, holding activity, curvature and
+transport properties fixed. Clausius–Clapeyron gives the slope
+$p_s [L/(R_s T)-1]/(R_s T^2)$. Inserting the temperature difference
+from the power balance into the density gap gives Equation 5. Each
+species has its own correction. This approximation does not solve for
+a common surface temperature across several condensing vapors.
 
-`correction_i = thermal_factor_i / (R_specific_i × T)`
+Equal positive factors recover the shared divisor $1+H$. At fixed
+positive $f_h$, the divisor approaches one as $f_v$ approaches zero,
+even as the rate itself goes to zero. Zero latent heat recovers Equation 1.
+Zero pressure difference still gives zero flux. The approximation can
+lose accuracy far from equilibrium.
 
-`thermal_factor_i = [D_i × L_i × p_surface_i / (T × κ)] × [L_i / (T × R_specific_i) − 1] + R_specific_i × T`
-
-`R_specific_i = R / M_i`
-
-**Where:**
-
-- **dm_i/dt**: Rate of change of particle-phase mass of species **i**
-  [kg/s]. A positive rate is condensation and a negative rate is evaporation.
-- **isothermal_rate_i**: The isothermal mass-transfer rate [kg/s].
-- **correction_i**: Dimensionless latent-heat correction.
-- **thermal_factor_i**: Thermal resistance factor [J/kg].
-- **k_i**: First-order mass-transport coefficient [m³/s].
-- **Delta_p_i**: `p_i, gas − p_i, particle surface`, the pressure driving
-  force [Pa].
-- **Dᵢ**: Diffusion coefficient of species **i** [m²/s].
-- **pᵢ, gas**: Partial pressure of species **i** in the gas phase.
-- **p_surface_i**: Activity- and Kelvin-adjusted partial pressure at the
-  particle surface [Pa].
-- **Lᵢ**: Latent heat of vaporization for species **i** [J/kg].
-- **κ**: Thermal conductivity of air [W/(m K)].
-- **T**: Temperature [K].
-- **M_i**: Molar mass of species **i** [kg/mol].
-- **R**: Universal ideal-gas constant [J/(mol K)].
-- **R_specific_i**: Specific gas constant for species **i** [J/(kg K)],
-  defined as `R / M_i`.
-
-**Description:**
-
-This expression modifies the isothermal rate to include thermal resistance due
-to latent heat. In particular, the per-species term is
-`L_i / (T × R_specific_i)`, not `L_i / (R × T)`: `L_i` is expressed per unit
-mass and must therefore use the species-specific gas constant. When `L_i = 0`,
-the thermal factor is `R_specific_i × T`, `correction_i = 1`, and the shipped
-path is exactly isothermal.
+The bulk resistance follows Topping & Bane (2022), Eq. 2.36. For separate
+vapor and heat conductances see Seinfeld & Pandis (2016), §17.3, and
+[the water-drop calculation](../thermodynamics/condensation-kinetics.md#theory-4.4.2).
+The [strategy guide](../../guide/processes/condensation.md#condensationlatentheat-energy-diagnostics)
+explains how to specify the factors.
 
 The [drizzle settling comparison](../../studies/literature/drizzle-settling/index.md) uses this rate to predict wet diameter before assigning a terminal speed from the measured size–speed curve.
 
@@ -110,20 +107,10 @@ The [drizzle settling comparison](../../studies/literature/drizzle-settling/inde
 - The direct Warp GPU condensation step applies an optional latent-heat rate
   correction in each of its four fixed substeps, with CPU-oracle/Warp parity
   coverage. Omitted latent heat or zero per-species entries retain exact
-  isothermal behavior. GPU latent heat/#1272 ships optional caller-owned active-device
-  `wp.float64` `latent_heat` with shape `(n_species,)` and optional
-  caller-owned active-device `wp.float64` `energy_transfer` with shape
-  `(n_boxes, n_species)`. `energy_transfer` requires valid `latent_heat`, is
-  overwritten only after successful preflight, and is not a third return item.
-  It is a signed whole-call diagnostic:
-  `Q[box, species] = sum_particles(Delta m_applied) * L[species]`, where
-  applied `Delta m` is in kg, `L` is in J/kg, and `Q` is in J; condensation is
-  positive and evaporation is negative. `thermal_work` remains validated but
-  deferred and unused. This bookkeeping does not evolve temperature, mutate
-  gas concentration, establish gas/full-system conservation, add adaptive
-  substeps or a high-level `Runnable`, or guarantee graph capture/replay,
-  autodiff, or complete condensation parity cross-device certification.
-
+  isothermal behavior. The [direct GPU step](../../guide/gpu/direct/condensation.md)
+  accepts full-gas vectors for latent heat and the optional heat factor.
+  Its signed energy diagnostic sums the applied transfers weighted by
+  represented counts. Neither path evolves air temperature.
 
 ## Additional Parameters
 

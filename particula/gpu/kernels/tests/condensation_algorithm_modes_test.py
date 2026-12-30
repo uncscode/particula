@@ -114,11 +114,13 @@ def _multivapor_case(
     )
     if latent:
         kwargs["latent_heat"] = 2.26e6
+    if latent == "separate":
+        kwargs["heat_transition_factor"] = np.linspace(0.3, 0.9, n_vol)
     return aerosol, cls(**kwargs)
 
 
 @pytest.mark.parametrize("reduction", ["serial", "chunked"])
-@pytest.mark.parametrize("latent", [False, True])
+@pytest.mark.parametrize("latent", [False, True, "separate"])
 def test_multivapor_fixed_step_modes_match_cpu_and_conserve(
     device, reduction, latent
 ):
@@ -740,7 +742,7 @@ def test_adaptive_rejected_steps_and_trial_invalidation_parity(device, method):
 
 @pytest.mark.parametrize("activity_kind", ["ideal", "kappa"])
 @pytest.mark.parametrize("uptake_limited", [False, True])
-@pytest.mark.parametrize("latent", [False, True])
+@pytest.mark.parametrize("latent", [False, True, "separate"])
 def test_gpu_single_launch_4substep_coop_parity_and_capture(
     activity_kind, uptake_limited, latent
 ):
@@ -796,6 +798,8 @@ def test_gpu_single_launch_4substep_coop_parity_and_capture(
     )
     if latent:
         kwargs["latent_heat"] = 2.44e6
+    if latent == "separate":
+        kwargs["heat_transition_factor"] = 0.6
     strategy = cls(**kwargs)
     snaps = {}
     for mode in ("reference", "optimized", "mixed_precision"):

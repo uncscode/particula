@@ -330,3 +330,18 @@ def test_reset_optional_latent_heat_state_clears_optional_fields() -> None:
     assert builder.latent_heat is None
     assert builder._latent_heat_explicitly_set is False
     assert builder.update_gases is True
+
+
+def test_builder_resets_prescribed_heat_factor():
+    """Omission on a fresh parameter load restores shared transport."""
+    builder = _make_builder().set_heat_transition_factor(0.6)
+    assert builder.build().heat_transition_factor == 0.6
+    params = dict(
+        molar_mass=0.018,
+        diffusion_coefficient=2e-5,
+        accommodation_coefficient=0.1,
+        latent_heat=2.4e6,
+    )
+    builder.set_parameters(dict(params, heat_transition_factor=0.9))
+    assert builder.build().heat_transition_factor == 0.9
+    assert builder.set_parameters(params).build().heat_transition_factor is None
