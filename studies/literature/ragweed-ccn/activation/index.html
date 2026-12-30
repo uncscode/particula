@@ -38,6 +38,14 @@
 <p>How many extra droplets remain after growing fragments compete with
 background particles for water? Compare two populations with identical
 dry sizes and bulk water uptake using the saved Particula results.</p>
+<p>Extract the example ZIP and keep <code dir="auto">figure-data.zip</code> beside <code dir="auto">example.py</code>.
+Leave that inner archive compressed. If you downloaded only the Python
+file, get the <a href="/studies/literature/ragweed-ccn/data/">figure tables</a> and put them beside it. Run the
+script with Polars installed. It reads saved counts on a CPU.</p>
+<p>In <code dir="auto">native.csv</code>, level 6 selects the finer steady grid. Each level has
+its own control (tag −1) and populations A (1024) and B (1025). In
+<code dir="auto">checks.csv</code>, excluding the pause removes a separate experiment with
+a continental background and a different fragment size distribution.</p>
 <details>
 <summary>Python · section 1</summary>
 <p><span id="python-source"></span></p>
@@ -61,7 +69,10 @@ A: 4.17 on fragments − 0.89 displaced = 3.28 extra droplets/cm³ (2.91%)
 B: 8.54 on fragments − 1.56 displaced = 6.98 extra droplets/cm³ (6.19%)</code></pre>
 <p>Only B clears the chosen 5% line. Does that conclusion survive a
 change in timing? Try 0.8 m/s for the first or last third of the time
-and 0.2 m/s otherwise. Each motion has its own control.</p>
+and 0.2 m/s otherwise. Each motion has its own control.
+Add the counts on background particles (<code dir="auto">c_bg</code>) and fragments
+(<code dir="auto">c_frag</code>) to get the supplied total. Subtract the control in the
+same row (<code dir="auto">b_N</code>) and divide the gain by that control for the fraction.</p>
 <details>
 <summary>Python · section 3</summary>
 <div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="python"><code><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">for</span><span style="--0:#D6DEEB;--1:#403F53"> row </span><span style="--0:#C792EA;--1:#8844AE">in</span><span style="--0:#D6DEEB;--1:#403F53"> varied.</span><span style="--0:#B2CCD6;--1:#096E72">iter_rows</span><span style="--1:#403F53"><span style="--0:#D6DEEB">(</span><span style="--0:#D7DBE0">named</span></span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#FF6A83;--1:#A24848">True</span><span style="--0:#D6DEEB;--1:#403F53">):</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">    </span></span><span style="--0:#D6DEEB;--1:#403F53">added </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> row[</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">c_bg</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">] </span><span style="--0:#C792EA;--1:#8844AE">+</span><span style="--0:#D6DEEB;--1:#403F53"> row[</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">c_frag</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">] </span><span style="--0:#C792EA;--1:#8844AE">-</span><span style="--0:#D6DEEB;--1:#403F53"> row[</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">b_N</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">]</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#C5E478;--1:#3B61B0">print</span><span style="--0:#D6DEEB;--1:#403F53">(</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#C792EA;--1:#8844AE">f</span><span style="--0:#ECC48D;--1:#984E4D">"Fastest </span><span style="--0:#82AAFF;--1:#3B61B0">{row</span><span style="--0:#D6DEEB;--1:#403F53">[</span><span style="--0:#D9F5DD;--1:#111111">'</span><span style="--0:#ECC48D;--1:#984E4D">path</span><span style="--0:#D9F5DD;--1:#111111">'</span><span style="--0:#D6DEEB;--1:#403F53">]</span><span style="--0:#82AAFF;--1:#3B61B0">}</span><span style="--0:#ECC48D;--1:#984E4D">, </span><span style="--0:#82AAFF;--1:#3B61B0">{row</span><span style="--0:#D6DEEB;--1:#403F53">[</span><span style="--0:#D9F5DD;--1:#111111">'</span><span style="--0:#ECC48D;--1:#984E4D">label</span><span style="--0:#D9F5DD;--1:#111111">'</span><span style="--0:#D6DEEB;--1:#403F53">]</span><span style="--0:#82AAFF;--1:#3B61B0">}</span><span style="--0:#ECC48D;--1:#984E4D">: "</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#C792EA;--1:#8844AE">f</span><span style="--0:#ECC48D;--1:#984E4D">"</span><span style="--0:#82AAFF;--1:#3B61B0">{added</span><span style="--0:#C792EA;--1:#8844AE">:.2f</span><span style="--0:#82AAFF;--1:#3B61B0">}</span><span style="--0:#ECC48D;--1:#984E4D"> extra droplets/cm³ "</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#C792EA;--1:#8844AE">f</span><span style="--0:#ECC48D;--1:#984E4D">"(</span><span style="--0:#82AAFF;--1:#3B61B0">{</span><span style="--0:#F78C6C;--1:#AA0982">100</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#82AAFF;--1:#3B61B0"> added </span><span style="--0:#C792EA;--1:#8844AE">/</span><span style="--0:#82AAFF;--1:#3B61B0"> row</span><span style="--0:#D6DEEB;--1:#403F53">[</span><span style="--0:#D9F5DD;--1:#111111">'</span><span style="--0:#ECC48D;--1:#984E4D">b_N</span><span style="--0:#D9F5DD;--1:#111111">'</span><span style="--0:#D6DEEB;--1:#403F53">]</span><span style="--0:#C792EA;--1:#8844AE">:.2f</span><span style="--0:#82AAFF;--1:#3B61B0">}</span><span style="--0:#ECC48D;--1:#984E4D">%)"</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="for row in varied.iter_rows(named=True):    added = row[&#x22;c_bg&#x22;] + row[&#x22;c_frag&#x22;] - row[&#x22;b_N&#x22;]    print(        f&#x22;Fastest {row[&#x27;path&#x27;]}, {row[&#x27;label&#x27;]}: &#x22;        f&#x22;{added:.2f} extra droplets/cm³ &#x22;        f&#x22;({100 * added / row[&#x27;b_N&#x27;]:.2f}%)&#x22;    )"><div></div></button></div></figure></div>
@@ -70,6 +81,9 @@ and 0.2 m/s otherwise. Each motion has its own control.</p>
 Fastest early, B: 8.60 extra droplets/cm³ (5.97%)
 Fastest late, A: 2.58 extra droplets/cm³ (2.37%)
 Fastest late, B: 5.22 extra droplets/cm³ (4.80%)</code></pre>
+<p>For B with the fastest ascent last, 5.22 extra droplets/cm³ falls
+short of the 5% target of 0.05 × 108.71 = 5.44 droplets/cm³.
+The output reports 4.80% using the unrounded row values.</p>
 <p>Both populations cross 5% when the fastest ascent comes first. Both
 fall short when it comes last. This comparison assumes the reported
 chamber yield reaches the parcel. The chamber study did not measure

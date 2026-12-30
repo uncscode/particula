@@ -75,6 +75,9 @@
 <li>The channel count equals 120 times the common weight plus the extra number.</li>
 <li>The weighted sum of all microscopy diameters cubed plus the extra number times 100³ equals 17,700³ in nm³.</li>
 </ul>
+<p>You can solve the two constraints directly from <code dir="auto">microscopy.csv</code> in the <a href="/studies/literature/ragweed-ccn/data/">source tables</a>. Cube each diameter in micrometres and sum all 147 cubes to get about 589.055 µm³. For the volume calculation, start with 170,000 particles of diameter 100 nm. This gives the same mean cubed diameter as the fine distribution. Each copy of the microscopy sample replaces 120 of those particles in the counter range but adds the volume of all 147. The common factor π/6 cancels from the spherical volumes, giving a weight of</p>
+<mjx-container class="MathJax" jax="SVG" display="true"><svg style="vertical-align: -2.193ex;" xmlns="http://www.w3.org/2000/svg" width="35.264ex" height="5.775ex" role="img" focusable="false" viewBox="0 -1583.3 15586.7 2552.5" xmlns:xlink="http://www.w3.org/1999/xlink" aria-label="w = \frac{17.7^3 - 170{,}000(0.1)^3}{589.055 - 120(0.1)^3} \approx 9.127."><defs><path id="MJX-1-TEX-I-1D464" d="M580 385Q580 406 599 424T641 443Q659 443 674 425T690 368Q690 339 671 253Q656 197 644 161T609 80T554 12T482 -11Q438 -11 404 5T355 48Q354 47 352 44Q311 -11 252 -11Q226 -11 202 -5T155 14T118 53T104 116Q104 170 138 262T173 379Q173 380 173 381Q173 390 173 393T169 400T158 404H154Q131 404 112 385T82 344T65 302T57 280Q55 278 41 278H27Q21 284 21 287Q21 293 29 315T52 366T96 418T161 441Q204 441 227 416T250 358Q250 340 217 250T184 111Q184 65 205 46T258 26Q301 26 334 87L339 96V119Q339 122 339 128T340 136T341 143T342 152T345 165T348 182T354 206T362 238T373 281Q402 395 406 404Q419 431 449 431Q468 431 475 421T483 402Q483 389 454 274T422 142Q420 131 420 107V100Q420 85 423 71T442 42T487 26Q558 26 600 148Q609 171 620 213T632 273Q632 306 619 325T593 357T580 385Z"></path><path id="MJX-1-TEX-N-3D" d="M56 347Q56 360 70 367H707Q722 359 722 347Q722 336 708 328L390 327H72Q56 332 56 347ZM56 153Q56 168 72 173H708Q722 163 722 153Q722 140 707 133H70Q56 140 56 153Z"></path><path id="MJX-1-TEX-N-31" d="M213 578L200 573Q186 568 160 563T102 556H83V602H102Q149 604 189 617T245 641T273 663Q275 666 285 666Q294 666 302 660V361L303 61Q310 54 315 52T339 48T401 46H427V0H416Q395 3 257 3Q121 3 100 0H88V46H114Q136 46 152 46T177 47T193 50T201 52T207 57T213 61V578Z"></path><path id="MJX-1-TEX-N-37" d="M55 458Q56 460 72 567L88 674Q88 676 108 676H128V672Q128 662 143 655T195 646T364 644H485V605L417 512Q408 500 387 472T360 435T339 403T319 367T305 330T292 284T284 230T278 162T275 80Q275 66 275 52T274 28V19Q270 2 255 -10T221 -22Q210 -22 200 -19T179 0T168 40Q168 198 265 368Q285 400 349 489L395 552H302Q128 552 119 546Q113 543 108 522T98 479L95 458V455H55V458Z"></path><path id="MJX-1-TEX-N-2E" d="M78 60Q78 84 95 102T138 120Q162 120 180 104T199 61Q199 36 182 18T139 0T96 17T78 60Z"></path><path id="MJX-1-TEX-N-33" d="M127 463Q100 463 85 480T69 524Q69 579 117 622T233 665Q268 665 277 664Q351 652 390 611T430 522Q430 470 396 421T302 350L299 348Q299 347 308 345T337 336T375 315Q457 262 457 175Q457 96 395 37T238 -22Q158 -22 100 21T42 130Q42 158 60 175T105 193Q133 193 151 175T169 130Q169 119 166 110T159 94T148 82T136 74T126 70T118 67L114 66Q165 21 238 21Q293 21 321 74Q338 107 338 175V195Q338 290 274 322Q259 328 213 329L171 330L168 332Q166 335 166 348Q166 366 174 366Q202 366 232 371Q266 376 294 413T322 525V533Q322 590 287 612Q265 626 240 626Q208 626 181 615T143 592T132 580H135Q138 579 143 578T153 573T165 566T175 555T183 540T186 520Q186 498 172 481T127 463Z"></path><path id="MJX-1-TEX-N-2212" d="M84 237T84 250T98 270H679Q694 262 694 250T679 230H98Q84 237 84 250Z"></path><path id="MJX-1-TEX-N-30" d="M96 585Q152 666 249 666Q297 666 345 640T423 548Q460 465 460 320Q460 165 417 83Q397 41 362 16T301 -15T250 -22Q224 -22 198 -16T137 16T82 83Q39 165 39 320Q39 494 96 585ZM321 597Q291 629 250 629Q208 629 178 597Q153 571 145 525T137 333Q137 175 145 125T181 46Q209 16 250 16Q290 16 318 46Q347 76 354 130T362 333Q362 478 354 524T321 597Z"></path><path id="MJX-1-TEX-N-2C" d="M78 35T78 60T94 103T137 121Q165 121 187 96T210 8Q210 -27 201 -60T180 -117T154 -158T130 -185T117 -194Q113 -194 104 -185T95 -172Q95 -168 106 -156T131 -126T157 -76T173 -3V9L172 8Q170 7 167 6T161 3T152 1T140 0Q113 0 96 17Z"></path><path id="MJX-1-TEX-N-28" d="M94 250Q94 319 104 381T127 488T164 576T202 643T244 695T277 729T302 750H315H319Q333 750 333 741Q333 738 316 720T275 667T226 581T184 443T167 250T184 58T225 -81T274 -167T316 -220T333 -241Q333 -250 318 -250H315H302L274 -226Q180 -141 137 -14T94 250Z"></path><path id="MJX-1-TEX-N-29" d="M60 749L64 750Q69 750 74 750H86L114 726Q208 641 251 514T294 250Q294 182 284 119T261 12T224 -76T186 -143T145 -194T113 -227T90 -246Q87 -249 86 -250H74Q66 -250 63 -250T58 -247T55 -238Q56 -237 66 -225Q221 -64 221 250T66 725Q56 737 55 738Q55 746 60 749Z"></path><path id="MJX-1-TEX-N-35" d="M164 157Q164 133 148 117T109 101H102Q148 22 224 22Q294 22 326 82Q345 115 345 210Q345 313 318 349Q292 382 260 382H254Q176 382 136 314Q132 307 129 306T114 304Q97 304 95 310Q93 314 93 485V614Q93 664 98 664Q100 666 102 666Q103 666 123 658T178 642T253 634Q324 634 389 662Q397 666 402 666Q410 666 410 648V635Q328 538 205 538Q174 538 149 544L139 546V374Q158 388 169 396T205 412T256 420Q337 420 393 355T449 201Q449 109 385 44T229 -22Q148 -22 99 32T50 154Q50 178 61 192T84 210T107 214Q132 214 148 197T164 157Z"></path><path id="MJX-1-TEX-N-38" d="M70 417T70 494T124 618T248 666Q319 666 374 624T429 515Q429 485 418 459T392 417T361 389T335 371T324 363L338 354Q352 344 366 334T382 323Q457 264 457 174Q457 95 399 37T249 -22Q159 -22 101 29T43 155Q43 263 172 335L154 348Q133 361 127 368Q70 417 70 494ZM286 386L292 390Q298 394 301 396T311 403T323 413T334 425T345 438T355 454T364 471T369 491T371 513Q371 556 342 586T275 624Q268 625 242 625Q201 625 165 599T128 534Q128 511 141 492T167 463T217 431Q224 426 228 424L286 386ZM250 21Q308 21 350 55T392 137Q392 154 387 169T375 194T353 216T330 234T301 253T274 270Q260 279 244 289T218 306L210 311Q204 311 181 294T133 239T107 157Q107 98 150 60T250 21Z"></path><path id="MJX-1-TEX-N-39" d="M352 287Q304 211 232 211Q154 211 104 270T44 396Q42 412 42 436V444Q42 537 111 606Q171 666 243 666Q245 666 249 666T257 665H261Q273 665 286 663T323 651T370 619T413 560Q456 472 456 334Q456 194 396 97Q361 41 312 10T208 -22Q147 -22 108 7T68 93T121 149Q143 149 158 135T173 96Q173 78 164 65T148 49T135 44L131 43Q131 41 138 37T164 27T206 22H212Q272 22 313 86Q352 142 352 280V287ZM244 248Q292 248 321 297T351 430Q351 508 343 542Q341 552 337 562T323 588T293 615T246 625Q208 625 181 598Q160 576 154 546T147 441Q147 358 152 329T172 282Q197 248 244 248Z"></path><path id="MJX-1-TEX-N-32" d="M109 429Q82 429 66 447T50 491Q50 562 103 614T235 666Q326 666 387 610T449 465Q449 422 429 383T381 315T301 241Q265 210 201 149L142 93L218 92Q375 92 385 97Q392 99 409 186V189H449V186Q448 183 436 95T421 3V0H50V19V31Q50 38 56 46T86 81Q115 113 136 137Q145 147 170 174T204 211T233 244T261 278T284 308T305 340T320 369T333 401T340 431T343 464Q343 527 309 573T212 619Q179 619 154 602T119 569T109 550Q109 549 114 549Q132 549 151 535T170 489Q170 464 154 447T109 429Z"></path><path id="MJX-1-TEX-N-2248" d="M55 319Q55 360 72 393T114 444T163 472T205 482Q207 482 213 482T223 483Q262 483 296 468T393 413L443 381Q502 346 553 346Q609 346 649 375T694 454Q694 465 698 474T708 483Q722 483 722 452Q722 386 675 338T555 289Q514 289 468 310T388 357T308 404T224 426Q164 426 125 393T83 318Q81 289 69 289Q55 289 55 319ZM55 85Q55 126 72 159T114 210T163 238T205 248Q207 248 213 248T223 249Q262 249 296 234T393 179L443 147Q502 112 553 112Q609 112 649 141T694 220Q694 249 708 249T722 217Q722 153 675 104T555 55Q514 55 468 76T388 123T308 170T224 192Q164 192 125 159T83 84Q80 55 69 55Q55 55 55 85Z"></path></defs><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="mi"><use data-c="1D464" xlink:href="#MJX-1-TEX-I-1D464"></use></g><g data-mml-node="mo" transform="translate(993.8,0)"><use data-c="3D" xlink:href="#MJX-1-TEX-N-3D"></use></g><g data-mml-node="mfrac" transform="translate(2049.6,0)"><g data-mml-node="mrow" transform="translate(220,710)"><g data-mml-node="msup"><g data-mml-node="mn"><use data-c="31" xlink:href="#MJX-1-TEX-N-31"></use><use data-c="37" xlink:href="#MJX-1-TEX-N-37" transform="translate(500,0)"></use><use data-c="2E" xlink:href="#MJX-1-TEX-N-2E" transform="translate(1000,0)"></use><use data-c="37" xlink:href="#MJX-1-TEX-N-37" transform="translate(1278,0)"></use></g><g data-mml-node="mn" transform="translate(1811,403.1) scale(0.707)"><use data-c="33" xlink:href="#MJX-1-TEX-N-33"></use></g></g><g data-mml-node="mo" transform="translate(2436.8,0)"><use data-c="2212" xlink:href="#MJX-1-TEX-N-2212"></use></g><g data-mml-node="mn" transform="translate(3437,0)"><use data-c="31" xlink:href="#MJX-1-TEX-N-31"></use><use data-c="37" xlink:href="#MJX-1-TEX-N-37" transform="translate(500,0)"></use><use data-c="30" xlink:href="#MJX-1-TEX-N-30" transform="translate(1000,0)"></use><use data-c="2C" xlink:href="#MJX-1-TEX-N-2C" transform="translate(1500,0)"></use><use data-c="30" xlink:href="#MJX-1-TEX-N-30" transform="translate(1778,0)"></use><use data-c="30" xlink:href="#MJX-1-TEX-N-30" transform="translate(2278,0)"></use><use data-c="30" xlink:href="#MJX-1-TEX-N-30" transform="translate(2778,0)"></use></g><g data-mml-node="mo" transform="translate(6715,0)"><use data-c="28" xlink:href="#MJX-1-TEX-N-28"></use></g><g data-mml-node="mn" transform="translate(7104,0)"><use data-c="30" xlink:href="#MJX-1-TEX-N-30"></use><use data-c="2E" xlink:href="#MJX-1-TEX-N-2E" transform="translate(500,0)"></use><use data-c="31" xlink:href="#MJX-1-TEX-N-31" transform="translate(778,0)"></use></g><g data-mml-node="msup" transform="translate(8382,0)"><g data-mml-node="mo"><use data-c="29" xlink:href="#MJX-1-TEX-N-29"></use></g><g data-mml-node="mn" transform="translate(422,363) scale(0.707)"><use data-c="33" xlink:href="#MJX-1-TEX-N-33"></use></g></g></g><g data-mml-node="mrow" transform="translate(577.3,-719.2)"><g data-mml-node="mn"><use data-c="35" xlink:href="#MJX-1-TEX-N-35"></use><use data-c="38" xlink:href="#MJX-1-TEX-N-38" transform="translate(500,0)"></use><use data-c="39" xlink:href="#MJX-1-TEX-N-39" transform="translate(1000,0)"></use><use data-c="2E" xlink:href="#MJX-1-TEX-N-2E" transform="translate(1500,0)"></use><use data-c="30" xlink:href="#MJX-1-TEX-N-30" transform="translate(1778,0)"></use><use data-c="35" xlink:href="#MJX-1-TEX-N-35" transform="translate(2278,0)"></use><use data-c="35" xlink:href="#MJX-1-TEX-N-35" transform="translate(2778,0)"></use></g><g data-mml-node="mo" transform="translate(3500.2,0)"><use data-c="2212" xlink:href="#MJX-1-TEX-N-2212"></use></g><g data-mml-node="mn" transform="translate(4500.4,0)"><use data-c="31" xlink:href="#MJX-1-TEX-N-31"></use><use data-c="32" xlink:href="#MJX-1-TEX-N-32" transform="translate(500,0)"></use><use data-c="30" xlink:href="#MJX-1-TEX-N-30" transform="translate(1000,0)"></use></g><g data-mml-node="mo" transform="translate(6000.4,0)"><use data-c="28" xlink:href="#MJX-1-TEX-N-28"></use></g><g data-mml-node="mn" transform="translate(6389.4,0)"><use data-c="30" xlink:href="#MJX-1-TEX-N-30"></use><use data-c="2E" xlink:href="#MJX-1-TEX-N-2E" transform="translate(500,0)"></use><use data-c="31" xlink:href="#MJX-1-TEX-N-31" transform="translate(778,0)"></use></g><g data-mml-node="msup" transform="translate(7667.4,0)"><g data-mml-node="mo"><use data-c="29" xlink:href="#MJX-1-TEX-N-29"></use></g><g data-mml-node="mn" transform="translate(422,289) scale(0.707)"><use data-c="33" xlink:href="#MJX-1-TEX-N-33"></use></g></g></g><rect width="9407.6" height="60" x="120" y="220"></rect></g><g data-mml-node="mo" transform="translate(11974.9,0)"><use data-c="2248" xlink:href="#MJX-1-TEX-N-2248"></use></g><g data-mml-node="mn" transform="translate(13030.7,0)"><use data-c="39" xlink:href="#MJX-1-TEX-N-39"></use><use data-c="2E" xlink:href="#MJX-1-TEX-N-2E" transform="translate(500,0)"></use><use data-c="31" xlink:href="#MJX-1-TEX-N-31" transform="translate(778,0)"></use><use data-c="32" xlink:href="#MJX-1-TEX-N-32" transform="translate(1278,0)"></use><use data-c="37" xlink:href="#MJX-1-TEX-N-37" transform="translate(1778,0)"></use></g><g data-mml-node="mo" transform="translate(15308.7,0)"><use data-c="2E" xlink:href="#MJX-1-TEX-N-2E"></use></g></g></g></svg></mjx-container>
+<p>That leaves about 170,000 − 120 × 9.127 = <strong>168,905 fine particles per grain</strong>. Their share of the dry volume is 168,905 × 0.1³ / 17.7³.</p>
 <p>At the central yield the extra particles fill 3.05% of the grain. The microscopy sizes, including particles above the counter range, retain κ = 0.16. We use the <a href="https://acp.copernicus.org/articles/25/183/2025/">model value based on birch measurements</a> as a proxy. The two fine values of κ are deliberate variations around it.</p>
 <p>We represented fine diameters by 81 lognormal modes with centres spaced uniformly in log diameter from 14 to 198 nm. Each mode has geometric standard deviation 1.15 and is truncated to 10–200 nm. A Gaussian weighting in log centre diameter with geometric spread 1.4 sets the common mixture. We shifted its centre to match the cubic moment.</p>
 <p>For each mode a linear program assigned a fraction to κ = 0.24 and the remainder to κ = 0.08. The higher value had to account for half the fine number and half the fine volume. Both solutions matched the 0.20% and 0.50% CCN counts obtained by splitting every mode equally. We minimized the 0.33% response for A and maximized it for B. These extremes apply to this chosen family. Other materials and size mixtures could give different responses.</p>
@@ -139,4 +142,120 @@
 <ul>
 <li><a href="/studies/literature/ragweed-ccn/">How many cloud droplets could ragweed fragments add?</a></li>
 </ul>
-<p>Explore this topic: <a href="/guide/topics/activity-kappa/">Hygroscopicity and κ models</a> · <a href="/guide/topics/parcels/">Parcels</a> · <a href="/guide/topics/condensation/">Condensation and evaporation</a></p></div><footer class="sl-flex astro-ddtxxk7k"><div class="meta sl-flex astro-ddtxxk7k"><a href="https://github.com/uncscode/particula/edit/main/docs/studies/literature/ragweed-ccn/methods.md" class="sl-flex print:hidden astro-qlekgd3o"><svg aria-hidden="true" class="astro-qlekgd3o astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.2em;"><path d="M22 7.24a1 1 0 0 0-.29-.71l-4.24-4.24a1 1 0 0 0-1.1-.22 1 1 0 0 0-.32.22l-2.83 2.83L2.29 16.05a1 1 0 0 0-.29.71V21a1 1 0 0 0 1 1h4.24a1 1 0 0 0 .76-.29l10.87-10.93L21.71 8c.1-.1.17-.2.22-.33a1 1 0 0 0 0-.24v-.14l.07-.05ZM6.83 20H4v-2.83l9.93-9.93 2.83 2.83L6.83 20ZM18.17 8.66l-2.83-2.83 1.42-1.41 2.82 2.82-1.41 1.42Z"/></svg>Edit page</a></div><div class="pagination-links print:hidden astro-b5raizh3" dir="ltr"></div></footer></div></div></main></div></div></div></div><script type="module">function e(){let e=document.querySelector(`.navigation-drawer`),t=document.querySelector(`.navigation-toggle`),n=e?.querySelector(`.navigation-links`);if(!e||!n||!t||e.dataset.ready)return;e.dataset.ready=`true`;let r=matchMedia(`(min-width: 50rem)`),i=e.dataset.documentation===`true`;function a(){let e=n.querySelector(`a[aria-current="page"]`);if(!e)n.scrollTop=0;else{for(let t=e.parentElement;t&&t!==n;t=t.parentElement)t instanceof HTMLDetailsElement&&(t.open=!0);requestAnimationFrame(()=>{let t=n.getBoundingClientRect(),r=e.getBoundingClientRect();n.scrollTop+=r.top+r.height/2-t.top-t.height/2})}}if(e.addEventListener(`toggle`,()=>{let n=e.matches(`:popover-open`);if(t.setAttribute(`aria-expanded`,String(n)),t.setAttribute(`aria-label`,n?`Close navigation menu`:`Open navigation menu`),n&&a(),i&&r.matches)try{localStorage.setItem(`particula:sidebar-collapsed`,String(!n))}catch{}}),i&&r.matches)try{localStorage.getItem(`particula:sidebar-collapsed`)===`false`&&e.showPopover()}catch{}}function t(){let e=document.querySelector(`.page-header`);if(!e||e.dataset.scroll)return;let t=Math.max(0,window.scrollY),n=t,r=!1;e.dataset.scroll=n<=24?`top`:`shown`;let i=()=>{let i=Math.max(0,Math.min(window.scrollY,document.documentElement.scrollHeight-window.innerHeight));if(i===n)return;let a=i>n;a!==r&&(t=n),i<=24?e.dataset.scroll=`top`:a&&i>e.offsetHeight&&i-t>=32?e.dataset.scroll=`hidden`:(!a&&t-i>=12||e.dataset.scroll===`top`)&&(e.dataset.scroll=`shown`),r=a,n=i};window.addEventListener(`scroll`,i,{passive:!0}),document.addEventListener(`astro:before-swap`,()=>{window.removeEventListener(`scroll`,i)},{once:!0})}t(),document.addEventListener(`astro:page-load`,t),e(),document.addEventListener(`astro:page-load`,e);</script></body></html>
+<p>Explore this topic: <a href="/guide/topics/activity-kappa/">Hygroscopicity and κ models</a> · <a href="/guide/topics/parcels/">Parcels</a> · <a href="/guide/topics/condensation/">Condensation and evaporation</a></p><style>
+mjx-container[jax="SVG"] {
+  direction: ltr;
+}
+
+mjx-container[jax="SVG"] > svg {
+  overflow: visible;
+  min-height: 1px;
+  min-width: 1px;
+}
+
+mjx-container[jax="SVG"] > svg a {
+  fill: blue;
+  stroke: blue;
+}
+
+mjx-container[jax="SVG"][display="true"] {
+  display: block;
+  text-align: center;
+  margin: 1em 0;
+}
+
+mjx-container[jax="SVG"][display="true"][width="full"] {
+  display: flex;
+}
+
+mjx-container[jax="SVG"][justify="left"] {
+  text-align: left;
+}
+
+mjx-container[jax="SVG"][justify="right"] {
+  text-align: right;
+}
+
+g[data-mml-node="merror"] > g {
+  fill: red;
+  stroke: red;
+}
+
+g[data-mml-node="merror"] > rect[data-background] {
+  fill: yellow;
+  stroke: none;
+}
+
+g[data-mml-node="mtable"] > line[data-line], svg[data-table] > g > line[data-line] {
+  stroke-width: 70px;
+  fill: none;
+}
+
+g[data-mml-node="mtable"] > rect[data-frame], svg[data-table] > g > rect[data-frame] {
+  stroke-width: 70px;
+  fill: none;
+}
+
+g[data-mml-node="mtable"] > .mjx-dashed, svg[data-table] > g > .mjx-dashed {
+  stroke-dasharray: 140;
+}
+
+g[data-mml-node="mtable"] > .mjx-dotted, svg[data-table] > g > .mjx-dotted {
+  stroke-linecap: round;
+  stroke-dasharray: 0,140;
+}
+
+g[data-mml-node="mtable"] > g > svg {
+  overflow: visible;
+}
+
+[jax="SVG"] mjx-tool {
+  display: inline-block;
+  position: relative;
+  width: 0;
+  height: 0;
+}
+
+[jax="SVG"] mjx-tool > mjx-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+mjx-tool > mjx-tip {
+  display: inline-block;
+  padding: .2em;
+  border: 1px solid #888;
+  font-size: 70%;
+  background-color: #F8F8F8;
+  color: black;
+  box-shadow: 2px 2px 5px #AAAAAA;
+}
+
+g[data-mml-node="maction"][data-toggle] {
+  cursor: pointer;
+}
+
+mjx-status {
+  display: block;
+  position: fixed;
+  left: 1em;
+  bottom: 1em;
+  min-width: 25%;
+  padding: .2em .4em;
+  border: 1px solid #888;
+  font-size: 90%;
+  background-color: #F8F8F8;
+  color: black;
+}
+
+foreignObject[data-mjx-xml] {
+  font-family: initial;
+  line-height: normal;
+  overflow: visible;
+}
+
+mjx-container[jax="SVG"] path[data-c], mjx-container[jax="SVG"] use[data-c] {
+  stroke-width: 3;
+}
+</style></div><footer class="sl-flex astro-ddtxxk7k"><div class="meta sl-flex astro-ddtxxk7k"><a href="https://github.com/uncscode/particula/edit/main/docs/studies/literature/ragweed-ccn/methods.md" class="sl-flex print:hidden astro-qlekgd3o"><svg aria-hidden="true" class="astro-qlekgd3o astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.2em;"><path d="M22 7.24a1 1 0 0 0-.29-.71l-4.24-4.24a1 1 0 0 0-1.1-.22 1 1 0 0 0-.32.22l-2.83 2.83L2.29 16.05a1 1 0 0 0-.29.71V21a1 1 0 0 0 1 1h4.24a1 1 0 0 0 .76-.29l10.87-10.93L21.71 8c.1-.1.17-.2.22-.33a1 1 0 0 0 0-.24v-.14l.07-.05ZM6.83 20H4v-2.83l9.93-9.93 2.83 2.83L6.83 20ZM18.17 8.66l-2.83-2.83 1.42-1.41 2.82 2.82-1.41 1.42Z"/></svg>Edit page</a></div><div class="pagination-links print:hidden astro-b5raizh3" dir="ltr"></div></footer></div></div></main></div></div></div></div><script type="module">function e(){let e=document.querySelector(`.navigation-drawer`),t=document.querySelector(`.navigation-toggle`),n=e?.querySelector(`.navigation-links`);if(!e||!n||!t||e.dataset.ready)return;e.dataset.ready=`true`;let r=matchMedia(`(min-width: 50rem)`),i=e.dataset.documentation===`true`;function a(){let e=n.querySelector(`a[aria-current="page"]`);if(!e)n.scrollTop=0;else{for(let t=e.parentElement;t&&t!==n;t=t.parentElement)t instanceof HTMLDetailsElement&&(t.open=!0);requestAnimationFrame(()=>{let t=n.getBoundingClientRect(),r=e.getBoundingClientRect();n.scrollTop+=r.top+r.height/2-t.top-t.height/2})}}if(e.addEventListener(`toggle`,()=>{let n=e.matches(`:popover-open`);if(t.setAttribute(`aria-expanded`,String(n)),t.setAttribute(`aria-label`,n?`Close navigation menu`:`Open navigation menu`),n&&a(),i&&r.matches)try{localStorage.setItem(`particula:sidebar-collapsed`,String(!n))}catch{}}),i&&r.matches)try{localStorage.getItem(`particula:sidebar-collapsed`)===`false`&&e.showPopover()}catch{}}function t(){let e=document.querySelector(`.page-header`);if(!e||e.dataset.scroll)return;let t=Math.max(0,window.scrollY),n=t,r=!1;e.dataset.scroll=n<=24?`top`:`shown`;let i=()=>{let i=Math.max(0,Math.min(window.scrollY,document.documentElement.scrollHeight-window.innerHeight));if(i===n)return;let a=i>n;a!==r&&(t=n),i<=24?e.dataset.scroll=`top`:a&&i>e.offsetHeight&&i-t>=32?e.dataset.scroll=`hidden`:(!a&&t-i>=12||e.dataset.scroll===`top`)&&(e.dataset.scroll=`shown`),r=a,n=i};window.addEventListener(`scroll`,i,{passive:!0}),document.addEventListener(`astro:before-swap`,()=>{window.removeEventListener(`scroll`,i)},{once:!0})}t(),document.addEventListener(`astro:page-load`,t),e(),document.addEventListener(`astro:page-load`,e);</script></body></html>
