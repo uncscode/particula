@@ -18,12 +18,15 @@ cat > bin/curl <<'SH'
 set -eu
 while [[ "$1" != -o ]]; do shift; done
 echo "$3" >> "$calls"
-if [[ "$mode" == recover ]]; then
+if [[ "$mode" == recover || "$mode" == late ]]; then
   if [[ "$3" == https://geo.mirror.pkgbuild.com/* ]]; then
     exit 7
   fi
-  if [[ "$3" == https://archive.archlinux.org/* && $(wc -l < "$calls") == 1 ]]; then
-    exit 22  # curl -f on the initial HTTP 503
+  if [[ "$3" == https://archive.archlinux.org/* ]]; then
+    count=$(grep -c '^https://archive.archlinux.org/' "$calls")
+    if (( count == 1 )) || [[ "$mode" == late && $count -lt 4 ]]; then
+      exit 22  # curl -f on HTTP 503
+    fi
   fi
 elif [[ "$mode" == offline || "$3" == https://archive.archlinux.org/* ]]; then
   exit 7
@@ -34,7 +37,9 @@ else
   cp "$fixtures/$2" "$2"
 fi
 SH
-chmod +x bin/curl
+# Assert retry order without waiting through real network backoff.
+printf '#!/usr/bin/env bash\nexit 0\n' > bin/sleep
+chmod +x bin/curl bin/sleep
 export PATH="$work/bin:$PATH"
 
 bash "$script" cold "$archives" > cold.log
@@ -48,6 +53,16 @@ bash "$script" recovered "$work/empty-cache" > recovered.log
 diff -u cold.log recovered.log
 cut -d/ -f3 "$calls" | diff -u - <(printf '%s\n' \
   archive.archlinux.org geo.mirror.pkgbuild.com archive.archlinux.org deb.debian.org)
+
+# Three transient 503s must still leave a fourth primary attempt.
+mode=late
+: > "$calls"
+bash "$script" late "$work/late-cache" > late.log
+diff -u cold.log late.log
+cut -d/ -f3 "$calls" | diff -u - <(printf '%s\n' \
+  archive.archlinux.org geo.mirror.pkgbuild.com \
+  archive.archlinux.org geo.mirror.pkgbuild.com \
+  archive.archlinux.org archive.archlinux.org deb.debian.org)
 
 mode=offline
 : > "$calls"

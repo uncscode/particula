@@ -41,8 +41,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - name: Check isolated fonts on pull requests
-        if: github.event_name == 'pull_request'
+      - name: Check PR fonts or warm the branch cache
+        continue-on-error: ${{ github.event_name != 'pull_request' }}
         uses: ./website/handbook/setup-fonts
       - name: Exercise offline font reuse and recovery
         if: github.event_name == 'pull_request'
