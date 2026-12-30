@@ -469,6 +469,25 @@ def test_ccn_history_stages_all_rows():
     with citations.collect() as legacy:
         ccn.evaluate_ccn_history(data, config)
     assert _uses(legacy) == _uses(run)
+    # Indexing a list can yield native rows from an opaque history.
+    for distribution in ("particle_resolved", "statistical_particle"):
+        data.metadata["science"]["distribution_type"] = distribution
+        with citations.collect() as native_rows:
+            ccn.evaluate_ccn_history(data, config)
+        assert _uses(native_rows) == _uses(run)
+        for name in ("particle_concentration", "particle_masses", "volume"):
+            original = data.arrays[name]
+            data.arrays[name] = list(original)
+            expected = ccn.evaluate_ccn_history(data, config)
+            with citations.collect() as opaque_rows:
+                actual = ccn.evaluate_ccn_history(data, config)
+            np.testing.assert_array_equal(
+                actual.equilibrium_ccn_number_concentration,
+                expected.equilibrium_ccn_number_concentration,
+            )
+            assert not opaque_rows.cite().snapshots()
+            data.arrays[name] = original
+    data.metadata["science"]["distribution_type"] = "discrete"
     volumes = data.arrays["volume"]
     for concentration, multiplier in ((-(2**62), 3), (2**62, 5)):
         data.arrays["volume"] = np.full_like(
