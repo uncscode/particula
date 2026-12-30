@@ -5,7 +5,7 @@ a closed box over a day? [The input contract](case-v1.json) fixes that
 question before evaluation. **Only the invented fixture is admitted.**
 The [source and rights ledger](sources.md) explains why there is no
 physical day or field validation. Check the specification offline from
-the repository root with `python -m pytest scripts/tests/sunlight_test.py -Werror`.
+the repository root with `python -m pytest scripts/tests/sunlight*py -Werror`.
 
 ## Air and clock
 
@@ -34,7 +34,9 @@ a worst-case O lifetime below 1 ms and below 0.001 of the shortest
 forcing or bulk chemical timescale. Require competing losses below 0.1%
 of atom removal across bounded input uncertainties and verify their
 cumulative trace effect below 0.1 ppb. These are study tolerances.
-Failure or missing bounds stop physical interpretation.
+Repeated cycling can exceed the cumulative limit even when the
+instantaneous screen passes. Failure or missing bounds stop physical
+interpretation.
 
 Use an inert particle carrier. Exclude particle processes, emissions,
 transport, deposition, VOC and HOₓ chemistry, other photolyses, evolving
@@ -59,6 +61,67 @@ use original synthetic optical inputs only, including illumination,
 gas depths, scattering and surface properties. Version that optical
 fixture separately before evaluation. Keep AFGL and reference solar
 data outside the synthetic case.
+
+## Convert the invented spectrum to J
+
+Run this short conversion check from the repository root. Elapsed times
+label the three controls. They have no relation to actual illumination
+at local midnight.
+
+```python
+from itertools import pairwise
+from studies.sunlight.spectral import Cell, Spectrum, integrate, load_case
+
+case = load_case()
+fixture = case["fixture"]
+field = tuple(fixture["scalar_energy_W_m2_m"])
+spec = Spectrum(
+    cells=tuple(Cell(a, b) for a, b in pairwise(fixture["vacuum_edges_nm"])),
+    source="original-synthetic",
+    coordinates="vacuum-nm",
+    angular_basis="actinic-4pi-at-box",
+    temperature_k=case["temperature_K"],
+    pressure_pa=case["pressure_Pa"],
+    branching_included=False,
+    kind="density",
+    units="W/m^2/m",
+    times_s=(0, 10, 20),
+    flux=(field, (0, 0, 0), tuple(2*x for x in field)),
+)
+result = integrate(spec)
+print(result.bands_per_s, result.history["series"]["values"])
+print(result.history_sha256)
+```
+
+Each row covers 350–356 nm without gaps or overlaps. Split cells at
+352 and 355 nm and at every change in the field. Use the scalar field
+over all directions without a cosine factor. Only vacuum coordinates
+are accepted. Air densities would require a Jacobian or conserved
+photon totals. Never relabel external spectra as invented inputs.
+
+For energy density F, use F λ/(hc) × 10⁻¹³ with λ in metres to get
+photons/cm²/s/nm. The midpoint is exact for constant energy density
+because the conversion is linear in wavelength. For photon density
+use `kind="density", units="photons/cm^2/s/nm"` directly. Multiply by
+width in nm, absorption in cm²/molecule and the branch fraction once.
+For photon totals use `kind="integral", units="photons/cm^2/s"` with
+one value per cell. These already include the width.
+
+For sampled densities replace a cell with, for example,
+`Quadrature(350, 352, (350.1, 351.4), (0.5e-9, 1.5e-9))` from the same
+module. Supply one value per increasing node in each row, in cell order.
+Positive metre weights replace widths and must sum to the interval
+length within 10⁻¹⁴ relative for roundoff. They need to resolve the
+product. Agreement on constant density alone cannot establish that.
+Each interior boundary belongs to the cell on its right.
+
+The [adapter](spectral.py) checks the case against a fixed SHA-256 and
+the ledger. It keeps per-band J in s⁻¹ in fixture order and returns a
+linear `light` history starting at zero with gaps up to 300 s. Provenance
+binds the case and input spectrum. The separate digest covers the entire
+history as UTF-8 JSON with sorted keys and compact separators. Keep the
+input and digest with any saved results. The digest detects changes
+when compared with a trusted copy.
 
 ## Acceptance criteria fixed before evaluation
 

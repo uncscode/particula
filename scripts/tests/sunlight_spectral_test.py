@@ -1,0 +1,289 @@
+"""Independent conversion checks and rejection controls for synthetic J."""
+
+import json
+from dataclasses import replace
+from hashlib import sha256
+from itertools import pairwise
+
+import pytest
+from particula.dynamics.chemistry.catalog.spectral_photolysis import (
+    synthetic_no2_photolysis,
+)
+from scipy.constants import c, h
+from scipy.integrate import quad
+from studies.sunlight import spectral
+from studies.sunlight.spectral import Cell, Quadrature, Spectrum, integrate
+
+CASE = spectral.load_case()
+FIX = CASE["fixture"]
+CELLS = tuple(Cell(a, b) for a, b in pairwise(FIX["vacuum_edges_nm"]))
+FIELD = tuple(FIX["scalar_energy_W_m2_m"])
+SPEC = Spectrum(
+    cells=CELLS,
+    kind="density",
+    units="W/m^2/m",
+    angular_basis="actinic-4pi-at-box",
+    coordinates="vacuum-nm",
+    temperature_k=275.154,
+    pressure_pa=79397.239,
+    branching_included=False,
+    source="original-synthetic",
+    times_s=(0, 10, 20),
+    flux=(FIELD, (0, 0, 0), tuple(2 * x for x in FIELD)),
+)
+PHOTONS = replace(SPEC, units="photons/cm^2/s/nm", flux=((1e15,) * 3,) * 3)
+
+
+def test_energy():
+    """Compare every term with SI quadrature and the analytic first moment."""
+    result = integrate(SPEC)
+    expected = []
+    for lo, hi, sigma, y in [
+        (350, 352, 2e-23, 1),
+        (352, 355, 4e-23, 0.25),
+        (355, 356, 1e-23, 0),
+    ]:
+        expected.append(
+            quad(
+                lambda x, sigma=sigma, y=y: 1e8 * x / (h * c) * sigma * y,
+                lo * 1e-9,
+                hi * 1e-9,
+                epsabs=0,
+                epsrel=1e-13,
+            )[0]
+        )
+    for row, scale in zip(result.bands_per_s, (1, 0, 2), strict=True):
+        assert row == pytest.approx(
+            [scale * x for x in expected], rel=1e-12, abs=0
+        )
+    exact = (
+        1e8
+        * (2e-23 * (352**2 - 350**2) + 1e-23 * (355**2 - 352**2))
+        * 1e-18
+        / (2 * h * c)
+    )
+    assert result.history["series"]["values"] == pytest.approx(
+        [exact, 0, 2 * exact], rel=1e-12, abs=0
+    )
+
+
+def test_photons():
+    """Bin totals omit a second width. Node spacing is not a weight."""
+    totals = replace(
+        PHOTONS,
+        kind="integral",
+        units="photons/cm^2/s",
+        flux=((2e15, 3e15, 1e15),) * 3,
+    )
+    grid = (Quadrature(350, 352, (350.1, 351.4), (0.5e-9, 1.5e-9)), *CELLS[1:])
+    nodes = replace(PHOTONS, cells=grid, flux=((4e15, 0, 1e15, 1e15),) * 3)
+    for spec in (PHOTONS, totals, nodes):
+        result = integrate(spec)
+        assert result.bands_per_s == ((4e-4, 3e-4, 0),) * 3
+        assert result.history["series"]["values"] == [7e-4] * 3
+    energy = replace(SPEC, cells=grid, flux=((4e8, 0, 0, 0),) * 3)
+    assert integrate(energy).bands_per_s[0][0] == pytest.approx(
+        4e8 * 350.1e-9 * 0.5e-9 * 2e-23 / (h * c), rel=1e-12, abs=0
+    )
+
+
+def test_line_crossing():
+    """Move a 0.001 nm line across the invented 355 nm cutoff."""
+    cells = tuple(
+        Cell(a, b) for a, b in pairwise((350, 352, 354.999, 355, 355.001, 356))
+    )
+    line = replace(
+        PHOTONS,
+        cells=cells,
+        flux=((0, 0, 1e18, 0, 0), (0, 0, 0, 1e18, 0), (0,) * 5),
+    )
+    assert integrate(line).history["series"]["values"] == [1e-4, 0, 0]
+
+
+@pytest.mark.parametrize("spec", [SPEC, PHOTONS])
+def test_overlap(spec):
+    """Compare only J with the isolated channel on common constant bins."""
+    isolated = synthetic_no2_photolysis(
+        inputs=dict(
+            format="particula.closed-gas-inputs/1",
+            temperature_K=275.154,
+            duration_s=20,
+            pressure_Pa=79397.239,
+            provenance="test",
+            units="mol/m^3",
+            columns=[],
+        ),
+        spectrum=dict(
+            format="synthetic-no2-bins/1",
+            recipe="invented",
+            version="1",
+            rights="MIT",
+            uncertainty="exact",
+            angular_basis=spec.angular_basis,
+            branching_included=False,
+            temperature_K=275.154,
+            wavelength_units="nm",
+            band=[350, 356],
+            bins=[[350, 352], [352, 355], [355, 356]],
+            absorption_units="cm^2/molecule",
+            absorption=FIX["absorption_cm2_per_molecule"],
+            branch_yield=FIX["branch_fraction"],
+            flux_units=spec.units,
+            times_s=list(spec.times_s),
+            flux=list(map(list, spec.flux)),
+            qc=[0] * 3,
+            max_gap_s=300,
+            interpolation="linear",
+        ),
+    )
+    result = integrate(spec)
+    assert result.history["series"]["values"] == pytest.approx(
+        isolated["series"]["values"], rel=1e-12, abs=0
+    )
+    assert result.history["channel"] == "light"
+    assert result.history["origin_utc"] == CASE["utc"][0]
+    assert result.history["branching_included"] is True
+    assert (
+        result.history_sha256
+        == sha256(
+            json.dumps(
+                result.history, sort_keys=True, separators=(",", ":")
+            ).encode()
+        ).hexdigest()
+    )
+    assert (
+        result.history_sha256
+        != integrate(replace(spec, times_s=(0, 11, 20))).history_sha256
+    )
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        dict(angular_basis="irradiance"),
+        dict(coordinates="air-nm"),
+        dict(branching_included=True),
+        dict(branching_included=0),
+        dict(source="external"),
+        dict(temperature_k=298),
+        dict(pressure_pa=101325),
+        dict(kind="integral"),
+        dict(units="photons/cm^2/s"),
+        dict(units="W/m^2/nm"),
+        dict(times_s=(0, 0, 20)),
+        dict(times_s=(0, 10, 311)),
+        dict(times_s=(0, 10)),
+        dict(flux=((1, 2),) * 3),
+        dict(flux=(FIELD,) * 2),
+        *(
+            dict(flux=((x, 0, 0),) * 3)
+            for x in (-1, True, 1e-300, float("inf"), float("nan"))
+        ),
+        dict(cells=CELLS[:-1]),
+        dict(cells=CELLS + (Cell(356, 357),)),
+        *(
+            dict(cells=(first, *CELLS[1:]))
+            for first in (
+                Cell(349, 352),
+                Cell(350, 351),
+                Cell(350, 353),
+                Cell(350, 350),
+                Quadrature(350, 352, (351,), (1e-9,)),
+                Quadrature(350, 352, (352,), (2e-9,)),
+                Quadrature(350, 352, (351,), (-2e-9,)),
+                Quadrature(350, 352, (), (2e-9,)),
+                Quadrature(350, 352, (351, 351), (1e-9, 1e-9)),
+            )
+        ),
+        dict(
+            kind="integral",
+            units="photons/cm^2/s",
+            cells=(Quadrature(350, 352, (351,), (2e-9,)), *CELLS[1:]),
+        ),
+    ],
+)
+def test_reject(changes):
+    """Fail closed on declarations, missing support and arithmetic loss."""
+    with pytest.raises(ValueError):
+        integrate(replace(SPEC, **changes))
+
+
+@pytest.mark.parametrize(
+    "path,value",
+    [
+        (("extra",), 0),
+        (("fixture", "extra"), 0),
+        (("wet_ppb_NO_NO2_O3", "extra"), 0),
+        (("fixture", "branch_fraction", 0), True),
+        (("fixture", "branch_fraction", 1), 1.01),
+        (("fixture", "branch_fraction", 2), -0.1),
+        (("fixture", "branching_included"), True),
+        (("fixture", "absorption_cm2_per_molecule", 1), 1e-19),
+        (("wet_ppb_NO_NO2_O3", "clean", 0), False),
+        (("station",), "klam"),
+        *(
+            ((name, 0), True)
+            for name in (
+                "light_orders",
+                "titration_orders",
+                "nitrogen_atoms",
+                "oxygen_atoms",
+                "light_net",
+                "titration_net",
+            )
+        ),
+    ],
+)
+def test_rehashed(monkeypatch, tmp_path, path, value):
+    """An edited ledger cannot authorize replacement v1 inputs."""
+    case = spectral.load_case()
+    target = case
+    for key in path[:-1]:
+        target = target[key]
+    target[path[-1]] = value
+    raw = json.dumps(case).encode()
+    ledger = (spectral._ROOT / "sources.md").read_text()
+    (tmp_path / "sources.md").write_text(
+        ledger.replace(spectral._CASE, sha256(raw).hexdigest())
+    )
+    (tmp_path / "case-v1.json").write_bytes(raw)
+    monkeypatch.setattr(spectral, "_ROOT", tmp_path)
+    expected = (
+        "numeric"
+        if type(value) is bool and path[-1] != "branching_included"
+        else "fields"
+        if path[-1] in ("extra", "branching_included")
+        else "yield"
+        if "branch_fraction" in path
+        else "identity"
+    )
+    with pytest.raises(ValueError, match=expected):
+        integrate(SPEC)
+
+
+def test_ledger_and_duplicate(monkeypatch, tmp_path):
+    """A stray digest and duplicate nested key must both fail."""
+    raw = (spectral._ROOT / "case-v1.json").read_bytes()
+    (tmp_path / "case-v1.json").write_bytes(raw)
+    (tmp_path / "sources.md").write_text(spectral._CASE)
+    monkeypatch.setattr(spectral, "_ROOT", tmp_path)
+    with pytest.raises(ValueError, match="ledger"):
+        integrate(SPEC)
+    (tmp_path / "case-v1.json").write_bytes(
+        raw.replace(b'"fixture": {', b'"fixture": {"source": 0,')
+    )
+    with pytest.raises(ValueError, match="duplicate"):
+        integrate(SPEC)
+
+
+def test_endpoint():
+    """A node on an internal edge belongs to the next band."""
+    spec = replace(
+        PHOTONS,
+        cells=(
+            CELLS[0],
+            Quadrature(352, 355, (352,), (3e-9,)),
+            Quadrature(355, 356, (356,), (1e-9,)),
+        ),
+    )
+    assert integrate(spec).bands_per_s == integrate(PHOTONS).bands_per_s

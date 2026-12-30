@@ -1,15 +1,15 @@
 """Check the frozen sunlight specification without running a physical day."""
 
-import json
 from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import numpy as np
+from studies.sunlight.spectral import load_case
 
 STUDY = Path(__file__).resolve().parents[2] / "studies/sunlight"
-CASE = json.loads((STUDY / "case-v1.json").read_text(encoding="utf-8"))
+CASE = load_case()
 
 
 def test_frozen_admission_and_clock():
