@@ -23,23 +23,40 @@ def get_lognormal_pdf_distribution(
     geometric_standard_deviation: NDArray[np.float64],
     number_of_particles: NDArray[np.float64],
 ) -> NDArray[np.float64]:
-    """Compute a lognormal probability density function (PDF) for given modes.
+    r"""Compute the lognormal particle number per unit size (PDF).
 
-    This function superimposes multiple lognormal PDFs, each with its own mode,
-    geometric standard deviation, and particle count. It then returns their sum
-    across the provided x_values. Mathematically, for each mode i:
+    Each mode integrates to its full `number_of_particles` entry on
+    `x_values`, even if the grid captures only a tail. To estimate the
+    number below a size cut, span and resolve every mode first, then
+    integrate the returned density up to the cut.
 
-    - PDFᵢ(x) = (1 / [x · ln(gsdᵢ) · √(2π)]) ×
-                 exp(- [ln(x) - ln(modeᵢ)]² / [2 · (ln(gsdᵢ))² ])
+    For mode $i$, let $N_i$ be its requested number, $m_i$ its median
+    and $s_i$ the natural log of its geometric standard deviation (GSD).
+    The lognormal density for $x>0$ is
+
+    $$
+    f_i(x) = \frac{\exp[-\ln^2(x/m_i)/(2s_i^2)]}{x s_i \sqrt{2\pi}}.
+    $$
+
+    With $f_i(0)=0$ and $T_x$ the trapezoidal integral over `x_values`,
+    the returned density at grid point $x_j$ is
+
+    $$
+    \mathrm{PDF}(x_j) = \sum_i N_i \frac{f_i(x_j)}{T_x(f_i)}.
+    $$
+
+    The density $f_i$ peaks below the median at $m_i\exp(-s_i^2)$.
+    For a median of 1 µm and a GSD of 2, the peak is at 0.62 µm.
 
     Args:
-        x_values: At least two strictly increasing size points (1D).
-        mode: Array of lognormal mode (scale) values for each mode.
-        geometric_standard_deviation: Array of GSD values for each mode.
-        number_of_particles: Number of particles in each mode.
+        x_values: At least two strictly increasing nonnegative sizes (1D).
+        mode: Positive median sizes (SciPy's `scale`) in the units of
+            `x_values`.
+        geometric_standard_deviation: GSD greater than one for each mode.
+        number_of_particles: Positive number of particles per mode.
 
     Returns:
-        1D array of the total PDF values summed across all modes.
+        Particles per unit size at each point in `x_values` (1D).
 
     Raises:
         ValueError: If a mode has zero or nonfinite area on the supplied
@@ -87,24 +104,42 @@ def get_lognormal_pmf_distribution(
     geometric_standard_deviation: NDArray[np.float64],
     number_of_particles: NDArray[np.float64],
 ) -> NDArray[np.float64]:
-    """Compute a lognormal probability mass function (PMF) for given modes.
+    r"""Compute lognormal particle counts per size bin (PMF).
 
-    Each mode contributes bin counts in proportion to its density times
-    the bin widths. The modes are summed after weighting each to its
-    requested particle count.
+    Each mode's bin counts sum to its full `number_of_particles` entry
+    on `x_values`, even if the grid captures only a tail. To estimate
+    the number below a size cut, span and resolve every mode first,
+    then sum the bins below the cut.
+
+    For mode $i$, let $N_i$ be its requested number and $f_i$ its
+    lognormal density with median $m_i$ and SciPy shape parameter
+    $s_i=\ln(\mathrm{GSD}_i)$, where GSD is the geometric standard
+    deviation. For grid points $x_1,\ldots,x_n$, use forward
+    widths $w_j=x_{j+1}-x_j$ for $j<n$ and extrapolate the last width
+    as $w_n=w_{n-1}^2/w_{n-2}$. Each mode is normalized by the sum of
+    its width-weighted densities over all bins.
+
+    $$
+    \mathrm{PMF}_j = \sum_i N_i
+    \frac{f_i(x_j) w_j}{\sum_{k=1}^n f_i(x_k) w_k}.
+    $$
+
+    The density $f_i$ peaks below the median at $m_i\exp(-s_i^2)$.
+    For a median of 1 µm and a GSD of 2, the peak is at 0.62 µm.
 
     Args:
-        x_values: At least three strictly increasing size points (1D).
-        mode: Array of lognormal mode (scale) values for each mode.
-        geometric_standard_deviation: Array of GSD values for each mode.
-        number_of_particles: Number of particles in each mode.
+        x_values: At least three strictly increasing nonnegative sizes (1D).
+        mode: Positive median sizes (SciPy's `scale`) in the units of
+            `x_values`.
+        geometric_standard_deviation: GSD greater than one for each mode.
+        number_of_particles: Positive number of particles per mode.
 
     Returns:
-        1D array of the total PMF values summed across all modes.
+        Particle counts for the bins at each point in `x_values` (1D).
 
     Raises:
-        ValueError: If a mode has zero or nonfinite area on the supplied
-            grid, or the population cannot be represented.
+        ValueError: If a mode's density has zero or nonfinite trapezoidal
+            area on the grid, or the population cannot be represented.
 
     Examples:
         ```py title="Example"
