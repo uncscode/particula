@@ -1034,7 +1034,8 @@ the contact, kinetic and cutoff scopes remain.
 For a direct NumPy `advance_statistical_ions` call, a fitted attachment
 hazard counts when removing the fitted rates changes the total used for
 the [waiting time](https://doi.org/10.1021/j100540a008) or changes which
-event the same draw selects. The total matters even when the interval
+event the same draw selects. The same test applies separately to pair
+production and recombination. The total matters even when the interval
 ends before the first event. A rate lost to rounding adds no credit.
 Failed updates discard the evidence.
 [Pair production and recombination](https://doi.org/10.5194/acp-22-12443-2022)

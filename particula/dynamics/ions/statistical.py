@@ -294,29 +294,37 @@ def _apply_event(stage, box, event, columns):
         count[daughter] = amount
 
 
-def _record_race(uses, rates, prefix, fitted, ticket=None):
-    """Check the sampled total and any realized selection without new draws."""
-    if uses is None:
-        return
-    uses.add("ion.population.direct")
-    if prefix[0] > 0:
-        uses.add("ion.population.production")
-    if prefix[1] > prefix[0]:
-        uses.add("ion.population.recombination")
-    scope = "ion.attachment.lf2013.centered"
-    if scope in uses or not np.any(fitted):
-        return
-    # Later bound lanes can erase an earlier fit by rounding. Compare
-    # the same summation order and, for equal totals, the same ticket.
-    without = rates.copy()
-    without[2:][fitted.ravel()] = 0
+def _changes_race(without, prefix, ticket):
+    """Compare the total and any realized selection without new draws."""
+    # Later additions can erase a positive increment by rounding. Use the
+    # original summation order and, for equal totals, the same ticket.
     other = np.cumsum(without)
-    if other[-1] != prefix[-1] or (
+    return other[-1] != prefix[-1] or (
         ticket is not None
         and np.searchsorted(other, ticket, side="right")
         != np.searchsorted(prefix, ticket, side="right")
+    )
+
+
+def _record_race(uses, rates, prefix, fitted, ticket=None):
+    """Remove each candidate process in turn to check its contribution."""
+    if uses is None:
+        return
+    uses.add("ion.population.direct")
+    for index, scope in enumerate(
+        ("ion.population.production", "ion.population.recombination")
     ):
-        uses.add(scope)
+        if scope not in uses and rates[index] > 0:
+            without = rates.copy()
+            without[index] = 0
+            if _changes_race(without, prefix, ticket):
+                uses.add(scope)
+    scope = "ion.attachment.lf2013.centered"
+    if scope not in uses and np.any(fitted):
+        without = rates.copy()
+        without[2:][fitted.ravel()] = 0
+        if _changes_race(without, prefix, ticket):
+            uses.add(scope)
 
 
 def _advance_numpy(

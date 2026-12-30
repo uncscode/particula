@@ -535,3 +535,17 @@ def test_fit_rounded_out_by_later_bound():
     ticket = (0.5 + 2**-53) * prefix[-1]
     _record_race(uses, rates, prefix, fitted, ticket=ticket)
     assert "ion.attachment.lf2013.centered" in uses
+
+
+def test_dominant_fit_erases_source_and_recombination():
+    """The source and recombination vanish when the fit enters the sum."""
+    from particula import citations
+
+    state = _parcel(count=1e18)
+    ions = _inventory(state, [1, 1, 0])
+    with citations.collect() as run:
+        advance_statistical_ions(state, ions, 1e-35, production_rate=1e12)
+    assert set(run.cite().snapshots()[0].data()["observed"]) == {
+        "ion.attachment.lf2013.centered",
+        "ion.population.direct",
+    }
