@@ -259,6 +259,35 @@ def test_autograd_array_access_guard_restores_previous_value_after_exception() -
         config.verify_autograd_array_access = original_value
 
 
+def test_mapped_heat_proposal_passes_array_access_verification(monkeypatch):
+    """Compile mapped heat proposals with the raw Tape probe's access checks."""
+    from particula.gpu.kernels import condensation as module
+    from particula.gpu.kernels.tests.condensation_native_test import _state
+
+    runtime = support._load_warp_runtime()
+    _require_autodiff_capabilities(runtime, "cpu")
+    wp = runtime.wp
+    state = _state("cpu")
+    proposal = module._mapped_proposal
+    calls = []
+
+    def checked(*args):
+        with _verify_autograd_array_access(runtime):
+            proposal(*args)
+        calls.append(True)
+
+    monkeypatch.setattr(module, "_mapped_proposal", checked)
+    module.condensation_step_gpu(
+        state.p,
+        state.g,
+        **state.kwargs,
+        algorithm_mode="reference",
+        heat_transition_factor=wp.full(4, 0.7, dtype=wp.float64, device="cpu"),
+    )
+    assert len(calls) == 4
+    assert np.all(np.isfinite(state.total.numpy()))
+
+
 def test_condensation_raw_rate_tape_matches_centered_difference_on_cpu() -> (
     None
 ):
