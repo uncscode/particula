@@ -1,24 +1,24 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 4.434104677988216,
-  "package_source_sha256": "d1004bd6af154003d60561ec55d7119f327c5b7448152836fd6da2cbad4b0ffa",
-  "scientific_source_sha256": "5d137cd6d5ec3376848434c26a3adb8237c431e0877a06eb5b24fe5577ca2d96",
+  "elapsed_seconds": 4.363366499077529,
+  "package_source_sha256": "2e8f264e388e19fa807ee0a521ddddf17d314c685b73b32e8a0cd00515c24493",
+  "scientific_source_sha256": "c8fc398aabaad9fdddd6b77a66437b3d87e08028fd0bd95d1069df7fd0e7720e",
   "input_sha256": {
     "particula/particles/properties/kappa_kohler.py": "caec89d251bac3261f1a4cf92363bc025bcd9b59f4bc0f25bddda7e16dd4b773",
     "particula/gpu/properties/kappa_kohler.py": "a7822c13bdf0f913a64810dc6b07400a18793aab01d371bfa0c6b7004a9f9425",
-    "particula/particles/properties/ccn.py": "767c63e0d98c7ddf9c249567af67f28f1846b7a69ce9b823f2a105731bd48943",
+    "particula/particles/properties/ccn.py": "f15ffddedd1e783692ac924b4a8a7372662070089e23f5f65dfca72ed5c7f240",
     "particula/execution/_ccn_device.py": "d584020f3610f62fdf69eb7ceb6c06136a5b8b48ab78fbb6b633abab8decea65",
     "particula/execution/ccn_recording.py": "ae065adb220c59de12a18a23613b9422dc60863651f39b3b535268a4ddd87fa8",
     "particula/execution/recording.py": "c784ec27e9676325c4b5a9ddcbbbf9c48bb1dbb27ca18b2803ca1c6afc30378e",
     "particula/execution/prepared_recording.py": "527fc8b18a2a6a7f5cb2f7084ad75f3496dc3b54177dd14a23995b8af41ffc2d"
   },
   "example": "equilibrium-ccn-spectrum",
-  "fingerprint": "970f9fd755600b0b0afde374f7b972a13718713d2471fdf3324f322da18d5604",
+  "fingerprint": "69f0b5447fbb7b046104f7248782f9c5937f85d5d94a59daaa976b6ab716cd3f",
   "source": "docs/studies/examples/thermodynamics/activity/equilibrium_ccn_spectrum.py",
-  "revision": "d4139c8d33a7b7d9a2e47e58c171a9447b0e2a0f",
+  "revision": "5f66d50aaf16f50025e35368619f280dc85ee3ab",
   "package_dirty": false,
-  "executed_at": "2026-12-30T11:23:17.024016+00:00",
+  "executed_at": "2026-12-30T11:27:46.054014+00:00",
   "device": "cuda:0: NVIDIA GeForce RTX 5060",
   "python": "3.12.12",
   "versions": {
@@ -42,10 +42,10 @@
         "text": "Warp 1.11.1 initialized:\n   CUDA Toolkit 12.9, Driver 13.5\n   Devices:\n     \"cpu\"      : \"CPU\"\n     \"cuda:0\"   : \"NVIDIA GeForce RTX 5060\" (8 GiB, sm_120, mempool enabled)\n   Kernel cache:\n     ~/.cache/warp/1.11.1\n"
       },
       {
-        "text": "Module particula.gpu.kernels.dilution 0472484 load on device 'cuda:0' took 3.00 ms  (cached)\nModule particula.gpu.kernels._population_validation c29373d load on device 'cuda:0' took 1.64 ms  (cached)\nModule particula.optics.gpu.state a183a35 load on device 'cuda:0' took 0.91 ms  (cached)\nModule particula.optics.gpu.mie 36c0414 load on device 'cuda:0' took 1.15 ms  (cached)\nModule particula.optics.gpu._bulk 8686aab load on device 'cuda:0' took 1.29 ms  (cached)\nModule particula.execution._ccn_device db9848d load on device 'cuda:0' took 6.02 ms  (cached)\n"
+        "text": "Module particula.gpu.kernels.dilution 0472484 load on device 'cuda:0' took 1.83 ms  (cached)\nModule particula.gpu.kernels._population_validation c29373d load on device 'cuda:0' took 1.21 ms  (cached)\nModule particula.optics.gpu.state a183a35 load on device 'cuda:0' took 1.92 ms  (cached)\nModule particula.optics.gpu.mie 36c0414 load on device 'cuda:0' took 1.24 ms  (cached)\nModule particula.optics.gpu._bulk 8686aab load on device 'cuda:0' took 1.35 ms  (cached)\nModule particula.execution._ccn_device db9848d load on device 'cuda:0' took 5.94 ms  (cached)\n"
       },
       {
-        "text": "Native CUDA device: NVIDIA GeForce RTX 5060\nNumPy: optics 25.4 ms; optics + CCN 24.9 ms; CCN archive 1573 bytes\nCUDA: optics 23.2 ms; optics + CCN 24.4 ms; CCN archive 1573 bytes\n"
+        "text": "Native CUDA device: NVIDIA GeForce RTX 5060\nNumPy: optics 27.9 ms; optics + CCN 25.5 ms; CCN archive 1573 bytes\nCUDA: optics 23.2 ms; optics + CCN 24.5 ms; CCN archive 1573 bytes\n"
       },
       {
         "image": "figure-5-1.png"
@@ -54,8 +54,8 @@
   ],
   "files": {
     "source.py": "fdefa0ab6d01925c75e6e11753ea71ba4bc85153df3638aeabfc71949b0fadef",
-    "data.json": "e5beaea3ce0dd7e3739851b7dcab54880feed139602acc1691892f5008e82a05",
+    "data.json": "7432ab3eb08ea6127e7655da029a6db8b3eac480f7a042db2659b2111343dd17",
     "figure-5-1.png": "6f85b32d51d122d596bb3f8823127e99fb88bf98f30f5b3191970607327d1d56"
   },
-  "simulation_fingerprint": "cff4a0d735662aed922b7290493cb083c0c5dde1d25307a2f4c5207884b2fafc"
+  "simulation_fingerprint": "a77a411ca42c569fc2e2d820eaaccf18ed828934fe92a6dcc1b7293b90ea4d59"
 }
