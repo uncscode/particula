@@ -58,7 +58,10 @@ class Cluster:
         fixture = FIXTURES / "fake_slurm.py"
         for tool in ("sbatch", "squeue", "sacct", "scancel", "rsync", "ssh"):
             path = tools / tool
-            command = shlex.join([sys.executable, "-I", str(fixture), tool])
+            # Only the SSH endpoint imports the installed worker. Scheduler
+            # polls and file copies need a fresh interpreter but no site hooks.
+            flags = ["-I"] if tool == "ssh" else ["-I", "-S"]
+            command = shlex.join([sys.executable, *flags, str(fixture), tool])
             path.write_text(f'#!/bin/sh\nexec {command} "$@"\n')
             path.chmod(0o700)
         template = self.site / "batch.sh"
@@ -236,8 +239,15 @@ class Cluster:
 
 
 @pytest.fixture
-def cluster(tmp_path, monkeypatch):
-    """Use only a private HOME and the fake scheduler tools."""
+def cluster(tmp_path, monkeypatch, request):
+    """Keep HOME, scheduler tools and in-process source files private."""
+    # Exercise the real hash at every approval check. A separate worker
+    # reconstructs its own plan, so integrations need the full installation.
+    if request.node.get_closest_marker("remote_integration") is None:
+        package = tmp_path / "package"
+        package.mkdir()
+        (package / "__init__.py").write_bytes(b"build = 1\n")
+        monkeypatch.setattr(_slurm._plan, "PACKAGE", package)
     return Cluster(tmp_path, monkeypatch)
 
 
@@ -304,10 +314,21 @@ def test_cancel(cluster, recipe):
     assert not cluster.commands("scancel")
     cluster.rows(run, "PENDING")
     assert api("cancel", **key, job_id="410")["state"] == "queued"
-    assert cluster.commands("scancel")[0][-1] == "410"
+    assert cluster.commands("scancel") == [
+        [
+            "scancel",
+            "--clusters=example",
+            "-J",
+            run["name"],
+            "--account=science",
+            "--user=fixture",
+            "410",
+        ]
+    ]
     cluster.rows(run, history="CANCELLED by 123")
     assert api("reconcile", **key)["state"] == "cancelled"
     api("cancel", **key, job_id="410", error="unavailable")
+    assert len(cluster.commands("scancel")) == 1
 
 
 def test_identity(cluster, recipe):
@@ -1491,6 +1512,22 @@ def test_pinned_evidence(cluster, recipe, monkeypatch, fault):
     else:
         assert api("status", **key)["state"] == "unknown"
         api("outputs", **key, error="unavailable")
+
+
+def test_source_change_after_staging(cluster, script, monkeypatch):
+    """A same-size code edit must invalidate approval before sbatch."""
+    stage = _slurm._stage
+    source = cluster.root / "package/__init__.py"
+
+    def drift(*args):
+        stage(*args)
+        source.write_bytes(b"build = 2\n")
+
+    monkeypatch.setattr(_slurm, "_stage", drift)
+    refused = cluster.submit(script, error="stale_plan")
+    assert source.read_bytes() == b"build = 2\n"
+    assert refused["started"] is False and refused["state"] == "failed"
+    assert not cluster.commands("sbatch")
 
 
 def test_final_approval(cluster, script, monkeypatch):
