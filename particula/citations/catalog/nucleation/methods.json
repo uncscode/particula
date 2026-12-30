@@ -27,8 +27,8 @@
       "work": "Sihto2006Nucleation",
       "category": "Parameterization",
       "priority": "P2",
-      "locator": "p. 4082, Eq. (6) and following paragraph, p. 4087, Table 2",
-      "evidence": "The 1 nm sulfuric acid rate is K times squared number concentration. The fitted K includes stabilization probability and multiplies C² directly, with no extra factor of one half. Multiply K in cm³/s by 10⁻⁶ for C in m⁻³ and a rate in m⁻³ s⁻¹. The campaign fits do not establish universal bounds or validate a caller's precursor, coefficient, formation size or survival factor."
+      "locator": "p. 4082, §2.2.3, Eqs. (4) and (6), p. 4087, Table 2",
+      "evidence": "The authors inferred the particle formation rate at about 1 nm from the 3 nm rate and fitted K to describe its quadratic dependence on sulfuric acid number concentration C. K includes stabilization probability and multiplies C² directly, with no extra factor of one half. Multiply K in cm³/s by 10⁻⁶ for C in m⁻³ and a rate in m⁻³ s⁻¹. The campaign fits do not establish universal bounds or validate a caller's precursor, coefficient, formation size or survival factor."
     }
   ]
 }
