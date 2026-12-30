@@ -89,7 +89,8 @@ def _plan(processes, state, coupling, dt):
 
     if any(not statistical_capabilities(p).resident for p in processes):
         raise NotImplementedError(
-            "statistical pipeline requires fixed growth and full_pairs"
+            "statistical pipeline requires fixed growth without "
+            "ventilation and full_pairs coagulation"
         )
     # Only prepared condensation installs a thermodynamic refresh operation.
     coupling.validate(
