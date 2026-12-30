@@ -399,6 +399,10 @@ try {
       await page.evaluate(() => document.documentElement.dataset.theme = 'dark');
       assert.ok(await covers.evaluateAll(images => images.every(img => getComputedStyle(img).opacity === '1')));
       assert.equal(await page.locator('main a img[data-handbook-cover="outline"]').count(), 7);
+      if (width === 360) {
+        const credit = await panel.locator('small').boundingBox();
+        assert.ok(credit.width >= (await panel.boundingBox()).width - 1, 'Cover credit must span the mobile panel');
+      }
     }
     if (downloads().length > 2) {
       await panel.locator('summary').click();
