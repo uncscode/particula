@@ -246,7 +246,7 @@ def _native_brownian_strategy(obj, *, stage="step"):
     )
 
 
-def _native_charged_strategy(obj):
+def _native_charged_strategy(obj, *, stage="step"):
     if type(obj) is not ChargedCoagulationStrategy:
         return False
     model = _stored(obj, "kernel_strategy")
@@ -259,11 +259,7 @@ def _native_charged_strategy(obj):
         and _native_dispatch(model, _MODEL_HOOKS, _MODEL_DISPATCH)
         and vars(charged._NATIVE_KERNEL).get("_coagulation_material_kernel")
         is charged._NATIVE_LAW
-        and rate_strategy.net_rate_native is _native_step._NATIVE_NET_RATE
-        and _native_step.net_rate_native is _native_step._NATIVE_NET_RATE
-        and _native_step._call_strategy_kernel
-        is _native_step._NATIVE_CALL_KERNEL
-        and _native_rates()
+        and _native_rate_path(stage)
     )
 
 
@@ -290,7 +286,7 @@ def _native_shear_strategy(obj, *, stage="step"):
 def _indexed_strategy(obj, *, stage="step"):
     return (
         _native_brownian_strategy(obj, stage=stage)
-        or _native_charged_strategy(obj)
+        or _native_charged_strategy(obj, stage=stage)
         or _native_shear_strategy(obj, stage=stage)
     )
 
@@ -720,15 +716,6 @@ def _observe_return(stage, func, *args, **kwargs):
             seen.reset(guard)
 
 
-def _shear_matrix_uses(matrix):
-    """Check for a nonzero entry after native float64 conversion."""
-    # The entries are nonnegative. Converting only the largest avoids a
-    # second matrix allocation. Zero matrices can still feed the rates.
-    return (
-        _SHEAR_KERNEL_USES if float(matrix.max(initial=0)) > 0 else frozenset()
-    )
-
-
 class _TransportUse:
     """Follow native returns through the selected kernel and net rate."""
 
@@ -895,7 +882,7 @@ class _TransportUse:
     @staticmethod
     def shear_material(system, result):
         if system is shear._NATIVE_SYSTEM and _matches("shear_pair", result):
-            _remember("material", result, uses=_shear_matrix_uses(result))
+            _remember("material", result)
 
     @staticmethod
     def kernel(method, material, matrix):
@@ -908,7 +895,14 @@ class _TransportUse:
         elif material is None:
             _remember("kernel", matrix, uses=frozenset())
         elif _matches("material", material):
-            _remember("kernel", matrix)
+            # Test the actual float64 return. Zero kernels can still
+            # supply the discrete rates without a shear contribution.
+            if method is _cpu_kernel_citations._SHEAR_LAW and not np.any(
+                matrix
+            ):
+                _remember("kernel", matrix, uses=frozenset())
+            else:
+                _remember("kernel", matrix)
         else:
             _receipt.set(())
 
