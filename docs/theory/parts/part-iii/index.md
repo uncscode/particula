@@ -17,11 +17,11 @@ a layer far above the ground. In the intervening days the air carrying the
 smoke may have risen. Even the height you read from the satellite depends
 on which part of the layer you follow.
 
-For a shortcut to fire and stratospheric layers, start with the [injection profile in V.3.2](../../dynamics/plume-rise.md#theory-13.2.2-p2) (section 13.2 on the page). It assigns a share
+For a shortcut to fire and stratospheric layers, start with the [injection profile in V.3.2](../../dynamics/plume-rise.md#theory-13.2.2-p2). It assigns a share
 of the emitted mass to each interval of height above local ground.
 Continue to [the fire-driven storms](../../dynamics/plume-rise.md#theory-13.2.2-p21) and watch the clock after
 the updrafts end. Then follow
-[the Australian smoke in V.5.3](../../dynamics/stratospheric-layers.md#theory-15.3.2-p1) (section 15.3). A laser tracked the top of
+[the Australian smoke in V.5.3](../../dynamics/stratospheric-layers.md#theory-15.3.2-p1). A laser tracked the top of
 one patch while weather analyses located the center of the rotating air.
 Which height would you use to describe where the smoke first entered the
 surrounding air? What observation would you still need?

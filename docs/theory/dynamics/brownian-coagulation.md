@@ -27,7 +27,7 @@ spherical particles in a gas at temperature $T$, with negligible long-range
 interactions. For a particle of diameter $d=2r$ and mass $m$, let $D$ be its
 [translational diffusivity](../properties/brownian-motion.md#theory-3.5.1)
 [m²/s] and $c=\sqrt{8k_\mathrm{B}T/(\pi m)}$ its
-Maxwellian mean speed [m/s]. Section 3.5 uses $\kappa$ for diffusivity and $D$
+Maxwellian mean speed [m/s]. [Section 3.5](../properties/brownian-motion.md#theory-3.5.3) uses $\kappa$ for diffusivity and $D$
 for diameter. Fuchs defines the effective particle jump length
 $\ell=8D/(\pi c)$ [m].
 

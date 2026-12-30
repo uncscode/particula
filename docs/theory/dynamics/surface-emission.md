@@ -29,7 +29,7 @@ $$
 u_{*t}=u_{*\text{stop}}=0.289\ \text{m s}^{-1},\qquad E=\alpha\,C\,\frac{u_{*\text{stop}}}{g}\,\tau_\text{stop}=\alpha\times0.018\ \text{kg m}^{-1}\,\text{s}^{-1}.
 $$
 
-Here $C=6.1$ is the flux constant of section 12.1, not the drag coefficient, and the air density is 1.2 kg m⁻³. With these rounded numbers the release agrees within 1%.
+Here $C=6.1$ is the flux constant of [section 12.1](wind-erosion.md#theory-12.1.1-eq3), not the drag coefficient, and the air density is 1.2 kg m⁻³. With these rounded numbers the release agrees within 1%.
 
 With several sizes, give each class its share of the emitted mass as part of $E$. Set the bed mass to the dust that impacts can free, not to all the soil. This calculation assumes a continuing supply of loose sand. Only the dust inventory can run out.
 

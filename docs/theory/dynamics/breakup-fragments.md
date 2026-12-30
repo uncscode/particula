@@ -350,7 +350,7 @@ for cuts in (1, 10, 99, 300):                 # mean number per particle
         seen += np.sum(share > cutoff)
         mass += share[share > cutoff].sum()
     fade = np.exp(-cutoff * cuts)
-    count = fade * (1 + cuts * (1 - cutoff))             # Equation 5.5.3.1
+    count = fade * (1 + cuts * (1 - cutoff))  # expected fragment count
     held = fade * (1 + cuts * cutoff * (1 - cutoff))
     print(f"{cuts:4d}  {pieces / sticks:6.2f} {1 + cuts:4d}"
           f"  {seen / sticks:6.2f} {count:6.2f}"
