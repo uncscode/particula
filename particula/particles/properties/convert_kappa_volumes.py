@@ -4,10 +4,12 @@ These functions compute water activity and kappa parameter influence on
 volume partitioning between solute and water.
 
 References:
-    - P. Väisänen et al., "Kappa-Köhler theory for water activity and
-      hygroscopic growth of aerosol particles." Journal of Aerosol Science,
-      2016.
-    - Wikipedia contributors, "Köhler theory," Wikipedia.
+    - Petters, M. D. & Kreidenweis, S. M. (2007). A single parameter
+      representation of hygroscopic growth and cloud condensation nucleus
+      activity. Atmospheric Chemistry and Physics, 7, 1961–1971.
+      Equation (2) relates water activity to κ and the dry and water volumes.
+      Equation (4) gives their sum as the total volume.
+      https://doi.org/10.5194/acp-7-1961-2007
 """
 
 from typing import Union
