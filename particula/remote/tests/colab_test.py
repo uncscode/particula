@@ -1580,33 +1580,59 @@ def test_invalid_publication(
     "reason", ["release", "prior_failure", "reserve", "elapsed"]
 )
 def test_publication_teardown_priority(
-    client, script, provider, monkeypatch, reason
+    release_session, script, provider, monkeypatch, reason
 ):
     """Release has priority unless proof can still authorize a bounded keep."""
-    status, _ = _interrupt_publication(
-        client, script, provider, monkeypatch, True, True
-    )
+    root, status = release_session(script, provider, monkeypatch)
+    client = ComputeClient(root)
+    (attempt,) = (root / "colab").glob("*/attempts/*")
+    _check_staged_export(attempt, status)
+    staged = (attempt / "copies.pending.json").read_bytes()
+    active = provider.parent / "active"
+    assert active.read_text() == status["name"]
+    (provider.parent / "events").touch()  # Restores have a fresh CLI.
+    calls = {
+        op: _events(provider, op) for op in ("new", "ssh", "upload", "download")
+    }
     ids = _ids(status)
+    cutoff = status["deadline"] - json.loads(provider.read_bytes())["cleanup_s"]
+    assert time.time() < cutoff
     if reason == "prior_failure":
         monkeypatch.setenv("SCENARIO", "stop")
-        assert _call(client, "release", **ids)["error"]["code"] == "cleanup"
+        failed = _call(client, "release", **ids)
+        assert failed["error"]["code"] == "cleanup"
+        assert failed["result"]["possible_charges"] and active.exists()
+        assert _events(provider, "stop") == ["stop -s original"]
         monkeypatch.delenv("SCENARIO")
-    now = time.time() if reason != "reserve" else status["deadline"] - 50
+    now = cutoff + 10 if reason == "reserve" else time.time()
     monkeypatch.setattr(_colab.time, "time", lambda: now)
     original = _colab._colab_transfer.verify_local
+    active_at_verification = []
 
     def verify(*args, **kwargs):
         nonlocal now
+        active_at_verification.append(active.exists())
         if reason == "elapsed":
-            now = status["deadline"] - 60
-        else:
-            assert not (provider.parent / "active").exists()
+            now = cutoff
         return original(*args, **kwargs)
 
     monkeypatch.setattr(_colab._colab_transfer, "verify_local", verify)
     op = "release" if reason == "release" else "reconcile"
-    result = _call(client, op, **ids)["result"]
+    reply = _call(client, op, **ids)
+    assert reply["ok"], reply
+    result = reply["result"]
+    if reason == "elapsed":
+        assert active_at_verification[0]
+    else:
+        assert not any(active_at_verification)
+    assert not active_at_verification[-1] and not active.exists()
+    assert _ids(result) == ids and not result["possible_charges"]
     assert result["cleanup"] == "released" and result["state"] == "succeeded"
+    assert result["retention"] == "verified_local"
+    assert (attempt.parents[1] / "copies.json").read_bytes() == staged
+    stops = 2 if reason == "prior_failure" else 1
+    assert _events(provider, "stop") == ["stop -s original"] * stops
+    assert all(_events(provider, op) == log for op, log in calls.items())
 
 
 @pytest.mark.parametrize(
