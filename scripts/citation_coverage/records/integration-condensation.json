@@ -1,0 +1,205 @@
+{
+  "schema_version": 1,
+  "module": "particula/execution/condensation_ode.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "numerical-integration/methods.json",
+  "imports": ["from copy import copy, deepcopy", "from particula import _cpu_batch", "from particula._citation_guard import unqualified", "from particula.aerosol import Aerosol", "from particula.dynamics.condensation import statistical_condensation", "from particula.dynamics.condensation._optimized_cpu import _batched_box_thermo, _evaluate_batched_3d_rates", "from particula.dynamics.condensation._optimized_cpu import _can_batch_multibox_cpu, build_fast_cpu_plan, supports_fast_cpu_condensation", "from particula.dynamics.condensation._optimized_cpu import evaluate_fast_box_rates", "from particula.dynamics.condensation.condensation_strategies import CondensationIsothermal, CondensationIsothermalStaggered", "from particula.dynamics.condensation.species_mapping import condensation_population_weights, validate_condensation_state", "from particula.execution._condensation_cpu_ros3 import make_cpu_arrowhead_linear_solver, supports_cpu_analytic_arrowhead", "from particula.execution._condensation_jacobian import coordinate_steps, sparse_jacobian, supports_local_rates", "from particula.execution.forcing import _EnvironmentSegment, forcing_interval", "from particula.execution.ode import AdaptiveSolver, ODEProblem, TrialDomainError", "from particula.particles import StatisticalParticleData", "import numpy as np"],
+  "symbols": {
+    "<module>": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "CPU adapter only. Prepared fixed substeps are a different execution path."}],
+      "calls": {}
+    },
+    "CondensationODE": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Continuous isothermal transfer across a common box clock."}],
+      "calls": {}
+    },
+    "CondensationODE.__init__": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Suppress setup including the initial rate probe. Both isothermal strategies supply continuous rates. Statistical node conversion, species maps and optimized or reference plan selection do not establish integration."}],
+      "calls": {
+        "AdaptiveSolver": {"status": "reviewed", "reason": "CPU controller construction only."},
+        "ODEProblem": {"status": "reviewed", "reason": "Binds callback handles."},
+        "TypeError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "_can_batch_multibox_cpu": {"status": "reviewed", "reason": "Preflight or plan selection only. No accepted step."},
+        "_cpu_batch.box_view": {"status": "reviewed", "reason": "Native box layout, detachment or input validation."},
+        "_cpu_batch.detached": {"status": "reviewed", "reason": "Native box layout, detachment or input validation."},
+        "_cpu_batch.require_no_gas_budget": {"status": "reviewed", "reason": "Native box layout, detachment or input validation."},
+        "_cpu_batch.validate": {"status": "reviewed", "reason": "Native box layout, detachment or input validation."},
+        "build_fast_cpu_plan": {"status": "reviewed", "reason": "Preflight or plan selection only. No accepted step."},
+        "callable": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "condensation_population_weights": {"status": "unindexed", "reason": "Condensation physics or provider selection outside the numerical method claim."},
+        "copy": {"status": "reviewed", "reason": "Storage, conversion or identity check only."},
+        "deepcopy": {"status": "reviewed", "reason": "Storage, conversion or identity check only."},
+        "direct": {"status": "unindexed", "reason": "Condensation physics or provider selection outside the numerical method claim."},
+        "float": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "gas_indices.extend": {"status": "reviewed", "reason": "Storage, conversion or identity check only."},
+        "getattr": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "int": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "isinstance": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "len": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "make_cpu_arrowhead_linear_solver": {"status": "unindexed", "reason": "Jacobian construction or custom stage solve outside the KPP coefficients."},
+        "mass_indices.append": {"status": "reviewed", "reason": "Update scratch storage or detach an array."},
+        "max": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "np.array": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.stack": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "range": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "self._base.gas.concentration.copy": {"status": "reviewed", "reason": "Update scratch storage or detach an array."},
+        "self._base.particles.masses.copy": {"status": "reviewed", "reason": "Update scratch storage or detach an array."},
+        "self._base.particles.masses[b, n].sum": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "self._maps.append": {"status": "reviewed", "reason": "Update scratch storage or detach an array."},
+        "self._pack": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "self._rate": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "self._tolerances": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "self._tolerances(dynamic_viscosity, (aerosol.particles.n_boxes,), 'dynamic_viscosity').copy": {"status": "reviewed", "reason": "Update scratch storage or detach an array."},
+        "self._weights.append": {"status": "reviewed", "reason": "Update scratch storage or detach an array."},
+        "statistical_condensation.get_adaptive_node_aerosol": {"status": "unindexed", "reason": "Condensation physics or provider selection outside the numerical method claim."},
+        "supports_cpu_analytic_arrowhead": {"status": "reviewed", "reason": "Preflight or plan selection only. No accepted step."},
+        "supports_fast_cpu_condensation": {"status": "reviewed", "reason": "Preflight or plan selection only. No accepted step."},
+        "tuple": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "type": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "validate_condensation_state": {"status": "reviewed", "reason": "Preflight or plan selection only. No accepted step."},
+        "values.copy": {"status": "reviewed", "reason": "Update scratch storage or detach an array."},
+        "zip": {"status": "reviewed", "reason": "Standard type, iteration or control operation."}
+      }
+    },
+    "CondensationODE._tolerances": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Validate scalar or array absolute tolerances before scaling."}],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "np.all": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."}
+      }
+    },
+    "CondensationODE._pack": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Pack active per-particle kg and participating gas kg/m³ in solver order."}],
+      "calls": {
+        "m_vals.copy": {"status": "reviewed", "reason": "Update scratch storage or detach an array."},
+        "np.array": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.concatenate": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."}
+      }
+    },
+    "CondensationODE._eval_forcing": {
+      "decisions": [{"branch": "external forcing", "status": "outside-scope", "reason": "Check temperature in K and pressure in Pa for each box."}],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "getattr": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "np.all": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "out.append": {"status": "reviewed", "reason": "Update scratch storage or detach an array."},
+        "self._forcing": {"status": "unindexed", "reason": "Condensation physics or provider selection outside the numerical method claim."}
+      }
+    },
+    "CondensationODE._unpack": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Recover physical coordinates, preserving unchanged entries, and apply supplied forcing."}],
+      "calls": {
+        "_cpu_batch.detached": {"status": "reviewed", "reason": "Native box layout, detachment or input validation."},
+        "self._eval_forcing": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "zip": {"status": "reviewed", "reason": "Standard type, iteration or control operation."}
+      }
+    },
+    "CondensationODE._admissible": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Check gas and particle inventories before evaluating rates."}],
+      "calls": {
+        "bool": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "masses.sum": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.all": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.copyto": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "self._base.particles.masses.copy": {"status": "reviewed", "reason": "Update scratch storage or detach an array."},
+        "self._work_masses.sum": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "zip": {"status": "reviewed", "reason": "Standard type, iteration or control operation."}
+      }
+    },
+    "CondensationODE._rate": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Delegates to the selected strategy."}],
+      "calls": {
+        "self._strategy_rate": {"status": "reviewed", "reason": "Local delegation covered by the named definition."}
+      }
+    },
+    "CondensationODE._strategy_rate": {
+      "decisions": [{"branch": "reference, optimized per box and batched", "status": "outside-scope", "reason": "Mass rates in kg/s couple through population weights to gas kg/m³/s when enabled. Transport, activity and fallback physics are outside numerical integration attribution."}],
+      "calls": {
+        "TrialDomainError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "_batched_box_thermo": {"status": "unindexed", "reason": "Condensation physics or provider selection outside the numerical method claim."},
+        "_cpu_batch.box_view": {"status": "reviewed", "reason": "Native box layout, detachment or input validation."},
+        "_evaluate_batched_3d_rates": {"status": "unindexed", "reason": "Condensation physics or provider selection outside the numerical method claim."},
+        "enumerate": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "evaluate_fast_box_rates": {"status": "unindexed", "reason": "Condensation physics or provider selection outside the numerical method claim."},
+        "float": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "getattr": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "np.array": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.concatenate": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.copyto": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.dot": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.einsum": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "self._admissible": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "self._eval_forcing": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "self._unpack": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "self._work_gas_rate.fill": {"status": "reviewed", "reason": "Update scratch storage or detach an array."},
+        "self._work_mass_rate.fill": {"status": "reviewed", "reason": "Update scratch storage or detach an array."},
+        "strategy.mass_transfer_rate": {"status": "unindexed", "reason": "Condensation physics or provider selection outside the numerical method claim."}
+      }
+    },
+    "CondensationODE._jacobian": {
+      "decisions": [{"branch": "finite differences", "status": "outside-scope", "reason": "Local sparse above 64 coordinates when supported, otherwise dense central or one-sided differences. Optimized analytic arrowhead plans can bypass this callback."}],
+      "calls": {
+        "coordinate_steps": {"status": "unindexed", "reason": "Jacobian construction or custom stage solve outside the KPP coefficients."},
+        "np.empty": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "range": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "rate": {"status": "reviewed", "reason": "Local finite difference callback."},
+        "self._admissible": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "sparse_jacobian": {"status": "unindexed", "reason": "Jacobian construction or custom stage solve outside the KPP coefficients."},
+        "supports_local_rates": {"status": "reviewed", "reason": "Preflight or plan selection only. No accepted step."},
+        "values.copy": {"status": "reviewed", "reason": "Update scratch storage or detach an array."}
+      }
+    },
+    "CondensationODE._jacobian.rate": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Uses the linearization strategy, which can differ from the trial activity provider."}],
+      "calls": {
+        "self._strategy_rate": {"status": "reviewed", "reason": "Local delegation covered by the named definition."}
+      }
+    },
+    "CondensationODE._partial_time": {
+      "decisions": [{"branch": "time derivative", "status": "outside-scope", "reason": "Zero for autonomous rates, forward difference bounded by a segment for table forcing."}],
+      "calls": {
+        "abs": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "max": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "min": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "np.finfo": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.sqrt": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "self._strategy_rate": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "type": {"status": "reviewed", "reason": "Standard type, iteration or control operation."}
+      }
+    },
+    "CondensationODE.time": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Delegates to the accepted adaptive clock."}],
+      "calls": {}
+    },
+    "CondensationODE.step": {
+      "decisions": [{"status": "mapped", "branch": "rk23", "scope": "integration.rk23", "reason": "Accepted CPU RK23, including optional first-stage reuse for unforced optimized rates."}, {"status": "mapped", "branch": "ros2", "scope": "integration.ros2", "reason": "Accepted CPU ROS2, independent of the Jacobian backend."}, {"status": "mapped", "branch": "ros3", "scope": "integration.ros3", "reason": "Accepted CPU ROS3, including a direct provider for hybrid linearization."}],
+      "calls": {
+        "AdaptiveSolver._scalar": {"status": "reviewed", "reason": "Checks the time bound."},
+        "forcing_interval": {"status": "reviewed", "reason": "Restricts stages to the active forcing segment."},
+        "self.solver.step": {"status": "reviewed", "reason": "Delegates selection to AdaptiveSolver.step."}
+      }
+    },
+    "CondensationODE.snapshot": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Read accepted state and reconstruct statistical particles if needed. No integration."}],
+      "calls": {
+        "self._statistical_layout.restore": {"status": "unindexed", "reason": "Condensation physics or provider selection outside the numerical method claim."},
+        "self._unpack": {"status": "reviewed", "reason": "Local delegation covered by the named definition."}
+      }
+    }
+  }
+}

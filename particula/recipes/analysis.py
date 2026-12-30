@@ -10,6 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
+from particula.citations._collection import successful
 from particula.execution.analysis_io import AnalysisResult, load_analysis
 from particula.execution.archive import _json_bytes
 from particula.execution.recording import OBSERVABLES
@@ -284,6 +285,7 @@ def _histogram_inputs(request, parent):
     return float(arrays["time"][row]), radii, weights
 
 
+@successful("analysis.size_histogram")
 def run_analysis(recipe: str | bytes, *, parent: str | Path) -> SizeHistogram:
     """Bin raw counts divided by air volume without running a simulation.
 

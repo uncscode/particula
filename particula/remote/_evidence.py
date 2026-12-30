@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
+from particula._citation_guard import unqualified
 from particula.execution.analysis_io import load_analysis
 from particula.execution.recording import Recorder
 from particula.recipes import load_aerosol
@@ -296,6 +297,7 @@ def receipt_for_manifest(run: dict, manifest_sha256: str) -> dict:
     }
 
 
+@unqualified
 def _verify_histogram(run, attempt):
     import json
     from dataclasses import asdict

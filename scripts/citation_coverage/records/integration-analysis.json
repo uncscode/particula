@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "module": "particula/recipes/analysis.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "numerical-integration/methods.json",
+  "imports": ["from dataclasses import dataclass", "from itertools import pairwise", "from particula.citations._collection import successful", "from particula.execution.analysis_io import AnalysisResult, load_analysis", "from particula.execution.archive import _json_bytes", "from particula.execution.recording import OBSERVABLES", "from particula.recipes._validation import _decode_json, _document, _integer, _keys, _number", "from particula.recipes.aerosol import _UNITS, _metadata", "from particula.recipes.registry import ISOTHERMAL, _schema", "from particula.recipes.simulation import _validate", "from pathlib import Path", "import hashlib", "import io", "import numpy as np", "import re", "import zlib"],
+  "symbols": {
+    "<module>": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Registered histogram operation over discrete archived data only."}],
+      "calls": {}
+    },
+    "SizeHistogram": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Stores bin totals per m³ air and immutable input identities."}],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Standard type, iteration or control operation."}
+      }
+    },
+    "analysis_schema": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Returns the request schema only."}],
+      "calls": {
+        "_schema": {"status": "reviewed", "reason": "Load registered schema."}
+      }
+    },
+    "analysis_catalog": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Lists required observables and units without executing the operation."}],
+      "calls": {
+        "analysis_schema": {"status": "reviewed", "reason": "Local delegation covered by the named definition."}
+      }
+    },
+    "_request": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Validate operation, time row, digest and increasing radius edges in metres."}],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "_document": {"status": "reviewed", "reason": "Recipe validation or canonical serialization. No simulation runs."},
+        "_integer": {"status": "reviewed", "reason": "Recipe validation or canonical serialization. No simulation runs."},
+        "_keys": {"status": "reviewed", "reason": "Recipe validation or canonical serialization. No simulation runs."},
+        "_number": {"status": "reviewed", "reason": "Recipe validation or canonical serialization. No simulation runs."},
+        "analysis_schema": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "any": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "isinstance": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "len": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "pairwise": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "re.fullmatch": {"status": "reviewed", "reason": "Storage, conversion or identity check only."},
+        "schema['properties'].items": {"status": "reviewed", "reason": "Storage, conversion or identity check only."}
+      }
+    },
+    "_parent": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Check archive digest and validate bounded bytes. No solver execution or report inheritance."}],
+      "calls": {
+        "Path": {"status": "reviewed", "reason": "Storage, conversion or identity check only."},
+        "Path(path).open": {"status": "reviewed", "reason": "Storage, conversion or identity check only."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "_check_parent": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "hashlib.sha256": {"status": "reviewed", "reason": "Storage, conversion or identity check only."},
+        "hashlib.sha256(data).hexdigest": {"status": "reviewed", "reason": "Storage, conversion or identity check only."},
+        "io.BytesIO": {"status": "reviewed", "reason": "Storage, conversion or identity check only."},
+        "len": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "load_analysis": {"status": "reviewed", "reason": "Decode the archived analysis without advancing state."},
+        "stream.read": {"status": "reviewed", "reason": "Storage, conversion or identity check only."}
+      }
+    },
+    "_positive_radii": {
+      "decisions": [{"branch": "single material", "status": "unresolved", "reason": "Compute spherical radius in metres from volume in m³ per particle. Geometry is independent of the histogram convention."}],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.cbrt": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.errstate": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.isfinite(radii).all": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."}
+      }
+    },
+    "_check_parent": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Validate single-material discrete records and closed water depletion constraints."}],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "_check_provenance": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "_metadata": {"status": "reviewed", "reason": "Compare archive dimensions."},
+        "_positive_radii": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "any": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "arrays.values": {"status": "reviewed", "reason": "Storage, conversion or identity check only."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "set": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "set(_REQUIRED).issubset": {"status": "reviewed", "reason": "Storage, conversion or identity check only."},
+        "type": {"status": "reviewed", "reason": "Standard type, iteration or control operation."}
+      }
+    },
+    "_check_provenance": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Reconcile parent recipe, fixed schedule and numerical settings without executing them."}],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "_decode_json": {"status": "reviewed", "reason": "Recipe validation or canonical serialization. No simulation runs."},
+        "_json_bytes": {"status": "reviewed", "reason": "Recipe validation or canonical serialization. No simulation runs."},
+        "_validate": {"status": "reviewed", "reason": "Check simulation settings without constructing a process."},
+        "hashlib.sha256": {"status": "reviewed", "reason": "Storage, conversion or identity check only."},
+        "hashlib.sha256(_json_bytes(resolved)).hexdigest": {"status": "reviewed", "reason": "Storage, conversion or identity check only."},
+        "np.array_equal": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "obs.pop": {"status": "reviewed", "reason": "Storage, conversion or identity check only."},
+        "raw['observations'].copy": {"status": "reviewed", "reason": "Update scratch storage or detach an array."},
+        "re.fullmatch": {"status": "reviewed", "reason": "Storage, conversion or identity check only."},
+        "resolved.items": {"status": "reviewed", "reason": "Storage, conversion or identity check only."},
+        "set": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "sum": {"status": "reviewed", "reason": "Standard type, iteration or control operation."}
+      }
+    },
+    "_check_totals": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Compare available independent number and mass densities for validation only."}],
+      "calls": {
+        "(weights * arrays['particle_masses'][row, 0, :, 0]).sum": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "np.allclose": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.errstate": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.isfinite([number, mass]).all": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "weights.sum": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."}
+      }
+    },
+    "_histogram_inputs": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Select one time row. Convert raw counts to number per m³ of represented air."}],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "_check_totals": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "_parent": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "_positive_radii": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "float": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "len": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "np.errstate": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.isfinite(weights).all": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."}
+      }
+    },
+    "run_analysis": {
+      "decisions": [{"status": "mapped", "branch": "size_histogram", "scope": "analysis.size_histogram", "reason": "Covered weighted intervals include the left edge and only the final right edge. No per-width normalization. Only a returned histogram contributes. Remote _verify_histogram masks verification replay."}],
+      "calls": {
+        "SizeHistogram": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "_histogram_inputs": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "_json_bytes": {"status": "reviewed", "reason": "Recipe validation or canonical serialization. No simulation runs."},
+        "_request": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "hashlib.sha256": {"status": "reviewed", "reason": "Storage, conversion or identity check only."},
+        "hashlib.sha256(_json_bytes(request)).hexdigest": {"status": "reviewed", "reason": "Storage, conversion or identity check only."},
+        "len": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "map": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "np.bincount": {"status": "reviewed", "reason": "Sum count per air volume in each covered bin."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.isfinite(totals).all": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.searchsorted": {"status": "reviewed", "reason": "Right insertion puts internal ties in the bin starting at the edge."},
+        "successful": {"status": "reviewed", "reason": "Collection bookkeeping at the reviewed selection boundary."},
+        "tuple": {"status": "reviewed", "reason": "Standard type, iteration or control operation."}
+      }
+    }
+  }
+}

@@ -8,6 +8,7 @@ from numbers import Integral
 
 import numpy as np
 
+from particula._citation_guard import unqualified
 from particula.box_process import BoxProcess
 from particula.dynamics.chemistry.binding import (
     BoundMechanism,
@@ -109,6 +110,8 @@ def _solver(solver_type, problem, state, settings):
     )
 
 
+# Internal accepted steps can still be discarded by the enclosing box.
+@unqualified
 def _integrate_problem(problem, state, duration, settings, label):
     """Apply one trial budget across the full interval."""
     ode = _solver(AdaptiveSolver, problem, state, settings)

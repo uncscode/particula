@@ -1,0 +1,41 @@
+[
+  {
+    "id": "Bogacki1989Pair",
+    "type": "article-journal",
+    "title": "A 3(2) pair of Runge-Kutta formulas",
+    "author": [{"family": "Bogacki", "given": "P."}, {"family": "Shampine", "given": "L. F."}],
+    "issued": {"date-parts": [[1989]]},
+    "container-title": "Applied Mathematics Letters",
+    "volume": "2",
+    "issue": "4",
+    "page": "321-325",
+    "DOI": "10.1016/0893-9659(89)90079-7"
+  },
+  {
+    "id": "KPPRosenbrock",
+    "type": "software",
+    "title": "KPP: The Kinetic PreProcessor, Rosenbrock integrator",
+    "author": [{"family": "Sandu", "given": "Adrian"}, {"family": "Miehe", "given": "Philipp"}],
+    "version": "3.5.0",
+    "URL": "https://github.com/KineticPreProcessor/KPP/blob/3.5.0/int/rosenbrock.f90",
+    "note": "Coefficient source. Git blob baf1ef64538a5128db5e1154ac7fd1b39c41f665."
+  },
+  {
+    "id": "Blanes2024Splitting",
+    "type": "article-journal",
+    "title": "Splitting methods for differential equations",
+    "author": [{"family": "Blanes", "given": "Sergio"}, {"family": "Casas", "given": "Fernando"}, {"family": "Murua", "given": "Ander"}],
+    "issued": {"date-parts": [[2024]]},
+    "container-title": "Acta Numerica",
+    "volume": "33",
+    "page": "1-161",
+    "DOI": "10.1017/S0962492923000077"
+  },
+  {
+    "id": "NumPyHistogram",
+    "type": "document",
+    "title": "numpy.histogram",
+    "author": [{"literal": "NumPy Developers"}],
+    "URL": "https://numpy.org/doc/stable/reference/generated/numpy.histogram.html"
+  }
+]

@@ -1,0 +1,171 @@
+{
+  "schema_version": 1,
+  "module": "particula/execution/splitting.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "numerical-integration/methods.json",
+  "imports": ["from copy import deepcopy", "from dataclasses import dataclass", "from particula import _cpu_batch", "from particula.aerosol import Aerosol", "from particula.citations._collection import attempt, mark", "from particula.dynamics.dilution import DilutionStrategy", "from particula.execution.condensation_ode import CondensationODE", "from particula.execution.forcing import EnvironmentForcing", "from typing import Callable", "import numpy as np"],
+  "symbols": {
+    "<module>": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Defines deterministic compositions only."}],
+      "calls": {}
+    },
+    "Flow": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Declared continuous or exact component, with its own accuracy contract."}],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Standard type, iteration or control operation."}
+      }
+    },
+    "Flow.__post_init__": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Name, kind, callable and order checks do not select a flow."}],
+      "calls": {
+        "TypeError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "callable": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "isinstance": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "self.name.strip": {"status": "reviewed", "reason": "Storage, conversion or identity check only."},
+        "type": {"status": "reviewed", "reason": "Standard type, iteration or control operation."}
+      }
+    },
+    "SplitGroup": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Retains the explicit tree."}],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Standard type, iteration or control operation."}
+      }
+    },
+    "SplitGroup.__post_init__": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Rejects empty groups, duplicate names and inadequate declared Strang component order."}],
+      "calls": {
+        "TypeError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "_leaves": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "_order": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "any": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "isinstance": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "len": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "object.__setattr__": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "set": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "tuple": {"status": "reviewed", "reason": "Standard type, iteration or control operation."}
+      }
+    },
+    "_order": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Propagates declared order bounds without claiming achieved accuracy."}],
+      "calls": {
+        "_order": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "isinstance": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "min": {"status": "reviewed", "reason": "Standard type, iteration or control operation."}
+      }
+    },
+    "_leaves": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Traverses flow identities for validation and event bounds."}],
+      "calls": {
+        "_leaves": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "isinstance": {"status": "reviewed", "reason": "Standard type, iteration or control operation."}
+      }
+    },
+    "_advance": {
+      "decisions": [{"status": "mapped", "branch": "sequential", "scope": "splitting.sequential", "reason": "At least two children advance the full duration in seconds in listed order."}, {"status": "mapped", "branch": "strang", "scope": "splitting.strang", "reason": "Half intervals surround the full last child, then outer clocks advance the second halves in reverse order."}, {"branch": "one child or bare flow", "status": "no-independent-claim", "reason": "No composition. Nested groups can earn their own credit."}],
+      "calls": {
+        "_advance": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "_cpu_batch.validate": {"status": "reviewed", "reason": "Native box layout, detachment or input validation."},
+        "isinstance": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "len": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "mark": {"status": "reviewed", "reason": "Collection bookkeeping at the reviewed selection boundary."},
+        "node.advance": {"status": "unindexed", "reason": "Flow implementations can be arbitrary. No child method is inferred from its name or declared order."},
+        "reversed": {"status": "reviewed", "reason": "Standard type, iteration or control operation."}
+      }
+    },
+    "SplitSimulation": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "The whole cycle is the publication boundary."}],
+      "calls": {}
+    },
+    "SplitSimulation.__init__": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Checks and detaches initial state without advancing."}],
+      "calls": {
+        "TypeError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "_cpu_batch.detached": {"status": "reviewed", "reason": "Native box layout, detachment or input validation."},
+        "_cpu_batch.duration": {"status": "reviewed", "reason": "Native box layout, detachment or input validation."},
+        "_cpu_batch.require_no_gas_budget": {"status": "reviewed", "reason": "Native box layout, detachment or input validation."},
+        "_cpu_batch.validate": {"status": "reviewed", "reason": "Native box layout, detachment or input validation."},
+        "isinstance": {"status": "reviewed", "reason": "Standard type, iteration or control operation."}
+      }
+    },
+    "SplitSimulation.time": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Reads accepted seconds."}],
+      "calls": {}
+    },
+    "SplitSimulation.step": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Equal bounds do nothing. Shorten at forcing events and stage every child until final detachment. Failed cycles discard even earlier component steps."}],
+      "calls": {
+        "RuntimeError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "_advance": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "_cpu_batch.detached": {"status": "reviewed", "reason": "Native box layout, detachment or input validation."},
+        "_cpu_batch.duration": {"status": "reviewed", "reason": "Native box layout, detachment or input validation."},
+        "_leaves": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "accept": {"status": "reviewed", "reason": "Collection bookkeeping at the reviewed selection boundary."},
+        "attempt": {"status": "reviewed", "reason": "Collection bookkeeping at the reviewed selection boundary."},
+        "flow.advance._controls.get": {"status": "reviewed", "reason": "Storage, conversion or identity check only."},
+        "forcing.next_event": {"status": "reviewed", "reason": "Bounds the cycle by the next forcing knot."},
+        "min": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "type": {"status": "reviewed", "reason": "Standard type, iteration or control operation."}
+      }
+    },
+    "SplitSimulation.snapshot": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Detached read of accepted state."}],
+      "calls": {
+        "_cpu_batch.detached": {"status": "reviewed", "reason": "Native box layout, detachment or input validation."}
+      }
+    },
+    "_CondensationAdvance": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Stores restartable flow configuration."}],
+      "calls": {}
+    },
+    "_CondensationAdvance.__init__": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Copies strategy and solver controls."}],
+      "calls": {
+        "deepcopy": {"status": "reviewed", "reason": "Storage, conversion or identity check only."}
+      }
+    },
+    "_CondensationAdvance.__call__": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Restarts CondensationODE at the component boundary. Only accepted adaptive steps select a solver."}],
+      "calls": {
+        "CondensationODE": {"status": "reviewed", "reason": "Constructs a fresh CPU owner."},
+        "owner.snapshot": {"status": "reviewed", "reason": "Reads its detached state."},
+        "owner.step": {"status": "reviewed", "reason": "Delegates to the reviewed adaptive owner."}
+      }
+    },
+    "_DilutionAdvance": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Stores exact map configuration."}],
+      "calls": {}
+    },
+    "_DilutionAdvance.__init__": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Binds a dilution hazard in inverse seconds."}],
+      "calls": {
+        "DilutionStrategy": {"status": "reviewed", "reason": "Constructs the native dilution strategy."}
+      }
+    },
+    "_DilutionAdvance.__call__": {
+      "decisions": [{"branch": "dilution", "status": "outside-scope", "reason": "Exact per-box dilution is separate from scheduler credit."}],
+      "calls": {
+        "_cpu_batch.box_view": {"status": "reviewed", "reason": "Native box layout, detachment or input validation."},
+        "range": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "self._strategy.step": {"status": "unindexed", "reason": "Independent dilution implementation reviewed with chamber loss."}
+      }
+    },
+    "condensation_flow": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Declares a second-order minimum for the component."}],
+      "calls": {
+        "Flow": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "_CondensationAdvance": {"status": "reviewed", "reason": "Local delegation covered by the named definition."}
+      }
+    },
+    "dilution_flow": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Declares an exact map. No split on construction."}],
+      "calls": {
+        "Flow": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "_DilutionAdvance": {"status": "reviewed", "reason": "Local delegation covered by the named definition."}
+      }
+    }
+  }
+}

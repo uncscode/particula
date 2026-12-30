@@ -15,6 +15,7 @@ import numpy as np
 
 from particula import _cpu_batch
 from particula.aerosol import Aerosol
+from particula.citations._collection import attempt, mark
 
 
 @dataclass(frozen=True)
@@ -97,9 +98,13 @@ def _advance(node, state, time, duration):
         _cpu_batch.validate(result)
         return result
     if node.method == "sequential":
+        if len(node.children) > 1:
+            mark("splitting.sequential")
         for child in node.children:
             state = _advance(child, state, time, duration)
         return state
+    if len(node.children) > 1:
+        mark("splitting.strang")
     for child in node.children[:-1]:
         state = _advance(child, state, time, duration / 2)
     state = _advance(node.children[-1], state, time, duration)
@@ -154,16 +159,21 @@ class SplitSimulation:
             raise RuntimeError(
                 "cycle duration cannot advance floating-point time"
             )
-        candidate = _advance(
-            self.group, _cpu_batch.detached(self._state), self.time, duration
-        )
-        # Detach callback-owned results before they become accepted state.
-        accepted = _cpu_batch.detached(candidate)
-        self._state = accepted
-        self._time = (
-            bound if duration == bound - self.time else self.time + duration
-        )
-        self.completed_steps += 1
+        # A later component can invalidate earlier accepted ODE steps.
+        with attempt() as accept:
+            candidate = _advance(
+                self.group,
+                _cpu_batch.detached(self._state),
+                self.time,
+                duration,
+            )
+            # Detach callback-owned results before publishing the cycle.
+            self._state = _cpu_batch.detached(candidate)
+            self._time = (
+                bound if duration == bound - self.time else self.time + duration
+            )
+            self.completed_steps += 1
+            accept()
         return self.time
 
     def snapshot(self):

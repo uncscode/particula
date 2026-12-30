@@ -149,6 +149,27 @@ and its [CUDA companion](../../studies/validation/condensation/adaptive/adaptive
 compare radius and vapor errors during depletion. Both distinguish mass closure
 from trajectory accuracy; the small CUDA case is not an acceleration benchmark.
 
+### Cite the accepted CPU method
+
+Import `citations` from `particula` and put the stepping loop inside
+`with citations.collect() as run:`. After the block, inspect `run.cite()`.
+Use a fresh collection for each comparison. A successful `CondensationODE`
+or direct `AdaptiveSolver` step records the selected RK23, ROS2 or ROS3 pair.
+Construction, rejected trials and steps at an already reached bound add
+no solver credit. The solver masks calls inside its trial callbacks, so
+review the physical rate law and Jacobian separately.
+
+For `SplitSimulation`, each group of two or more children records its
+sequential or Strang order together with the accepted component methods
+when the whole cycle succeeds. A failed cycle discards its evidence.
+These rules cover the CPU owners above. Chemistry, parcel and device
+controllers have separate acceptance boundaries.
+
+Running the `size.histogram` analysis recipe in its own collection records
+the weighted histogram convention. Reading the archived time row supplies
+no evidence of a new integration. Keep the original run report alongside
+the analysis report to document both calculations.
+
 ### Statistical particles in an adaptive box
 
 Pass an aerosol containing `StatisticalParticleData` to `CondensationODE` with
