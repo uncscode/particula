@@ -103,11 +103,18 @@ contributed to your analysis.
 
 A successful download by search asset or single-file granule ID can identify
 a reviewed CMR collection. Listing, verifying a file, passing a plain URL or
-using an unknown collection adds no citation. Conflicting editions also
-receive no credit. Check the provider’s recommended citation for products
-without a verified reference, including the GOES-16 Deep Blue, OMPS limb
-profile and ATom comprehensive aerosol synthesis entries. The Sentinel-5P
-aerosol index is also outside the current citation coverage.
+using an unknown collection adds no citation. Particula checks the CMR
+identifiers and skips conflicts in recognized product directories and
+MODIS-style filenames. It cannot authenticate a manually edited asset.
+Keep the original search result. The Sentinel-5P aerosol index remains
+outside the current citation coverage.
+
+For the OMPS limb profile, include the access date from your receipt.
+The [provider’s citation instructions](https://omps.gesdisc.eosdis.nasa.gov/data/SNPP_OMPS_Level2/OMPS_NPP_LP_L2_AER_DAILY.2.5/doc/README.OMPS_NPP_LP_L2_AER_DAILY_v2.5.pdf)
+cover all three slits. For the ATom aerosol synthesis, the
+[ORNL DAAC guide](https://data.ornldaac.earthdata.nasa.gov/public/atom/ATom_Aerosol_Properties_V2/comp/ATom_Aerosol_Properties_V2.pdf)
+identifies revision 2.2 under the Version 2 DOI. Downloading that synthesis
+credits the combined product only.
 
 For a local MODIS surface, collecting a successful `read_mcd43_surface`
 call records the MCD43A1 parameters and the matching MCD43A2 quality flags

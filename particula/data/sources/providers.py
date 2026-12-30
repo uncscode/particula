@@ -125,9 +125,7 @@ _COLLECTIONS = {
 }
 
 
-def _cite_collection(
-    asset: EarthdataFile, product: re.Match[str] | None
-) -> None:
+def _cite_collection(asset: EarthdataFile, path: str) -> None:
     """Credit a selected CMR edition only when its identifiers agree."""
     if _current() is None or type(asset.collection_id) is not str:
         return
@@ -135,14 +133,28 @@ def _cite_collection(
     if edition is None or not isinstance(asset.query, dict):
         return
     name, version = edition
-    if product is not None:
-        # Use the receipt's product path only to veto conflicting evidence.
-        # LAADS uses three-digit archive codes for these CMR versions.
-        code = version
-        if asset.collection_id.endswith("-LAADS"):
-            code = _LAADS_CODES.get(version, version)
-        if product[1] != name or product[2] != code:
-            return
+    # Use recognizable archive metadata only to veto conflicting evidence.
+    # The product path alone never selects a work.
+    code = version
+    if asset.collection_id.endswith("-LAADS"):
+        code = _LAADS_CODES.get(version, version)
+    elif name == "MIL3DAE":
+        code = "004"
+    directory = re.search(r"/([A-Za-z][\w-]*)\.(\d+(?:\.\d+)*)/", path)
+    if directory and (
+        directory[1] != name or directory[2] not in (version, code)
+    ):
+        return
+    # LAADS places the edition in the filename, e.g. MOD04_L2.A...0005.061.
+    archive = re.search(r"/prod-lads/([^/]+)/", path)
+    if archive and archive[1] != name:
+        return
+    granule = re.search(
+        r"/([\w-]+)\.A\d{7}\.(?:(?:\d{4}|h\d{2}v\d{2})\.)?(\d{3})\.[^/]+$",
+        path,
+    )
+    if granule and (granule[1] != name or granule[2] != code):
+        return
     if (
         asset.version in (None, version)
         and asset.query.get("short_name", name) == name
@@ -194,7 +206,7 @@ def download_earthdata(url: str | EarthdataFile, target: str | Path) -> Path:
         headers={"Authorization": f"Bearer {token}"},
     )
     if asset is not None:
-        _cite_collection(asset, product)
+        _cite_collection(asset, path)
     return result
 
 
