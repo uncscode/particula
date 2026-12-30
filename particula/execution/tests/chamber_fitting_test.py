@@ -222,3 +222,29 @@ def test_response_binding_validation():
     ]:
         with pytest.raises(ValueError, match=match):
             simulate_chamber(chamber, TIMES, **{**settings, **overrides})
+
+
+@pytest.mark.warp
+def test_observed_chamber_fit():
+    """The normalized loss and resident fit have separate evidence."""
+    from particula import citations
+
+    series = ObservationSeries.create(TIMES, oracle(0.5, 1.1), COV)
+    replay = ChamberReplay(
+        coupled_case(),
+        TIMES,
+        **experiment("cpu"),
+        observations=series,
+        gradient=True,
+    )
+    exp = ChamberFitExperiment(replay, (("rates", 0),), (0,))
+    with citations.collect() as scored:
+        loss, _ = exp.evaluate([0.5], False)
+    assert scored.cite().snapshots()[0].data()["observed"] == ["design.chamber"]
+    with citations.collect() as fitted:
+        result = fit_experiments([exp], [(0.2, 1.0)], [[0.5]], max_iterations=1)
+    assert result.loss == pytest.approx(loss)
+    assert fitted.cite().snapshots()[0].data()["observed"] == [
+        "design.chamber",
+        "design.projected",
+    ]

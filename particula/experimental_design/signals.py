@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from particula.citations._collection import successful
 from particula.dynamics.chemistry.observations import ObservationSeries
 
 
@@ -167,6 +168,7 @@ class SignalContrast:
     unit: str
 
 
+@successful("design.contrast")
 def signal_contrast(observations, weights, covariance, *, confidence=0.95):
     """Estimate a prespecified linear effect across readings in like units.
 

@@ -1,0 +1,181 @@
+{
+  "schema_version": 1,
+  "scopes": [
+    {"id": "design", "kind": "family", "parents": ["particula"], "pending": "No single source applies to all experiment designs."},
+    {"id": "design.gaussian", "kind": "method", "parents": ["design"]},
+    {"id": "design.least_squares", "kind": "method", "parents": ["design"]},
+    {"id": "design.covariance", "kind": "method", "parents": ["design"]},
+    {"id": "design.conditional", "kind": "method", "parents": ["design"]},
+    {"id": "design.templates", "kind": "method", "parents": ["design"]},
+    {"id": "design.gap", "kind": "method", "parents": ["design"], "pending": "No source verified for resolving the lowest loss only when the runner-up gap strictly exceeds the user's threshold. Equality and ties remain unresolved."},
+    {"id": "design.chamber", "kind": "method", "parents": ["design"]},
+    {"id": "design.projected", "kind": "method", "parents": ["design"]},
+    {"id": "design.pvalue", "kind": "method", "parents": ["design"]},
+    {"id": "design.calibration", "kind": "method", "parents": ["design"]},
+    {"id": "design.power", "kind": "method", "parents": ["design"]},
+    {"id": "design.wilson", "kind": "method", "parents": ["design"]},
+    {"id": "design.limits", "kind": "method", "parents": ["design"], "pending": "The user chooses inclusive targets for the lower power and upper false-positive limits. No joint or selection-adjusted guarantee has been verified."},
+    {"id": "design.points", "kind": "method", "parents": ["design"], "pending": "No source verified for the user's simultaneous minimum power and maximum false-positive targets on supplied point estimates."},
+    {"id": "design.streams", "kind": "method", "parents": ["design"]},
+    {"id": "design.contrast", "kind": "method", "parents": ["design"]},
+    {"id": "design.exposure", "kind": "method", "parents": ["design"]},
+    {"id": "design.noise", "kind": "method", "parents": ["design"]},
+    {"id": "design.counts", "kind": "method", "parents": ["design"]},
+    {"id": "design.rounding", "kind": "method", "parents": ["design"]},
+    {"id": "design.censoring", "kind": "method", "parents": ["design"], "pending": "No instrument-specific source verified for masking readings strictly below a supplied limit after rounding."}
+  ],
+  "rules": [
+    {
+      "scope": "design.gaussian",
+      "work": "Do2008Gaussian",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "p. 1, multivariate density, and §5, Theorem 1",
+      "evidence": "fit_observations scores fixed or fitted predictions by half the squared norm of Cholesky-whitened training residuals. The supplied covariance is fixed across candidates, so density constants cancel. Finite readings use independent time blocks or one joint covariance."
+    },
+    {
+      "scope": "design.least_squares",
+      "work": "SciPyLeastSquares",
+      "category": "Implementation",
+      "priority": "P2",
+      "locator": "least_squares objective and parameters jac, method and loss",
+      "evidence": "Each nonempty parameter start uses SciPy's trust-region reflective solver with the supplied bounds, two-point differences and linear loss on whitened residuals. Particula retains the first lowest-cost successful start."
+    },
+    {
+      "scope": "design.covariance",
+      "work": "CeresCovariance",
+      "category": "Theory",
+      "priority": "P3",
+      "locator": "Introduction, full-column-rank Jacobian and non-identity observation covariance S",
+      "evidence": "For a locally resolved interior solution, Particula uses the inverse of JᵀJ for the whitened training Jacobian, with no residual variance rescaling. This is the local approximation only. Particula uses its own QR and rank checks and does not call Ceres."
+    },
+    {
+      "scope": "design.conditional",
+      "work": "Do2008MoreGaussian",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "§3.3, p. 8, distribution of xB given xA",
+      "evidence": "The held-out half squared loss subtracts the conditional mean shift from the held-out residual and whitens by the conditional covariance. The training-first block Cholesky factor implements the Schur complement with parameters held fixed."
+    },
+    {
+      "scope": "design.templates",
+      "work": "Do2008Gaussian",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "p. 1, multivariate density, and §3, diagonal covariance",
+      "evidence": "score_template_bank assumes independent errors with fixed channel standard deviations. For each candidate it takes the first minimum standardized training sum of squares and returns half the corresponding sum on a separate complete replicate. The density supports the loss only."
+    },
+    {
+      "scope": "design.chamber",
+      "work": "Do2008Gaussian",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "p. 1, normalized multivariate Gaussian density",
+      "evidence": "ChamberFitExperiment uses the full negative log density on each observed channel block. The replay adds the log Cholesky diagonal sum and half the observed dimension times log(2π) to the half squared whitened residual. Losses add over independent times and experiments."
+    },
+    {
+      "scope": "design.projected",
+      "work": "Birgin2014Projected",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "Algorithm 2.1, steps 1–3",
+      "evidence": "The resident fit tests the infinity norm of the unit projected gradient displacement in normalized box coordinates. It uses a safeguarded sᵀs/(sᵀy) step for positive curvature when available. Particula halves and reprojects on rejection and retains the step for nonpositive curvature. The paper's full line search and convergence results are outside this attribution."
+    },
+    {
+      "scope": "design.pvalue",
+      "work": "PhipsonSmyth2010",
+      "category": "Theory",
+      "priority": "P1",
+      "locator": "§4, p. 6 of corrected author copy, Monte Carlo p-value pᵤ",
+      "evidence": "monte_carlo_pvalue includes the observed score and counts calibration scores at least as large, giving (1 + count)/(B + 1) for B simulations. The paper's uniform-rank argument assumes continuous scores."
+    },
+    {
+      "scope": "design.pvalue",
+      "work": "Romano2019Quantiles",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "Appendix A, Lemma 1, lower bound for exchangeable ranks",
+      "evidence": "Apply the empirical quantile bound to all B + 1 exchangeable scores including the observation. Counting every equality in the upper tail makes the rank p-value conservative with ties, without random tie breaking."
+    },
+    {
+      "scope": "design.calibration",
+      "work": "PhipsonSmyth2010",
+      "category": "Theory",
+      "priority": "P1",
+      "locator": "§4, p. 6 of corrected author copy, Monte Carlo p-value pᵤ",
+      "evidence": "Inverting the plus-one rule allows floor(alpha × (B + 1)) rejecting ranks. calibrate_test uses the corresponding order statistic instead of computing each p-value. Zero available ranks give an infinite cutoff. This source supplies the continuous-score correction."
+    },
+    {
+      "scope": "design.calibration",
+      "work": "Romano2019Quantiles",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "Appendix A, empirical quantile definition and Lemma 2",
+      "evidence": "For a finite cutoff, use the lemma at 1 − alpha. The one-based rank is ceil((B + 1)(1 − alpha)). Exchangeability gives marginal coverage at least 1 − alpha including ties. Only a strictly larger fresh score rejects. Only the quantile lemma applies here."
+    },
+    {
+      "scope": "design.power",
+      "work": "Morris2019Simulation",
+      "category": "Definition",
+      "priority": "P1",
+      "locator": "§5.2, Table 6 and discussion of rejection rates",
+      "evidence": "calibrate_test estimates type I error and power separately as fractions of fresh null and alternative campaigns rejecting at the realized cutoff. These estimates condition on calibration and the supplied simulation models."
+    },
+    {
+      "scope": "design.wilson",
+      "work": "Wilson1927",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "p. 209, quadratic in the unknown proportion p",
+      "evidence": "SciPy's wilson option inverts the binomial score inequality without continuity correction. Each fresh rejection fraction gets its own two-sided 95% interval conditional on the cutoff, assuming independent Bernoulli trials within that group."
+    },
+    {
+      "scope": "design.streams",
+      "work": "NumPyParallelRandom",
+      "category": "Implementation",
+      "priority": "P3",
+      "locator": "SeedSequence spawning, child and grandchild streams",
+      "evidence": "evaluate_designs spawns per-design children for calibration, fresh null and alternative scores. simulate_experiment uses explicit spawn keys for reproducible campaign and run inputs. Stream allocation cannot establish independence of user-supplied scores."
+    },
+    {
+      "scope": "design.contrast",
+      "work": "PennStateLinearCombinations",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "Lesson 2, §2.3 Population Variance",
+      "evidence": "signal_contrast uses wᵀΣw for the variance of a prespecified weighted sum of like-unit readings. Particula takes its square root and uses a two-sided normal interval assuming a Gaussian contrast and known covariance."
+    },
+    {
+      "scope": "design.exposure",
+      "work": "TemmeNumericalMethods",
+      "category": "Definition",
+      "priority": "P3",
+      "locator": "§3.5(i), Eq. 3.5.2",
+      "evidence": "predict averages sampled responses across a finite exposure by composite trapezoidal integration. On a uniform grid the step duration cancels against the duration in the denominator. Point samples bypass quadrature."
+    },
+    {
+      "scope": "design.noise",
+      "work": "Do2008Gaussian",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "§2, Proposition 1 and §5, linear transformation interpretation",
+      "evidence": "InstrumentUncertainty multiplies independent standard normal draws by covariance factors for enabled fractional campaign gains or additive campaign, run and reading offsets. Covariance BBᵀ also follows for singular B by linearity. The sharing schedule and supplied magnitudes are instrument assumptions."
+    },
+    {
+      "scope": "design.counts",
+      "work": "NumPyPoisson",
+      "category": "Implementation",
+      "priority": "P3",
+      "locator": "Generator.poisson, parameter lam and Notes",
+      "evidence": "With a positive count conversion, observe draws Poisson counts with mean equal to the gain-adjusted signal times counts per unit, then divides by that factor before adding offsets."
+    },
+    {
+      "scope": "design.rounding",
+      "work": "NumPyRint",
+      "category": "Implementation",
+      "priority": "P3",
+      "locator": "numpy.rint, Notes on halfway values",
+      "evidence": "Positive resolutions select nearest-integer rounding in increment units, with halfway values going to the even integer before rescaling and detection checks."
+    }
+  ]
+}

@@ -2,7 +2,10 @@
 
 import numpy as np
 
+from particula.citations._collection import successful
 
+
+@successful("design.templates")
 def score_template_bank(
     training, held_out, templates, *, scale, device="numpy", batch_size=256
 ):

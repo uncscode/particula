@@ -1,0 +1,244 @@
+{
+  "schema_version": 1,
+  "module": "particula/experimental_design/inference.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "experimental-design/methods.json",
+  "imports": [
+    "from collections.abc import Callable, Mapping",
+    "from dataclasses import dataclass",
+    "from particula.citations._collection import mark, successful, suppress",
+    "from particula.experimental_design.signals import Signals",
+    "from scipy.linalg import cho_solve, qr, solve_triangular",
+    "from scipy.optimize import least_squares",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module setup", "reason": "Imports and declarations alone produce no result.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "CandidateFit": {
+      "decisions": [
+        {"branch": "support", "reason": "Declares the CandidateFit interface and fields. Calculations are reviewed on the individual calls.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define the result or configuration record."}
+      }
+    },
+    "_CovarianceBlock": {
+      "decisions": [
+        {"branch": "support", "reason": "Declares the _CovarianceBlock interface and fields. Calculations are reviewed on the individual calls.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "_CovarianceBlock.__init__": {
+      "decisions": [
+        {"branch": "observed submatrix", "reason": "Gather finite training then held-out channels in covariance units of channel products. Cholesky requires positive definiteness on the selected entries.", "scope": "design.gaussian", "status": "mapped"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "np.array_equal": {"status": "reviewed", "reason": "Check exact agreement of coordinates or symmetry."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Identify positions or ordering in the working arrays."},
+        "np.isfinite": {"status": "reviewed", "reason": "Test numerical validity or disabled limits."},
+        "np.isfinite(selected).all": {"status": "reviewed", "reason": "Reduce the numerical domain check for these entries."},
+        "np.ix_": {"status": "reviewed", "reason": "Identify positions or ordering in the working arrays."},
+        "np.linalg.cholesky": {"status": "reviewed", "reason": "Factor the selected training-first covariance."},
+        "np.sqrt": {"status": "reviewed", "reason": "Apply the scale or bound in the enclosing calculation."},
+        "selected.diagonal": {"status": "reviewed", "reason": "Read marginal variances."}
+      }
+    },
+    "_CovarianceBlock.whiten": {
+      "decisions": [
+        {"branch": "training", "reason": "Solve against the training factor in flattened time-major order to obtain dimensionless residuals.", "scope": "design.gaussian", "status": "mapped"}
+      ],
+      "calls": {
+        "residual.ravel": {"status": "reviewed", "reason": "Flatten the exposure and channel axes in matching order."},
+        "solve_triangular": {"status": "reviewed", "reason": "Whiten residuals with the appropriate lower factor."}
+      }
+    },
+    "_CovarianceBlock.score_test": {
+      "decisions": [
+        {"branch": "finite test entries", "reason": "Subtract the cross factor times the whitened training residual and solve with the trailing factor. With no training rows in a block this reduces to the marginal score. No test rows give None.", "scope": "design.conditional", "status": "mapped"}
+      ],
+      "calls": {
+        "float": {"status": "reviewed", "reason": "Convert a scalar to the working type."},
+        "residual.ravel": {"status": "reviewed", "reason": "Flatten the exposure and channel axes in matching order."},
+        "solve_triangular": {"status": "reviewed", "reason": "Whiten residuals with the appropriate lower factor."}
+      }
+    },
+    "_GaussianBlocks": {
+      "decisions": [
+        {"branch": "support", "reason": "Declares the _GaussianBlocks interface and fields. Calculations are reviewed on the individual calls.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "_GaussianBlocks.__init__": {
+      "decisions": [
+        {"branch": "shared or per-time", "reason": "Independent time blocks with a common channel matrix or one per reading. Skip wholly missing rows and require a finite training entry overall.", "scope": "design.gaussian", "status": "mapped"},
+        {"branch": "joint", "reason": "A full row-major matrix can couple times and channels. The same covariance is fixed across candidates.", "scope": "design.gaussian", "status": "mapped"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "_CovarianceBlock": {"status": "reviewed", "reason": "Delegate to the named calculation reviewed separately in this inventory."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a branch or validity predicate."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare numerical arrays for the reviewed calculation."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "Share the supplied entries over compatible axes."},
+        "np.isfinite": {"status": "reviewed", "reason": "Test numerical validity or disabled limits."},
+        "np.zeros": {"status": "reviewed", "reason": "Prepare numerical arrays for the reviewed calculation."},
+        "present[t].any": {"status": "reviewed", "reason": "Skip rows with no observations."},
+        "range": {"status": "reviewed", "reason": "Organize or traverse the declared entries."}
+      }
+    },
+    "_GaussianBlocks.whiten": {
+      "decisions": [
+        {"branch": "block assembly", "reason": "Concatenate the within-block solves without dense expansion.", "scope": "design.gaussian", "status": "mapped"}
+      ],
+      "calls": {
+        "block.whiten": {"status": "reviewed", "reason": "Whiten only training observations."},
+        "np.concatenate": {"status": "reviewed", "reason": "Combine arrays along the required output axis."}
+      }
+    },
+    "_GaussianBlocks.rank_inputs": {
+      "decisions": [
+        {"branch": "finite-difference error", "reason": "Undo whitening before bounding rounding using the marginal error, local readings and step scales. No source verified for this Particula cancellation heuristic.", "status": "unresolved"}
+      ],
+      "calls": {
+        "np.abs": {"status": "reviewed", "reason": "Apply the scale or bound in the enclosing calculation."},
+        "np.empty_like": {"status": "reviewed", "reason": "Prepare numerical arrays for the reviewed calculation."},
+        "np.finfo": {"status": "reviewed", "reason": "Determine floating-point precision for numerical checks."},
+        "np.max": {"status": "reviewed", "reason": "Apply the scale or bound in the enclosing calculation."},
+        "np.maximum": {"status": "reviewed", "reason": "Apply the scale or bound in the enclosing calculation."},
+        "np.sqrt": {"status": "reviewed", "reason": "Apply the scale or bound in the enclosing calculation."},
+        "np.where": {"status": "reviewed", "reason": "Apply the scale or bound in the enclosing calculation."},
+        "observed.ravel": {"status": "reviewed", "reason": "Flatten the exposure and channel axes in matching order."},
+        "slice": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "step_scale.max": {"status": "reviewed", "reason": "Check the extremal scale or eigenvalue."}
+      }
+    },
+    "_GaussianBlocks.score_test": {
+      "decisions": [
+        {"branch": "conditional sum", "reason": "Sum only observed test blocks. A zero score still contributes. An absent test set produces no conditional use.", "scope": "design.conditional", "status": "mapped"}
+      ],
+      "calls": {
+        "block.score_test": {"status": "reviewed", "reason": "Compute the held-out conditional contribution when present."},
+        "mark": {"status": "reviewed", "reason": "Control opt-in evidence at the reviewed result boundary."},
+        "scores.append": {"status": "reviewed", "reason": "Collect the selected entries in order."},
+        "sum": {"status": "reviewed", "reason": "Reduce the contributions to a total."}
+      }
+    },
+    "_local_covariance": {
+      "decisions": [
+        {"branch": "resolved interior parameters", "reason": "Compute inverse information with the triangular factor of the full whitened Jacobian, in original parameter units. No pseudoinverse or reduced chi-square scaling.", "scope": "design.covariance", "status": "mapped"},
+        {"branch": "withheld approximation", "reason": "Active bounds, too few readings, rank or numerical failures withhold covariance. The scaled Jacobian uses sign-oriented lexicographic ordering for tied pivots when rows exceed parameters and p > 1, pivoted QR and an SVD cutoff of 32 sqrt(p ε) times max(1, largest singular value). Ceres documents the information matrix, not this rank policy.", "status": "unresolved"}
+      ],
+      "calls": {
+        "cho_solve": {"status": "reviewed", "reason": "Use the whitened triangular factor to invert the local information."},
+        "covariance.diagonal": {"status": "reviewed", "reason": "Read marginal variances."},
+        "len": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "max": {"status": "reviewed", "reason": "Apply the scale or bound in the enclosing calculation."},
+        "np.abs": {"status": "reviewed", "reason": "Apply the scale or bound in the enclosing calculation."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a branch or validity predicate."},
+        "np.arange": {"status": "reviewed", "reason": "Identify positions or ordering in the working arrays."},
+        "np.argmax": {"status": "reviewed", "reason": "Identify positions or ordering in the working arrays."},
+        "np.eye": {"status": "reviewed", "reason": "Prepare numerical arrays for the reviewed calculation."},
+        "np.finfo": {"status": "reviewed", "reason": "Determine floating-point precision for numerical checks."},
+        "np.isfinite": {"status": "reviewed", "reason": "Test numerical validity or disabled limits."},
+        "np.isfinite(covariance).all": {"status": "reviewed", "reason": "Reduce the numerical domain check for these entries."},
+        "np.isfinite(rank_jacobian).all": {"status": "reviewed", "reason": "Reduce the numerical domain check for these entries."},
+        "np.isfinite(upper).all": {"status": "reviewed", "reason": "Reduce the numerical domain check for these entries."},
+        "np.lexsort": {"status": "reviewed", "reason": "Implement the local numerical rank screen."},
+        "np.linalg.matrix_rank": {"status": "reviewed", "reason": "Implement the local numerical rank screen."},
+        "np.linalg.qr": {"status": "reviewed", "reason": "Use the whitened triangular factor to invert the local information."},
+        "np.linalg.svd": {"status": "reviewed", "reason": "Implement the local numerical rank screen."},
+        "np.max": {"status": "reviewed", "reason": "Apply the scale or bound in the enclosing calculation."},
+        "np.maximum": {"status": "reviewed", "reason": "Apply the scale or bound in the enclosing calculation."},
+        "np.sqrt": {"status": "reviewed", "reason": "Apply the scale or bound in the enclosing calculation."},
+        "np.where": {"status": "reviewed", "reason": "Apply the scale or bound in the enclosing calculation."},
+        "qr": {"status": "reviewed", "reason": "Implement the local numerical rank screen."},
+        "scale.max": {"status": "reviewed", "reason": "Check the extremal scale or eigenvalue."}
+      }
+    },
+    "_fit_one": {
+      "decisions": [
+        {"branch": "free parameters", "reason": "Select the first minimum cost among successful SciPy starts, error if none converged. Only the returned prediction is reevaluated outside trial suppression.", "scope": "design.least_squares", "status": "mapped"},
+        {"branch": "fixed or fitted", "reason": "An empty parameter vector bypasses optimization and covariance. All returned candidates have half squared whitened training loss. Missing values remain NaN in physical residuals.", "scope": "design.gaussian", "status": "mapped"},
+        {"branch": "reported local uncertainty", "reason": "Select only when the fitted solution passed both rank and numerical checks.", "scope": "design.covariance", "status": "mapped"}
+      ],
+      "calls": {
+        "CandidateFit": {"status": "reviewed", "reason": "Package the declared outputs and metadata."},
+        "RuntimeError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "Signals": {"status": "reviewed", "reason": "Package the declared outputs and metadata."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "_local_covariance": {"status": "reviewed", "reason": "Delegate to the named calculation reviewed separately in this inventory."},
+        "blocks.rank_inputs": {"status": "reviewed", "reason": "Reconstruct unwhitened sensitivities and rounding scales."},
+        "blocks.score_test": {"status": "reviewed", "reason": "Compute the held-out conditional contribution when present."},
+        "blocks.whiten": {"status": "reviewed", "reason": "Whiten only training observations."},
+        "float": {"status": "reviewed", "reason": "Convert a scalar to the working type."},
+        "least_squares": {"status": "reviewed", "reason": "Fit whitened training errors from one start."},
+        "len": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "mark": {"status": "reviewed", "reason": "Control opt-in evidence at the reviewed result boundary."},
+        "min": {"status": "reviewed", "reason": "Select the lowest-cost converged start, keeping the first tie."},
+        "np.empty": {"status": "reviewed", "reason": "Prepare numerical arrays for the reviewed calculation."},
+        "np.isfinite": {"status": "reviewed", "reason": "Test numerical validity or disabled limits."},
+        "np.isfinite(values[measured]).all": {"status": "reviewed", "reason": "Reduce the numerical domain check for these entries."},
+        "predictor": {"status": "unindexed", "reason": "User-defined model and physical assumptions require separate verification."},
+        "predictor(parameters).aligned": {"status": "reviewed", "reason": "Check the candidate schedule and align its output units and names."},
+        "solutions.append": {"status": "reviewed", "reason": "Collect the selected entries in order."}
+      }
+    },
+    "_fit_one.residual": {
+      "decisions": [
+        {"branch": "support", "reason": "During a trial, align the predictor and subtract observations in channel units. Suppress incidental evidence for discarded trial evaluations.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "np.isfinite": {"status": "reviewed", "reason": "Test numerical validity or disabled limits."},
+        "np.isfinite(values[measured]).all": {"status": "reviewed", "reason": "Reduce the numerical domain check for these entries."},
+        "predictor": {"status": "unindexed", "reason": "User-defined model and physical assumptions require separate verification."},
+        "predictor(parameters).aligned": {"status": "reviewed", "reason": "Check the candidate schedule and align its output units and names."},
+        "suppress": {"status": "reviewed", "reason": "Control opt-in evidence at the reviewed result boundary."}
+      }
+    },
+    "_fit_one.objective": {
+      "decisions": [
+        {"branch": "optimizer residual", "reason": "Training entries only. The solver squares and halves the whitened vector.", "scope": "design.gaussian", "status": "mapped"}
+      ],
+      "calls": {
+        "blocks.whiten": {"status": "reviewed", "reason": "Whiten only training observations."},
+        "residual": {"status": "reviewed", "reason": "Align a trial prediction and subtract the observations."}
+      }
+    },
+    "fit_observations": {
+      "decisions": [
+        {"branch": "all candidates returned", "reason": "Shared starts, fixed measurement covariance and mask. No decision between candidates or simulation calibration is implied. A failure discards the entire attempt.", "scope": "design.gaussian", "status": "mapped"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "_GaussianBlocks": {"status": "reviewed", "reason": "Delegate to the named calculation reviewed separately in this inventory."},
+        "_fit_one": {"status": "reviewed", "reason": "Delegate to the named calculation reviewed separately in this inventory."},
+        "candidates.items": {"status": "reviewed", "reason": "Enumerate the named inputs in mapping order."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare numerical arrays for the reviewed calculation."},
+        "np.isfinite": {"status": "reviewed", "reason": "Test numerical validity or disabled limits."},
+        "np.isfinite(starts).all": {"status": "reviewed", "reason": "Reduce the numerical domain check for these entries."},
+        "successful": {"status": "reviewed", "reason": "Control opt-in evidence at the reviewed result boundary."}
+      }
+    },
+    "rank_candidates": {
+      "decisions": [
+        {"branch": "strict separation", "reason": "Sort finite losses ascending. Select the lowest only for a gap strictly greater than the supplied nonnegative margin, leaving exact ties and equality unresolved. This rule has no verified statistical calibration of its own.", "scope": "design.gap", "status": "pending"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "len": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "list": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "losses.values": {"status": "reviewed", "reason": "Enumerate the named inputs in mapping order."},
+        "np.isfinite": {"status": "reviewed", "reason": "Test numerical validity or disabled limits."},
+        "np.isfinite(list(losses.values())).all": {"status": "reviewed", "reason": "Reduce the numerical domain check for these entries."},
+        "sorted": {"status": "reviewed", "reason": "Order candidates by increasing loss."},
+        "successful": {"status": "reviewed", "reason": "Control opt-in evidence at the reviewed result boundary."}
+      }
+    }
+  }
+}

@@ -1,0 +1,215 @@
+{
+  "schema_version": 1,
+  "module": "particula/execution/chamber_fitting.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "experimental-design/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "from particula.citations._collection import mark, successful",
+    "from particula.dynamics.chemistry.inference import FitResult, _parameter_domain",
+    "from particula.execution._condensation_ode_kernels import FloatVector, IntVector",
+    "from particula.execution.inverse_chemistry import ChamberReplay",
+    "import numpy as np",
+    "import warp as wp"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module setup", "reason": "Imports and declarations alone produce no result.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "_bind": {
+      "decisions": [
+        {"branch": "support", "reason": "Map normalized box coordinates into replay controls in their physical units.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "_collect": {
+      "decisions": [
+        {"branch": "shared gradient", "reason": "Apply the parameter width chain rule and accumulate contributions into global slots.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "wp.atomic_add": {"status": "reviewed", "reason": "Accumulate a shared loss or derivative on device."}
+      }
+    },
+    "_collect_loss": {
+      "decisions": [
+        {"branch": "support", "reason": "Sum valid replay losses and penalize invalid trajectories with infinity.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "wp.atomic_add": {"status": "reviewed", "reason": "Accumulate a shared loss or derivative on device."},
+        "wp.float64": {"status": "reviewed", "reason": "Convert a scalar to the working type."}
+      }
+    },
+    "_update": {
+      "decisions": [
+        {"branch": "accepted step", "reason": "Check unit projected displacement against 1e-7 in infinity norm. With positive curvature use the squared displacement divided by its dot product with the gradient change, clipped to [1e-16, 1e6].", "scope": "design.projected", "status": "mapped"},
+        {"branch": "local search variant", "reason": "Particula tests monotone Armijo decrease with coefficient 1e-4, halves and reprojects after rejection and retains the step at nonpositive curvature. Birgin et al. Algorithm 2.2 uses a different line search. No convergence guarantee is transferred.", "status": "unresolved"}
+      ],
+      "calls": {
+        "range": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "wp.abs": {"status": "reviewed", "reason": "Apply the scale or bound in the enclosing calculation."},
+        "wp.bool": {"status": "reviewed", "reason": "Convert a scalar to the working type."},
+        "wp.clamp": {"status": "reviewed", "reason": "Bound the step or project coordinates onto the unit interval."},
+        "wp.float64": {"status": "reviewed", "reason": "Convert a scalar to the working type."},
+        "wp.isfinite": {"status": "reviewed", "reason": "Test numerical validity or disabled limits."},
+        "wp.max": {"status": "reviewed", "reason": "Apply the scale or bound in the enclosing calculation."}
+      }
+    },
+    "ChamberFitExperiment": {
+      "decisions": [
+        {"branch": "support", "reason": "Declares the ChamberFitExperiment interface and fields. Calculations are reviewed on the individual calls.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define the result or configuration record."}
+      }
+    },
+    "ChamberFitExperiment.__post_init__": {
+      "decisions": [
+        {"branch": "support", "reason": "Check distinct local control bindings, observed replay and global parameter indices.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "len": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "set": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "zip": {"status": "reviewed", "reason": "Organize or traverse the declared entries."}
+      }
+    },
+    "ChamberFitExperiment.fit_joint": {
+      "decisions": [
+        {"branch": "support", "reason": "Check experiment types before delegating the common-device optimizer.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "all": {"status": "reviewed", "reason": "Reduce a branch or validity predicate."},
+        "fit_chamber_experiments": {"status": "reviewed", "reason": "Delegate to the named calculation reviewed separately in this inventory."},
+        "isinstance": {"status": "reviewed", "reason": "Check the supported input or dispatch type."}
+      }
+    },
+    "ChamberFitExperiment.evaluate": {
+      "decisions": [
+        {"branch": "native replay", "reason": "Evaluate full normalized Gaussian negative log likelihood with or without gradients. NaNs omit observed channels and times are independent. A direct score also serves mixed host fits. No resident optimizer use follows from one evaluation.", "scope": "design.chamber", "status": "mapped"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "float": {"status": "reviewed", "reason": "Convert a scalar to the working type."},
+        "len": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "mark": {"status": "reviewed", "reason": "Control opt-in evidence at the reviewed result boundary."},
+        "np.array": {"status": "reviewed", "reason": "Prepare numerical arrays for the reviewed calculation."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare numerical arrays for the reviewed calculation."},
+        "np.isfinite": {"status": "reviewed", "reason": "Test numerical validity or disabled limits."},
+        "np.isfinite(values).all": {"status": "reviewed", "reason": "Reduce the numerical domain check for these entries."},
+        "self.replay.controls[name][i:i + 1].fill_": {"status": "reviewed", "reason": "Bind the local parameter value."},
+        "self.replay.download": {"status": "reviewed", "reason": "Read solver or score outputs from the execution device."},
+        "self.replay.run": {"status": "reviewed", "reason": "Evaluate the replay trajectory and normalized measurement objective."},
+        "type": {"status": "reviewed", "reason": "Check the supported input or dispatch type."},
+        "zip": {"status": "reviewed", "reason": "Organize or traverse the declared entries."}
+      }
+    },
+    "_validate_experiments": {
+      "decisions": [
+        {"branch": "support", "reason": "Require a shared gradient device and feasible bounds for every mapped control.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "len": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "zip": {"status": "reviewed", "reason": "Organize or traverse the declared entries."}
+      }
+    },
+    "_repeat_iterations": {
+      "decisions": [
+        {"branch": "support", "reason": "Repeat the same update within budget. CUDA graph replay and CPU early exit preserve the same stopping flag.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "done.numpy": {"status": "reviewed", "reason": "Read solver or score outputs from the execution device."},
+        "iteration": {"status": "reviewed", "reason": "Dispatch or replay the reviewed kernels."},
+        "range": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "wp.ScopedCapture": {"status": "reviewed", "reason": "Dispatch or replay the reviewed kernels."},
+        "wp.capture_launch": {"status": "reviewed", "reason": "Dispatch or replay the reviewed kernels."}
+      }
+    },
+    "_joint_loss": {
+      "decisions": [
+        {"branch": "native replay sum", "reason": "Sum per-experiment Gaussian losses with fixed covariance, accumulating width-scaled derivatives at shared parameter indices. No cross-experiment covariance is modeled.", "scope": "design.chamber", "status": "mapped"}
+      ],
+      "calls": {
+        "exp.replay.run": {"status": "reviewed", "reason": "Evaluate the replay trajectory and normalized measurement objective."},
+        "launch": {"status": "reviewed", "reason": "Dispatch or replay the reviewed kernels."},
+        "mark": {"status": "reviewed", "reason": "Control opt-in evidence at the reviewed result boundary."},
+        "type": {"status": "reviewed", "reason": "Check the supported input or dispatch type."},
+        "zip": {"status": "reviewed", "reason": "Organize or traverse the declared entries."}
+      }
+    },
+    "fit_chamber_experiments": {
+      "decisions": [
+        {"branch": "bounded resident search", "reason": "Choose the first least finite loss over starts even if the convergence flag is false. Both budgets cap trajectory evaluations. A single evaluation still checks projected stationarity.", "scope": "design.projected", "status": "mapped"},
+        {"branch": "native objective", "reason": "The executed ChamberReplay uses chamber_observation.whitening and gaussian_loss with the log determinant and Gaussian constant. External replay implementations are unverified.", "scope": "design.chamber", "status": "mapped"}
+      ],
+      "calls": {
+        "FitResult": {"status": "reviewed", "reason": "Package the declared outputs and metadata."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "_parameter_domain": {"status": "reviewed", "reason": "Apply the reviewed input validation and preparation."},
+        "_repeat_iterations": {"status": "reviewed", "reason": "Delegate to the named calculation reviewed separately in this inventory."},
+        "_validate_experiments": {"status": "reviewed", "reason": "Apply the reviewed input validation and preparation."},
+        "anchor_grad.zero_": {"status": "reviewed", "reason": "Initialize iteration or start state."},
+        "array": {"status": "reviewed", "reason": "Prepare the device buffers."},
+        "best.fill_": {"status": "reviewed", "reason": "Initialize iteration or start state."},
+        "done.zero_": {"status": "reviewed", "reason": "Initialize iteration or start state."},
+        "enumerate": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "evaluations.zero_": {"status": "reviewed", "reason": "Initialize iteration or start state."},
+        "float": {"status": "reviewed", "reason": "Convert a scalar to the working type."},
+        "int": {"status": "reviewed", "reason": "Convert a scalar to the working type."},
+        "iteration": {"status": "reviewed", "reason": "Dispatch or replay the reviewed kernels."},
+        "len": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "min": {"status": "reviewed", "reason": "Select the first lowest loss or the tighter evaluation budget."},
+        "np.divide": {"status": "reviewed", "reason": "Normalize nonfixed controls to the unit box."},
+        "np.isfinite": {"status": "reviewed", "reason": "Test numerical validity or disabled limits."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Prepare numerical arrays for the reviewed calculation."},
+        "range": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "replay.download": {"status": "reviewed", "reason": "Read solver or score outputs from the execution device."},
+        "rows.append": {"status": "reviewed", "reason": "Collect the selected entries in order."},
+        "step.fill_": {"status": "reviewed", "reason": "Initialize iteration or start state."},
+        "successful": {"status": "reviewed", "reason": "Control opt-in evidence at the reviewed result boundary."},
+        "tuple": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "wp.copy": {"status": "reviewed", "reason": "Prepare the device buffers."},
+        "zeros": {"status": "reviewed", "reason": "Prepare the device buffers."}
+      }
+    },
+    "fit_chamber_experiments.array": {
+      "decisions": [
+        {"branch": "support", "reason": "Upload floating-point vectors and track traffic.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "wp.array": {"status": "reviewed", "reason": "Prepare the device buffers."}
+      }
+    },
+    "fit_chamber_experiments.zeros": {
+      "decisions": [
+        {"branch": "support", "reason": "Allocate initialized device storage.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "wp.zeros": {"status": "reviewed", "reason": "Prepare the device buffers."}
+      }
+    },
+    "fit_chamber_experiments.launch": {
+      "decisions": [
+        {"branch": "support", "reason": "Dispatch the specified one-lane kernel.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "wp.launch": {"status": "reviewed", "reason": "Dispatch or replay the reviewed kernels."}
+      }
+    },
+    "fit_chamber_experiments.iteration": {
+      "decisions": [
+        {"branch": "support", "reason": "Reset objective and gradient, accumulate joint contributions and apply one update.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_joint_loss": {"status": "reviewed", "reason": "Delegate to the named calculation reviewed separately in this inventory."},
+        "grad.zero_": {"status": "reviewed", "reason": "Initialize iteration or start state."},
+        "launch": {"status": "reviewed", "reason": "Dispatch or replay the reviewed kernels."},
+        "loss.zero_": {"status": "reviewed", "reason": "Initialize iteration or start state."}
+      }
+    }
+  }
+}

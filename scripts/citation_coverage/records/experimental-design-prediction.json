@@ -1,0 +1,206 @@
+{
+  "schema_version": 1,
+  "module": "particula/experimental_design/prediction.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "experimental-design/methods.json",
+  "imports": [
+    "from collections.abc import Callable",
+    "from contextlib import ExitStack",
+    "from dataclasses import dataclass",
+    "from particula import _cpu_batch",
+    "from particula.citations._collection import attempt, mark",
+    "from particula.execution.ccn_recording import CCNObserver",
+    "from particula.execution.cpu_simulation import CPUSimulation",
+    "from particula.execution.optical_recording import OpticalHistory, OpticalObserver, read_optical_history",
+    "from particula.experimental_design.signals import Signals, intervals",
+    "from pathlib import Path",
+    "from tempfile import TemporaryDirectory",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module setup", "reason": "Imports and declarations alone produce no result.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "_validate_response": {
+      "decisions": [
+        {"branch": "support", "reason": "Require named physical inputs, unit and callable.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "TypeError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "any": {"status": "reviewed", "reason": "Reduce a branch or validity predicate."},
+        "callable": {"status": "reviewed", "reason": "Check the supported input or dispatch type."},
+        "f.strip": {"status": "reviewed", "reason": "Check for nonblank labels."},
+        "isinstance": {"status": "reviewed", "reason": "Check the supported input or dispatch type."},
+        "v.strip": {"status": "reviewed", "reason": "Check for nonblank labels."}
+      }
+    },
+    "StateResponse": {
+      "decisions": [
+        {"branch": "support", "reason": "Declares the StateResponse interface and fields. Calculations are reviewed on the individual calls.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define the result or configuration record."}
+      }
+    },
+    "StateResponse.__post_init__": {
+      "decisions": [
+        {"branch": "support", "reason": "Validate metadata before sampling a state.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_validate_response": {"status": "reviewed", "reason": "Apply the reviewed input validation and preparation."}
+      }
+    },
+    "ObserverResponse": {
+      "decisions": [
+        {"branch": "support", "reason": "Declares the ObserverResponse interface and fields. Calculations are reviewed on the individual calls.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define the result or configuration record."}
+      }
+    },
+    "ObserverResponse.__post_init__": {
+      "decisions": [
+        {"branch": "support", "reason": "Validate metadata before binding an observer.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_validate_response": {"status": "reviewed", "reason": "Apply the reviewed input validation and preparation."}
+      }
+    },
+    "equilibrium_ccn_response": {
+      "decisions": [
+        {"branch": "support", "reason": "Declare a channel for activated number per cubic metre. No signal has been evaluated.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ObserverResponse": {"status": "reviewed", "reason": "Package the declared outputs and metadata."}
+      }
+    },
+    "equilibrium_ccn_response.bind": {
+      "decisions": [
+        {"branch": "external method", "reason": "Bind the physical observer for activated number per cubic metre. Its aerosol model is outside this statistical review.", "status": "outside-scope"}
+      ],
+      "calls": {
+        "CCNObserver": {"status": "reviewed", "reason": "Delegate physical signal acquisition to the observer interface."}
+      }
+    },
+    "equilibrium_ccn_response.bind.values": {
+      "decisions": [
+        {"branch": "support", "reason": "Select the requested box and channel of activated number per cubic metre from the observer output.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "observer.arrays": {"status": "reviewed", "reason": "Delegate physical signal acquisition to the observer interface."}
+      }
+    },
+    "extinction_response": {
+      "decisions": [
+        {"branch": "support", "reason": "Declare a channel for extinction per metre. No signal has been evaluated.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ObserverResponse": {"status": "reviewed", "reason": "Package the declared outputs and metadata."}
+      }
+    },
+    "extinction_response.bind": {
+      "decisions": [
+        {"branch": "external method", "reason": "Bind the physical observer for extinction per metre. Its aerosol model is outside this statistical review.", "status": "outside-scope"}
+      ],
+      "calls": {
+        "OpticalHistory": {"status": "reviewed", "reason": "Delegate physical signal acquisition to the observer interface."},
+        "OpticalObserver": {"status": "reviewed", "reason": "Delegate physical signal acquisition to the observer interface."},
+        "Path": {"status": "reviewed", "reason": "Manage temporary resources for this prediction."},
+        "TemporaryDirectory": {"status": "reviewed", "reason": "Manage temporary resources for this prediction."},
+        "stack.enter_context": {"status": "reviewed", "reason": "Manage temporary resources for this prediction."}
+      }
+    },
+    "extinction_response.bind.values": {
+      "decisions": [
+        {"branch": "support", "reason": "Select the requested box and channel of extinction per metre from the observer output.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "np.concatenate": {"status": "reviewed", "reason": "Combine arrays along the required output axis."},
+        "observer.flush": {"status": "reviewed", "reason": "Delegate physical signal acquisition to the observer interface."},
+        "read_optical_history": {"status": "reviewed", "reason": "Delegate physical signal acquisition to the observer interface."}
+      }
+    },
+    "_step_windows": {
+      "decisions": [
+        {"branch": "support", "reason": "Convert seconds to integer step endpoints and reject off-grid or poorly resolved times.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "np.abs": {"status": "reviewed", "reason": "Apply the scale or bound in the enclosing calculation."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a branch or validity predicate."},
+        "np.isfinite": {"status": "reviewed", "reason": "Test numerical validity or disabled limits."},
+        "np.isfinite(steps).all": {"status": "reviewed", "reason": "Reduce the numerical domain check for these entries."},
+        "np.isscalar": {"status": "reviewed", "reason": "Check the supported input or dispatch type."},
+        "np.maximum": {"status": "reviewed", "reason": "Apply the scale or bound in the enclosing calculation."},
+        "np.rint": {"status": "reviewed", "reason": "Check grid alignment and convert endpoints to whole steps."},
+        "np.rint(steps).astype": {"status": "reviewed", "reason": "Store grid indices as integers."},
+        "np.spacing": {"status": "reviewed", "reason": "Determine floating-point precision for numerical checks."}
+      }
+    },
+    "_collect": {
+      "decisions": [
+        {"branch": "response sampling", "reason": "Collect finite scalar channels in declared order from detached snapshots or bound observers. NumPy advances stepwise and Warp in chunks. The physical run and arbitrary callback definitions require separate review.", "status": "outside-scope"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "_cpu_batch.detached": {"status": "reviewed", "reason": "Isolate mutable realization data."},
+        "any": {"status": "reviewed", "reason": "Reduce a branch or validity predicate."},
+        "bound.items": {"status": "reviewed", "reason": "Enumerate the named inputs in mapping order."},
+        "bound.values": {"status": "reviewed", "reason": "Enumerate the named inputs in mapping order."},
+        "data.values": {"status": "reviewed", "reason": "Enumerate the named inputs in mapping order."},
+        "int": {"status": "reviewed", "reason": "Convert a scalar to the working type."},
+        "isinstance": {"status": "reviewed", "reason": "Check the supported input or dispatch type."},
+        "len": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare numerical arrays for the reviewed calculation."},
+        "np.column_stack": {"status": "reviewed", "reason": "Combine arrays along the required output axis."},
+        "np.isfinite": {"status": "reviewed", "reason": "Test numerical validity or disabled limits."},
+        "np.isfinite(v).all": {"status": "reviewed", "reason": "Reduce the numerical domain check for these entries."},
+        "owner.run": {"status": "reviewed", "reason": "Delegate physical stepping and sampling to the chosen simulation owner."},
+        "owner.snapshot": {"status": "reviewed", "reason": "Delegate physical stepping and sampling to the chosen simulation owner."},
+        "owner.step": {"status": "reviewed", "reason": "Delegate physical stepping and sampling to the chosen simulation owner."},
+        "r.bind": {"status": "unindexed", "reason": "User-supplied response code may perform additional unreviewed calculations."},
+        "range": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "record": {"status": "unindexed", "reason": "User-supplied response code may perform additional unreviewed calculations."},
+        "response.sample": {"status": "unindexed", "reason": "User-supplied response code may perform additional unreviewed calculations."},
+        "rows[response.name].append": {"status": "reviewed", "reason": "Collect the selected entries in order."},
+        "values": {"status": "unindexed", "reason": "User-supplied response code may perform additional unreviewed calculations."}
+      }
+    },
+    "predict": {
+      "decisions": [
+        {"branch": "positive duration", "reason": "Average response values after sampling at each enclosed step. Composite trapezoidal weights include half endpoints. The step size cancels in division by elapsed seconds.", "scope": "design.exposure", "status": "mapped"},
+        {"branch": "instantaneous", "reason": "Use the single raw response at a coincident grid endpoint. No quadrature, measurement error, inference or power is implied.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "CPUSimulation": {"status": "reviewed", "reason": "Delegate physical stepping and sampling to the chosen simulation owner."},
+        "ExitStack": {"status": "reviewed", "reason": "Manage temporary resources for this prediction."},
+        "Signals": {"status": "reviewed", "reason": "Package the declared outputs and metadata."},
+        "TypeError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "_collect": {"status": "reviewed", "reason": "Sample finite responses at the required steps."},
+        "_step_windows": {"status": "reviewed", "reason": "Apply the reviewed input validation and preparation."},
+        "accept": {"status": "reviewed", "reason": "Control opt-in evidence at the reviewed result boundary."},
+        "all": {"status": "reviewed", "reason": "Reduce a branch or validity predicate."},
+        "attempt": {"status": "reviewed", "reason": "Control opt-in evidence at the reviewed result boundary."},
+        "intervals": {"status": "reviewed", "reason": "Apply the reviewed input validation and preparation."},
+        "isinstance": {"status": "reviewed", "reason": "Check the supported input or dispatch type."},
+        "len": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "mark": {"status": "reviewed", "reason": "Control opt-in evidence at the reviewed result boundary."},
+        "means.append": {"status": "reviewed", "reason": "Collect the selected entries in order."},
+        "np.arange": {"status": "reviewed", "reason": "Identify positions or ordering in the working arrays."},
+        "np.concatenate": {"status": "reviewed", "reason": "Combine arrays along the required output axis."},
+        "np.searchsorted": {"status": "reviewed", "reason": "Identify positions or ordering in the working arrays."},
+        "np.trapezoid": {"status": "reviewed", "reason": "Integrate samples over equally spaced step indices."},
+        "np.unique": {"status": "reviewed", "reason": "Identify positions or ordering in the working arrays."},
+        "process.prepare": {"status": "reviewed", "reason": "Delegate physical stepping and sampling to the chosen simulation owner."},
+        "set": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "stack.enter_context": {"status": "reviewed", "reason": "Manage temporary resources for this prediction."},
+        "tuple": {"status": "reviewed", "reason": "Organize or traverse the declared entries."}
+      }
+    }
+  }
+}

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import numpy as np
 import warp as wp
 
+from particula.citations._collection import mark, successful
 from particula.dynamics.chemistry.inference import FitResult, _parameter_domain
 from particula.execution._condensation_ode_kernels import FloatVector, IntVector
 from particula.execution.inverse_chemistry import ChamberReplay
@@ -171,6 +172,8 @@ class ChamberFitExperiment:
                     for n, i in self.controls
                 ]
             )
+        if type(self.replay) is ChamberReplay:
+            mark("design.chamber")
         return float(result), grads
 
 
@@ -213,6 +216,8 @@ def _joint_loss(experiments, launch, x, low, scale, loss, grad):
         ):
             launch(_bind, [x, low, scale, i, exp.replay.controls[group], j])
         exp.replay.run(True)
+        if type(exp.replay) is ChamberReplay:
+            mark("design.chamber")
         launch(_collect_loss, [exp.replay.loss, exp.replay.bad, loss])
         for (group, j), i in zip(
             exp.controls, exp.parameter_indices, strict=True
@@ -223,6 +228,7 @@ def _joint_loss(experiments, launch, x, low, scale, loss, grad):
             )
 
 
+@successful("design.projected")
 def fit_chamber_experiments(
     experiments, bounds, starts, *, max_iterations, max_evaluations
 ):
