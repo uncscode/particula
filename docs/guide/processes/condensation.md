@@ -531,7 +531,8 @@ The linearized resistance must stay positive and finite. For example,
 if `L < R T / M`, a very small heat factor can make the resistance
 nonpositive. Independent heat transfer then raises an error on CPU and
 in direct Warp calls. Prepared Warp runs report it on synchronization.
-Earlier substeps may already have run.
+These failures do not roll back prior updates. Discard the failed state
+and its diagnostics.
 
 When neither a `latent_heat_strategy` nor a positive scalar `latent_heat`
 fallback is configured, the step follows the isothermal path and reports

@@ -492,7 +492,8 @@ class PreparedSimulation:
             10: "pair exceeds van der Waals capture table domain",
             12: "invalid coagulation rate majorant",
             14: "crossings require finite, monotonically growing volume",
-            15: "Thermal resistance factor must be positive and finite",
+            15: "Thermal resistance must be positive and finite and the "
+            "mass transfer proposal must be finite",
             90: "GPU process produced invalid field values",
             91: "GPU particle-field event contract violated",
             92: "statistical event failed: check capacity, forcing or limits",

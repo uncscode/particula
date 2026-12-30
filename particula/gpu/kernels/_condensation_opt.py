@@ -1644,10 +1644,7 @@ def _single_launch_4substep_isothermal_coop(  # noqa: C901
     """Execute all 4 single-vapor substeps in one cooperative block launch."""
     box, tid = wp.tid()
     if failure:
-        # A peer block can latch a heat failure during this launch. Keep
-        # every exit uniform across threads participating in tile sums.
-        status = int(failure[0])
-        if wp.tile_sum(wp.tile(status))[0] != 0:
+        if failure[0] != 0:
             return
     bdim = wp.block_dim()
     n_slots = masses.shape[1]
@@ -2109,6 +2106,9 @@ def advance_fixed_substeps_optimized(  # noqa: C901
     if (
         use_tiled
         and n_gas == 1
+        # A cooperative block cannot guard another box's inventory if
+        # heat fails. Use separate proposal and commit launches instead.
+        and (n_boxes == 1 or not int(p.independent_heat))
         and n_particles <= 1024
         and p.provider is None
         and p.after_substep is None

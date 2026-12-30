@@ -178,3 +178,24 @@ def test_extreme_heat_limitation_and_nonpositive_resistance():
     assert actual / expected == pytest.approx(1.0, rel=1e-6)
     with pytest.raises(ValueError, match="Thermal resistance"):
         rate(*args, 1e5, K, SAT, D, **factors)
+
+
+@pytest.mark.parametrize("heat", [0.5, 0.6])
+def test_explicit_factors_reject_overflowing_thermal_resistance(heat):
+    """An explicit equal pair validates the same domain as a distinct pair."""
+    with (
+        np.errstate(over="ignore"),
+        pytest.raises(ValueError, match="Thermal resistance"),
+    ):
+        par.dynamics.get_mass_transfer_rate_latent_heat(
+            1.0,
+            1.0,
+            T,
+            M,
+            L,
+            K,
+            1e308,
+            D,
+            vapor_transition_factor=0.5,
+            heat_transition_factor=heat,
+        )

@@ -417,6 +417,12 @@ def get_mass_transfer_rate_latent_heat(
         temperature=temperature,
         molar_mass=molar_mass,
     )
+    if vapor_transition_factor is not None and not np.all(
+        np.isfinite(thermal_factor)
+    ):
+        raise ValueError(
+            "Thermal resistance factor must be positive and finite"
+        )
     r_specific = GAS_CONSTANT / molar_mass
     correction = thermal_factor / (r_specific * temperature)
     return np.asarray(isothermal_rate / correction, dtype=np.float64)

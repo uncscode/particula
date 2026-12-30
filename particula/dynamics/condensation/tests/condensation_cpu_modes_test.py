@@ -1110,3 +1110,19 @@ def test_blocked_independent_heat_preserves_small_finite_rates(mode):
         atol=0,
         rtol=2e-5 if mode == "mixed_precision" else 1e-12,
     )
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+@pytest.mark.parametrize("boxes,slots", [(1, 10), (2, 10), (1, 25_000)])
+def test_inactive_particles_do_not_require_a_thermal_balance(
+    mode, boxes, slots
+):
+    """Retained mass in a zero-count slot must not invalidate the rate."""
+    state, strategy = _multivapor_fixture(
+        boxes=boxes, slots=slots, n_vol=4, n_mat=4, latent=True
+    )
+    strategy._latent_heat_strategy = par.gas.ConstantLatentHeat(1e5)
+    strategy.heat_transition_factor = 1e-12
+    state.particles.population.fill(0.0)
+    process = par.dynamics.MassCondensation(strategy, algorithm_mode=mode)
+    np.testing.assert_array_equal(process.rate(state), 0.0)

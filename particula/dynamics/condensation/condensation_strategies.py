@@ -527,6 +527,9 @@ class CondensationStrategy(ABC):
         )
         heat = self._native_latent_heat_values(gas, temperature)
         factors = self._native_heat_factors(gas)
+        if factors is not None:
+            # Retained masses in unrepresented slots have no heat balance.
+            equilibrium[particle_data.population[0] == 0] = 0.0
         for source, target in zip(sources, targets, strict=True):
             mean_free_path = _vapor_path(
                 molar_mass=float(molar[source]),
