@@ -1,18 +1,18 @@
 """Read matching MODIS HDF4 parameter and quality tiles without network I/O."""
 
+import sys
+from contextlib import nullcontext
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 from particula import citations
+from particula.data import mcd43
 from particula.data.mcd43 import _tile, read_mcd43_surface
 
 
-def test_local_mcd43_tile(tmp_path):
-    """Exercise HDF field layout, scale, QA, dates, and spectral mapping."""
+def _write_tiles(paths):
     sd = pytest.importorskip("pyhdf.SD")
-    paths = [
-        tmp_path / f"{product}.A2001317.h21v06.061.1.hdf"
-        for product in ("MCD43A1", "MCD43A2")
-    ]
     with _tile(paths[0], sd.SDC.WRITE | sd.SDC.CREATE) as tile:
         for i in (1, 2):
             field = tile.create(
@@ -27,6 +27,31 @@ def test_local_mcd43_tile(tmp_path):
             )
             field[:] = np.array([[1, 0], [2, 255]], dtype=np.uint8)
             field.endaccess()
+
+
+@pytest.mark.parametrize("backend", ["memory", "hdf4"])
+def test_local_mcd43_tile(tmp_path, monkeypatch, backend):
+    """Check credit and QA even when the optional HDF4 reader is absent."""
+    paths = [
+        tmp_path / f"{product}.A2001317.h21v06.061.1.hdf"
+        for product in ("MCD43A1", "MCD43A2")
+    ]
+    if backend == "hdf4":
+        _write_tiles(paths)
+    else:
+        sd = SimpleNamespace(SDC=SimpleNamespace(READ=1))
+        monkeypatch.setitem(sys.modules, "pyhdf.SD", sd)
+        monkeypatch.setattr(
+            mcd43, "_tile", lambda path, mode: nullcontext(path)
+        )
+
+        def pixel(tile, field, row, col, with_parameters=False):
+            if tile == paths[1]:
+                return 1 if row == 0 else 2
+            return [50 * int(field[-1])] * 3
+
+        monkeypatch.setattr(mcd43, "_pixel", pixel)
+
     options = dict(wavelength_m=[645e-9, 858e-9], band_ids=[1, 2])
     with citations.collect() as accepted:
         surface = read_mcd43_surface(*paths, row=0, col=0, **options)

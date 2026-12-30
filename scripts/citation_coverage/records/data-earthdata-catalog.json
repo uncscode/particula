@@ -26,7 +26,8 @@
     },
     "aerosol_products": {
       "decisions": [
-        {"branch": "aerosol_products", "status": "no-independent-claim", "reason": "Cold and cached listings expose pinned identifiers. Neither branch consumes a product."}
+        {"branch": "aerosol_products", "status": "no-independent-claim", "reason": "Cold and cached listings expose pinned identifiers. Neither branch consumes a product."},
+        {"branch": "S5P_L2__AER_AI_HiR version 3", "status": "outside-scope", "reason": "The Sentinel-5P aerosol index remains available for discovery. Its dataset reference is outside this review and receives no automatic credit."}
       ],
       "calls": {
         "EarthdataAerosolProduct": {"status": "reviewed", "reason": "Read the packaged CSV without contacting CMR."},

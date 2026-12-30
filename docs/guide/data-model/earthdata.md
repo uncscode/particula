@@ -106,7 +106,8 @@ a reviewed CMR collection. Listing, verifying a file, passing a plain URL or
 using an unknown collection adds no citation. Conflicting editions also
 receive no credit. Check the provider’s recommended citation for products
 without a verified reference, including the GOES-16 Deep Blue, OMPS limb
-profile and ATom comprehensive aerosol synthesis entries.
+profile and ATom comprehensive aerosol synthesis entries. The Sentinel-5P
+aerosol index is also outside the current citation coverage.
 
 For a local MODIS surface, collecting a successful `read_mcd43_surface`
 call records the MCD43A1 parameters and the matching MCD43A2 quality flags
