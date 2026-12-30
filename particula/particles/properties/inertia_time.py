@@ -34,10 +34,10 @@ def get_particle_inertia_time(
         - r is the particle radius (m).
         - ν is the kinematic viscosity of the fluid (m²/s).
 
-    When the particle radius is comparable to or smaller than the gas
-    mean free path, multiply τ_p by the Cunningham factor C_c from
-    `get_cunningham_slip_correction` to account for slip. The corrected
-    time τ_p × C_c equals the particle mass times
+    To account for gas slip, multiply τ_p by the Cunningham factor C_c
+    from `get_cunningham_slip_correction`. Slip becomes more important
+    as the particle radius decreases relative to the gas mean free path.
+    The corrected time τ_p × C_c equals the particle mass times
     `get_aerodynamic_mobility(r, C_c, μ)` for dynamic viscosity μ = ρ_f × ν.
 
     Pass τ_p unchanged to `get_particle_settling_velocity_via_inertia`.
