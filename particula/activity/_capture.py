@@ -20,7 +20,11 @@ def _supported(value, depth=0):
 
 
 def _in_domain(arguments):
-    """Exclude extrapolations and unused particle slots from evidence."""
+    """Check bound parameter names for physical compositions and ratios."""
+    if "molar_mass_ratio" in arguments:
+        ratio = np.asarray(arguments["molar_mass_ratio"])
+        if ratio.dtype.kind not in "fiub" or not np.all(ratio > 0):
+            return False
     if "organic_mole_fraction" in arguments:
         x = np.asarray(arguments["organic_mole_fraction"])
         return x.dtype.kind in "fiub" and np.all((x >= 0) & (x <= 1))

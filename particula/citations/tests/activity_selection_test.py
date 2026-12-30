@@ -8,6 +8,7 @@ from particula.activity import (
     get_bat_activity_coefficients,
     get_blended_bat_excess_gibbs_energy_and_derivative,
     get_gibbs_free_energy_of_mixing,
+    get_organic_water_miscibility_threshold,
 )
 from particula.activity.water_activity import (
     get_bat_biphasic_water_activity,
@@ -169,3 +170,17 @@ def test_crossover_estimates_density_but_direct_bat_uses_supplied_density():
         get_bat_activity_coefficients(0.09, 0.5, 0.3, 1300.0)
     assert "activity.crossover.density" in _scopes(crossover)
     assert "activity.crossover.density" not in _scopes(direct)
+
+
+def test_threshold_requires_a_positive_mass_ratio_for_credit():
+    """The empirical boundary has no physical meaning for nonpositive ratios."""
+    ratios = np.array([0.09, -1.0])
+    expected = get_organic_water_miscibility_threshold(ratios)
+    with citations.collect() as invalid:
+        get_organic_water_miscibility_threshold(0.0)
+        actual = get_organic_water_miscibility_threshold(ratios)
+    np.testing.assert_array_equal(actual, expected)
+    assert not invalid.cite().data()["works"]
+    with citations.collect() as valid:
+        get_organic_water_miscibility_threshold(molar_mass_ratio=0.09)
+    assert _scopes(valid) == {"activity.bat.threshold"}

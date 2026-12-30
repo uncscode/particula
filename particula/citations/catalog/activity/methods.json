@@ -61,7 +61,7 @@
       "work": "Gorkowski2019BATMatlab",
       "category": "Implementation",
       "priority": "P3",
-      "locator": "BAT_properties_calculation_v1.m, lines 188–194",
+      "locator": "Matlab_source_code/Lowlevel_programs/BAT_module/BAT_properties_calculation_v1.m, lines 188–194",
       "evidence": "The water-to-organic density ratio uses a fixed water density of 0.997 g/cm³, equivalent to 997 kg/m³. This choice does not specify a temperature dependence."
     },
     {
@@ -77,7 +77,7 @@
       "work": "Gorkowski2019BATMatlab",
       "category": "Implementation",
       "priority": "P3",
-      "locator": "BAT_properties_calculation_v1.m, line 115",
+      "locator": "Matlab_source_code/Lowlevel_programs/BAT_module/BAT_properties_calculation_v1.m, line 115",
       "evidence": "The low-O:C vector gives the stored precision of the eight interleaved c₁ and c₂ parameters followed by exponent s₂ and multiplier s₁. Particula groups the odd and even entries into a1 and a2."
     },
     {
@@ -93,7 +93,7 @@
       "work": "Gorkowski2019BATMatlab",
       "category": "Implementation",
       "priority": "P3",
-      "locator": "BAT_properties_calculation_v1.m, line 116",
+      "locator": "Matlab_source_code/Lowlevel_programs/BAT_module/BAT_properties_calculation_v1.m, line 116",
       "evidence": "The mid-O:C vector gives the stored precision of the eight interleaved c₁ and c₂ parameters followed by exponent s₂ and multiplier s₁. Particula groups the odd and even entries into a1 and a2."
     },
     {
@@ -109,7 +109,7 @@
       "work": "Gorkowski2019BATMatlab",
       "category": "Implementation",
       "priority": "P3",
-      "locator": "BAT_properties_calculation_v1.m, line 117",
+      "locator": "Matlab_source_code/Lowlevel_programs/BAT_module/BAT_properties_calculation_v1.m, line 117",
       "evidence": "The high-O:C vector gives the stored precision of the eight interleaved c₁ and c₂ parameters followed by exponent s₂ and multiplier s₁. Particula groups the odd and even entries into a1 and a2."
     },
     {
@@ -133,7 +133,7 @@
       "work": "Gorkowski2019BATMatlab",
       "category": "Parameterization",
       "priority": "P2",
-      "locator": "single_phase_O2C_point_KGv3.m, line 4",
+      "locator": "Matlab_source_code/Lowlevel_programs/BAT_module/single_phase_O2C_point_KGv3.m, line 4",
       "evidence": "The executed threshold expression adds 0.225 to 0.205/[1 + exp(26.6(M_water/M_org − 0.12))]^0.843. Supplement Eq. (S14) prints 0.23. The code supplies Particula’s offset. This empirical O:C boundary guides fit selection and does not solve coexistence."
     },
     {
@@ -141,7 +141,7 @@
       "work": "Gorkowski2019BATMatlab",
       "category": "Implementation",
       "priority": "P3",
-      "locator": "BAT_properties_calculation_v1.m, lines 19–23 and 72–111",
+      "locator": "Matlab_source_code/Lowlevel_programs/BAT_module/BAT_properties_calculation_v1.m, lines 19–23 and 72–111",
       "evidence": "The five transition constants match the MATLAB sigmoids. Particula includes equality in the lower branch at 0.75 and 2 times the O:C threshold. MATLAB uses strict inequalities."
     },
     {
