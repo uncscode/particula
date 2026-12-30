@@ -363,6 +363,30 @@ def test_common_enhancement_preserves_tiny_heat_limited_flux(sign):
     np.testing.assert_allclose(actual, limit, rtol=1e-14, atol=0)
 
 
+@pytest.mark.parametrize("heat_flow", [1e100, 2e100])
+def test_ventilation_before_rounding_the_unventilated_flux(heat_flow):
+    """Both the isothermal and the heat-limited flux can underflow early."""
+    transport = np.array([1e-290, 1e-290])
+    pressure = np.array([1.0, -1e-50])
+    conductivity = np.array([1e-80, 0.0245])
+    actual = par.dynamics.get_mass_transfer_rate_latent_heat(
+        pressure,
+        transport,
+        T,
+        M,
+        L,
+        conductivity,
+        SAT,
+        D,
+        vapor_ventilation_factor=1e100,
+        heat_ventilation_factor=heat_flow,
+    )
+    slope = SAT * M / (R * T**2) * (L * M / (R * T) - 1)
+    resistance = 1e-100 + D * slope * L / (conductivity * heat_flow)
+    expected = (transport / resistance) * pressure * M / (R * T)
+    np.testing.assert_allclose(actual, expected, rtol=1e-14, atol=0)
+
+
 def test_particle_axis_in_broadcast_rate_helper():
     """A column varies by particle even when species and slot counts match."""
     rate = par.dynamics.get_mass_transfer_rate_latent_heat
