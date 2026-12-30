@@ -16,13 +16,29 @@ def observing(identifier):
     )
 
 
-def _numeric(value, depth=0):
-    """Check the original input without invoking conversion hooks again."""
+def _numeric(value):
+    """Inspect each sequence once and leave shape validation to NumPy."""
+    if type(value) is not list and type(value) is not tuple:
+        return _numeric_leaf(value)
+    pending = [value]
+    visited = set()
+    while pending:
+        sequence = pending.pop()
+        if id(sequence) in visited:
+            continue
+        visited.add(id(sequence))
+        for item in sequence:
+            if type(item) is list or type(item) is tuple:
+                pending.append(item)
+            elif not _numeric_leaf(item):
+                return False
+    return True
+
+
+def _numeric_leaf(value):
+    """Exclude opaque conversions and boolean arrays."""
     if type(value) is np.ndarray:
         return value.dtype.kind in "fiu"
-    if type(value) is list or type(value) is tuple:
-        # NumPy 2 accepts at most 64 axes. Bound cycles before conversion.
-        return depth < 64 and all(_numeric(item, depth + 1) for item in value)
     return native_real(value)
 
 
