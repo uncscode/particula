@@ -222,6 +222,9 @@ def test_incomplete_support():
     "cells",
     [
         (Cell(349, 352), *CELLS[1:]),
+        (Cell(351, 352), *CELLS[1:]),
+        (Cell(350, 351), Cell(351.5, 352), *CELLS[1:]),
+        (Cell(350, 351), Cell(351, 350.5), Cell(350.5, 352), *CELLS[1:]),
         (Cell(350, 351), *CELLS[1:]),
         (CELLS[0], Cell(351, 355), CELLS[2]),
         (Cell(350, 353), Cell(353, 355), CELLS[2]),
@@ -233,6 +236,24 @@ def test_invalid_support(cells):
     """Keep one sample per cell for gaps, overlaps and unresolved edges."""
     with pytest.raises(ValueError, match="resolve contiguous support"):
         integrate(replace(SPEC, cells=cells, flux=((1e8,) * len(cells),) * 3))
+
+
+def test_contiguous_split():
+    """Splitting a constant band preserves J at the maximum legal gap."""
+    split = replace(
+        SPEC,
+        cells=(Cell(350, 351), Cell(351, 352), *CELLS[1:]),
+        times_s=(0, 300),
+        flux=((1e8,) * 4,) * 2,
+    )
+    result = integrate(split)
+    baseline = integrate(SPEC)
+    assert result.history["times_s"] == [0, 300]
+    assert result.bands_per_s == (baseline.bands_per_s[0],) * 2
+    assert (
+        result.history["series"]["values"]
+        == [baseline.history["series"]["values"][0]] * 2
+    )
 
 
 @pytest.mark.parametrize(
