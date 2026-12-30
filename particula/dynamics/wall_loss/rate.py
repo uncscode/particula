@@ -9,6 +9,9 @@ from typing import Tuple, Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.dynamics._loss_citations import (
+    isolated_arithmetic as _isolated_arithmetic,
+)
 from particula.dynamics._loss_citations import wall_chain
 from particula.dynamics.properties.wall_loss_coefficient import (
     get_rectangle_wall_loss_coefficient_via_system_state,
@@ -84,7 +87,8 @@ def get_spherical_wall_loss_rate(
     )
 
     # Step 2: Calculate and return the wall loss rate
-    return -loss_coefficient * particle_concentration
+    with _isolated_arithmetic():
+        return -loss_coefficient * particle_concentration
 
 
 # pylint: disable=too-many-positional-arguments, too-many-arguments
@@ -150,7 +154,8 @@ def get_rectangle_wall_loss_rate(
     )
 
     # Step 2: Calculate and return the wall loss rate
-    return -loss_coefficient * particle_concentration
+    with _isolated_arithmetic():
+        return -loss_coefficient * particle_concentration
 
 
 def get_charged_wall_loss_rate(

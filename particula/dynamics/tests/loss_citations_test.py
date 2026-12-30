@@ -255,3 +255,40 @@ def test_citation_probe_preserves_mixing_overflow_warning():
     assert len(collected) == len(plain) == 1
     assert collected[0].filename == plain[0].filename
     assert not run.cite().snapshots()
+
+
+@pytest.mark.parametrize(
+    "query, geometry, scope",
+    [
+        (dynamics.get_spherical_wall_loss_rate, 0.5, "wall.spherical"),
+        (
+            dynamics.get_rectangle_wall_loss_rate,
+            (1.0, 2.0, 3.0),
+            "wall.rectangular",
+        ),
+    ],
+)
+@pytest.mark.parametrize("underflow", ["settling", "rate"])
+def test_wall_diagnostics_are_not_model_observations(
+    query, geometry, scope, underflow
+):
+    """Floating-point callbacks still run but supply no loss evidence."""
+    calls = []
+
+    def diagnostic(error, flag):
+        calls.append(dilution.get_dilution_rate(0.1, 1.0))
+
+    density = np.array([1e-315 if underflow == "settling" else 1000.0])
+    number = np.array([1e-320 if underflow == "rate" else 1e6])
+    args = (0.01, np.array([1e-7]), density, number, 298.0, 101325.0, geometry)
+    with np.errstate(under="call", call=diagnostic):
+        expected = query(*args)
+        expected_calls = calls.copy()
+        calls.clear()
+        with citations.collect() as run:
+            dilution.get_volume_dilution_coefficient(1.0, 0.1)
+            actual = query(*args)
+    assert calls == expected_calls and calls
+    np.testing.assert_array_equal(actual, expected)
+    assert {scope, "dilution.exchange"} <= _observed(run)
+    assert "dilution.rate" not in _observed(run)
