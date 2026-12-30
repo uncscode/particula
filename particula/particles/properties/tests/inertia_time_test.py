@@ -2,6 +2,7 @@
 
 import numpy as np
 import pytest
+from particula import particles
 from particula.particles.properties.inertia_time import (
     get_particle_inertia_time,
 )
@@ -51,6 +52,26 @@ def test_get_particle_inertia_time_array():
     )
 
     assert np.allclose(result, expected, atol=1e-10)
+
+
+def test_slip_corrected_inertia_time_matches_mass_times_mobility():
+    """Apply slip once across sphere diameters from 10 nm to 10 µm."""
+    diameter = np.array([0.01, 0.1, 1.0, 2.0, 10.0]) * 1e-6
+    radius = diameter / 2
+    particle_density = 1000.0  # kg/m³
+    air_density = 1.184  # kg/m³
+    viscosity = 1.837e-5  # Pa·s
+    mean_free_path = 66.48e-9  # m
+    slip = particles.get_cunningham_slip_correction(mean_free_path / radius)
+
+    tau = get_particle_inertia_time(
+        radius, particle_density, air_density, viscosity / air_density
+    )
+    mass = particle_density * np.pi * diameter**3 / 6
+    mobility = particles.get_aerodynamic_mobility(radius, slip, viscosity)
+
+    assert np.all(slip > 1)
+    np.testing.assert_allclose(tau * slip, mass * mobility, rtol=1e-14, atol=0)
 
 
 def test_get_particle_inertia_time_invalid():
