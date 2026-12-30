@@ -44,25 +44,32 @@ and a Theory section. When changing print colors, inspect A4 PDFs with
 background graphics on and off to check the page margins. Documentation
 CI always builds and verifies the full site. A push to upstream `main`
 can reuse the Chrome result from a verified merge group at the same head
-and base commits. Routine pull requests, merge groups and pushes without
-that proof run Chrome on six fixed pages, all affected numbered
-articles and two more pages drawn from the rest. Affected articles include
-those using changed figures or linking to a changed registered study, its
-downloads or its published results. Shared menu entries do not count as
-article references. Chrome also verifies the Handbook download links on
-the Theory landing page at both widths. Changes confined to the edition
-metadata, its test or the Handbook README can use the shorter selection.
-The same policy covers the Python CI workflow and queue replay, Handbook
-release automation, helper skill instructions and their validation guide,
-and AIOMFAC Python modules and tests outside package initializers. These
-paths do not render numbered articles. Affected articles still take
-precedence and any unclassified path still triggers a full run.
+and base commits.
+
+Changes to the Handbook or Theory run Chrome on **every numbered section**.
+This includes chapters, their figures and references, the notation registry,
+edition metadata, download links, Handbook tests and release tooling. Shared
+styles, templates, navigation and topic catalogs also require every page.
+One such change in a larger diff triggers the full run. Unknown paths,
+version bumps, uncertain comparisons, nightly runs, published releases
+and manual runs also use the full browser suite.
+
+For independent changes, routine pull requests, merge groups and pushes
+without reuse check six fixed pages, every affected article and two more
+pages drawn from the rest. Chrome also checks the Handbook download links
+on the Theory landing page at both widths. A changed study page, registered
+script or published result selects the articles that link to it. Links in
+the shared menu do not count. A study figure embedded in a chapter is book
+content, so changing that figure triggers the full run.
+
+The shorter run covers library and test changes, selected CI and helper
+tooling, and standalone study scripts, Markdown, CSV and JSON under
+`studies/<study>/`. Python citation records (`methods.json` and
+`works.csl.json` in the package catalog) and citation coverage JSON records
+can also use it. Direct book inputs take precedence over these rules.
 
 The Git tree determines the two rotating pages, so retrying
-the same content repeats the selection. Chrome logs both picks. Article
-registrations can include navigation and topic entries. Standalone catalog
-edits, shared rendering changes, version bumps, uncertain comparisons,
-nightly runs, published releases and manual runs use the full browser suite.
+the same content repeats the selection. Chrome logs both picks.
 To reproduce the shorter selection locally, set `THEORY_BASE_SHA` to the full
 base commit SHA. The comparison ends at the checked-out commit and excludes
 uncommitted edits. Keep the representative routes in

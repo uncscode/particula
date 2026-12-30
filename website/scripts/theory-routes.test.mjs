@@ -37,24 +37,49 @@ test('six fixed pages plus two distinct rotating pages per tree', () => {
   assert.throws(() => pick(files, 'a', all.slice(1)), /missing Theory/);
 });
 
-test('changed articles and shared figures are included before sampling', () => {
-  const articles = pick([
-    'docs/theory/optics/phase-functions.md', 'docs/theory/dynamics/boundary-layer.md',
-    'docs/theory/climate/index.md', 'docs/theory/index.md', 'particula/gas/model.py',
+test('book content and tooling always get the full suite, even in mixed diffs', () => {
+  const chapter = 'docs/theory/optics/phase-functions.md';
+  for (const file of [
+    chapter, 'docs/theory/climate/index.md', 'docs/theory/index.md',
+    'docs/images/shared.svg', 'docs/contribute/theory-style.md',
+    'docs/contribute/templates/theory-section.md', 'scripts/tests/handbook_science_test.py',
+    'scripts/tests/docs_theory_test.py', '.github/workflows/handbook.yml',
+    'website/handbook/README.md', 'website/handbook/VERSION',
+    'website/handbook/release.py', 'website/handbook/test_release.py',
+    'website/handbook/fonts.sh', 'website/handbook/sources.csv',
+    'website/src/components/handbook-downloads.mjs', 'website/scripts/handbook.test.mjs',
     'website/navigation.json', 'website/topics.json',
-  ]);
-  assert.deepEqual(articles.slice(0, 8), [...smoke, optics, climate]);
-  assert.equal(articles.length, 10);
-  assert.deepEqual(pick(['docs/images/shared.svg']), articles);
-  assert.deepEqual(pick(['docs/images/shared.svg'], 'a', all.slice(0, 9)), all.slice(0, 9));
+  ]) {
+    assert.deepEqual(pick(['particula/gas/model.py', file]), all, file);
+  }
+  assert.deepEqual(pick([chapter, 'website/navigation.json', 'website/topics.json']), all);
 });
 
-test('independent tooling keeps the sample plus every affected Theory article', () => {
+test('only independent citation records and standalone study inputs can sample', () => {
+  const records = [
+    'particula/citations/catalog/optics/methods.json',
+    'particula/citations/catalog/optics/works.csl.json',
+    'scripts/citation_coverage/records/optics-angular.json',
+  ];
+  const studies = ['studies/sunlight/day.py', 'studies/sunlight/README.md',
+    'studies/sunlight/case-v1.json', 'studies/cloud-1833/data/values.csv'];
+  assert.deepEqual(pick([...records, ...studies]), pick(['readme.md']));
+  for (const file of [
+    'particula/citations/catalog/optics/schema.json', 'scripts/citation_coverage/summary.json',
+    'studies/sunlight/page.astro', 'website/handbook/sources.csv', 'docs/theory/index.md',
+  ]) {
+    assert.deepEqual(pick([...records, file]), all, file);
+  }
+  // A registered book input wins over the independent path rules.
+  for (const file of [...records, ...studies]) {
+    const report = { ...inputs, [file]: [optics] };
+    assert.deepEqual(selectTheoryRoutes(all, report, { files: [file], tree: 'a' }).routes, all);
+  }
+});
+
+test('independent tooling keeps the sample', () => {
   const independent = [
-    '.github/workflows/pypi.yml', '.github/workflows/handbook.yml',
-    'scripts/ci_queue_replay.py', 'website/handbook/release.py',
-    'website/handbook/test_release.py', 'website/handbook/fonts.sh',
-    'website/handbook/VERSION',
+    '.github/workflows/pypi.yml', 'scripts/ci_queue_replay.py',
     'plugins/particula-helper/skills/particula-aerosol-chemistry/SKILL.md',
     'plugins/particula-helper/opencode/payload/skills/particula-aerosol-chemistry/SKILL.md',
     'plugins/particula-helper/references/repository-validation.md',
@@ -63,8 +88,6 @@ test('independent tooling keeps the sample plus every affected Theory article', 
     'packages/particula-aiomfac/tests/test_species_reservoirs.py',
   ];
   assert.deepEqual(pick(independent), pick(['readme.md']));
-  const article = 'docs/theory/optics/phase-functions.md';
-  assert.deepEqual(pick([...independent, article]), pick([article]));
   for (const file of [
     '.github/workflows/documentation.yml', 'website/handbook/part_indexes.py',
     'website/handbook/sources.csv', 'plugins/particula-helper/plugin.json',
@@ -88,7 +111,7 @@ test('full coverage for default runs, unknown paths and shared inputs', () => {
     'docs/theory/deleted.md', 'scripts/docs_site.py', 'particula/__init__.py',
     '.github/workflows/documentation.yml', 'other',
   ]) {
-    assert.deepEqual(pick(['docs/theory/climate/index.md', file]), all, file);
+    assert.deepEqual(pick(['readme.md', file]), all, file);
   }
 });
 
@@ -119,20 +142,29 @@ test('use the full commit range, both sides of renames and no working tree edits
   }
 });
 
-test('sample registered studies and edition metadata, keep unknown changes broad', () => {
+test('sample registered studies with all referring articles and two extra pages', () => {
   const study = 'docs/studies/validation/optics.py';
-  const figure = 'website/results/optics/figure-1-1.png';
+  const home = 'docs/studies/validation/optics/index.md';
+  const linked = 'website/results/optics/figure-1-1.png';
+  const embedded = 'website/results/optics/figure-2-1.png';
   const manifest = 'website/results/optics/manifest.json';
-  const report = { ...inputs, [study]: [optics, climate], [figure]: [optics, climate], [manifest]: [optics, climate] };
+  const readers = [optics, climate];
+  const report = {
+    ...inputs, [study]: readers, [home]: readers,
+    [linked]: readers, [manifest]: readers, [embedded]: all,
+  };
   const sample = files => selectTheoryRoutes(all, report, { files, tree: 'a' }).routes;
-  for (const file of [study, figure, manifest]) {
-    assert.deepEqual(sample([file]), pick(['docs/images/shared.svg']));
+  assert.deepEqual(sample([embedded]), all);
+  for (const file of [study, home, linked, manifest]) {
+    const chosen = sample([file, 'scripts/citation_coverage/records/optics-angular.json']);
+    assert.deepEqual(chosen.slice(0, 8), [...smoke, optics, climate]);
+    assert.equal(chosen.length, 10);
   }
-  const edition = ['website/handbook/README.md', 'website/src/components/handbook-downloads.mjs',
-    'website/scripts/handbook.test.mjs'];
-  assert.deepEqual(sample(edition), pick(['readme.md']));
+  assert.deepEqual(selectTheoryRoutes(all.slice(0, 9), report, {
+    files: [study], tree: 'a',
+  }).routes, all.slice(0, 9));
   for (const unknown of ['website/results/optics/deleted.png', 'docs/studies/unknown.py',
     'website/examples.json', 'website/src/components/HandbookDownloads.astro']) {
-    assert.deepEqual(sample([study, ...edition, unknown]), all);
+    assert.deepEqual(sample([study, unknown]), all);
   }
 });

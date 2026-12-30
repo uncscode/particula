@@ -13,19 +13,18 @@ const representatives = [
   '/theory/marine/spray-drops/',                 // Dense citations
 ];
 
-// These files don't render numbered articles. The browser still visits the
-// Theory landing page with the edition links at both widths on every run.
+// These also match the general contributor and Python test rules below.
+const bookFiles = new Set([
+  'docs/contribute/theory-style.md',
+  'scripts/tests/docs_theory_test.py',
+  'scripts/tests/handbook_science_test.py',
+]);
+
 const independentFiles = new Set([
-  '.github/workflows/handbook.yml',
   '.github/workflows/pypi.yml',
   'scripts/ci_queue_replay.py',
-  'website/handbook/README.md',
-  'website/handbook/VERSION',
-  'website/handbook/fonts.sh',
-  'website/handbook/release.py',
-  'website/handbook/test_release.py',
-  'website/scripts/handbook.test.mjs',
-  'website/src/components/handbook-downloads.mjs',
+  'docs/index.md',
+  'readme.md',
 ]);
 
 // Compare the complete checked-out merge result, including every queued PR.
@@ -52,25 +51,32 @@ export function selectTheoryRoutes(all, inputs, change) {
     if (!all.includes(path)) throw new Error('Update missing Theory representative: ' + path);
   }
 
-  // New articles register in both catalogs. Navigation is exercised at
-  // both widths even on short runs. Standalone catalog edits get all pages.
-  const articleChanged = files.some(file => file.startsWith('docs/theory/') && inputs[file]?.length);
   for (const file of files) {
+    if (bookFiles.has(file)) return { routes: all, reason: 'Handbook or Theory change' };
     if (Object.hasOwn(inputs, file)) {
+      // Registered studies are linked from articles. Chapters, figures and
+      // any other direct book inputs require every page, even in mixed diffs.
+      if (!file.startsWith('docs/studies/') && !file.startsWith('website/results/')) {
+        return { routes: all, reason: 'Handbook or Theory change' };
+      }
       for (const path of inputs[file]) {
         if (!all.includes(path)) throw new Error('Unknown verified Theory route: ' + path);
         selected.add(path);
       }
       continue;
     }
-    if (articleChanged && ['website/navigation.json', 'website/topics.json'].includes(file)) continue;
     // Only known independent changes get the shorter suite. Site tooling,
     // templates, versions and unfamiliar paths use every route.
     if (file !== 'particula/__init__.py' &&
         /^(particula|examples_tests|scripts\/tests)\/.+\.py$/.test(file)) continue;
     if (/^docs\/(guide|contribute|studies)\/.+\.md$/.test(file) &&
         !file.startsWith('docs/contribute/templates/')) continue;
-    if (file === 'docs/index.md' || file === 'readme.md' || independentFiles.has(file)) continue;
+    if (independentFiles.has(file)) continue;
+    // The Python citation catalog and its audit records are separate from
+    // chapter references and Handbook credits. Only known record names qualify.
+    if (/^particula\/citations\/catalog\/[^/]+\/(methods|works\.csl)\.json$/.test(file) ||
+        /^scripts\/citation_coverage\/records\/[^/]+\.json$/.test(file)) continue;
+    if (/^studies\/[^/]+\/.+\.(py|md|csv|json)$/.test(file)) continue;
     if (/^plugins\/particula-helper\/(opencode\/payload\/)?(skills\/[^/]+\/SKILL|references\/repository-validation)\.md$/.test(file)) continue;
     if (!file.endsWith('/__init__.py') &&
         /^packages\/particula-aiomfac\/(src\/particula_aiomfac|tests)\/[^/]+\.py$/.test(file)) continue;
