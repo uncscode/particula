@@ -53,7 +53,7 @@ def _freeze(value, *, particles=None, viscosity_override=False)
 
 Represent configuration as data, without retaining live objects.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L181-L222)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L181-L224)
 
 ## particula.execution.cpu_configuration._spherical_settling
 
@@ -77,7 +77,7 @@ def condensation_identity(strategy, *, dynamic_viscosity=None)
 
 Retain all declared CPU transport, mapping and thermodynamic inputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L225-L227)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L227-L229)
 
 ## particula.execution.cpu_configuration.cpu_process_identity
 
@@ -89,4 +89,4 @@ def cpu_process_identity(process, *, particles=None)
 
 Retain native configuration without imposing GPU capability limits.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L230-L253)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L232-L255)

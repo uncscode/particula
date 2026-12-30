@@ -18,7 +18,7 @@ heat fallback before constructing :class:`CondensationLatentHeat`.
 logger = logging.getLogger('particula')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_builder/condensation_latent_heat_builder.py#L28-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_builder/condensation_latent_heat_builder.py#L29-L29)
 
 ## particula.dynamics.condensation.condensation_builder.condensation_latent_heat_builder.CondensationLatentHeatBuilder
 
@@ -36,8 +36,9 @@ Fluent builder for :class:`CondensationLatentHeat`.
 
 - `latent_heat_strategy` (`LatentHeatStrategy | None`) — Optional latent heat strategy passed directly to the constructed condensation strategy.
 - `latent_heat` (`float | None`) — Optional positive scalar latent heat fallback in J/kg.
+- `heat_transition_factor` (`float | NDArray[np.float64] | None`) — Optional scalar or full-gas heat factor.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_builder/condensation_latent_heat_builder.py#L31-L248)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_builder/condensation_latent_heat_builder.py#L32-L282)
 
 ### particula.dynamics.condensation.condensation_builder.condensation_latent_heat_builder.CondensationLatentHeatBuilder._latent_heat_explicitly_set
 
@@ -47,7 +48,17 @@ Fluent builder for :class:`CondensationLatentHeat`.
 _latent_heat_explicitly_set = False
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_builder/condensation_latent_heat_builder.py#L68-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_builder/condensation_latent_heat_builder.py#L71-L71)
+
+### particula.dynamics.condensation.condensation_builder.condensation_latent_heat_builder.CondensationLatentHeatBuilder.heat_transition_factor
+
+*attribute* · *instance attribute*
+
+```python
+heat_transition_factor: float | NDArray[np.float64] | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_builder/condensation_latent_heat_builder.py#L69-L69)
 
 ### particula.dynamics.condensation.condensation_builder.condensation_latent_heat_builder.CondensationLatentHeatBuilder.latent_heat
 
@@ -57,7 +68,7 @@ _latent_heat_explicitly_set = False
 latent_heat: float | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_builder/condensation_latent_heat_builder.py#L67-L67)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_builder/condensation_latent_heat_builder.py#L70-L70)
 
 ### particula.dynamics.condensation.condensation_builder.condensation_latent_heat_builder.CondensationLatentHeatBuilder.latent_heat_strategy
 
@@ -67,7 +78,7 @@ latent_heat: float | None = None
 latent_heat_strategy: LatentHeatStrategy | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_builder/condensation_latent_heat_builder.py#L66-L66)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_builder/condensation_latent_heat_builder.py#L68-L68)
 
 ### particula.dynamics.condensation.condensation_builder.condensation_latent_heat_builder.CondensationLatentHeatBuilder.required_parameters
 
@@ -215,7 +226,7 @@ The builder starts with the common condensation transport inputs and
 no latent heat override so :meth:`build` only forwards optional latent
 heat configuration when it was explicitly provided.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_builder/condensation_latent_heat_builder.py#L47-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_builder/condensation_latent_heat_builder.py#L49-L71)
 
 ### particula.dynamics.condensation.condensation_builder.condensation_latent_heat_builder.CondensationLatentHeatBuilder._reset_optional_latent_heat_state
 
@@ -227,7 +238,7 @@ def _reset_optional_latent_heat_state() -> None
 
 Clear optional latent-heat settings for a fresh parameter load.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_builder/condensation_latent_heat_builder.py#L70-L75)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_builder/condensation_latent_heat_builder.py#L73-L79)
 
 ### particula.dynamics.condensation.condensation_builder.condensation_latent_heat_builder.CondensationLatentHeatBuilder.build
 
@@ -249,7 +260,31 @@ Validate parameters and create a latent-heat strategy.
 > scalar ``latent_heat`` is only passed when
 > :meth:`set_latent_heat` was called successfully.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_builder/condensation_latent_heat_builder.py#L218-L248)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_builder/condensation_latent_heat_builder.py#L250-L282)
+
+### particula.dynamics.condensation.condensation_builder.condensation_latent_heat_builder.CondensationLatentHeatBuilder.set_heat_transition_factor
+
+*method*
+
+```python
+def set_heat_transition_factor(factor: float | NDArray[np.float64] | None) -> CondensationLatentHeatBuilder
+```
+
+Prescribe heat conductance independently of mass accommodation.
+
+**Parameters**
+
+- `factor` (`float | NDArray[np.float64] | None`) — Dimensionless scalar or full-gas vector in (0, 1]. Pass None to share the vapor factor.
+
+**Returns**
+
+- (`CondensationLatentHeatBuilder`) — The builder instance for chaining.
+
+**Raises**
+
+- `ValueError` — If the factor is invalid or has more than one axis.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_builder/condensation_latent_heat_builder.py#L155-L176)
 
 ### particula.dynamics.condensation.condensation_builder.condensation_latent_heat_builder.CondensationLatentHeatBuilder.set_latent_heat
 
@@ -274,7 +309,7 @@ Set a positive finite scalar latent heat fallback.
 - `ValueError` — If ``latent_heat`` is None, array-like, non-finite,
 zero, or negative.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_builder/condensation_latent_heat_builder.py#L175-L216)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_builder/condensation_latent_heat_builder.py#L207-L248)
 
 ### particula.dynamics.condensation.condensation_builder.condensation_latent_heat_builder.CondensationLatentHeatBuilder.set_latent_heat_strategy
 
@@ -303,7 +338,7 @@ Store a latent heat strategy for direct passthrough.
 - `TypeError` — If ``latent_heat_strategy`` is not ``None`` and does not
 implement :class:`LatentHeatStrategy`.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_builder/condensation_latent_heat_builder.py#L146-L173)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_builder/condensation_latent_heat_builder.py#L178-L205)
 
 ### particula.dynamics.condensation.condensation_builder.condensation_latent_heat_builder.CondensationLatentHeatBuilder.set_parameters
 
@@ -317,7 +352,7 @@ Set required and optional parameters from a dictionary.
 
 **Parameters**
 
-- `parameters` (`dict[str, Any]`) — Required shared builder parameters plus optional ``update_gases``, ``latent_heat_strategy``, and ``latent_heat``.
+- `parameters` (`dict[str, Any]`) — Required shared builder parameters plus optional ``update_gases``, ``latent_heat_strategy``, ``latent_heat`` and ``heat_transition_factor``.
 
 **Returns**
 
@@ -327,7 +362,7 @@ Set required and optional parameters from a dictionary.
 
 - `ValueError` — If required keys are missing or any key is invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_builder/condensation_latent_heat_builder.py#L77-L144)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/condensation_builder/condensation_latent_heat_builder.py#L81-L153)
 
 ### particula.dynamics.condensation.condensation_builder.condensation_latent_heat_builder.CondensationLatentHeatBuilder.check_keys
 

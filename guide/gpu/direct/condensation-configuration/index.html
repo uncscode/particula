@@ -254,6 +254,14 @@ factor is
 <code dir="auto">thermal_factor_i = (D_i * L_i * p_surface_i / (T * k_thermal)) * (L_i / (T * R_specific_i) - 1) + R_specific_i * T</code>.
 Here <code dir="auto">p_surface_i</code> is the activity- and Kelvin-adjusted surface vapor pressure.
 An omitted sidecar, or exactly <code dir="auto">L_i = 0</code>, follows the exact isothermal branch.</p>
+<p>This expression assumes heat and vapor share a transition factor.
+For independent heat transfer, supply <code dir="auto">heat_transition_factor</code> as an
+active-device <code dir="auto">wp.float64</code> vector of shape <code dir="auto">(n_gas,)</code> in full gas order.
+Entries in (0, 1] multiply bulk heat conductance. In the thermal term
+alone, replace <code dir="auto">D_i</code> by <code dir="auto">D_i * f_v / f_h</code>. Each substep updates the vapor
+factor with radius and keeps the prescribed heat factor fixed.
+A nonpositive or nonfinite independent thermal resistance raises an error.
+See <a href="/theory/dynamics/condensation-equations/">Equation 5</a>.</p>
 <p>Optional keyword-only <code dir="auto">energy_transfer</code> is a caller-owned active-device
 <code dir="auto">wp.float64</code>, <code dir="auto">(B, Sg)</code>, write-only output in full gas order. It requires valid
 <code dir="auto">latent_heat</code>, is overwritten only after successful preflight, and is not a

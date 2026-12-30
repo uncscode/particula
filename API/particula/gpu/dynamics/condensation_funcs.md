@@ -145,6 +145,18 @@ Calculate the latent-heat thermal resistance factor.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/condensation_funcs.py#L99-L135)
 
+## particula.gpu.dynamics.condensation_funcs._transition_rate_wp
+
+*function*
+
+```python
+def _transition_rate_wp(delta: wp.float64, transport: wp.float64, temperature: wp.float64, molar: wp.float64, latent: wp.float64, conductivity: wp.float64, surface: wp.float64, diffusion: wp.float64, gas_constant: wp.float64, vapor: wp.float64, heat_factors: wp.array(dtype=wp.float64), independent: wp.int32, source: int) -> wp.float64
+```
+
+Return kg/s or flag an invalid independent balance for the caller.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/condensation_funcs.py#L215-L257)
+
 ## particula.gpu.dynamics.condensation_funcs.effective_surface_tension_wp
 
 *function*
@@ -176,7 +188,7 @@ unweighted arithmetic mean of all supplied species tensions instead.
 
 - (`wp.float64`) — Effective surface tension [N/m].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/condensation_funcs.py#L215-L268)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/condensation_funcs.py#L260-L313)
 
 ## particula.gpu.dynamics.condensation_funcs.first_order_mass_transport_k_wp
 
@@ -256,7 +268,7 @@ It returns zero when the selected particle has zero total moles.
 
 - (`wp.float64`) — Dimensionless water mole fraction, or zero for zero total moles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/condensation_funcs.py#L271-L310)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/condensation_funcs.py#L316-L355)
 
 ## particula.gpu.dynamics.condensation_funcs.water_activity_kappa_wp
 
@@ -293,4 +305,4 @@ zero.
 > activity. Atmospheric Chemistry and Physics, 7(8), 1961-1971.
 > https://doi.org/10.5194/acp-7-1961-2007
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/condensation_funcs.py#L313-L367)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/condensation_funcs.py#L358-L412)

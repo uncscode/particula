@@ -159,7 +159,7 @@ execution reuses that selection without downloading the particle state.</p>
 later substep fails, earlier transfers may already have been applied. Keep
 a snapshot when a failed call must be retried from its original state.</p>
 <p>This direct low-level GPU step uses an optional keyword-only caller-owned
-active-device <code dir="auto">wp.float64</code> <code dir="auto">latent_heat</code> sidecar with shape <code dir="auto">(n_species,)</code> in
+active-device <code dir="auto">wp.float64</code> <code dir="auto">latent_heat</code> sidecar with shape <code dir="auto">(n_gas,)</code> in
 each fixed substep. Its shipped rate is
 <code dir="auto">dm_i/dt = isothermal_rate_i / correction_i</code>, where
 <code dir="auto">isothermal_rate_i = k_i * Delta_p_i * M_i / (R * T)</code>,
@@ -170,12 +170,22 @@ resistance expression is
 using the activity- and Kelvin-adjusted <code dir="auto">p_surface_i</code>. Omitting latent heat, or
 setting a species entry to exactly zero, takes that species through the exact
 isothermal branch.</p>
+<p>This expression assumes heat and vapor share a transition factor.
+For independent heat transfer, supply <code dir="auto">heat_transition_factor</code> as an
+active-device <code dir="auto">wp.float64</code> vector of shape <code dir="auto">(n_gas,)</code> in full gas order.
+Entries in (0, 1] multiply bulk heat conductance. In the thermal term
+alone, replace <code dir="auto">D_i</code> by <code dir="auto">D_i * f_v / f_h</code>. Each substep updates the vapor
+factor with radius and keeps the prescribed heat factor fixed.
+Omitted or zero latent heat still gives the isothermal rate. A nonpositive
+or nonfinite independent thermal resistance raises an error.
+See <a href="/theory/dynamics/condensation-equations/">Equation 5</a>.</p>
 <p>Issue #1272 also ships optional keyword-only caller-owned active-device
-<code dir="auto">wp.float64</code> <code dir="auto">energy_transfer</code>, shape <code dir="auto">(n_boxes, n_species)</code>, as write-only
+<code dir="auto">wp.float64</code> <code dir="auto">energy_transfer</code>, shape <code dir="auto">(n_boxes, n_gas)</code>, as write-only
 diagnostic output. It requires valid latent heat, is overwritten only after
 successful preflight, and is not a third return item. Its signed whole-call
-identity is <code dir="auto">Q[box, species] = sum_particles(Delta m_finalized) * L[species]</code>:
-finalized <code dir="auto">Delta m</code> is kg, <code dir="auto">L</code> is J/kg, and <code dir="auto">Q</code> is J, so condensation is
+energy for a mapped gas is the sum over particles of the finalized
+transfer per particle times its represented count and the gas latent heat.
+Finalized transfer is in kg, <code dir="auto">L</code> in J/kg and <code dir="auto">Q</code> in J. Condensation is
 positive and evaporation negative (<code dir="auto">kg * J/kg = J</code>). The #1272 diagnostic uses strict
 <code dir="auto">rtol=1e-12, atol=1e-18</code> evidence. <code dir="auto">thermal_work</code> is validated but remains
 deferred and unused.</p>

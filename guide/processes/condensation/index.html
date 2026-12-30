@@ -135,7 +135,7 @@ show the revised time evolution.</p>
 or <code dir="auto">CondensationODE</code> selects the legacy viscosity path for reproducibility.
 That override can exceed the collision limit. Omit it for the default
 diffusion path, including when comparing with native Warp. The latent
-heat model still uses the same transition factor for both resistances.</p>
+heat model shares that vapor transition factor by default.</p>
 <p>The historical SIMBA native replay and Liu closed-reservoir comparison
 explicitly retain the viscosity convention of their reference models.
 The <a href="/studies/literature/xie-matrix/experiment/">tracer uptake study</a>
@@ -379,6 +379,35 @@ validated parameter loading or a strategy object. When both
 takes precedence. It records <code dir="auto">last_latent_heat_energy</code> each step (positive for
 condensation, negative for evaporation).</p>
 <div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="python"><code><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">aerosol, physics </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#B2CCD6;--1:#096E72">make_example</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#F78C6C;--1:#AA0982">0.018</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">particle, gas </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> aerosol.particles, aerosol.gas</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">latent </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> par.dynamics.</span><span style="--0:#B2CCD6;--1:#096E72">CondensationLatentHeat</span><span style="--0:#D6DEEB;--1:#403F53">(</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#7FDBCA;--1:#096E72">**</span><span style="--0:#82AAFF;--1:#3B61B0">physics</span><span style="--0:#D9F5DD;--1:#111111">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#D7DBE0;--1:#403F53">molar_mass</span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#F78C6C;--1:#AA0982">0.018</span><span style="--0:#D9F5DD;--1:#111111">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#D7DBE0;--1:#403F53">diffusion_coefficient</span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#F78C6C;--1:#AA0982">2e-5</span><span style="--0:#D9F5DD;--1:#111111">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#D7DBE0;--1:#403F53">accommodation_coefficient</span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#F78C6C;--1:#AA0982">1.0</span><span style="--0:#D9F5DD;--1:#111111">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#D7DBE0;--1:#403F53">latent_heat</span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#F78C6C;--1:#AA0982">2.4e6</span><span style="--0:#D9F5DD;--1:#111111">,</span><span style="--0:#82AAFF;--1:#3B61B0">  </span><span style="--0:#919F9F;--1:#5F636F"># J/kg fallback</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">particle, gas </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> latent.</span><span style="--0:#B2CCD6;--1:#096E72">step</span><span style="--0:#D6DEEB;--1:#403F53">(</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#D7DBE0;--1:#403F53">particle</span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#82AAFF;--1:#3B61B0">particle</span><span style="--0:#D9F5DD;--1:#111111">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#D7DBE0;--1:#403F53">gas_species</span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#82AAFF;--1:#3B61B0">gas</span><span style="--0:#D9F5DD;--1:#111111">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#D7DBE0;--1:#403F53">temperature</span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#F78C6C;--1:#AA0982">298.15</span><span style="--0:#D9F5DD;--1:#111111">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#D7DBE0;--1:#403F53">pressure</span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#F78C6C;--1:#AA0982">101325.0</span><span style="--0:#D9F5DD;--1:#111111">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#D7DBE0;--1:#403F53">time_step</span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#F78C6C;--1:#AA0982">1.0</span><span style="--0:#D9F5DD;--1:#111111">,</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">energy_released </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> latent.last_latent_heat_energy  </span><span style="--0:#919F9F;--1:#5F636F"># total energy [J]</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="aerosol, physics = make_example(0.018)particle, gas = aerosol.particles, aerosol.gaslatent = par.dynamics.CondensationLatentHeat(    **physics,    molar_mass=0.018,    diffusion_coefficient=2e-5,    accommodation_coefficient=1.0,    latent_heat=2.4e6,  # J/kg fallback)particle, gas = latent.step(    particle=particle,    gas_species=gas,    temperature=298.15,    pressure=101325.0,    time_step=1.0,)energy_released = latent.last_latent_heat_energy  # total energy [J]"><div></div></button></div></figure></div>
+<p>To vary mass accommodation while holding heat conductance fixed, set
+<code dir="auto">heat_transition_factor</code> on the strategy or in the factory parameters.
+The builder exposes <code dir="auto">set_heat_transition_factor</code>. Supply one dimensionless
+factor in (0, 1] for all gases
+or a vector in full gas order. A value of 1 gives continuum heat transfer.
+The factor stays fixed across radii and substeps. Omitting it shares the
+vapor factor, which changes with radius and mass accommodation.</p>
+<p>A thermal accommodation coefficient of 1 can still give a heat factor
+below 1. For example, one can evaluate the Fuchs–Sutugin function with
+thermal accommodation and a Knudsen number based on three times the air
+thermal diffusivity divided by the mean molecular speed of air and the
+drop radius. This is a model choice. Agreement with a numerical heat
+balance checks the approximation without establishing the heat law
+experimentally.</p>
+<p>For radius-dependent heat factors, call <code dir="auto">get_mass_transfer_rate_latent_heat</code>
+with broadcastable <code dir="auto">vapor_transition_factor</code> and <code dir="auto">heat_transition_factor</code>
+arrays. Use the same vapor factor already included in
+<code dir="auto">first_order_mass_transport</code>, with bulk diffusivity and conductivity.
+<a href="/theory/dynamics/condensation-equations/">Equation 5</a> shows why the
+ratio only enters the heat correction. A prescribed heat factor is part
+of the checkpoint configuration even if latent heat is disabled. It has
+no effect on isothermal rates. Start a new simulation to change the
+factor. Default checkpoints retain their existing identity.</p>
+<p>The linearized resistance must stay positive and finite. For example,
+if <code dir="auto">L &#x3C; R T / M</code>, a very small heat factor can make the resistance
+nonpositive. Independent heat transfer then raises an error on CPU and
+in direct Warp calls. Prepared Warp runs report it on synchronization.
+These failures do not roll back prior updates. Discard the failed state
+and its diagnostics.</p>
 <p>When neither a <code dir="auto">latent_heat_strategy</code> nor a positive scalar <code dir="auto">latent_heat</code>
 fallback is configured, the step follows the isothermal path and reports
 <code dir="auto">last_latent_heat_energy = 0.0</code>.</p>
@@ -387,22 +416,12 @@ sum the applied per-particle material transfer times represented counts and
 latent heat. For a PDF, weight each stored ordinate by its radius-node width. Condensation is positive and evaporation negative. The
 example regression checks this against the actual particle inventory change;
 it is a per-call diagnostic, not a temperature-evolution model.</p>
-<p>For the current shipped support boundary, CPU latent-heat conservation is the executable CPU
-integration baseline for future Epic D GPU parity work:
-<code dir="auto">particula/integration_tests/condensation_latent_heat_conservation_test.py</code>.
-It verifies only a finite nonzero condensation transfer, particle water
-gain, gas water loss, total water conservation, and final-step
-<code dir="auto">last_latent_heat_energy</code> agreement with the constant-latent-heat
-bookkeeping path. This baseline is CPU-only and diagnostic/reference only.</p>
-<p>The bounded, low-level direct GPU condensation path separately supports an
-optional per-species latent-rate correction in each of its four equal
-substeps, with CPU-oracle/Warp parity coverage. Omitting <code dir="auto">latent_heat</code>, or
-using a zero entry for a species, retains that species’ isothermal rate path.
-This is diagnostic bookkeeping, not temperature feedback or strategy/runnable
-thermal coupling. The direct path mutates gas concentration and its inventory finalization
-finalization conserves particle-plus-gas inventory per box and species. It does
-not provide strategy/runnable-level latent-heat support; the separate
-<code dir="auto">energy_transfer</code> diagnostic is described below.</p>
+<p>Prepared fixed-step Warp runs support constant latent heat and the
+same prescribed heat factors. The <a href="/guide/gpu/direct/condensation/">direct GPU step</a>
+uses four equal substeps and accepts a full-gas device vector. A zero
+latent heat entry retains the species’ isothermal rate. Both paths
+update gas and particle inventories and report signed energy without
+evolving temperature.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="condensationisothermalstaggered-two-pass-gauss-seidel">CondensationIsothermalStaggered (two-pass Gauss-Seidel)</h3><a class="sl-anchor-link" href="#condensationisothermalstaggered-two-pass-gauss-seidel"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “CondensationIsothermalStaggered (two-pass Gauss-Seidel)”</span></a></div>
 <p><code dir="auto">CondensationIsothermalStaggered</code> splits each timestep into two passes. Theta
 controls the first-pass fraction; batches are clipped to the particle count and
@@ -615,6 +634,11 @@ see <a href="/guide/processes/numerical-integration/#statistical-particles-in-an
 <td><code dir="auto">latent_heat</code></td>
 <td>Scalar fallback latent heat [J/kg].</td>
 <td><code dir="auto">0.0</code></td>
+</tr>
+<tr>
+<td><code dir="auto">heat_transition_factor</code></td>
+<td>Heat conductance multiplier in (0, 1], scalar or full gas order.</td>
+<td><code dir="auto">None</code> shares the vapor factor.</td>
 </tr>
 <tr>
 <td><code dir="auto">theta_mode</code></td>

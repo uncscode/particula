@@ -29,6 +29,18 @@ pressures to calculate dm/dt or other forms of particle growth and decay.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L1-L1)
 
+## particula.dynamics.condensation.mass_transfer._independent_heat_rate
+
+*function*
+
+```python
+def _independent_heat_rate(isothermal_rate, excess, base, vapor, heat)
+```
+
+Scale both conductances before division to avoid overflow in f_v/f_h.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L281-L290)
+
 ## particula.dynamics.condensation.mass_transfer._limited_mass_transfer
 
 *function*
@@ -39,7 +51,31 @@ def _limited_mass_transfer(mass_rate: NDArray[np.float64], time_step: float, gas
 
 Credit only evaporation that survives both particle inventory limits.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L651-L673)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L744-L766)
+
+## particula.dynamics.condensation.mass_transfer._thermal_excess
+
+*function*
+
+```python
+def _thermal_excess(diffusion_coefficient, latent_heat, vapor_pressure_surface, thermal_conductivity, temperature, molar_mass)
+```
+
+Return H times the specific gas constant and temperature [J/kg].
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L259-L278)
+
+## particula.dynamics.condensation.mass_transfer._transition_factor
+
+*function*
+
+```python
+def _transition_factor(value, name: str) -> NDArray[np.float64]
+```
+
+Validate a dimensionless transition reduction before broadcasting.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L293-L301)
 
 ## particula.dynamics.condensation.mass_transfer.get_first_order_mass_transport_k
 
@@ -161,7 +197,7 @@ par.dynamics.get_latent_heat_energy_released(
 >
 > Large magnitudes may overflow following NumPy's float64 behavior.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L338-L401)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L431-L494)
 
 ## particula.dynamics.condensation.mass_transfer.get_mass_transfer
 
@@ -213,7 +249,7 @@ par.dynamics.get_mass_transfer(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L467-L537)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L560-L630)
 
 ## particula.dynamics.condensation.mass_transfer.get_mass_transfer_of_multiple_species
 
@@ -260,7 +296,7 @@ par.dynamics.get_mass_transfer_of_multiple_species(
 # Output: array([...])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L595-L648)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L688-L741)
 
 ## particula.dynamics.condensation.mass_transfer.get_mass_transfer_of_single_species
 
@@ -306,7 +342,7 @@ par.dynamics.get_mass_transfer_of_single_species(
 # Output: array([...])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L540-L591)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L633-L684)
 
 ## particula.dynamics.condensation.mass_transfer.get_mass_transfer_rate
 
@@ -381,14 +417,18 @@ print(rate)  # kg/s
 *function*
 
 ```python
-def get_mass_transfer_rate_latent_heat(pressure_delta: Union[float, NDArray[np.float64]], first_order_mass_transport: Union[float, NDArray[np.float64]], temperature: Union[float, NDArray[np.float64]], molar_mass: Union[float, NDArray[np.float64]], latent_heat: Union[float, NDArray[np.float64]], thermal_conductivity: Union[float, NDArray[np.float64]], vapor_pressure_surface: Union[float, NDArray[np.float64]], diffusion_coefficient: Union[float, NDArray[np.float64]]) -> Union[float, NDArray[np.float64]]
+def get_mass_transfer_rate_latent_heat(pressure_delta: Union[float, NDArray[np.float64]], first_order_mass_transport: Union[float, NDArray[np.float64]], temperature: Union[float, NDArray[np.float64]], molar_mass: Union[float, NDArray[np.float64]], latent_heat: Union[float, NDArray[np.float64]], thermal_conductivity: Union[float, NDArray[np.float64]], vapor_pressure_surface: Union[float, NDArray[np.float64]], diffusion_coefficient: Union[float, NDArray[np.float64]], *, vapor_transition_factor: float | NDArray[np.float64] | None = None, heat_transition_factor: float | NDArray[np.float64] | None = None) -> Union[float, NDArray[np.float64]]
 ```
 
 Calculate non-isothermal mass transfer rate with latent heat.
 
-Applies the thermal resistance factor to the isothermal mass transfer
-rate. When latent heat is zero, the correction equals unity and the
-result matches get_mass_transfer_rate.
+The isothermal rate already includes vapor transition. By default
+heat shares that factor. To model separate conductances, supply both
+dimensionless factors in (0, 1], broadcastable with the rate inputs.
+Only the excess thermal resistance H is scaled, giving a divisor
+1 + H * vapor_transition_factor / heat_transition_factor. This
+linearization assumes a small surface temperature change and fixed
+activity and curvature. Zero latent heat gives the isothermal rate.
 
 **Parameters**
 
@@ -399,7 +439,9 @@ result matches get_mass_transfer_rate.
 - `latent_heat` (`Union[float, NDArray[np.float64]]`) — Latent heat of vaporization L [J/kg].
 - `thermal_conductivity` (`Union[float, NDArray[np.float64]]`) — Gas thermal conductivity kappa [W/(m·K)].
 - `vapor_pressure_surface` (`Union[float, NDArray[np.float64]]`) — Equilibrium vapor pressure at the surface [Pa].
-- `diffusion_coefficient` (`Union[float, NDArray[np.float64]]`) — Vapor diffusion coefficient D [m²/s].
+- `diffusion_coefficient` (`Union[float, NDArray[np.float64]]`) — Bulk vapor diffusion coefficient D [m²/s].
+- `vapor_transition_factor` (`float | NDArray[np.float64] | None`) (default: `None`) — Factor already in K = 4πrD f_v.
+- `heat_transition_factor` (`float | NDArray[np.float64] | None`) (default: `None`) — Factor multiplying bulk thermal conductivity. A value of 1 means continuum heat transport.
 
 **Returns**
 
@@ -407,10 +449,10 @@ result matches get_mass_transfer_rate.
 
 **Raises**
 
-- `ValueError` — If any validated inputs violate positive/nonnegative
-constraints.
+- `ValueError` — If only one factor is supplied, a factor is outside
+(0, 1], or the physical inputs or resistance are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L263-L335)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L304-L428)
 
 ## particula.dynamics.condensation.mass_transfer.get_radius_transfer_rate
 
@@ -466,7 +508,7 @@ print(rate)  # m/s
 # Output: [7.95774715e-14 3.97887358e-14]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L404-L464)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L497-L557)
 
 ## particula.dynamics.condensation.mass_transfer.get_thermal_resistance_factor
 
@@ -510,4 +552,4 @@ constraints.
 > - Topping, D., & Bane, M. (2022). Introduction to Aerosol
 >   Modelling. Equation 2.36.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L187-L260)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L187-L256)

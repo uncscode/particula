@@ -33,7 +33,7 @@ promised after a writer-capable failure.
 CPUCondensationAdapter = CPUCondensationExecutionAdapter
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L1053-L1053)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L1082-L1082)
 
 ## particula.execution.adapters.condensation.WarpCondensationAdapter
 
@@ -43,7 +43,7 @@ CPUCondensationAdapter = CPUCondensationExecutionAdapter
 WarpCondensationAdapter = WarpCondensationExecutionAdapter
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L1054-L1054)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L1083-L1083)
 
 ## particula.execution.adapters.condensation.CPUCondensationExecutionAdapter
 
@@ -63,7 +63,7 @@ return the original aerosol, and successful results declare state mutation.
 Backend exceptions propagate unchanged. This adapter is concrete-only and
 must be imported from ``particula.execution.adapters.condensation``.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L805-L864)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L807-L866)
 
 ### particula.execution.adapters.condensation.CPUCondensationExecutionAdapter.execute
 
@@ -90,7 +90,7 @@ Execute one exact CPU thermal correction state without fallback or
 - `ValueError` — If controls or the selected profile are invalid, latent
 heat is enabled, or the runnable returns another aerosol.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L817-L864)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L819-L866)
 
 ## particula.execution.adapters.condensation.CPUCondensationExecutionState
 
@@ -120,7 +120,7 @@ frozen fields prevent rebinding only.
 
 - `TypeError` — If ``state`` or ``runnable`` is not the required exact type.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L620-L668)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L622-L670)
 
 ### particula.execution.adapters.condensation.CPUCondensationExecutionState.context
 
@@ -130,7 +130,7 @@ frozen fields prevent rebinding only.
 context: object = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L646-L646)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L648-L648)
 
 ### particula.execution.adapters.condensation.CPUCondensationExecutionState.runnable
 
@@ -140,7 +140,7 @@ context: object = None
 runnable: MassCondensation
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L644-L644)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L646-L646)
 
 ### particula.execution.adapters.condensation.CPUCondensationExecutionState.state
 
@@ -150,7 +150,7 @@ runnable: MassCondensation
 state: CPUCondensationState
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L641-L641)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L643-L643)
 
 ### particula.execution.adapters.condensation.CPUCondensationExecutionState.sub_steps
 
@@ -160,7 +160,7 @@ state: CPUCondensationState
 sub_steps: object
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L643-L643)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L645-L645)
 
 ### particula.execution.adapters.condensation.CPUCondensationExecutionState.time_step
 
@@ -170,7 +170,7 @@ sub_steps: object
 time_step: object
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L642-L642)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L644-L644)
 
 ### particula.execution.adapters.condensation.CPUCondensationExecutionState.backend_payload
 
@@ -186,7 +186,7 @@ Return the exact caller-owned CPU aerosol payload.
 
 - (`Aerosol`) — The aerosol retained by the inventory finalization state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L662-L668)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L664-L670)
 
 ### particula.execution.adapters.condensation.CPUCondensationExecutionState.__init__
 
@@ -214,7 +214,7 @@ Validate exact inventory finalization-state and runnable carrier
 - `TypeError` — If ``state`` or ``runnable`` is not the required exact
 type.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L648-L659)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L650-L661)
 
 ## particula.execution.adapters.condensation.CPUCondensationState
 
@@ -399,7 +399,7 @@ This concrete-only adapter is imported from
 ``particula.execution.adapters.condensation``. It forwards the exact
 native kernel tuple without reconstructing it.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L867-L981)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L869-L990)
 
 ### particula.execution.adapters.condensation.WarpCondensationExecutionAdapter.execute
 
@@ -435,7 +435,7 @@ Direct errors propagate unchanged.
 - `ImportError` — If the optional Warp kernel cannot be imported after
 successful preflight.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L947-L981)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L953-L990)
 
 ### particula.execution.adapters.condensation.WarpCondensationExecutionAdapter.prepare
 
@@ -462,7 +462,7 @@ Validate and bind one resident state for repeated device enqueues.
 - `ValueError` — If controls, profile, or selected sidecars are invalid.
 - `ImportError` — If the optional Warp kernel cannot be imported.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L886-L945)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L888-L951)
 
 ## particula.execution.adapters.condensation.WarpCondensationExecutionState
 
@@ -487,7 +487,7 @@ Construction neither imports a kernel nor inspects retained resources.
 
 - `TypeError` — If ``state`` is not an exact ``WarpCondensationState``.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L671-L707)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L673-L709)
 
 ### particula.execution.adapters.condensation.WarpCondensationExecutionState.state
 
@@ -497,7 +497,7 @@ Construction neither imports a kernel nor inspects retained resources.
 state: WarpCondensationState
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L687-L687)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L689-L689)
 
 ### particula.execution.adapters.condensation.WarpCondensationExecutionState.time_step
 
@@ -507,7 +507,7 @@ state: WarpCondensationState
 time_step: object
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L688-L688)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L690-L690)
 
 ### particula.execution.adapters.condensation.WarpCondensationExecutionState.backend_payload
 
@@ -524,7 +524,7 @@ Return the exact caller-owned resident primary payload.
 - (`object`) — The ``(particles, gas, environment)`` tuple from the inventory
 - (`object`) — finalization state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L700-L707)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L702-L709)
 
 ### particula.execution.adapters.condensation.WarpCondensationExecutionState.__init__
 
@@ -550,7 +550,7 @@ Validate the exact inventory finalization Warp state carrier type.
 
 - `TypeError` — If ``state`` is not an exact ``WarpCondensationState``.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L690-L697)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L692-L699)
 
 ## particula.execution.adapters.condensation.WarpCondensationState
 
@@ -594,6 +594,7 @@ containers and sidecars remain caller-owned and mutable.
 - `species_binding` (`object | None`) (default: `None`) — Required explicit pinned species map for discrete or resolved particles; untagged carriers are rejected.
 - `surface_tension` (`object | None`) (default: `None`) — Optional material-order float64 vector [N/m].
 - `mass_accommodation` (`object | None`) (default: `None`) — Optional full-gas float64 dimensionless vector.
+- `heat_transition_factor` (`object | None`) (default: `None`) — Optional full-gas heat conductance factors.
 - `diffusion_coefficient_vapor` (`object | None`) (default: `None`) — Optional full-gas float64 vector [m²/s].
 - `reduction` (`str | None`) (default: `None`) — Optional fixed serial or chunked slot summation.
 
@@ -606,7 +607,7 @@ validation requires it.
 - `ValueError` — If primary metadata, required thermodynamics, writable
 output metadata, or writable-output ownership is invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L310-L617)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L310-L619)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.activity_surface
 
@@ -616,7 +617,7 @@ output metadata, or writable-output ownership is invalid.
 activity_surface: object | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L364-L364)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L365-L365)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.algorithm_mode
 
@@ -626,7 +627,7 @@ activity_surface: object | None = None
 algorithm_mode: str = 'optimized'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L375-L375)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L376-L376)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.config
 
@@ -636,7 +637,7 @@ algorithm_mode: str = 'optimized'
 config: CondensationExecutionConfig
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L359-L359)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L360-L360)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.diffusion_coefficient_vapor
 
@@ -646,7 +647,7 @@ config: CondensationExecutionConfig
 diffusion_coefficient_vapor: object | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L373-L373)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L374-L374)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.energy_transfer
 
@@ -656,7 +657,7 @@ diffusion_coefficient_vapor: object | None = None
 energy_transfer: object | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L368-L368)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L369-L369)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.environment
 
@@ -666,7 +667,7 @@ energy_transfer: object | None = None
 environment: object
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L362-L362)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L363-L363)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.gas
 
@@ -676,7 +677,17 @@ environment: object
 gas: object
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L361-L361)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L362-L362)
+
+### particula.execution.adapters.condensation.WarpCondensationState.heat_transition_factor
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+heat_transition_factor: object | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L377-L377)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.latent_heat
 
@@ -686,7 +697,7 @@ gas: object
 latent_heat: object | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L367-L367)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L368-L368)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.mass_accommodation
 
@@ -696,7 +707,7 @@ latent_heat: object | None = None
 mass_accommodation: object | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L372-L372)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L373-L373)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.mass_transfer
 
@@ -706,7 +717,7 @@ mass_accommodation: object | None = None
 mass_transfer: object | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L366-L366)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L367-L367)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.particles
 
@@ -716,7 +727,7 @@ mass_transfer: object | None = None
 particles: object
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L360-L360)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L361-L361)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.reduction
 
@@ -726,7 +737,7 @@ particles: object
 reduction: str | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L374-L374)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L375-L375)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.scratch_buffers
 
@@ -736,7 +747,7 @@ reduction: str | None = None
 scratch_buffers: object | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L365-L365)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L366-L366)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.species_binding
 
@@ -746,7 +757,7 @@ scratch_buffers: object | None = None
 species_binding: object | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L370-L370)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L371-L371)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.surface_tension
 
@@ -756,7 +767,7 @@ species_binding: object | None = None
 surface_tension: object | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L371-L371)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L372-L372)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.thermal_work
 
@@ -766,7 +777,7 @@ surface_tension: object | None = None
 thermal_work: object | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L369-L369)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L370-L370)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.thermodynamics
 
@@ -776,7 +787,7 @@ thermal_work: object | None = None
 thermodynamics: object
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L363-L363)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L364-L364)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.backend_payload
 
@@ -792,14 +803,14 @@ Return the three caller-owned primary containers by identity.
 
 - (`tuple[object, object, object]`) — The ``(particles, gas, environment)`` primary-container tuple.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L611-L617)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L613-L619)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.__init__
 
 *method*
 
 ```python
-def __init__(config: CondensationExecutionConfig, particles: object, gas: object, environment: object, thermodynamics: object, activity_surface: object | None = None, scratch_buffers: object | None = None, mass_transfer: object | None = None, latent_heat: object | None = None, energy_transfer: object | None = None, thermal_work: object | None = None, species_binding: object | None = None, surface_tension: object | None = None, mass_accommodation: object | None = None, diffusion_coefficient_vapor: object | None = None, reduction: str | None = None, algorithm_mode: str = 'optimized') -> None
+def __init__(config: CondensationExecutionConfig, particles: object, gas: object, environment: object, thermodynamics: object, activity_surface: object | None = None, scratch_buffers: object | None = None, mass_transfer: object | None = None, latent_heat: object | None = None, energy_transfer: object | None = None, thermal_work: object | None = None, species_binding: object | None = None, surface_tension: object | None = None, mass_accommodation: object | None = None, diffusion_coefficient_vapor: object | None = None, reduction: str | None = None, algorithm_mode: str = 'optimized', heat_transition_factor: object | None = None) -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L0-L0)
@@ -825,7 +836,7 @@ invalid.
 - `ValueError` — If required metadata, thermodynamics, or writable
 output ownership is invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L377-L428)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L379-L430)
 
 ### particula.execution.adapters.condensation.WarpCondensationState._validate_optional_outputs
 
@@ -845,7 +856,7 @@ Validate optional outputs and ownership against primary state.
 - `species` (`int`) — Number of validated species in the primary state.
 - `device` (`Any`) — Device metadata from the validated mass storage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L554-L608)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L556-L610)
 
 ### particula.execution.adapters.condensation.WarpCondensationState._validate_population_binding
 
@@ -857,7 +868,7 @@ def _validate_population_binding() -> None
 
 Require a matching native mapping without reading payloads.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L430-L438)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L432-L440)
 
 ### particula.execution.adapters.condensation.WarpCondensationState._validate_primary_arrays
 
@@ -881,7 +892,7 @@ Validate all primary Warp arrays and return the mass storage.
 
 - `ValueError` — If a required primary array is missing or malformed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L440-L552)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L442-L554)
 
 ## particula.execution.adapters.condensation._PreparedWarpCondensationBinding
 
@@ -908,7 +919,7 @@ not provided.
 - `prepared` (`Any`) — Private kernel record produced during preparation.
 - `enqueue` (`Any`) — Private device-only enqueue callable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L710-L745)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L712-L747)
 
 ### particula.execution.adapters.condensation._PreparedWarpCondensationBinding.enqueue
 
@@ -918,7 +929,7 @@ not provided.
 enqueue: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L731-L731)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L733-L733)
 
 ### particula.execution.adapters.condensation._PreparedWarpCondensationBinding.prepared
 
@@ -928,7 +939,7 @@ enqueue: Any
 prepared: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L730-L730)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L732-L732)
 
 ### particula.execution.adapters.condensation._PreparedWarpCondensationBinding.state
 
@@ -938,7 +949,7 @@ prepared: Any
 state: WarpCondensationExecutionState
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L729-L729)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L731-L731)
 
 ### particula.execution.adapters.condensation._PreparedWarpCondensationBinding.__init__
 
@@ -971,7 +982,7 @@ Enqueue the retained kernel call without repeating setup.
 existing runtime validation failure. Post-launch rollback is
 not provided.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L733-L745)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L735-L747)
 
 ## particula.execution.adapters.condensation._dtype_itemsize
 
@@ -1012,7 +1023,7 @@ Lazily resolve the prepared direct Warp kernel path after preflight.
 
 - `ImportError` — If the optional Warp kernel dependencies are unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L779-L802)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L781-L804)
 
 ## particula.execution.adapters.condensation._memory_range
 
@@ -1082,7 +1093,7 @@ Reject semantic latent heat at the selected isothermal boundary.
 
 - `ValueError` — If the configuration enables latent heat.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L764-L776)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L766-L778)
 
 ## particula.execution.adapters.condensation._validate_array
 
@@ -1155,7 +1166,7 @@ Validate semantic-profile sidecars before native kernel resolution.
 - `ValueError` — If a required sidecar is missing or incompatible with the
 selected latent-heat, activity, or surface-tension semantics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L984-L1049)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L1022-L1078)
 
 ## particula.execution.adapters.condensation._validate_time_step
 
@@ -1176,4 +1187,16 @@ Validate a non-boolean, finite, nonnegative real time step.
 - `TypeError` — If ``time_step`` is not a non-boolean real scalar.
 - `ValueError` — If ``time_step`` is non-finite or negative.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L748-L761)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L750-L763)
+
+## particula.execution.adapters.condensation._validate_warp_heat_sidecars
+
+*function*
+
+```python
+def _validate_warp_heat_sidecars(state: WarpCondensationState, configuration: CondensationConfiguration, device: Any) -> None
+```
+
+Check full-gas heat inputs before resolving the native kernel.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L993-L1019)
