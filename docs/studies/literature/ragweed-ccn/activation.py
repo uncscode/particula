@@ -4,6 +4,16 @@
 # How many extra droplets remain after growing fragments compete with
 # background particles for water? Compare two populations with identical
 # dry sizes and bulk water uptake using the saved Particula results.
+#
+# Extract the example ZIP and keep `figure-data.zip` beside `example.py`.
+# Leave that inner archive compressed. If you downloaded only the Python
+# file, get the [figure tables](data.md) and put them beside it. Run the
+# script with Polars installed. It reads saved counts on a CPU.
+#
+# In `native.csv`, level 6 selects the finer steady grid. Each level has
+# its own control (tag −1) and populations A (1024) and B (1025). In
+# `checks.csv`, excluding the pause removes a separate experiment with
+# a continental background and a different fragment size distribution.
 
 # %%
 from pathlib import Path
@@ -51,6 +61,9 @@ for tag, label in [(1024, "A"), (1025, "B")]:
 # Only B clears the chosen 5% line. Does that conclusion survive a
 # change in timing? Try 0.8 m/s for the first or last third of the time
 # and 0.2 m/s otherwise. Each motion has its own control.
+# Add the counts on background particles (`c_bg`) and fragments
+# (`c_frag`) to get the supplied total. Subtract the control in the
+# same row (`b_N`) and divide the gain by that control for the fraction.
 
 # %%
 for row in varied.iter_rows(named=True):
@@ -62,6 +75,10 @@ for row in varied.iter_rows(named=True):
     )
 
 # %% [markdown]
+# For B with the fastest ascent last, 5.22 extra droplets/cm³ falls
+# short of the 5% target of 0.05 × 108.71 = 5.44 droplets/cm³.
+# The output reports 4.80% using the unrounded row values.
+#
 # Both populations cross 5% when the fastest ascent comes first. Both
 # fall short when it comes last. This comparison assumes the reported
 # chamber yield reaches the parcel. The chamber study did not measure

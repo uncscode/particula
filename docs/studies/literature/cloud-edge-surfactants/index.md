@@ -24,6 +24,8 @@ In marine air rising at 0.2 m/s, three comparisons answer different questions ab
 | Add these seeds to the background aerosol | +80 | Net gain after about nine fewer background particles activated |
 | Replace 300 size-matched citric-acid seeds with the two surfactant recipes | +0.20 | Effect of changing seed chemistry at fixed particle supply |
 
+The two results near 89 droplets/cm³ answer different questions. In the marine parcel, add the octyl and dodecyl counts in the [top marine bar](https://github.com/uncscode/particula/blob/main/studies/cloud-edge-surfactants/plot_data/identity.csv) below (44.73 + 44.44 droplets/cm³, rounded separately). That sum counts droplets on the added seeds in one parcel. At the [smoke-cloud edge](cloud-edge.md), subtract the total counts for two inflow positions. That difference includes droplets on smoke particles as well.
+
 Across marine, diluted smoke, urban and boreal organic aerosol backgrounds at 0.2 and 1 m/s, the estimated differences from matched acid were all below 0.31 droplets/cm³. Several approached the numerical uncertainty in the activation cutoff. In the central calculations, octyl seeds produced slightly more droplets than dodecyl seeds. Other adsorption assumptions compatible with the source data reversed that ranking. In the same four backgrounds, a soluble organic vapor increased the total by 6.5–16.5 droplets/cm³. [Competing particles and organic co-condensation](backgrounds.md)
 
 ![Stacked bars separate droplets formed on octyl, dodecyl and background seeds in marine and urban air under three surface-tension assumptions.](../../../images/cloud-edge-surfactants/identity.png)
@@ -32,7 +34,7 @@ Across marine, diluted smoke, urban and boreal organic aerosol backgrounds at 0.
 
 Six fluctuating updrafts carried the same urban aerosol through a net ascent of 100 m at a mean of 0.2 m/s. The total ranged from **277 to 402 droplets/cm³**. In all six trajectories the central model still produced slightly fewer droplets on dodecyl than on octyl seeds, by 0.044–0.087/cm³. Across all four backgrounds each tested adsorption relation retained its own ranking as the updraft varied. Measuring adsorption in the actual mixtures would help establish which ranking applies.
 
-## Where dry air enters changes which droplets survive
+## Where dry air enters changes the droplet count
 
 Along 128 trajectories in a prescribed smoke-cloud flow, shifting the dry inflow raised the flux-weighted mean from 352.4 to 441.4 droplets/cm³. Replacing the surfactant recipes with matched acid preserved the 89.0/cm³ increase to the reported precision. With the target seeds removed entirely, the shift still added 83.8/cm³. Holding the concentrated tensions fixed reduced the response by 22.3/cm³ and assigned roughly 154–156 extra droplets/cm³ to target seeds, depending on the inflow position. The estimated contribution of surfactant chemistry to the response to moving the inflow changed sign under numerical refinement. The simulations resolve the effect of carrying low tension through dilution much more clearly. [Which particles account for the 89 extra droplets at the smoke-cloud edge?](cloud-edge.md)
 

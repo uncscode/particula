@@ -22,6 +22,12 @@ python studies/ragweed-ccn/replot.py
 
 Droplet counts, their differences and the contributions from background (bg) and fragment (frag) particles use cm⁻³ of final air. Peak supersaturation and relative gains use percent.
 
+### Check a result near the 5% threshold
+
+To recover the [effect of changing the background](ascent.md), open `narrow.csv` and select `path = pause` and `w = 0.4`. Read column `1005` for a geometric standard deviation of 1.005. The gain rises from **4.70%** for the background inferred from cloud condensation nuclei (`variant = base`) to **5.28%** for the one inferred from the size panel (`direct`). The values are already percentages.
+
+For a numerical check of the first case, look up `path = pause` and `label = 1.005` in `checks.csv`. The refined Particula calculation gives 4.84%. Comparing 4.70% with 4.84% keeps the background fixed, while comparing 4.70% with 5.28% keeps the CUDA solver fixed.
+
 ## Repeat the native calculation
 
 The [source tables (ZIP)](../../../../website/public/study-data/ragweed-ccn/source-data.zip) include the measurements, the two fine-mode assignments and the exact background grids. The [inventory model](../../../../studies/ragweed-ccn/model.py) checks the counter total, volume and mean κ. The [native replay](../../../../studies/ragweed-ccn/replay.py) uses the [sparse parcel integrator](../../../../studies/walser-saharan-sulfate/integrate.py). It checks the water budget, dry masses, final height and the two steady gains.

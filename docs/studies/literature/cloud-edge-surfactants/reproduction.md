@@ -2,6 +2,16 @@
 
 The measured surface tensions come from the publisher's workbook. The parcel and cloud-edge counts come from simulations. The figure tables contain the model values shown in the figures. You can redraw the paper on a CPU, including the relative activation plot, or repeat the cloud calculations with CUDA. [Study source and figure tables](https://github.com/uncscode/particula/tree/main/studies/cloud-edge-surfactants)
 
+## Check the mixing profile offline
+
+With Particula, NumPy, SciPy and Matplotlib installed, run this command from the repository root to redraw just the [cloud-edge profiles](cloud-edge.md) from the saved model results. This step works without the publisher files, Poppler or CUDA.
+
+```bash
+python studies/cloud-edge-surfactants/figures/render.py --figure cloud-edge
+```
+
+Open `docs/images/cloud-edge-surfactants/cloud-edge.png` and check the last pair of marine points against [cloud-edge.csv](https://github.com/uncscode/particula/blob/main/studies/cloud-edge-surfactants/plot_data/cloud-edge.csv). Select `resident = marine` and round `height_m` to the nearest metre before selecting 100 m. The stored heights differ slightly from whole metres. The closed parcel (`exchange = 0`) ends at 392.99 droplets/cm³ and the parcel with urban inflow (`exchange = 0.15`) at 437.35. This checks the plot against its inputs. To test a different exchange fraction, rerun the parcel calculation.
+
 ## Recover the measurements and redraw the figures
 
 Start in the repository root with Python 3.12 or later, Particula, NumPy, SciPy, Matplotlib, Pillow and Poppler's `pdfimages` on the path. With the Python environment active, run the following commands.
