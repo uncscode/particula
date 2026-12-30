@@ -55,10 +55,12 @@ test('book content and tooling always get the full suite, even in mixed diffs', 
   assert.deepEqual(pick([chapter, 'website/navigation.json', 'website/topics.json']), all);
 });
 
-test('only independent citation records and standalone study inputs can sample', () => {
+test('independent citation reports, records and standalone studies can sample', () => {
   const records = [
     'particula/citations/catalog/optics/methods.json',
     'particula/citations/catalog/optics/works.csl.json',
+    'scripts/citation_coverage/gpu.md',
+    'scripts/citation_coverage/condensation.md',
     'scripts/citation_coverage/records/optics-angular.json',
   ];
   const studies = ['studies/sunlight/day.py', 'studies/sunlight/README.md',
@@ -66,6 +68,8 @@ test('only independent citation records and standalone study inputs can sample',
   assert.deepEqual(pick([...records, ...studies]), pick(['readme.md']));
   for (const file of [
     'particula/citations/catalog/optics/schema.json', 'scripts/citation_coverage/summary.json',
+    'scripts/citation_coverage/records/gpu.md', 'scripts/citation_coverage/report.md.bak',
+    'scripts/citation_coverage/review.py', 'scripts/other/gpu.md',
     'studies/sunlight/page.astro', 'website/handbook/sources.csv', 'docs/theory/index.md',
   ]) {
     assert.deepEqual(pick([...records, file]), all, file);
