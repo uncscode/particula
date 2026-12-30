@@ -55,16 +55,17 @@ def test_number_integrates_only_the_measured_interval(pdf):
 
     Particula (2026), distribution and volume rules, synthetic PDFs.
     https://github.com/uncscode/particula/blob/51209eb330bd08c04cbf580464275c1d5162e4b9/docs/guide/data-model/construction.md#distribution-and-volume-rules
-    From 10 to 90 nm a linear ramp from zero to 8e8 m^-1 has area 32
-    particles. A tent peaking at 4e8 m^-1 at 50 nm has area 16. Moving
-    the interior knots must preserve both areas without tails to r=0.
+    From 10 to 90 nm a ramp from 1e8 to 9e8 m^-1 has mean 5e8 m^-1
+    and area 40 particles. A tent peaking at 4e8 m^-1 at 50 nm has
+    area 16. Moving the interior knots must preserve both areas.
+    Extending the ramp linearly to zero radius would add 0.5 particles.
     """
     for knots in ([10, 20, 50, 90], [10, 50, 85, 90]):
         radius = np.array(knots, dtype=float)
         pdf.masses *= (radius * 1e-9 / pdf.radius_grid)[None, :, None] ** 3
         pdf.radius_grid = radius * 1e-9
-        pdf.population[:] = np.array([radius - 10, 40 - abs(radius - 50)]) * 1e7
-        assert_allclose(pdf.number_density, [128, 8], rtol=_RTOL, atol=0)
+        pdf.population[:] = np.array([radius, 40 - abs(radius - 50)]) * 1e7
+        assert_allclose(pdf.number_density, [160, 8], rtol=_RTOL, atol=0)
 
 
 def test_mass_density_resolves_different_mixtures_at_equal_radius(pdf):
