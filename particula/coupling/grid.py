@@ -12,8 +12,18 @@ class FlowGrid:
 
     A singleton axis has the physical thickness in the supplied bounds. For a
     terrain grid the third coordinate spans zero to the level lid in metres.
-    Boundaries are ordered west/east, south/north, bottom/top. Open faces
-    accept prescribed inlet concentrations; closed faces have zero transfer.
+    Set boundaries in west/east, south/north, bottom/top order.
+
+    - `"open"` permits gridded inflow with prescribed inlet values and
+      outflow counted in `exports`. Resolved particles that leave count
+      as `escaped`.
+    - `"closed"` blocks gridded transfer and keeps resolved particles
+      inside the domain.
+    - `"periodic"` connects opposite faces in pairs. Gridded amounts pass
+      between the paired cells and resolved particles wrap around.
+    - `"deposit"` is valid only at the bottom or top. Resolved particles
+      that reach the face count as `deposited`. The face acts as a closed
+      boundary for gridded amounts.
     """
 
     shape: tuple
