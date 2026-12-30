@@ -18,7 +18,7 @@ https://doi.org/10.5194/acp-22-15071-2022 for the power-law solution.
 _BLOCK_SIZE = 256
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/survival.py#L24-L24)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/survival.py#L25-L25)
 
 ## particula.dynamics.nucleation.survival._grid
 
@@ -30,7 +30,7 @@ def _grid(values: ArrayLike, name: str) -> NDArray[np.float64]
 
 Require at least one positive-width interval in diameter.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/survival.py#L43-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/survival.py#L44-L49)
 
 ## particula.dynamics.nucleation.survival._integrate_background
 
@@ -42,7 +42,7 @@ def _integrate_background(probes: NDArray[np.float64], background: NDArray[np.fl
 
 Integrate only the probe–background block of each square kernel.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/survival.py#L109-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/survival.py#L112-L140)
 
 ## particula.dynamics.nucleation.survival._samples
 
@@ -54,7 +54,7 @@ def _samples(values: ArrayLike, name: str, *, allow_zero: bool = False) -> NDArr
 
 Check real scalar or vector data before any broadcasting.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/survival.py#L27-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/survival.py#L28-L41)
 
 ## particula.dynamics.nucleation.survival.get_brownian_coagulation_sink
 
@@ -91,7 +91,7 @@ both populations. Inputs are unchanged.
 - `ValueError` — For invalid shapes, nonfinite values, invalid domains or
 a calculation outside the numerical range of the kernel.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/survival.py#L51-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/survival.py#L53-L109)
 
 ## particula.dynamics.nucleation.survival.get_nucleation_survival_probability
 
@@ -125,4 +125,4 @@ mutation occurs.
 
 - `ValueError` — For invalid shapes, nonfinite values or invalid domains.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/survival.py#L140-L202)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/survival.py#L143-L206)
