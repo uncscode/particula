@@ -45,7 +45,7 @@ def test_simultaneous_birth_and_loss_rates():
     """Count births from both larger parents before normalizing by volume.
 
     Gabriel and Salvarani (2014), fragmentation operator, Eq. 2 in
-    https://arxiv.org/pdf/1309.2480 (v3). Their kernel includes the rate.
+    https://arxiv.org/pdf/1309.2480v3 (2016). Their kernel includes the rate.
     https://doi.org/10.1016/j.aml.2013.08.001
     Particula contributors (2026), discrete projection and rate units
     https://github.com/uncscode/particula/blob/56bc9b858b56065d76dd801661acaa744dc6c691/docs/guide/processes/index.md#break-particles-into-smaller-pieces
