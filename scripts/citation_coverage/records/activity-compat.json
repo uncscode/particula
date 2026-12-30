@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "module": "particula/activity/_compat.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "activity/methods.json",
+  "imports": [
+    "from collections.abc import Callable",
+    "from functools import wraps",
+    "from typing import ParamSpec, TypeVar",
+    "import warnings"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "typing", "reason": "Preserve legacy signatures without choosing a physical model.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ParamSpec": {"status": "reviewed", "reason": "Preserve callable signature and metadata."},
+        "TypeVar": {"status": "reviewed", "reason": "Preserve callable signature and metadata."}
+      }
+    },
+    "_warn_renamed": {
+      "decisions": [
+        {"branch": "warning", "reason": "Emit the legacy name and replacement.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "warnings.warn": {"status": "reviewed", "reason": "Report deprecated spelling."}
+      }
+    },
+    "_deprecated_alias": {
+      "decisions": [
+        {"branch": "alias", "reason": "Keep the previous public spelling bound to the same helper.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "_deprecated_alias.wrapper": {
+      "decisions": [
+        {"branch": "forward", "reason": "Warn and call the replacement with unchanged arguments. No second selection.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_warn_renamed": {"status": "reviewed", "reason": "Report deprecated spelling."},
+        "replacement": {"status": "reviewed", "reason": "Forward a legacy name to its current helper."},
+        "wraps": {"status": "reviewed", "reason": "Preserve callable signature and metadata."}
+      }
+    }
+  }
+}

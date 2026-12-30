@@ -12,6 +12,7 @@ from typing import Optional, Tuple, Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.activity._capture import activity_query, selected
 from particula.activity._compat import _deprecated_alias
 from particula.activity.bat_blending import get_bat_blending_weights
 from particula.activity.bat_coefficients import (
@@ -123,6 +124,7 @@ def get_bat_excess_gibbs_energy_and_derivative(
 
 
 # pylint: disable=too-many-locals
+@activity_query("activity.bat.excess")
 def get_blended_bat_excess_gibbs_energy_and_derivative(
     molar_mass_ratio: Union[float, NDArray[np.float64]],
     organic_mole_fraction: Union[float, NDArray[np.float64]],
@@ -246,6 +248,7 @@ def _calculate_gibbs_mix_single(
             )
         )
 
+        selected("activity.bat.fit.mid")
         if weights[0] > 0:  # if paired with low oxygen2carbon region
             gibbs_mix_low, derivative_gibbs_low = (
                 get_bat_excess_gibbs_energy_and_derivative(
@@ -256,6 +259,7 @@ def _calculate_gibbs_mix_single(
                     fit_dict=G19_FIT_LOW,
                 )
             )
+            selected("activity.bat.fit.low")
             gibbs_mix = weights[0] * gibbs_mix_low + weights[1] * gibbs_mix_mid
             derivative_gibbs = (
                 weights[0] * derivative_gibbs_low
@@ -271,6 +275,8 @@ def _calculate_gibbs_mix_single(
                     fit_dict=G19_FIT_HIGH,
                 )
             )
+            if weights[2] > 0:
+                selected("activity.bat.fit.high")
             gibbs_mix = weights[2] * gibbs_mix_high + weights[1] * gibbs_mix_mid
             derivative_gibbs = (
                 weights[2] * derivative_gibbs_high
@@ -286,6 +292,7 @@ def _calculate_gibbs_mix_single(
                 fit_dict=G19_FIT_HIGH,
             )
         )
+        selected("activity.bat.fit.high")
     return gibbs_mix, derivative_gibbs
 
 

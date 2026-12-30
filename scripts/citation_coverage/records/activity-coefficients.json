@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "module": "particula/activity/activity_coefficients.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "activity/methods.json",
+  "imports": [
+    "from numpy.typing import NDArray",
+    "from particula.activity._capture import activity_query",
+    "from particula.activity._compat import _deprecated_alias",
+    "from particula.activity.convert_functional_group import get_bat_hydroxyl_equivalent_descriptors",
+    "from particula.activity.gibbs_mixing import get_blended_bat_excess_gibbs_energy_and_derivative",
+    "from particula.util.machine_limit import get_safe_exp",
+    "from particula.util.validate_inputs import validate_inputs",
+    "from typing import List, Optional, Tuple, Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "reason": "Import numerical helpers and expose compatibility names without evaluating a mixture.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_deprecated_alias": {"status": "reviewed", "reason": "Forward a legacy name to its current helper."}
+      }
+    },
+    "get_bat_activity_coefficients": {
+      "decisions": [
+        {"branch": "binary activity", "reason": "Convert excess energy and derivative to pure-liquid-scale γ and a for water and organic. The helper returns both mass fractions as well. Domain is 0 ≤ x_org ≤ 1 even though the validator only checks the lower bound.", "scope": "activity.bat.coefficients", "status": "mapped"},
+        {"branch": "optional group", "reason": "Adjusted descriptors also enter returned mass fractions. No claim of equivalence to MATLAB, which retains the original ratio for those fractions.", "scope": "activity.descriptors", "status": "pending"}
+      ],
+      "calls": {
+        "activity_query": {"status": "reviewed", "reason": "Stage method or branch evidence only under explicit capture."},
+        "get_bat_hydroxyl_equivalent_descriptors": {"status": "reviewed", "reason": "Apply optional descriptor shifts before fitting."},
+        "get_blended_bat_excess_gibbs_energy_and_derivative": {"status": "reviewed", "reason": "Combine normalized excess and slope across active fits."},
+        "get_safe_exp": {"status": "reviewed", "reason": "Evaluate the exponential in the parameterization."},
+        "validate_inputs": {"status": "reviewed", "reason": "Check configured numeric input domains before arithmetic."}
+      }
+    }
+  }
+}

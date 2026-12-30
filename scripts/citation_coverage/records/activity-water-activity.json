@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "module": "particula/activity/water_activity.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "activity/methods.json",
+  "imports": [
+    "from numpy.typing import NDArray",
+    "from particula._citation_guard import seen_marks",
+    "from particula.activity import phase_separation",
+    "from particula.activity._capture import activity_query, selected",
+    "from particula.activity._compat import _deprecated_alias",
+    "from particula.activity.activity_coefficients import get_bat_activity_coefficients",
+    "from particula.activity.bat_coefficients import INTERPOLATE_WATER_FIT, LOWEST_ORGANIC_MOLE_FRACTION",
+    "from particula.particles.properties.organic_density_module import get_organic_density_estimate",
+    "from typing import NamedTuple, Optional, Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "reason": "Import numerical helpers and expose compatibility names without evaluating a mixture.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_deprecated_alias": {"status": "reviewed", "reason": "Forward a legacy name to its current helper."}
+      }
+    },
+    "get_bat_biphasic_water_activity": {
+      "decisions": [
+        {"branch": "grid estimate", "reason": "Evaluate 201 log-spaced x_org values from 10⁻⁶ to 1 for each species. Use the upper water sample if flagged, zero otherwise, clipped to [0, 1]. Reject NaN water activity.", "scope": "activity.crossover", "status": "pending"},
+        {"branch": "sampled boundary", "reason": "The screen supplies a candidate only. There is no common-tangent calculation.", "scope": "activity.screen", "status": "mapped"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unresolved numerical branch."},
+        "activity_query": {"status": "reviewed", "reason": "Stage method or branch evidence only under explicit capture."},
+        "enumerate": {"status": "reviewed", "reason": "Iterate or count samples, materials or iterations."},
+        "get_bat_activity_coefficients": {"status": "reviewed", "reason": "Evaluate binary BAT activities at the chosen composition."},
+        "get_organic_density_estimate": {"status": "unindexed", "reason": "The ratio conversion, H:C fallback and capped density correction need independent verification against Girolami and Supplement Section 4."},
+        "np.asarray": {"status": "reviewed", "reason": "Convert numerical inputs or collect outputs."},
+        "np.expand_dims": {"status": "reviewed", "reason": "Align sample and material axes."},
+        "np.isnan": {"status": "reviewed", "reason": "Check numerical validity."},
+        "np.isnan(activities[0]).any": {"status": "reviewed", "reason": "Check numerical validity."},
+        "np.logspace": {"status": "reviewed", "reason": "Generate the composition grid."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Allocate working arrays or defaults."},
+        "phase_separation.get_binary_phase_separation": {"status": "reviewed", "reason": "Screen the two sampled curves together."}
+      }
+    },
+    "FixedWaterActivityResult": {
+      "decisions": [
+        {"branch": "packing", "reason": "Store alpha properties, optional beta properties and the allocation in target order.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "_resolve_beta_boundary": {
+      "decisions": [
+        {"branch": "last cell", "reason": "Bisect the organic-rich interval until the water residual is ≤10⁻¹⁰, accepting a closer adjacent float within 10⁻⁷ on stalling. Otherwise raise.", "scope": "activity.inverse", "status": "pending"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unresolved numerical branch."},
+        "np.abs": {"status": "reviewed", "reason": "Compare distances or residual magnitudes."},
+        "np.all": {"status": "reviewed", "reason": "Check size or reduce a branch condition."},
+        "np.finfo": {"status": "reviewed", "reason": "Bound iteration count using floating-point precision."},
+        "np.full_like": {"status": "reviewed", "reason": "Allocate working arrays or defaults."},
+        "np.minimum": {"status": "reviewed", "reason": "Bound an interval or choose extrema."},
+        "np.where": {"status": "reviewed", "reason": "Select values by mask."},
+        "range": {"status": "reviewed", "reason": "Iterate or count samples, materials or iterations."},
+        "residual": {"status": "reviewed", "reason": "Invert the terminal beta cell by comparing water activity with the target."}
+      }
+    },
+    "_resolve_beta_boundary.residual": {
+      "decisions": [
+        {"branch": "trial composition", "reason": "Subtract target water activities from the binary prediction. An unsuccessful inversion discards all trials.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "get_bat_activity_coefficients": {"status": "reviewed", "reason": "Evaluate binary BAT activities at the chosen composition."},
+        "np.asarray": {"status": "reviewed", "reason": "Convert numerical inputs or collect outputs."}
+      }
+    },
+    "get_bat_phases_at_water_activity": {
+      "decisions": [
+        {"branch": "one branch", "reason": "For targets in [0, 1] interpolate the decreasing 500-point composition grid against water activity. A homogeneous result has no beta and all allocation in alpha.", "scope": "activity.inverse", "status": "pending"},
+        {"branch": "two tails", "reason": "Select increasing tails, invert separately, and keep endpoint properties with zero weight outside a tail. Resolve a bracketed gap by bisection or reject it. Restore the requested direction. Partitioning as a downstream owner is masked.", "scope": "activity.inverse", "status": "pending"},
+        {"branch": "overlap", "reason": "Use the smooth fraction only where both tails cover the requested activity. The single-tail and gap choices override it.", "scope": "activity.alpha", "status": "mapped"}
+      ],
+      "calls": {
+        "FixedWaterActivityResult": {"status": "reviewed", "reason": "Package phases and their allocation."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unresolved numerical branch."},
+        "_resolve_beta_boundary": {"status": "reviewed", "reason": "Invert the terminal beta cell by comparing water activity with the target."},
+        "activity_query": {"status": "reviewed", "reason": "Stage method or branch evidence only under explicit capture."},
+        "get_bat_activity_coefficients": {"status": "reviewed", "reason": "Evaluate binary BAT activities at the chosen composition."},
+        "int": {"status": "reviewed", "reason": "Extract a scalar value or index."},
+        "max": {"status": "reviewed", "reason": "Bound an interval or choose extrema."},
+        "min": {"status": "reviewed", "reason": "Bound an interval or choose extrema."},
+        "np.all": {"status": "reviewed", "reason": "Check size or reduce a branch condition."},
+        "np.any": {"status": "reviewed", "reason": "Check size or reduce a branch condition."},
+        "np.asarray": {"status": "reviewed", "reason": "Convert numerical inputs or collect outputs."},
+        "np.diff": {"status": "reviewed", "reason": "Locate sampled changes or crossings."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Locate sampled changes or crossings."},
+        "np.flip": {"status": "reviewed", "reason": "Restore or normalize target order."},
+        "np.interp": {"status": "reviewed", "reason": "Linearly interpolate organic composition on the selected tail."},
+        "np.linspace": {"status": "reviewed", "reason": "Generate the composition grid."},
+        "np.ones": {"status": "reviewed", "reason": "Allocate working arrays or defaults."},
+        "np.where": {"status": "reviewed", "reason": "Select values by mask."},
+        "phase_separation.get_bat_alpha_phase_fraction": {"status": "reviewed", "reason": "Compute the water-rich allocation curve."},
+        "phase_separation.get_binary_phase_separation": {"status": "reviewed", "reason": "Screen the two sampled curves together."},
+        "seen_marks": {"status": "reviewed", "reason": "Check context-local collection state."},
+        "selected": {"status": "reviewed", "reason": "Stage method or branch evidence only under explicit capture."}
+      }
+    }
+  }
+}

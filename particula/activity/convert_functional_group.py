@@ -13,6 +13,7 @@ from typing import Optional, Tuple, Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.activity._capture import activity_query, selected
 from particula.activity._compat import _deprecated_alias
 
 FloatArray = Union[float, NDArray[np.float64]]
@@ -49,6 +50,7 @@ def _normalize_functional_group(
     return functional_group[0]
 
 
+@activity_query()
 def get_bat_hydroxyl_equivalent_descriptors(
     oxygen2carbon: FloatArray,
     molar_mass_ratio: FloatArray,
@@ -96,7 +98,9 @@ def get_bat_hydroxyl_equivalent_descriptors(
         )
 
     delta_oxygen, delta_mass = adjustments
-    return oxygen2carbon + delta_oxygen, molar_mass_ratio + delta_mass
+    result = oxygen2carbon + delta_oxygen, molar_mass_ratio + delta_mass
+    selected("activity.descriptors")
+    return result
 
 
 # Deprecated compatibility aliases

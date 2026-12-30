@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "module": "particula/activity/_capture.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "activity/methods.json",
+  "imports": [
+    "from functools import wraps",
+    "from particula._citation_guard import call_unobserved, native_real, seen_marks",
+    "from particula.citations._collection import _current, attempt, mark, suppress",
+    "from particula.citations._collection import mark",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "lazy observation", "reason": "Only an explicit collection stages activity uses. Importing these helpers does not load a catalog.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "_supported": {
+      "decisions": [
+        {"branch": "input guard", "reason": "Native numeric inputs and simple sequences qualify. Opaque operands run with observations suppressed.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_supported": {"status": "reviewed", "reason": "Check native input types before observing a query."},
+        "all": {"status": "reviewed", "reason": "Check size or reduce a branch condition."},
+        "native_real": {"status": "reviewed", "reason": "Check native input types before observing a query."},
+        "np.all": {"status": "reviewed", "reason": "Check size or reduce a branch condition."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical validity."},
+        "type": {"status": "reviewed", "reason": "Identify argument or result representation."}
+      }
+    },
+    "_finite": {
+      "decisions": [
+        {"branch": "result guard", "reason": "Check nonempty numerical results recursively, skipping an absent beta branch.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_finite": {"status": "reviewed", "reason": "Check returned values before committing nested terms."},
+        "all": {"status": "reviewed", "reason": "Check size or reduce a branch condition."},
+        "isinstance": {"status": "reviewed", "reason": "Identify argument or result representation."},
+        "native_real": {"status": "reviewed", "reason": "Check native input types before observing a query."},
+        "np.all": {"status": "reviewed", "reason": "Check size or reduce a branch condition."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical validity."},
+        "np.size": {"status": "reviewed", "reason": "Check size or reduce a branch condition."},
+        "value.values": {"status": "reviewed", "reason": "Check returned values before committing nested terms."}
+      }
+    },
+    "selected": {
+      "decisions": [
+        {"branch": "branch evidence", "reason": "Stage only the branch taken in the current collection.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "mark": {"status": "reviewed", "reason": "Stage method or branch evidence only under explicit capture."},
+        "seen_marks": {"status": "reviewed", "reason": "Check context-local collection state."}
+      }
+    },
+    "activity_query": {
+      "decisions": [
+        {"branch": "registration", "reason": "Associate successful returns with method IDs without opening a collection.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "activity_query.decorate": {
+      "decisions": [
+        {"branch": "binding", "reason": "Preserve function metadata and the original signature.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "activity_query.decorate.wrapped": {
+      "decisions": [
+        {"branch": "commit or discard", "reason": "Bypass inactive capture. Under collection stage nested calls through completion, discarding exceptions, nonfinite results and empty arrays. A method receiver is separate from the mass argument.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_current": {"status": "reviewed", "reason": "Check context-local collection state."},
+        "_finite": {"status": "reviewed", "reason": "Check returned values before committing nested terms."},
+        "_supported": {"status": "reviewed", "reason": "Check native input types before observing a query."},
+        "accept": {"status": "reviewed", "reason": "Stage nested uses and commit after a successful query."},
+        "all": {"status": "reviewed", "reason": "Check size or reduce a branch condition."},
+        "attempt": {"status": "reviewed", "reason": "Stage nested uses and commit after a successful query."},
+        "call_unobserved": {"status": "reviewed", "reason": "Mask opaque operations and their nested evidence."},
+        "func": {"status": "reviewed", "reason": "Evaluate the wrapped activity helper."},
+        "kwargs.values": {"status": "reviewed", "reason": "Inspect keyword operands alongside positional ones."},
+        "mark": {"status": "reviewed", "reason": "Stage method or branch evidence only under explicit capture."},
+        "np.any": {"status": "reviewed", "reason": "Check size or reduce a branch condition."},
+        "seen_marks": {"status": "reviewed", "reason": "Check context-local collection state."},
+        "suppress": {"status": "reviewed", "reason": "Mask opaque operations and their nested evidence."},
+        "wraps": {"status": "reviewed", "reason": "Preserve callable signature and metadata."}
+      }
+    }
+  }
+}

@@ -17,6 +17,7 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.optimize import OptimizeResult, brentq
 
+from particula._citation_guard import unqualified
 from particula.activity.water_activity import get_bat_phases_at_water_activity
 from particula.util.validate_inputs import validate_inputs
 
@@ -708,6 +709,7 @@ def liquid_vapor_partitioning(
     return alpha, beta, system, fit_result
 
 
+@unqualified
 def get_properties_for_liquid_vapor_partitioning(
     water_activity_desired: NDArray[np.float64] | float,
     molar_mass: NDArray[np.float64],

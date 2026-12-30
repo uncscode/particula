@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "module": "particula/activity/bat_coefficients.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "activity/methods.json",
+  "imports": [
+    "from numpy.typing import NDArray",
+    "from particula.activity._compat import _deprecated_alias",
+    "from typing import List, NamedTuple, Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "G19_FIT_LOW", "reason": "Checked the low a1, a2 and s lists against BAT_properties_calculation_v1.m line 115 at 0445af0 and Supplement Tables S1–S2. The MATLAB row resolves rounding in the printed tables. Only positive-weight use in blended Gibbs selects this fit.", "scope": "activity.bat.fit.low", "status": "mapped"},
+        {"branch": "G19_FIT_MID", "reason": "Checked the mid a1, a2 and s lists against BAT_properties_calculation_v1.m line 116 at 0445af0 and Supplement Tables S1–S2. The MATLAB row resolves rounding in the printed tables. Only positive-weight use in blended Gibbs selects this fit.", "scope": "activity.bat.fit.mid", "status": "mapped"},
+        {"branch": "G19_FIT_HIGH", "reason": "Checked the high a1, a2 and s lists against BAT_properties_calculation_v1.m line 117 at 0445af0 and Supplement Tables S1–S2. The MATLAB row resolves rounding in the printed tables. Only positive-weight use in blended Gibbs selects this fit.", "scope": "activity.bat.fit.high", "status": "mapped"},
+        {"branch": "inverse grid", "reason": "500 composition points and a 10⁻¹² dilute endpoint are numerical choices.", "scope": "activity.inverse", "status": "pending"}
+      ],
+      "calls": {
+        "FitValues": {"status": "reviewed", "reason": "Package two coefficient vectors and two scales."},
+        "_deprecated_alias": {"status": "reviewed", "reason": "Forward a legacy name to its current helper."}
+      }
+    },
+    "FitValues": {
+      "decisions": [
+        {"branch": "storage", "reason": "Two four-element vectors and a scale pair in exponent, multiplier order. Caller-supplied values need not be published fits.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "get_bat_fit_coefficient": {
+      "decisions": [
+        {"branch": "coefficient law", "reason": "Sum exponentials in O:C and M_water/M_org with supplied coefficients, Eq. (18). This standalone arithmetic cannot establish a particular fit. Capture is at the blended result.", "scope": "activity.bat.excess", "status": "mapped"}
+      ],
+      "calls": {
+        "np.asarray": {"status": "reviewed", "reason": "Convert numerical inputs or collect outputs."},
+        "np.exp": {"status": "reviewed", "reason": "Evaluate the exponential in the parameterization."}
+      }
+    }
+  }
+}

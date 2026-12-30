@@ -1,0 +1,251 @@
+{
+  "schema_version": 1,
+  "module": "particula/particles/activity_strategies.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "activity/methods.json",
+  "imports": [
+    "from abc import ABC, abstractmethod",
+    "from numpy.typing import NDArray",
+    "from particula._citation_guard import unqualified",
+    "from particula.activity._capture import activity_query",
+    "from particula.activity.activity_coefficients import get_bat_activity_coefficients",
+    "from particula.activity.ratio import get_molar_mass_ratio",
+    "from particula.particles.properties.activity_module import get_ideal_activity_mass, get_ideal_activity_molar, get_ideal_activity_volume, get_kappa_activity, get_surface_partial_pressure",
+    "from typing import List, Optional, Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "dispatch boundaries", "reason": "Review covers direct native activity calls. Partial pressure is masked by unqualified, including neutral and temperature queries. CPU plan setup, rate candidates and device table generation are masked separately. Inlined optimized formulas, device interpolation, custom providers and accepted process steps remain outside this review.", "status": "outside-scope"}
+      ],
+      "calls": {}
+    },
+    "ActivityStrategy": {
+      "decisions": [
+        {"branch": "strategy class", "reason": "Declaring the strategy does not select a calculation.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "ActivityStrategy.neutral_activities": {
+      "decisions": [
+        {"branch": "neutral provider", "reason": "Evaluate with unit pure pressures, validate finite nonnegative results and select target lanes. Indirect dispatch is masked.", "status": "outside-scope"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unresolved numerical branch."},
+        "np.all": {"status": "reviewed", "reason": "Check size or reduce a branch condition."},
+        "np.any": {"status": "reviewed", "reason": "Check size or reduce a branch condition."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "Align sample and material axes."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical validity."},
+        "np.ones": {"status": "reviewed", "reason": "Allocate working arrays or defaults."},
+        "self.partial_pressure": {"status": "reviewed", "reason": "Delegate through the provider interface outside direct activity coverage."}
+      }
+    },
+    "ActivityStrategy.activities_at_temperature": {
+      "decisions": [
+        {"branch": "provider mapping", "reason": "Map named material lanes, broadcast positive temperature in K and delegate to the selected provider.", "status": "outside-scope"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unresolved numerical branch."},
+        "getattr": {"status": "reviewed", "reason": "Locate optional provider methods or material positions."},
+        "len": {"status": "reviewed", "reason": "Iterate or count samples, materials or iterations."},
+        "list": {"status": "reviewed", "reason": "Organize configuration or material names."},
+        "names.index": {"status": "reviewed", "reason": "Locate optional provider methods or material positions."},
+        "np.any": {"status": "reviewed", "reason": "Check size or reduce a branch condition."},
+        "np.asarray": {"status": "reviewed", "reason": "Convert numerical inputs or collect outputs."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "Align sample and material axes."},
+        "np.broadcast_to(np.asarray(temperature, dtype=float), shape).reshape": {"status": "reviewed", "reason": "Align temperatures with composition rows."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical validity."},
+        "np.ones": {"status": "reviewed", "reason": "Allocate working arrays or defaults."},
+        "resolver": {"status": "unindexed", "reason": "A custom material mapping callback cannot be resolved statically."},
+        "result.reshape": {"status": "reviewed", "reason": "Align sample and material axes."},
+        "self.neutral_activities": {"status": "reviewed", "reason": "Delegate through the provider interface outside direct activity coverage."},
+        "set": {"status": "reviewed", "reason": "Organize configuration or material names."},
+        "tuple": {"status": "reviewed", "reason": "Organize configuration or material names."},
+        "validate": {"status": "unindexed", "reason": "Provider-specific material validation is outside this review."},
+        "values.reshape": {"status": "reviewed", "reason": "Align sample and material axes."}
+      }
+    },
+    "ActivityStrategy.partial_pressures_at_temperature": {
+      "decisions": [
+        {"branch": "provider pressures", "reason": "Multiply selected activities by validated pressures. Custom providers are not enrolled.", "status": "outside-scope"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unresolved numerical branch."},
+        "np.any": {"status": "reviewed", "reason": "Check size or reduce a branch condition."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "Align sample and material axes."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical validity."},
+        "np.isfinite(pressure).all": {"status": "reviewed", "reason": "Check numerical validity."},
+        "self.activities_at_temperature": {"status": "reviewed", "reason": "Delegate through the provider interface outside direct activity coverage."}
+      }
+    },
+    "ActivityStrategy.activity": {
+      "decisions": [
+        {"branch": "abstract", "reason": "No physical implementation at this boundary.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "ActivityStrategy.get_name": {
+      "decisions": [
+        {"branch": "label", "reason": "Return a strategy name without executing a model.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "ActivityStrategy.partial_pressure": {
+      "decisions": [
+        {"branch": "indirect dispatch", "reason": "The unqualified decorator masks nested activity uses before pressure validation, including condensation consumers.", "status": "outside-scope"}
+      ],
+      "calls": {
+        "get_surface_partial_pressure": {"status": "reviewed", "reason": "Scale pure pressure by activity."},
+        "self.activity": {"status": "reviewed", "reason": "Delegate through the provider interface outside direct activity coverage."}
+      }
+    },
+    "ActivityIdealMolar": {
+      "decisions": [
+        {"branch": "strategy class", "reason": "Declaring the strategy does not select a calculation.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "ActivityIdealMolar.__init__": {
+      "decisions": [
+        {"branch": "configuration", "reason": "Store inputs without evaluating a composition.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "ActivityIdealMolar.activity": {
+      "decisions": [
+        {"branch": "direct query", "reason": "Return mole fractions.", "scope": "activity.ideal.molar", "status": "mapped"}
+      ],
+      "calls": {
+        "get_ideal_activity_molar": {"status": "reviewed", "reason": "Normalize component amounts to mole fractions."}
+      }
+    },
+    "ActivityIdealMass": {
+      "decisions": [
+        {"branch": "strategy class", "reason": "Declaring the strategy does not select a calculation.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "ActivityIdealMass.activity": {
+      "decisions": [
+        {"branch": "direct query", "reason": "Return mass fractions.", "scope": "activity.ideal.mass", "status": "pending"}
+      ],
+      "calls": {
+        "get_ideal_activity_mass": {"status": "reviewed", "reason": "Normalize component masses."}
+      }
+    },
+    "ActivityIdealVolume": {
+      "decisions": [
+        {"branch": "strategy class", "reason": "Declaring the strategy does not select a calculation.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "ActivityIdealVolume.__init__": {
+      "decisions": [
+        {"branch": "configuration", "reason": "Store inputs without evaluating a composition.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "ActivityIdealVolume.activity": {
+      "decisions": [
+        {"branch": "direct query", "reason": "Return volume fractions.", "scope": "activity.ideal.volume", "status": "pending"}
+      ],
+      "calls": {
+        "get_ideal_activity_volume": {"status": "reviewed", "reason": "Normalize component volumes from mass and density."}
+      }
+    },
+    "ActivityNonIdealBinary": {
+      "decisions": [
+        {"branch": "strategy class", "reason": "Declaring the strategy does not select a calculation.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "ActivityNonIdealBinary.__init__": {
+      "decisions": [
+        {"branch": "mass units", "reason": "Keep organic molar mass in kg/mol and g/mol for the two conversions.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "float": {"status": "reviewed", "reason": "Extract a scalar value or index."}
+      }
+    },
+    "ActivityNonIdealBinary.activity": {
+      "decisions": [
+        {"branch": "direct query", "reason": "Return only the organic activity from the binary pair.", "scope": "activity.bat.coefficients", "status": "mapped"}
+      ],
+      "calls": {
+        "activity_query": {"status": "reviewed", "reason": "Stage method or branch evidence only under explicit capture."},
+        "self._activity_pair": {"status": "reviewed", "reason": "Evaluate binary BAT activities at the chosen composition."}
+      }
+    },
+    "ActivityNonIdealBinary._activity_pair": {
+      "decisions": [
+        {"branch": "water then organic", "reason": "Convert the two masses on a common basis to moles using 0.01801528 and M_org in kg/mol. Convert M_org to g/mol for the reference ratio. Require positive total moles.", "scope": "activity.bat.coefficients", "status": "mapped"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unresolved numerical branch."},
+        "get_bat_activity_coefficients": {"status": "reviewed", "reason": "Evaluate binary BAT activities at the chosen composition."},
+        "get_molar_mass_ratio": {"status": "reviewed", "reason": "Form the dimensionless water to organic molar mass ratio."},
+        "np.any": {"status": "reviewed", "reason": "Check size or reduce a branch condition."},
+        "np.asarray": {"status": "reviewed", "reason": "Convert numerical inputs or collect outputs."}
+      }
+    },
+    "ActivityNonIdealBinary.get_name": {
+      "decisions": [
+        {"branch": "label", "reason": "Return a strategy name without executing a model.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "ActivityBAT": {
+      "decisions": [
+        {"branch": "strategy class", "reason": "Declaring the strategy does not select a calculation.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "ActivityBAT.activity": {
+      "decisions": [
+        {"branch": "direct query", "reason": "Stack water and organic activities for positive rows only. Empty rows return zeros without running BAT. Reject invalid masses or material count.", "scope": "activity.bat.coefficients", "status": "mapped"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unresolved numerical branch."},
+        "activity_query": {"status": "reviewed", "reason": "Stage method or branch evidence only under explicit capture."},
+        "np.all": {"status": "reviewed", "reason": "Check size or reduce a branch condition."},
+        "np.any": {"status": "reviewed", "reason": "Check size or reduce a branch condition."},
+        "np.asarray": {"status": "reviewed", "reason": "Convert numerical inputs or collect outputs."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical validity."},
+        "np.stack": {"status": "reviewed", "reason": "Align sample and material axes."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Allocate working arrays or defaults."},
+        "self._activity_pair": {"status": "reviewed", "reason": "Evaluate binary BAT activities at the chosen composition."}
+      }
+    },
+    "ActivityBAT.get_name": {
+      "decisions": [
+        {"branch": "label", "reason": "Return a strategy name without executing a model.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "type": {"status": "reviewed", "reason": "Identify argument or result representation."}
+      }
+    },
+    "ActivityKappaParameter": {
+      "decisions": [
+        {"branch": "strategy class", "reason": "Declaring the strategy does not select a calculation.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "ActivityKappaParameter.__init__": {
+      "decisions": [
+        {"branch": "configuration", "reason": "Store inputs without evaluating a composition.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "np.array": {"status": "reviewed", "reason": "Convert numerical inputs or collect outputs."}
+      }
+    },
+    "ActivityKappaParameter.activity": {
+      "decisions": [
+        {"branch": "direct query", "reason": "Only the designated water lane uses κ when wet. The delegated helper handles dry rows separately.", "scope": "activity.kappa", "status": "mapped"}
+      ],
+      "calls": {
+        "get_kappa_activity": {"status": "reviewed", "reason": "Apply the κ water relation and dry fallback."}
+      }
+    }
+  }
+}

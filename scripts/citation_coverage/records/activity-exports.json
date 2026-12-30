@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "module": "particula/activity/__init__.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "activity/methods.json",
+  "imports": [
+    "from particula.activity.activity_coefficients import bat_activity_coefficients, get_bat_activity_coefficients",
+    "from particula.activity.bat_blending import bat_blending_weights, get_bat_blending_weights",
+    "from particula.activity.bat_coefficients import G19_FIT_HIGH, G19_FIT_LOW, G19_FIT_MID, FitValues, coefficients_c, get_bat_fit_coefficient",
+    "from particula.activity.convert_functional_group import convert_to_oh_equivalent, get_bat_hydroxyl_equivalent_descriptors",
+    "from particula.activity.gibbs import get_gibbs_free_energy_of_mixing, gibbs_free_energy",
+    "from particula.activity.gibbs_mixing import get_bat_excess_gibbs_energy_and_derivative, get_blended_bat_excess_gibbs_energy_and_derivative, gibbs_mix_weight, gibbs_of_mixing",
+    "from particula.activity.phase_separation import MIN_SPREAD_IN_AW, Q_ALPHA_AT_1PHASE_AW, find_phase_sep_index, find_phase_separation, get_activity_phase_separation_indices, get_bat_alpha_phase_fraction, get_binary_phase_separation, get_organic_water_miscibility_threshold, organic_water_single_phase, q_alpha",
+    "from particula.activity.ratio import from_molar_mass_ratio, get_molar_mass_from_ratio, get_molar_mass_ratio, to_molar_mass_ratio"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "public names", "reason": "Exports the BAT, Gibbs, phase and ratio helpers and legacy spellings. The water inversion helpers live in water_activity. Importing any name earns no credit.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    }
+  }
+}

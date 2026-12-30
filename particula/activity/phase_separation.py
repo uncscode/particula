@@ -26,6 +26,7 @@ from typing import Dict, Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.activity._capture import activity_query
 from particula.activity._compat import _deprecated_alias, _warn_renamed
 from particula.util.machine_limit import get_safe_exp, get_safe_log
 
@@ -33,6 +34,7 @@ MIN_SPREAD_IN_AW: float = 10**-6
 Q_ALPHA_AT_1PHASE_AW: float = 0.99
 
 
+@activity_query("activity.bat.threshold")
 def get_organic_water_miscibility_threshold(
     molar_mass_ratio: Union[int, float, list, np.ndarray],
 ) -> np.ndarray:
@@ -64,6 +66,7 @@ def get_organic_water_miscibility_threshold(
     )
 
 
+@activity_query("activity.screen")
 def get_activity_phase_separation_indices(
     activity_data: NDArray[np.float64],
 ) -> dict[str, int]:
@@ -121,6 +124,7 @@ def get_activity_phase_separation_indices(
     }
 
 
+@activity_query("activity.screen")
 def get_binary_phase_separation(
     activity_water: NDArray[np.float64],
     activity_org: NDArray[np.float64],

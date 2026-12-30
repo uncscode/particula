@@ -5,10 +5,12 @@ from typing import Tuple
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.activity._capture import activity_query
 from particula.activity._compat import _deprecated_alias
 from particula.util.machine_limit import get_safe_log
 
 
+@activity_query("activity.gibbs")
 def get_gibbs_free_energy_of_mixing(
     organic_mole_fraction: NDArray[np.float64],
     gibbs_mix: NDArray[np.float64],

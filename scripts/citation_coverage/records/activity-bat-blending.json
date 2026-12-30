@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "module": "particula/activity/bat_blending.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "activity/methods.json",
+  "imports": [
+    "from numpy.typing import NDArray",
+    "from particula.activity import phase_separation",
+    "from particula.activity._capture import activity_query, selected",
+    "from particula.activity._compat import _deprecated_alias",
+    "from particula.util.validate_inputs import validate_inputs",
+    "from typing import Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "reason": "Import numerical helpers and expose compatibility names without evaluating a mixture.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_deprecated_alias": {"status": "reviewed", "reason": "Forward a legacy name to its current helper."}
+      }
+    },
+    "get_bat_blending_weights": {
+      "decisions": [
+        {"branch": "scalar and vector", "reason": "Compute the O:C limit from dimensionless water/organic molar mass for scalar or paired inputs. Evaluating weights alone does not select Gibbs fit vectors.", "scope": "activity.bat.threshold", "status": "mapped"}
+      ],
+      "calls": {
+        "_calculate_blending_weights": {"status": "reviewed", "reason": "Determine weights in O:C space."},
+        "activity_query": {"status": "reviewed", "reason": "Stage method or branch evidence only under explicit capture."},
+        "enumerate": {"status": "reviewed", "reason": "Iterate or count samples, materials or iterations."},
+        "float": {"status": "reviewed", "reason": "Extract a scalar value or index."},
+        "np.array": {"status": "reviewed", "reason": "Convert numerical inputs or collect outputs."},
+        "np.asarray": {"status": "reviewed", "reason": "Convert numerical inputs or collect outputs."},
+        "np.size": {"status": "reviewed", "reason": "Check size or reduce a branch condition."},
+        "phase_separation.get_organic_water_miscibility_threshold": {"status": "reviewed", "reason": "Evaluate the molar mass dependent O:C limit."},
+        "validate_inputs": {"status": "reviewed", "reason": "Check configured numeric input domains before arithmetic."}
+      }
+    },
+    "_calculate_blending_weights": {
+      "decisions": [
+        {"branch": "low to middle", "reason": "At O:C ≤ 0.75 times the threshold use normalized logistic weights.", "scope": "activity.bat.blend", "status": "mapped"},
+        {"branch": "middle to high", "reason": "Above that through twice the threshold use the high sigmoid and its complement. Equality belongs to the lower interval at both cuts, unlike the MATLAB comparisons.", "scope": "activity.bat.blend", "status": "mapped"},
+        {"branch": "high only", "reason": "Above twice the threshold return [0, 0, 1]. No logistic blend contributes.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "np.exp": {"status": "reviewed", "reason": "Evaluate the exponential in the parameterization."},
+        "np.zeros": {"status": "reviewed", "reason": "Allocate working arrays or defaults."},
+        "selected": {"status": "reviewed", "reason": "Stage method or branch evidence only under explicit capture."}
+      }
+    }
+  }
+}
