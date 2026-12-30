@@ -11,7 +11,7 @@ from importlib.resources import files
 
 import numpy as np
 
-from particula.flow._citations import kid_profile, observe
+from particula.flow._citations import kid_profile, kid_thermodynamics, observe
 
 
 @dataclass(frozen=True)
@@ -40,7 +40,7 @@ class KidProfile:
         with resource.open() as stream:
             values = np.loadtxt(stream, delimiter=",", skiprows=1)
         values.setflags(write=False)
-        return values, values.tobytes(), self.case
+        return values, values.copy(), self.case
 
     def _segment(self, z):
         z = np.asarray(z, dtype=float)
@@ -60,7 +60,7 @@ class KidProfile:
             h[k + 1] - h[k]
         )
 
-    @observe(kid_profile)
+    @observe(kid_thermodynamics)
     def sample(self, z):
         """Return T (K), p (Pa) and vapor (kg/kg dry air) at height z (m)."""
         return tuple(self._value(z, j) for j in (1, 2, 3))

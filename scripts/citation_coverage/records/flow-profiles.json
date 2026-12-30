@@ -70,7 +70,7 @@
     },
     "VocalsProfile.density": {
       "decisions": [
-        {"branch": "dry density", "status": "mapped", "reason": "Divide total pressure by temperature and the gas constant per kg dry air including vapor. Subclass inputs are unverified.", "scope": "flow.vocals"}
+        {"branch": "dry density", "status": "mapped", "reason": "Divide total pressure by temperature and the gas constant per kg dry air including vapor. Only inherited native thermodynamics qualify.", "scope": "flow.vocals"}
       ],
       "calls": {
         "observe": {"status": "reviewed", "reason": "Wrap the host query for optional result capture."},

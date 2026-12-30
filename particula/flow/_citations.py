@@ -1,6 +1,7 @@
 """Select sources at the host boundary of an explicit flow query."""
 
 from functools import wraps
+from inspect import getattr_static
 
 import numpy as np
 
@@ -45,20 +46,35 @@ def observe(selection, *, owner=None):
     return decorate
 
 
-def kid_profile(profile, *args, **kwargs):
-    """A cached, supplied table does not establish packaged provenance."""
+def _kid_source(profile, columns):
+    """Require the original array and the values consumed by this query."""
     from particula.flow.kinematic.kid_profile import KidProfile
 
-    if type(profile) is KidProfile and type(profile.case) is str:
-        source = profile.__dict__.get("_source_table")
-        if (
-            source is not None
-            and source[0] is profile.table
-            and source[1] == profile.table.tobytes()
-            and source[2] == profile.case
-        ):
-            return (f"flow.kid.{profile.case}.profile",)
+    if type(profile) is not KidProfile or type(profile.case) is not str:
+        return ()
+    source = profile.__dict__.get("_source_table")
+    if source is None:
+        return ()
+    table, original, case = source
+    if (
+        table is profile.table
+        and profile.case == case
+        and table.shape == original.shape
+        and table.dtype == original.dtype
+        and np.array_equal(table[:, columns], original[:, columns])
+    ):
+        return (f"flow.kid.{case}.profile",)
     return ()
+
+
+def kid_profile(profile, *args, **kwargs):
+    """Density interpolation uses only height and transport density."""
+    return _kid_source(profile, (0, 4))
+
+
+def kid_thermodynamics(profile, *args, **kwargs):
+    """Atmospheric samples use height, temperature, pressure and vapor."""
+    return _kid_source(profile, (0, 1, 2, 3))
 
 
 def _kid_scopes(field, *, wind):
@@ -101,30 +117,40 @@ def kid_velocity(field, *args, **kwargs):
     return _kid_scopes(field, wind=True)
 
 
-def vocals_profile(profile, *args, **kwargs):
-    """Subclasses can supply thermodynamics in place of hydrostatics."""
+def _vocals(profile, *methods):
+    """Check only the hydrostatic dependencies used on the selected path."""
     from particula.flow.profiles import VocalsProfile
 
-    return ("flow.vocals",) if type(profile) is VocalsProfile else ()
+    if not issubclass(type(profile), VocalsProfile):
+        return ()
+    # Resolve descriptors without invoking user-supplied properties.
+    for name in (
+        "__getattribute__",
+        "_surface_temperature",
+        "_lapse",
+        *methods,
+    ):
+        if getattr_static(profile, name) is not getattr_static(
+            VocalsProfile, name
+        ):
+            return ()
+    return ("flow.vocals",)
+
+
+def vocals_profile(profile, *args, **kwargs):
+    """Inherited point queries may still use native thermodynamics."""
+    return _vocals(profile, "_temperature", "sample")
 
 
 def _density(profile):
-    """Resolve a concrete atmosphere independently of its wind model."""
-    return kid_profile(profile) or vocals_profile(profile)
+    """Resolve the active atmosphere independently of its wind model."""
+    return kid_profile(profile) or _vocals(
+        profile, "_temperature", "sample", "density"
+    )
 
 
 def eddy_velocity(eddy, *args, device="cpu", **kwargs):
     """Warp evaluates hydrostatics in the kernel instead of calling density."""
-    from particula.flow.profiles import VocalsProfile
-
     if isinstance(device, str) and device == "cpu":
         return ("flow.eddy", *_density(eddy.profile))
-    profile_type = type(eddy.profile)
-    if (
-        isinstance(eddy.profile, VocalsProfile)
-        and profile_type._surface_temperature
-        is VocalsProfile._surface_temperature
-        and profile_type._lapse is VocalsProfile._lapse
-    ):
-        return ("flow.eddy", "flow.vocals")
-    return ("flow.eddy",)
+    return ("flow.eddy", *_vocals(eddy.profile))
