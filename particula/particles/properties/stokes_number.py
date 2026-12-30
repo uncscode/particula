@@ -18,18 +18,12 @@ def get_stokes_number(
     particle_inertia_time: Union[float, NDArray[np.float64]],
     kolmogorov_time: Union[float, NDArray[np.float64]],
 ) -> Union[float, NDArray[np.float64]]:
-    """Compute the Stokes number (St) to measure particle inertia relative to
-    fluid flow.
+    """Compute the Stokes number based on the Kolmogorov timescale.
 
-    The Stokes number is a dimensionless parameter reflecting how much a
-    particle resists following changes in the fluid’s motion. If St >> 1,
-    particle inertia dominates; if St << 1, the particle closely follows
-    fluid flow. Mathematically:
-
-    - St = τ_p / τ_k
-        - St : Stokes number (dimensionless),
-        - τ_p : Particle inertia time [s],
-        - τ_k : Kolmogorov timescale [s].
+    St = τ_p / τ_k compares the particle response time τ_p with the
+    Kolmogorov time τ_k of the smallest turbulent eddies. For St ≪ 1,
+    the particle closely follows their motion. For St ≫ 1, the particle
+    responds slowly compared with the eddy turnover time.
 
     Args:
         particle_inertia_time: Particle inertia time in seconds (s).
@@ -46,8 +40,10 @@ def get_stokes_number(
         ```
 
     References:
-        - [Stokes number, Wikipedia](https://en.wikipedia.org/wiki/Stokes_number)
-        - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric Chemistry and
-          Physics, 3rd ed., Wiley-Interscience.
+        - [Ayala et al. (2008)](https://doi.org/10.1088/1367-2630/10/7/075015),
+          Part 1, New Journal of Physics 10, 075015. Equation (1) defines the
+          Kolmogorov time τ_k = √(ν/ε), where ν is the kinematic viscosity
+          and ε is the mean turbulent kinetic energy dissipation rate per
+          unit mass. Equation (5) defines St = τ_p / τ_k.
     """
     return particle_inertia_time / kolmogorov_time
