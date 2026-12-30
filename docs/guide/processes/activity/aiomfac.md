@@ -182,6 +182,22 @@ The supplied `HCL_298` and `NH3_298` reactions in
 specifies stoichiometry, the natural logarithm of the equilibrium constant,
 temperature, reference pressure and signed gas charge.
 
+#### Check the installed backend
+
+Particula 0.6.0 uses a separately installed backend. With the
+[published 0.1.5 backend](https://github.com/uncscode/particula/tree/particula-aiomfac-v0.1.5/packages/particula-aiomfac),
+a small residual can hide a large relative error in a trace component.
+Check each component's inventory independently before using wet results.
+Exclude dry NH₄Cl gas–solid exchange. The solver can leave both gases
+unchanged and return a zero residual without evaluating that exchange.
+Recheck earlier results if they depend on either case.
+
+#### Development backend only
+
+The [development source](https://github.com/uncscode/particula/tree/7f4c6e70e5f064cf0338a71c5b22c25184868181/packages/particula-aiomfac)
+adds the initialization and safeguards below. It still reports 0.1.5.
+Record the backend commit or wheel hash alongside the Particula version.
+
 With liquid water present, the NH₃ and HCl reactions consume and release
 H⁺, respectively. Their proton contributions can cancel even when both
 gas amounts are appreciable. For this pair, the direct aqueous gas
@@ -215,16 +231,21 @@ specify HNO₃ dissolution to H⁺ and NO₃⁻, compare the sum of liquid nitra
 and gaseous HNO₃ in **moles** before and after the solve. Each HNO₃
 molecule contributes one nitrate equivalent.
 
-These reactions need a liquid reference. With both reactions enabled and
+The NH₃ and HCl reactions need a liquid reference. With both enabled and
 NH₄Cl declared as a solid, `equilibrate_species` raises `ValueError` in a
 completely dry parcel if both gases are present or if NH₄Cl is supplied
 or forms from dry ions. The solver does not evaluate dry gas–solid exchange.
 Chloride in halite alone does not count as HCl gas.
 
-Read `state.residual` as the dimensionless error in the gas or surface
-equations evaluated by the solver. If it skips those equations, the value
-is zero. For example, a dry salt inventory without gas reactions can close
-its mass and charge balances without testing a gas pressure product.
+#### Interpret the result on either backend
+
+Read `state.residual` as the largest absolute scaled residual reported
+by the selected exchange solver. The solver checks bulk mass and charge
+closure separately. The development backend’s direct wet solve includes
+component balances in the residual, even for the anion determined by
+charge balance. A zero value can also mean that the solver skipped
+the exchange equations. For example, a dry salt inventory can close its
+mass and charge balances without testing a gas pressure product.
 
 Charged transfer also requires an `IonSurface` with measured or explicitly
 assumed binding constants, site capacity in mol/m³ of air and capacitance in

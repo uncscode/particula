@@ -6,11 +6,11 @@ aerosol archive supplies the initial conditions. The
 [two-volume tutorial](../../studies/tutorials/coagulation-populations/brownian_recipe.py)
 creates both files and checks the reopened history.
 
-**Install from source first.** Follow the
+Particula 0.6.0 includes `particula.recipes`. The base dependencies suffice.
+For the relative paths below, follow the
 [editable installation instructions](installation/pip.md#develop-particula-from-source)
-for the current `main` branch. The PyPI 0.5.0 wheel lacks `particula.recipes`
-and `brownian_recipe.py`. A checkout can also report 0.5.0, so check the
-imports as shown there. The base dependencies suffice for these calculations.
+and use a checkout matching your intended version. With a wheel, find the
+same tutorial under the directory printed by `python -m particula_docs`.
 
 Choose [Brownian coagulation](#run-the-example-offline) or
 [isothermal water transfer](#check-closed-water-transfer). Each runs

@@ -13,8 +13,7 @@ zero molecular depolarization and an unpolarized beam directly overhead.
 
 ## Read the two analyzers
 
-Use a development build of Particula that includes
-`solve_polarized_rayleigh`. The function is unavailable in v0.5.0.
+Use Particula 0.6.0 or later for `solve_polarized_rayleigh`.
 
 Pass the vertical optical depth and the **outgoing** angle from upward
 vertical. Zero means the instrument looks straight down. The returned

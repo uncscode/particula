@@ -8,7 +8,13 @@ change Python environments, start a server, or run simulations.
 
 ## Install
 
-After this distribution is merged into `uncscode/particula`:
+Choose the commands for your host. To update an existing installation,
+refresh its marketplace or reinstall from the desired archive, then start
+a new session. Check the installed Helper version separately from Python.
+
+Helper 0.3.25 includes a [method citation walkthrough](https://github.com/uncscode/particula/blob/main/plugins/particula-helper/references/method-citations.md)
+for Particula 0.6.0. Try asking “Collect the references for air viscosity
+at 300 K, explain the parameter sources and save the report and BibTeX.”
 
 ```bash
 codex plugin marketplace add uncscode/particula
@@ -23,6 +29,9 @@ muse plugins install particula-helper@particula
 opencode plugin add 'github:uncscode/particula#main::path:plugins/particula-helper/opencode'
 ```
 
+For a local OpenCode installation, use Node.js 22.19.0 or newer and run
+`npm ci --ignore-scripts` inside the extracted `particula-helper/` package.
+
 For Muse Code, you can also extract `particula-helper-muse.zip` and run
 `muse plugins install` with the extracted directory. Verify the installation
 with `muse skills list --source plugin --enabled-only`.
@@ -31,7 +40,7 @@ For Google Antigravity, run `agy plugin install ./plugins/particula-helper`
 from a Particula checkout and use `agy plugin list --json` to inspect the skills.
 You can also install the extracted `particula-helper-antigravity.zip` folder.
 
-Choose the commands for your host, then start a new session and ask:
+After installation, start a new session and ask
 "Use particula-setup to check my project's existing .venv."
 See the [installation and compatibility guide](https://particula.science/guide/agent-plugins/).
 

@@ -4,6 +4,31 @@ The helpers require Python 3.12 or newer. Always run `scripts/doctor.py` with
 the user's selected interpreter before simulation. An editable checkout may
 differ from the installed distribution metadata; inspect both.
 
+## Moving a study to Particula 0.6.0
+
+Helper 0.3.25 includes [method citation guidance](method-citations.md).
+The Python package supplies the API. The 0.5.0 wheel supports the standard
+profile but lacks method capture, simulation recipes and Local Compute.
+Check imports in the selected environment before planning those tasks.
+
+Preserve old inputs, checkpoints, outputs and software versions. Compare
+reruns from the same initial state, especially for these changes since 0.5.0.
+
+- The default condensation path uses vapor diffusivity and computes mean
+  molecular speed from temperature and vapor molar mass. Supplying
+  `dynamic_viscosity` on CPU retains the legacy path. Omit that override
+  for the new default.
+  Rebuild prepared plans and rerun affected growth, evaporation and fitted
+  histories. See the [transport correction](https://particula.science/guide/processes/condensation/#vapor-diffusivity-and-the-collision-limit).
+- [Discrete coagulation](https://particula.science/guide/processes/coagulation/)
+  uses midpoint widths for births. Recheck number and mass histories on
+  expanding grids. Repeat a resolution check before attributing differences
+  to a physical mechanism.
+- For [AIOMFAC gas exchange](https://particula.science/guide/processes/activity/aiomfac/#include-a-finite-gas-inventory),
+  record the backend commit or wheel hash. The PyPI 0.1.5 backend can
+  miss wet trace-component errors and skip dry NH₄Cl exchange. Audit wet
+  inventories separately and exclude dry NH₄Cl exchange.
+
 ## Numerical evidence
 
 The current starters use native Aerosol, ParticleData, GasData and
@@ -39,8 +64,8 @@ isolated configurations for Codex and Claude. OpenCode discovered all six
 skills from an extracted npm package after empty-session initialization.
 The installed-package tests also cover resource paths, repeatable transforms,
 duplicate preservation, and disposal; they do not call a model.
-The OpenCode adapter uses the OpenCode 2 API and pins SDK 2.1.3; OpenCode 1
-users should use the standalone skills bundle instead.
+The OpenCode adapter uses the OpenCode 2 API. Helper 0.3.25 pins SDK 2.7.0.
+For OpenCode 1, use the standalone skills bundle.
 
 Package validation, installed-package checks, and a Python smoke run do not
 establish successful model-driven execution in every host. Desktop uploads,

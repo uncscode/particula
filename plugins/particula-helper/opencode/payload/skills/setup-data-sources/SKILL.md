@@ -16,7 +16,7 @@ Start with the provider the user selected. Locate the matching Particula docs us
 
 ### EarthCARE
 
-The published Particula 0.5.0 wheel predates these commands. Check for `earthcare-search` and `login --offline` before collecting credentials. If missing, use a checkout with EarthCARE support and install `python -m pip install -e ".[earthcare,auth]"` in its project environment.
+Install `python -m pip install "particula[earthcare,auth]>=0.6.0"` in the selected environment, or use `python -m pip install -e ".[earthcare,auth]"` in a compatible source checkout. Check for `earthcare-search` and `login --offline` before collecting credentials. The 0.5.0 wheel predates these commands.
 
 Catalog searches and previews are public. For science files, start with the token link above. If access is denied, check [EarthCARE membership](https://portal.maap.eo.esa.int/earthcare/join-collaborative-environment/) for the same ESA EO account.
 

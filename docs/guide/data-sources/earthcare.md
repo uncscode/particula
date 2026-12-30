@@ -10,7 +10,7 @@ Choose [ESA MAAP](#download-through-esa-maap) for a Particula download with rece
 
 ## Find the two original products
 
-From a checkout containing the EarthCARE reader, install the HDF5 and desktop credential extras with `python -m pip install -e ".[earthcare,auth]"`. Catalog discovery alone uses the base installation. Save the public search result to pin both ESA IDs before downloading.
+Install the HDF5 and desktop credential extras with `python -m pip install "particula[earthcare,auth]>=0.6.0"`. From a source checkout, use `python -m pip install -e ".[earthcare,auth]"` instead. Catalog discovery alone uses the base installation. Save the public search result to pin both ESA IDs before downloading.
 
 ```sh
 particula-data earthcare-search 2025-10-30T21:30:00Z 2025-10-30T21:41:00Z --bbox -110 36 -100 46 > pairs.json

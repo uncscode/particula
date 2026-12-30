@@ -14,6 +14,13 @@ or compare a model run with measurements. Install the Particula Helper plugin
 to add these skills. After installation, describe
 your task and the assistant loads the relevant skills automatically.
 
+Particula Helper 0.3.25 adds guidance for
+[collecting and exporting method citations](../getting-started/recording-restart.md#cite-a-gas-viscosity-calculation).
+Refresh or reinstall the plugin in your assistant and start a new session.
+The Python library is installed separately. Use
+[Particula 0.6.0 or later](../getting-started/installation/index.md#upgrade-from-050)
+for the citation API.
+
 ## Choose your assistant
 
 | Assistant | Installation guide |
