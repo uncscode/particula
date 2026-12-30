@@ -1329,15 +1329,22 @@ class TestCondensationIsothermalStaggered(unittest.TestCase):
 
 
 @pytest.mark.parametrize(
-    "strategy_type",
+    "strategy_type,options",
     [
-        CondensationIsothermal,
-        CondensationIsothermalStaggered,
-        par.dynamics.CondensationLatentHeat,
+        (CondensationIsothermal, {}),
+        (CondensationIsothermalStaggered, {}),
+        (par.dynamics.CondensationLatentHeat, {}),
+        (
+            par.dynamics.CondensationLatentHeat,
+            {
+                "latent_heat": 2.4e6,
+                "heat_transition_factor": np.array([0.7, 0.8]),
+            },
+        ),
     ],
 )
 def test_empty_multispecies_native_configuration(
-    strategy_type, forbid_legacy_facades
+    strategy_type, options, forbid_legacy_facades
 ):
     """Empty material avoids Kelvin broadcasting without bypassing gas checks."""
     fixture = TestCondensationIsothermal()
@@ -1352,6 +1359,7 @@ def test_empty_multispecies_native_configuration(
         surface_strategy=fixture.surface_strategy,
         vapor_pressure_strategy=fixture.vapor_pressure_strategy,
         species_map=fixture.species_map,
+        **options,
     )
     before = gas.concentration.copy()
     rate = strategy.mass_transfer_rate(
@@ -1363,6 +1371,14 @@ def test_empty_multispecies_native_configuration(
     )
     assert result[0] is particle and result[1] is gas
     np.testing.assert_array_equal(gas.concentration, before)
+    if options:
+        assert strategy.last_latent_heat_energy == 0.0
+        strategy.heat_transition_factor = np.ones(3)
+        with pytest.raises(ValueError, match="heat_transition_factor"):
+            strategy.step(
+                particle, gas, fixture.temperature, fixture.pressure, 1.0
+            )
+        strategy.heat_transition_factor = options["heat_transition_factor"]
     strategy.vapor_pressure_strategy = par.gas.ConstantVaporPressureStrategy(
         np.nan
     )
