@@ -52,6 +52,7 @@ def _pressure_uses(supplied, result):
     elif type(law) is TableVaporPressureStrategy:
         if (
             _positive_real(law.temperatures)
+            and np.all(law.temperatures[1:] > law.temperatures[:-1])
             and _finite(law.vapor_pressures)
             and np.min(law.vapor_pressures) >= 0
         ):
@@ -69,6 +70,9 @@ def _pressure_uses(supplied, result):
             and type(clausius) is ClausiusClapeyronStrategy
             and "pure_vapor_pressure" not in vars(liquid)
             and "pure_vapor_pressure" not in vars(clausius)
+            and vars(type(liquid)).get("pure_vapor_pressure") is _LIQUID_METHOD
+            and vars(type(clausius)).get("pure_vapor_pressure")
+            is _CLAUSIUS_METHOD
             and _positive_real(clausius.latent_heat)
             and _positive_real(clausius.temperature_initial)
             and _positive_real(clausius.pressure_initial)
@@ -709,3 +713,7 @@ class LiquidClausiusHybridStrategy(VaporPressureStrategy):
             1.0 + np.exp(-(temp - self.boiling_point) / self.transition_width)
         )
         return (1.0 - weight) * p_liq + weight * p_claus
+
+
+_LIQUID_METHOD = ArblasterLiquidVaporPressureStrategy.pure_vapor_pressure
+_CLAUSIUS_METHOD = ClausiusClapeyronStrategy.pure_vapor_pressure

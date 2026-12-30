@@ -123,6 +123,9 @@ def test_unverified_pressure_calls_keep_results_without_credit():
         gas.TableVaporPressureStrategy(
             np.array([-50.0, -10.0]), np.array([290.0, 300.0])
         ),
+        gas.TableVaporPressureStrategy(
+            np.array([500.0, 900.0]), np.array([300.0, 300.0])
+        ),
         gas.ArblasterLiquidVaporPressureStrategy((-1000, 0, 0, 0, 0)),
         gas.ArblasterLiquidVaporPressureStrategy((CustomFloat(1), 0, 0, 0, 0)),
     ]
@@ -136,15 +139,19 @@ def test_unverified_pressure_calls_keep_results_without_credit():
 
 
 @pytest.mark.parametrize("child", ["liquid_strategy", "clausius_strategy"])
-@pytest.mark.parametrize("override", [False, True])
-def test_hybrid_requires_native_components(child, override):
+@pytest.mark.parametrize("override", ["child", "instance", "class"])
+def test_hybrid_requires_native_components(child, override, monkeypatch):
     """Substituting a child or its pressure method invalidates the blend."""
     hybrid = gas.LiquidClausiusHybridStrategy(
         (1, 0, -1000, 0, 0), 40000, 300, 1000, 300
     )
     replacement = gas.ConstantVaporPressureStrategy(500.0)
-    if override:
-        component = getattr(hybrid, child)
+    component = getattr(hybrid, child)
+    if override == "class":
+        monkeypatch.setattr(
+            type(component), "pure_vapor_pressure", lambda self, temp: 500.0
+        )
+    elif override == "instance":
         component.pure_vapor_pressure = replacement.pure_vapor_pressure
     else:
         setattr(hybrid, child, replacement)
