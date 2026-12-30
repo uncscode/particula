@@ -101,7 +101,7 @@ def __init__(schema_version: int, state: tuple, configuration: tuple, time: floa
 def _identity(node)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/split_restart.py#L34-L60)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/split_restart.py#L34-L63)
 
 ## particula.execution.split_restart.checkpoint_split
 
@@ -113,7 +113,7 @@ def checkpoint_split(owner)
 
 Capture a detached complete accepted cycle and its declared ordering.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/split_restart.py#L63-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/split_restart.py#L66-L77)
 
 ## particula.execution.split_restart.resume_split
 
@@ -125,4 +125,4 @@ def resume_split(saved, group)
 
 Resume with an explicitly supplied matching nested group and controls.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/split_restart.py#L77-L96)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/split_restart.py#L80-L99)

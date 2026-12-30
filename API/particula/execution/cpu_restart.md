@@ -232,7 +232,7 @@ def _restore_rk23_derivative(solver, saved)
 
 Restore the derivative at the accepted state without a new rate call.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L88-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L90-L107)
 
 ## particula.execution.cpu_restart.checkpoint_condensation
 
@@ -244,7 +244,7 @@ def checkpoint_condensation(owner)
 
 Capture adaptive state without advancing or resetting its controller.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L52-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L52-L87)
 
 ## particula.execution.cpu_restart.load_cpu_checkpoint
 
@@ -256,7 +256,7 @@ def load_cpu_checkpoint(path, *, max_bytes=512 * 1024 * 1024)
 
 Read CPU restart data; resume separately with matching physics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L222-L257)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L224-L259)
 
 ## particula.execution.cpu_restart.resume_condensation
 
@@ -268,7 +268,7 @@ def resume_condensation(saved, strategy)
 
 Restore the same scaled coordinates and adaptive continuation policy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L108-L192)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L110-L194)
 
 ## particula.execution.cpu_restart.save_cpu_checkpoint
 
@@ -280,4 +280,4 @@ def save_cpu_checkpoint(checkpoint, path, *, compressed=True)
 
 Atomically save supported native CPU or adaptive controller data only.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L195-L219)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L197-L221)

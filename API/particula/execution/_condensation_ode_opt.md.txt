@@ -21,16 +21,6 @@ BLOCK_DIM = 256
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L38-L38)
 
-## particula.execution._condensation_ode_opt._AIR
-
-*attribute* · *module attribute*
-
-```python
-_AIR = wp.constant(wp.float64(MOLECULAR_WEIGHT_AIR))
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L40-L40)
-
 ## particula.execution._condensation_ode_opt._FD_EPS
 
 *attribute* · *module attribute*
@@ -39,7 +29,7 @@ _AIR = wp.constant(wp.float64(MOLECULAR_WEIGHT_AIR))
 _FD_EPS = wp.constant(wp.float64(1.4901161193847656e-08))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L47-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L46-L46)
 
 ## particula.execution._condensation_ode_opt._FOUR_PI
 
@@ -49,7 +39,7 @@ _FD_EPS = wp.constant(wp.float64(1.4901161193847656e-08))
 _FOUR_PI = wp.constant(wp.float64(4.0 * math.pi))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L42-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L41-L41)
 
 ## particula.execution._condensation_ode_opt._FS_DEN
 
@@ -59,7 +49,7 @@ _FOUR_PI = wp.constant(wp.float64(4.0 * math.pi))
 _FS_DEN = wp.constant(wp.float64(0.283))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L44-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L43-L43)
 
 ## particula.execution._condensation_ode_opt._FS_NUM
 
@@ -69,7 +59,7 @@ _FS_DEN = wp.constant(wp.float64(0.283))
 _FS_NUM = wp.constant(wp.float64(0.75))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L43-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L42-L42)
 
 ## particula.execution._condensation_ode_opt._INV_SPHERE
 
@@ -79,7 +69,7 @@ _FS_NUM = wp.constant(wp.float64(0.75))
 _INV_SPHERE = wp.constant(wp.float64(3.0 / 4.0 * math.pi))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L41-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L40-L40)
 
 ## particula.execution._condensation_ode_opt._MIN_REJECTED_STEP_FACTOR
 
@@ -89,7 +79,7 @@ _INV_SPHERE = wp.constant(wp.float64(3.0 / 4.0 * math.pi))
 _MIN_REJECTED_STEP_FACTOR = wp.constant(wp.float64(0.1))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L46-L46)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L45-L45)
 
 ## particula.execution._condensation_ode_opt._R
 
@@ -109,7 +99,7 @@ _R = wp.constant(wp.float64(GAS_CONSTANT))
 _RK_C2 = wp.constant(wp.float64(2.0 / 9.0))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L48-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L47-L47)
 
 ## particula.execution._condensation_ode_opt._RK_C3
 
@@ -119,7 +109,7 @@ _RK_C2 = wp.constant(wp.float64(2.0 / 9.0))
 _RK_C3 = wp.constant(wp.float64(1.0 / 3.0))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L49-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L48-L48)
 
 ## particula.execution._condensation_ode_opt._RK_C4
 
@@ -129,7 +119,7 @@ _RK_C3 = wp.constant(wp.float64(1.0 / 3.0))
 _RK_C4 = wp.constant(wp.float64(4.0 / 9.0))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L50-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L49-L49)
 
 ## particula.execution._condensation_ode_opt._STEP_SAFETY
 
@@ -139,19 +129,19 @@ _RK_C4 = wp.constant(wp.float64(4.0 / 9.0))
 _STEP_SAFETY = wp.constant(wp.float64(0.9))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L45-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L44-L44)
 
 ## particula.execution._condensation_ode_opt._slot_single_material_flux
 
 *function*
 
 ```python
-def _slot_single_material_flux(box: int, slot: int, material: int, override_m: int, override_val: wp.float64, masses: FloatTensor, density: FloatVector, gas: FloatMatrix, vapor: FloatMatrix, molar: FloatVector, sqrt_air_molar: FloatVector, tension: FloatVector, surface_density: FloatVector, surface_reference: FloatVector, phases: IntVector, references: FloatVector, activity_density: FloatVector, kappas: FloatVector, activity_parameters: FloatVector, activity_mode: wp.int32, water: wp.int32, accommodation: FloatVector, diffusion: FloatVector, mean_free_path: FloatVector, temperature: FloatVector, forward: IntVector) -> wp.float64
+def _slot_single_material_flux(box: int, slot: int, material: int, override_m: int, override_val: wp.float64, masses: FloatTensor, density: FloatVector, gas: FloatMatrix, vapor: FloatMatrix, molar: FloatVector, tension: FloatVector, surface_density: FloatVector, surface_reference: FloatVector, phases: IntVector, references: FloatVector, activity_density: FloatVector, kappas: FloatVector, activity_parameters: FloatVector, activity_mode: wp.int32, water: wp.int32, accommodation: FloatVector, diffusion: FloatVector, vapor_paths: FloatMatrix, temperature: FloatVector, forward: IntVector) -> wp.float64
 ```
 
 Evaluate one material mass flux [kg/s] with an optional mass override.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L1211-L1336)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L1204-L1328)
 
 ## particula.execution._condensation_ode_opt._unpack_one
 
@@ -163,7 +153,7 @@ def _unpack_one(state: FloatVector, scale: FloatVector, initial_scaled: FloatVec
 
 Unpack one scaled ODE coordinate with exact initial-value recovery.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L53-L66)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L52-L65)
 
 ## particula.execution._condensation_ode_opt.assemble_and_solve_schur_1d_tiled
 
@@ -175,7 +165,7 @@ def assemble_and_solve_schur_1d_tiled(local: FloatTensor, response: FloatTensor,
 
 Fused 1-species Schur solve caching S00 from stage 1 for stages 2-3.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L706-L765)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L699-L758)
 
 ## particula.execution._condensation_ode_opt.assemble_schur_1d_multiblock
 
@@ -187,7 +177,7 @@ def assemble_schur_1d_multiblock(local: FloatTensor, response: FloatTensor, part
 
 Multi-block Pass-1 reduction for 1-species ROS3 Schur complement.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L878-L922)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L871-L915)
 
 ## particula.execution._condensation_ode_opt.assemble_schur_multiblock
 
@@ -199,7 +189,7 @@ def assemble_schur_multiblock(local: FloatTensor, response: FloatTensor, particu
 
 Multi-block Pass-1 Schur reduction; skips matrix on stages 2-3.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L975-L1025)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L968-L1018)
 
 ## particula.execution._condensation_ode_opt.assemble_schur_stage_tiled
 
@@ -211,7 +201,7 @@ def assemble_schur_stage_tiled(local: FloatTensor, response: FloatTensor, partic
 
 Block-cooperative Schur assembly reusing saved matrix on stages 2-3.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L819-L875)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L812-L868)
 
 ## particula.execution._condensation_ode_opt.assemble_schur_tiled
 
@@ -223,7 +213,7 @@ def assemble_schur_tiled(local: FloatTensor, response: FloatTensor, particular: 
 
 Block-cooperative Schur complement assembly with hoisted scaling.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L768-L816)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L761-L809)
 
 ## particula.execution._condensation_ode_opt.commit_and_prepare_trial
 
@@ -235,7 +225,7 @@ def commit_and_prepare_trial(state: FloatVector, candidate: FloatVector, accepte
 
 Commit accepted candidate and prepare the next trial in one pass.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L2258-L2277)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L2239-L2258)
 
 ## particula.execution._condensation_ode_opt.commit_candidate_fsal
 
@@ -247,7 +237,7 @@ def commit_candidate_fsal(state: FloatVector, candidate: FloatVector, k1: FloatV
 
 Commit accepted candidate + FSAL k1 <- k4 and prepare next trial.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L2280-L2302)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L2261-L2283)
 
 ## particula.execution._condensation_ode_opt.decide_opt
 
@@ -259,7 +249,7 @@ def decide_opt(control: FloatVector, norm: FloatVector, invalid: IntVector, acce
 
 Adaptive step accept/reject explicitly setting accepted[0] to 0 or 1.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L2196-L2255)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L2177-L2236)
 
 ## particula.execution._condensation_ode_opt.eliminate_particular_only
 
@@ -271,7 +261,7 @@ def eliminate_particular_only(inverse: FloatTensor, rhs: FloatVector, targets: I
 
 Apply already-inverted local particle block to stage 2/3 RHS only.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L2743-L2759)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L2721-L2737)
 
 ## particula.execution._condensation_ode_opt.error_norm_tiled
 
@@ -283,7 +273,7 @@ def error_norm_tiled(old: FloatVector, candidate: FloatVector, k1: FloatVector, 
 
 Block-reduced host-controlled RK23 error norm.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L1117-L1160)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L1110-L1153)
 
 ## particula.execution._condensation_ode_opt.finish_schur_1d_multiblock
 
@@ -295,7 +285,7 @@ def finish_schur_1d_multiblock(parts: FloatTensor, rhs: FloatVector, source_gas:
 
 Finish multi-block 1-species Schur solve, caching S00 for stages 2-3.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L925-L972)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L918-L965)
 
 ## particula.execution._condensation_ode_opt.finish_schur_multiblock
 
@@ -307,7 +297,7 @@ def finish_schur_multiblock(parts: FloatTensor, rhs: FloatVector, sources: IntVe
 
 Finish multi-block Schur sums and restore saved matrix on stages 2-3.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L1028-L1065)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L1021-L1058)
 
 ## particula.execution._condensation_ode_opt.finish_solve_gas_multiblock
 
@@ -319,31 +309,31 @@ def finish_solve_gas_multiblock(parts_num: FloatMatrix, parts_cor: FloatMatrix, 
 
 Finish multi-block gas elimination for host-driven 1-vapor ROS3.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L667-L703)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L660-L696)
 
 ## particula.execution._condensation_ode_opt.fused_block_jacobian
 
 *function*
 
 ```python
-def fused_block_jacobian(state: FloatVector, scale: FloatVector, initial_scaled: FloatVector, initial_physical: FloatVector, masses: FloatTensor, counts: FloatMatrix, density: FloatVector, gas: FloatMatrix, vapor: FloatMatrix, molar: FloatVector, sqrt_air_molar: FloatVector, tension: FloatVector, surface_density: FloatVector, surface_reference: FloatVector, phases: IntVector, references: FloatVector, activity_density: FloatVector, kappas: FloatVector, activity_parameters: FloatVector, activity_mode: wp.int32, water: wp.int32, accommodation: FloatVector, diffusion: FloatVector, mean_free_path: FloatVector, temperature: FloatVector, forward: IntVector, targets: IntVector, sources: IntVector, local: FloatTensor, gas_column: FloatTensor, invalid: IntVector)
+def fused_block_jacobian(state: FloatVector, scale: FloatVector, initial_scaled: FloatVector, initial_physical: FloatVector, masses: FloatTensor, counts: FloatMatrix, density: FloatVector, gas: FloatMatrix, vapor: FloatMatrix, molar: FloatVector, tension: FloatVector, surface_density: FloatVector, surface_reference: FloatVector, phases: IntVector, references: FloatVector, activity_density: FloatVector, kappas: FloatVector, activity_parameters: FloatVector, activity_mode: wp.int32, water: wp.int32, accommodation: FloatVector, diffusion: FloatVector, vapor_paths: FloatMatrix, temperature: FloatVector, forward: IntVector, targets: IntVector, sources: IntVector, local: FloatTensor, gas_column: FloatTensor, invalid: IntVector)
 ```
 
 Compute local FD Jacobian and exact analytic gas Jacobian in 1 launch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L1339-L1673)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L1331-L1660)
 
 ## particula.execution._condensation_ode_opt.material_rates_and_pack
 
 *function*
 
 ```python
-def material_rates_and_pack(masses: FloatTensor, counts: FloatMatrix, density: FloatVector, gas: FloatMatrix, vapor: FloatMatrix, molar: FloatVector, inv_molar: FloatVector, sqrt_air_molar: FloatVector, tension: FloatVector, surface_density: FloatVector, surface_reference: FloatVector, phases: IntVector, references: FloatVector, activity_density: FloatVector, kappas: FloatVector, activity_parameters: FloatVector, activity_mode: wp.int32, water: wp.int32, fs_a_num: FloatVector, fs_a_lin: FloatVector, diffusion: FloatVector, mean_free_path: FloatVector, temperature: FloatVector, forward: IntVector, scale: FloatVector, rate: FloatTensor, derivative: FloatVector, invalid: IntVector)
+def material_rates_and_pack(masses: FloatTensor, counts: FloatMatrix, density: FloatVector, gas: FloatMatrix, vapor: FloatMatrix, molar: FloatVector, inv_molar: FloatVector, tension: FloatVector, surface_density: FloatVector, surface_reference: FloatVector, phases: IntVector, references: FloatVector, activity_density: FloatVector, kappas: FloatVector, activity_parameters: FloatVector, activity_mode: wp.int32, water: wp.int32, fs_a_num: FloatVector, fs_a_lin: FloatVector, diffusion: FloatVector, vapor_paths: FloatMatrix, temperature: FloatVector, forward: IntVector, scale: FloatVector, rate: FloatTensor, derivative: FloatVector, invalid: IntVector)
 ```
 
 Evaluate material rates and scaled derivatives (1 thread per slot).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L310-L461)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L306-L454)
 
 ## particula.execution._condensation_ode_opt.pack_gas_rate_and_err_tiled
 
@@ -355,7 +345,7 @@ def pack_gas_rate_and_err_tiled(rate: FloatTensor, counts: FloatMatrix, volume: 
 
 Block-cooperative gas k4 reduction fused with gas RK23 error norm.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L2143-L2193)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L2124-L2174)
 
 ## particula.execution._condensation_ode_opt.pack_gas_rate_finish
 
@@ -367,7 +357,7 @@ def pack_gas_rate_finish(parts: FloatTensor, mass_size: int, n_gas: int, scale: 
 
 Finish deterministic multi-block gas reservoir rate sums.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L528-L553)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L521-L546)
 
 ## particula.execution._condensation_ode_opt.pack_gas_rate_multiblock
 
@@ -379,7 +369,7 @@ def pack_gas_rate_multiblock(rate: FloatTensor, counts: FloatMatrix, volume: Flo
 
 Multi-block deterministic Pass-1 gas reservoir rate reduction.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L498-L525)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L491-L518)
 
 ## particula.execution._condensation_ode_opt.pack_gas_rate_tiled
 
@@ -391,7 +381,7 @@ def pack_gas_rate_tiled(rate: FloatTensor, counts: FloatMatrix, volume: FloatVec
 
 Block-cooperative gas reservoir rate reduction with hoisted inv_vol.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L464-L495)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L457-L488)
 
 ## particula.execution._condensation_ode_opt.rk_error_tiled
 
@@ -403,31 +393,31 @@ def rk_error_tiled(state: FloatVector, candidate: FloatVector, k1: FloatVector, 
 
 Block-reduced Bogacki-Shampine error norm with low atomic contention.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L1068-L1114)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L1061-L1107)
 
 ## particula.execution._condensation_ode_opt.rk_stage_and_rates
 
 *function*
 
 ```python
-def rk_stage_and_rates(state: FloatVector, k1: FloatVector, k2: FloatVector, k3: FloatVector, control: FloatVector, a: wp.float64, b: wp.float64, c: wp.float64, output: FloatVector, scale: FloatVector, initial_scaled: FloatVector, initial_physical: FloatVector, masses: FloatTensor, counts: FloatMatrix, density: FloatVector, gas: FloatMatrix, vapor: FloatMatrix, molar: FloatVector, inv_molar: FloatVector, sqrt_air_molar: FloatVector, tension: FloatVector, surface_density: FloatVector, surface_reference: FloatVector, phases: IntVector, references: FloatVector, activity_density: FloatVector, kappas: FloatVector, activity_parameters: FloatVector, activity_mode: wp.int32, water: wp.int32, fs_a_num: FloatVector, fs_a_lin: FloatVector, diffusion: FloatVector, mean_free_path: FloatVector, temperature: FloatVector, forward: IntVector, resolved: wp.int32, rate: FloatTensor, derivative: FloatVector, invalid: IntVector)
+def rk_stage_and_rates(state: FloatVector, k1: FloatVector, k2: FloatVector, k3: FloatVector, control: FloatVector, a: wp.float64, b: wp.float64, c: wp.float64, output: FloatVector, scale: FloatVector, initial_scaled: FloatVector, initial_physical: FloatVector, masses: FloatTensor, counts: FloatMatrix, density: FloatVector, gas: FloatMatrix, vapor: FloatMatrix, molar: FloatVector, inv_molar: FloatVector, tension: FloatVector, surface_density: FloatVector, surface_reference: FloatVector, phases: IntVector, references: FloatVector, activity_density: FloatVector, kappas: FloatVector, activity_parameters: FloatVector, activity_mode: wp.int32, water: wp.int32, fs_a_num: FloatVector, fs_a_lin: FloatVector, diffusion: FloatVector, vapor_paths: FloatMatrix, temperature: FloatVector, forward: IntVector, resolved: wp.int32, rate: FloatTensor, derivative: FloatVector, invalid: IntVector)
 ```
 
 Fused RK23 stage combine + unpack + domain check + material rates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L1676-L1900)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L1663-L1884)
 
 ## particula.execution._condensation_ode_opt.rk_stage_and_rates_stage3_err_tiled
 
 *function*
 
 ```python
-def rk_stage_and_rates_stage3_err_tiled(state: FloatVector, k1: FloatVector, k2: FloatVector, k3: FloatVector, control: FloatVector, candidate: FloatVector, scale: FloatVector, initial_scaled: FloatVector, initial_physical: FloatVector, atol: FloatVector, rtol: FloatVector, masses: FloatTensor, counts: FloatMatrix, density: FloatVector, gas: FloatMatrix, vapor: FloatMatrix, molar: FloatVector, inv_molar: FloatVector, sqrt_air_molar: FloatVector, tension: FloatVector, surface_density: FloatVector, surface_reference: FloatVector, phases: IntVector, references: FloatVector, activity_density: FloatVector, kappas: FloatVector, activity_parameters: FloatVector, activity_mode: wp.int32, water: wp.int32, fs_a_num: FloatVector, fs_a_lin: FloatVector, diffusion: FloatVector, mean_free_path: FloatVector, temperature: FloatVector, forward: IntVector, resolved: wp.int32, rate: FloatTensor, k4: FloatVector, norm: FloatVector, invalid: IntVector)
+def rk_stage_and_rates_stage3_err_tiled(state: FloatVector, k1: FloatVector, k2: FloatVector, k3: FloatVector, control: FloatVector, candidate: FloatVector, scale: FloatVector, initial_scaled: FloatVector, initial_physical: FloatVector, atol: FloatVector, rtol: FloatVector, masses: FloatTensor, counts: FloatMatrix, density: FloatVector, gas: FloatMatrix, vapor: FloatMatrix, molar: FloatVector, inv_molar: FloatVector, tension: FloatVector, surface_density: FloatVector, surface_reference: FloatVector, phases: IntVector, references: FloatVector, activity_density: FloatVector, kappas: FloatVector, activity_parameters: FloatVector, activity_mode: wp.int32, water: wp.int32, fs_a_num: FloatVector, fs_a_lin: FloatVector, diffusion: FloatVector, vapor_paths: FloatMatrix, temperature: FloatVector, forward: IntVector, resolved: wp.int32, rate: FloatTensor, k4: FloatVector, norm: FloatVector, invalid: IntVector)
 ```
 
 Fused RK23 stage-3 candidate, k4 particle rates, and error norm.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L1903-L2140)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L1887-L2121)
 
 ## particula.execution._condensation_ode_opt.ros_finish_and_check_tiled
 
@@ -439,7 +429,7 @@ def ros_finish_and_check_tiled(state: FloatVector, first: FloatVector, second: F
 
 Fused ROS3 candidate update, embedded error norm, and domain check.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L2651-L2740)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L2629-L2718)
 
 ## particula.execution._condensation_ode_opt.ros_finish_tiled
 
@@ -451,7 +441,7 @@ def ros_finish_tiled(state: FloatVector, first: FloatVector, second: FloatVector
 
 Block-reduced ROS3 candidate update and embedded error norm.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L1163-L1208)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L1156-L1201)
 
 ## particula.execution._condensation_ode_opt.ros_rhs_and_eliminate
 
@@ -463,7 +453,7 @@ def ros_rhs_and_eliminate(rate: FloatVector, first: FloatVector, second: FloatVe
 
 Fused ROS3 stage RHS + local elimination (computes response once).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L2589-L2648)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L2567-L2626)
 
 ## particula.execution._condensation_ode_opt.solve_gas_multiblock
 
@@ -475,7 +465,7 @@ def solve_gas_multiblock(local: FloatMatrix, gas_column: FloatMatrix, counts: Fl
 
 Multi-block Pass-1 gas elimination for host-driven 1-vapor ROS3.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L613-L664)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L606-L657)
 
 ## particula.execution._condensation_ode_opt.solve_gas_tiled
 
@@ -487,7 +477,7 @@ def solve_gas_tiled(local: FloatMatrix, gas_column: FloatMatrix, counts: FloatMa
 
 Block-cooperative ROS3 single-species gas elimination (256x faster).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L556-L610)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L549-L603)
 
 ## particula.execution._condensation_ode_opt.unpack_and_check_slots
 
@@ -499,26 +489,26 @@ def unpack_and_check_slots(state: FloatVector, scale: FloatVector, initial_scale
 
 Unpack particle masses and gas while validating domain bounds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L69-L111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L68-L110)
 
 ## particula.execution._condensation_ode_opt.unpack_rates_and_analytic_jacobian
 
 *function*
 
 ```python
-def unpack_rates_and_analytic_jacobian(state: FloatVector, scale: FloatVector, initial_scaled: FloatVector, initial_physical: FloatVector, masses: FloatTensor, counts: FloatMatrix, density: FloatVector, gas: FloatMatrix, vapor: FloatMatrix, molar: FloatVector, inv_molar: FloatVector, sqrt_air_molar: FloatVector, tension: FloatVector, surface_density: FloatVector, surface_reference: FloatVector, phases: IntVector, references: FloatVector, activity_density: FloatVector, kappas: FloatVector, activity_parameters: FloatVector, activity_mode: wp.int32, water: wp.int32, fs_a_num: FloatVector, fs_a_lin: FloatVector, diffusion: FloatVector, mean_free_path: FloatVector, temperature: FloatVector, forward: IntVector, targets: IntVector, reverse_target: IntVector, resolved: wp.int32, invert_1d: wp.int32, h_arr: FloatVector, rate: FloatTensor, derivative: FloatVector, local: FloatTensor, gas_column: FloatTensor, inverse: FloatTensor, response: FloatTensor, particular: FloatMatrix, invalid: IntVector)
+def unpack_rates_and_analytic_jacobian(state: FloatVector, scale: FloatVector, initial_scaled: FloatVector, initial_physical: FloatVector, masses: FloatTensor, counts: FloatMatrix, density: FloatVector, gas: FloatMatrix, vapor: FloatMatrix, molar: FloatVector, inv_molar: FloatVector, tension: FloatVector, surface_density: FloatVector, surface_reference: FloatVector, phases: IntVector, references: FloatVector, activity_density: FloatVector, kappas: FloatVector, activity_parameters: FloatVector, activity_mode: wp.int32, water: wp.int32, fs_a_num: FloatVector, fs_a_lin: FloatVector, diffusion: FloatVector, vapor_paths: FloatMatrix, temperature: FloatVector, forward: IntVector, targets: IntVector, reverse_target: IntVector, resolved: wp.int32, invert_1d: wp.int32, h_arr: FloatVector, rate: FloatTensor, derivative: FloatVector, local: FloatTensor, gas_column: FloatTensor, inverse: FloatTensor, response: FloatTensor, particular: FloatMatrix, invalid: IntVector)
 ```
 
 Fused unpack + material rates + exact analytic Jacobian (+ 1D elim).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L2305-L2586)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L2286-L2564)
 
 ## particula.execution._condensation_ode_opt.unpack_rates_and_pack
 
 *function*
 
 ```python
-def unpack_rates_and_pack(state: FloatVector, scale: FloatVector, initial_scaled: FloatVector, initial_physical: FloatVector, masses: FloatTensor, counts: FloatMatrix, density: FloatVector, gas: FloatMatrix, vapor: FloatMatrix, molar: FloatVector, inv_molar: FloatVector, sqrt_air_molar: FloatVector, tension: FloatVector, surface_density: FloatVector, surface_reference: FloatVector, phases: IntVector, references: FloatVector, activity_density: FloatVector, kappas: FloatVector, activity_parameters: FloatVector, activity_mode: wp.int32, water: wp.int32, fs_a_num: FloatVector, fs_a_lin: FloatVector, diffusion: FloatVector, mean_free_path: FloatVector, temperature: FloatVector, forward: IntVector, resolved: wp.int32, rate: FloatTensor, derivative: FloatVector, invalid: IntVector)
+def unpack_rates_and_pack(state: FloatVector, scale: FloatVector, initial_scaled: FloatVector, initial_physical: FloatVector, masses: FloatTensor, counts: FloatMatrix, density: FloatVector, gas: FloatMatrix, vapor: FloatMatrix, molar: FloatVector, inv_molar: FloatVector, tension: FloatVector, surface_density: FloatVector, surface_reference: FloatVector, phases: IntVector, references: FloatVector, activity_density: FloatVector, kappas: FloatVector, activity_parameters: FloatVector, activity_mode: wp.int32, water: wp.int32, fs_a_num: FloatVector, fs_a_lin: FloatVector, diffusion: FloatVector, vapor_paths: FloatMatrix, temperature: FloatVector, forward: IntVector, resolved: wp.int32, rate: FloatTensor, derivative: FloatVector, invalid: IntVector)
 ```
 
 Fused 1-thread-per-slot unpack, domain check, rates, and pack.
@@ -527,4 +517,4 @@ Computes particle volume, ``wp.cbrt`` radius, and kappa water activity
 once per particle (instead of once per material) and reads gas values
 directly from ``state`` so no separate unpack kernel launch is needed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L114-L307)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_opt.py#L113-L303)

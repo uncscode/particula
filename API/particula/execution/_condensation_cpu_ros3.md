@@ -145,7 +145,7 @@ def _analytic_box_blocks(plan: FastCPUPlan, box: int, masses_active: NDArray[np.
 
 Compute scaled J_pp (N, V, V), J_pg_diag (N, V), and J_gg_diag (V,).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_cpu_ros3.py#L95-L326)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_cpu_ros3.py#L95-L328)
 
 ## particula.execution._condensation_cpu_ros3.build_arrowhead_layouts
 
@@ -169,7 +169,7 @@ def make_cpu_arrowhead_linear_solver(owner: Any) -> Callable[[float, NDArray[np.
 
 Build an ODEProblem.linear_solver callback for CondensationODE.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_cpu_ros3.py#L329-L585)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_cpu_ros3.py#L331-L587)
 
 ## particula.execution._condensation_cpu_ros3.supports_cpu_analytic_arrowhead
 

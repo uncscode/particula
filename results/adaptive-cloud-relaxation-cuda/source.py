@@ -155,15 +155,15 @@ def run_cuda():
 # both profiles must satisfy a 2×10⁻⁵ relative radius target. The separate mass
 # check does not substitute for that trajectory comparison.
 # In the retained RTX 5060 run, tightening rtol from 10⁻⁵ to 10⁻⁷ reduces the
-# maximum radius error from 4.07×10⁻⁶ to 3.40×10⁻⁸. Accepted steps increase
-# from 330 to 1,247, with zero and two rejected trials. Closed-phase mass
+# maximum radius error from 3.76×10⁻⁶ to 3.18×10⁻⁸. Accepted steps increase
+# from 326 to 1,239, with zero and one rejected trial. Closed-phase mass
 # residuals stay below 6×10⁻¹⁵; the humidity reset is an external exchange.
 #
 # To locate the most demanding output time, compare each saved radius with
 # the reference at the same time. Both CUDA profiles have their largest
 # relative error at 0.205 s, the first observation after the reset. There
-# the looser profile is about 0.00182 nm below the 446.06 nm reference;
-# the tighter profile is about 0.0000152 nm above it. At 0.4 s both are
+# the looser profile is about 0.00168 nm below the 447.70 nm reference;
+# the tighter profile is about 0.0000143 nm above it. At 0.4 s both are
 # within 0.000001 nm of the reference. An endpoint check alone would miss
 # most of the dry-down error sampled here.
 #

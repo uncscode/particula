@@ -48,12 +48,12 @@ Return transient or non-CPU attributes omitted from CPU identity.
 *function*
 
 ```python
-def _freeze(value, *, particles=None)
+def _freeze(value, *, particles=None, viscosity_override=False)
 ```
 
 Represent configuration as data, without retaining live objects.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L179-L213)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L179-L220)
 
 ## particula.execution.cpu_configuration._spherical_settling
 
@@ -72,12 +72,12 @@ Validate bin alignment before eliding the spherical default.
 *function*
 
 ```python
-def condensation_identity(strategy)
+def condensation_identity(strategy, *, dynamic_viscosity=None)
 ```
 
 Retain all declared CPU transport, mapping and thermodynamic inputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L216-L218)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L223-L225)
 
 ## particula.execution.cpu_configuration.cpu_process_identity
 
@@ -89,4 +89,4 @@ def cpu_process_identity(process, *, particles=None)
 
 Retain native configuration without imposing GPU capability limits.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L221-L244)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_configuration.py#L228-L251)

@@ -18,7 +18,7 @@ Bases: `particula.execution._gpu_condensation_ros3.ROS3Stages`
 
 Store O(particles * exchanging_materials**2) device scratch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_block_ros3.py#L13-L655)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_block_ros3.py#L13-L653)
 
 ### particula.execution._gpu_condensation_block_ros3.BlockROS3Stages._factorized
 
@@ -274,7 +274,7 @@ def factorize_only(owner)
 
 Factorize particle blocks once per trial using device step h.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_block_ros3.py#L266-L281)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_block_ros3.py#L264-L279)
 
 ### particula.execution._gpu_condensation_block_ros3.BlockROS3Stages.linearize
 
@@ -286,7 +286,7 @@ def linearize(owner)
 
 Color independent particles, retaining every cross-material row.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_block_ros3.py#L61-L199)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_block_ros3.py#L61-L198)
 
 ### particula.execution._gpu_condensation_block_ros3.BlockROS3Stages.linearize_fused_device
 
@@ -298,7 +298,7 @@ def linearize_fused_device(owner, *, invert_1d: bool = False)
 
 Fused unpack, rates, analytic Jacobian, and optional 1D elim.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_block_ros3.py#L201-L264)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_block_ros3.py#L200-L262)
 
 ### particula.execution._gpu_condensation_block_ros3.BlockROS3Stages.solve
 
@@ -310,7 +310,7 @@ def solve(owner, h, result)
 
 Factor once per trial and solve each stage on device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_block_ros3.py#L456-L655)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_block_ros3.py#L454-L653)
 
 ### particula.execution._gpu_condensation_block_ros3.BlockROS3Stages.solve_from_eliminated
 
@@ -322,7 +322,7 @@ def solve_from_eliminated(owner, result, *, stage=1, rhs=None)
 
 Assemble Schur complement and back-substitute after elimination.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_block_ros3.py#L283-L454)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_block_ros3.py#L281-L452)
 
 ### particula.execution._gpu_condensation_block_ros3.BlockROS3Stages.trial
 
@@ -336,4 +336,4 @@ Inherited from: `particula.execution._gpu_condensation_ros3.ROS3Stages`
 
 Check the full candidate and return the embedded maximum error.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_ros3.py#L276-L371)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_ros3.py#L275-L370)

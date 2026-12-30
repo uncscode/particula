@@ -20,7 +20,7 @@ class ROS3Stages
 
 Allocate linear-storage scratch on the owner's requested device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_ros3.py#L15-L371)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_ros3.py#L15-L370)
 
 ### particula.execution._gpu_condensation_ros3.ROS3Stages._gas_3d
 
@@ -122,7 +122,7 @@ def linearize(owner)
 
 Differentiate local particle/gas columns at the accepted state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_ros3.py#L50-L169)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_ros3.py#L50-L168)
 
 ### particula.execution._gpu_condensation_ros3.ROS3Stages.solve
 
@@ -134,7 +134,7 @@ def solve(owner, h, result)
 
 Eliminate gas coupling and back-substitute particle increments.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_ros3.py#L171-L274)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_ros3.py#L170-L273)
 
 ### particula.execution._gpu_condensation_ros3.ROS3Stages.trial
 
@@ -146,4 +146,4 @@ def trial(owner, h)
 
 Check the full candidate and return the embedded maximum error.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_ros3.py#L276-L371)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_ros3.py#L275-L370)

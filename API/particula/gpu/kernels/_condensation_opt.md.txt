@@ -173,7 +173,7 @@ class _OptFixedScratch
 
 Compact O(S + G + B*G) scratch retained by prepared optimized calls.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L61-L91)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L61-L90)
 
 ### particula.gpu.kernels._condensation_opt._OptFixedScratch.all_positive_vapor_diff
 
@@ -183,7 +183,7 @@ Compact O(S + G + B*G) scratch retained by prepared optimized calls.
 all_positive_vapor_diff: bool = False
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L91-L91)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L90-L90)
 
 ### particula.gpu.kernels._condensation_opt._OptFixedScratch.fs_a_lin
 
@@ -203,7 +203,7 @@ fs_a_lin: Any
 fs_a_lin_f32: Any = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L78-L78)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L77-L77)
 
 ### particula.gpu.kernels._condensation_opt._OptFixedScratch.fs_a_num
 
@@ -223,7 +223,7 @@ fs_a_num: Any
 fs_a_num_f32: Any = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L77-L77)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L76-L76)
 
 ### particula.gpu.kernels._condensation_opt._OptFixedScratch.inv_density
 
@@ -263,7 +263,7 @@ inv_molar_mass_reference: Any
 inv_rt_f32: Any = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L81-L81)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L80-L80)
 
 ### particula.gpu.kernels._condensation_opt._OptFixedScratch.mb_blocks
 
@@ -273,7 +273,7 @@ inv_rt_f32: Any = None
 mb_blocks: int = 0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L85-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L84-L84)
 
 ### particula.gpu.kernels._condensation_opt._OptFixedScratch.mb_delta
 
@@ -283,7 +283,7 @@ mb_blocks: int = 0
 mb_delta: Any = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L89-L89)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L88-L88)
 
 ### particula.gpu.kernels._condensation_opt._OptFixedScratch.mb_fast_ok
 
@@ -293,7 +293,7 @@ mb_delta: Any = None
 mb_fast_ok: Any = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L90-L90)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L89-L89)
 
 ### particula.gpu.kernels._condensation_opt._OptFixedScratch.mb_neg
 
@@ -303,7 +303,7 @@ mb_fast_ok: Any = None
 mb_neg: Any = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L87-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L86-L86)
 
 ### particula.gpu.kernels._condensation_opt._OptFixedScratch.mb_pos
 
@@ -313,7 +313,7 @@ mb_neg: Any = None
 mb_pos: Any = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L86-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L85-L85)
 
 ### particula.gpu.kernels._condensation_opt._OptFixedScratch.mb_unscaled
 
@@ -323,7 +323,7 @@ mb_pos: Any = None
 mb_unscaled: Any = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L88-L88)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L87-L87)
 
 ### particula.gpu.kernels._condensation_opt._OptFixedScratch.mean_free_path_f32
 
@@ -333,7 +333,7 @@ mb_unscaled: Any = None
 mean_free_path_f32: Any = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L80-L80)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L79-L79)
 
 ### particula.gpu.kernels._condensation_opt._OptFixedScratch.molar_mass_f32
 
@@ -355,6 +355,16 @@ partial_pressure: Any
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L68-L68)
 
+### particula.gpu.kernels._condensation_opt._OptFixedScratch.path_factor
+
+*attribute* · *instance attribute*
+
+```python
+path_factor: Any
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L65-L65)
+
 ### particula.gpu.kernels._condensation_opt._OptFixedScratch.rate_prefactor
 
 *attribute* · *instance attribute*
@@ -373,7 +383,7 @@ rate_prefactor: Any
 rate_prefactor_f32: Any = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L82-L82)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L81-L81)
 
 ### particula.gpu.kernels._condensation_opt._OptFixedScratch.sigma_molar
 
@@ -393,34 +403,14 @@ sigma_molar: Any
 sigma_molar_f32: Any = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L79-L79)
-
-### particula.gpu.kernels._condensation_opt._OptFixedScratch.sqrt_air_molar_f32
-
-*attribute* · *class attribute* · *instance attribute*
-
-```python
-sqrt_air_molar_f32: Any = None
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L76-L76)
-
-### particula.gpu.kernels._condensation_opt._OptFixedScratch.sqrt_air_over_molar_mass
-
-*attribute* · *instance attribute*
-
-```python
-sqrt_air_over_molar_mass: Any
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L65-L65)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L78-L78)
 
 ### particula.gpu.kernels._condensation_opt._OptFixedScratch.__init__
 
 *method*
 
 ```python
-def __init__(sqrt_air_over_molar_mass: Any, inv_density: Any, inv_molar_mass_reference: Any, partial_pressure: Any, rate_prefactor: Any, fs_a_num: Any, fs_a_lin: Any, sigma_molar: Any, inv_density_f32: Any = None, molar_mass_f32: Any = None, sqrt_air_molar_f32: Any = None, fs_a_num_f32: Any = None, fs_a_lin_f32: Any = None, sigma_molar_f32: Any = None, mean_free_path_f32: Any = None, inv_rt_f32: Any = None, rate_prefactor_f32: Any = None, mb_blocks: int = 0, mb_pos: Any = None, mb_neg: Any = None, mb_unscaled: Any = None, mb_delta: Any = None, mb_fast_ok: Any = None, all_positive_vapor_diff: bool = False) -> None
+def __init__(path_factor: Any, inv_density: Any, inv_molar_mass_reference: Any, partial_pressure: Any, rate_prefactor: Any, fs_a_num: Any, fs_a_lin: Any, sigma_molar: Any, inv_density_f32: Any = None, molar_mass_f32: Any = None, fs_a_num_f32: Any = None, fs_a_lin_f32: Any = None, sigma_molar_f32: Any = None, mean_free_path_f32: Any = None, inv_rt_f32: Any = None, rate_prefactor_f32: Any = None, mb_blocks: int = 0, mb_pos: Any = None, mb_neg: Any = None, mb_unscaled: Any = None, mb_delta: Any = None, mb_fast_ok: Any = None, all_positive_vapor_diff: bool = False) -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L0-L0)
@@ -435,26 +425,26 @@ def _cast_vector_f64_to_f32_kernel(src: wp.array(dtype=wp.float64), dst: wp.arra
 
 Cast a 1D float64 parameter vector to float32 on device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L124-L132)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L107-L115)
 
 ## particula.gpu.kernels._condensation_opt._fused_proposal_gate_bound_kernel
 
 *function*
 
 ```python
-def _fused_proposal_gate_bound_kernel(masses: wp.array3d(dtype=wp.float64), concentration: wp.array2d(dtype=wp.float64), density: wp.array(dtype=wp.float64), inv_density: wp.array(dtype=wp.float64), inv_molar_mass_reference: wp.array(dtype=wp.float64), partial_pressure: wp.array2d(dtype=wp.float64), rate_prefactor: wp.array2d(dtype=wp.float64), vapor_pressure: wp.array2d(dtype=wp.float64), molar_mass: wp.array(dtype=wp.float64), sqrt_air_over_molar_mass: wp.array(dtype=wp.float64), sigma_molar: wp.array(dtype=wp.float64), activity_parameters: wp.array(dtype=wp.float64), effective_surface_tension: wp.array2d(dtype=wp.float64), activity_enabled: wp.int32, activity_mode: wp.int32, surface_tension_mode: wp.int32, water_species_index: wp.int32, fs_a_num: wp.array(dtype=wp.float64), fs_a_lin: wp.array(dtype=wp.float64), diffusion_coefficient_vapor: wp.array(dtype=wp.float64), latent_heat: wp.array(dtype=wp.float64), latent_heat_enabled: wp.int32, dynamic_viscosity: wp.array(dtype=wp.float64), mean_free_path: wp.array(dtype=wp.float64), temperature: wp.array(dtype=wp.float64), time_step: wp.float64, work_mass_transfer: wp.array3d(dtype=wp.float64), candidate: wp.array3d(dtype=wp.float64), gas_partitioning: wp.array2d(dtype=wp.int32), particle_to_gas: wp.array(dtype=wp.int32), kelvin_density: wp.float64, write_work: wp.int32)
+def _fused_proposal_gate_bound_kernel(masses: wp.array3d(dtype=wp.float64), concentration: wp.array2d(dtype=wp.float64), density: wp.array(dtype=wp.float64), inv_density: wp.array(dtype=wp.float64), inv_molar_mass_reference: wp.array(dtype=wp.float64), partial_pressure: wp.array2d(dtype=wp.float64), rate_prefactor: wp.array2d(dtype=wp.float64), vapor_pressure: wp.array2d(dtype=wp.float64), molar_mass: wp.array(dtype=wp.float64), path_factor: wp.array2d(dtype=wp.float64), sigma_molar: wp.array(dtype=wp.float64), activity_parameters: wp.array(dtype=wp.float64), effective_surface_tension: wp.array2d(dtype=wp.float64), activity_enabled: wp.int32, activity_mode: wp.int32, surface_tension_mode: wp.int32, water_species_index: wp.int32, fs_a_num: wp.array(dtype=wp.float64), fs_a_lin: wp.array(dtype=wp.float64), diffusion_coefficient_vapor: wp.array(dtype=wp.float64), latent_heat: wp.array(dtype=wp.float64), latent_heat_enabled: wp.int32, dynamic_viscosity: wp.array(dtype=wp.float64), mean_free_path: wp.array(dtype=wp.float64), temperature: wp.array(dtype=wp.float64), time_step: wp.float64, work_mass_transfer: wp.array3d(dtype=wp.float64), candidate: wp.array3d(dtype=wp.float64), gas_partitioning: wp.array2d(dtype=wp.int32), particle_to_gas: wp.array(dtype=wp.int32), kelvin_density: wp.float64, write_work: wp.int32)
 ```
 
 Evaluate exact FP64 latent-heat/BAT proposal, gate, and evap bound.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L530-L747)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L513-L732)
 
 ## particula.gpu.kernels._condensation_opt._fused_proposal_isothermal_kernel
 
 *function*
 
 ```python
-def _fused_proposal_isothermal_kernel(masses: wp.array3d(dtype=wp.float64), concentration: wp.array2d(dtype=wp.float64), density: wp.array(dtype=wp.float64), inv_density: wp.array(dtype=wp.float64), inv_molar_mass_reference: wp.array(dtype=wp.float64), partial_pressure: wp.array2d(dtype=wp.float64), rate_prefactor: wp.array2d(dtype=wp.float64), vapor_pressure: wp.array2d(dtype=wp.float64), molar_mass: wp.array(dtype=wp.float64), sqrt_air_over_molar_mass: wp.array(dtype=wp.float64), sigma_molar: wp.array(dtype=wp.float64), activity_parameters: wp.array(dtype=wp.float64), effective_surface_tension: wp.array2d(dtype=wp.float64), activity_enabled: wp.int32, activity_mode: wp.int32, surface_tension_mode: wp.int32, water_species_index: wp.int32, fs_a_num: wp.array(dtype=wp.float64), fs_a_lin: wp.array(dtype=wp.float64), diffusion_coefficient_vapor: wp.array(dtype=wp.float64), dynamic_viscosity: wp.array(dtype=wp.float64), mean_free_path: wp.array(dtype=wp.float64), temperature: wp.array(dtype=wp.float64), time_step: wp.float64, work_mass_transfer: wp.array3d(dtype=wp.float64), candidate: wp.array3d(dtype=wp.float64), gas_partitioning: wp.array2d(dtype=wp.int32), particle_to_gas: wp.array(dtype=wp.int32), kelvin_density: wp.float64, write_work: wp.int32)
+def _fused_proposal_isothermal_kernel(masses: wp.array3d(dtype=wp.float64), concentration: wp.array2d(dtype=wp.float64), density: wp.array(dtype=wp.float64), inv_density: wp.array(dtype=wp.float64), inv_molar_mass_reference: wp.array(dtype=wp.float64), partial_pressure: wp.array2d(dtype=wp.float64), rate_prefactor: wp.array2d(dtype=wp.float64), vapor_pressure: wp.array2d(dtype=wp.float64), molar_mass: wp.array(dtype=wp.float64), path_factor: wp.array2d(dtype=wp.float64), sigma_molar: wp.array(dtype=wp.float64), activity_parameters: wp.array(dtype=wp.float64), effective_surface_tension: wp.array2d(dtype=wp.float64), activity_enabled: wp.int32, activity_mode: wp.int32, surface_tension_mode: wp.int32, water_species_index: wp.int32, fs_a_num: wp.array(dtype=wp.float64), fs_a_lin: wp.array(dtype=wp.float64), diffusion_coefficient_vapor: wp.array(dtype=wp.float64), dynamic_viscosity: wp.array(dtype=wp.float64), mean_free_path: wp.array(dtype=wp.float64), temperature: wp.array(dtype=wp.float64), time_step: wp.float64, work_mass_transfer: wp.array3d(dtype=wp.float64), candidate: wp.array3d(dtype=wp.float64), gas_partitioning: wp.array2d(dtype=wp.int32), particle_to_gas: wp.array(dtype=wp.int32), kelvin_density: wp.float64, write_work: wp.int32)
 ```
 
 Evaluate exact FP64 isothermal proposal, gate, and evaporation bound.
@@ -462,14 +452,14 @@ Evaluate exact FP64 isothermal proposal, gate, and evaporation bound.
 Reuses precomputed reciprocals, per-box-gas transport prefactors, particle
 inverse radius, and hoisted total moles or kappa volumes across species.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L350-L527)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L328-L510)
 
 ## particula.gpu.kernels._condensation_opt._fused_proposal_mixed_precision_kernel
 
 *function*
 
 ```python
-def _fused_proposal_mixed_precision_kernel(masses: wp.array3d(dtype=wp.float64), concentration: wp.array2d(dtype=wp.float64), density: wp.array(dtype=wp.float64), inv_density: wp.array(dtype=wp.float64), inv_density_f32: wp.array(dtype=wp.float32), inv_molar_mass_reference: wp.array(dtype=wp.float64), partial_pressure: wp.array2d(dtype=wp.float64), rate_prefactor_f32: wp.array2d(dtype=wp.float32), vapor_pressure: wp.array2d(dtype=wp.float64), molar_mass: wp.array(dtype=wp.float64), molar_mass_f32: wp.array(dtype=wp.float32), sqrt_air_molar_f32: wp.array(dtype=wp.float32), sigma_molar_f32: wp.array(dtype=wp.float32), activity_parameters: wp.array(dtype=wp.float64), effective_surface_tension: wp.array2d(dtype=wp.float64), activity_enabled: wp.int32, activity_mode: wp.int32, surface_tension_mode: wp.int32, water_species_index: wp.int32, fs_a_num_f32: wp.array(dtype=wp.float32), fs_a_lin_f32: wp.array(dtype=wp.float32), diffusion_coefficient_vapor: wp.array(dtype=wp.float64), latent_heat: wp.array(dtype=wp.float64), latent_heat_enabled: wp.int32, dynamic_viscosity: wp.array(dtype=wp.float64), mean_free_path_f32: wp.array(dtype=wp.float32), inv_rt_f32: wp.array(dtype=wp.float32), temperature: wp.array(dtype=wp.float64), time_step: wp.float64, work_mass_transfer: wp.array3d(dtype=wp.float64), candidate: wp.array3d(dtype=wp.float64), gas_partitioning: wp.array2d(dtype=wp.int32), particle_to_gas: wp.array(dtype=wp.int32), kelvin_density: wp.float64, write_work: wp.int32)
+def _fused_proposal_mixed_precision_kernel(masses: wp.array3d(dtype=wp.float64), concentration: wp.array2d(dtype=wp.float64), density: wp.array(dtype=wp.float64), inv_density: wp.array(dtype=wp.float64), inv_density_f32: wp.array(dtype=wp.float32), inv_molar_mass_reference: wp.array(dtype=wp.float64), partial_pressure: wp.array2d(dtype=wp.float64), rate_prefactor_f32: wp.array2d(dtype=wp.float32), vapor_pressure: wp.array2d(dtype=wp.float64), molar_mass: wp.array(dtype=wp.float64), molar_mass_f32: wp.array(dtype=wp.float32), path_factor: wp.array2d(dtype=wp.float64), sigma_molar_f32: wp.array(dtype=wp.float32), activity_parameters: wp.array(dtype=wp.float64), effective_surface_tension: wp.array2d(dtype=wp.float64), activity_enabled: wp.int32, activity_mode: wp.int32, surface_tension_mode: wp.int32, water_species_index: wp.int32, fs_a_num_f32: wp.array(dtype=wp.float32), fs_a_lin_f32: wp.array(dtype=wp.float32), diffusion_coefficient_vapor: wp.array(dtype=wp.float64), latent_heat: wp.array(dtype=wp.float64), latent_heat_enabled: wp.int32, dynamic_viscosity: wp.array(dtype=wp.float64), mean_free_path_f32: wp.array(dtype=wp.float32), inv_rt_f32: wp.array(dtype=wp.float32), temperature: wp.array(dtype=wp.float64), time_step: wp.float64, work_mass_transfer: wp.array3d(dtype=wp.float64), candidate: wp.array3d(dtype=wp.float64), gas_partitioning: wp.array2d(dtype=wp.int32), particle_to_gas: wp.array(dtype=wp.int32), kelvin_density: wp.float64, write_work: wp.int32)
 ```
 
 Evaluate mixed-precision proposal: FP32 geometry/transport/Kelvin,
@@ -479,7 +469,7 @@ Rescales particle masses by 1e18 before FP32 volume summation to prevent
 subnormal underflow on sub-micron aerosol masses (~1e-18 kg). Falls back
 to FP64 exp when the Kelvin ratio exceeds 80 to avoid FP32 overflow.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L750-L1001)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L735-L980)
 
 ## particula.gpu.kernels._condensation_opt._multiblock_apply_fast_or_finalize
 
@@ -491,7 +481,7 @@ def _multiblock_apply_fast_or_finalize(masses: wp.array3d(dtype=wp.float64), can
 
 Apply unscaled updates in parallel, or stage scaled transfer path.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L1449-L1511)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L1428-L1490)
 
 ## particula.gpu.kernels._condensation_opt._multiblock_finish_scale
 
@@ -503,7 +493,7 @@ def _multiblock_finish_scale(gas_concentration: wp.array2d(dtype=wp.float64), ga
 
 Finish block sums, compute uptake scale, and latch fast-path flag.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L1380-L1446)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L1359-L1425)
 
 ## particula.gpu.kernels._condensation_opt._multiblock_reconcile_fallback
 
@@ -515,7 +505,7 @@ def _multiblock_reconcile_fallback(masses: wp.array3d(dtype=wp.float64), concent
 
 Scaled/reconciliation fallback; instant no-op when fast_ok == 1.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L1514-L1599)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L1493-L1578)
 
 ## particula.gpu.kernels._condensation_opt._multiblock_reduce_candidates
 
@@ -527,31 +517,31 @@ def _multiblock_reduce_candidates(masses: wp.array3d(dtype=wp.float64), candidat
 
 Multi-block deterministic Pass-1 reduction across all SMs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L1325-L1377)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L1304-L1356)
 
 ## particula.gpu.kernels._condensation_opt._prepare_box_gas_factors_kernel
 
 *function*
 
 ```python
-def _prepare_box_gas_factors_kernel(gas_concentration: wp.array2d(dtype=wp.float64), molar_mass: wp.array(dtype=wp.float64), diffusion_coefficient_vapor: wp.array(dtype=wp.float64), mass_accommodation: wp.array(dtype=wp.float64), surface_tension: wp.array(dtype=wp.float64), gas_to_particle: wp.array(dtype=wp.int32), temperature: wp.array(dtype=wp.float64), substep_time_step: wp.float64, partial_pressure: wp.array2d(dtype=wp.float64), rate_prefactor: wp.array2d(dtype=wp.float64), fs_a_num: wp.array(dtype=wp.float64), fs_a_lin: wp.array(dtype=wp.float64), sigma_molar: wp.array(dtype=wp.float64))
+def _prepare_box_gas_factors_kernel(gas_concentration: wp.array2d(dtype=wp.float64), molar_mass: wp.array(dtype=wp.float64), diffusion_coefficient_vapor: wp.array(dtype=wp.float64), mass_accommodation: wp.array(dtype=wp.float64), surface_tension: wp.array(dtype=wp.float64), gas_to_particle: wp.array(dtype=wp.int32), temperature: wp.array(dtype=wp.float64), substep_time_step: wp.float64, partial_pressure: wp.array2d(dtype=wp.float64), path_factor: wp.array2d(dtype=wp.float64), rate_prefactor: wp.array2d(dtype=wp.float64), fs_a_num: wp.array(dtype=wp.float64), fs_a_lin: wp.array(dtype=wp.float64), sigma_molar: wp.array(dtype=wp.float64))
 ```
 
 Precompute per-(box, gas) partial pressure, prefactors, and FS/Kelvin.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L135-L170)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L118-L155)
 
 ## particula.gpu.kernels._condensation_opt._prepare_box_gas_factors_mp_kernel
 
 *function*
 
 ```python
-def _prepare_box_gas_factors_mp_kernel(gas_concentration: wp.array2d(dtype=wp.float64), molar_mass: wp.array(dtype=wp.float64), diffusion_coefficient_vapor: wp.array(dtype=wp.float64), mass_accommodation: wp.array(dtype=wp.float64), surface_tension: wp.array(dtype=wp.float64), gas_to_particle: wp.array(dtype=wp.int32), temperature: wp.array(dtype=wp.float64), mean_free_path: wp.array(dtype=wp.float64), substep_time_step: wp.float64, partial_pressure: wp.array2d(dtype=wp.float64), rate_prefactor: wp.array2d(dtype=wp.float64), rate_prefactor_f32: wp.array2d(dtype=wp.float32), fs_a_num_f32: wp.array(dtype=wp.float32), fs_a_lin_f32: wp.array(dtype=wp.float32), sigma_molar_f32: wp.array(dtype=wp.float32), mean_free_path_f32: wp.array(dtype=wp.float32), inv_rt_f32: wp.array(dtype=wp.float32))
+def _prepare_box_gas_factors_mp_kernel(gas_concentration: wp.array2d(dtype=wp.float64), molar_mass: wp.array(dtype=wp.float64), diffusion_coefficient_vapor: wp.array(dtype=wp.float64), mass_accommodation: wp.array(dtype=wp.float64), surface_tension: wp.array(dtype=wp.float64), gas_to_particle: wp.array(dtype=wp.int32), temperature: wp.array(dtype=wp.float64), mean_free_path: wp.array(dtype=wp.float64), substep_time_step: wp.float64, partial_pressure: wp.array2d(dtype=wp.float64), path_factor: wp.array2d(dtype=wp.float64), rate_prefactor: wp.array2d(dtype=wp.float64), rate_prefactor_f32: wp.array2d(dtype=wp.float32), fs_a_num_f32: wp.array(dtype=wp.float32), fs_a_lin_f32: wp.array(dtype=wp.float32), sigma_molar_f32: wp.array(dtype=wp.float32), mean_free_path_f32: wp.array(dtype=wp.float32), inv_rt_f32: wp.array(dtype=wp.float32))
 ```
 
 Refresh FP64 partial pressures and compact FP32 box/gas factors.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L173-L216)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L158-L203)
 
 ## particula.gpu.kernels._condensation_opt._prepare_reciprocals_kernel
 
@@ -563,19 +553,7 @@ def _prepare_reciprocals_kernel(values: wp.array(dtype=wp.float64), reciprocals:
 
 Precompute 1 / values[i] once per material at setup.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L110-L121)
-
-## particula.gpu.kernels._condensation_opt._prepare_sqrt_air_molar_kernel
-
-*function*
-
-```python
-def _prepare_sqrt_air_molar_kernel(molar_mass: wp.array(dtype=wp.float64), sqrt_air_over_molar_mass: wp.array(dtype=wp.float64))
-```
-
-Precompute sqrt(M_air / M_g) once per gas species at setup.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L94-L107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L93-L104)
 
 ## particula.gpu.kernels._condensation_opt._serial_scale_finalize_apply_couple
 
@@ -588,19 +566,19 @@ def _serial_scale_finalize_apply_couple(masses: wp.array3d(dtype=wp.float64), ca
 Single-launch Kahan-order serial reduction, scaling, reconciliation,
 mass update, accumulation, and gas coupling.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L1166-L1322)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L1145-L1301)
 
 ## particula.gpu.kernels._condensation_opt._single_launch_4substep_isothermal_coop
 
 *function*
 
 ```python
-def _single_launch_4substep_isothermal_coop(masses: wp.array3d(dtype=wp.float64), concentration: wp.array2d(dtype=wp.float64), charge: wp.array2d(dtype=wp.float64), density: wp.array(dtype=wp.float64), inv_density: wp.array(dtype=wp.float64), inv_molar_ref: wp.array(dtype=wp.float64), gas_concentration: wp.array2d(dtype=wp.float64), vapor_pressure: wp.array2d(dtype=wp.float64), molar_mass: wp.array(dtype=wp.float64), sqrt_air_molar: wp.array(dtype=wp.float64), surface_tension: wp.array(dtype=wp.float64), activity_parameters: wp.array(dtype=wp.float64), mass_accommodation: wp.array(dtype=wp.float64), diffusion_vapor: wp.array(dtype=wp.float64), latent_heat_values: wp.array(dtype=wp.float64), latent_heat_enabled: wp.int32, mean_free_path: wp.array(dtype=wp.float64), temperature: wp.array(dtype=wp.float64), volume: wp.array(dtype=wp.float64), substep_dt: wp.float64, candidate: wp.array3d(dtype=wp.float64), finalized: wp.array3d(dtype=wp.float64), total_mass_transfer: wp.array3d(dtype=wp.float64), demand: wp.array2d(dtype=wp.float64), release: wp.array2d(dtype=wp.float64), scale: wp.array2d(dtype=wp.float64), gas_delta: wp.array2d(dtype=wp.float64), energy_transfer: wp.array2d(dtype=wp.float64), gas_partitioning: wp.array2d(dtype=wp.int32), particle_to_gas: wp.array(dtype=wp.int32), gas_to_particle: wp.array(dtype=wp.int32), activity_enabled: wp.int32, activity_mode: wp.int32, water_species_index: wp.int32, kelvin_density: wp.float64, retire_resolved: wp.int32, has_energy: wp.int32, use_mixed: wp.int32, failure: wp.array(dtype=wp.int32))
+def _single_launch_4substep_isothermal_coop(masses: wp.array3d(dtype=wp.float64), concentration: wp.array2d(dtype=wp.float64), charge: wp.array2d(dtype=wp.float64), density: wp.array(dtype=wp.float64), inv_density: wp.array(dtype=wp.float64), inv_molar_ref: wp.array(dtype=wp.float64), gas_concentration: wp.array2d(dtype=wp.float64), vapor_pressure: wp.array2d(dtype=wp.float64), molar_mass: wp.array(dtype=wp.float64), surface_tension: wp.array(dtype=wp.float64), activity_parameters: wp.array(dtype=wp.float64), mass_accommodation: wp.array(dtype=wp.float64), diffusion_vapor: wp.array(dtype=wp.float64), latent_heat_values: wp.array(dtype=wp.float64), latent_heat_enabled: wp.int32, temperature: wp.array(dtype=wp.float64), volume: wp.array(dtype=wp.float64), substep_dt: wp.float64, candidate: wp.array3d(dtype=wp.float64), finalized: wp.array3d(dtype=wp.float64), total_mass_transfer: wp.array3d(dtype=wp.float64), demand: wp.array2d(dtype=wp.float64), release: wp.array2d(dtype=wp.float64), scale: wp.array2d(dtype=wp.float64), gas_delta: wp.array2d(dtype=wp.float64), energy_transfer: wp.array2d(dtype=wp.float64), gas_partitioning: wp.array2d(dtype=wp.int32), particle_to_gas: wp.array(dtype=wp.int32), gas_to_particle: wp.array(dtype=wp.int32), activity_enabled: wp.int32, activity_mode: wp.int32, water_species_index: wp.int32, kelvin_density: wp.float64, retire_resolved: wp.int32, has_energy: wp.int32, use_mixed: wp.int32, failure: wp.array(dtype=wp.int32))
 ```
 
 Execute all 4 single-vapor substeps in one cooperative block launch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L1602-L1983)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L1581-L1958)
 
 ## particula.gpu.kernels._condensation_opt._tiled_energy_transfer
 
@@ -612,7 +590,7 @@ def _tiled_energy_transfer(total: wp.array3d(dtype=wp.float64), latent_heat: wp.
 
 Block-cooperative extensive latent energy transfer (J) in gas order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L1986-L2013)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L1961-L1988)
 
 ## particula.gpu.kernels._condensation_opt._tiled_scale_finalize_apply_couple
 
@@ -628,7 +606,7 @@ mass update, accumulation, and gas coupling.
 Skips dead ``finalized`` writes on the common unscaled fast path and
 overwrites ``total_mass_transfer`` on substep 0 to avoid read-modify-write.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L1004-L1163)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L983-L1142)
 
 ## particula.gpu.kernels._condensation_opt.advance_fixed_substeps_optimized
 
@@ -640,7 +618,7 @@ def advance_fixed_substeps_optimized(prepared: Any) -> tuple[Any, Any]
 
 Execute the four-substep condensation sequence with fused kernels.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L2016-L2534)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L1991-L2509)
 
 ## particula.gpu.kernels._condensation_opt.prepare_opt_scratch
 
@@ -652,4 +630,4 @@ def prepare_opt_scratch(n_boxes: int, n_particles: int, n_species: int, n_gas: i
 
 Allocate compact per-species and per-(box, gas) device constants.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L219-L347)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_opt.py#L206-L325)

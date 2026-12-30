@@ -89,7 +89,8 @@ def build_case():
 # C(x)=C₀−N m₀(x−1). The diffusion equation is
 # dx/dt=3 D f(Kn) r [C(x)−C_sat exp(A/r)]/(ρ r₀³), with
 # A=2 σ M/(R T ρ) and unit-accommodation correction
-# f(Kn)=0.75(1+Kn)/(Kn²+1.283 Kn+0.75). The reference below writes these relations
+# f(Kn)=0.75(1+Kn)/(Kn²+1.283 Kn+0.75). Use Kn=3D/(c̄r), where c̄ is the
+# mean molecular speed. The reference below writes these relations
 # directly and cross-checks DOP853 against Radau. It does not call Particula's
 # rate, activity, radius, or gas-budget helpers. The constants are specified
 # explicitly to make this an independent implementation check.
@@ -99,20 +100,13 @@ def build_case():
 def reference(method):
     """Solve the independently specified scalar mass-ratio equation."""
     c = CONFIGURATION
-    temperature, pressure = c["temperature_K"], c["pressure_Pa"]
+    temperature = c["temperature_K"]
     molar, density = c["molar_mass_kg_mol"], c["density_kg_m3"]
     radius0 = c["radius_m"]
     gas_constant = 8.31446261815324
     mass0 = 4 * np.pi * density * radius0**3 / 3
-    viscosity = (
-        1.716e-5
-        * (temperature / 273.15) ** 1.5
-        * 383.55
-        / (temperature + 110.4)
-    )
-    path = (2 * viscosity / pressure) / np.sqrt(
-        8 * molar / (np.pi * gas_constant * temperature)
-    )
+    speed = np.sqrt(8 * gas_constant * temperature / (np.pi * molar))
+    path = 3 * c["diffusion_m2_s"] / speed
     kelvin = (
         2
         * c["surface_tension_N_m"]
@@ -330,17 +324,17 @@ def plot_results(report):
 # an almost depleted denominator cannot exaggerate a tiny absolute difference.
 # Work counters explain the accuracy cost without treating unequal CPU/GPU
 # timings as a speedup. In the retained CPU comparison, reducing the fixed step
-# from 0.5 s to 0.005 s reduces the maximum radius error from 1.31% to 0.0122%.
-# RK23 at relative tolerance 10⁻⁷ reaches a radius error of 2.57×10⁻⁸ with
-# 430 accepted steps; the initial-vapor-normalized error is 9.15×10⁻⁸. ROS2
-# also meets the targets but takes 2,574 accepted steps at tolerance 10⁻⁵.
+# from 0.5 s to 0.005 s reduces the maximum radius error from 0.861% to 0.00821%.
+# RK23 at relative tolerance 10⁻⁷ reaches a radius error of 2.10×10⁻⁸ with
+# 325 accepted steps. The initial-vapor-normalized error is 7.92×10⁻⁸. ROS2
+# also meets the targets but takes 1,915 accepted steps at tolerance 10⁻⁵.
 #
 # Read the vapor panel at 2 s to see the consequence for the gas phase.
-# The 0.5 s fixed step leaves 232.35 µg/m³, while the independent reference
-# gives 284.07 µg/m³. The 0.005 s step leaves 283.60 µg/m³ at that same
-# time. The coarse step therefore transfers about 51.7 µg/m³ too much
+# The 0.5 s fixed step leaves 393.64 µg/m³, while the independent reference
+# gives 422.15 µg/m³. The 0.005 s step leaves 421.87 µg/m³ at that same
+# time. The coarse step therefore transfers about 28.5 µg/m³ too much
 # vapor to the particles by 2 s, even though its final radius is within
-# 0.02 nm of the reference at 10 s.
+# 0.09 nm of the reference at 10 s.
 #
 # This nonstiff case therefore does not justify choosing a stiff method solely
 # because it is available. For a new compound, change its declared properties and

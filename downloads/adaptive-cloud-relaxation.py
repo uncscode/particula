@@ -94,7 +94,7 @@ def build_case():
 # A=2σM/(RTρ). Within a closed segment, gas concentration follows its own
 # inventory: C=Cstart−NρVdry(x−xstart). Substituting these into the spherical
 # diffusion flux gives dx/dt=3Dr f(Kn)(C−Ceq)/(ρ rdry³). The kinetic correction
-# uses unit accommodation and the same declared transport law. This reference
+# uses unit accommodation and Kn=3D/(c̄r) with mean speed c̄. This reference
 # is written independently of Particula's mass-transfer and activity functions.
 # Radau and BDF must agree more tightly than the displayed solver error target.
 
@@ -102,15 +102,8 @@ def build_case():
 # %%
 def reference(method):
     """Cross-check a scalar volume equation with two independent SciPy solvers."""
-    viscosity = (
-        1.716e-5
-        * (TEMPERATURE / 273.15) ** 1.5
-        * 383.55
-        / (TEMPERATURE + 110.4)
-    )
-    mean_free_path = (2 * viscosity / PRESSURE) / np.sqrt(
-        8 * MOLAR / (np.pi * GAS_CONSTANT * TEMPERATURE)
-    )
+    speed = np.sqrt(8 * GAS_CONSTANT * TEMPERATURE / (np.pi * MOLAR))
+    mean_free_path = 3 * DIFFUSION / speed
     kelvin_length = 2 * SIGMA * MOLAR / (GAS_CONSTANT * TEMPERATURE * RHO)
     x = 1.0
     water, gas = [], []
@@ -329,16 +322,16 @@ def plot_results(report):
 # explain why one timestep can behave differently in different parts of a run.
 # In the retained run, the fixed update oscillates after the reset despite a
 # relative mass residual below 10⁻¹⁴. Its maximum relative radius error is about
-# 3.70; ROS2 at tolerances 10⁻⁵ and 10⁻⁷ reduces that error to about 6.05×10⁻⁶
-# and 6.98×10⁻⁸, respectively. ROS3 achieves about 4.08×10⁻⁶ and 3.39×10⁻⁸
-# with 330 and 1,247 accepted steps, versus ROS2's 3,667 and 36,161. Its higher
+# 3.37. ROS2 at tolerances 10⁻⁵ and 10⁻⁷ reduces that error to about 5.84×10⁻⁶
+# and 6.06×10⁻⁸, respectively. ROS3 achieves about 3.76×10⁻⁶ and 3.18×10⁻⁸
+# with 326 and 1,239 accepted steps, versus ROS2's 3,642 and 35,938. Its higher
 # order reduces numerical work in this case; neither order nor conservation
 # guarantees that result in another regime. These are errors for this prescribed
 # case, not universal error bounds for other compositions or cloud histories.
 #
 # Read the first two samples after drying. At 0.205 s the fixed update
-# reaches the 100 nm dry core while the reference still gives a 446 nm wet
-# radius. At 0.210 s the fixed radius rebounds to 727 nm, even as the
+# reaches the 100 nm dry core while the reference still gives a 448 nm wet
+# radius. At 0.210 s the fixed radius rebounds to 677 nm, even as the
 # reference shrinks to 155 nm. This reversal explains how the fixed
 # calculation can conserve total water while moving it into the wrong phase.
 #
