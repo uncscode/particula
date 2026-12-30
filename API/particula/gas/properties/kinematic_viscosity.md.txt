@@ -21,22 +21,30 @@ Kinematic viscosity for fluids.
 
 > **References**
 >
-> - "Viscosity Conversion Formula," Wolfram Formula Repository,
->   https://resources.wolframcloud.com/FormulaRepository/resources/Viscosity-Conversion-Formula
-> - Wikipedia contributors, "Viscosity," Wikipedia,
->   https://en.wikipedia.org/wiki/Viscosity#Kinematic_viscosity
+> - IUPAC, Gold Book, "kinematic viscosity" (2025).
+>   https://doi.org/10.1351/goldbook.K03395
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/kinematic_viscosity.py#L1-L1)
 
-## particula.gas.properties.kinematic_viscosity._NATIVE_AIR
+## particula.gas.properties.kinematic_viscosity._AIR_USES
 
 *attribute* · *module attribute*
 
 ```python
-_NATIVE_AIR = get_kinematic_viscosity_via_system_state
+_AIR_USES = viscosity._DEFAULT_USES | {_KINEMATIC}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/kinematic_viscosity.py#L127-L127)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/kinematic_viscosity.py#L37-L37)
+
+## particula.gas.properties.kinematic_viscosity._KINEMATIC
+
+*attribute* · *module attribute*
+
+```python
+_KINEMATIC = 'gas.viscosity.kinematic'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/kinematic_viscosity.py#L36-L36)
 
 ## particula.gas.properties.kinematic_viscosity._NATIVE_CONVERSION
 
@@ -46,7 +54,69 @@ _NATIVE_AIR = get_kinematic_viscosity_via_system_state
 _NATIVE_CONVERSION = get_kinematic_viscosity
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/kinematic_viscosity.py#L126-L126)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/kinematic_viscosity.py#L165-L165)
+
+## particula.gas.properties.kinematic_viscosity._NATIVE_LAW
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_LAW = _unobserved_viscosity
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/kinematic_viscosity.py#L38-L38)
+
+## particula.gas.properties.kinematic_viscosity._NATIVE_RATIO
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_RATIO = get_kinematic_viscosity.__wrapped__
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/kinematic_viscosity.py#L166-L166)
+
+## particula.gas.properties.kinematic_viscosity._air_dispatch
+
+*attribute* · *module attribute*
+
+```python
+_air_dispatch: ContextVar[bool | None] = ContextVar('air_dispatch', default=None)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/kinematic_viscosity.py#L39-L41)
+
+## particula.gas.properties.kinematic_viscosity._unobserved_air
+
+*attribute* · *module attribute*
+
+```python
+_unobserved_air = get_kinematic_viscosity_via_system_state.__wrapped__
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/kinematic_viscosity.py#L168-L168)
+
+## particula.gas.properties.kinematic_viscosity._unobserved_conversion
+
+*attribute* · *module attribute*
+
+```python
+_unobserved_conversion = _NATIVE_RATIO
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/kinematic_viscosity.py#L167-L167)
+
+## particula.gas.properties.kinematic_viscosity._air_uses
+
+*function*
+
+```python
+def _air_uses(supplied, result)
+```
+
+Distinguish explicit reference values from the air defaults.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/kinematic_viscosity.py#L44-L55)
 
 ## particula.gas.properties.kinematic_viscosity.get_kinematic_viscosity
 
@@ -85,10 +155,10 @@ par.gas.get_kinematic_viscosity(1.8e-5, 1.2)
 
 > **References**
 >
-> - "Viscosity Conversion Formula," Wolfram Formula Repository.
->   https://resources.wolframcloud.com/FormulaRepository/resources/Viscosity-Conversion-Formula
+> - IUPAC, Gold Book, entry K03395.
+>   https://doi.org/10.1351/goldbook.K03395
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/kinematic_viscosity.py#L32-L65)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/kinematic_viscosity.py#L58-L92)
 
 ## particula.gas.properties.kinematic_viscosity.get_kinematic_viscosity_via_system_state
 
@@ -101,8 +171,8 @@ def get_kinematic_viscosity_via_system_state(temperature: float, fluid_density: 
 Calculate the kinematic viscosity of air by first computing its dynamic
 viscosity.
 
-This function uses get_dynamic_viscosity(...) and divides by the given
-fluid_density to get the kinematic viscosity.
+The calculation divides the Sutherland dynamic viscosity by the
+supplied density. Only omitted reference values earn default credit.
 
 - ν = μ / ρ
     - ν is Kinematic viscosity [m²/s].
@@ -136,7 +206,7 @@ par.gas.get_kinematic_viscosity_via_system_state(300, 1.2)
 
 > **References**
 >
-> - "Sutherland's Formula," Wolfram Formula Repository,
->   https://resources.wolframcloud.com/FormulaRepository/resources/Sutherlands-Formula
+> - W. Sutherland (1893), p. 513, Eq. (3).
+>   https://doi.org/10.1080/14786449308620508
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/kinematic_viscosity.py#L68-L123)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/kinematic_viscosity.py#L95-L162)

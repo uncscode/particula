@@ -44,7 +44,7 @@ fluctuations in turbulent flows.
 ```py title="Example Usage"
 import particula as par
 par.gas.get_normalized_accel_variance_ao2008(500.0)
-# Output: ~0.05
+# Output: ~4.98
 ```
 
 References:
@@ -55,4 +55,4 @@ References:
     and parameterization. New Journal of Physics, 10.
     https://doi.org/10.1088/1367-2630/10/7/075016
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/normalize_accel_variance.py#L11-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/normalize_accel_variance.py#L12-L57)

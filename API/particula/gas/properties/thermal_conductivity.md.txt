@@ -6,6 +6,16 @@ Thermal Conductivity of air.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/thermal_conductivity.py#L1-L1)
 
+## particula.gas.properties.thermal_conductivity._unobserved_conductivity
+
+*attribute* · *module attribute*
+
+```python
+_unobserved_conductivity = get_thermal_conductivity.__wrapped__
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/thermal_conductivity.py#L51-L51)
+
 ## particula.gas.properties.thermal_conductivity.logger
 
 *attribute* · *module attribute*
@@ -14,7 +24,7 @@ Thermal Conductivity of air.
 logger = logging.getLogger('particula')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/thermal_conductivity.py#L11-L11)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/thermal_conductivity.py#L12-L12)
 
 ## particula.gas.properties.thermal_conductivity.get_thermal_conductivity
 
@@ -48,10 +58,12 @@ Earth's surface.
 ``` py title="Example Usage"
 import particula as par
 par.gas.get_thermal_conductivity(300)
-# ~0.449 W/(m·K)
+# 0.02569 W/(m·K)
 ```
 
-References:
-- Seinfeld and Pandis, "Atmospheric Chemistry and Physics", Equation 17.54.
+> **References**
+>
+> - Crosbie et al. (2018), Appendix A1, Eq. (A9).
+>   https://doi.org/10.5194/amt-11-5025-2018
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/thermal_conductivity.py#L14-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/thermal_conductivity.py#L15-L48)

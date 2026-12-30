@@ -51,7 +51,7 @@ flow where viscosity dominates. It is defined as:
 ```py title="Kolmogorov length scale of a fluid"
 import particula as par
 par.gas.get_kolmogorov_length(1.5e-5, 0.1)
-# Output: 0.0029154759474226504
+# Output: 0.00042861606445481994
 ```
 
 > **References**
@@ -61,7 +61,7 @@ par.gas.get_kolmogorov_length(1.5e-5, 0.1)
 > and parameterization. New Journal of Physics, 10.
 > https://doi.org/10.1088/1367-2630/10/7/075016
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/kolmogorov_module.py#L60-L103)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/kolmogorov_module.py#L62-L106)
 
 ## particula.gas.properties.kolmogorov_module.get_kolmogorov_time
 
@@ -96,7 +96,7 @@ eddies. It is given by:
 ```py title="Kolmogorov time of a fluid"
 import particula as par
 par.gas.get_kolmogorov_time(1.5e-5, 0.1)
-# Output: 0.3872983346207417
+# Output: 0.01224744871391589
 ```
 
 > **References**
@@ -106,7 +106,7 @@ par.gas.get_kolmogorov_time(1.5e-5, 0.1)
 > and parameterization. New Journal of Physics, 10.
 > https://doi.org/10.1088/1367-2630/10/7/075016
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/kolmogorov_module.py#L18-L57)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/kolmogorov_module.py#L19-L59)
 
 ## particula.gas.properties.kolmogorov_module.get_kolmogorov_velocity
 
@@ -140,7 +140,7 @@ fluctuations and is given by:
 ```py title="Kolmogorov velocity scale of a fluid"
 import particula as par
 par.gas.get_kolmogorov_velocity(1.5e-5, 0.1)
-# Output: 0.3872983346207417
+# Output: 0.03499635511580583
 ```
 
 > **References**
@@ -150,4 +150,4 @@ par.gas.get_kolmogorov_velocity(1.5e-5, 0.1)
 > and parameterization. New Journal of Physics, 10.
 > https://doi.org/10.1088/1367-2630/10/7/075016
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/kolmogorov_module.py#L106-L144)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/kolmogorov_module.py#L109-L148)

@@ -37,7 +37,7 @@ print(strategy.latent_heat(298.15))
 print(strategy.latent_heat(np.array([280.0, 300.0])))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L37-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L77-L125)
 
 ### particula.gas.latent_heat_strategies.ConstantLatentHeat.latent_heat_ref
 
@@ -47,7 +47,7 @@ print(strategy.latent_heat(np.array([280.0, 300.0])))
 latent_heat_ref: float = latent_heat_ref
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L62-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L102-L102)
 
 ### particula.gas.latent_heat_strategies.ConstantLatentHeat.__init__
 
@@ -63,7 +63,7 @@ Initialize the constant latent heat strategy.
 
 - `latent_heat_ref` (`float`) — Reference latent heat in J/kg.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L55-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L95-L102)
 
 ### particula.gas.latent_heat_strategies.ConstantLatentHeat.latent_heat
 
@@ -84,7 +84,7 @@ Return a constant latent heat value.
 - (`float | NDArray[np.float64]`) — Latent heat in J/kg. Returns a scalar for scalar input or an array
 - (`float | NDArray[np.float64]`) — matching the input shape.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L64-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L104-L125)
 
 ## particula.gas.latent_heat_strategies.LatentHeatStrategy
 
@@ -101,7 +101,7 @@ Abstract base class for latent heat calculations.
 Subclasses implement :meth:`latent_heat` to return the latent heat of
 vaporization in J/kg for scalar or array temperature inputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L16-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L56-L74)
 
 ### particula.gas.latent_heat_strategies.LatentHeatStrategy.latent_heat
 
@@ -121,7 +121,7 @@ Return latent heat of vaporization for the given temperature.
 
 - (`float | NDArray[np.float64]`) — Latent heat of vaporization in J/kg with shape matching the input.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L23-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L63-L74)
 
 ## particula.gas.latent_heat_strategies.LinearLatentHeat
 
@@ -144,7 +144,7 @@ Computes a linear relation for each temperature:
 - `slope` (`float`) — Linear temperature slope in J/(kg·K).
 - `temperature_ref` (`float`) — Reference temperature in Kelvin.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L87-L146)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L128-L188)
 
 ### particula.gas.latent_heat_strategies.LinearLatentHeat.latent_heat_ref
 
@@ -154,7 +154,7 @@ Computes a linear relation for each temperature:
 latent_heat_ref: float = latent_heat_ref
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L120-L120)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L161-L161)
 
 ### particula.gas.latent_heat_strategies.LinearLatentHeat.slope
 
@@ -164,7 +164,7 @@ latent_heat_ref: float = latent_heat_ref
 slope: float = slope
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L121-L121)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L162-L162)
 
 ### particula.gas.latent_heat_strategies.LinearLatentHeat.temperature_ref
 
@@ -174,7 +174,7 @@ slope: float = slope
 temperature_ref: float = temperature_ref
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L122-L122)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L163-L163)
 
 ### particula.gas.latent_heat_strategies.LinearLatentHeat.__init__
 
@@ -192,7 +192,7 @@ Initialize the linear latent heat strategy.
 - `slope` (`float`) — Linear slope in J/(kg·K).
 - `temperature_ref` (`float`) — Reference temperature in Kelvin.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L100-L122)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L141-L163)
 
 ### particula.gas.latent_heat_strategies.LinearLatentHeat.latent_heat
 
@@ -216,7 +216,7 @@ Uses the linear relation
 - (`float | NDArray[np.float64]`) — Latent heat in J/kg. Returns a scalar for scalar input or an array
 - (`float | NDArray[np.float64]`) — matching the input shape.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L124-L146)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L165-L188)
 
 ## particula.gas.latent_heat_strategies.PowerLawLatentHeat
 
@@ -240,7 +240,7 @@ The ratio is clipped to [0, 1] to enforce non-negative latent heat values.
 - `critical_temperature` (`float`) — Critical temperature in Kelvin.
 - `beta` (`float`) — Power-law exponent (dimensionless).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L149-L219)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L191-L262)
 
 ### particula.gas.latent_heat_strategies.PowerLawLatentHeat.beta
 
@@ -250,7 +250,7 @@ The ratio is clipped to [0, 1] to enforce non-negative latent heat values.
 beta: float = beta
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L184-L184)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L226-L226)
 
 ### particula.gas.latent_heat_strategies.PowerLawLatentHeat.critical_temperature
 
@@ -260,7 +260,7 @@ beta: float = beta
 critical_temperature: float = critical_temperature
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L183-L183)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L225-L225)
 
 ### particula.gas.latent_heat_strategies.PowerLawLatentHeat.latent_heat_ref
 
@@ -270,7 +270,7 @@ critical_temperature: float = critical_temperature
 latent_heat_ref: float = latent_heat_ref
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L182-L182)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L224-L224)
 
 ### particula.gas.latent_heat_strategies.PowerLawLatentHeat.__init__
 
@@ -288,7 +288,7 @@ Initialize the power-law latent heat strategy.
 - `critical_temperature` (`float`) — Critical temperature in Kelvin.
 - `beta` (`float`) — Power-law exponent (dimensionless).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L162-L184)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L204-L226)
 
 ### particula.gas.latent_heat_strategies.PowerLawLatentHeat.latent_heat
 
@@ -312,4 +312,28 @@ to the range [0, 1], ensuring latent heat values stay non-negative.
 - (`float | NDArray[np.float64]`) — Latent heat in J/kg. Returns a scalar for scalar input or an array
 - (`float | NDArray[np.float64]`) — matching the input shape.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L186-L219)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L228-L262)
+
+## particula.gas.latent_heat_strategies._active_heat
+
+*function*
+
+```python
+def _active_heat(scope, active)
+```
+
+Preserve both reasons when a vector includes a zero limit.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L48-L53)
+
+## particula.gas.latent_heat_strategies._heat_uses
+
+*function*
+
+```python
+def _heat_uses(supplied, result)
+```
+
+Separate evaluated temperature laws from supplied values and limits.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/latent_heat_strategies.py#L18-L45)

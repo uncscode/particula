@@ -39,13 +39,18 @@ into the memory of turbulent fluid elements. It is given by:
 ``` py title="Example Usage"
 import particula as par
 par.gas.get_lagrangian_taylor_microscale_time(0.387, 500, 0.05)
-# Output: 0.3872983346207417
+# Output: 27.81013826594272
 ```
 
 Returns:
     Lagrangian Taylor microscale time [s]
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/taylor_microscale_module.py#L13-L55)
+> **References**
+>
+> - Ayala, Rosa and Wang (2008), Eq. (59).
+>   https://doi.org/10.1088/1367-2630/10/7/075016
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/taylor_microscale_module.py#L14-L61)
 
 ## particula.gas.properties.taylor_microscale_module.get_taylor_microscale
 
@@ -89,9 +94,10 @@ par.gas.get_taylor_microscale(0.35, 1.5e-5, 0.1)
 
 > **References**
 >
-> - https://en.wikipedia.org/wiki/Taylor_microscale
+> - Ayala, Rosa and Wang (2008), Table 2, p. 39.
+>   https://doi.org/10.1088/1367-2630/10/7/075016
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/taylor_microscale_module.py#L58-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/taylor_microscale_module.py#L64-L113)
 
 ## particula.gas.properties.taylor_microscale_module.get_taylor_microscale_reynolds_number
 
@@ -127,11 +133,12 @@ viscous forces at the Taylor microscale.
 ``` py title="Example Usage"
 import particula as par
 par.gas.get_taylor_microscale_reynolds_number(0.35, 0.00021, 1.5e-5)
-# Output: 500.0
+# Output: 4.9
 ```
 
 > **References**
 >
-> - https://en.wikipedia.org/wiki/Taylor_microscale
+> - Ayala, Rosa and Wang (2008), Table 2, p. 39.
+>   https://doi.org/10.1088/1367-2630/10/7/075016
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/taylor_microscale_module.py#L108-L149)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/taylor_microscale_module.py#L116-L159)

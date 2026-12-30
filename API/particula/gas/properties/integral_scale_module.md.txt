@@ -39,15 +39,15 @@ turbulent eddies in a fluid flow.
 ``` py title="Example"
 import particula as par
 par.gas.get_eulerian_integral_length(0.3, 1e-4)
-# Output: 1350.0
+# Output: 135.0
 ```
 
 > **References**
 >
-> - Hinze, J. O., "Turbulence," McGraw-Hill, 1975. [Check this reference]
-> - Wikipedia contributors, "Turbulence," Wikipedia.
+> - Ayala, Rosa and Wang (2008), Table 2, p. 39.
+>   https://doi.org/10.1088/1367-2630/10/7/075016
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/integral_scale_module.py#L52-L89)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/integral_scale_module.py#L53-L91)
 
 ## particula.gas.properties.integral_scale_module.get_lagrangian_integral_time
 
@@ -59,8 +59,8 @@ def get_lagrangian_integral_time(fluid_rms_velocity: Union[float, NDArray[np.flo
 
 Calculate the Lagrangian integral timescale.
 
-The Lagrangian integral timescale is a measure of the time it takes for
-a fluid particle to travel a distance equal to the integral length scale.
+This model estimates the time integral of the normalized velocity
+autocorrelation along a fluid trajectory.
 
 - T_L = (u'²) / ε
     - T_L is Lagrangian integral timescale [s].
@@ -87,8 +87,7 @@ par.gas.get_lagrangian_integral_time(0.3, 1e-4)
 
 > **References**
 >
-> - Townsend, A. A., "The Structure of Turbulent Shear Flow," 2nd ed.,
->   Cambridge University Press, 1976. [Check this reference]
-> - Wikipedia contributors, "Turbulence," Wikipedia.
+> - Ayala, Rosa and Wang (2008), Table 2, p. 39.
+>   https://doi.org/10.1088/1367-2630/10/7/075016
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/integral_scale_module.py#L11-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/integral_scale_module.py#L12-L50)

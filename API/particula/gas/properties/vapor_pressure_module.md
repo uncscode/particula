@@ -6,6 +6,18 @@ Vapor pressure modules for calculating the vapor pressure of a gas.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/vapor_pressure_module.py#L1-L1)
 
+## particula.gas.properties.vapor_pressure_module._buck_uses
+
+*function*
+
+```python
+def _buck_uses(supplied, result)
+```
+
+Credit only surfaces selected in the returned pressure array.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/vapor_pressure_module.py#L135-L150)
+
 ## particula.gas.properties.vapor_pressure_module._validate_buck_phase
 
 *function*
@@ -16,7 +28,7 @@ def _validate_buck_phase(phase: str) -> str
 
 Require one reference surface or the historical temperature switch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/vapor_pressure_module.py#L123-L127)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/vapor_pressure_module.py#L128-L132)
 
 ## particula.gas.properties.vapor_pressure_module.get_antoine_vapor_pressure
 
@@ -65,7 +77,7 @@ print(round(pressure_pa), "Pa")  # 101337 Pa
 > - Kelvin conversion details:
 >   https://onlinelibrary.wiley.com/doi/pdf/10.1002/9781118135341.app1
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/vapor_pressure_module.py#L12-L63)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/vapor_pressure_module.py#L14-L66)
 
 ## particula.gas.properties.vapor_pressure_module.get_buck_vapor_pressure
 
@@ -101,7 +113,7 @@ moist-air enhancement factor.
 > Buck Research Instruments, CR-1A User's Manual, Appendix 1, Note 1.
 > https://www.hygrometers.com/wp-content/uploads/CR-1A-users-manual-2009-12.pdf#page=21
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/vapor_pressure_module.py#L130-L171)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/vapor_pressure_module.py#L153-L195)
 
 ## particula.gas.properties.vapor_pressure_module.get_clausius_clapeyron_vapor_pressure
 
@@ -149,6 +161,7 @@ print(round(pressure_pa), "Pa")  # 4149 Pa
 
 > **References**
 >
-> - https://en.wikipedia.org/wiki/Clausius%E2%80%93Clapeyron_relation
+> - Flowers et al. (2019), Chemistry 2e, Section 10.3, two-point form.
+>   https://openstax.org/books/chemistry-2e/pages/10-3-phase-transitions
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/vapor_pressure_module.py#L66-L120)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/vapor_pressure_module.py#L69-L125)
