@@ -15,6 +15,26 @@ class for coagulation using a turbulent shear kernel.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/turbulent_shear_coagulation_strategy.py#L1-L1)
 
+## particula.dynamics.coagulation.coagulation_strategy.turbulent_shear_coagulation_strategy._NATIVE_KERNEL
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_KERNEL = TurbulentShearCoagulationStrategy.kernel
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/turbulent_shear_coagulation_strategy.py#L207-L207)
+
+## particula.dynamics.coagulation.coagulation_strategy.turbulent_shear_coagulation_strategy._NATIVE_LAW
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_LAW = vars(_NATIVE_KERNEL)['_coagulation_material_kernel']
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/turbulent_shear_coagulation_strategy.py#L208-L208)
+
 ## particula.dynamics.coagulation.coagulation_strategy.turbulent_shear_coagulation_strategy.logger
 
 *attribute* · *module attribute*
@@ -78,7 +98,7 @@ strategy = par.dynamics.TurbulentShearCoagulationStrategy(
 >   turbulent clouds. Journal of Fluid Mechanics, 1(1), 16-30.
 >   https://doi.org/10.1017/S0022112056000020
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/turbulent_shear_coagulation_strategy.py#L33-L203)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/turbulent_shear_coagulation_strategy.py#L33-L204)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_shear_coagulation_strategy.TurbulentShearCoagulationStrategy.fluid_density
 
@@ -274,7 +294,7 @@ kernel_value = strategy.kernel(
 >   in turbulent clouds. Journal of Fluid Mechanics, 1(1), 16-30.
 >   https://doi.org/10.1017/S0022112056000020
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/turbulent_shear_coagulation_strategy.py#L156-L203)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/turbulent_shear_coagulation_strategy.py#L156-L204)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_shear_coagulation_strategy.TurbulentShearCoagulationStrategy.set_turbulent_dissipation
 

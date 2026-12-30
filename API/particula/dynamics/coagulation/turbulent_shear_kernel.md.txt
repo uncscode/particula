@@ -5,8 +5,8 @@
 Turbulent shear kernel for coagulation (Saffman & Turner, 1956).
 
 This module computes the collision kernel attributed to turbulent shear
-in a fluid. The formula stems from Equation 13A.2 in Seinfeld & Pandis (2016),
-and was originally derived by Saffman & Turner (1956). Particles gain relative
+in a fluid. Equation (1) of Saffman & Turner (1956) gives the collision
+rate for small drops moving with the air. Particles gain relative
 velocities due to turbulent velocity gradients, increasing collision likelihood.
 
 > **Equation**
@@ -21,10 +21,18 @@ velocities due to turbulent velocity gradients, increasing collision likelihood.
 > - Saffman, P. G., & Turner, J. S. (1956). On the collision of drops
 >   in turbulent clouds. Journal of Fluid Mechanics, 1(1), 16-30.
 >   https://doi.org/10.1017/S0022112056000020
-> - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
->   physics (3rd ed.). John Wiley & Sons. Chapter 13, Equation 13A.2.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_shear_kernel.py#L1-L1)
+
+## particula.dynamics.coagulation.turbulent_shear_kernel._NATIVE_EVALUATE
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_EVALUATE = _pair
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_shear_kernel.py#L175-L175)
 
 ## particula.dynamics.coagulation.turbulent_shear_kernel._NATIVE_PAIR
 
@@ -34,7 +42,7 @@ velocities due to turbulent velocity gradients, increasing collision likelihood.
 _NATIVE_PAIR = get_turbulent_shear_kernel_st1956
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_shear_kernel.py#L147-L147)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_shear_kernel.py#L173-L173)
 
 ## particula.dynamics.coagulation.turbulent_shear_kernel._NATIVE_SYSTEM
 
@@ -44,7 +52,41 @@ _NATIVE_PAIR = get_turbulent_shear_kernel_st1956
 _NATIVE_SYSTEM = get_turbulent_shear_kernel_st1956_via_system_state
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_shear_kernel.py#L148-L148)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_shear_kernel.py#L174-L174)
+
+## particula.dynamics.coagulation.turbulent_shear_kernel._NATIVE_SYSTEM_EVALUATE
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_SYSTEM_EVALUATE = _system
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_shear_kernel.py#L176-L176)
+
+## particula.dynamics.coagulation.turbulent_shear_kernel._pair
+
+*function*
+
+```python
+def _pair(particle_radius, turbulent_dissipation, kinematic_viscosity)
+```
+
+Evaluate the diameter form of the pair coefficient.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_shear_kernel.py#L84-L92)
+
+## particula.dynamics.coagulation.turbulent_shear_kernel._system
+
+*function*
+
+```python
+def _system(particle_radius, turbulent_dissipation, temperature, fluid_density)
+```
+
+Pass the computed viscosity to the selected pair law.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_shear_kernel.py#L156-L170)
 
 ## particula.dynamics.coagulation.turbulent_shear_kernel.get_turbulent_shear_kernel_st1956
 
@@ -54,8 +96,7 @@ _NATIVE_SYSTEM = get_turbulent_shear_kernel_st1956_via_system_state
 def get_turbulent_shear_kernel_st1956(particle_radius: NDArray[np.float64], turbulent_dissipation: float, kinematic_viscosity: float) -> NDArray[np.float64]
 ```
 
-Calculate the turbulent shear kernel (Equation 13A.2, Saffman & Turner,
-1956).
+Calculate the turbulent shear kernel (Saffman & Turner, 1956, Eq. 1).
 
 This function implements the formula for collisions induced by turbulent
 shear. The turbulent dissipation rate and kinematic viscosity determine
@@ -95,10 +136,8 @@ print(k_matrix)
 >
 > - Saffman, P. G., & Turner, J. S. (1956). On the collision of drops
 >   in turbulent clouds. Journal of Fluid Mechanics, 1(1), 16-30.
-> - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
->   physics (3rd ed.). John Wiley & Sons. Chapter 13, Equation 13A.2.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_shear_kernel.py#L31-L82)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_shear_kernel.py#L29-L81)
 
 ## particula.dynamics.coagulation.turbulent_shear_kernel.get_turbulent_shear_kernel_st1956_via_system_state
 
@@ -151,7 +190,5 @@ print(kernel_matrix)
 >
 > - Saffman, P. G., & Turner, J. S. (1956). On the collision of drops
 >   in turbulent clouds. Journal of Fluid Mechanics, 1(1), 16-30.
-> - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
->   physics (3rd ed.). John Wiley & Sons. Chapter 13, Equation 13A.2.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_shear_kernel.py#L85-L144)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_shear_kernel.py#L95-L153)
