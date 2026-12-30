@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+
 from particula import citations
 from particula.activity.water_activity import get_bat_phases_at_water_activity
 from particula.equilibria import (

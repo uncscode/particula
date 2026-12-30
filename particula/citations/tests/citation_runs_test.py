@@ -8,6 +8,7 @@ from pathlib import Path
 from uuid import UUID
 
 import pytest
+
 from particula.citations._catalog import load_catalog
 from particula.citations._preview import configuration
 from particula.citations._runs import (
