@@ -25,7 +25,13 @@ from typing import Tuple, Union
 import numpy as np
 from numpy.typing import NDArray
 
-from particula.dynamics._loss_citations import loss_query
+from particula.dynamics._loss_citations import (
+    loss_query,
+    wall_chain,
+)
+from particula.dynamics._loss_citations import (
+    wall_transport as _wall_transport,
+)
 from particula.particles import (
     get_debye_function,
     get_diffusion_coefficient_via_system_state,
@@ -274,15 +280,11 @@ def get_rectangle_wall_loss_coefficient(
 
 
 # pylint: disable=too-many-positional-arguments, too-many-arguments
-@loss_query(
-    "wall.spherical",
-    transport=True,
-    dependencies=(
-        "get_diffusion_coefficient_via_system_state",
-        "get_particle_settling_velocity_via_system_state",
-        "get_spherical_wall_loss_coefficient",
-        "get_debye_function",
-    ),
+@wall_chain(
+    "get_diffusion_coefficient_via_system_state",
+    "get_particle_settling_velocity_via_system_state",
+    "get_spherical_wall_loss_coefficient",
+    "get_debye_function",
 )
 def get_spherical_wall_loss_coefficient_via_system_state(
     wall_eddy_diffusivity: float,
@@ -360,6 +362,10 @@ def get_spherical_wall_loss_coefficient_via_system_state(
         pressure=pressure,
     )
 
+    _wall_transport(
+        wall_eddy_diffusivity, diffusion_coefficient, temperature, pressure
+    )
+
     # Step 3: Calculate the wall loss coefficient for the spherical chamber
     return get_spherical_wall_loss_coefficient(
         wall_eddy_diffusivity=wall_eddy_diffusivity,
@@ -370,14 +376,10 @@ def get_spherical_wall_loss_coefficient_via_system_state(
 
 
 # pylint: disable=too-many-positional-arguments, too-many-arguments
-@loss_query(
-    "wall.rectangular",
-    transport=True,
-    dependencies=(
-        "get_diffusion_coefficient_via_system_state",
-        "get_particle_settling_velocity_via_system_state",
-        "get_rectangle_wall_loss_coefficient",
-    ),
+@wall_chain(
+    "get_diffusion_coefficient_via_system_state",
+    "get_particle_settling_velocity_via_system_state",
+    "get_rectangle_wall_loss_coefficient",
 )
 def get_rectangle_wall_loss_coefficient_via_system_state(
     wall_eddy_diffusivity: float,
@@ -434,6 +436,10 @@ def get_rectangle_wall_loss_coefficient_via_system_state(
         particle_radius=particle_radius,
         temperature=temperature,
         pressure=pressure,
+    )
+
+    _wall_transport(
+        wall_eddy_diffusivity, diffusion_coefficient, temperature, pressure
     )
 
     # Step 3: Calculate and return the wall loss coefficient for the chamber

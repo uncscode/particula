@@ -43,7 +43,9 @@ and carries no wall credit.
 These direct coefficient calls take diffusivity and settling speed as
 inputs. The spherical and rectangular `_via_system_state` helpers and
 their neutral rate queries also credit the default air and particle slip
-calculations. Positive eddy mixing adds mobility through Brownian diffusion.
+calculations. A mean free path that rounds to zero earns no path credit.
+Mobility contributes when the product of eddy mixing and Brownian
+diffusivity is positive.
 The upright cylinder coefficient is available from
 `particula.dynamics.properties.wall_loss_coefficient`. The exact dilution
 step in `particula.dynamics.dilution` takes a frequency as given.

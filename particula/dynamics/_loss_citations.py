@@ -11,6 +11,9 @@ from particula._citation_guard import call_unobserved, native_real, seen_marks
 from particula.gas.properties.dynamic_viscosity import (
     _DEFAULT_USES as _VISCOSITY,
 )
+from particula.gas.properties.dynamic_viscosity import (
+    _positive_real,
+)
 from particula.gas.properties.mean_free_path import _DEFAULT_USES as _PATH
 from particula.particles.properties import (
     diffusion_coefficient,
@@ -18,12 +21,6 @@ from particula.particles.properties import (
 )
 from particula.particles.properties.aerodynamic_mobility_module import (
     _SCOPE as _MOBILITY,
-)
-from particula.particles.properties.knudsen_number_module import (
-    _SCOPE as _KNUDSEN,
-)
-from particula.particles.properties.slip_correction_module import (
-    _SCOPE as _SLIP,
 )
 
 _Query = TypeVar("_Query", bound=Callable)
@@ -84,7 +81,7 @@ def _valid(name, value, scope=None):
 
 
 def loss_query(
-    scope: str, *, dependencies: tuple[str, ...] = (), transport: bool = False
+    scope: str, *, dependencies: tuple[str, ...] = ()
 ) -> Callable[[_Query], _Query]:
     """Isolate callbacks and publish only finite direct results."""
 
@@ -114,14 +111,6 @@ def loss_query(
                 ):
                     return result
             mark(scope)
-            if transport and all(
-                vars(module).get(key) is original
-                for module, key, original in _TRANSPORT
-            ):
-                for use in _VISCOSITY | _PATH | {_KNUDSEN, _SLIP}:
-                    mark(use)
-                if np.any(np.asarray(inputs["wall_eddy_diffusivity"]) > 0):
-                    mark(_MOBILITY)
             return result
 
         return wrapped
@@ -129,32 +118,76 @@ def loss_query(
     return decorate
 
 
-def wall_rate(coefficient: str) -> Callable[[_Query], _Query]:
-    """Keep the native coefficient only if the signed rate succeeds."""
+def wall_transport(eddy, diffusion, temperature, pressure):
+    """Stage transport credit only for represented contributions."""
+    if seen_marks() is None:
+        return
+    from particula.citations._collection import _current, mark, suppress
+
+    if _current() is None:
+        return
+    # System-state helpers return D and v but keep the shared gas path
+    # private. Check that scalar with the same air laws and defaults.
+    with suppress(), np.errstate(under="ignore"):
+        viscosity = diffusion_coefficient._unobserved_viscosity(
+            temperature=temperature
+        )
+        path = diffusion_coefficient._unobserved_path(
+            temperature=temperature,
+            pressure=pressure,
+            dynamic_viscosity=viscosity,
+        )
+        mixed = np.any(eddy * diffusion > 0)
+    # Knudsen number and slip publish their own candidate observations.
+    for use in _VISCOSITY:
+        mark(use)
+    if _positive_real(path):
+        for use in _PATH:
+            mark(use)
+    if mixed:
+        mark(_MOBILITY)
+
+
+def wall_chain(*dependencies: str) -> Callable[[_Query], _Query]:
+    """Accept nested transport and geometry only with a completed result."""
 
     def decorate(func):
         parameters = signature(func)
-        original = func.__globals__[coefficient]
+        bindings = [(name, func.__globals__[name]) for name in dependencies]
 
         @wraps(func)
         def wrapped(*args, **kwargs):
             if seen_marks() is None:
                 return func(*args, **kwargs)
-            from particula.citations._collection import attempt, suppress
+            from particula.citations._collection import (
+                _current,
+                attempt,
+                suppress,
+            )
 
-            if func.__globals__.get(coefficient) is not original:
-                with suppress():
+            if _current() is None:
+                return call_unobserved(func, *args, **kwargs)
+            with suppress():
+                native = (
+                    all(type(k) is str for k in kwargs)
+                    and all(func.__globals__.get(k) is v for k, v in bindings)
+                    and all(vars(m).get(k) is v for m, k, v in _TRANSPORT)
+                )
+                if native:
+                    try:
+                        inputs = parameters.bind(*args, **kwargs).arguments
+                    except TypeError:
+                        # Preserve the calculation's own argument errors.
+                        return call_unobserved(func, *args, **kwargs)
+                    native = all(_valid(k, v) for k, v in inputs.items())
+                if not native:
                     return call_unobserved(func, *args, **kwargs)
             with attempt() as accept:
-                result = func(*args, **kwargs)
-                if not all(type(key) is str for key in kwargs):
-                    return result
-                inputs = parameters.bind(*args, **kwargs).arguments
+                result = call_unobserved(func, *args, **kwargs)
                 if (
                     native_real(result)
                     and np.size(result)
                     and np.isfinite(result).all()
-                    and all(_valid(k, v) for k, v in inputs.items())
                 ):
                     accept()
                 return result
