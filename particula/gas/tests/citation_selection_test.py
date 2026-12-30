@@ -85,7 +85,12 @@ def test_buck_credits_only_selected_surfaces(phase, temperatures, surfaces):
         (gas.AntoineVaporPressureStrategy(8, 1500, 40), "antoine"),
         (gas.ClausiusClapeyronStrategy(40000, 300, 1000), "clausius_clapeyron"),
         (gas.ConstantVaporPressureStrategy(1000), "constant"),
-        (gas.TableVaporPressureStrategy([500, 1000], [290, 300]), "table"),
+        (
+            gas.TableVaporPressureStrategy(
+                np.array([500.0, 1000.0]), np.array([290.0, 300.0])
+            ),
+            "table",
+        ),
         (
             gas.LiquidClausiusHybridStrategy(
                 (1, 0, -1000, 0, 0), 40000, 300, 1000, 300
