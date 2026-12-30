@@ -161,16 +161,19 @@
         "CCNResult": {"status": "reviewed", "reason": "Package represented number and critical dry diameter together."},
         "ValueError": {"status": "reviewed", "reason": "Reject invalid input before publishing a use."},
         "_evaluate": {"status": "reviewed", "reason": "Delegate to the reviewed _evaluate branch in this module."},
+        "all": {"status": "reviewed", "reason": "Require native arrays for every consumed history field."},
         "enumerate": {"status": "reviewed", "reason": "Match each saved mass sample to the same population and volume row."},
         "legacy_counts_supported": {"status": "reviewed", "reason": "Check nonnegative concentrations and rule out integer overflow before multiplying by box volume."},
+        "native_real": {"status": "reviewed", "reason": "Check the original containers before indexing individual rows."},
         "np.asarray": {"status": "reviewed", "reason": "Prepare the numerical array for the reviewed operation."},
         "np.stack": {"status": "reviewed", "reason": "Combine completed rows along the time axis."},
         "observing": {"status": "reviewed", "reason": "Limit checks to the active direct query."},
         "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."},
-        "require_native": {"status": "reviewed", "reason": "Discard evidence for opaque legacy populations."},
+        "require_native": {"status": "reviewed", "reason": "Discard evidence for opaque histories or an invalid concentration conversion."},
         "required.add": {"status": "reviewed", "reason": "Require saved temperature when Kelvin length is computed."},
         "required.difference": {"status": "reviewed", "reason": "Check the history for missing fields."},
-        "sorted": {"status": "reviewed", "reason": "List missing fields deterministically."}
+        "sorted": {"status": "reviewed", "reason": "List missing fields deterministically."},
+        "type": {"status": "reviewed", "reason": "Check for the native dictionary of saved arrays."}
       }
     }
   }
