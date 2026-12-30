@@ -83,16 +83,31 @@ async function checkLayout(article) {
     const errors = [];
     const bounds = element => element.getBoundingClientRect();
     const center = rect => (rect.left + rect.right) / 2;
+    // The build checks that the second image is the overview, independently
+    // of its filename. Later figures can also be called map.svg.
+    const [, overview, ...figures] = root.querySelectorAll('img');
+    if (matchMedia('print').matches) {
+      const { width, height } = bounds(overview);
+      const fullHeight = width * overview.naturalHeight / overview.naturalWidth;
+      const style = getComputedStyle(overview);
+      if (height > innerHeight || height < Math.min(fullHeight, innerHeight) * .95 - 1 ||
+          style.objectFit !== 'contain' || style.breakInside !== 'avoid')
+        errors.push('Check printed overview size and proportions ' + overview.src);
+      if (figures.some(image => getComputedStyle(image).maxHeight !== 'none'))
+        errors.push('Print height limit on a non-overview figure');
+    } else if (getComputedStyle(overview).maxHeight !== 'none') {
+      errors.push('Print height limit on the screen overview');
+    }
     // Full-width art can hide a missing auto margin. Exercise an explicit
     // width on a copy of each body image, leaving the opening float alone.
-    for (const image of [...root.querySelectorAll('img')].slice(1)) {
+    for (const image of [overview, ...figures]) {
       if (!image.clientWidth) continue;
       const column = center(bounds(image.parentElement));
       if (Math.abs(center(bounds(image)) - column) > 1)
         errors.push('Off-center figure ' + image.src);
       const narrow = image.cloneNode();
       narrow.width = 144;
-      image.after(narrow);
+      image.before(narrow);
       if (narrow.clientWidth !== 144 || Math.abs(center(bounds(narrow)) - column) > 1)
         errors.push('Off-center or stretched narrow figure ' + image.src);
       narrow.remove();
