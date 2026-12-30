@@ -46,19 +46,34 @@ def observe(selection, *, owner=None):
     return decorate
 
 
-def _kid_source(profile, columns):
+def _uses_native(model, base, *methods):
+    """Check inherited methods without invoking user-supplied properties."""
+    return issubclass(type(model), base) and all(
+        getattr_static(model, name) is getattr_static(base, name)
+        for name in ("__getattribute__", *methods)
+    )
+
+
+def _kid_source(profile, columns, *methods):
     """Require the original array and the values consumed by this query."""
     from particula.flow.kinematic.kid_profile import KidProfile
 
-    if type(profile) is not KidProfile or type(profile.case) is not str:
+    if not _uses_native(profile, KidProfile, *methods):
+        return ()
+    if (
+        getattr_static(type(profile), "table") is not KidProfile.table
+        or getattr_static(type(profile), "_source_table")
+        is not KidProfile._source_table
+    ):
         return ()
     source = profile.__dict__.get("_source_table")
     if source is None:
         return ()
     table, original, case = source
     if (
-        table is profile.table
-        and profile.case == case
+        table is profile.__dict__.get("table")
+        and type(case) is str
+        and profile.__dict__.get("case") == case
         and table.shape == original.shape
         and table.dtype == original.dtype
         and np.array_equal(table[:, columns], original[:, columns])
@@ -67,18 +82,23 @@ def _kid_source(profile, columns):
     return ()
 
 
+def kid_normalization(profile):
+    """The squall maximum uses density on a fixed grid of its own."""
+    return _kid_source(profile, (4,))
+
+
 def kid_profile(profile, *args, **kwargs):
     """Density interpolation uses only height and transport density."""
-    return _kid_source(profile, (0, 4))
+    return _kid_source(profile, (0, 4), "_segment", "_value")
 
 
 def kid_thermodynamics(profile, *args, **kwargs):
     """Atmospheric samples use height, temperature, pressure and vapor."""
-    return _kid_source(profile, (0, 1, 2, 3))
+    return _kid_source(profile, (0, 1, 2, 3), "_segment", "_value")
 
 
-def _kid_scopes(field, *, wind):
-    """Recognize concrete benchmarks, never a name on a custom KidField."""
+def _kid_scopes(field, *, wind=False, warp=False):
+    """Match the actual wind path separately from the density conversion."""
     from particula.flow.kinematic.kid import HawaiianCumulus, KidStratocumulus
     from particula.flow.kinematic.kid_squall import KidSquallLine
 
@@ -87,15 +107,37 @@ def _kid_scopes(field, *, wind):
     elif type(field) is KidStratocumulus:
         scope = "flow.kid.stratocumulus"
     elif type(field) is KidSquallLine:
-        profile = kid_profile(field.profile)
-        cached = field.__dict__.get("_scale_source")
-        if cached is not None and cached[0] is field.normalization:
-            if cached[1] != profile:
-                profile = (*profile, *cached[1])
-        return ("flow.kid.squall", *profile)
+        scope = "flow.kid.squall"
     else:
         return ()
-    return (scope, *_density(field.profile)) if wind else (scope,)
+
+    if warp and "_warp_parameters" in vars(field):
+        return ()
+    if wind and not warp and "section" in vars(field):
+        return _density(field.profile)
+
+    sources = ()
+    if wind or type(field) is KidSquallLine:
+        # The device interpolates table columns directly. Only NumPy
+        # calls the configured profile's density method.
+        sources = (
+            _kid_source(field.profile, (0, 4))
+            if warp
+            else _density(field.profile)
+        )
+    if type(field) is KidSquallLine:
+        cached = field.__dict__.get("_scale_source")
+        if (
+            cached is not None
+            and cached[0] is field.normalization
+            and cached[1] != sources
+        ):
+            sources = (*sources, *cached[1])
+    if type(field) is HawaiianCumulus and (
+        "controls" in vars(field) or "_controls" in vars(field)
+    ):
+        return sources
+    return (scope, *sources)
 
 
 def kid_section(field, x, z, time):
@@ -109,32 +151,24 @@ def kid_section(field, x, z, time):
         or not np.all((0 <= np.asarray(z)) & (np.asarray(z) <= field.depth))
     ):
         return ()
-    return _kid_scopes(field, wind=False)
+    return _kid_scopes(field)
 
 
-def kid_velocity(field, *args, **kwargs):
+def kid_velocity(field, *args, device="cpu", **kwargs):
     """All native wind conversions divide by the selected density."""
-    return _kid_scopes(field, wind=True)
+    warp = not (isinstance(device, str) and device == "cpu")
+    return _kid_scopes(field, wind=True, warp=warp)
 
 
 def _vocals(profile, *methods):
     """Check only the hydrostatic dependencies used on the selected path."""
     from particula.flow.profiles import VocalsProfile
 
-    if not issubclass(type(profile), VocalsProfile):
-        return ()
-    # Resolve descriptors without invoking user-supplied properties.
-    for name in (
-        "__getattribute__",
-        "_surface_temperature",
-        "_lapse",
-        *methods,
+    if _uses_native(
+        profile, VocalsProfile, "_surface_temperature", "_lapse", *methods
     ):
-        if getattr_static(profile, name) is not getattr_static(
-            VocalsProfile, name
-        ):
-            return ()
-    return ("flow.vocals",)
+        return ("flow.vocals",)
+    return ()
 
 
 def vocals_profile(profile, *args, **kwargs):
@@ -144,9 +178,9 @@ def vocals_profile(profile, *args, **kwargs):
 
 def _density(profile):
     """Resolve the active atmosphere independently of its wind model."""
-    return kid_profile(profile) or _vocals(
-        profile, "_temperature", "sample", "density"
-    )
+    return _kid_source(
+        profile, (0, 4), "_segment", "_value", "density"
+    ) or _vocals(profile, "_temperature", "sample", "density")
 
 
 def eddy_velocity(eddy, *args, device="cpu", **kwargs):
