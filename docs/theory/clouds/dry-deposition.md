@@ -146,7 +146,7 @@ So a flux divided by a concentration does not reveal its cause. How fast is the 
 ## 6.5.2 Aerodynamic and surface resistances
 
 <a id="theory-6.5.2-p1"></a>
-We now calculate, for one meadow. The air is *neutral*, neither heated nor cooled from below, at 293.15 K and 101,325 Pa. The wind enters as the [*friction velocity*](../dynamics/wind-erosion.md#theory-12.1.1-eq2) $u_*$, a speed that measures its drag on the grass. Ours is 0.4 m s⁻¹, and "twice the wind" means twice that. The grass has a roughness length $z_0=0.03$ m. Concentrations are taken at $z_\text{r}=5$ m above the [*zero plane*](../agriculture/canopy-exchange.md#theory-17.1.1-p2), the level inside a canopy from which the wind profile counts its height. Over short grass $z_\text{r}$ is nearly the sensor height $h$ of 6.5.1.
+We now calculate, for one meadow. The air is *neutral*, neither heated nor cooled from below, at 293.15 K and 101,325 Pa. The wind enters as the [*friction velocity*](../dynamics/wind-erosion.md#theory-12.1.1-eq2) $u_*$, a speed that measures its drag on the grass. Ours is 0.4 m s⁻¹, and "twice the wind" means twice that. The grass has a roughness length $z_0=0.03$ m. Concentrations are taken at $z_\text{r}=5$ m above the [*zero plane*](../agriculture/canopy-exchange.md#theory-17.1.1-p2), the level inside a canopy from which the wind profile counts its height. Over short grass $z_\text{r}$ is nearly the sensor height $h$ of Section 6.5.1.
 
 ### Three waits
 
@@ -255,7 +255,7 @@ The older numbers are those of Zhang and others (2001), as quoted by a textbook 
 The book gives 1.2 for grass in the impaction term of the older fit [[3]](#sp "Seinfeld & Pandis (2016) · p. 838, Table 19.2 · Value for grass."), while Emerson's table prints 0.8 for it [[8]](#emerson "Emerson et al. (2020) · SI Appendix, p. 5, Table S1 · 0.8 stands in the column for the older fit. The revised column prints a symbol without a number."). With the smaller value our falling particle would land at 11.2 instead of 8.2 mm s⁻¹. For the revised fit that table leaves the number open, and we use the book's value there too. In our own test, the smaller one would give 20.3 instead of 19.6.
 
 <a id="theory-6.5.2-p24"></a>
-The program prints the table of four substances. It needs `numpy`, `scipy` and `particula`, which supplies the settling speed, the diffusivity of particles and the viscosity of air. The function `deposition_velocity` adds falling, as [6.5.3](#theory-6.5.3-eq1) explains. For the older fit, write `particle_skin(size, wind, OLDER)` inside `steps`. Do that in a separate copy, because it also changes the results of the program in 6.5.3.
+The program prints the table of four substances. It needs `numpy`, `scipy` and `particula`, which supplies the settling speed, the diffusivity of particles and the viscosity of air. The function `deposition_velocity` adds falling, as [6.5.3](#theory-6.5.3-eq1) explains. For the older fit, write `particle_skin(size, wind, OLDER)` inside `steps`. Do that in a separate copy, because it also changes the results of the program in Section 6.5.3.
 
 ```python
 import numpy as np
@@ -489,7 +489,7 @@ $$
 $$
 
 <a id="theory-6.5.3-p27"></a>
-The program cuts the layer into 400 slices and finds the slowest decay (finite volumes). A second method, shooting, integrates the equation upward and adjusts $\tau$ until no flux passes the top. The two agree within 0.1%. With `fade=2`, $K$ carries $(1-z/H)^2$. Add these lines to the program of 6.5.2 to print $H/v_\text{d}$, Equation 6.5.3.4 (as `rule`) and the late decay height by height. The function `column` also returns the heights and the late profile, divided by its mean over height, as drawn in Figure 6.5.3.2. The column c(5 m)/mean is that profile at 5 m. The last five rows are the faster fading for nitric acid, ozone in weaker wind, and the 10 µm particle where its error turns around. Equation 6.5.3.4 leaves out falling, so the program prints n/a when $v_\text{s}$ exceeds 5% of $v_\text{d}$.
+The program cuts the layer into 400 slices and finds the slowest decay (finite volumes). A second method, shooting, integrates the equation upward and adjusts $\tau$ until no flux passes the top. The two agree within 0.1%. With `fade=2`, $K$ carries $(1-z/H)^2$. Add these lines to the program of Section 6.5.2 to print $H/v_\text{d}$, Equation 6.5.3.4 (as `rule`) and the late decay height by height. The function `column` also returns the heights and the late profile, divided by its mean over height, as drawn in Figure 6.5.3.2. The column c(5 m)/mean is that profile at 5 m. The last five rows are the faster fading for nitric acid, ozone in weaker wind, and the 10 µm particle where its error turns around. Equation 6.5.3.4 leaves out falling, so the program prints n/a when $v_\text{s}$ exceeds 5% of $v_\text{d}$.
 
 ```python
 # Continues the program above.

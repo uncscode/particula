@@ -23,12 +23,15 @@ test('use the edition number in labels but preserve permanent and historical fra
 [Equation 6.1.1.3](#theory-6.1.1-eq3) and [6.1.1.4](#theory-6.1.1-eq4).
 **Figure 6.1.1.1.** See §6.5 and Sections 10.1 and 10.10.
 
+[**Figure 6.1.3.**](#theory-6.1-fig3)
+
 <details><summary>Equations 6.1.1.3–6.1.1.4</summary></details>`);
   assert.ok(html.includes('id="611-water-activity-and-curvature">II.1.1.1 Water activity'));
   assert.ok(html.includes('id="theory-6.1.1"'));
   assert.ok(html.includes('href="#theory-6.1.1-eq3">Equation II.1.1.1.3'));
   assert.ok(html.includes('href="#theory-6.1.1-eq4">II.1.1.1.4'));
   assert.ok(html.includes('Figure II.1.1.1.1.'));
+  assert.ok(html.includes('href="#theory-6.1-fig3"><strong>Figure II.1.1.3.</strong>'));
   assert.ok(html.includes('§I.6.1 and Sections III.1.1 and III.1.6'));
   assert.ok(html.includes('Equations II.1.1.1.3–II.1.1.1.4'));
 });

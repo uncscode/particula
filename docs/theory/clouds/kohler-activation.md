@@ -438,7 +438,7 @@ Both terms are in s m⁻². The table lists what they need. $e_\text{sat}$ and $
 | $G$ (m² s⁻¹) | $1.14\times10^{-10}$ | $9.74\times10^{-11}$ |
 
 <a id="theory-6.1.3-p36"></a>
-Removing the heat is the slower step in both. The first column serves this subsection, the second the [mixing tunnel](#theory-6.1.4-p16) of 6.1.4. The heat factor of Section 4.4 is the sum of our two terms divided by the vapor term, 3.2 in the first column.
+Removing the heat is the slower step in both. The first column serves this subsection, the second the [mixing tunnel](#theory-6.1.4-p16) of Section 6.1.4. The heat factor of Section 4.4 is the sum of our two terms divided by the vapor term, 3.2 in the first column.
 
 </details>
 
