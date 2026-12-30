@@ -204,10 +204,10 @@ def get_particle_settling_velocity_via_inertia(
         - f(Reₚ) is the drag correction factor, 1 + 0.15 × Reₚ^0.687.
         - Reₚ is particle Reynolds number (dimensionless).
 
-    As the relative speed approaches zero, f(Reₚ) approaches 1. For the
-    same shape factor, the result then approaches
-    `get_particle_settling_velocity` with buoyancy neglected
-    (`fluid_density=0` in that function).
+    As the relative speed approaches zero, f(Reₚ) approaches 1 and the
+    speed approaches the result of `get_particle_settling_velocity`.
+    Compare the same particle, viscosity, gravity, slip and shape factors,
+    and neglect buoyancy (`fluid_density=0` in that function only).
 
     Args:
         particle_inertia_time: No-slip sphere time (s) from
