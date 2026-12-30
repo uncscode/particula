@@ -103,6 +103,13 @@ details.theory-proof mjx-container[display="true"] > svg { max-width: 100%; heig
 }
 @media print {
   .theory-note { display: none; }
+  /* Overview maps use both filenames. Later plots can also use map.svg.
+     Fit the art to the printable area while keeping narrower author widths. */
+  .theory-section a[id$="-fig2"] + img:is([src$="/graph.svg"], [src$="/map.svg"]) {
+    max-height: 98vh;
+    object-fit: contain;
+    break-inside: avoid;
+  }
   details.theory-proof :is(summary, p:has(+ mjx-container)) { break-after: avoid; }
   details.theory-proof mjx-container[display="true"] { break-inside: avoid; }
 }
