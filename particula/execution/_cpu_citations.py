@@ -48,7 +48,7 @@ from particula.dynamics.coagulation.coagulation_strategy import (
 )
 from particula.dynamics.particle_process import _NATIVE_COAGULATION_RATE_HOOKS
 from particula.execution import _cpu_kernel_citations
-from particula.gas.properties import dynamic_viscosity, kinematic_viscosity
+from particula.gas.properties import kinematic_viscosity
 from particula.gas.properties.dynamic_viscosity import (
     _DEFAULT_USES as _AIR_VISCOSITY,
 )
@@ -791,8 +791,8 @@ class _TransportUse:
         # Native shear omits both air reference arguments.
         if (
             _receipt.get() == ("shear",)
-            and law is dynamic_viscosity._unobserved_viscosity
-            and convert is kinematic_viscosity._NATIVE_CONVERSION
+            and law is kinematic_viscosity._NATIVE_LAW
+            and convert is kinematic_viscosity._NATIVE_RATIO
             and _positive_real(dynamic)
         ):
             _remember("air", kinematic, uses=kinematic_viscosity._AIR_USES)
