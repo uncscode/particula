@@ -42,7 +42,7 @@
       "category": "Software",
       "priority": "P2",
       "locator": "thermo.chemical.Chemical, ID, T, P, MW, rho, sigma and Psat",
-      "evidence": "Particula requests a record at 298.15 K and 101325 Pa. It divides MW in g/mol by 1000 and passes through density in kg/m³, surface tension in N/m, vapor pressure in Pa and identifiers. The record can include missing fields. Individual correlations and datasets remain unverified."
+      "evidence": "Particula requests a record at 298.15 K and 101325 Pa. It divides MW in g/mol by 1000 and passes through density in kg/m³, surface tension in N/m, vapor pressure in Pa and identifiers. Fields can be missing or extrapolated, including above the critical temperature. This software credit establishes neither phase validity nor the underlying data sources."
     },
     {
       "scope": "util.chemical.surface_tension",
@@ -50,7 +50,7 @@
       "category": "Software",
       "priority": "P2",
       "locator": "thermo.chemical.Chemical.sigma and its SurfaceTension interface",
-      "evidence": "Each requested temperature in kelvin goes to Chemical.SurfaceTension for a pure substance in N/m. The correlation and its data sources can vary with the compound and backend."
+      "evidence": "Particula evaluates Chemical.SurfaceTension at each requested temperature in kelvin and returns its output in N/m. This credits the software only. No check establishes the correlation, its valid range or the existence of a liquid interface."
     },
     {
       "scope": "util.chemical.vapor_pressure",
@@ -58,7 +58,7 @@
       "category": "Software",
       "priority": "P2",
       "locator": "thermo.chemical.Chemical.Psat, VaporPressure examples and all_methods",
-      "evidence": "Each requested temperature in kelvin goes to Chemical.VaporPressure for a saturation pressure in Pa. The wrapper leaves the correlation and its data sources to the backend."
+      "evidence": "Particula evaluates Chemical.VaporPressure at each requested temperature in kelvin and returns its output in Pa. Thermo can extrapolate beyond the correlation range. A finite value alone cannot establish liquid-vapor coexistence or identify the correlation."
     },
     {
       "scope": "util.constants.scipy",

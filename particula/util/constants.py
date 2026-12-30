@@ -24,8 +24,8 @@ ELEMENTARY_CHARGE_VALUE = scipy.constants.elementary_charge
 # Previously known as the "dielectric constant"
 # Often denoted as epsilon
 RELATIVE_PERMITTIVITY_AIR_ROOM = 1.000530569  # unitless
-# At STP (273.15 K, 1 atm):
-# see: https://en.wikipedia.org/wiki/Relative_permittivity
+# Alternative at normal pressure and temperature, measured at 900 kHz.
+# Hector and Schultz (1936), https://doi.org/10.1063/1.1745374
 RELATIVE_PERMITTIVITY_AIR_STP = 1.00058986  # unitless
 
 # select one of the two:

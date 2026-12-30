@@ -3,10 +3,15 @@
 import numpy as np
 import pytest
 from particula import citations, util
+from particula.optics import get_mie_efficiencies
 
 
 def _observed(run):
-    return set(run.cite().snapshots()[0].data()["observed"])
+    return {
+        scope
+        for snapshot in run.cite().snapshots()
+        for scope in snapshot.data()["observed"]
+    }
 
 
 def test_mixture_and_supplied_index():
@@ -15,19 +20,21 @@ def test_mixture_and_supplied_index():
     reference = mix(1.5, 2.0, 1.0, 1.0)
     with citations.collect() as calculated:
         index = mix(1.5, 2.0, 1.0, 1.0)
-        contrast = index - 1
+        mixed = get_mie_efficiencies(1e-7, 550e-9, index)
     with citations.collect() as supplied:
-        supplied_contrast = 26 / 15 - 1
+        direct = get_mie_efficiencies(1e-7, 550e-9, 26 / 15)
     assert index == reference
-    assert contrast == pytest.approx(supplied_contrast)
-    assert _observed(calculated) == {"util.mixing.direct_index"}
+    assert mixed.scattering == pytest.approx(direct.scattering)
+    assert "util.mixing.direct_index" not in _observed(supplied)
+    assert _observed(calculated) == _observed(supplied) | {
+        "util.mixing.direct_index"
+    }
     report = calculated.cite().data()
     assert any(
         gap["scope"] == "util.mixing.direct_index"
         for gaps in report["unresolved"].values()
         for gap in gaps
     )
-    assert not supplied.cite().snapshots()
 
 
 def test_complex_mixture_and_noncontributing_calls():
