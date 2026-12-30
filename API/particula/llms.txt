@@ -264350,6 +264350,30 @@ A single comparison already determines the reduction of a singleton.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L26-L41)
 
+## particula.util.validate_inputs._valid_small_vector
+
+*function*
+
+```python
+def _valid_small_vector(value, rule)
+```
+
+Recognize valid short double vectors without allocating two masks.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L144-L154)
+
+## particula.util.validate_inputs._validate_constraint
+
+*function*
+
+```python
+def _validate_constraint(value, name, comp)
+```
+
+Check the sign before finiteness for every constrained argument.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L157-L179)
+
 ## particula.util.validate_inputs._validation_value
 
 *function*
@@ -264417,7 +264441,7 @@ def some_function(mass, temperature):
     return mass * temperature
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L144-L234)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L182-L252)
 
 ## particula.util.validate_inputs.validate_negative
 
