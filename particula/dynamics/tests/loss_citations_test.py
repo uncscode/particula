@@ -111,6 +111,8 @@ def test_failed_or_opaque_calls_cannot_publish_intermediate_credit(monkeypatch):
             dilution.get_dilution_step(0.1, 2.0, -1.0)
         dilution.get_dilution_rate(0.1, np.empty(0))
         wall.get_spherical_wall_loss_coefficient(0.0, 1.0, np.nan, 1.0)
+        # The spherical settling-only term uses the supplied sign.
+        wall.get_spherical_wall_loss_coefficient(0.0, 1.0, -1e-4, 1.0)
         wall.get_rectangle_wall_loss_coefficient(
             0.1, 1.0, 0.0, (-1.0, 1.0, 1.0)
         )
@@ -181,6 +183,15 @@ def test_opposing_caps_exchange_roles_when_drift_reverses(
     with citations.collect() as reverse:
         assert query(0.01, 5e-6, -1e-4, *dimensions) == positive
     assert _observed(reverse) == {scope}
+
+    # NumPy cannot represent abs(-128) as int8. Keep the numerical
+    # result unchanged, but withhold evidence for an invalid magnitude.
+    extreme = np.array([-128], dtype=np.int8)
+    expected = query(0.0, 5e-6, extreme, *dimensions)
+    with citations.collect() as overflow:
+        result = query(0.0, 5e-6, extreme, *dimensions)
+    np.testing.assert_array_equal(result, expected)
+    assert not overflow.cite().snapshots()
 
 
 def test_statistical_dispatch_does_not_publish_direct_query_evidence():
