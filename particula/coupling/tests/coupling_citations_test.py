@@ -316,6 +316,11 @@ def test_walk_selection_requires_forward_time_and_native_selector():
         k, jumps = walk.coefficients(GRID, dry)
     assert jumps is None and k[0] == 0.1
     assert _observed(accepted) == {"coupling.walk.cartesian"}
+    # A finite Python integer can exceed NumPy's fixed-width integer range.
+    with citations.collect() as wide:
+        k, jumps = walk.coefficients(GRID, replace(dry, start=0, end=2**64))
+    assert jumps is None and k[0] == 0.1
+    assert _observed(wide) == _observed(accepted)
 
 
 def test_pending_pulse_and_uptake_remain_visible():

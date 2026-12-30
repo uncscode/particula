@@ -17,6 +17,9 @@ def _forward_interval(start, end):
     try:
         with np.errstate(over="ignore", invalid="ignore", under="ignore"):
             duration = end - start
+            # NumPy cannot check Python integers wider than uint64 directly.
+            if type(duration) is int:
+                duration = float(duration)
             return end > start and np.isfinite(duration) and duration > 0
     except (TypeError, OverflowError, ValueError):
         return False
