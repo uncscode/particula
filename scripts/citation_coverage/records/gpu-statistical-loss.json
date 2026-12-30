@@ -61,7 +61,7 @@
         {"branch": "wall.cylindrical", "status": "mapped", "reason": "Live neutral walls only. The equivalent square has side 2R, so 1/L + 1/W = 1/R and the cap term retains the actual height.", "scope": "wall.cylindrical"},
         {"branch": "loss.statistical.expected", "status": "pending", "reason": "Expected wet weights, including complete removal. No inference about actual draws.", "scope": "loss.statistical.expected"},
         {"branch": "loss.statistical.binomial", "status": "pending", "reason": "Integral thinning, including deterministic limits. This selects the scheme without asserting ticket consumption.", "scope": "loss.statistical.binomial"},
-        {"branch": "loss.statistical.sink.tiled.cpu", "status": "mapped", "reason": "Warp CPU optimized kernels reduce removed number, masses in kg and signed elementary charges by tile. The gas matrix must share the launch device.", "scope": "loss.statistical.sink.tiled.cpu"},
+        {"branch": "loss.statistical.sink.optimized.cpu", "status": "pending", "reason": "Warp CPU shares the optimized kernels but can force one lane per block. The launch alone cannot prove cooperative reduction.", "scope": "loss.statistical.sink.optimized.cpu"},
         {"branch": "loss.statistical.sink.serial.cpu", "status": "pending", "reason": "Warp CPU reference reduce_sink uses a separate slot loop per field, without the tiled primitives.", "scope": "loss.statistical.sink.serial.cpu"},
         {"branch": "loss.statistical.sink.tiled.cuda", "status": "mapped", "reason": "CUDA optimized kernels reduce removed number, masses in kg and signed elementary charges by tile. The gas matrix must share the launch device.", "scope": "loss.statistical.sink.tiled.cuda"},
         {"branch": "loss.statistical.sink.serial.cuda", "status": "pending", "reason": "CUDA reference reduce_sink uses a separate slot loop per field, without the tiled primitives.", "scope": "loss.statistical.sink.serial.cuda"}
@@ -255,7 +255,7 @@
         "wp.empty_like": {"status": "reviewed", "reason": "Allocate or reuse device buffers."},
         "wp.int32": {"status": "reviewed", "reason": "Inspect or convert controls and state metadata."},
         "wp.launch": {"status": "reviewed", "reason": "Dispatch the selected validation, survival or budget kernel on the bound device."},
-        "wp.launch_tiled": {"status": "reviewed", "reason": "Dispatch fused or separate cooperative particle sink reduction."},
+        "wp.launch_tiled": {"status": "reviewed", "reason": "Dispatch fused or separate optimized reduction. Warp CPU can use one lane."},
         "wp.zeros": {"status": "reviewed", "reason": "Allocate or reuse device buffers."}
       }
     },

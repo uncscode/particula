@@ -38,6 +38,16 @@ def device(request):
     return request.param
 
 
+def _sink_scope(mode, device):
+    if device == "cpu":
+        return "loss.statistical.sink." + (
+            "optimized.cpu" if mode == "optimized" else "serial.cpu"
+        )
+    return "loss.statistical.sink." + (
+        "tiled.cuda" if mode == "optimized" else "serial.cuda"
+    )
+
+
 def _observed(run):
     return set(run.cite().snapshots()[0].data()["observed"])
 
@@ -61,6 +71,14 @@ def test_statistical_dilution(device, mode, survival):
     with citations.collect() as cpu:
         expected = get_dilution_step(0.0005, initial, 200.0)
     assert _observed(cpu) == {"dilution.decay"}
+    native = _build_test_aerosol(fit.copy())
+    native.gas.concentration[:] = initial
+    with citations.collect() as native_run:
+        process.execute(native, 200.0)
+    assert not native_run.cite().snapshots()
+    np.testing.assert_allclose(
+        native.gas.concentration, expected, rtol=1e-13, atol=0
+    )
     with citations.collect() as setup:
         owner = WarpStatisticalLoss(fit, device=device, algorithm_mode=mode)
         gas = wp.array(initial.copy(), device=device)
@@ -83,22 +101,33 @@ def test_statistical_dilution(device, mode, survival):
             rtol=1e-13,
             atol=0,
         )
-    reduction = "tiled" if mode == "optimized" else "serial"
-    backend = "cuda" if device == "cuda:0" else "cpu"
+    np.testing.assert_allclose(
+        owner.to_cpu().population,
+        native.particles.population,
+        rtol=1e-13,
+        atol=0,
+    )
+    np.testing.assert_allclose(
+        sink["number"],
+        process.last_statistical_sink["number"],
+        rtol=1e-13,
+        atol=0,
+    )
     assert _observed(run) == {
         "dilution.decay",
         f"loss.statistical.{survival}",
-        f"loss.statistical.sink.{reduction}.{backend}",
+        _sink_scope(mode, device),
     }
     assert "Persily1988AirExchange" in run.cite().data()["works"]
     assert ("NVIDIAWarpTiles" in run.cite().data()["works"]) == (
-        mode == "optimized"
+        mode == "optimized" and device == "cuda:0"
     )
 
 
 @pytest.mark.warp
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
-def test_statistical_wall_geometry(device, mode):
+@pytest.mark.parametrize("survival", ["expected", "binomial"])
+def test_statistical_wall_geometry(device, mode, survival):
     """A cylinder uses a box kernel. Electric terms need separate evidence."""
     import warp as wp
 
@@ -121,20 +150,23 @@ def test_statistical_wall_geometry(device, mode):
         strict=True,
     ):
         owner = WarpStatisticalLoss(
-            _population(), device=device, algorithm_mode=mode
+            _population(integer=True), device=device, algorithm_mode=mode
         )
-        process = WallLoss(strategy, algorithm_mode=mode)
+        process = WallLoss(
+            strategy, algorithm_mode=mode, statistical_survival=survival
+        )
         with citations.collect() as run:
             sink = owner.step(process, 290.0, 1e5, 200.0, gas_concentration=gas)
             wp.synchronize_device(device)
-        assert sink["number"][0] > 0
-        scopes = _observed(run)
-        assert {s for s in scopes if s.startswith("wall.")} == (
-            {f"wall.{geometry}"} if geometry else set()
-        )
-        assert "dilution.decay" not in scopes
+        assert np.isfinite(sink["number"]).all()
+        if survival == "expected":
+            assert sink["number"][0] > 0
+        expected = {f"loss.statistical.{survival}", _sink_scope(mode, device)}
+        if geometry:
+            expected.add(f"wall.{geometry}")
+        assert _observed(run) == expected
         assert ("NVIDIAWarpTiles" in run.cite().data()["works"]) == (
-            mode == "optimized"
+            mode == "optimized" and device == "cuda:0"
         )
 
 
@@ -163,7 +195,7 @@ def test_rejected_and_empty_steps(device):
     with citations.collect() as retired:
         owner.step(process, 290.0, 1e5, 1000.0, gas_concentration=gas)
         wp.synchronize_device(device)
-    assert "NVIDIAWarpTiles" in retired.cite().data()["works"]
+    assert _sink_scope("optimized", device) in _observed(retired)
     with citations.collect() as empty:
         owner.step(process, 290.0, 1e5, 1.0, gas_concentration=gas)
         wp.synchronize_device(device)
@@ -172,20 +204,13 @@ def test_rejected_and_empty_steps(device):
 
 def test_explicit_fallback_uses_only_the_cpu_calculation():
     """Run a real CPU decay through the existing pre-upload fallback."""
-
-    class Decay:
-        def execute(self, aerosol, time_step, sub_steps):
-            aerosol.gas.concentration[:] = get_dilution_step(
-                0.0005, aerosol.gas.concentration, time_step
-            )
-            return aerosol
-
+    process = Dilution(DilutionStrategy(0.0005))
     aerosol = _build_test_aerosol(_population())
     aerosol.gas.concentration[:] = 1e-6
     rejected = _reject_availability()
     gpu = RecordingGPUAdapter(ForbiddenSeams())
     context = _context(
-        rejected.matrix, rejected.request, CPUExecutionAdapter(Decay()), gpu
+        rejected.matrix, rejected.request, CPUExecutionAdapter(process), gpu
     )
     with citations.collect() as run:
         dispatch_cpu_fallback(
@@ -203,8 +228,9 @@ def test_explicit_fallback_uses_only_the_cpu_calculation():
         aerosol.gas.concentration, 1e-6 * np.exp(-0.1), rtol=1e-14, atol=0
     )
     assert gpu.calls == 0
-    assert _observed(run) == {"dilution.decay"}
-    assert "NVIDIAWarpTiles" not in run.cite().data()["works"]
+    assert process.last_statistical_sink["number"][0] > 0
+    # The native statistical owner does not enroll its internal decay.
+    assert not run.cite().snapshots()
 
 
 @pytest.mark.warp
@@ -247,4 +273,4 @@ def test_prepared_capture_requires_a_new_step(device):
                 wp.synchronize_device(device)
             assert resumed.process_diagnostics()["number"][0] > 0
     assert not restored.cite().snapshots()
-    assert "NVIDIAWarpTiles" in advanced.cite().data()["works"]
+    assert _sink_scope("optimized", device) in _observed(advanced)

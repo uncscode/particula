@@ -73,7 +73,7 @@ def _loss_configuration(process, dilution):
     return chamber, geometry if values["mode"] == "neutral" else None
 
 
-def _record_loss(values, gas, dilution, geometry, stochastic, *, tiled):
+def _record_loss(values, gas, dilution, geometry, stochastic, *, optimized):
     """Use the accepted host ledger without reading any more device state."""
     if seen_marks() is None or dilution == 0.0:
         return
@@ -98,9 +98,12 @@ def _record_loss(values, gas, dilution, geometry, stochastic, *, tiled):
         if stochastic
         else "loss.statistical.expected"
     )
-    reduction = "tiled" if tiled else "serial"
-    backend = "cuda" if gas.device.is_cuda else "cpu"
-    mark(f"loss.statistical.sink.{reduction}.{backend}")
+    if optimized:
+        # Warp can use one lane on CPU even with launch_tiled.
+        implementation = "tiled.cuda" if gas.device.is_cuda else "optimized.cpu"
+    else:
+        implementation = "serial.cuda" if gas.device.is_cuda else "serial.cpu"
+    mark(f"loss.statistical.sink.{implementation}")
 
 
 def _check_status(codes):
@@ -701,7 +704,7 @@ class WarpStatisticalLoss:
             self.last_sink = sink
             output = {k: v.copy() for k, v in sink.items()}
             _record_loss(
-                values, gas, dilution, geometry, stochastic, tiled=True
+                values, gas, dilution, geometry, stochastic, optimized=True
             )
             return output
         status = wp.zeros(self.n_boxes, dtype=wp.int32, device=self.device)
@@ -812,7 +815,9 @@ class WarpStatisticalLoss:
         self._count, self._counter, self._elapsed = result, counter, elapsed
         self.last_sink = sink
         output = {k: v.copy() for k, v in sink.items()}
-        _record_loss(values, gas, dilution, geometry, stochastic, tiled=False)
+        _record_loss(
+            values, gas, dilution, geometry, stochastic, optimized=False
+        )
         return output
 
     def to_cpu(self):

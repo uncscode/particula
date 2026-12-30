@@ -24,7 +24,13 @@ share the following scientific decisions.
 | Live neutral wall calculation | Reuse `wall.spherical`, `wall.rectangular` or `wall.cylindrical` from the translated input geometry. For a cylinder of radius R the two box widths are 2R, so the side term contains 1/R. Charged and coupled configurations lack a per-member witness for the electric branch. |
 | Positive removed count or finite positive survivor minimum | The accepted particle inventory selects `loss.statistical.expected` or `loss.statistical.binomial`. An extinct population still counts on the step that removed it. Padding, zero and the fused kernel's positive infinity sentinel supply no evidence. |
 | Reference inventory | `reduce_sink` loops over slots per box and field. Select `loss.statistical.sink.serial.cpu` or `.cuda` according to the bound Warp device. Different fields can run in parallel. |
-| Optimized inventory | Expected dilution and the field-free, uncharged spherical kernel fuse the update with the sink. Other branches use `reduce_sink_tiled`. Both use Warp tile sums and minima. Select `loss.statistical.sink.tiled.cpu` or `.cuda`. |
+| Optimized inventory | Expected dilution and the field-free, uncharged spherical kernel fuse the update with the sink. Other branches use `reduce_sink_tiled`. CUDA uses Warp tile sums and minima in both paths (`loss.statistical.sink.tiled.cuda`). Warp CPU selects `loss.statistical.sink.optimized.cpu`, pending implementation evidence. |
+
+Warp [1.11.1](https://github.com/NVIDIA/warp/blob/v1.11.1/warp/_src/context.py#L7029-L7032)
+forces one lane per CPU block. In
+[1.20.1](https://github.com/NVIDIA/warp/blob/v1.20.1/warp/_src/context.py)
+`_resolve_launch_block_dim` makes larger CPU blocks optional. A call to
+`launch_tiled` alone cannot establish cooperative reduction on CPU.
 
 The [catalog](../../particula/citations/catalog/chamber-loss/methods.json)
 links the primitives to their definitions in Warp. It leaves the general
@@ -32,9 +38,11 @@ wet inventory, serial slot loop, wet reconstruction and bounded geometric
 gap sampler pending. The minimum and total in the existing ledger suffice
 for selection. There is no new transfer or synchronization. The
 [selection tests](../../particula/gpu/tests/statistical_loss_citations_test.py)
-compare with CPU decay, synchronize the selected device and exercise explicit
-CPU dispatch after an unavailable Warp request. The fallback policy itself
-contributes no method.
+compare with the native CPU statistical step and the standalone decay
+helper, synchronize the selected device and dispatch the native process
+after an unavailable Warp request. Only the standalone CPU helper records
+decay. Native statistical execution, including explicit CPU fallback, has
+no observations yet.
 
 ## Remaining backend gaps
 
