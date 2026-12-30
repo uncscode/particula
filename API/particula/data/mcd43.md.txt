@@ -20,7 +20,7 @@ https://ladsweb.modaps.eosdis.nasa.gov/filespec/MODIS/61/MCD43A2.
 def _identity(path, product)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/mcd43.py#L31-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/mcd43.py#L32-L39)
 
 ## particula.data.mcd43._pixel
 
@@ -30,7 +30,7 @@ def _identity(path, product)
 def _pixel(dataset, field, row, col, with_parameters=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/mcd43.py#L41-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/mcd43.py#L42-L50)
 
 ## particula.data.mcd43._tile
 
@@ -40,7 +40,7 @@ def _pixel(dataset, field, row, col, with_parameters=False)
 def _tile(path, mode)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/mcd43.py#L20-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/mcd43.py#L21-L29)
 
 ## particula.data.mcd43.read_mcd43_surface
 
@@ -73,4 +73,4 @@ has a quality flag other than 0 or 1, or a packed coefficient
 is outside its valid range.
 - `HDF4Error` — The HDF4 reader cannot access a file or required dataset.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/mcd43.py#L52-L131)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/mcd43.py#L53-L133)

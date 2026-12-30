@@ -2187,7 +2187,7 @@ Re-exported from: `particula.data.sources.providers`
 
 Download one ARM Live archive filename to the supplied local path.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/providers.py#L41-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/providers.py#L42-L65)
 
 ## particula.data.sources.download_copernicus
 
@@ -2204,7 +2204,7 @@ Wait up to wait_seconds for an ADS job to become ready, then download.
 Reuse the job identifier after an interruption or timeout. A zero wait
 checks once and downloads immediately if the asset is ready.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/providers.py#L125-L186)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/providers.py#L249-L310)
 
 ## particula.data.sources.download_e3sm_inputs
 
@@ -2277,7 +2277,7 @@ Re-exported from: `particula.data.sources.providers`
 
 Download by NASA URL, CMR search asset or single-asset granule ID.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/providers.py#L67-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/providers.py#L188-L230)
 
 ## particula.data.sources.download_ebas
 
@@ -2509,7 +2509,7 @@ Re-exported from: `particula.data.sources.providers`
 
 List ARM Live filenames for a datastream and provider date range.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/providers.py#L29-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/providers.py#L30-L39)
 
 ## particula.data.sources.list_e3sm_inputs
 
@@ -2948,7 +2948,7 @@ Re-exported from: `particula.data.sources.providers`
 
 Submit one ADS selection and return its resumable job identifier.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/providers.py#L113-L122)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/providers.py#L237-L246)
 
 ## particula.data.sources.verify_download
 
