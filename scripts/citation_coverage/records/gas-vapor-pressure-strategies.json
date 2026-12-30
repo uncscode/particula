@@ -40,7 +40,10 @@
         "_finite": {"status": "reviewed", "reason": "Check the prescribed value or pressure table."},
         "np.min": {"status": "reviewed", "reason": "Reject negative pressure values."},
         "_native_polynomial": {"status": "reviewed", "reason": "Check the direct or nested liquid law."},
-        "vars": {"status": "reviewed", "reason": "Exclude instance overrides of either vapor pressure method."},
+        "np.all": {"status": "reviewed", "reason": "Require strictly increasing temperatures for table interpolation."},
+        "vars": {"status": "reviewed", "reason": "Inspect child and class dictionaries without invoking descriptors."},
+        "vars(type(liquid)).get": {"status": "reviewed", "reason": "Exclude substitutions of the liquid pressure method."},
+        "vars(type(clausius)).get": {"status": "reviewed", "reason": "Exclude substitutions of the Clausius pressure method."},
         "_positive_real": {"status": "reviewed", "reason": "Check native positive finite operands without coercing opaque values."},
         "type": {"status": "reviewed", "reason": "Check the concrete input or strategy type."}
       }
