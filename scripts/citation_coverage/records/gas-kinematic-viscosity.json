@@ -4,6 +4,7 @@
   "catalog": "particula/citations/catalog",
   "topic": "gas-transport/methods.json",
   "imports": [
+    "from contextvars import ContextVar",
     "from particula._citation_guard import call_unobserved, current_witness",
     "from particula.gas._citations import gas_query",
     "from particula.gas.properties import dynamic_viscosity as viscosity",
@@ -16,20 +17,15 @@
       "decisions": [
         {"branch": "module binding", "status": "no-independent-claim", "reason": "Imports and public exports select no calculation. Direct queries and accepted native shear steps have separate observation boundaries."}
       ],
-      "calls": {}
-    },
-    "_native_air_dispatch": {
-      "decisions": [
-        {"branch": "native dispatch", "status": "no-independent-claim", "reason": "Require the native dynamic viscosity and conversion at entry and return. A substituted function can restore itself while running."}
-      ],
-      "calls": {}
+      "calls": {
+        "ContextVar": {"status": "reviewed", "reason": "Keep direct dispatch evidence local to an active query."}
+      }
     },
     "_air_uses": {
       "decisions": [
         {"branch": "reference arguments", "status": "no-independent-claim", "reason": "Remove only the explicitly supplied reference values. Both calls retain the fixed 110.4 K constant when the native air law ran."}
       ],
       "calls": {
-        "_native_air_dispatch": {"status": "reviewed", "reason": "Recheck both functions at completion."},
         "_positive_real": {"status": "reviewed", "reason": "Check native positive finite operands without coercing opaque values."},
         "all": {"status": "reviewed", "reason": "Require every supplied operand to qualify."},
         "set": {"status": "reviewed", "reason": "Copy the default air uses."},
@@ -54,6 +50,8 @@
         {"branch": "other consumers", "status": "outside-scope", "reason": "Standalone shear, substitutions, preflight, rejected steps, empty matrices and device paths cannot establish both native calculations."}
       ],
       "calls": {
+        "_air_dispatch.get": {"status": "reviewed", "reason": "Check whether a direct query requested evidence."},
+        "_air_dispatch.set": {"status": "reviewed", "reason": "Check the actual law and conversion used, even when a callback changes either binding during the query."},
         "call_unobserved": {"status": "reviewed", "reason": "Isolate dynamic viscosity and the validated conversion from diagnostic callbacks, retaining replacement dispatch without native credit."},
         "current_witness": {"status": "reviewed", "reason": "Look up the active native transport observer."},
         "gas_query": {"status": "reviewed", "reason": "Enroll a successful explicit query and mask nested observations."},
