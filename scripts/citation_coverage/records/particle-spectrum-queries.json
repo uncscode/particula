@@ -4,9 +4,11 @@
   "catalog": "particula/citations/catalog",
   "topic": "particle-distribution/methods.json",
   "imports": [
-    "from functools import wraps",
+    "from numpy.typing import ArrayLike, NDArray",
     "from particula.particles._distribution_citations import array_query",
-    "from particula.particles.properties import number_spectrum as _spectrum"
+    "from particula.particles.properties import number_spectrum as _spectrum",
+    "from particula.particles.properties.number_spectrum import NumberSpectrum",
+    "import numpy as np"
   ],
   "symbols": {
     "<module>": {
@@ -21,8 +23,7 @@
       ],
       "calls": {
         "_spectrum.get_number_per_decade": {"status": "reviewed", "reason": "Delegate to the original explicit-edge normalization."},
-        "array_query": {"status": "reviewed", "reason": "Publish only the selected result under opt-in collection."},
-        "wraps": {"status": "reviewed", "reason": "Preserve the public signature and documentation while keeping the wrapper importable."}
+        "array_query": {"status": "reviewed", "reason": "Publish only the selected result under opt-in collection."}
       }
     },
     "get_bin_number_density": {
@@ -31,8 +32,7 @@
       ],
       "calls": {
         "_spectrum.get_bin_number_density": {"status": "reviewed", "reason": "Delegate to the original explicit-edge normalization."},
-        "array_query": {"status": "reviewed", "reason": "Publish only the selected result under opt-in collection."},
-        "wraps": {"status": "reviewed", "reason": "Preserve the public signature and documentation while keeping the wrapper importable."}
+        "array_query": {"status": "reviewed", "reason": "Publish only the selected result under opt-in collection."}
       }
     },
     "get_rebinned_number_spectrum": {
@@ -41,8 +41,7 @@
       ],
       "calls": {
         "_spectrum.get_rebinned_number_spectrum": {"status": "reviewed", "reason": "Use the original overlap partition and both tails."},
-        "array_query": {"status": "reviewed", "reason": "Publish only the selected result under opt-in collection."},
-        "wraps": {"status": "reviewed", "reason": "Preserve the public signature and documentation while keeping the wrapper importable."}
+        "array_query": {"status": "reviewed", "reason": "Publish only the selected result under opt-in collection."}
       }
     }
   }

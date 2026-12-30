@@ -1,10 +1,16 @@
 """Lazy evidence for accepted CPU particle distribution calculations."""
 
+from collections.abc import Callable
 from functools import wraps
+from inspect import signature
+from typing import ParamSpec, TypeVar
 
 import numpy as np
 
-from particula._citation_guard import call_unobserved, seen_marks
+from particula._citation_guard import call_unobserved, native_real, seen_marks
+
+_P = ParamSpec("_P")
+_R = TypeVar("_R")
 
 
 def record(scope: str, *, selected: bool = True) -> None:
@@ -21,7 +27,7 @@ def record_array(result, *scopes: str) -> None:
         return
     # NumberSpectrum returns the in-range bins and both tails.
     arrays = result if isinstance(result, tuple) else (result,)
-    if all(
+    if arrays and all(
         type(values) is np.ndarray
         and values.dtype.kind in "fiu"
         and values.size
@@ -32,12 +38,24 @@ def record_array(result, *scopes: str) -> None:
             record(scope)
 
 
-def array_query(*scopes: str):
+def _native_conversion(func, args, kwargs) -> bool:
+    """Exclude operands that can replace the width arithmetic themselves."""
+    bound = signature(func).bind(*args, **kwargs)
+    return all(
+        native_real(value) or type(value) is bool or type(value) is np.bool_
+        for name, value in bound.arguments.items()
+        if name != "self"
+    )
+
+
+def array_query(
+    *scopes: str, native_only: bool = False
+) -> Callable[[Callable[_P, _R]], Callable[_P, _R]]:
     """Isolate validation and publish only finite, nonempty array results."""
 
-    def decorate(func):
+    def decorate(func: Callable[_P, _R]) -> Callable[_P, _R]:
         @wraps(func)
-        def wrapped(*args, **kwargs):
+        def wrapped(*args: _P.args, **kwargs: _P.kwargs) -> _R:
             if seen_marks() is None:
                 return func(*args, **kwargs)
             from particula.citations._collection import _current, suppress
@@ -46,7 +64,8 @@ def array_query(*scopes: str):
                 return func(*args, **kwargs)
             with suppress():
                 result = call_unobserved(func, *args, **kwargs)
-            record_array(result, *scopes)
+            if not native_only or _native_conversion(func, args, kwargs):
+                record_array(result, *scopes)
             return result
 
         return wrapped
@@ -54,11 +73,11 @@ def array_query(*scopes: str):
     return decorate
 
 
-def staged_distribution(func):
+def staged_distribution(func: Callable[_P, _R]) -> Callable[_P, _R]:
     """Discard intermediate selections if the enclosing operation fails."""
 
     @wraps(func)
-    def wrapped(*args, **kwargs):
+    def wrapped(*args: _P.args, **kwargs: _P.kwargs) -> _R:
         if seen_marks() is None:
             return func(*args, **kwargs)
         from particula.citations._collection import attempt

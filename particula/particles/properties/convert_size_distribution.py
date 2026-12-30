@@ -231,6 +231,7 @@ class DNdlogDPtoPDFConversionStrategy(ConversionStrategy):
     @array_query(
         "particle.distribution.per_decade.centers",
         "particle.distribution.linear_width",
+        native_only=True,
     )
     def convert(
         self,
@@ -383,7 +384,7 @@ def get_distribution_conversion_strategy(
     )
 
 
-@array_query("particle.distribution.per_decade.centers")
+@array_query("particle.distribution.per_decade.centers", native_only=True)
 def get_distribution_in_dn(
     diameter: np.ndarray, dn_dlogdp: np.ndarray, inverse: bool = False
 ) -> np.ndarray:
@@ -468,7 +469,7 @@ def get_distribution_in_dn(
     return dn_dlogdp / log_width if inverse else dn_dlogdp * log_width
 
 
-@array_query("particle.distribution.linear_width")
+@array_query("particle.distribution.linear_width", native_only=True)
 def get_pdf_distribution_in_pmf(
     x_array: np.ndarray, distribution: np.ndarray, to_pdf: bool = True
 ) -> np.ndarray:

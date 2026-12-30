@@ -346,8 +346,9 @@ diagnostic draw from compressed rows uses the entropy again, while direct
 CPU exchange moves existing weights. Neither operation repeats the fit.
 Lognormal initialization and spectrum conversions have separate observations.
 For explicit diameter edges, collect the public `particula.particles`
-queries. Direct calls to the underlying `properties.number_spectrum`
-module in historical studies remain unobserved.
+queries. The archived study runner and internal optical grid constructor
+use the underlying `properties.number_spectrum` functions directly.
+Those direct calls remain unobserved.
 Collection is opt-in and the checkpoint stores no citation report.
 
 The core and buffer defaults are 512 and 384 rows per box. A box whose active

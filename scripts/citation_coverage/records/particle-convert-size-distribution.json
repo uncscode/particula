@@ -10,7 +10,8 @@
   "symbols": {
     "<module>": {
       "decisions": [
-        {"branch": "reference hints", "reason": "Hinds and the linear-width note lack verified locators for this exact width extrapolation.", "status": "unresolved"}
+        {"branch": "reference hints", "reason": "Hinds and the linear-width note lack verified locators for this exact width extrapolation.", "status": "unresolved"},
+        {"branch": "custom arithmetic", "reason": "Center conversions use the supplied operands directly. Only native real operands and finite, nonempty array results qualify. Overloaded multiplication or division can replace the conversion even when returning a plain array.", "status": "outside-scope"}
       ],
       "calls": {}
     },

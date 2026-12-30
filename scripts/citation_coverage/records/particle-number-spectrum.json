@@ -69,7 +69,7 @@
     },
     "get_number_per_decade": {
       "decisions": [
-        {"branch": "supplied edges", "reason": "Use explicit edges in metres and one width per bin. No arithmetic center approximation.", "scope": "particle.distribution.per_decade.edges", "status": "pending"},
+        {"branch": "supplied edges", "reason": "Compute the explicit width conversion here. Only the public _spectrum_queries wrapper observes the result.", "status": "no-independent-claim"},
         {"branch": "normalize", "reason": "Divide integrated number density by width in decades.", "status": "no-independent-claim"}
       ],
       "calls": {
@@ -80,7 +80,7 @@
     },
     "get_bin_number_density": {
       "decisions": [
-        {"branch": "supplied edges", "reason": "Use explicit edges in metres and one width per bin. No arithmetic center approximation.", "scope": "particle.distribution.per_decade.edges", "status": "pending"},
+        {"branch": "supplied edges", "reason": "Compute the explicit width conversion here. Only the public _spectrum_queries wrapper observes the result.", "status": "no-independent-claim"},
         {"branch": "integrate", "reason": "Multiply density per decade by width in decades. OpticalGrid.from_diameter_bins uses this calculation internally and skips it for integrated input.", "status": "no-independent-claim"}
       ],
       "calls": {
@@ -125,7 +125,7 @@
     },
     "get_rebinned_number_spectrum": {
       "decisions": [
-        {"branch": "overlap", "reason": "Redistribute counts and tails by fractions of logarithmic width under constant within-bin dN/dlog10D. A normalization definition alone does not establish this assumption.", "scope": "particle.distribution.rebin", "status": "pending"}
+        {"branch": "overlap", "reason": "Only the public wrapper observes this conversion. Redistribute counts and tails by fractions of logarithmic width under constant within-bin dN/dlog10D. A normalization definition alone does not establish this assumption.", "scope": "particle.distribution.rebin", "status": "pending"}
       ],
       "calls": {
         "NumberSpectrum": {"status": "reviewed", "reason": "Bundle integrated bins and both tails."},

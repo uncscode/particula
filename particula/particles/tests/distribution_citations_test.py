@@ -190,3 +190,33 @@ def test_spectrum_widths_and_failed_conversions():
         raw = number_spectrum.get_number_per_decade(counts, edges)
     np.testing.assert_array_equal(raw, per_decade)
     assert internal.cite().snapshots() == ()
+
+
+def test_custom_arithmetic_cannot_supply_conversion_evidence():
+    """A plain output array does not establish who computed its values."""
+
+    class CustomConcentration:
+        def __len__(self):
+            return 3
+
+        def __mul__(self, other):
+            return np.ones(3)
+
+        def __truediv__(self, other):
+            return np.ones(3)
+
+    x = np.array([1.0, 2.0, 4.0])
+    custom = CustomConcentration()
+    strategy = particles.get_distribution_conversion_strategy(
+        "dn/dlogdp", "pdf"
+    )
+    with citations.collect() as run:
+        direct = particles.get_distribution_in_dn(x, custom)
+        linear = particles.get_pdf_distribution_in_pmf(
+            x_array=x, distribution=custom
+        )
+        combined = strategy.convert(x, concentration=custom)
+    np.testing.assert_array_equal(direct, np.ones(3))
+    np.testing.assert_array_equal(linear, np.ones(3))
+    np.testing.assert_array_equal(combined, 1 / x)
+    assert run.cite().snapshots() == ()
