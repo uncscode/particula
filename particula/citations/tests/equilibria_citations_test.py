@@ -135,19 +135,46 @@ def test_configured_provider_is_an_opaque_boundary():
     """A provider's internal probes cannot attest to the native balance."""
 
     class Provider:
-        def solve_partitioning(self, **kwargs):
-            raise AssertionError("expected a closed species inventory")
+        water_index = 0
+        mixture = SimpleNamespace(components=("water",))
+
+        @property
+        def solve_partitioning(self):
+            get_bat_phases_at_water_activity(0.5, 0.09, 0.5, 1400.0)
+            return self.bulk
+
+        def bulk(self, **kwargs):
+            get_bat_phases_at_water_activity(0.5, 0.09, 0.5, 1400.0)
+            return SimpleNamespace(
+                gas_concentrations=kwargs["inventories"],
+                liquids=None,
+                solid_liquid=None,
+                relative_humidity=0.5,
+                water_exchanged=0.0,
+                vapor_residual=0.0,
+            )
 
         def equilibrate_species(self, **kwargs):
             get_bat_phases_at_water_activity(0.5, 0.09, 0.5, 1400.0)
             return kwargs["species_inventory"]
 
-        def apply_species_equilibrium(self, aerosol, layout):
+        @property
+        def apply_species_equilibrium(self):
+            get_bat_phases_at_water_activity(0.5, 0.09, 0.5, 1400.0)
+            return self.apply
+
+        def apply(self, aerosol, layout):
             return self.equilibrate_species(species_inventory=layout)
 
-    strategy = LiquidVaporPartitioningStrategy(activity_model=Provider())
     inventory = object()
     with citations.collect() as run:
+        strategy = LiquidVaporPartitioningStrategy(activity_model=Provider())
+        bulk = strategy.solve(
+            inventories=np.ones(1),
+            temperature=298.0,
+            saturation_concentrations={"water": 2.0},
+        )
+        np.testing.assert_array_equal(bulk.partition_coefficients, [0.0])
         assert (
             strategy.solve(species_inventory=inventory, temperature=298.0)
             is inventory
@@ -186,6 +213,33 @@ def test_absent_species_keeps_coefficient_without_bat_credit():
     assert {
         s for s in _scopes(solution) if s.startswith("activity.")
     } == _scopes(occupied)
+
+
+def test_absent_volatile_coefficient_is_outside_balance_citations():
+    """Changing only the probe coefficient leaves mass and uses unchanged."""
+    strategy = LiquidVaporPartitioningStrategy(0.5)
+
+    def solve(oxygen):
+        with citations.collect() as run:
+            result = strategy.solve(
+                np.array([5.0, 0.0]),
+                np.array([0.0, 10.0]),
+                np.full(2, 200.0),
+                np.array([oxygen, 1.0]),
+                np.full(2, 1400.0),
+            )
+        return result, _scopes(run)
+
+    probe, uses = solve(0.4)
+    control, expected = solve(1.0)
+    assert probe.partition_coefficients[0] != control.partition_coefficients[0]
+    for name in ("alpha_phase", "beta_phase"):
+        np.testing.assert_array_equal(
+            getattr(probe, name).species_concentrations,
+            getattr(control, name).species_concentrations,
+        )
+    assert uses == expected
+    assert "activity.bat.fit.mid" not in uses
 
 
 @pytest.mark.parametrize("second_mass", [0.0, 1.0])

@@ -21,6 +21,7 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.optimize import OptimizeResult
 
+from particula._citation_guard import unqualified
 from particula.equilibria import partitioning as partitioning_module
 from particula.equilibria._capture import partitioning_query
 from particula.equilibria.partitioning import (
@@ -163,6 +164,7 @@ class LiquidVaporPartitioningStrategy(EquilibriaStrategy):
         0.3 0.335292 4.1277
     """
 
+    @unqualified
     def __init__(
         self, water_activity: float | None = None, *, activity_model=None
     ) -> None:
@@ -229,11 +231,13 @@ class LiquidVaporPartitioningStrategy(EquilibriaStrategy):
         total organic mass concentration by its returned partition coefficient
         to obtain its particle-phase organic mass concentration.
 
-        With ``citations.collect()``, a successful built-in solve with
-        positive organic inventory records the partitioning balance and
-        BAT uses for species with nonzero inventory. Even absent species
-        retain their returned coefficients. Configured providers use their
-        own equilibrium methods and are outside this attribution.
+        With ``citations.collect()``, a successful built-in solve records
+        the mass balance for positive organic inventory. An absent volatile
+        species can still have a BAT-dependent partition coefficient. Its
+        BAT fits are excluded from balance citations because its mass is
+        zero. Collect a separate phase property query to credit every row.
+        Configured providers use their own equilibrium methods and are
+        outside this attribution.
 
         Args:
             c_star_j_dry: Dry pure-liquid saturation concentrations [µg/m³].

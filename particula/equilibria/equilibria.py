@@ -50,8 +50,15 @@ if TYPE_CHECKING:
 
 
 @unqualified
-def _apply_species(apply_species, aerosol, layout, options):
+def _apply_species(strategy, aerosol, layout, options):
     """Keep an opaque provider's internal probes out of the caller's report."""
+    _validate_closed_species_reservoir(strategy)
+    model = getattr(strategy, "activity_model", None)
+    apply_species = getattr(model, "apply_species_equilibrium", None)
+    if not callable(apply_species):
+        raise TypeError(
+            "native species layout requires a species equilibrium model"
+        )
     return apply_species(aerosol, layout, **options)
 
 
@@ -130,15 +137,8 @@ class Equilibria(RunnableABC):
             raise ValueError("sub_steps must be positive")
 
         if self.species_layout is not None:
-            _validate_closed_species_reservoir(self.strategy)
-            model = getattr(self.strategy, "activity_model", None)
-            apply_species = getattr(model, "apply_species_equilibrium", None)
-            if not callable(apply_species):
-                raise TypeError(
-                    "native species layout requires a species equilibrium model"
-                )
             reports = _apply_species(
-                apply_species,
+                self.strategy,
                 aerosol,
                 self.species_layout,
                 self.species_options,

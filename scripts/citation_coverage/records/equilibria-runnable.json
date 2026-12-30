@@ -24,10 +24,14 @@
     },
     "_apply_species": {
       "decisions": [
-        {"branch": "provider", "reason": "Suppress internal provider calls during native layout execution. The provider owns species equilibrium.", "status": "outside-scope"}
+        {"branch": "provider", "reason": "Suppress provider lookup and invocation during native layout execution. The provider owns species equilibrium.", "status": "outside-scope"}
       ],
       "calls": {
-        "apply_species": {"status": "unindexed", "reason": "The configured provider owns its numerical algorithms. The built-in BAT balance does not identify them."}
+        "TypeError": {"status": "reviewed", "reason": "Reject invalid inputs, failed balances or incompatible results."},
+        "_validate_closed_species_reservoir": {"status": "reviewed", "reason": "Check population, reservoir or execution preconditions."},
+        "apply_species": {"status": "unindexed", "reason": "The configured provider owns its numerical algorithms. The built-in BAT balance does not identify them."},
+        "callable": {"status": "reviewed", "reason": "Inspect the available interface or validate a type."},
+        "getattr": {"status": "reviewed", "reason": "Inspect the available interface or validate a type."}
       }
     },
     "Equilibria": {
@@ -63,8 +67,6 @@
         "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs, failed balances or incompatible results."},
         "_apply_species": {"status": "reviewed", "reason": "Run the opaque provider with capture suppressed."},
         "_reject_statistical_dynamics": {"status": "reviewed", "reason": "Check population, reservoir or execution preconditions."},
-        "_validate_closed_species_reservoir": {"status": "reviewed", "reason": "Check population, reservoir or execution preconditions."},
-        "callable": {"status": "reviewed", "reason": "Inspect the available interface or validate a type."},
         "getattr": {"status": "reviewed", "reason": "Inspect the available interface or validate a type."},
         "inspect.signature": {"status": "reviewed", "reason": "Inspect the available interface or validate a type."},
         "range": {"status": "reviewed", "reason": "Count or iterate species, tuple entries or substeps."},
