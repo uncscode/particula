@@ -137,6 +137,10 @@ def _kid_scopes(field, scope, query, *, warp=False):
     from particula.flow.kinematic.kid import HawaiianCumulus
     from particula.flow.kinematic.kid_squall import KidSquallLine
 
+    # Width and depth are class constants, unlike configurable peak
+    # speeds. A replacement domain is outside the audited spatial cases.
+    if "depth" in vars(field) or "width" in vars(field):
+        return ()
     wind = query == "velocity"
     if warp and "_warp_parameters" in vars(field):
         return ()
