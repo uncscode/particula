@@ -23,6 +23,9 @@ def get_chemical_surface_tension(
         - σ is the surface tension in newtons per metre (N/m),
         - T is the absolute temperature in kelvin (K).
 
+    Check the correlation range and phase before interpreting the
+    result as the tension of a liquid interface.
+
     Args:
         chemical_identifier: Identifier accepted by
             ``thermo.chemical.Chemical`` (name, CAS number, or formula).

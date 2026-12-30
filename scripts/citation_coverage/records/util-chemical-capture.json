@@ -4,7 +4,7 @@
   "catalog": "particula/citations/catalog",
   "topic": "util/methods.json",
   "imports": [
-    "from .thermo_import import Chemical",
+    "from . import thermo_import",
     "from particula._citation_guard import seen_marks",
     "from particula.citations._collection import mark",
     "import numpy as np"
@@ -12,7 +12,7 @@
   "symbols": {
     "<module>": {
       "decisions": [
-        {"branch": "module setup", "status": "no-independent-claim", "reason": "Bind the optional backend identity without loading any property."}
+        {"branch": "module setup", "status": "no-independent-claim", "reason": "Refer to the optional backend module without loading any property."}
       ],
       "calls": {}
     },

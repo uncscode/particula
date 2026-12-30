@@ -24,7 +24,7 @@
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject incompatible inputs."},
-        "isinstance": {"status": "reviewed", "reason": "Manage the lazy registry or output shape."},
+        "isinstance": {"status": "reviewed", "reason": "Check both arguments are arrays before comparing shapes."},
         "logger.error": {"status": "reviewed", "reason": "Report incompatible shapes."},
         "np.errstate": {"status": "reviewed", "reason": "Set local arithmetic warning behavior."},
         "np.where": {"status": "reviewed", "reason": "Select values by a boolean mask."}

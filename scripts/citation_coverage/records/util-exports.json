@@ -33,7 +33,7 @@
         "AttributeError": {"status": "reviewed", "reason": "Resolve an optional module attribute."},
         "getattr": {"status": "reviewed", "reason": "Resolve an optional module attribute."},
         "import_module": {"status": "reviewed", "reason": "Resolve an optional module attribute."},
-        "name.startswith": {"status": "reviewed", "reason": "Find possible seed matches only."}
+        "name.startswith": {"status": "reviewed", "reason": "Recognize lazy chemical exports by the get_chemical_ prefix."}
       }
     }
   }
