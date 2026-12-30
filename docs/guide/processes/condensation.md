@@ -594,12 +594,16 @@ uses the relative speed $u$ (m/s), wet diameter $d$ (m) and air kinematic
 viscosity $\nu$ (m²/s). Form $x=\sqrt{ud/\nu}\,(\nu/a)^{1/3}$, with vapor
 diffusivity for $a$ in the mass calculation and air thermal diffusivity
 for $a$ in the heat calculation (both m²/s). Use $1+0.108x^2$ below
-$x=1.4$ and $0.78+0.308x$ otherwise. The [wind-tunnel measurements of
-Pruppacher and Rasmussen](https://doi.org/10.1175/1520-0469%281979%29036%3C1255%3AAWTIOT%3E2.0.CO%3B2)
-support the vapor correlation for drop Reynolds numbers $ud/\nu < 2600$. Applying it at
-higher speeds or diameters beyond that range is an extrapolation.
-The heat factor follows by analogy. See [Loftus and Wordsworth,
-equations 10–14](https://doi.org/10.1029/2020JE006653).
+$x=1.4$ and $0.78+0.308x$ otherwise.
+
+These vapor fits describe water drops falling at terminal velocity in
+air. [Beard and Pruppacher](https://doi.org/10.1175/1520-0469%281971%29028%3C1455%3AAWTIOT%3E2.0.CO%3B2)
+studied small drops. [Pruppacher and Rasmussen](https://doi.org/10.1175/1520-0469%281979%29036%3C1255%3AAWTIOT%3E2.0.CO%3B2)
+recommend the quadratic below the breakpoint and report the combined
+linear fit for $1.4 \le x \le 51.4$. [Loftus and Wordsworth,
+equations 10–14](https://doi.org/10.1029/2020JE006653) also limit the
+experimental evidence to Reynolds numbers $ud/\nu < 2600$ and estimate
+heat transfer by analogy. Treat use outside these ranges as extrapolation.
 
 The factors multiply vapor and heat conductance after the molecular
 transition corrections. Keep bulk diffusivity and accommodation fixed.
