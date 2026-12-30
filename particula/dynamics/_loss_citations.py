@@ -1,6 +1,7 @@
 """Opt-in citation boundaries for direct chamber loss calculations."""
 
 from collections.abc import Callable
+from contextlib import nullcontext
 from functools import wraps
 from inspect import signature
 from typing import TypeVar
@@ -21,6 +22,12 @@ from particula.particles.properties import (
 )
 from particula.particles.properties.aerodynamic_mobility_module import (
     _SCOPE as _MOBILITY,
+)
+from particula.particles.properties.knudsen_number_module import (
+    _SCOPE as _KNUDSEN,
+)
+from particula.particles.properties.slip_correction_module import (
+    _SCOPE as _SLIP,
 )
 
 _Query = TypeVar("_Query", bound=Callable)
@@ -118,6 +125,15 @@ def loss_query(
     return decorate
 
 
+def isolated_arithmetic():
+    """Keep floating-point diagnostics out of the enclosing wall query."""
+    if seen_marks() is None:
+        return nullcontext()
+    from particula.citations._collection import suppress
+
+    return suppress()
+
+
 def wall_transport(eddy, diffusion, temperature, pressure):
     """Stage transport credit only for represented contributions."""
     if seen_marks() is None:
@@ -142,8 +158,8 @@ def wall_transport(eddy, diffusion, temperature, pressure):
             dynamic_viscosity=viscosity,
         )
         mixed = np.any(eddy * diffusion > 0)
-    # Knudsen number and slip publish their own candidate observations.
-    for use in _VISCOSITY:
+    # Both diffusion and settling consume the native Knudsen and slip laws.
+    for use in _VISCOSITY | {_KNUDSEN, _SLIP}:
         mark(use)
     if _positive_real(path):
         for use in _PATH:

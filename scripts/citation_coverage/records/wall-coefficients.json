@@ -5,6 +5,7 @@
   "topic": "chamber-loss/methods.json",
   "imports": [
     "from numpy.typing import NDArray",
+    "from particula.dynamics._loss_citations import isolated_arithmetic as _isolated_arithmetic",
     "from particula.dynamics._loss_citations import loss_query, wall_chain",
     "from particula.dynamics._loss_citations import wall_transport as _wall_transport",
     "from particula.particles import get_debye_function, get_diffusion_coefficient_via_system_state, get_particle_settling_velocity_via_system_state",
@@ -87,7 +88,8 @@
         {"branch": "transport sources", "status": "outside-scope", "reason": "Reuse the gas and particle transport catalogs. Independent diffusion, settling and shape-factor publications remain with the transport reviews."}
       ],
       "calls": {
-        "_wall_transport": {"status": "reviewed", "reason": "Reuse active air law scopes after checking for a positive gas path. Credit mobility only for a positive eddy rate times diffusivity. Knudsen and slip queries stage their own uses."},
+        "_isolated_arithmetic": {"status": "reviewed", "reason": "Mask incidental queries from numerical diagnostics while preserving callback delivery."},
+        "_wall_transport": {"status": "reviewed", "reason": "Reuse active air law scopes after checking for a positive gas path. Credit mobility only for a positive eddy rate times diffusivity. Both transport calculations consume the native Knudsen and slip laws."},
         "get_diffusion_coefficient_via_system_state": {"status": "reviewed", "reason": "Brownian diffusion in m²/s from kBT times slip-corrected mobility. Direct system-state queries reuse default air, Knudsen, slip and contributing mobility scopes."},
         "get_particle_settling_velocity_via_system_state": {"status": "reviewed", "reason": "Settling speed in m/s from slip-corrected Stokes drag with the supplied shape factor. Shares gas and slip inputs. Settling-specific attribution belongs to particle transport."},
         "get_spherical_wall_loss_coefficient": {"status": "reviewed", "reason": "Spherical Debye coefficient including projected-area settling."},
@@ -100,7 +102,8 @@
         {"branch": "transport sources", "status": "outside-scope", "reason": "Reuse the gas and particle transport catalogs. Independent diffusion, settling and shape-factor publications remain with the transport reviews."}
       ],
       "calls": {
-        "_wall_transport": {"status": "reviewed", "reason": "Reuse active air law scopes after checking for a positive gas path. Credit mobility only for a positive eddy rate times diffusivity. Knudsen and slip queries stage their own uses."},
+        "_isolated_arithmetic": {"status": "reviewed", "reason": "Mask incidental queries from numerical diagnostics while preserving callback delivery."},
+        "_wall_transport": {"status": "reviewed", "reason": "Reuse active air law scopes after checking for a positive gas path. Credit mobility only for a positive eddy rate times diffusivity. Both transport calculations consume the native Knudsen and slip laws."},
         "get_diffusion_coefficient_via_system_state": {"status": "reviewed", "reason": "Brownian diffusion in m²/s from kBT times slip-corrected mobility. Direct system-state queries reuse default air, Knudsen, slip and contributing mobility scopes."},
         "get_particle_settling_velocity_via_system_state": {"status": "reviewed", "reason": "Settling speed in m/s from slip-corrected Stokes drag with the supplied shape factor. Shares gas and slip inputs. Settling-specific attribution belongs to particle transport."},
         "get_rectangle_wall_loss_coefficient": {"status": "reviewed", "reason": "Rectangular opposing-face coefficient including floor and ceiling."},
