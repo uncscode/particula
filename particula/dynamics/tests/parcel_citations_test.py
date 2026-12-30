@@ -362,6 +362,20 @@ def test_supplied_terminal_speed(trace, monkeypatch):
             capacity=1,
         )
     assert not _uses(run.cite())
+    if hasattr(settling_velocity, "_stokes_method"):
+        monkeypatch.undo()
+        monkeypatch.setattr(
+            settling_velocity, "_stokes_method", lambda: lambda **kwargs: 1e-4
+        )
+        with citations.collect() as substituted:
+            advance_motion(
+                column(trace),
+                start,
+                duration=0.1,
+                air_velocity=(0, 0, 0),
+                capacity=1,
+            )
+        assert not _uses(substituted.cite())
 
 
 @pytest.mark.parametrize("adaptive", [None, ParcelRK23()])
@@ -438,3 +452,20 @@ def test_distinct_thermal_and_vapor_terms(dark):
         }
     )
     assert _uses(run.cite()) == expected
+
+
+def test_published_substep_survives_later_failure():
+    """A direct batch retains its first successful state and citations."""
+    from particula import _cpu_batch
+
+    state, light = illuminated_state(irradiance=4e7)
+    expected, single = illuminated_state(irradiance=4e7)
+    with citations.collect() as completed:
+        single.execute(expected, DT)
+    with citations.collect() as partial:
+        with pytest.raises(ValueError, match="temperature left"):
+            light.execute(state, 2 * DT, sub_steps=2)
+    for key, value in _cpu_batch.arrays(expected).items():
+        np.testing.assert_array_equal(_cpu_batch.arrays(state)[key], value)
+    assert "heating.droplet.implicit" in _uses(completed.cite())
+    assert _uses(partial.cite()) == _uses(completed.cite())
