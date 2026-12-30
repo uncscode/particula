@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from os import PathLike
 
+from particula.citations._collection import attempt
 from particula.data.measurement import MobilityNumberSpectrum
 from particula.data.profile import ProfileSource
 from particula.instruments.instrument import Instrument
@@ -42,7 +43,9 @@ def read_mobility_sizer(
     Raises:
         ValueError: The profile produces a different measurement type.
     """
-    result = MobilitySizer(profile).read(source, as_product=None, **limits)
-    if not isinstance(result, MobilityNumberSpectrum):
-        raise ValueError("Expected a mobility number spectrum")
-    return result
+    with attempt() as accept:
+        result = MobilitySizer(profile).read(source, as_product=None, **limits)
+        if not isinstance(result, MobilityNumberSpectrum):
+            raise ValueError("Expected a mobility number spectrum")
+        accept()
+        return result

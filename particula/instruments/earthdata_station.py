@@ -10,6 +10,8 @@ from zipfile import ZipFile
 
 import numpy as np
 
+from particula.citations._collection import successful
+
 
 @dataclass(frozen=True)
 class StationOpticalDepth:
@@ -26,6 +28,7 @@ class StationOpticalDepth:
     quality_level: str
 
 
+@successful("instrument.safari")
 def read_safari_aeronet(
     path: str | Path, *, member: str
 ) -> StationOpticalDepth:

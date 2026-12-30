@@ -18,6 +18,58 @@ For a new delimited layout, [map its columns with a custom profile](#choose-an-i
 For a long recording, [stream the rows to Parquet](#work-with-a-dataset-larger-than-memory)
 before selecting columns or calculating averages.
 
+### Cite the measurement and its processing
+
+Use a separate collector for each import to see which instrument and size
+convention support each result. This example uses the two excerpts in the
+checkout. The named readers select the same built-in profiles as
+`ParticleCounter().read` and `MobilitySizer().read`.
+
+```python
+from pathlib import Path
+
+from particula import citations
+from particula.instruments import read_mobility_sizer, read_particle_counter
+
+files = Path("docs/data/measurement-import")
+with citations.collect() as counter_run:
+    counter = read_particle_counter(files / "counter.csv")
+with citations.collect() as sizer_run:
+    sizer = read_mobility_sizer(files / "mobility.csv")
+
+print(counter_run.cite().explain("TSI3010"))
+print(sizer_run.cite().explain("TSI2012AerosolStatistics"))
+```
+
+The first logger record gives **32,660 counts/s**. A number concentration
+requires the sample flow. Coincidence prediction and correction each have
+their own citation when called explicitly. The ARM fine and ultrafine
+counters already report concentration.
+
+The AIM scan reports number per decade of electrical mobility diameter.
+The reader converts nm to m and cm⁻³ to m⁻³. It keeps the vendor total and
+correction settings. It performs no inversion. To check the printed total,
+divide the sum of the 203 channel values by 128 channels per decade.
+Convert back to cm⁻³ by dividing by 10⁶. The result, 2,168.99816 cm⁻³,
+rounds to the printed 2,169.00 cm⁻³.
+The flow and incomplete-scan warnings still matter when deciding whether
+to use the scan.
+
+The report distinguishes supplied spectra from local calculations.
+For example, the ARM and ORACLES PCASP readers divide each bin concentration
+by its log₁₀ diameter width. The [ARM POPS reader](arm-aerosol.md#choose-a-pops-size-calibration)
+selects one of two supplied calibrations. The ATom AMP reader cites the
+provider's description of the spectrum retrieval. The provider did that
+work before the file was read.
+
+Keep the file manifest and download receipt with the report. A product
+guide can define a channel even when a local file lacks evidence for its
+edition. The MAIAC reader checks the embedded collection and edition.
+An ARM stream name alone cannot establish the dataset for a site and time.
+Only exact copies of the built-in delimited profiles select their instrument
+sources. Generic storage imports and subsequent lazy queries have no
+automatic instrument attribution. Check remaining gaps before publication.
+
 ## Authenticate once and download archive files
 
 Use `particula.data.sources` to find, download, and verify original archive

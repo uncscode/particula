@@ -8,6 +8,8 @@ from pathlib import Path
 
 import numpy as np
 
+from particula.citations._collection import successful
+
 _FULL_AXIS = slice(None)
 
 
@@ -54,6 +56,7 @@ def _subset(shape, index, rows, columns):
     return _window(rows, shape[1]), _window(columns, shape[2])
 
 
+@successful("instrument.maiac")
 def read_maiac_aod(
     path: str | Path,
     *,

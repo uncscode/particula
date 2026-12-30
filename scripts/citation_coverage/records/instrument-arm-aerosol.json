@@ -1,0 +1,393 @@
+{
+  "schema_version": 1,
+  "module": "particula/instruments/arm_aerosol.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "instruments/methods.json",
+  "imports": [
+    "from contextlib import contextmanager",
+    "from dataclasses import replace",
+    "from netCDF4 import Dataset",
+    "from particula.citations._collection import mark",
+    "from particula.data.measurement import Measurement, measurement",
+    "from particula.data.profile import digest",
+    "from particula.data.reader import ISSUE_SCHEMA",
+    "from particula.instruments._arm_netcdf import _decoded, _file_times, _text",
+    "from particula.instruments.arm_aerosol_catalog import ARM_AEROSOL_INSTRUMENTS, ArmAerosolInstrument, Channel",
+    "from pathlib import Path",
+    "from scipy.constants import torr, zero_Celsius",
+    "from scipy.io import netcdf_file",
+    "import hashlib",
+    "import numpy as np",
+    "import os",
+    "import polars as pl",
+    "import re",
+    "import warnings"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "status": "no-independent-claim", "reason": "Define unit aliases and stream selections. No site, observation date or download edition is inferred."}
+      ],
+      "calls": {}
+    },
+    "_open": {
+      "decisions": [
+        {"branch": "open", "status": "no-independent-claim", "reason": "Choose classic NetCDF or the optional netCDF4 backend with automatic unpacking disabled."}
+      ],
+      "calls": {
+        "Dataset": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "ImportError": {"status": "reviewed", "reason": "Choose classic NetCDF or the optional netCDF4 backend with automatic unpacking disabled."},
+        "dataset.set_auto_maskandscale": {"status": "reviewed", "reason": "Preserve or inspect the supplied missing-value mask."},
+        "f.read": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "netcdf_file": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "path.open": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."}
+      }
+    },
+    "_stream": {
+      "decisions": [
+        {"branch": "stream", "status": "no-independent-claim", "reason": "Match the declared datastream, site and data level, filename fallback or requested schema. This identifies the reader contract only."}
+      ],
+      "calls": {
+        "'.'.join": {"status": "reviewed", "reason": "Match the declared datastream, site and data level, filename fallback or requested schema."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_text": {"status": "reviewed", "reason": "Decode the ARM variable attribute."},
+        "getattr": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _stream."},
+        "hasattr": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _stream."},
+        "match.groups": {"status": "reviewed", "reason": "Match the declared datastream, site and data level, filename fallback or requested schema."},
+        "path.name.split": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "re.fullmatch": {"status": "reviewed", "reason": "Match the declared header, field or identifier syntax."}
+      }
+    },
+    "_select_pops_calibration": {
+      "decisions": [
+        {"branch": "pops.psl", "status": "mapped", "reason": "Pair the default PSL dN_dlogDp with diameter_optical and its bounds.", "scope": "instrument.pops.psl"},
+        {"branch": "pops.ammonium sulfate", "status": "mapped", "reason": "Pair dN_dlogDp_AS with diameter_optical_AS and its specific bounds. Preserve supplied calibration text.", "scope": "instrument.pops.ammonium_sulfate"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_attribute_value": {"status": "reviewed", "reason": "Delegate to the reviewed _attribute_value path in this module."},
+        "_text": {"status": "reviewed", "reason": "Decode the ARM variable attribute."},
+        "getattr": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _select_pops_calibration."},
+        "hasattr": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _select_pops_calibration."},
+        "replace": {"status": "reviewed", "reason": "Select an alternate immutable channel or instrument record."}
+      }
+    },
+    "_sp2_grid": {
+      "decisions": [
+        {"branch": "arm.sp2", "status": "pending", "reason": "Convert supplied bin bounds and optional coordinates to metres without assuming a diameter convention or inventing medians.", "scope": "instrument.arm.sp2"}
+      ],
+      "calls": {
+        "(_decoded(axis) * _LENGTH[unit]).tolist": {"status": "reviewed", "reason": "Store decoded values as serializable metadata."},
+        "(_decoded(bounds) * _LENGTH[unit]).tolist": {"status": "reviewed", "reason": "Store decoded values as serializable metadata."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_attribute_value": {"status": "reviewed", "reason": "Delegate to the reviewed _attribute_value path in this module."},
+        "_decoded": {"status": "reviewed", "reason": "Mask invalid packed ARM values before applying scale and offset."},
+        "_text": {"status": "reviewed", "reason": "Decode the ARM variable attribute."},
+        "getattr": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _sp2_grid."},
+        "hasattr": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _sp2_grid."},
+        "variables.get": {"status": "reviewed", "reason": "Look up the declared metadata or selector, retaining the specified default."}
+      }
+    },
+    "_grid": {
+      "decisions": [
+        {"branch": "grid", "status": "no-independent-claim", "reason": "Convert the declared axis and bound units to metres, retaining optical, aerodynamic, mobility or geometric basis."}
+      ],
+      "calls": {
+        "(_decoded(axis) * _LENGTH[unit]).tolist": {"status": "reviewed", "reason": "Store decoded values as serializable metadata."},
+        "(_decoded(bounds) * _LENGTH[unit]).tolist": {"status": "reviewed", "reason": "Store decoded values as serializable metadata."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_decoded": {"status": "reviewed", "reason": "Mask invalid packed ARM values before applying scale and offset."},
+        "_sp2_grid": {"status": "reviewed", "reason": "Delegate to the reviewed _sp2_grid path in this module."},
+        "_text": {"status": "reviewed", "reason": "Decode the ARM variable attribute."},
+        "getattr": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _grid."}
+      }
+    },
+    "_channel_slice": {
+      "decisions": [
+        {"branch": "channel slice", "status": "no-independent-claim", "reason": "Resolve time and size dimensions or require exactly one 880 nm equivalent black carbon channel."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_decoded": {"status": "reviewed", "reason": "Mask invalid packed ARM values before applying scale and offset."},
+        "_text": {"status": "reviewed", "reason": "Decode the ARM variable attribute."},
+        "int": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _channel_slice."},
+        "len": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _channel_slice."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Locate matching coordinates or observation times."},
+        "slice": {"status": "reviewed", "reason": "Resolve time and size dimensions or require exactly one 880 nm equivalent black carbon channel."}
+      }
+    },
+    "_column": {
+      "decisions": [
+        {"branch": "column", "status": "no-independent-claim", "reason": "Preserve nulls, time and bin shape when constructing a typed field."}
+      ],
+      "calls": {
+        "array.ravel": {"status": "reviewed", "reason": "Align the array shape with the scan and channel layout."},
+        "flat.reshape": {"status": "reviewed", "reason": "Align the array shape with the scan and channel layout."},
+        "pl.Series": {"status": "reviewed", "reason": "Construct or validate typed Polars columns for the selected scans."},
+        "pl.Series(name, array, nan_to_null=True).cast": {"status": "reviewed", "reason": "Construct or validate typed Polars columns for the selected scans."},
+        "pl.Series(name, array.ravel(), nan_to_null=True).cast": {"status": "reviewed", "reason": "Construct or validate typed Polars columns for the selected scans."}
+      }
+    },
+    "_quality_flags": {
+      "decisions": [
+        {"branch": "quality flags", "status": "no-independent-claim", "reason": "Require aligned QC with the allowed scan or per-bin shape."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_decoded": {"status": "reviewed", "reason": "Mask invalid packed ARM values before applying scale and offset."}
+      }
+    },
+    "_attribute_value": {
+      "decisions": [
+        {"branch": "attribute value", "status": "no-independent-claim", "reason": "Preserve calibration text and finite metadata in serializable form."}
+      ],
+      "calls": {
+        "_attribute_value": {"status": "reviewed", "reason": "Delegate to the reviewed _attribute_value path in this module."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _attribute_value."},
+        "np.isfinite": {"status": "reviewed", "reason": "Identify invalid numeric samples or metadata."},
+        "str": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _attribute_value."},
+        "value.decode": {"status": "reviewed", "reason": "Preserve calibration text and finite metadata in serializable form."},
+        "value.tolist": {"status": "reviewed", "reason": "Store decoded values as serializable metadata."}
+      }
+    },
+    "_acsm_context": {
+      "decisions": [
+        {"branch": "acsm context", "status": "no-independent-claim", "reason": "Preserve source chemistry attributes and interval context without recomputing species masses."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_attribute_value": {"status": "reviewed", "reason": "Delegate to the reviewed _attribute_value path in this module."},
+        "_column": {"status": "reviewed", "reason": "Delegate to the reviewed _column path in this module."},
+        "_screened_values": {"status": "reviewed", "reason": "Delegate to the reviewed _screened_values path in this module."},
+        "_text": {"status": "reviewed", "reason": "Decode the ARM variable attribute."},
+        "_time_bounds": {"status": "reviewed", "reason": "Delegate to the reviewed _time_bounds path in this module."},
+        "columns.update": {"status": "reviewed", "reason": "Retain decoded columns and corresponding quality context."},
+        "dataset.ncattrs": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "getattr": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _acsm_context."},
+        "hasattr": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _acsm_context."},
+        "iter": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _acsm_context."},
+        "key.startswith": {"status": "reviewed", "reason": "Preserve source chemistry attributes and interval context without recomputing species masses."},
+        "name.startswith": {"status": "reviewed", "reason": "Preserve source chemistry attributes and interval context without recomputing species masses."},
+        "next": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _acsm_context."},
+        "slice": {"status": "reviewed", "reason": "Preserve source chemistry attributes and interval context without recomputing species masses."},
+        "variables.items": {"status": "reviewed", "reason": "Preserve source chemistry attributes and interval context without recomputing species masses."}
+      }
+    },
+    "_time_bounds": {
+      "decisions": [
+        {"branch": "time bounds", "status": "no-independent-claim", "reason": "Store reported bounds and time units without estimating scan duration."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_attribute_value": {"status": "reviewed", "reason": "Delegate to the reviewed _attribute_value path in this module."},
+        "_column": {"status": "reviewed", "reason": "Delegate to the reviewed _column path in this module."},
+        "_decoded": {"status": "reviewed", "reason": "Mask invalid packed ARM values before applying scale and offset."},
+        "_text": {"status": "reviewed", "reason": "Decode the ARM variable attribute."},
+        "enumerate": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _time_bounds."},
+        "getattr": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _time_bounds."},
+        "hasattr": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _time_bounds."},
+        "len": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _time_bounds."}
+      }
+    },
+    "_acsm_metadata": {
+      "decisions": [
+        {"branch": "acsm metadata", "status": "no-independent-claim", "reason": "Preserve original packing limits and QC attributes."}
+      ],
+      "calls": {
+        "_attribute_value": {"status": "reviewed", "reason": "Delegate to the reviewed _attribute_value path in this module."},
+        "attributes.items": {"status": "reviewed", "reason": "Preserve original packing limits and QC attributes."},
+        "flag.getncattr": {"status": "reviewed", "reason": "Preserve original packing limits and QC attributes."},
+        "flag.ncattrs": {"status": "reviewed", "reason": "Preserve original packing limits and QC attributes."},
+        "getattr": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _acsm_metadata."},
+        "hasattr": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _acsm_metadata."}
+      }
+    },
+    "_indeterminate_bits": {
+      "decisions": [
+        {"branch": "indeterminate bits", "status": "no-independent-claim", "reason": "Resolve the optional ACSM mask from one-based bits explicitly labeled Indeterminate."}
+      ],
+      "calls": {
+        "attributes.get": {"status": "reviewed", "reason": "Look up the declared metadata or selector, retaining the specified default."},
+        "range": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _indeterminate_bits."},
+        "sum": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _indeterminate_bits."}
+      }
+    },
+    "_screened_values": {
+      "decisions": [
+        {"branch": "screened values", "status": "no-independent-claim", "reason": "Apply field QC per scan or bin. Nonzero codes mask values except permitted ACSM subsets. Retain the codes."}
+      ],
+      "calls": {
+        "_column": {"status": "reviewed", "reason": "Delegate to the reviewed _column path in this module."},
+        "_decoded": {"status": "reviewed", "reason": "Mask invalid packed ARM values before applying scale and offset."},
+        "_quality_flags": {"status": "reviewed", "reason": "Delegate to the reviewed _quality_flags path in this module."},
+        "codes.astype": {"status": "reviewed", "reason": "NumPy array operation for _screened_values within the units and checks above."},
+        "np.where": {"status": "reviewed", "reason": "Select the indicated branch or mask invalid samples elementwise."}
+      }
+    },
+    "_instrument_context": {
+      "decisions": [
+        {"branch": "instrument context", "status": "no-independent-claim", "reason": "Keep calibration, sample conditions, averaging bounds or filter information. Apply no density, dilution or absorption correction."}
+      ],
+      "calls": {
+        "_acsm_context": {"status": "reviewed", "reason": "Delegate to the reviewed _acsm_context path in this module."},
+        "_attribute_value": {"status": "reviewed", "reason": "Delegate to the reviewed _attribute_value path in this module."},
+        "_spot_area": {"status": "reviewed", "reason": "Delegate to the reviewed _spot_area path in this module."},
+        "_text": {"status": "reviewed", "reason": "Decode the ARM variable attribute."},
+        "_time_bounds": {"status": "reviewed", "reason": "Delegate to the reviewed _time_bounds path in this module."},
+        "getattr": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _instrument_context."},
+        "hasattr": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _instrument_context."}
+      }
+    },
+    "_select_sp2": {
+      "decisions": [
+        {"branch": "arm.sp2", "status": "pending", "reason": "Accept legacy 1.0 aliases and optional QC in 1.0 and 1.1. Mass alone needs no bin axis. Available counts keep their per-bin identity and aligned QC.", "scope": "instrument.arm.sp2"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "dod_version.removeprefix": {"status": "reviewed", "reason": "Accept legacy 1.0 aliases and optional QC in 1.0 and 1.1."},
+        "replace": {"status": "reviewed", "reason": "Select an alternate immutable channel or instrument record."},
+        "variables.get": {"status": "reviewed", "reason": "Look up the declared metadata or selector, retaining the specified default."}
+      }
+    },
+    "_read_channel": {
+      "decisions": [
+        {"branch": "normalize", "status": "mapped", "reason": "Divide ARM PCASP bin number by log10 of the ratio of positive ordered optical bounds after SI conversion. SP2 stays per bin.", "scope": "instrument.normalize"},
+        {"branch": "per decade", "status": "mapped", "reason": "Retain supplied dN_dlogDp and rescale concentrations by 10⁶ from cm⁻³ to m⁻³.", "scope": "instrument.per_decade"},
+        {"branch": "arm.fims", "status": "pending", "reason": "Keep geometric FIMS channels and heated sample flag without assuming log widths or bin integrals.", "scope": "instrument.arm.fims"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_UNITS.get": {"status": "reviewed", "reason": "Check the declared source unit against the conversion table."},
+        "_acsm_metadata": {"status": "reviewed", "reason": "Delegate to the reviewed _acsm_metadata path in this module."},
+        "_channel_metadata": {"status": "reviewed", "reason": "Delegate to the reviewed _channel_metadata path in this module."},
+        "_channel_slice": {"status": "reviewed", "reason": "Delegate to the reviewed _channel_slice path in this module."},
+        "_column": {"status": "reviewed", "reason": "Delegate to the reviewed _column path in this module."},
+        "_indeterminate_bits": {"status": "reviewed", "reason": "Delegate to the reviewed _indeterminate_bits path in this module."},
+        "_screened_values": {"status": "reviewed", "reason": "Delegate to the reviewed _screened_values path in this module."},
+        "_text": {"status": "reviewed", "reason": "Decode the ARM variable attribute."},
+        "field.update": {"status": "reviewed", "reason": "Divide ARM PCASP bin number by log10 of the ratio of positive ordered optical bounds after SI conversion."},
+        "getattr": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _read_channel."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _read_channel."},
+        "np.any": {"status": "reviewed", "reason": "Detect any element requiring special handling."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize inputs for array arithmetic without changing units."},
+        "np.log10": {"status": "reviewed", "reason": "Compute logarithmic diameter widths or their edge coordinates in base ten."}
+      }
+    },
+    "_flag_metadata": {
+      "decisions": [
+        {"branch": "flag metadata", "status": "no-independent-claim", "reason": "Preserve source flag values and meanings."}
+      ],
+      "calls": {
+        "_text": {"status": "reviewed", "reason": "Decode the ARM variable attribute."},
+        "hasattr": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _flag_metadata."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _flag_metadata."},
+        "np.atleast_1d": {"status": "reviewed", "reason": "Retain scalar and vector flag definitions."},
+        "np.atleast_1d(variable.flag_values).tolist": {"status": "reviewed", "reason": "Store decoded values as serializable metadata."}
+      }
+    },
+    "_channel_metadata": {
+      "decisions": [
+        {"branch": "channel metadata", "status": "no-independent-claim", "reason": "Keep source wavelength and reference-condition attributes paired with the selected field."}
+      ],
+      "calls": {
+        "_attribute_value": {"status": "reviewed", "reason": "Delegate to the reviewed _attribute_value path in this module."},
+        "_flag_metadata": {"status": "reviewed", "reason": "Delegate to the reviewed _flag_metadata path in this module."},
+        "_text": {"status": "reviewed", "reason": "Decode the ARM variable attribute."},
+        "channel.variable.removeprefix": {"status": "reviewed", "reason": "Keep source wavelength and reference-condition attributes paired with the selected field."},
+        "getattr": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _channel_metadata."},
+        "hasattr": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _channel_metadata."},
+        "int": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _channel_metadata."},
+        "metadata.update": {"status": "reviewed", "reason": "Keep source wavelength and reference-condition attributes paired with the selected field."}
+      }
+    },
+    "_spot_area": {
+      "decisions": [
+        {"branch": "spot area", "status": "no-independent-claim", "reason": "Convert scalar filter area from mm² or m². A TAP length mislabeled as area remains unavailable."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_decoded": {"status": "reviewed", "reason": "Mask invalid packed ARM values before applying scale and offset."},
+        "_decoded(variable, ()).item": {"status": "reviewed", "reason": "Inspect the source attribute required for _spot_area."},
+        "_text": {"status": "reviewed", "reason": "Decode the ARM variable attribute."},
+        "getattr": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _spot_area."},
+        "np.isfinite": {"status": "reviewed", "reason": "Identify invalid numeric samples or metadata."},
+        "warnings.warn": {"status": "reviewed", "reason": "Report the TAP length label without inventing an area."}
+      }
+    },
+    "_profile": {
+      "decisions": [
+        {"branch": "profile", "status": "no-independent-claim", "reason": "Include stream and ACSM screening policy in product identity and preserve the declared Cimel level."}
+      ],
+      "calls": {
+        "TypeError": {"status": "reviewed", "reason": "Reject an incompatible type before accepting the product."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _profile."}
+      }
+    },
+    "read_arm_aerosol": {
+      "decisions": [
+        {"branch": "read arm aerosol", "status": "no-independent-claim", "reason": "Assemble screened observations and check for source changes before accepting the typed product. Report only selected measurement and size conventions."}
+      ],
+      "calls": {
+        "Path": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_column": {"status": "reviewed", "reason": "Delegate to the reviewed _column path in this module."},
+        "_file_times": {"status": "reviewed", "reason": "Interpret the ARM seconds coordinate relative to its UTC epoch."},
+        "_flag_metadata": {"status": "reviewed", "reason": "Delegate to the reviewed _flag_metadata path in this module."},
+        "_grid": {"status": "reviewed", "reason": "Delegate to the reviewed _grid path in this module."},
+        "_instrument_context": {"status": "reviewed", "reason": "Delegate to the reviewed _instrument_context path in this module."},
+        "_mark_measurement": {"status": "reviewed", "reason": "Delegate to the reviewed _mark_measurement path in this module."},
+        "_open": {"status": "reviewed", "reason": "Delegate to the reviewed _open path in this module."},
+        "_profile": {"status": "reviewed", "reason": "Delegate to the reviewed _profile path in this module."},
+        "_read_channel": {"status": "reviewed", "reason": "Delegate to the reviewed _read_channel path in this module."},
+        "_screened_values": {"status": "reviewed", "reason": "Delegate to the reviewed _screened_values path in this module."},
+        "_select_pops_calibration": {"status": "reviewed", "reason": "Delegate to the reviewed _select_pops_calibration path in this module."},
+        "_select_sp2": {"status": "reviewed", "reason": "Delegate to the reviewed _select_sp2 path in this module."},
+        "_stream": {"status": "reviewed", "reason": "Delegate to the reviewed _stream path in this module."},
+        "_text": {"status": "reviewed", "reason": "Decode the ARM variable attribute."},
+        "columns.update": {"status": "reviewed", "reason": "Retain decoded columns and corresponding quality context."},
+        "context[key].update": {"status": "reviewed", "reason": "Assemble screened observations and check for source changes before accepting the typed product."},
+        "digest": {"status": "reviewed", "reason": "Bind provenance to bytes or normalized metadata without inferring a source."},
+        "f.fileno": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "frame.lazy": {"status": "reviewed", "reason": "Construct or validate typed Polars columns for the selected scans."},
+        "getattr": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_arm_aerosol."},
+        "hasattr": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_arm_aerosol."},
+        "hashlib.file_digest": {"status": "reviewed", "reason": "Bind provenance to bytes or normalized metadata without inferring a source."},
+        "hashlib.file_digest(f, 'sha256').hexdigest": {"status": "reviewed", "reason": "Bind provenance to bytes or normalized metadata without inferring a source."},
+        "iter": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_arm_aerosol."},
+        "len": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_arm_aerosol."},
+        "measurement": {"status": "reviewed", "reason": "Validate the typed product, grid, profile and scan schema."},
+        "next": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_arm_aerosol."},
+        "np.arange": {"status": "reviewed", "reason": "Enumerate the selected samples or indices."},
+        "os.fstat": {"status": "reviewed", "reason": "Check file identity and modification during import."},
+        "os.path.samestat": {"status": "reviewed", "reason": "Check file identity and modification during import."},
+        "path.open": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "path.stat": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "pl.DataFrame": {"status": "reviewed", "reason": "Construct or validate typed Polars columns for the selected scans."},
+        "pl.DataFrame(schema=ISSUE_SCHEMA).lazy": {"status": "reviewed", "reason": "Construct or validate typed Polars columns for the selected scans."},
+        "pl.Series": {"status": "reviewed", "reason": "Construct or validate typed Polars columns for the selected scans."},
+        "pl.Series(times).dt.replace_time_zone": {"status": "reviewed", "reason": "Construct or validate typed Polars columns for the selected scans."},
+        "pl.lit": {"status": "reviewed", "reason": "Construct or validate typed Polars columns for the selected scans."},
+        "profile['fields'].append": {"status": "reviewed", "reason": "Assemble screened observations and check for source changes before accepting the typed product."},
+        "scans.with_columns": {"status": "reviewed", "reason": "Assemble screened observations and check for source changes before accepting the typed product."},
+        "slice": {"status": "reviewed", "reason": "Assemble screened observations and check for source changes before accepting the typed product."}
+      }
+    },
+    "_mark_measurement": {
+      "decisions": [
+        {"branch": "cpc", "status": "mapped", "reason": "Fine and ultrafine CPC inputs are already number concentrations.", "scope": "instrument.cpc"},
+        {"branch": "ccn", "status": "mapped", "reason": "The single and both dual CCN columns supply number concentration and calculated supersaturation, converted from percent to fraction.", "scope": "instrument.ccn"},
+        {"branch": "smps", "status": "mapped", "reason": "Standard and nano SMPS use the supplied electrical mobility grid.", "scope": "instrument.smps"},
+        {"branch": "aps", "status": "mapped", "reason": "Keep the aerodynamic grid of the APS.", "scope": "instrument.aps"},
+        {"branch": "uhsas", "status": "mapped", "reason": "Keep the UHSAS optical grid.", "scope": "instrument.uhsas"},
+        {"branch": "pcasp", "status": "mapped", "reason": "Use the aircraft PCASP optical channels and separate the local width conversion.", "scope": "instrument.pcasp"},
+        {"branch": "other", "status": "unresolved", "reason": "Other scalar fields in the stream catalog do not yet select a reviewed source."}
+      ],
+      "calls": {
+        "mark": {"status": "reviewed", "reason": "Record the selected scope only in an active collector after successful validation."},
+        "profile.get": {"status": "reviewed", "reason": "Check whether the product contains a spectrum."},
+        "spectrum.get": {"status": "reviewed", "reason": "Check whether the output quantity is per decade."}
+      }
+    }
+  }
+}

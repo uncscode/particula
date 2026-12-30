@@ -5,6 +5,7 @@ from pathlib import Path
 
 import polars as pl
 
+from particula.citations._collection import mark
 from particula.data.measurement import Measurement
 from particula.data.profile import digest
 from particula.instruments._icartt import read_flight_table
@@ -166,7 +167,7 @@ def read_atom_amp(path: str | Path) -> Measurement:
         table.values,
         table.flags,
     )
-    return table.product(
+    result = table.product(
         profile,
         grids,
         columns,
@@ -177,3 +178,9 @@ def read_atom_amp(path: str | Path) -> Measurement:
         reference_pressure_pa=101300,
         diameter_calibration="dry ammonium sulfate optical equivalent",
     )
+    if "spectrum" in profile:
+        mark("instrument.amp.spectrum")
+        mark("instrument.per_decade")
+    else:
+        mark("instrument.amp.integrated")
+    return result

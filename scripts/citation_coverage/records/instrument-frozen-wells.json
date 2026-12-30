@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "module": "particula/instruments/frozen_wells.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "instruments/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "from numbers import Real",
+    "from scipy.special import betaincinv",
+    "from typing import Literal, NamedTuple",
+    "import math",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "status": "outside-scope", "reason": "Frozen-well activity and inferential intervals are separate from count-rate and size spectrum imports."}
+      ],
+      "calls": {}
+    },
+    "ImmersionActivity": {
+      "decisions": [
+        {"branch": "ImmersionActivity", "status": "no-independent-claim", "reason": "Hold statuses, signed activity and pointwise limits per standard litre."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define a record or resource lifetime without reading observations."}
+      }
+    },
+    "_Wells": {
+      "decisions": [
+        {"branch": "Wells", "status": "no-independent-claim", "reason": "Store one count status and available mean and limits."}
+      ],
+      "calls": {}
+    },
+    "_integer": {
+      "decisions": [
+        {"branch": "integer", "status": "no-independent-claim", "reason": "Reject booleans and noninteger counts."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "int": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _integer."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _integer."}
+      }
+    },
+    "_wells": {
+      "decisions": [
+        {"branch": "wells", "status": "outside-scope", "reason": "Distinguish missing, censored, zero, partial and saturated counts. Transform exact binomial limits to occupancy."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_Wells": {"status": "reviewed", "reason": "Delegate to the reviewed _Wells path in this module."},
+        "_integer": {"status": "reviewed", "reason": "Delegate to the reviewed _integer path in this module."},
+        "betaincinv": {"status": "reviewed", "reason": "Invert the beta CDF for equal-tailed count limits."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _wells."},
+        "math.log": {"status": "reviewed", "reason": "Distinguish missing, censored, zero, partial and saturated counts."},
+        "math.log1p": {"status": "reviewed", "reason": "Distinguish missing, censored, zero, partial and saturated counts."}
+      }
+    },
+    "_positive": {
+      "decisions": [
+        {"branch": "positive", "status": "no-independent-claim", "reason": "Require positive finite volumes."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "float": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _positive."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _positive."},
+        "math.isfinite": {"status": "reviewed", "reason": "Require positive finite volumes."}
+      }
+    },
+    "infer_immersion_activity": {
+      "decisions": [
+        {"branch": "infer immersion activity", "status": "outside-scope", "reason": "Transform sample and blank separately and subtract when identifiable. Matched blank intervals and standard air normalization need separate review."}
+      ],
+      "calls": {
+        "ImmersionActivity": {"status": "reviewed", "reason": "Delegate to the reviewed ImmersionActivity path in this module."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_positive": {"status": "reviewed", "reason": "Delegate to the reviewed _positive path in this module."},
+        "_wells": {"status": "reviewed", "reason": "Delegate to the reviewed _wells path in this module."},
+        "math.isfinite": {"status": "reviewed", "reason": "Transform sample and blank separately and subtract when identifiable."}
+      }
+    }
+  }
+}

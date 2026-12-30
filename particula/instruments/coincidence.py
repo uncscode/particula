@@ -11,6 +11,8 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.special import lambertw
 
+from particula.citations._collection import successful
+
 
 def _counter_inputs(
     rate: ArrayLike, pulse_time: ArrayLike
@@ -47,6 +49,7 @@ def _peak_rate(
     return peak
 
 
+@successful("instrument.coincidence.forward")
 def get_coincidence_recorded_rate(
     true_rate: ArrayLike, pulse_time: ArrayLike
 ) -> float | NDArray[np.float64]:
@@ -86,6 +89,7 @@ def get_coincidence_recorded_rate(
     return float(result) if result.ndim == 0 else result
 
 
+@successful("instrument.coincidence.inverse")
 def get_coincidence_corrected_rate(
     recorded_rate: ArrayLike, pulse_time: ArrayLike
 ) -> float | NDArray[np.float64]:

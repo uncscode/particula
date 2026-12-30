@@ -13,6 +13,7 @@ import polars as pl
 from scipy.constants import torr, zero_Celsius
 from scipy.io import netcdf_file
 
+from particula.citations._collection import mark
 from particula.data.measurement import Measurement, measurement
 from particula.data.profile import digest
 from particula.data.reader import ISSUE_SCHEMA
@@ -27,6 +28,20 @@ _PROFILES = {item.stream: item for item in ARM_AEROSOL_INSTRUMENTS}
 _ACSM_STREAMS = {"aosacsm.b1", "aosacsmtofspec.b1"}
 _SP2_STREAM = "aossp2bc60s.b1"
 _POPS_STREAM = "microaospops1m.b1"
+_MEASUREMENTS = {
+    "aoscpcf.b1": "instrument.cpc",
+    "aoscpcuf.b1": "instrument.cpc",
+    "aosccn1col.b1": "instrument.ccn",
+    "aosccn2cola.b1": "instrument.ccn",
+    "aosccn2colb.b1": "instrument.ccn",
+    "aossmps.b1": "instrument.smps",
+    "aosnanosmps.b1": "instrument.smps",
+    "aosaps.b1": "instrument.aps",
+    "aosuhsas.b1": "instrument.uhsas",
+    "aafpcasp.b1": "instrument.pcasp",
+    _SP2_STREAM: "instrument.arm.sp2",
+    "aaffims.b1": "instrument.arm.fims",
+}
 # Output unit, scale and offset after unpacking. Equal triples are aliases.
 _UNITS = {
     "m-3": ("1/m^3", 1.0, 0.0),
@@ -744,6 +759,22 @@ def read_arm_aerosol(
     ) != (current.st_size, current.st_mtime_ns):
         raise ValueError("Source file changed during measurement import")
     frame = scans.with_columns(**columns)
-    return measurement(
+    result = measurement(
         frame.lazy(), pl.DataFrame(schema=ISSUE_SCHEMA).lazy(), manifest
     )
+    _mark_measurement(instrument.stream, profile)
+    return result
+
+
+def _mark_measurement(stream: str, profile: dict) -> None:
+    """Distinguish reported spectra from local per-bin normalization."""
+    if stream == _POPS_STREAM:
+        mark("instrument.pops." + profile["pops_calibration"]["material"])
+    elif stream in _MEASUREMENTS:
+        mark(_MEASUREMENTS[stream])
+    spectrum = profile.get("spectrum", {})
+    if spectrum.get("quantity") == "number_per_log10_diameter":
+        if spectrum["source_quantity"] == "number_per_bin":
+            mark("instrument.normalize")
+        else:
+            mark("instrument.per_decade")

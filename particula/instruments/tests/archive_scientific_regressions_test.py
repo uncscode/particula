@@ -13,6 +13,7 @@ from scipy.io import netcdf_file
 pytest.importorskip("polars")
 
 import polars as pl
+from particula import citations
 from particula.instruments._arm_netcdf import _decoded, _file_times
 from particula.instruments._icartt import read_flight_table
 from particula.instruments.earthdata_array import _decode, _raw_window
@@ -183,7 +184,9 @@ def test_safari_retains_band_labels_and_zero_column_optical_depth(tmp_path):
             "2000-09-22,12:04:00,0.00,2.1,-100,0.22\n"
             "2000-09-22,12:09:00,0.29,2.5,0.41,-100\n",
         )
-    result = read_safari_aeronet(path, member=member)
+    with citations.collect() as run:
+        result = read_safari_aeronet(path, member=member)
+    assert run.cite().snapshots()[0].data()["observed"] == ["instrument.safari"]
     assert_array_equal(result.wavelength_nm, [870, 440, 675])
     assert_array_equal(result.values, [[0, np.nan, 0.22], [0.29, 0.41, np.nan]])
     assert_array_equal(
@@ -283,9 +286,13 @@ def test_atom_comparison_integrates_nonuniform_log_diameter_bins(tmp_path):
         "0.3\t12.589254118\t17.8\n"
         "0\t25.118864315\t0\n"
     )
-    result = read_atom_intercomparison(
-        table, diameters=grid, rows=slice(0, 1), flight_parameters=params
-    )
+    with citations.collect() as run:
+        result = read_atom_intercomparison(
+            table, diameters=grid, rows=slice(0, 1), flight_parameters=params
+        )
+    assert run.cite().snapshots()[0].data()["observed"] == [
+        "instrument.atom.observed"
+    ]
     assert_allclose(result.number_per_bin_m3, [[5e6, 30e6]], rtol=1e-14, atol=0)
     assert_allclose(
         result.edges_m,

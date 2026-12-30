@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "module": "particula/instruments/sampling_line.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "instruments/methods.json",
+  "imports": [
+    "from collections.abc import Sequence",
+    "from numpy.typing import ArrayLike, NDArray",
+    "from scipy.special import betaincc",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "status": "outside-scope", "reason": "Standalone inlet and tube transport models require independent loss-model review. No import evaluates them."}
+      ],
+      "calls": {}
+    },
+    "_masked": {
+      "decisions": [
+        {"branch": "masked", "status": "no-independent-claim", "reason": "Check masks before casting."}
+      ],
+      "calls": {
+        "_masked": {"status": "reviewed", "reason": "Check nested input masks."},
+        "any": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _masked."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _masked."},
+        "np.ma.is_masked": {"status": "reviewed", "reason": "Preserve or inspect the supplied missing-value mask."}
+      }
+    },
+    "_input": {
+      "decisions": [
+        {"branch": "input", "status": "no-independent-claim", "reason": "Check real finite inputs and allowed signs."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_masked": {"status": "reviewed", "reason": "Check nested input masks."},
+        "np.all": {"status": "reviewed", "reason": "Check the elementwise condition across the entire array."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize inputs for array arithmetic without changing units."},
+        "np.isfinite": {"status": "reviewed", "reason": "Identify invalid numeric samples or metadata."},
+        "np.result_type": {"status": "reviewed", "reason": "Promote numeric inputs before applying the model."},
+        "raw.astype": {"status": "reviewed", "reason": "NumPy array operation for _input within the units and checks above."}
+      }
+    },
+    "_inlet_inputs": {
+      "decisions": [
+        {"branch": "inlet inputs", "status": "no-independent-claim", "reason": "Validate the applicable inlet Stokes numbers and wind to tube speed ratios."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_input": {"status": "reviewed", "reason": "Delegate to the reviewed _input path in this module."},
+        "np.all": {"status": "reviewed", "reason": "Check the elementwise condition across the entire array."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize inputs for array arithmetic without changing units."},
+        "np.errstate": {"status": "reviewed", "reason": "Limit floating-point warning policy to this calculation."}
+      }
+    },
+    "get_inlet_aspiration_ratio": {
+      "decisions": [
+        {"branch": "get inlet aspiration ratio", "status": "outside-scope", "reason": "Thin-wall aspiration with enrichment or depletion depends on inlet alignment and flow ratio."}
+      ],
+      "calls": {
+        "_inlet_inputs": {"status": "reviewed", "reason": "Delegate to the reviewed _inlet_inputs path in this module."},
+        "float": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for get_inlet_aspiration_ratio."}
+      }
+    },
+    "get_inlet_entry_ratio": {
+      "decisions": [
+        {"branch": "get inlet entry ratio", "status": "outside-scope", "reason": "The separate thin-wall entry fit uses the supplied Stokes number and speed ratio."}
+      ],
+      "calls": {
+        "_inlet_inputs": {"status": "reviewed", "reason": "Delegate to the reviewed _inlet_inputs path in this module."},
+        "float": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for get_inlet_entry_ratio."}
+      }
+    },
+    "_transport_number": {
+      "decisions": [
+        {"branch": "transport number", "status": "no-independent-claim", "reason": "Combine factors with binary exponent scaling for a dimensionless transport argument."}
+      ],
+      "calls": {
+        "np.asarray": {"status": "reviewed", "reason": "Normalize inputs for array arithmetic without changing units."},
+        "np.errstate": {"status": "reviewed", "reason": "Limit floating-point warning policy to this calculation."},
+        "np.frexp": {"status": "reviewed", "reason": "Separate mantissa and exponent to avoid intermediate overflow."},
+        "np.ldexp": {"status": "reviewed", "reason": "Restore the exponent after combining factors."}
+      }
+    },
+    "get_tube_settling_ratio": {
+      "decisions": [
+        {"branch": "get tube settling ratio", "status": "outside-scope", "reason": "Laminar settling uses a complementary beta function with complete loss at the limiting fall number."}
+      ],
+      "calls": {
+        "_input": {"status": "reviewed", "reason": "Delegate to the reviewed _input path in this module."},
+        "_transport_number": {"status": "reviewed", "reason": "Delegate to the reviewed _transport_number path in this module."},
+        "betaincc": {"status": "reviewed", "reason": "Evaluate settling survival from the complementary beta function."},
+        "float": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for get_tube_settling_ratio."},
+        "np.minimum": {"status": "reviewed", "reason": "Bound the numerical argument for the selected branch."}
+      }
+    },
+    "get_tube_diffusion_ratio": {
+      "decisions": [
+        {"branch": "get tube diffusion ratio", "status": "outside-scope", "reason": "Laminar diffusion switches short and long tube approximations at pi D L over Q of 0.02."}
+      ],
+      "calls": {
+        "_input": {"status": "reviewed", "reason": "Delegate to the reviewed _input path in this module."},
+        "_transport_number": {"status": "reviewed", "reason": "Delegate to the reviewed _transport_number path in this module."},
+        "float": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for get_tube_diffusion_ratio."},
+        "np.errstate": {"status": "reviewed", "reason": "Limit floating-point warning policy to this calculation."},
+        "np.exp": {"status": "reviewed", "reason": "Evaluate the exponential factor in the stated model."},
+        "np.minimum": {"status": "reviewed", "reason": "Bound the numerical argument for the selected branch."},
+        "np.where": {"status": "reviewed", "reason": "Select the indicated branch or mask invalid samples elementwise."}
+      }
+    }
+  }
+}

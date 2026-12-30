@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "module": "particula/instruments/atom_amp.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "instruments/methods.json",
+  "imports": [
+    "from particula.citations._collection import mark",
+    "from particula.data.measurement import Measurement",
+    "from particula.data.profile import digest",
+    "from particula.instruments._icartt import read_flight_table",
+    "from pathlib import Path",
+    "import polars as pl",
+    "import re"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "status": "no-independent-claim", "reason": "Declare mode boundaries and SI factors at constant reference air volume."}
+      ],
+      "calls": {}
+    },
+    "_spectrum": {
+      "decisions": [
+        {"branch": "amp.spectrum", "status": "mapped", "reason": "Require 66 dry ammonium sulfate equivalent optical centers in nm, 273.15 K and 1013 hPa. Provider performed the retrieval.", "scope": "instrument.amp.spectrum"},
+        {"branch": "per decade", "status": "mapped", "reason": "Preserve 0.05 decades per channel despite rounded centers, converting cm⁻³ to m⁻³.", "scope": "instrument.per_decade"}
+      ],
+      "calls": {
+        "(values * 1000000.0).ravel": {"status": "reviewed", "reason": "Align the array shape with the scan and channel layout."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "centers.append": {"status": "reviewed", "reason": "Store a reported bin center."},
+        "comments.get": {"status": "reviewed", "reason": "Look up the declared metadata or selector, retaining the specified default."},
+        "digest": {"status": "reviewed", "reason": "Bind provenance to bytes or normalized metadata without inferring a source."},
+        "flags.ravel": {"status": "reviewed", "reason": "Align the array shape with the scan and channel layout."},
+        "float": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _spectrum."},
+        "pl.Series": {"status": "reviewed", "reason": "Construct or validate typed Polars columns for the selected scans."},
+        "pl.Series('qc_spectrum', flags.ravel(), dtype=pl.Int64).reshape": {"status": "reviewed", "reason": "Align the array shape with the scan and channel layout."},
+        "pl.Series(spec['name'], (values * 1000000.0).ravel(), nan_to_null=True).reshape": {"status": "reviewed", "reason": "Align the array shape with the scan and channel layout."},
+        "pl.lit": {"status": "reviewed", "reason": "Construct or validate typed Polars columns for the selected scans."},
+        "pl.lit(grid_id).alias": {"status": "reviewed", "reason": "Construct or validate typed Polars columns for the selected scans."},
+        "range": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _spectrum."},
+        "re.search": {"status": "reviewed", "reason": "Match the declared header, field or identifier syntax."}
+      }
+    },
+    "_integrated": {
+      "decisions": [
+        {"branch": "amp.integrated", "status": "mapped", "reason": "Rescale number, area, volume, extinction and dimensionless asymmetry by 10⁶, 10⁻⁶, 10⁻¹², 10⁻⁶ and 1 respectively. Mode and wavelength fields are supplied.", "scope": "instrument.amp.integrated"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "columns.extend": {"status": "reviewed", "reason": "Append the decoded values and quality flags."},
+        "enumerate": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _integrated."},
+        "fields.append": {"status": "reviewed", "reason": "Describe the next decoded field."},
+        "int": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _integrated."},
+        "list": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _integrated."},
+        "pl.Series": {"status": "reviewed", "reason": "Construct or validate typed Polars columns for the selected scans."},
+        "re.fullmatch": {"status": "reviewed", "reason": "Match the declared header, field or identifier syntax."},
+        "zip": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _integrated."}
+      }
+    },
+    "read_atom_amp": {
+      "decisions": [
+        {"branch": "read atom amp", "status": "no-independent-claim", "reason": "Check the ATom campaign and AMP UTC clock. Select product definitions only after FlightTable.product accepts the observation. The guide defines the format and cannot authenticate a local file."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "decode": {"status": "reviewed", "reason": "Select _spectrum for dNdlogDp channels and _integrated otherwise."},
+        "mark": {"status": "reviewed", "reason": "Record the selected scope only in an active collector after successful validation."},
+        "read_flight_table": {"status": "reviewed", "reason": "Decode ICARTT flags, multipliers and timestamps before interpreting channels."},
+        "table.names[0].startswith": {"status": "reviewed", "reason": "Choose the spectrum or integrated field decoder."},
+        "table.product": {"status": "reviewed", "reason": "FlightTable.product validates the measurement with its source manifest and grid."}
+      }
+    }
+  }
+}

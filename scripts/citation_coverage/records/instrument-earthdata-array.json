@@ -1,0 +1,215 @@
+{
+  "schema_version": 1,
+  "module": "particula/instruments/earthdata_array.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "instruments/methods.json",
+  "imports": [
+    "from collections.abc import Iterator, Mapping",
+    "from contextlib import contextmanager",
+    "from dataclasses import dataclass",
+    "from fnmatch import fnmatchcase",
+    "from netCDF4 import Dataset",
+    "from particula.data.sources.earthdata_catalog import EarthdataAerosolProduct, aerosol_products",
+    "from particula.instruments._earthdata_profiles import _ATOM_TRAJECTORY, _PROFILES",
+    "from pathlib import Path",
+    "from pyhdf.SD import SD, SDC",
+    "import numpy as np",
+    "import re"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "status": "no-independent-claim", "reason": "Load local window readers without executing retrievals."}
+      ],
+      "calls": {}
+    },
+    "EarthdataVariable": {
+      "decisions": [
+        {"branch": "EarthdataVariable", "status": "no-independent-claim", "reason": "Preserve dimensions, masks, units and original attributes."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define a record or resource lifetime without reading observations."}
+      }
+    },
+    "EarthdataArrayProduct": {
+      "decisions": [
+        {"branch": "EarthdataArrayProduct", "status": "no-independent-claim", "reason": "Hold the selected collection metadata, coordinate window and fields."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define a record or resource lifetime without reading observations."}
+      }
+    },
+    "_dimensions": {
+      "decisions": [
+        {"branch": "dimensions", "status": "no-independent-claim", "reason": "Resolve CPL profile and layer axes or CALIOP coordinate aliases without interpolation."}
+      ],
+      "calls": {
+        "aliases.get": {"status": "reviewed", "reason": "Look up the declared metadata or selector, retaining the specified default."},
+        "field.endswith": {"status": "reviewed", "reason": "Resolve CPL profile and layer axes or CALIOP coordinate aliases without interpolation."},
+        "field.startswith": {"status": "reviewed", "reason": "Resolve CPL profile and layer axes or CALIOP coordinate aliases without interpolation."},
+        "len": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _dimensions."},
+        "product.startswith": {"status": "reviewed", "reason": "Resolve CPL profile and layer axes or CALIOP coordinate aliases without interpolation."},
+        "tuple": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _dimensions."}
+      }
+    },
+    "_dataset": {
+      "decisions": [
+        {"branch": "dataset", "status": "no-independent-claim", "reason": "Choose a local HDF4 or NetCDF-compatible handle and close it after reading."}
+      ],
+      "calls": {
+        "Dataset": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "SD": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "bytes.fromhex": {"status": "reviewed", "reason": "Choose a local HDF4 or NetCDF-compatible handle and close it after reading."},
+        "dataset.getncattr": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "dataset.ncattrs": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "handle.attributes": {"status": "reviewed", "reason": "Choose a local HDF4 or NetCDF-compatible handle and close it after reading."},
+        "handle.end": {"status": "reviewed", "reason": "Choose a local HDF4 or NetCDF-compatible handle and close it after reading."},
+        "path.open": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "str": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _dataset."},
+        "stream.read": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."}
+      }
+    },
+    "_field": {
+      "decisions": [
+        {"branch": "field", "status": "no-independent-claim", "reason": "Select a named HDF field or nested NetCDF variable and read its layout and attributes."}
+      ],
+      "calls": {
+        "handle.select": {"status": "reviewed", "reason": "Select a named HDF field or nested NetCDF variable and read its layout and attributes."},
+        "sorted": {"status": "reviewed", "reason": "Select a named HDF field or nested NetCDF variable and read its layout and attributes."},
+        "tuple": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _field."},
+        "var.attributes": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "var.dimensions": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "var.endaccess": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "var.getncattr": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "var.ncattrs": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."}
+      }
+    },
+    "_identity": {
+      "decisions": [
+        {"branch": "identity", "status": "no-independent-claim", "reason": "Match internal granule identity or filename fallback. Check short name and ATom synthesis title. Filenames alone cannot establish a verified edition."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_PROFILES.items": {"status": "reviewed", "reason": "Inspect supported filename and field contracts."},
+        "fnmatchcase": {"status": "reviewed", "reason": "Match internal granule identity or filename fallback."},
+        "metadata.get": {"status": "reviewed", "reason": "Look up the declared metadata or selector, retaining the specified default."},
+        "names.append": {"status": "reviewed", "reason": "Match internal granule identity or filename fallback."},
+        "re.search": {"status": "reviewed", "reason": "Match the declared header, field or identifier syntax."},
+        "short.startswith": {"status": "reviewed", "reason": "Match internal granule identity or filename fallback."},
+        "str": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _identity."},
+        "str(metadata[key]).split": {"status": "reviewed", "reason": "Match internal granule identity or filename fallback."},
+        "str(metadata[key]).strip": {"status": "reviewed", "reason": "Match internal granule identity or filename fallback."}
+      }
+    },
+    "_mask_values": {
+      "decisions": [
+        {"branch": "mask values", "status": "no-independent-claim", "reason": "Mask nonfinite, fill and out-of-range samples in their packed domain."}
+      ],
+      "calls": {
+        "len": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _mask_values."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize inputs for array arithmetic without changing units."},
+        "np.asarray(attrs['valid_range']).ravel": {"status": "reviewed", "reason": "Align the array shape with the scan and channel layout."},
+        "np.atleast_1d": {"status": "reviewed", "reason": "Retain scalar and vector flag definitions."},
+        "np.isfinite": {"status": "reviewed", "reason": "Identify invalid numeric samples or metadata."},
+        "np.isin": {"status": "reviewed", "reason": "Detect reported missing values."},
+        "np.ma.array": {"status": "reviewed", "reason": "Preserve or inspect the supplied missing-value mask."},
+        "np.zeros": {"status": "reviewed", "reason": "Initialize the invalid sample mask."}
+      }
+    },
+    "_decode": {
+      "decisions": [
+        {"branch": "decode", "status": "unresolved", "reason": "Retain OCI quality codes. Apply HDF4 or NetCDF offset conventions, then scale inverse km, km and micrograms per cubic metre to SI. No inversion. Product-specific packing sources remain to be verified."}
+      ],
+      "calls": {
+        "_mask_values": {"status": "reviewed", "reason": "Preserve or inspect the supplied missing-value mask."},
+        "attrs.get": {"status": "reviewed", "reason": "Look up the declared metadata or selector, retaining the specified default."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize inputs for array arithmetic without changing units."},
+        "values.astype": {"status": "reviewed", "reason": "NumPy array operation for _decode within the units and checks above."}
+      }
+    },
+    "_raw_window": {
+      "decisions": [
+        {"branch": "raw window", "status": "no-independent-claim", "reason": "Preserve unsigned packed words and byte order in samples and mask metadata."}
+      ],
+      "calls": {
+        "attrs.get": {"status": "reviewed", "reason": "Look up the declared metadata or selector, retaining the specified default."},
+        "dict": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _raw_window."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize inputs for array arithmetic without changing units."},
+        "np.dtype": {"status": "reviewed", "reason": "Identify the stored numeric type."},
+        "raw.view": {"status": "reviewed", "reason": "Preserve unsigned packed words and byte order in samples and mask metadata."},
+        "str": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _raw_window."},
+        "str(attrs.get('_Unsigned', '')).lower": {"status": "reviewed", "reason": "Preserve unsigned packed words and byte order in samples and mask metadata."},
+        "unsigned.newbyteorder": {"status": "reviewed", "reason": "Preserve unsigned packed words and byte order in samples and mask metadata."},
+        "value.view": {"status": "reviewed", "reason": "Preserve unsigned packed words and byte order in samples and mask metadata."},
+        "var.get": {"status": "reviewed", "reason": "Look up the declared metadata or selector, retaining the specified default."},
+        "var.set_auto_maskandscale": {"status": "reviewed", "reason": "Preserve or inspect the supplied missing-value mask."}
+      }
+    },
+    "_profile_layout": {
+      "decisions": [
+        {"branch": "profile layout", "status": "no-independent-claim", "reason": "Match dimension lengths for the requested fields."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_dimensions": {"status": "reviewed", "reason": "Delegate to the reviewed _dimensions path in this module."},
+        "_field": {"status": "reviewed", "reason": "Delegate to the reviewed _field path in this module."},
+        "axes.setdefault": {"status": "reviewed", "reason": "Match dimension lengths for the requested fields."},
+        "zip": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _profile_layout."}
+      }
+    },
+    "_resolve_window": {
+      "decisions": [
+        {"branch": "resolve window", "status": "no-independent-claim", "reason": "Require contiguous bounded selections on recognized axes."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "axes.items": {"status": "reviewed", "reason": "Require contiguous bounded selections on recognized axes."},
+        "axes.keys": {"status": "reviewed", "reason": "Require contiguous bounded selections on recognized axes."},
+        "dict": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _resolve_window."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _resolve_window."},
+        "sel.indices": {"status": "reviewed", "reason": "Require contiguous bounded selections on recognized axes."},
+        "selections.get": {"status": "reviewed", "reason": "Look up the declared metadata or selector, retaining the specified default."},
+        "selections.keys": {"status": "reviewed", "reason": "Require contiguous bounded selections on recognized axes."},
+        "slice": {"status": "reviewed", "reason": "Require contiguous bounded selections on recognized axes."}
+      }
+    },
+    "earthdata_array_dimensions": {
+      "decisions": [
+        {"branch": "earthdata array dimensions", "status": "no-independent-claim", "reason": "Inspect dimensions without using observations."}
+      ],
+      "calls": {
+        "Path": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "_dataset": {"status": "reviewed", "reason": "Delegate to the reviewed _dataset path in this module."},
+        "_identity": {"status": "reviewed", "reason": "Delegate to the reviewed _identity path in this module."},
+        "_profile_layout": {"status": "reviewed", "reason": "Delegate to the reviewed _profile_layout path in this module."}
+      }
+    },
+    "read_earthdata_array": {
+      "decisions": [
+        {"branch": "read earthdata array", "status": "unresolved", "reason": "Read selected provider fields and companion QA. Mask CPL layer padding using reported counts. ATom trajectory dndlogd and ambient spectra stay on supplied axes. No local optical retrieval, per-bin conversion or verified constituent calibration."}
+      ],
+      "calls": {
+        "EarthdataArrayProduct": {"status": "reviewed", "reason": "Delegate to the reviewed EarthdataArrayProduct path in this module."},
+        "EarthdataVariable": {"status": "reviewed", "reason": "Delegate to the reviewed EarthdataVariable path in this module."},
+        "Path": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_dataset": {"status": "reviewed", "reason": "Delegate to the reviewed _dataset path in this module."},
+        "_decode": {"status": "reviewed", "reason": "Delegate to the reviewed _decode path in this module."},
+        "_dimensions": {"status": "reviewed", "reason": "Delegate to the reviewed _dimensions path in this module."},
+        "_field": {"status": "reviewed", "reason": "Delegate to the reviewed _field path in this module."},
+        "_identity": {"status": "reviewed", "reason": "Delegate to the reviewed _identity path in this module."},
+        "_profile_layout": {"status": "reviewed", "reason": "Delegate to the reviewed _profile_layout path in this module."},
+        "_raw_window": {"status": "reviewed", "reason": "Delegate to the reviewed _raw_window path in this module."},
+        "_resolve_window": {"status": "reviewed", "reason": "Delegate to the reviewed _resolve_window path in this module."},
+        "aerosol_products": {"status": "reviewed", "reason": "Match catalog metadata without assuming the local file was downloaded from that collection."},
+        "dict.fromkeys": {"status": "reviewed", "reason": "Read selected provider fields and companion QA."},
+        "fields.values": {"status": "reviewed", "reason": "Read selected provider fields and companion QA."},
+        "next": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_earthdata_array."},
+        "np.arange": {"status": "reviewed", "reason": "Enumerate the selected samples or indices."},
+        "set": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_earthdata_array."},
+        "short.startswith": {"status": "reviewed", "reason": "Read selected provider fields and companion QA."},
+        "tuple": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_earthdata_array."}
+      }
+    }
+  }
+}

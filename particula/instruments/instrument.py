@@ -5,6 +5,7 @@ from os import PathLike
 
 import polars as pl
 
+from particula.citations._collection import _current, mark
 from particula.data._binding import _affine
 from particula.data.deployment import Deployment, utc_time
 from particula.data.measurement import Measurement
@@ -12,6 +13,17 @@ from particula.data.process import MeasurementProcess
 from particula.data.product import FieldContract, product_fields
 from particula.data.profile import ProfileSource, describe_profile
 from particula.data.registry import OperationRegistry
+from particula.data.storage import read_measurement
+
+
+def _mark_profile(product: Measurement) -> None:
+    """Match complete built-in profiles, including units and axis metadata."""
+    profile = product.manifest["profile"]
+    if profile == describe_profile("cpc-3010"):
+        mark("instrument.cpc3010")
+    elif profile == describe_profile("smps-aim"):
+        mark("instrument.smps")
+        mark("instrument.per_decade")
 
 
 @dataclass
@@ -72,9 +84,8 @@ class Instrument:
             raise ValueError(
                 f"Invalid or duplicate product name: {as_product!r}"
             )
-        product = self.registry.reader(self.reader)(
-            source, profile=self.profile, **limits
-        )
+        reader = self.registry.reader(self.reader)
+        product = reader(source, profile=self.profile, **limits)
         if not isinstance(product, Measurement):
             raise TypeError("Reader must return a validated Measurement")
         if self.deployment is not None:
@@ -95,6 +106,12 @@ class Instrument:
             )
         if as_product is not None:
             self._products[as_product] = product
+        if (
+            _current() is not None
+            and reader is read_measurement
+            and "reader_factory" not in limits
+        ):
+            _mark_profile(product)
         return product
 
     def product(self, name: str) -> Measurement:

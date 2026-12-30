@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "module": "particula/instruments/_arm_netcdf.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "instruments/methods.json",
+  "imports": [
+    "from datetime import UTC, datetime",
+    "import numpy as np",
+    "import re"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "status": "no-independent-claim", "reason": "Define the default packed fill codes by storage type."}
+      ],
+      "calls": {
+        "slice": {"status": "reviewed", "reason": "Define the default packed fill codes by storage type."}
+      }
+    },
+    "_text": {
+      "decisions": [
+        {"branch": "text", "status": "no-independent-claim", "reason": "Decode byte attributes or retain a string representation."}
+      ],
+      "calls": {
+        "isinstance": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _text."},
+        "str": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _text."},
+        "value.decode": {"status": "reviewed", "reason": "Decode byte attributes or retain a string representation."}
+      }
+    },
+    "_decoded": {
+      "decisions": [
+        {"branch": "decoded", "status": "no-independent-claim", "reason": "Mask default or explicit fill, missing, nonfinite and range violations before scale and offset. Reject unsigned packing and mask nonfinite outputs."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_DEFAULT_FILL.get": {"status": "reviewed", "reason": "Use the NetCDF storage type to identify default fill."},
+        "_text": {"status": "reviewed", "reason": "Decode the ARM variable attribute."},
+        "_text(getattr(var, '_Unsigned', '')).lower": {"status": "reviewed", "reason": "Inspect the source attribute required for _decoded."},
+        "getattr": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _decoded."},
+        "hasattr": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _decoded."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize inputs for array arithmetic without changing units."},
+        "np.isfinite": {"status": "reviewed", "reason": "Identify invalid numeric samples or metadata."},
+        "np.isin": {"status": "reviewed", "reason": "Detect reported missing values."},
+        "np.where": {"status": "reviewed", "reason": "Select the indicated branch or mask invalid samples elementwise."},
+        "raw.astype": {"status": "reviewed", "reason": "NumPy array operation for _decoded within the units and checks above."}
+      }
+    },
+    "_file_times": {
+      "decisions": [
+        {"branch": "file times", "status": "no-independent-claim", "reason": "Require finite seconds, normalize the epoch to UTC and round offsets to nanoseconds."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_decoded": {"status": "reviewed", "reason": "Mask invalid packed ARM values before applying scale and offset."},
+        "_text": {"status": "reviewed", "reason": "Decode the ARM variable attribute."},
+        "datetime.fromisoformat": {"status": "reviewed", "reason": "Require finite seconds, normalize the epoch to UTC and round offsets to nanoseconds."},
+        "len": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _file_times."},
+        "np.datetime64": {"status": "reviewed", "reason": "Construct an absolute time on the chosen epoch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Identify invalid numeric samples or metadata."},
+        "np.isfinite(offsets).all": {"status": "reviewed", "reason": "Check all entries for nonfinite data."},
+        "np.rint": {"status": "reviewed", "reason": "Round timestamps to the target clock resolution."},
+        "np.rint(offsets * 1000000000.0).astype": {"status": "reviewed", "reason": "Round elapsed time to the selected timestamp resolution."},
+        "origin.astimezone": {"status": "reviewed", "reason": "Require finite seconds, normalize the epoch to UTC and round offsets to nanoseconds."},
+        "origin.astimezone(UTC).replace": {"status": "reviewed", "reason": "Require finite seconds, normalize the epoch to UTC and round offsets to nanoseconds."},
+        "re.sub": {"status": "reviewed", "reason": "Match the declared header, field or identifier syntax."},
+        "units.lower": {"status": "reviewed", "reason": "Require finite seconds, normalize the epoch to UTC and round offsets to nanoseconds."},
+        "units.lower().startswith": {"status": "reviewed", "reason": "Require finite seconds, normalize the epoch to UTC and round offsets to nanoseconds."}
+      }
+    }
+  }
+}

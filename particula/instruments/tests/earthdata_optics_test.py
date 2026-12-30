@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 
 import numpy as np
 import pytest
+from particula import citations
 from particula.instruments.earthdata_optics import (
     read_maiac_aod,
     read_merra2_aod,
@@ -102,7 +103,9 @@ def test_maiac_window(tmp_path):
             var.add_offset = 0.0
         var.endaccess()
     f.end()
-    result = read_maiac_aod(path, orbit=0, columns=slice(1, 4))
+    with citations.collect() as run:
+        result = read_maiac_aod(path, orbit=0, columns=slice(1, 4))
+    assert run.cite().snapshots()[0].data()["observed"] == ["instrument.maiac"]
     np.testing.assert_allclose(
         result.values,
         [

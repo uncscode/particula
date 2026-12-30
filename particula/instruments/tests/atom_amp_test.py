@@ -7,6 +7,7 @@ import pytest
 
 pytest.importorskip("polars")
 
+from particula import citations
 from particula.data import save_measurement
 from particula.data.measurement import OpticalNumberSpectrum
 from particula.instruments import read_atom_amp
@@ -66,7 +67,11 @@ def test_integrated_units_flags_and_utc(tmp_path):
             "for N, S, and V, and Mm^-1 for extinction"
         ),
     )
-    product = read_atom_amp(path)
+    with citations.collect() as run:
+        product = read_atom_amp(path)
+    assert run.cite().snapshots()[0].data()["observed"] == [
+        "instrument.amp.integrated"
+    ]
     frame = product.frame
     np.testing.assert_allclose(
         frame.select(names).row(0), [4e6, 3e-6, 4e-12, 5e-6, 0.7]
@@ -95,7 +100,12 @@ def test_spectrum_width_partial_scan_and_snapshot(tmp_path):
         data_info="dry (<40% RH) at 273.15K and 1013 hPa",
         extra="dlogDp is a constant 0.05",
     )
-    spectrum = read_atom_amp(path)
+    with citations.collect() as run:
+        spectrum = read_atom_amp(path)
+    assert run.cite().snapshots()[0].data()["observed"] == [
+        "instrument.amp.spectrum",
+        "instrument.per_decade",
+    ]
     assert isinstance(spectrum, OpticalNumberSpectrum)
     grid = next(iter(spectrum.grids.values()))
     assert grid["coordinates"]["diameter"][0] == pytest.approx(

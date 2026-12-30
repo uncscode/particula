@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "module": "particula/instruments/coincidence.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "instruments/methods.json",
+  "imports": [
+    "from decimal import Context, Decimal, localcontext",
+    "from numpy.typing import ArrayLike, NDArray",
+    "from particula.citations._collection import successful",
+    "from scipy.special import lambertw",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "status": "no-independent-claim", "reason": "An extending detector model requires an explicit rate and dead time. File imports do not select it."}
+      ],
+      "calls": {}
+    },
+    "_counter_inputs": {
+      "decisions": [
+        {"branch": "counter inputs", "status": "no-independent-claim", "reason": "Require finite nonnegative rates per second and positive durations in seconds before broadcasting."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "np.all": {"status": "reviewed", "reason": "Check the elementwise condition across the entire array."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize inputs for array arithmetic without changing units."},
+        "np.iscomplexobj": {"status": "reviewed", "reason": "Exclude complex-valued inputs."},
+        "np.isfinite": {"status": "reviewed", "reason": "Identify invalid numeric samples or metadata."}
+      }
+    },
+    "_peak_rate": {
+      "decisions": [
+        {"branch": "peak rate", "status": "no-independent-claim", "reason": "Refine the analytic peak at exp(−1) divided by duration with decimal arithmetic only near floating-point ties."}
+      ],
+      "calls": {
+        "Context": {"status": "reviewed", "reason": "Specify the local precision for the boundary calculation."},
+        "Decimal": {"status": "reviewed", "reason": "Convert binary64 pulse durations for the high-precision peak."},
+        "Decimal(-1).exp": {"status": "reviewed", "reason": "Refine the analytic peak at exp(−1) divided by duration with decimal arithmetic only near floating-point ties."},
+        "float": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _peak_rate."},
+        "localcontext": {"status": "reviewed", "reason": "Refine the peak without modifying ambient decimal precision."},
+        "np.any": {"status": "reviewed", "reason": "Detect any element requiring special handling."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize inputs for array arithmetic without changing units."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "Align the peak rate with broadcast counter inputs."},
+        "np.broadcast_to(peak, near.shape).copy": {"status": "reviewed", "reason": "Copy the broadcast peak for near-tie refinement."},
+        "np.finfo": {"status": "reviewed", "reason": "Use float64 precision for the tie threshold."},
+        "np.isclose": {"status": "reviewed", "reason": "Locate potential peak rounding ties."},
+        "np.unique": {"status": "reviewed", "reason": "Refine the peak only once per distinct duration."}
+      }
+    },
+    "get_coincidence_recorded_rate": {
+      "decisions": [
+        {"branch": "coincidence.forward", "status": "mapped", "reason": "Apply the Poisson zero-arrival probability in two exponential factors and bound rounding near the peak. This predicts pulses rather than concentration.", "scope": "instrument.coincidence.forward"}
+      ],
+      "calls": {
+        "_counter_inputs": {"status": "reviewed", "reason": "Delegate to the reviewed _counter_inputs path in this module."},
+        "_peak_rate": {"status": "reviewed", "reason": "Delegate to the reviewed _peak_rate path in this module."},
+        "float": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for get_coincidence_recorded_rate."},
+        "np.errstate": {"status": "reviewed", "reason": "Limit floating-point warning policy to this calculation."},
+        "np.exp": {"status": "reviewed", "reason": "Evaluate the exponential factor in the stated model."},
+        "np.minimum": {"status": "reviewed", "reason": "Bound the numerical argument for the selected branch."},
+        "np.where": {"status": "reviewed", "reason": "Select the indicated branch or mask invalid samples elementwise."},
+        "successful": {"status": "reviewed", "reason": "The decorator commits only a normal synchronous return."}
+      }
+    },
+    "get_coincidence_corrected_rate": {
+      "decisions": [
+        {"branch": "coincidence.inverse", "status": "mapped", "reason": "Below the peak use the principal Lambert branch in a multiplicative form. Handle the peak analytically and reject above-peak or nonfinite results before commit.", "scope": "instrument.coincidence.inverse"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_counter_inputs": {"status": "reviewed", "reason": "Delegate to the reviewed _counter_inputs path in this module."},
+        "_peak_rate": {"status": "reviewed", "reason": "Delegate to the reviewed _peak_rate path in this module."},
+        "float": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for get_coincidence_corrected_rate."},
+        "lambertw": {"status": "reviewed", "reason": "SciPy evaluates the principal real branch below the peak. The peak itself uses a separate analytic result."},
+        "np.all": {"status": "reviewed", "reason": "Check the elementwise condition across the entire array."},
+        "np.any": {"status": "reviewed", "reason": "Detect any element requiring special handling."},
+        "np.errstate": {"status": "reviewed", "reason": "Limit floating-point warning policy to this calculation."},
+        "np.exp": {"status": "reviewed", "reason": "Evaluate the exponential factor in the stated model."},
+        "np.isfinite": {"status": "reviewed", "reason": "Identify invalid numeric samples or metadata."},
+        "np.minimum": {"status": "reviewed", "reason": "Bound the numerical argument for the selected branch."},
+        "np.nextafter": {"status": "reviewed", "reason": "Stay inside the real Lambert W branch at a rounded endpoint."},
+        "np.where": {"status": "reviewed", "reason": "Select the indicated branch or mask invalid samples elementwise."},
+        "successful": {"status": "reviewed", "reason": "The decorator commits only a normal synchronous return."}
+      }
+    }
+  }
+}

@@ -1,0 +1,225 @@
+{
+  "schema_version": 1,
+  "scopes": [
+    {"id": "instrument", "kind": "family", "parents": ["particula"], "pending": "No single measurement principle or calibration covers all instruments."},
+    {"id": "instrument.cpc3010", "kind": "method", "parents": ["instrument"]},
+    {"id": "instrument.cpc", "kind": "method", "parents": ["instrument"]},
+    {"id": "instrument.ccn", "kind": "method", "parents": ["instrument"]},
+    {"id": "instrument.smps", "kind": "method", "parents": ["instrument"]},
+    {"id": "instrument.aps", "kind": "method", "parents": ["instrument"]},
+    {"id": "instrument.uhsas", "kind": "method", "parents": ["instrument"]},
+    {"id": "instrument.uhsas.widths", "kind": "implementation", "parents": ["instrument.uhsas"], "pending": "FIREX-AQ reports variable widths. A source for the local geometric midpoint edges and extrapolated end widths remains unverified."},
+    {"id": "instrument.pcasp", "kind": "method", "parents": ["instrument"]},
+    {"id": "instrument.pops.psl", "kind": "method", "parents": ["instrument"]},
+    {"id": "instrument.pops.ammonium_sulfate", "kind": "method", "parents": ["instrument"]},
+    {"id": "instrument.arm.fims", "kind": "method", "parents": ["instrument"], "pending": "The supplied geometric diameter grid does not establish a per-bin or per-decade normalization for the airborne FIMS field."},
+    {"id": "instrument.arm.sp2", "kind": "method", "parents": ["instrument"], "pending": "Calibration and size interpretation for ARM SP2 mass and optional number bins require revision-specific evidence. Do not substitute the ATom SP2 product."},
+    {"id": "instrument.las", "kind": "method", "parents": ["instrument"], "pending": "The ACTIVATE LAS reader uses supplied optical bounds. The flight-specific optical response remains unverified."},
+    {"id": "instrument.per_decade", "kind": "method", "parents": ["instrument"]},
+    {"id": "instrument.normalize", "kind": "method", "parents": ["instrument"]},
+    {"id": "instrument.coincidence.forward", "kind": "method", "parents": ["instrument"]},
+    {"id": "instrument.coincidence.inverse", "kind": "method", "parents": ["instrument"]},
+    {"id": "instrument.amp.spectrum", "kind": "method", "parents": ["instrument"]},
+    {"id": "instrument.amp.integrated", "kind": "method", "parents": ["instrument"]},
+    {"id": "instrument.atom.sp2", "kind": "method", "parents": ["instrument"]},
+    {"id": "instrument.atom.palms", "kind": "method", "parents": ["instrument"]},
+    {"id": "instrument.atom.observed", "kind": "method", "parents": ["instrument"]},
+    {"id": "instrument.atom.model", "kind": "method", "parents": ["instrument"]},
+    {"id": "instrument.safari", "kind": "method", "parents": ["instrument"]},
+    {"id": "instrument.maiac", "kind": "method", "parents": ["instrument"]}
+  ],
+  "rules": [
+    {
+      "scope": "instrument.cpc3010",
+      "work": "TSI3010",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "Ch. 4, BNC Connector and preceding totalizer example, p. 4-8",
+      "evidence": "The digital output supplies one pulse per particle detected. The 3010 logger profile imports a rate in counts/s. The manual distinguishes concentration, which also requires the sampled volume. The profile does not establish detector efficiency or apply coincidence correction."
+    },
+    {
+      "scope": "instrument.cpc",
+      "work": "SinghKuangCPC",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "Sections 5 and 9, measurements and theory",
+      "evidence": "CPCs grow droplets by condensation and count them optically. The ARM fine and ultrafine concentration fields and the ACTIVATE CNgt3nm channel describe supplied number concentrations. This general principle specifies neither the campaign cutoff nor its calibration."
+    },
+    {
+      "scope": "instrument.ccn",
+      "work": "UinEnekwizuCCN",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "Section 9, Instrument/Measurement Theory",
+      "evidence": "A CCN counter detects droplets activated at an imposed supersaturation. ARM single and dual columns and ACTIVATE supply measured concentrations. Reading these fields does not solve for activation or calibrate supersaturation."
+    },
+    {
+      "scope": "instrument.smps",
+      "work": "ShillingLevin2023",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "Section 1, p. 1, SMPS measurement principle",
+      "evidence": "SMPS spectra use electrical mobility diameter from differential mobility selection followed by counting. The AIM, ARM SMPS and nano-SMPS, and ACTIVATE SMPS readers take the supplied bins. No local inversion, charge correction or merging with APS data is implied."
+    },
+    {
+      "scope": "instrument.aps",
+      "work": "ShillingLevin2023",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "Section 1, p. 1, APS measurement principle",
+      "evidence": "The APS infers aerodynamic diameter from particle time of flight. ARM, CAMP2Ex and KORUS-AQ readers retain this diameter basis without converting it to mobility diameter or merging spectra."
+    },
+    {
+      "scope": "instrument.uhsas",
+      "work": "UinUHSAS",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "Section 4, Instrument Description",
+      "evidence": "Peak scattered light signals distinguish UHSAS size channels. The ARM and FIREX-AQ readers use supplied optical diameters. This principle does not specify the flight thermodenuder treatment, bin edges or calibration."
+    },
+    {
+      "scope": "instrument.pcasp",
+      "work": "GoldbergerPCASP",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "Sections 7.9 and 7.10, input and output values",
+      "evidence": "PCASP assigns particles to optical channels using scattered light intensity. ARM and ORACLES readers start with supplied bin concentrations and optical bounds. The local log-width conversion is separate from optical sizing."
+    },
+    {
+      "scope": "instrument.pops.psl",
+      "work": "Petters2026POPS",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "Sections 1.0 and 1.1.6, two network POPS calibrations",
+      "evidence": "The ARM reader selects the supplied polystyrene latex calibration with its diameter_optical grid and corresponding spectrum. It does not calibrate pulse heights or compute a scattering response."
+    },
+    {
+      "scope": "instrument.pops.ammonium_sulfate",
+      "work": "Petters2026POPS",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "Sections 1.0 and 1.1.6, two network POPS calibrations",
+      "evidence": "The ARM reader selects the supplied size-selected dry ammonium sulfate calibration with its diameter_optical_AS grid and corresponding spectrum. It does not calibrate pulse heights or compute a scattering response."
+    },
+    {
+      "scope": "instrument.per_decade",
+      "work": "TSI2012AerosolStatistics",
+      "category": "Definition",
+      "priority": "P3",
+      "locator": "PR-001, pp. 3–4, normalized concentration and channels per decade",
+      "evidence": "A supplied dN/dlog10(D) spectrum gives concentration per decade. A uniform grid has width one over channels per decade. Reading this convention and rescaling concentration units does not calculate bin integrals or invert observations."
+    },
+    {
+      "scope": "instrument.normalize",
+      "work": "TSI2012AerosolStatistics",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "PR-001, pp. 3–4, normalized concentration and channels per decade",
+      "evidence": "ARM and ORACLES PCASP readers divide the supplied number per bin by log10(upper diameter / lower diameter) using the optical bounds of each channel. The diameter unit cancels."
+    },
+    {
+      "scope": "instrument.coincidence.forward",
+      "work": "Collins2013Coincidence",
+      "category": "Theory",
+      "priority": "P1",
+      "locator": "Eq. 6, measured and actual count rates",
+      "evidence": "For independent Poisson arrivals an extending counter records the arrival rate times exp(−rate × dead time). The explicit prediction takes the effective dead time in seconds as input."
+    },
+    {
+      "scope": "instrument.coincidence.inverse",
+      "work": "Collins2013Coincidence",
+      "category": "Theory",
+      "priority": "P1",
+      "locator": "Figs. 2–3 and principal branch discussion, p. 179",
+      "evidence": "The explicit correction selects the lower true rate using the principal Lambert W branch, with a unique limiting rate of one over the dead time at the peak. It does not estimate dead time from data."
+    },
+    {
+      "scope": "instrument.amp.spectrum",
+      "work": "NASA.ATom_AMP_Instrument_Data_1671.1",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "ORNL DAAC guide, Overview and Data Variables, SDAerosol",
+      "evidence": "The reader decodes 66 dry number channels per log10 diameter at 273.15 K and 1013 hPa. The file declares 0.05 decades per bin and ammonium sulfate equivalent optical diameters. This credits the format without establishing the provenance of a local file."
+    },
+    {
+      "scope": "instrument.amp.spectrum",
+      "work": "Brock2019ATom",
+      "category": "Process",
+      "priority": "P2",
+      "locator": "Sections 2.2–2.3 and 4.1–4.2, especially Eq. 5",
+      "evidence": "The ATom team calibrated optical sizes against ammonium sulfate and combined optical channels with an inversion of integral NMASS measurements. This describes the origin of the reported spectrum. Particula reads the result and performs none of those retrieval steps."
+    },
+    {
+      "scope": "instrument.amp.integrated",
+      "work": "NASA.ATom_AMP_Instrument_Data_1671.1",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "ORNL DAAC guide, Data Variables, NAerosol",
+      "evidence": "The reader uses provider-defined dry mode ranges and SI conversions at the stated reference air volume. Mode integrals and any extinction or asymmetry fields are supplied quantities. No local integration or optical calculation follows from this import."
+    },
+    {
+      "scope": "instrument.atom.sp2",
+      "work": "NASA.ATom_SP2_Instrument_Data_1672.1",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "ORNL DAAC guide, Overview and BC_mass_90_550_nm variable",
+      "evidence": "The ATom SP2 channel reports refractory black carbon mass from laser-induced incandescence. For the documented ng std m-3 unit the reader scales mass by 10⁻¹² to kg on the same volume basis. It does not estimate carbon mass from a detector response."
+    },
+    {
+      "scope": "instrument.atom.palms",
+      "work": "NASA.ATom_PALMS_Instrument_Data_1733.1",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "ORNL DAAC guide, Tables 4, 5 and 7",
+      "evidence": "The PALMS laser mass spectrometry product defines SulfOrgNitFrac_PALMS, OrgMass_PALMS and SulfOrgNitMass_PALMS as distinct fraction or mass fields. Reading any one does not classify individual particle spectra."
+    },
+    {
+      "scope": "instrument.atom.observed",
+      "work": "NASA.ATom_Aerosols_Meteorology_1684.1",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "ORNL DAAC guide, ATom1 and ATom2 final_dndlogd and final_dlogd fields",
+      "evidence": "Observed dry number spectra come with a separate logarithmic width and diameter table, unlike the collocated model files."
+    },
+    {
+      "scope": "instrument.atom.observed",
+      "work": "TSI2012AerosolStatistics",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "PR-001, pp. 3–4, normalized concentration and channels per decade",
+      "evidence": "The observed branch verifies the stated widths against the log10 edge differences, multiplies number per decade by each width and scales number per cubic centimetre to number per cubic metre."
+    },
+    {
+      "scope": "instrument.atom.model",
+      "work": "NASA.ATom_Aerosols_Meteorology_1684.1",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "ORNL DAAC guide, Tables 15 and 17, APM_diameters.txt and bin01-40",
+      "evidence": "CAM5 and GEOS APM supply number per native dry bin per standard cubic centimetre. The reader rescales the concentration and diameter units without applying the observed spectrum width or running a model."
+    },
+    {
+      "scope": "instrument.safari",
+      "work": "NASA.AERONET_aerosol_706.1",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "ORNL DAAC SAFARI 2000 AERONET collection description, sun-sky radiometer measurements",
+      "evidence": "The station reader selects supplied spectral column optical depths from quality-assured Level 2.0 records. These are sun-sky radiometer products. The reader does not retrieve optical depth or screen clouds."
+    },
+    {
+      "scope": "instrument.maiac",
+      "work": "NASA.MCD19A2.061",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "MCD19A2 Collection 061, Optical_Depth_055 and AOD_QA",
+      "evidence": "The embedded local granule ID must declare MCD19A2.061. The reader selects the supplied 550 nm optical depth and quality field on one orbit. This identifies the product edition without authenticating the file."
+    },
+    {
+      "scope": "instrument.maiac",
+      "work": "LyapustinWangMAIAC61",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "Sections 5.3 and 5.4, pp. 13–14, Optical_Depth_055 and AOD QA",
+      "evidence": "The local mask requires clear (bits 0 to 2 equal 1), land (bits 3 to 4 equal 0) and best AOD quality (bits 8 to 11 equal 0), alongside the packed fill and range checks. The provider performed the retrieval."
+    }
+  ]
+}

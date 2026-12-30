@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "module": "particula/instruments/_icartt.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "instruments/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "from datetime import date",
+    "from io import BytesIO",
+    "from itertools import islice",
+    "from particula.data.measurement import Measurement, measurement",
+    "from particula.data.profile import digest",
+    "from particula.data.reader import ISSUE_SCHEMA",
+    "from pathlib import Path",
+    "import hashlib",
+    "import numpy as np",
+    "import polars as pl"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "status": "no-independent-claim", "reason": "Load the ICARTT 1001 parser. A format alone supplies no instrument credit."}
+      ],
+      "calls": {}
+    },
+    "FlightTable": {
+      "decisions": [
+        {"branch": "FlightTable", "status": "no-independent-claim", "reason": "Hold decoded arrays, detection flags, source metadata and scan times."}
+      ],
+      "calls": {}
+    },
+    "FlightTable.product": {
+      "decisions": [
+        {"branch": "FlightTable.product", "status": "no-independent-claim", "reason": "Bind fields and metadata, hash the chosen profile and validate the complete typed product."}
+      ],
+      "calls": {
+        "digest": {"status": "reviewed", "reason": "Bind provenance to bytes or normalized metadata without inferring a source."},
+        "measurement": {"status": "reviewed", "reason": "Validate the typed product, grid, profile and scan schema."},
+        "pl.DataFrame": {"status": "reviewed", "reason": "Construct or validate typed Polars columns for the selected scans."},
+        "pl.DataFrame(schema=ISSUE_SCHEMA).lazy": {"status": "reviewed", "reason": "Construct or validate typed Polars columns for the selected scans."},
+        "self.scans.with_columns": {"status": "reviewed", "reason": "Construct or validate typed Polars columns for the selected scans."},
+        "self.scans.with_columns(*columns).lazy": {"status": "reviewed", "reason": "Construct or validate typed Polars columns for the selected scans."}
+      }
+    },
+    "_header": {
+      "decisions": [
+        {"branch": "header", "status": "no-independent-claim", "reason": "Check the time axis, channel ordering, scale, missing codes and required comments. A flight revision is distinct from a collection edition."}
+      ],
+      "calls": {
+        "(scales <= 0).any": {"status": "reviewed", "reason": "Check the time axis, channel ordering, scale, missing codes and required comments."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "date": {"status": "reviewed", "reason": "Interpret calendar fields."},
+        "dict": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _header."},
+        "first[1].strip": {"status": "reviewed", "reason": "Check the time axis, channel ordering, scale, missing codes and required comments."},
+        "float": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _header."},
+        "int": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _header."},
+        "islice": {"status": "reviewed", "reason": "Check the time axis, channel ordering, scale, missing codes and required comments."},
+        "len": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _header."},
+        "line.decode": {"status": "reviewed", "reason": "Check the time axis, channel ordering, scale, missing codes and required comments."},
+        "line.decode('latin1').strip": {"status": "reviewed", "reason": "Check the time axis, channel ordering, scale, missing codes and required comments."},
+        "line.split": {"status": "reviewed", "reason": "Check the time axis, channel ordering, scale, missing codes and required comments."},
+        "lines[-1].split": {"status": "reviewed", "reason": "Check the time axis, channel ordering, scale, missing codes and required comments."},
+        "lines[5].split": {"status": "reviewed", "reason": "Check the time axis, channel ordering, scale, missing codes and required comments."},
+        "lines[7].split": {"status": "reviewed", "reason": "Check the time axis, channel ordering, scale, missing codes and required comments."},
+        "lines[7].split(',')[0].strip": {"status": "reviewed", "reason": "Check the time axis, channel ordering, scale, missing codes and required comments."},
+        "np.array": {"status": "reviewed", "reason": "Construct an array of field or coordinate values."},
+        "np.isfinite": {"status": "reviewed", "reason": "Identify invalid numeric samples or metadata."},
+        "np.isfinite(missing).all": {"status": "reviewed", "reason": "Check all entries for nonfinite data."},
+        "np.isfinite(scales).all": {"status": "reviewed", "reason": "Check all entries for nonfinite data."},
+        "required.issubset": {"status": "reviewed", "reason": "Check the time axis, channel ordering, scale, missing codes and required comments."},
+        "s.split": {"status": "reviewed", "reason": "Check the time axis, channel ordering, scale, missing codes and required comments."},
+        "s.split(',')[0].strip": {"status": "reviewed", "reason": "Check the time axis, channel ordering, scale, missing codes and required comments."},
+        "s.strip": {"status": "reviewed", "reason": "Check the time axis, channel ordering, scale, missing codes and required comments."},
+        "set": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _header."},
+        "stream.readline": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "stream.readline().decode": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "stream.readline().decode('ascii').strip": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "stream.readline().decode('ascii').strip().split": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."}
+      }
+    },
+    "read_flight_table": {
+      "decisions": [
+        {"branch": "read flight table", "status": "no-independent-claim", "reason": "Apply missing and detection masks before multiplying by field scales. Convert seconds since midnight to UTC and preserve file checksum and source lines."}
+      ],
+      "calls": {
+        "BytesIO": {"status": "reviewed", "reason": "Apply missing and detection masks before multiplying by field scales."},
+        "FlightTable": {"status": "reviewed", "reason": "Delegate to the reviewed FlightTable path in this module."},
+        "Path": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_header": {"status": "reviewed", "reason": "Delegate to the reviewed _header path in this module."},
+        "comments['DATA_INFO'].strip": {"status": "reviewed", "reason": "Apply missing and detection masks before multiplying by field scales."},
+        "comments['REVISION'].strip": {"status": "reviewed", "reason": "Apply missing and detection masks before multiplying by field scales."},
+        "content.count": {"status": "reviewed", "reason": "Apply missing and detection masks before multiplying by field scales."},
+        "float": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_flight_table."},
+        "hashlib.sha256": {"status": "reviewed", "reason": "Bind provenance to bytes or normalized metadata without inferring a source."},
+        "hashlib.sha256(content).hexdigest": {"status": "reviewed", "reason": "Bind provenance to bytes or normalized metadata without inferring a source."},
+        "len": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_flight_table."},
+        "line.startswith": {"status": "reviewed", "reason": "Apply missing and detection masks before multiplying by field scales."},
+        "lines[7].lower": {"status": "reviewed", "reason": "Apply missing and detection masks before multiplying by field scales."},
+        "missing.tolist": {"status": "reviewed", "reason": "Store decoded values as serializable metadata."},
+        "np.any": {"status": "reviewed", "reason": "Detect any element requiring special handling."},
+        "np.arange": {"status": "reviewed", "reason": "Enumerate the selected samples or indices."},
+        "np.datetime64": {"status": "reviewed", "reason": "Construct an absolute time on the chosen epoch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Identify invalid numeric samples or metadata."},
+        "np.isfinite(raw).all": {"status": "reviewed", "reason": "Check all entries for nonfinite data."},
+        "np.loadtxt": {"status": "reviewed", "reason": "Decode numeric observation rows."},
+        "np.rint": {"status": "reviewed", "reason": "Round timestamps to the target clock resolution."},
+        "np.rint(seconds * 1000000000.0).astype": {"status": "reviewed", "reason": "Round elapsed time to the selected timestamp resolution."},
+        "np.select": {"status": "reviewed", "reason": "Assign raw missing and detection codes before scaling."},
+        "path.read_bytes": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "pl.DataFrame": {"status": "reviewed", "reason": "Construct or validate typed Polars columns for the selected scans."},
+        "pl.DataFrame({'scan_id': np.arange(len(stamps), dtype=np.uint64), 'time_utc': pl.Series(stamps).dt.replace_time_zone('UTC')}).with_columns": {"status": "reviewed", "reason": "Construct or validate typed Polars columns for the selected scans."},
+        "pl.Series": {"status": "reviewed", "reason": "Construct or validate typed Polars columns for the selected scans."},
+        "pl.Series(stamps).dt.replace_time_zone": {"status": "reviewed", "reason": "Construct or validate typed Polars columns for the selected scans."},
+        "pl.lit": {"status": "reviewed", "reason": "Construct or validate typed Polars columns for the selected scans."},
+        "pl.lit(False).alias": {"status": "reviewed", "reason": "Construct or validate typed Polars columns for the selected scans."},
+        "records": {"status": "reviewed", "reason": "Apply missing and detection masks before multiplying by field scales."},
+        "scales.tolist": {"status": "reviewed", "reason": "Store decoded values as serializable metadata."},
+        "stream.tell": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."}
+      }
+    },
+    "read_flight_table.records": {
+      "decisions": [
+        {"branch": "read flight table.records", "status": "no-independent-claim", "reason": "Skip blank lines while retaining source locations."}
+      ],
+      "calls": {
+        "enumerate": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_flight_table.records."},
+        "line.strip": {"status": "reviewed", "reason": "Skip blank lines while retaining source locations."},
+        "line_numbers.append": {"status": "reviewed", "reason": "Skip blank lines while retaining source locations."}
+      }
+    }
+  }
+}
