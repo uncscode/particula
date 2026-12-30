@@ -90,6 +90,9 @@ async function checkLayout(article) {
       const { width, height } = bounds(overview);
       const fullHeight = width * overview.naturalHeight / overview.naturalWidth;
       const style = getComputedStyle(overview);
+      if (!width || !height || style.clipPath !== 'none' ||
+          !overview.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+        errors.push('Hidden or clipped printed overview ' + overview.src);
       if (height > innerHeight || height < Math.min(fullHeight, innerHeight) * .95 - 1 ||
           style.objectFit !== 'contain' || style.breakInside !== 'avoid')
         errors.push('Check printed overview size and proportions ' + overview.src);
