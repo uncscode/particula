@@ -24,7 +24,7 @@ Angular scattering areas per solid angle in m²/sr.
 - `parallel` (`NDArray[np.float64]`) — Parallel incident polarization, |S2|²/k².
 - `unpolarized` (`NDArray[np.float64]`) — Mean of the two polarized cross sections.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L138-L149)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L141-L152)
 
 ### particula.optics.cross_sections.DifferentialCrossSections.parallel
 
@@ -34,7 +34,7 @@ Angular scattering areas per solid angle in m²/sr.
 parallel: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L148-L148)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L151-L151)
 
 ### particula.optics.cross_sections.DifferentialCrossSections.perpendicular
 
@@ -44,7 +44,7 @@ parallel: NDArray[np.float64]
 perpendicular: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L147-L147)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L150-L150)
 
 ### particula.optics.cross_sections.DifferentialCrossSections.unpolarized
 
@@ -54,7 +54,7 @@ perpendicular: NDArray[np.float64]
 unpolarized: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L149-L149)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L152-L152)
 
 ## particula.optics.cross_sections.OpticalCrossSections
 
@@ -76,7 +76,7 @@ Per-particle optical areas in m², with the broadcast input shape.
 - `backscatter` (`NDArray[np.float64]`) — Radar backscatter cross section [m²], 4π times the differential scattering cross section [m² sr⁻¹] at 180° for unpolarized light.
 - `radiation_pressure` (`NDArray[np.float64]`) — Radiation-pressure cross section [m²].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L11-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L12-L29)
 
 ### particula.optics.cross_sections.OpticalCrossSections.absorption
 
@@ -86,7 +86,7 @@ Per-particle optical areas in m², with the broadcast input shape.
 absorption: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L27-L27)
 
 ### particula.optics.cross_sections.OpticalCrossSections.backscatter
 
@@ -96,7 +96,7 @@ absorption: NDArray[np.float64]
 backscatter: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L27-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L28-L28)
 
 ### particula.optics.cross_sections.OpticalCrossSections.extinction
 
@@ -106,7 +106,7 @@ backscatter: NDArray[np.float64]
 extinction: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L24-L24)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L25-L25)
 
 ### particula.optics.cross_sections.OpticalCrossSections.radiation_pressure
 
@@ -116,7 +116,7 @@ extinction: NDArray[np.float64]
 radiation_pressure: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L28-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L29-L29)
 
 ### particula.optics.cross_sections.OpticalCrossSections.scattering
 
@@ -126,7 +126,7 @@ radiation_pressure: NDArray[np.float64]
 scattering: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L25-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L26-L26)
 
 ## particula.optics.cross_sections.get_cross_sections
 
@@ -151,7 +151,7 @@ Multiply efficiencies by geometric area pi*r² without recalculating.
 
 - `ValueError` — If the radius is negative or nonfinite.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L31-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L32-L63)
 
 ## particula.optics.cross_sections.get_differential_cross_sections
 
@@ -185,7 +185,7 @@ https://doi.org/10.1002/9783527618156.
 - `ValueError` — If amplitudes, shapes or physical inputs are invalid.
 - `RuntimeError` — If dimensional cross sections overflow.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L152-L207)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L155-L211)
 
 ## particula.optics.cross_sections.get_differential_mueller_matrix
 
@@ -211,7 +211,7 @@ Convert unnormalized angular Mueller values to m²/sr.
 
 - `ValueError` — If shapes or physical values are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L64-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L66-L102)
 
 ## particula.optics.cross_sections.get_phase_matrix
 
@@ -238,4 +238,4 @@ Normalize a differential Mueller matrix by total scattering.
 
 - `ValueError` — If shapes or physical values are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L102-L135)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L105-L138)

@@ -27,7 +27,7 @@ Layer and integrated optical depth and direct-beam transmission.
 - `optical_depth` (`NDArray[np.float64]`) — Sum of layer depths along the selected layer axis [1].
 - `transmission` (`NDArray[np.float64]`) — Unscattered direct-beam fraction exp(-optical_depth).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L22-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L28-L39)
 
 ### particula.optics.column.ColumnOptics.layer_optical_depth
 
@@ -37,7 +37,7 @@ Layer and integrated optical depth and direct-beam transmission.
 layer_optical_depth: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L31-L31)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L37-L37)
 
 ### particula.optics.column.ColumnOptics.optical_depth
 
@@ -47,7 +47,7 @@ layer_optical_depth: NDArray[np.float64]
 optical_depth: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L32-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L38-L38)
 
 ### particula.optics.column.ColumnOptics.transmission
 
@@ -57,7 +57,7 @@ optical_depth: NDArray[np.float64]
 transmission: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L33-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L39-L39)
 
 ## particula.optics.column.SpectralColumn
 
@@ -83,7 +83,7 @@ Vertical extinction, scattering and phase function of homogeneous layers.
 - `ValueError` — Input arrays are nonfinite, the axes disagree, or a
 coordinate or optical property violates its physical domain.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L114-L324)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L121-L335)
 
 ### particula.optics.column.SpectralColumn.interface_height_m
 
@@ -93,7 +93,7 @@ coordinate or optical property violates its physical domain.
 interface_height_m: NDArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L138-L138)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L145-L145)
 
 ### particula.optics.column.SpectralColumn.optical_depth
 
@@ -103,7 +103,7 @@ interface_height_m: NDArray
 optical_depth: NDArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L139-L139)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L146-L146)
 
 ### particula.optics.column.SpectralColumn.phase_moments
 
@@ -113,7 +113,7 @@ optical_depth: NDArray
 phase_moments: NDArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L141-L141)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L148-L148)
 
 ### particula.optics.column.SpectralColumn.single_scattering_albedo
 
@@ -123,7 +123,7 @@ phase_moments: NDArray
 single_scattering_albedo: NDArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L140-L140)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L147-L147)
 
 ### particula.optics.column.SpectralColumn.sources
 
@@ -133,7 +133,7 @@ single_scattering_albedo: NDArray
 sources: tuple[str, ...] = ('user layer optics and interface heights')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L142-L142)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L149-L149)
 
 ### particula.optics.column.SpectralColumn.wavelength_m
 
@@ -143,7 +143,7 @@ sources: tuple[str, ...] = ('user layer optics and interface heights')
 wavelength_m: NDArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L137-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L144-L144)
 
 ### particula.optics.column.SpectralColumn.__init__
 
@@ -165,7 +165,7 @@ def __post_init__()
 
 Freeze and validate the layer and wavelength axes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L144-L174)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L151-L181)
 
 ### particula.optics.column.SpectralColumn.from_population
 
@@ -198,7 +198,7 @@ g is the population asymmetry parameter.
 - `ValueError` — The grids, extinction, optical properties, box mapping
 or requested phase order are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L176-L252)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L183-L263)
 
 ### particula.optics.column.SpectralColumn.plus
 
@@ -222,7 +222,7 @@ Combine independent optical constituents in the same layers.
 
 - `ValueError` — The two columns have different coordinates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L277-L324)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L288-L335)
 
 ### particula.optics.column.SpectralColumn.scaled
 
@@ -246,7 +246,7 @@ Multiply all layer optical depths by a common factor.
 
 - `ValueError` — The multiplier is nonscalar, nonfinite or negative.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L254-L275)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L265-L286)
 
 ## particula.optics.column.get_column_optics
 
@@ -273,7 +273,7 @@ Integrate extinction along explicit path segments.
 
 - `ValueError` — If inputs, resulting depths or layer axis are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L36-L76)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L42-L83)
 
 ## particula.optics.column.get_mass_specific_opacity
 
@@ -300,4 +300,4 @@ Divide an optical coefficient by a specified material mass density.
 - `ValueError` — If inputs/results are invalid or nonzero optics has zero
 density.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L79-L111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L86-L118)

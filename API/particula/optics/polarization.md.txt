@@ -38,7 +38,7 @@ Apply R(output_rotation) M R(input_rotation) to a Stokes vector.
 
 - `ValueError` — If matrix/vector shapes or finite values are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarization.py#L78-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarization.py#L81-L109)
 
 ## particula.optics.polarization.get_mueller_matrix
 
@@ -64,7 +64,7 @@ Construct the unnormalized sphere Mueller matrix from S1 and S2.
 
 - `ValueError` — If either amplitude is nonfinite.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarization.py#L14-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarization.py#L16-L48)
 
 ## particula.optics.polarization.rotate_stokes
 
@@ -90,4 +90,4 @@ Express a Stokes vector in axes rotated toward the perpendicular axis.
 
 - `ValueError` — If shapes or finite values are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarization.py#L48-L75)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarization.py#L51-L78)

@@ -27,7 +27,7 @@ Radiance and hemispheric fluxes divided by incident irradiance.
 - `reflectance` (`float`) — Upward irradiance fraction at the layer top.
 - `transmittance` (`float`) — Downward irradiance fraction reaching black ground, including the unscattered beam.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarized_rayleigh.py#L17-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarized_rayleigh.py#L19-L32)
 
 ### particula.optics.polarized_rayleigh.PolarizedRayleighResult.reflectance
 
@@ -37,7 +37,7 @@ Radiance and hemispheric fluxes divided by incident irradiance.
 reflectance: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarized_rayleigh.py#L29-L29)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarized_rayleigh.py#L31-L31)
 
 ### particula.optics.polarized_rayleigh.PolarizedRayleighResult.stokes
 
@@ -47,7 +47,7 @@ reflectance: float
 stokes: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarized_rayleigh.py#L28-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarized_rayleigh.py#L30-L30)
 
 ### particula.optics.polarized_rayleigh.PolarizedRayleighResult.transmittance
 
@@ -57,7 +57,7 @@ stokes: NDArray[np.float64]
 transmittance: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarized_rayleigh.py#L30-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarized_rayleigh.py#L32-L32)
 
 ### particula.optics.polarized_rayleigh.PolarizedRayleighResult.__init__
 
@@ -79,7 +79,7 @@ def _is_scalar_kind(value: object, kinds: str) -> bool
 
 Check the scalar dtype without converting arrays or truncating floats.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarized_rayleigh.py#L87-L89)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarized_rayleigh.py#L89-L91)
 
 ## particula.optics.polarized_rayleigh._outgoing
 
@@ -91,7 +91,7 @@ def _outgoing(depth: float, mu: NDArray[np.float64], weight: NDArray[np.float64]
 
 Return the reflected and transmitted fields for a unit beam.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarized_rayleigh.py#L55-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarized_rayleigh.py#L57-L86)
 
 ## particula.optics.polarized_rayleigh._scattering_source
 
@@ -103,7 +103,7 @@ def _scattering_source(mu: NDArray[np.float64], weight: NDArray[np.float64]) -> 
 
 Map one hemisphere's I, Q and direct beam to the diffuse source.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarized_rayleigh.py#L33-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarized_rayleigh.py#L35-L54)
 
 ## particula.optics.polarized_rayleigh.solve_polarized_rayleigh
 
@@ -136,4 +136,4 @@ irradiance [W m⁻²] to obtain radiance [W m⁻² sr⁻¹] and fluxes [W m⁻²
 
 - `ValueError` — If a scalar input is invalid or outside its range.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarized_rayleigh.py#L92-L138)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarized_rayleigh.py#L94-L142)

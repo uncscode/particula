@@ -21,7 +21,7 @@ particle index (scalar or per wavelength), or a species index table
 (wavelength, material) in native particle-material order. Medium index
 is real, positive and constant across the spectrum.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L51-L143)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L52-L144)
 
 ### particula.optics.state.OpticalConfig.medium_index
 
@@ -31,7 +31,7 @@ is real, positive and constant across the spectrum.
 medium_index: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L62-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L63-L63)
 
 ### particula.optics.state.OpticalConfig.particle_index
 
@@ -41,7 +41,7 @@ medium_index: float
 particle_index: tuple[complex, ...] | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L63-L63)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L64-L64)
 
 ### particula.optics.state.OpticalConfig.species_index
 
@@ -51,7 +51,7 @@ particle_index: tuple[complex, ...] | None
 species_index: tuple[tuple[complex, ...], ...] | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L64-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L65-L65)
 
 ### particula.optics.state.OpticalConfig.wavelength
 
@@ -61,7 +61,7 @@ species_index: tuple[tuple[complex, ...], ...] | None
 wavelength: tuple[float, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L61-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L62-L62)
 
 ### particula.optics.state.OpticalConfig.__init__
 
@@ -73,7 +73,7 @@ def __init__(wavelength, *, particle_index=None, species_index=None, medium_inde
 
 Validate and freeze wavelengths and the chosen index model.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L66-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L67-L118)
 
 ### particula.optics.state.OpticalConfig.metadata
 
@@ -85,7 +85,7 @@ def metadata()
 
 Return JSON-compatible optical inputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L127-L143)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L128-L144)
 
 ### particula.optics.state.OpticalConfig.validate_materials
 
@@ -97,7 +97,7 @@ def validate_materials(materials)
 
 Check the species table against the native material axis.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L119-L125)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L120-L126)
 
 ## particula.optics.state._get_homogeneous_optics
 
@@ -109,7 +109,7 @@ def _get_homogeneous_optics(particles, config)
 
 Reduce native homogeneous spheres over the weighted particle axis.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L229-L253)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L232-L256)
 
 ## particula.optics.state._get_tiled_optics
 
@@ -131,7 +131,7 @@ Limit material mixing and multipole workspace for resolved nodes.
 
 - PopulationOptics with intensities normalized after tile reduction.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L256-L322)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L259-L325)
 
 ## particula.optics.state._index
 
@@ -141,7 +141,7 @@ Limit material mixing and multipole workspace for resolved nodes.
 def _index(values)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L17-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L18-L26)
 
 ## particula.optics.state.lorentz_lorenz
 
@@ -153,7 +153,7 @@ def lorentz_lorenz(index)
 
 Convert absolute refractive index to Lorentz–Lorenz polarizability.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L28-L31)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L29-L32)
 
 ## particula.optics.state.mix_refractive_index
 
@@ -168,7 +168,7 @@ Mix absolute indices along the last axis on a volume basis.
 The fractions are dimensionless, nonnegative and sum to one.
 Both inputs broadcast with their common final material axis.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L34-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L35-L49)
 
 ## particula.optics.state.particle_optics
 
@@ -184,7 +184,7 @@ Arrays have axes (box, wavelength, slot). Empty slots have zero radius
 for the optical calculation. Discrete and resolved sizes come from
 material mass and density. Continuous PDFs use their explicit nodes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L146-L188)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L147-L190)
 
 ## particula.optics.state.population_optics
 
@@ -207,4 +207,4 @@ Evaluate number-weighted wet optics on a CPU snapshot.
 
 - (`PopulationOptics`) — PopulationOptics with coefficients (m⁻¹) by box and wavelength.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L191-L226)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L193-L229)

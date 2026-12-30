@@ -14,7 +14,7 @@ Subsaturated homogeneous-particle water uptake for optical closure.
 def _real_arrays(*values)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/humidity.py#L8-L13)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/humidity.py#L9-L14)
 
 ## particula.optics.humidity.hydrate_index
 
@@ -26,7 +26,7 @@ def hydrate_index(dry_index, water_index, water_to_dry_volume)
 
 Mix the dry and water indices at a prescribed water/dry volume ratio.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/humidity.py#L74-L90)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/humidity.py#L76-L92)
 
 ## particula.optics.humidity.subsaturated_growth
 
@@ -54,4 +54,4 @@ The model follows the liquid branch of the kappa-Köhler relation.
 A prescribed dry solid population can use kappa zero. Phase selection and
 uptake kinetics are outside this equilibrium calculation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/humidity.py#L16-L71)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/humidity.py#L17-L73)

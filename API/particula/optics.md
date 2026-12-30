@@ -26,7 +26,7 @@ Layer and integrated optical depth and direct-beam transmission.
 - `optical_depth` (`NDArray[np.float64]`) — Sum of layer depths along the selected layer axis [1].
 - `transmission` (`NDArray[np.float64]`) — Unscattered direct-beam fraction exp(-optical_depth).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L22-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L28-L39)
 
 ### particula.optics.ColumnOptics.layer_optical_depth
 
@@ -36,7 +36,7 @@ Layer and integrated optical depth and direct-beam transmission.
 layer_optical_depth: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L31-L31)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L37-L37)
 
 ### particula.optics.ColumnOptics.optical_depth
 
@@ -46,7 +46,7 @@ layer_optical_depth: NDArray[np.float64]
 optical_depth: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L32-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L38-L38)
 
 ### particula.optics.ColumnOptics.transmission
 
@@ -56,7 +56,7 @@ optical_depth: NDArray[np.float64]
 transmission: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L33-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L39-L39)
 
 ## particula.optics.DifferentialCrossSections
 
@@ -78,7 +78,7 @@ Angular scattering areas per solid angle in m²/sr.
 - `parallel` (`NDArray[np.float64]`) — Parallel incident polarization, |S2|²/k².
 - `unpolarized` (`NDArray[np.float64]`) — Mean of the two polarized cross sections.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L138-L149)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L141-L152)
 
 ### particula.optics.DifferentialCrossSections.parallel
 
@@ -88,7 +88,7 @@ Angular scattering areas per solid angle in m²/sr.
 parallel: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L148-L148)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L151-L151)
 
 ### particula.optics.DifferentialCrossSections.perpendicular
 
@@ -98,7 +98,7 @@ parallel: NDArray[np.float64]
 perpendicular: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L147-L147)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L150-L150)
 
 ### particula.optics.DifferentialCrossSections.unpolarized
 
@@ -108,7 +108,7 @@ perpendicular: NDArray[np.float64]
 unpolarized: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L149-L149)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L152-L152)
 
 ## particula.optics.MieCoefficients
 
@@ -130,7 +130,7 @@ Complex coefficients, zero padded along the final order axis.
 - `magnetic` (`NDArray[np.complex128]`) — Magnetic coefficients b_n, starting at order one.
 - `term_count` (`NDArray[np.int64]`) — Valid number of coefficients for each broadcast case.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L15-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L17-L28)
 
 ### particula.optics.MieCoefficients.electric
 
@@ -140,7 +140,7 @@ Complex coefficients, zero padded along the final order axis.
 electric: NDArray[np.complex128]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L24-L24)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L26-L26)
 
 ### particula.optics.MieCoefficients.magnetic
 
@@ -150,7 +150,7 @@ electric: NDArray[np.complex128]
 magnetic: NDArray[np.complex128]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L25-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L27-L27)
 
 ### particula.optics.MieCoefficients.term_count
 
@@ -160,7 +160,7 @@ magnetic: NDArray[np.complex128]
 term_count: NDArray[np.int64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L28-L28)
 
 ## particula.optics.MieEfficiencies
 
@@ -186,7 +186,7 @@ Dimensionless efficiencies and asymmetry for broadcast input cases.
 - `radiation_pressure` (`NDArray[np.float64]`) — Extinction minus asymmetry times scattering.
 - `scattering_valid` (`NDArray[np.bool_]`) — Whether asymmetry is defined.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L29-L51)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L31-L53)
 
 ### particula.optics.MieEfficiencies.absorption
 
@@ -196,7 +196,7 @@ Dimensionless efficiencies and asymmetry for broadcast input cases.
 absorption: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L47-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L49-L49)
 
 ### particula.optics.MieEfficiencies.asymmetry
 
@@ -206,7 +206,7 @@ absorption: NDArray[np.float64]
 asymmetry: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L48-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L50-L50)
 
 ### particula.optics.MieEfficiencies.backscatter
 
@@ -216,7 +216,7 @@ asymmetry: NDArray[np.float64]
 backscatter: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L49-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L51-L51)
 
 ### particula.optics.MieEfficiencies.extinction
 
@@ -226,7 +226,7 @@ backscatter: NDArray[np.float64]
 extinction: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L45-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L47-L47)
 
 ### particula.optics.MieEfficiencies.radiation_pressure
 
@@ -236,7 +236,7 @@ extinction: NDArray[np.float64]
 radiation_pressure: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L50-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L52-L52)
 
 ### particula.optics.MieEfficiencies.scattering
 
@@ -246,7 +246,7 @@ radiation_pressure: NDArray[np.float64]
 scattering: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L46-L46)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L48-L48)
 
 ### particula.optics.MieEfficiencies.scattering_valid
 
@@ -256,7 +256,7 @@ scattering: NDArray[np.float64]
 scattering_valid: NDArray[np.bool_]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L51-L51)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L53-L53)
 
 ## particula.optics.OpticalConfig
 
@@ -275,7 +275,7 @@ particle index (scalar or per wavelength), or a species index table
 (wavelength, material) in native particle-material order. Medium index
 is real, positive and constant across the spectrum.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L51-L143)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L52-L144)
 
 ### particula.optics.OpticalConfig.medium_index
 
@@ -285,7 +285,7 @@ is real, positive and constant across the spectrum.
 medium_index: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L62-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L63-L63)
 
 ### particula.optics.OpticalConfig.particle_index
 
@@ -295,7 +295,7 @@ medium_index: float
 particle_index: tuple[complex, ...] | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L63-L63)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L64-L64)
 
 ### particula.optics.OpticalConfig.species_index
 
@@ -305,7 +305,7 @@ particle_index: tuple[complex, ...] | None
 species_index: tuple[tuple[complex, ...], ...] | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L64-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L65-L65)
 
 ### particula.optics.OpticalConfig.wavelength
 
@@ -315,7 +315,7 @@ species_index: tuple[tuple[complex, ...], ...] | None
 wavelength: tuple[float, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L61-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L62-L62)
 
 ### particula.optics.OpticalConfig.__init__
 
@@ -327,7 +327,7 @@ def __init__(wavelength, *, particle_index=None, species_index=None, medium_inde
 
 Validate and freeze wavelengths and the chosen index model.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L66-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L67-L118)
 
 ### particula.optics.OpticalConfig.metadata
 
@@ -339,7 +339,7 @@ def metadata()
 
 Return JSON-compatible optical inputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L127-L143)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L128-L144)
 
 ### particula.optics.OpticalConfig.validate_materials
 
@@ -351,7 +351,7 @@ def validate_materials(materials)
 
 Check the species table against the native material axis.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L119-L125)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L120-L126)
 
 ## particula.optics.OpticalCrossSections
 
@@ -375,7 +375,7 @@ Per-particle optical areas in m², with the broadcast input shape.
 - `backscatter` (`NDArray[np.float64]`) — Radar backscatter cross section [m²], 4π times the differential scattering cross section [m² sr⁻¹] at 180° for unpolarized light.
 - `radiation_pressure` (`NDArray[np.float64]`) — Radiation-pressure cross section [m²].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L11-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L12-L29)
 
 ### particula.optics.OpticalCrossSections.absorption
 
@@ -385,7 +385,7 @@ Per-particle optical areas in m², with the broadcast input shape.
 absorption: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L27-L27)
 
 ### particula.optics.OpticalCrossSections.backscatter
 
@@ -395,7 +395,7 @@ absorption: NDArray[np.float64]
 backscatter: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L27-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L28-L28)
 
 ### particula.optics.OpticalCrossSections.extinction
 
@@ -405,7 +405,7 @@ backscatter: NDArray[np.float64]
 extinction: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L24-L24)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L25-L25)
 
 ### particula.optics.OpticalCrossSections.radiation_pressure
 
@@ -415,7 +415,7 @@ extinction: NDArray[np.float64]
 radiation_pressure: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L28-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L29-L29)
 
 ### particula.optics.OpticalCrossSections.scattering
 
@@ -425,7 +425,7 @@ radiation_pressure: NDArray[np.float64]
 scattering: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L25-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L26-L26)
 
 ## particula.optics.PolarizedRayleighResult
 
@@ -445,7 +445,7 @@ Radiance and hemispheric fluxes divided by incident irradiance.
 - `reflectance` (`float`) — Upward irradiance fraction at the layer top.
 - `transmittance` (`float`) — Downward irradiance fraction reaching black ground, including the unscattered beam.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarized_rayleigh.py#L17-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarized_rayleigh.py#L19-L32)
 
 ### particula.optics.PolarizedRayleighResult.reflectance
 
@@ -455,7 +455,7 @@ Radiance and hemispheric fluxes divided by incident irradiance.
 reflectance: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarized_rayleigh.py#L29-L29)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarized_rayleigh.py#L31-L31)
 
 ### particula.optics.PolarizedRayleighResult.stokes
 
@@ -465,7 +465,7 @@ reflectance: float
 stokes: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarized_rayleigh.py#L28-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarized_rayleigh.py#L30-L30)
 
 ### particula.optics.PolarizedRayleighResult.transmittance
 
@@ -475,7 +475,7 @@ stokes: NDArray[np.float64]
 transmittance: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarized_rayleigh.py#L30-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarized_rayleigh.py#L32-L32)
 
 ### particula.optics.PolarizedRayleighResult.__init__
 
@@ -513,7 +513,7 @@ Bulk optical coefficients and intensive properties.
 - `extinction_valid` (`NDArray[np.bool_]`) — Whether single-scattering albedo is defined.
 - `scattering_valid` (`NDArray[np.bool_]`) — Whether asymmetry is defined.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L17-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L18-L45)
 
 ### particula.optics.PopulationOptics.absorption
 
@@ -523,7 +523,7 @@ Bulk optical coefficients and intensive properties.
 absorption: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L39-L39)
 
 ### particula.optics.PopulationOptics.asymmetry
 
@@ -533,7 +533,7 @@ absorption: NDArray[np.float64]
 asymmetry: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L42-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L43-L43)
 
 ### particula.optics.PopulationOptics.backscatter
 
@@ -543,7 +543,7 @@ asymmetry: NDArray[np.float64]
 backscatter: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L39-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L40-L40)
 
 ### particula.optics.PopulationOptics.extinction
 
@@ -553,7 +553,7 @@ backscatter: NDArray[np.float64]
 extinction: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L36-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L37-L37)
 
 ### particula.optics.PopulationOptics.extinction_valid
 
@@ -563,7 +563,7 @@ extinction: NDArray[np.float64]
 extinction_valid: NDArray[np.bool_]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L43-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L44-L44)
 
 ### particula.optics.PopulationOptics.radiation_pressure
 
@@ -573,7 +573,7 @@ extinction_valid: NDArray[np.bool_]
 radiation_pressure: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L40-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L41-L41)
 
 ### particula.optics.PopulationOptics.scattering
 
@@ -583,7 +583,7 @@ radiation_pressure: NDArray[np.float64]
 scattering: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L37-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L38-L38)
 
 ### particula.optics.PopulationOptics.scattering_valid
 
@@ -593,7 +593,7 @@ scattering: NDArray[np.float64]
 scattering_valid: NDArray[np.bool_]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L44-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L45-L45)
 
 ### particula.optics.PopulationOptics.single_scattering_albedo
 
@@ -603,7 +603,7 @@ scattering_valid: NDArray[np.bool_]
 single_scattering_albedo: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L41-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L42-L42)
 
 ## particula.optics.ScatteringAmplitudes
 
@@ -624,7 +624,7 @@ Dimensionless complex amplitudes with a final angle axis.
 - `perpendicular` (`NDArray[np.complex128]`) — S1 amplitude perpendicular to the scattering plane.
 - `parallel` (`NDArray[np.complex128]`) — S2 amplitude parallel to the scattering plane.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/angular.py#L16-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/angular.py#L17-L26)
 
 ### particula.optics.ScatteringAmplitudes.parallel
 
@@ -634,7 +634,7 @@ Dimensionless complex amplitudes with a final angle axis.
 parallel: NDArray[np.complex128]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/angular.py#L25-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/angular.py#L26-L26)
 
 ### particula.optics.ScatteringAmplitudes.perpendicular
 
@@ -644,7 +644,7 @@ parallel: NDArray[np.complex128]
 perpendicular: NDArray[np.complex128]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/angular.py#L24-L24)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/angular.py#L25-L25)
 
 ## particula.optics.ShortwaveFlux
 
@@ -673,7 +673,7 @@ Spectral shortwave fluxes and optional boundary radiances.
 - `actinic_flux` (`np.ndarray | None`) — Spectral actinic energy flux [W m⁻² m⁻¹], shape (interface, wavelength). The CPU solver includes the beam and both diffuse hemispheres. Absent from Warp downloads and optional for manually constructed results.
 - `sky_radiance` (`np.ndarray | None`) — Optional downward diffuse radiance at the bottom interface [W m⁻² sr⁻¹ m⁻¹], one per wavelength. The ground observer looks along the direction specified by view.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L22-L195)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L23-L196)
 
 ### particula.optics.ShortwaveFlux.actinic_flux
 
@@ -683,7 +683,7 @@ Spectral shortwave fluxes and optional boundary radiances.
 actinic_flux: np.ndarray | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L61-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L62-L62)
 
 ### particula.optics.ShortwaveFlux.band_bounds_m
 
@@ -693,7 +693,7 @@ actinic_flux: np.ndarray | None = None
 band_bounds_m: np.ndarray | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L60-L60)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L61-L61)
 
 ### particula.optics.ShortwaveFlux.diffuse_down
 
@@ -703,7 +703,7 @@ band_bounds_m: np.ndarray | None = None
 diffuse_down: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L54-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L55-L55)
 
 ### particula.optics.ShortwaveFlux.direct_down
 
@@ -713,7 +713,7 @@ diffuse_down: np.ndarray
 direct_down: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L53-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L54-L54)
 
 ### particula.optics.ShortwaveFlux.interface_height_m
 
@@ -723,7 +723,7 @@ direct_down: np.ndarray
 interface_height_m: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L52-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L53-L53)
 
 ### particula.optics.ShortwaveFlux.quadrature_weights_m
 
@@ -733,7 +733,7 @@ interface_height_m: np.ndarray
 quadrature_weights_m: np.ndarray | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L57-L57)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L58-L58)
 
 ### particula.optics.ShortwaveFlux.radiance
 
@@ -743,7 +743,7 @@ quadrature_weights_m: np.ndarray | None
 radiance: np.ndarray | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L56-L56)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L57-L57)
 
 ### particula.optics.ShortwaveFlux.sky_radiance
 
@@ -753,7 +753,7 @@ radiance: np.ndarray | None
 sky_radiance: np.ndarray | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L62-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L63-L63)
 
 ### particula.optics.ShortwaveFlux.sources
 
@@ -763,7 +763,7 @@ sky_radiance: np.ndarray | None = None
 sources: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L58-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L59-L59)
 
 ### particula.optics.ShortwaveFlux.up
 
@@ -773,7 +773,7 @@ sources: tuple
 up: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L55-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L56-L56)
 
 ### particula.optics.ShortwaveFlux.view
 
@@ -783,7 +783,7 @@ up: np.ndarray
 view: tuple | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L59-L59)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L60-L60)
 
 ### particula.optics.ShortwaveFlux.wavelength_m
 
@@ -793,7 +793,7 @@ view: tuple | None
 wavelength_m: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L51-L51)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L52-L52)
 
 ### particula.optics.ShortwaveFlux.absorption
 
@@ -809,7 +809,7 @@ Absorbed shortwave energy per unit area, time and wavelength.
 
 - (`ndarray`) — Net downward flux at each layer top minus that at its bottom [W m⁻² m⁻¹], shape (layer, wavelength). Surface absorption is outside the atmospheric layers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L76-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L77-L85)
 
 ### particula.optics.ShortwaveFlux.net_down
 
@@ -825,7 +825,7 @@ Net downward irradiance density [W m⁻² m⁻¹] at each interface.
 
 - (`ndarray`) — Direct plus diffuse downward flux minus upward flux, shape (interface, wavelength). Positive values carry energy downward.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L65-L73)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L66-L74)
 
 ### particula.optics.ShortwaveFlux.__init__
 
@@ -859,7 +859,7 @@ Calculate the signed effect of this case relative to a reference.
 
 - `ValueError` — Coordinates, integration metadata or views differ.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L143-L195)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L144-L196)
 
 ### particula.optics.ShortwaveFlux.integrate
 
@@ -886,7 +886,7 @@ Integrate a spectral density over the grid or a selected interval.
 grid lacks spectral width, or quadrature band edges are absent
 or incompatible with the requested interval.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L86-L141)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L87-L142)
 
 ## particula.optics.SolarInput
 
@@ -910,7 +910,7 @@ Collimated and isotropic diffuse illumination at the top of a column.
 - `source` (`str`) — Provenance of the illumination and spectral distribution.
 - `band_bounds_m` (`np.ndarray | None`) — Optional lower and upper wavelengths [m] for each quadrature node, shape (wavelength, 2).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L38-L126)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L45-L133)
 
 ### particula.optics.SolarInput.band_bounds_m
 
@@ -920,7 +920,7 @@ Collimated and isotropic diffuse illumination at the top of a column.
 band_bounds_m: np.ndarray | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L65-L65)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L72-L72)
 
 ### particula.optics.SolarInput.diffuse_horizontal
 
@@ -930,7 +930,7 @@ band_bounds_m: np.ndarray | None = None
 diffuse_horizontal: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L62-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L69-L69)
 
 ### particula.optics.SolarInput.direct_normal
 
@@ -940,7 +940,7 @@ diffuse_horizontal: np.ndarray
 direct_normal: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L61-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L68-L68)
 
 ### particula.optics.SolarInput.mu0
 
@@ -950,7 +950,7 @@ direct_normal: np.ndarray
 mu0: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L60-L60)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L67-L67)
 
 ### particula.optics.SolarInput.quadrature_weights_m
 
@@ -960,7 +960,7 @@ mu0: float
 quadrature_weights_m: np.ndarray | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L63-L63)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L70-L70)
 
 ### particula.optics.SolarInput.source
 
@@ -970,7 +970,7 @@ quadrature_weights_m: np.ndarray | None = None
 source: str = 'user upper boundary'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L64-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L71-L71)
 
 ### particula.optics.SolarInput.wavelength_m
 
@@ -980,7 +980,7 @@ source: str = 'user upper boundary'
 wavelength_m: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L59-L59)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L66-L66)
 
 ### particula.optics.SolarInput.__init__
 
@@ -1007,7 +1007,7 @@ Copy spectral boundary data onto a common read-only wavelength grid.
 - `ValueError` — Coordinates, cosine or spectral fields are invalid,
 or band bounds lack quadrature weights.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L67-L126)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L74-L133)
 
 ## particula.optics.SpectralColumn
 
@@ -1035,7 +1035,7 @@ Vertical extinction, scattering and phase function of homogeneous layers.
 - `ValueError` — Input arrays are nonfinite, the axes disagree, or a
 coordinate or optical property violates its physical domain.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L114-L324)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L121-L335)
 
 ### particula.optics.SpectralColumn.interface_height_m
 
@@ -1045,7 +1045,7 @@ coordinate or optical property violates its physical domain.
 interface_height_m: NDArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L138-L138)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L145-L145)
 
 ### particula.optics.SpectralColumn.optical_depth
 
@@ -1055,7 +1055,7 @@ interface_height_m: NDArray
 optical_depth: NDArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L139-L139)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L146-L146)
 
 ### particula.optics.SpectralColumn.phase_moments
 
@@ -1065,7 +1065,7 @@ optical_depth: NDArray
 phase_moments: NDArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L141-L141)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L148-L148)
 
 ### particula.optics.SpectralColumn.single_scattering_albedo
 
@@ -1075,7 +1075,7 @@ phase_moments: NDArray
 single_scattering_albedo: NDArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L140-L140)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L147-L147)
 
 ### particula.optics.SpectralColumn.sources
 
@@ -1085,7 +1085,7 @@ single_scattering_albedo: NDArray
 sources: tuple[str, ...] = ('user layer optics and interface heights')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L142-L142)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L149-L149)
 
 ### particula.optics.SpectralColumn.wavelength_m
 
@@ -1095,7 +1095,7 @@ sources: tuple[str, ...] = ('user layer optics and interface heights')
 wavelength_m: NDArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L137-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L144-L144)
 
 ### particula.optics.SpectralColumn.__init__
 
@@ -1117,7 +1117,7 @@ def __post_init__()
 
 Freeze and validate the layer and wavelength axes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L144-L174)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L151-L181)
 
 ### particula.optics.SpectralColumn.from_population
 
@@ -1150,7 +1150,7 @@ g is the population asymmetry parameter.
 - `ValueError` — The grids, extinction, optical properties, box mapping
 or requested phase order are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L176-L252)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L183-L263)
 
 ### particula.optics.SpectralColumn.plus
 
@@ -1174,7 +1174,7 @@ Combine independent optical constituents in the same layers.
 
 - `ValueError` — The two columns have different coordinates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L277-L324)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L288-L335)
 
 ### particula.optics.SpectralColumn.scaled
 
@@ -1198,7 +1198,7 @@ Multiply all layer optical depths by a common factor.
 
 - `ValueError` — The multiplier is nonscalar, nonfinite or negative.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L254-L275)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L265-L286)
 
 ## particula.optics.apply_mueller_matrix
 
@@ -1228,7 +1228,7 @@ Apply R(output_rotation) M R(input_rotation) to a Stokes vector.
 
 - `ValueError` — If matrix/vector shapes or finite values are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarization.py#L78-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarization.py#L81-L109)
 
 ## particula.optics.dusty_ground
 
@@ -1294,7 +1294,7 @@ The default molecular profile is the AFGL US standard atmosphere.
 - `ValueError` — Location, time, physical fields or grids are invalid or
 exceed the coverage of the reference data.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L572-L699)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L585-L726)
 
 ## particula.optics.get_column_optics
 
@@ -1323,7 +1323,7 @@ Integrate extinction along explicit path segments.
 
 - `ValueError` — If inputs, resulting depths or layer axis are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L36-L76)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L42-L83)
 
 ## particula.optics.get_cross_sections
 
@@ -1350,7 +1350,7 @@ Multiply efficiencies by geometric area pi*r² without recalculating.
 
 - `ValueError` — If the radius is negative or nonfinite.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L31-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L32-L63)
 
 ## particula.optics.get_differential_cross_sections
 
@@ -1386,7 +1386,7 @@ https://doi.org/10.1002/9783527618156.
 - `ValueError` — If amplitudes, shapes or physical inputs are invalid.
 - `RuntimeError` — If dimensional cross sections overflow.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L152-L207)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L155-L211)
 
 ## particula.optics.get_differential_mueller_matrix
 
@@ -1414,7 +1414,7 @@ Convert unnormalized angular Mueller values to m²/sr.
 
 - `ValueError` — If shapes or physical values are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L64-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L66-L102)
 
 ## particula.optics.get_lidar_gate_integral
 
@@ -1451,7 +1451,7 @@ Material before and within the gate attenuates the return.
 - `ValueError` — Inputs are masked, nonfinite, nonreal, outside the
 stated domains or shapes, or the calculation overflows.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/lidar.py#L57-L133)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/lidar.py#L58-L135)
 
 ## particula.optics.get_mass_specific_opacity
 
@@ -1480,7 +1480,7 @@ Divide an optical coefficient by a specified material mass density.
 - `ValueError` — If inputs/results are invalid or nonzero optics has zero
 density.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L79-L111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L86-L118)
 
 ## particula.optics.get_mie_coefficients
 
@@ -1509,7 +1509,7 @@ Calculate external coefficients for nonmagnetic homogeneous spheres.
 - `ValueError` — If physical inputs are nonfinite or outside the domain.
 - `RuntimeError` — If the numerical recurrence fails.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L123-L176)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L125-L180)
 
 ## particula.optics.get_mie_efficiencies
 
@@ -1543,7 +1543,7 @@ fails or efficiencies violate energy/physical bounds beyond
 64 float64 eps of roundoff. Negative absorption within that
 roundoff is set to zero with extinction adjusted to scattering.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L179-L229)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L183-L234)
 
 ## particula.optics.get_molecular_backscatter_coefficient
 
@@ -1578,7 +1578,7 @@ fields use 4π times the corresponding differential value.
 
 - `ValueError` — Inputs fail the scattering coefficient checks.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L477-L503)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L488-L515)
 
 ## particula.optics.get_molecular_scattering_coefficient
 
@@ -1618,7 +1618,7 @@ is about 8434.66 m. Gas absorption is excluded.
 domains or incompatible for broadcasting, or the calculation
 overflows.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L419-L474)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L429-L485)
 
 ## particula.optics.get_mueller_matrix
 
@@ -1646,7 +1646,7 @@ Construct the unnormalized sphere Mueller matrix from S1 and S2.
 
 - `ValueError` — If either amplitude is nonfinite.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarization.py#L14-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarization.py#L16-L48)
 
 ## particula.optics.get_phase_matrix
 
@@ -1675,7 +1675,7 @@ Normalize a differential Mueller matrix by total scattering.
 
 - `ValueError` — If shapes or physical values are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L102-L135)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/cross_sections.py#L105-L138)
 
 ## particula.optics.get_population_mueller_matrix
 
@@ -1704,7 +1704,7 @@ Sum independent-particle differential Mueller matrices by number.
 
 - `ValueError` — If inputs or resulting matrix values are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L206-L248)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L210-L252)
 
 ## particula.optics.get_population_optics
 
@@ -1734,7 +1734,7 @@ Reduce per-particle optical areas to bulk optical coefficients.
 
 - `ValueError` — If inputs, reduction axis or resulting values are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L119-L163)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L120-L167)
 
 ## particula.optics.get_population_weights
 
@@ -1764,7 +1764,7 @@ Convert native population measures to number-density weights.
 
 - `ValueError` — If the measure, shape, values or supplied metadata conflict.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L57-L116)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L58-L117)
 
 ## particula.optics.get_scattering_amplitudes
 
@@ -1792,7 +1792,7 @@ Calculate S1 and S2 without repeating the coefficient calculation.
 
 - `ValueError` — If angles, coefficient shapes or values are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/angular.py#L28-L81)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/angular.py#L29-L83)
 
 ## particula.optics.lambertian_surface
 
@@ -1837,7 +1837,7 @@ Mix absolute indices along the last axis on a volume basis.
 The fractions are dimensionless, nonnegative and sum to one.
 Both inputs broadcast with their common final material axis.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L34-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L35-L49)
 
 ## particula.optics.molecular_column
 
@@ -1871,7 +1871,7 @@ function uses normalized Legendre moments (1, 0, 0.1).
 
 - `ValueError` — Coordinates or optical depths are invalid or incompatible.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L506-L569)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L518-L582)
 
 ## particula.optics.ocean_surface
 
@@ -1922,7 +1922,7 @@ Arrays have axes (box, wavelength, slot). Empty slots have zero radius
 for the optical calculation. Discrete and resolved sizes come from
 material mass and density. Continuous PDFs use their explicit nodes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L146-L188)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L147-L190)
 
 ## particula.optics.population_optics
 
@@ -1947,7 +1947,7 @@ Evaluate number-weighted wet optics on a CPU snapshot.
 
 - (`PopulationOptics`) — PopulationOptics with coefficients (m⁻¹) by box and wavelength.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L191-L226)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L193-L229)
 
 ## particula.optics.ross_li_surface
 
@@ -2005,7 +2005,7 @@ Express a Stokes vector in axes rotated toward the perpendicular axis.
 
 - `ValueError` — If shapes or finite values are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarization.py#L48-L75)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarization.py#L51-L78)
 
 ## particula.optics.sensor_band_radiance
 
@@ -2033,7 +2033,7 @@ Calculate the energy-response-weighted mean top-of-column radiance.
 - `ValueError` — Radiance is absent, the response has invalid shape,
 sign or values, or the integrated response lacks positive width.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L576-L608)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L580-L612)
 
 ## particula.optics.solar_position
 
@@ -2061,7 +2061,7 @@ Calculate geometric solar position and Earth–Sun distance at an instant.
 
 - `ValueError` — Coordinates lie outside their domains or time is naive.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L145-L215)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/solar.py#L152-L222)
 
 ## particula.optics.solve_polarized_rayleigh
 
@@ -2096,7 +2096,7 @@ irradiance [W m⁻²] to obtain radiance [W m⁻² sr⁻¹] and fluxes [W m⁻²
 
 - `ValueError` — If a scalar input is invalid or outside its range.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarized_rayleigh.py#L92-L138)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/polarized_rayleigh.py#L94-L142)
 
 ## particula.optics.solve_shortwave
 
@@ -2139,10 +2139,11 @@ only diffuse light and independent surface emission contribute.
 - `ValueError` — Spectral grids differ or the stream count, viewing
 geometry or Fourier order is invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L404-L573)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/radiative_transfer.py#L406-L577)
 
 **Modules**
 
+- `particula.optics._citations`
 - `particula.optics._spectral`
 - `particula.optics.angular`
 - `particula.optics.column`

@@ -27,7 +27,7 @@ Dimensionless complex amplitudes with a final angle axis.
 - `perpendicular` (`NDArray[np.complex128]`) — S1 amplitude perpendicular to the scattering plane.
 - `parallel` (`NDArray[np.complex128]`) — S2 amplitude parallel to the scattering plane.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/angular.py#L16-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/angular.py#L17-L26)
 
 ### particula.optics.angular.ScatteringAmplitudes.parallel
 
@@ -37,7 +37,7 @@ Dimensionless complex amplitudes with a final angle axis.
 parallel: NDArray[np.complex128]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/angular.py#L25-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/angular.py#L26-L26)
 
 ### particula.optics.angular.ScatteringAmplitudes.perpendicular
 
@@ -47,7 +47,7 @@ parallel: NDArray[np.complex128]
 perpendicular: NDArray[np.complex128]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/angular.py#L24-L24)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/angular.py#L25-L25)
 
 ## particula.optics.angular.get_scattering_amplitudes
 
@@ -73,4 +73,4 @@ Calculate S1 and S2 without repeating the coefficient calculation.
 
 - `ValueError` — If angles, coefficient shapes or values are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/angular.py#L28-L81)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/angular.py#L29-L83)

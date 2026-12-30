@@ -32,7 +32,7 @@ Solve the two boundary conditions for each multipole of coated spheres.
 
 - Efficiencies for a bounded batch of nondegenerate spheres.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/core_shell.py#L89-L151)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/core_shell.py#L90-L154)
 
 ## particula.optics.core_shell._get_coated_efficiencies
 
@@ -47,7 +47,7 @@ Evaluate wet spheres in bounded tiles, including pure-component limits.
 Radius and wavelength are in metres. Fraction is core volume divided by
 wet volume. All refractive indices are absolute.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/core_shell.py#L154-L199)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/core_shell.py#L157-L203)
 
 ## particula.optics.core_shell._get_core_shell_optics
 
@@ -74,7 +74,7 @@ Calculate concentric-sphere coefficients for weighted physical nodes.
 - `ValueError` — Invalid material mapping or unsupported optical domain.
 - `FloatingPointError` — A boundary system cannot be resolved.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/core_shell.py#L202-L281)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/core_shell.py#L206-L285)
 
 ## particula.optics.core_shell._inner_basis
 
@@ -90,7 +90,7 @@ A common factor cancels from each boundary equation. Normalize the
 core by the leading regular term. On the coating side normalize both
 solutions by the leading irregular term to preserve their ratio.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/core_shell.py#L54-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/core_shell.py#L55-L87)
 
 ## particula.optics.core_shell._riccati
 
@@ -102,7 +102,7 @@ def _riccati(function, order, argument)
 
 Return z times a spherical Bessel function and its derivative in z.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/core_shell.py#L26-L31)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/core_shell.py#L27-L32)
 
 ## particula.optics.core_shell._small_basis
 
@@ -119,4 +119,4 @@ multiply both outputs by z. Negative orders -n-1 give the irregular
 solution up to its leading factor. Eight terms suffice here since
 successive magnitudes decrease by at least a factor of 200.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/core_shell.py#L34-L51)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/core_shell.py#L35-L52)

@@ -20,7 +20,7 @@ def _has_mask(values: ArrayLike) -> bool
 
 Check nested gate pairs before NumPy can discard masked entries.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/lidar.py#L15-L19)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/lidar.py#L16-L20)
 
 ## particula.optics.lidar._profile_array
 
@@ -32,7 +32,7 @@ def _profile_array(values: ArrayLike, name: str) -> NDArray[np.float64]
 
 Validate observed fields before converting to double precision.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/lidar.py#L22-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/lidar.py#L23-L31)
 
 ## particula.optics.lidar._sum_gate_returns
 
@@ -44,7 +44,7 @@ def _sum_gate_returns(backscatter: NDArray[np.float64], path: NDArray[np.float64
 
 Sum β × effective path × T² before rounding faint layer returns.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/lidar.py#L33-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/lidar.py#L34-L55)
 
 ## particula.optics.lidar.get_lidar_gate_integral
 
@@ -79,4 +79,4 @@ Material before and within the gate attenuates the return.
 - `ValueError` — Inputs are masked, nonfinite, nonreal, outside the
 stated domains or shapes, or the calculation overflows.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/lidar.py#L57-L133)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/lidar.py#L58-L135)
