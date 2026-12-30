@@ -5,7 +5,7 @@
   "topic": "flow/methods.json",
   "imports": [
     "from functools import cached_property",
-    "from particula.flow._citations import kid_section, observe",
+    "from particula.flow._citations import kid_profile, kid_section, observe",
     "from particula.flow.kinematic._kid_squall_warp import squall",
     "from particula.flow.kinematic.kid import KidField",
     "import numpy as np"
@@ -25,9 +25,10 @@
     },
     "KidSquallLine.normalization": {
       "decisions": [
-        {"branch": "convective core", "status": "mapped", "reason": "Normalize density-weighted ascent on the original 48 levels before the second density factor. The cached scale alone does not trigger capture.", "scope": "flow.kid.squall"}
+        {"branch": "convective core", "status": "mapped", "reason": "Normalize density-weighted ascent on the original 48 levels before the second density factor. The scale retains its source even after a profile change. Reading the cached scale alone does not trigger capture.", "scope": "flow.kid.squall"}
       ],
       "calls": {
+        "kid_profile": {"status": "reviewed", "reason": "Identify the loaded profile."},
         "np.arange": {"status": "reviewed", "reason": "Construct the regular grid."},
         "np.max": {"status": "reviewed", "reason": "Find the discrete core normalization."},
         "np.minimum": {"status": "reviewed", "reason": "Apply the upper bound."},
@@ -42,7 +43,7 @@
     },
     "KidSquallLine.section": {
       "decisions": [
-        {"branch": "convective core", "status": "mapped", "reason": "Normalize density-weighted ascent on the original 48 levels before the second density factor. The cached scale alone does not trigger capture.", "scope": "flow.kid.squall"},
+        {"branch": "convective core", "status": "mapped", "reason": "Normalize density-weighted ascent on the original 48 levels before the second density factor. The scale retains its source even after a profile change. Reading the cached scale alone does not trigger capture.", "scope": "flow.kid.squall"},
         {"branch": "stratiform branches and shear", "status": "mapped", "reason": "Combine low descent and high ascent with the background linear and quadratic terms. KiD-A defines the exact constants.", "scope": "flow.kid.squall"},
         {"branch": "stagger", "status": "mapped", "reason": "The primitive uses GATE model density and slope 250 m above the vertex height even when the normalization was cached.", "scope": "flow.kid.squall.profile"}
       ],

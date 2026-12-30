@@ -15,6 +15,7 @@ from particula.flow.kinematic.kid_squall import KidSquallLine
 from particula.flow.kinematic.mountain_wave import MountainWave
 from particula.flow.kinematic.parcel_wind import CirrusWave
 from particula.flow.kinematic.stratocumulus import StratocumulusEddy
+from particula.flow.profiles import VocalsProfile
 from particula.flow.sounding import Sounding
 
 
@@ -153,3 +154,48 @@ def test_controls_and_replaced_table(monkeypatch):
     with citations.collect() as wind:
         field.velocity([[4500, 0, 1700]], 950)
     assert observed(wind) == {"flow.kid.cumulus"}
+
+
+def test_cached_squall_normalization(monkeypatch):
+    """An earlier reference maximum can outlive its source atmosphere."""
+    cached, fresh = KidSquallLine(), KidSquallLine()
+    scale = cached.normalization
+    supplied = KidProfile("squall")
+    replacement = supplied.table.copy()
+    replacement[:, 4] = 1
+    monkeypatch.setitem(supplied.__dict__, "table", replacement)
+    for field in (cached, fresh):
+        monkeypatch.setitem(field.__dict__, "profile", supplied)
+    point = [[40000, 0, 5500]]
+    with citations.collect() as old:
+        assert cached.velocity(point, 0)[0, 2] == pytest.approx(10 / scale)
+    with citations.collect() as new:
+        assert fresh.velocity(point, 0)[0, 2] == pytest.approx(10)
+    assert observed(old) == {"flow.kid.squall", "flow.kid.squall.profile"}
+    assert observed(new) == {"flow.kid.squall"}
+
+
+def test_supplied_thermodynamics():
+    """Inheriting the density conversion does not prove hydrostatic inputs."""
+
+    class Supplied(VocalsProfile):
+        def sample(self, z):
+            return 290.0, 97500.0, 0.01
+
+    with citations.collect() as supplied:
+        assert Supplied().density(500) > 0
+    assert not observed(supplied)
+    with citations.collect() as native:
+        VocalsProfile().density(500)
+    assert observed(native) == {"flow.vocals"}
+
+
+def test_modified_density():
+    """An in-place edit can replace the inputs without replacing the array."""
+    profile = KidProfile("cumulus")
+    profile.table.setflags(write=True)
+    profile.table[:, 4] = 1
+    profile.table.setflags(write=False)
+    with citations.collect() as run:
+        assert profile.density(500) == 1
+    assert not observed(run)

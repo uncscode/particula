@@ -9,7 +9,7 @@ from functools import cached_property
 
 import numpy as np
 
-from particula.flow._citations import kid_section, observe
+from particula.flow._citations import kid_profile, kid_section, observe
 from particula.flow.kinematic.kid import KidField
 
 
@@ -27,10 +27,15 @@ class KidSquallLine(KidField):
         # rho(k) belongs to z(k)=k*250, while the primitive is evaluated
         # at zp(k)=(k-1)*250. Preserve that offset and source resolution.
         heights = np.arange(0.0, self.depth, 250.0)
-        return np.max(
-            self.profile.table[:, 4]
+        profile = self.profile
+        scale = np.max(
+            profile.table[:, 4]
             * np.sin(np.pi * np.minimum(heights, 11000) / 11000)
         )
+        # Keep the origin of this cached factor even if the active
+        # profile is later replaced. Reading it alone collects nothing.
+        self._scale_source = (scale, kid_profile(profile))
+        return scale
 
     def _warp_parameters(self, time):
         from particula.flow.kinematic._kid_squall_warp import squall

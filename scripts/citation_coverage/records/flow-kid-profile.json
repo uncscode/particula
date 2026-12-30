@@ -27,13 +27,13 @@
     },
     "KidProfile.table": {
       "decisions": [
-        {"branch": "resource load", "status": "no-independent-claim", "reason": "Read one of four initialized model CSVs on demand and cache its identity. Inspecting the table alone is not an enrolled calculation."}
+        {"branch": "resource load", "status": "no-independent-claim", "reason": "Read one of four initialized model CSVs on demand and cache its identity and original bytes. Inspecting the table alone is not an enrolled calculation."}
       ],
       "calls": {}
     },
     "KidProfile._source_table": {
       "decisions": [
-        {"branch": "resource load", "status": "no-independent-claim", "reason": "Read one of four initialized model CSVs on demand and cache its identity. Inspecting the table alone is not an enrolled calculation."}
+        {"branch": "resource load", "status": "no-independent-claim", "reason": "Read one of four initialized model CSVs on demand and cache its identity and original bytes. Inspecting the table alone is not an enrolled calculation."}
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
@@ -41,7 +41,8 @@
         "files('particula.flow.kinematic').joinpath": {"status": "reviewed", "reason": "Resolve the packaged path."},
         "np.loadtxt": {"status": "reviewed", "reason": "Read initialized model values."},
         "resource.open": {"status": "reviewed", "reason": "Read the selected CSV."},
-        "values.setflags": {"status": "reviewed", "reason": "Protect the stored array."}
+        "values.setflags": {"status": "reviewed", "reason": "Protect the stored array."},
+        "values.tobytes": {"status": "reviewed", "reason": "Retain the loaded values for comparison."}
       }
     },
     "KidProfile._segment": {

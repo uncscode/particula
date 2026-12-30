@@ -27,11 +27,11 @@ class KidProfile:
     @cached_property
     def table(self):
         """Return immutable z, T, p, dry-basis vapor, and density columns."""
-        return self._source_table
+        return self._source_table[0]
 
     @cached_property
     def _source_table(self):
-        """Keep the identity of the table loaded from the package."""
+        """Keep the original values as well as the loaded array identity."""
         if self.case not in ("cumulus", "stratocumulus", "column", "squall"):
             raise ValueError("unknown KiD reference atmosphere")
         resource = files("particula.flow.kinematic").joinpath(
@@ -40,7 +40,7 @@ class KidProfile:
         with resource.open() as stream:
             values = np.loadtxt(stream, delimiter=",", skiprows=1)
         values.setflags(write=False)
-        return values
+        return values, values.tobytes(), self.case
 
     def _segment(self, z):
         z = np.asarray(z, dtype=float)

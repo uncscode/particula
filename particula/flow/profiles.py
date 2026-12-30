@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from particula.flow._citations import observe
+from particula.flow._citations import observe, vocals_profile
 
 # The reference implements its own CODATA-2010 and moist-air constants.
 _RD = 8.3144621 / 0.02897
@@ -66,7 +66,7 @@ class VocalsProfile:
             raise ValueError("require finite heights with positive temperature")
         return temperature
 
-    @observe("flow.vocals")
+    @observe(vocals_profile)
     def sample(self, z):
         """Return T (K), total p (Pa), and vapor (kg/kg dry air) at z (m).
 
@@ -83,13 +83,13 @@ class VocalsProfile:
             np.full_like(temperature, self.vapor_mixing_ratio),
         )
 
-    @observe("flow.vocals")
+    @observe(vocals_profile)
     def density(self, z):
         """Return reference dry-air density (kg/m³) at heights z (m)."""
         temperature, pressure, vapor = self.sample(z)
         return pressure / ((_RD + _RV * vapor) * temperature)
 
-    @observe("flow.vocals")
+    @observe(vocals_profile)
     def column_mass(self, bottom, top):
         """Return integrated dry-air mass per area (kg/m²) between heights (m).
 

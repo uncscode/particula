@@ -5,7 +5,7 @@
   "topic": "flow/methods.json",
   "imports": [
     "from dataclasses import dataclass",
-    "from particula.flow._citations import observe",
+    "from particula.flow._citations import observe, vocals_profile",
     "import numpy as np"
   ],
   "symbols": {
@@ -70,7 +70,7 @@
     },
     "VocalsProfile.density": {
       "decisions": [
-        {"branch": "dry density", "status": "mapped", "reason": "Divide total pressure by temperature and the gas constant per kg dry air including vapor.", "scope": "flow.vocals"}
+        {"branch": "dry density", "status": "mapped", "reason": "Divide total pressure by temperature and the gas constant per kg dry air including vapor. Subclass inputs are unverified.", "scope": "flow.vocals"}
       ],
       "calls": {
         "observe": {"status": "reviewed", "reason": "Wrap the host query for optional result capture."},
