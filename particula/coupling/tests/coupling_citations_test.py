@@ -281,6 +281,10 @@ def test_live_exchange_requires_completed_interval():
     with citations.collect() as rejected:
         with pytest.raises(RuntimeError, match="after transport"):
             FailingRun(live, LAYOUT, [[2, 1], [0, 0]]).advance_interval(frame)
+        with pytest.raises(RuntimeError, match="after transport"):
+            FailingRun(_record(), LAYOUT, [[2, 1], [0, 0]])._advance_frame(
+                frame, None
+            )
     assert not _observed(rejected)
     with citations.collect() as accepted:
         GridRun(live, LAYOUT, [[2, 1], [0, 0]]).advance_interval(frame)
@@ -301,6 +305,11 @@ def test_walk_selection_requires_forward_time_and_native_selector():
     with citations.collect() as skipped:
         walk.coefficients(GRID, replace(frame, end=frame.start))
         walk.coefficients(GRID, replace(dry, end=-1))
+        for start, end in [(-1e308, 1e308), (np.int8(-100), np.int8(100))]:
+            k, jumps = walk.coefficients(
+                GRID, replace(dry, start=start, end=end)
+            )
+            assert jumps is None and k[0] == 0.1
         ForcedJumps(1, 1).coefficients(GRID, frame)
     assert not _observed(skipped)
     with citations.collect() as accepted:
@@ -341,11 +350,39 @@ def test_pending_pulse_and_uptake_remain_visible():
     assert "ParticulaSurfaceEmission" not in data["works"]
 
 
+def test_pickup_requires_finite_friction_speed():
+    """A capped mass can hide overflow in the horizontal speed."""
+    wind = [1.5e308, 1.5e308]
+    column = Sounding([0, 100], [290, 285], [1e5, 9e4], [0, 0], wind, wind)
+    dune = DuneFlow(column, 0, 10, 100)
+
+    def pickup():
+        return dune.pickup(
+            0,
+            reference_height=1,
+            drag_coefficient=1e-300,
+            threshold=1e200,
+            available_mass=1,
+            pulse_mass=0.5,
+        )
+
+    with np.errstate(over="ignore"):
+        baseline = pickup()
+        with citations.collect() as run:
+            assert pickup() == baseline
+    assert "coupling.dune.pickup" not in _observed(run)
+
+
 def test_source_requires_complete_finite_schedule():
     """Apply the same acceptance boundary to motion, flux and sampled wind."""
 
     class Inherited(SurfaceEmission):
         pass
+
+    class CustomDiagnostic(SurfaceEmission):
+        def _integrate(self, *args):
+            super()._integrate(*args)
+            self.remaining = self.remaining.astype(object)
 
     class Rejected(SurfaceEmission):
         def __init__(self, *args, **kwargs):
@@ -370,3 +407,7 @@ def test_source_requires_complete_finite_schedule():
             schedule = _source(forcing, patch, flow=extreme, drag=1e-4)
     assert np.isinf(schedule.friction_velocity).all()
     assert not _observed(nonfinite)
+    with citations.collect() as custom:
+        schedule = _source(forcing, patch, source=CustomDiagnostic)
+    assert schedule.remaining.dtype == object
+    assert not _observed(custom)

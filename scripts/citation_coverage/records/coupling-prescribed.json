@@ -5,7 +5,7 @@
   "topic": "coupling/methods.json",
   "imports": [
     "from dataclasses import dataclass, replace",
-    "from particula.coupling._citations import observed",
+    "from particula.coupling._citations import selected",
     "from particula.dynamics.parcel import RD, RV, ParcelInitialState, _initial_radii",
     "from particula.dynamics.parcel_trace import ParcelTrace",
     "from particula.flow.kinematic.dune import DuneWind",
@@ -88,7 +88,7 @@
     },
     "DuneFlow.pickup": {
       "decisions": [
-        {"branch": "prescribed pulse", "status": "pending", "scope": "coupling.dune.pickup", "reason": "Compare friction speed strictly to a threshold and cap a prescribed pulse by available kg. This is outside the integrated surface law and appears as a distinct pending use."}
+        {"branch": "prescribed pulse", "status": "pending", "scope": "coupling.dune.pickup", "reason": "Require finite friction speed for observation. Compare friction speed strictly to a threshold and cap a prescribed pulse by available kg. This is outside the integrated surface law and appears as a distinct pending use."}
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
@@ -97,7 +97,7 @@
         "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
         "np.isfinite(params).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
         "np.sqrt": {"status": "reviewed", "reason": "Take the square root of the scalar or array expression."},
-        "observed": {"status": "reviewed", "reason": "Return the original value and report the finite branch."},
+        "selected": {"status": "reviewed", "reason": "Stage evidence for this scientific branch inside an explicit collection."},
         "self.ground": {"status": "reviewed", "reason": "Evaluate the bed or coordinate map."},
         "self.velocity": {"status": "reviewed", "reason": "Sample the prescribed dune wind."}
       }

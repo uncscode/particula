@@ -290,6 +290,7 @@ class GridRun:
         self.forcing.commit(f)
         return end
 
+    @staged
     def _advance_frame(self, f, host):
         self._require_consistent()
         if (host is not None) != (self.owner == "host"):

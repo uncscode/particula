@@ -226,11 +226,11 @@ def _motion_schedule(knots, records, samples, stop, patch, cd):
 
 def _complete_schedule(source):
     """A custom constructor can still reject a finished base schedule."""
-    return (
-        getattr_static(type(source), "__init__") is SurfaceEmission.__init__
-        and np.isfinite(source.emitted).all()
-        and np.isfinite(source.remaining).all()
-        and np.isfinite(source.friction_velocity).all()
+    if getattr_static(type(source), "__init__") is not SurfaceEmission.__init__:
+        return False
+    return all(
+        type(a) is np.ndarray and a.dtype.kind in "fiu" and np.isfinite(a).all()
+        for a in (source.emitted, source.remaining, source.friction_velocity)
     )
 
 

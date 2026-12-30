@@ -151,14 +151,13 @@
     },
     "_complete_schedule": {
       "decisions": [
-        {"branch": "complete schedule", "status": "no-independent-claim", "reason": "Check the native constructor and finite friction velocity, kg released and kg remaining. An overriding constructor may reject the result after returning from the base call."}
+        {"branch": "complete schedule", "status": "no-independent-claim", "reason": "Check the native constructor, ordinary real arrays and finite friction velocity, kg released and kg remaining. An overriding constructor may reject the result after returning from the base call."}
       ],
       "calls": {
+        "all": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
         "getattr_static": {"status": "reviewed", "reason": "Check a stored value or method without calling custom descriptors."},
         "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
-        "np.isfinite(source.emitted).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
-        "np.isfinite(source.friction_velocity).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
-        "np.isfinite(source.remaining).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
+        "np.isfinite(a).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
         "type": {"status": "reviewed", "reason": "Check the input type or native implementation."}
       }
     },
