@@ -97,7 +97,7 @@ strategy call or `MassCondensation` call in its own
 - With positive latent heat, look for the linearized thermal resistance
   and air conductivity. The isothermal fallback omits both. Vapor and
   heat ventilation have separate entries for enhancements above one on
-  represented slots. Heat ventilation requires nonzero thermal resistance
+  represented slots. Heat ventilation requires a nonzero latent heat term
   on an enhanced slot. Supplying factors leaves their empirical source to you.
 
 A zero-duration setup check adds no growth evidence. Failed calls discard

@@ -199,6 +199,32 @@ def test_heat_ventilation_needs_resistance_on_the_enhanced_slot():
         ) == expected
 
 
+def test_native_heat_flow_follows_surface_composition():
+    """Only the second particle contains the volatile material."""
+    state, law = _multivapor_fixture(
+        boxes=1,
+        slots=2,
+        n_mat=2,
+        n_vol=1,
+        latent=True,
+        activity_kind="ideal_mass",
+    )
+    state.particles.masses[0, 0, 0] = 0
+    args = state.particles, state.gas, T, P
+    still = law.mass_transfer_rate(*args)
+    for flow, expected in (([3.0, 1.0], False), ([1.0, 3.0], True)):
+        law.heat_ventilation_factor = np.array(flow)
+        with citations.collect() as run:
+            rate = law.mass_transfer_rate(*args)
+        assert rate[0, 0] > 0
+        np.testing.assert_allclose(rate[0], still[0], rtol=2e-14, atol=0)
+        if expected:
+            assert rate[1, 0] > still[1, 0]
+        else:
+            np.testing.assert_allclose(rate[1], still[1], rtol=2e-14, atol=0)
+        assert ("condensation.ventilation.heat" in _observed(run)) == expected
+
+
 def test_empty_mapping():
     """A valid empty map cannot select any growth model."""
     process, _, state = _make_case()
