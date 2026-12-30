@@ -113,6 +113,15 @@
         "_kid_source": {"status": "reviewed", "reason": "Check contributing columns against the loaded dataset."}
       }
     },
+    "_squall_sources": {
+      "decisions": [
+        {"branch": "density contributions", "status": "no-independent-claim", "reason": "On the host an inherited gradient can use the packaged table even when the point density is supplied. Both backends also use the cached scale. Count each contributing dataset once."}
+      ],
+      "calls": {
+        "_kid_source": {"status": "reviewed", "reason": "Check contributing columns against the loaded dataset."},
+        "field.__dict__.get": {"status": "reviewed", "reason": "Look for provenance of a cached normalization."}
+      }
+    },
     "_kid_scopes": {
       "decisions": [
         {"branch": "primitive or wind", "status": "no-independent-claim", "reason": "Match the concrete field and exclude supplied host sections or device dispatch. The squall also needs a density profile and the origin of any cached normalization."}
@@ -120,7 +129,7 @@
       "calls": {
         "_density": {"status": "reviewed", "reason": "Identify the atmosphere used on the host."},
         "_kid_source": {"status": "reviewed", "reason": "Check contributing columns against the loaded dataset."},
-        "field.__dict__.get": {"status": "reviewed", "reason": "Look for provenance of a cached normalization."},
+        "_squall_sources": {"status": "reviewed", "reason": "Include independent slope and normalization inputs."},
         "type": {"status": "reviewed", "reason": "Language or container operation without source selection."},
         "vars": {"status": "reviewed", "reason": "Identify instance replacements of case methods."}
       }

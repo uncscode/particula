@@ -97,6 +97,22 @@ def kid_thermodynamics(profile, *args, **kwargs):
     return _kid_source(profile, (0, 1, 2, 3), "_segment", "_value")
 
 
+def _squall_sources(field, sources, warp):
+    """A native slope or cached scale can contribute without point density."""
+    if not warp and not sources:
+        sources = _kid_source(
+            field.profile, (0, 4), "_segment", "density_gradient"
+        )
+    cached = field.__dict__.get("_scale_source")
+    if (
+        cached is not None
+        and cached[0] is field.normalization
+        and cached[1] != sources
+    ):
+        return (*sources, *cached[1])
+    return sources
+
+
 def _kid_scopes(field, *, wind=False, warp=False):
     """Match the actual wind path separately from the density conversion."""
     from particula.flow.kinematic.kid import HawaiianCumulus, KidStratocumulus
@@ -126,13 +142,7 @@ def _kid_scopes(field, *, wind=False, warp=False):
             else _density(field.profile)
         )
     if type(field) is KidSquallLine:
-        cached = field.__dict__.get("_scale_source")
-        if (
-            cached is not None
-            and cached[0] is field.normalization
-            and cached[1] != sources
-        ):
-            sources = (*sources, *cached[1])
+        sources = _squall_sources(field, sources, warp)
     if type(field) is HawaiianCumulus and (
         "controls" in vars(field) or "_controls" in vars(field)
     ):
