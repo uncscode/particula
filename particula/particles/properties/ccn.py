@@ -284,6 +284,13 @@ def evaluate_ccn_history(history, config: CCNConfig) -> CCNResult:
             pop = pop * data["volume"][..., None]
     else:
         raise ValueError("CCN history requires particle_population")
+    if observing():
+        # Indexing opaque containers can produce apparently native rows.
+        require_native(
+            type(data) is dict
+            and native_real(pop)
+            and all(native_real(data[key]) for key in required)
+        )
     density = np.asarray(science["material_density_kg_m3"])
     rows = [
         _evaluate(
