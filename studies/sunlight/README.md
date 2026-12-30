@@ -93,15 +93,20 @@ print(result.bands_per_s, result.history["series"]["values"])
 print(result.history_sha256)
 ```
 
+Use built-in tuples for times, cells, flux rows, the collection of rows,
+quadrature nodes and weights. This keeps the order used for integration
+identical to the order recorded in the input digest.
+
 Each row covers 350–356 nm without gaps or overlaps. Split cells at
 352 and 355 nm and at every change in the field. Use the scalar field
 over all directions without a cosine factor. Only vacuum coordinates
 are accepted. Air densities would require a Jacobian or conserved
 photon totals. Never relabel external spectra as invented inputs.
 
-For energy density F, use F λ/(hc) × 10⁻¹³ with λ in metres to get
-photons/cm²/s/nm. The midpoint is exact for constant energy density
-because the conversion is linear in wavelength. For photon density
+For spectral actinic flux density F in W m⁻² m⁻¹, use F λ/(hc) × 10⁻¹³
+with λ in metres to get photons/cm²/s/nm. This is a flux per wavelength,
+distinct from energy per volume. The midpoint is exact for constant F
+because the conversion is linear in wavelength. For spectral photon flux
 use `kind="density", units="photons/cm^2/s/nm"` directly. Multiply by
 width in nm, absorption in cm²/molecule and the branch fraction once.
 For photon totals use `kind="integral", units="photons/cm^2/s"` with
