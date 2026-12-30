@@ -168,10 +168,12 @@ state used here. No live station feed is required.
   use v54. The NO₂ files specify nm without confirmed medium, absorption
   242.433–660 nm at 220/294 K and yield 300–422 nm at 248/298 K with
   lower extrapolation. Shared inputs limit independence. The data wheel's
-  Apache declaration leaves individual source terms unresolved. Use all
-  rows of `daylight.txt` only as prior modeled s⁻¹ histories at 300 s
-  spacing with the guide's imposed geometric dark zeros. No field error
-  estimate or independent validation.
+  Apache declaration leaves individual source terms unresolved. The
+  `daylight.txt` file contains only positive modeled samples in s⁻¹
+  (21600–73200 s elapsed, 300 s spacing). The guide adds zero values
+  at geometric sunrise, sunset and throughout darkness during replay.
+  The separate 10 s twilight sensitivity uses fresh model evaluations.
+  Neither provides a field error estimate or independent validation.
 - No calibrated colocated KLAM branch J, simultaneous hemispheric spectra
   or compatible trace gas record selected. [ATom CAFS L2, Hall and Ullmann](https://daac.ornl.gov/ATOM/guides/ATom_CAFS_Instrument_Data.html)
   concerns aircraft through 2018. [LANL climatology §7](https://cdn.lanl.gov/456d86c3-86dd-42cc-985f-4dc749584abc.pdf#page=43)
