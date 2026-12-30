@@ -647,6 +647,21 @@ derived saturation ratios, composite pressure consumers and device
 implementations remain outside this inventory of direct methods.
 The `particle-mobility.json` review covers mechanical mobility with supplied
 slip factor and viscosity. Neither input automatically selects its own model.
+The [settling comparison](../guide/getting-started/recording-restart.md#compare-supplied-inertia-with-system-state-settling)
+exercises the particle settling, inertia and Reynolds number records.
+Direct system-state diffusion reuses the air, slip and mobility methods.
+The aerodynamic size, collision radius, κ volume, forward and inverse
+activation, and CCN records cover the remaining direct queries in this
+review. Collision coefficients await source checks.
+
+Other modules under `particles/properties/` have separate boundaries.
+Lognormal distributions, size conversions and number spectra have their own
+distribution records. Activity, mixing-state entropy, organic density,
+bipolar charging, mass and mole fraction conversions, partial pressure,
+vapor transition, standalone Kelvin functions, Stokes number, Debye
+quadrature and bin sorting are outside this particle transport review.
+Imports and re-exports provide no method evidence.
+
 The `particle-friction.json` review covers the
 [direct spherical drag calculation](../guide/getting-started/recording-restart.md#cite-particle-friction-with-supplied-inputs).
 Its reciprocal relation to mobility does not establish use of both helpers.

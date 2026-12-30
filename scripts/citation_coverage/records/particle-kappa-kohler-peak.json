@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "module": "particula/particles/properties/kappa_kohler_peak.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "particle-transport/methods.json",
+  "imports": [
+    "from decimal import Context, Decimal, localcontext",
+    "from numpy.typing import ArrayLike, NDArray",
+    "from particula.particles._property_citations import activation_uses, property_query",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "support", "status": "no-independent-claim", "reason": "Bind the CPU helpers and decorators. Importing this module records no calculation."}
+      ],
+      "calls": {}
+    },
+    "_forward_peak": {
+      "decisions": [
+        {"branch": "support", "status": "no-independent-claim", "reason": "Bisect the log water-to-dry volume ratio and retain wet growth at the candidate maximum."}
+      ],
+      "calls": {
+        "np.exp": {"status": "reviewed", "reason": "Convert from logarithmic coordinates."},
+        "np.log": {"status": "reviewed", "reason": "Take the natural logarithm."},
+        "np.logaddexp": {"status": "reviewed", "reason": "Evaluate a sum in log space."},
+        "np.where": {"status": "reviewed", "reason": "Select the appropriate numerical branch elementwise."},
+        "range": {"status": "reviewed", "reason": "Use a fixed iteration budget for bisection."}
+      }
+    },
+    "_precise_maximum": {
+      "decisions": [
+        {"branch": "support", "status": "no-independent-claim", "reason": "Refine ambiguous peaks and representation limits with decimal arithmetic, including pure Kelvin growth of unity."}
+      ],
+      "calls": {
+        "((k - 6) ** 2 - 24 * k).sqrt": {"status": "reviewed", "reason": "Use decimal arithmetic for precision refinement."},
+        "(k / b).sqrt": {"status": "reviewed", "reason": "Use decimal arithmetic for precision refinement."},
+        "Context": {"status": "reviewed", "reason": "Use decimal arithmetic for precision refinement."},
+        "Decimal": {"status": "reviewed", "reason": "Use decimal arithmetic for precision refinement."},
+        "Decimal(288).sqrt": {"status": "reviewed", "reason": "Use decimal arithmetic for precision refinement."},
+        "Decimal.from_float": {"status": "reviewed", "reason": "Use decimal arithmetic for precision refinement."},
+        "b.exp": {"status": "reviewed", "reason": "Use decimal arithmetic for precision refinement."},
+        "float": {"status": "reviewed", "reason": "Return a scalar or normalize a configuration value."},
+        "height.exp": {"status": "reviewed", "reason": "Use decimal arithmetic for precision refinement."},
+        "localcontext": {"status": "reviewed", "reason": "Use decimal arithmetic for precision refinement."},
+        "max": {"status": "reviewed", "reason": "Choose a search bound or the higher candidate peak."},
+        "peak": {"status": "reviewed", "reason": "Delegate to the reviewed peak branch in this module."}
+      }
+    },
+    "_precise_maximum.peak": {
+      "decisions": [
+        {"branch": "support", "status": "no-independent-claim", "reason": "Bisect a local peak in wet/dry diameter coordinates."}
+      ],
+      "calls": {
+        "(1 + k / water).ln": {"status": "reviewed", "reason": "Use decimal arithmetic for precision refinement."},
+        "range": {"status": "reviewed", "reason": "Use a fixed iteration budget for bisection."}
+      }
+    },
+    "_forward_maximum": {
+      "decisions": [
+        {"branch": "support", "status": "no-independent-claim", "reason": "Compare up to two decreasing derivative branches. Mark near ties and flat extrema for refinement."}
+      ],
+      "calls": {
+        "_forward_peak": {"status": "reviewed", "reason": "Delegate to the reviewed _forward_peak branch in this module."},
+        "np.abs": {"status": "reviewed", "reason": "Measure proximity to a tie or representation boundary."},
+        "np.any": {"status": "reviewed", "reason": "Detect a represented branch or invalid lane."},
+        "np.full_like": {"status": "reviewed", "reason": "Initialize the upper bisection bound for each κ."},
+        "np.isclose": {"status": "reviewed", "reason": "Identify ambiguous limits for precision refinement."},
+        "np.log": {"status": "reviewed", "reason": "Take the natural logarithm."},
+        "np.maximum": {"status": "reviewed", "reason": "Retain the larger operand at the specified numerical boundary."},
+        "np.minimum": {"status": "reviewed", "reason": "Select the smaller operand at the specified numerical boundary."},
+        "np.sqrt": {"status": "reviewed", "reason": "Evaluate the square root in the reviewed formula."},
+        "np.where": {"status": "reviewed", "reason": "Select the appropriate numerical branch elementwise."}
+      }
+    },
+    "get_kappa_kohler_critical_saturation_ratio": {
+      "decisions": [
+        {"branch": "kelvin limit", "status": "mapped", "scope": "particle.activation.kelvin_limit", "reason": "At zero κ a wettable insoluble seed reaches the Kelvin limit at its dry size."},
+        {"branch": "kohler", "status": "mapped", "scope": "particle.activation.kohler", "reason": "For positive κ use the maximum of the full constant-κ equilibrium curve. The supplied Kelvin diameter in m does not establish its calculation."},
+        {"branch": "forward peak", "status": "no-independent-claim", "reason": "Return critical saturation ratio and corresponding wet diameter in m. No separate implementation source for the root search or precision fallback is verified."}
+      ],
+      "calls": {
+        "FloatingPointError": {"status": "reviewed", "reason": "Reject a nonrepresentable output."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input before publishing a use."},
+        "_forward_maximum": {"status": "reviewed", "reason": "Delegate to the reviewed _forward_maximum branch in this module."},
+        "_precise_maximum": {"status": "reviewed", "reason": "Delegate to the reviewed _precise_maximum branch in this module."},
+        "activation_uses": {"status": "reviewed", "reason": "Separate zero and positive κ on represented lanes."},
+        "dry.copy": {"status": "reviewed", "reason": "Use dry diameter as initial wet diameter at zero κ."},
+        "float": {"status": "reviewed", "reason": "Return a scalar or normalize a configuration value."},
+        "inputs.append": {"status": "reviewed", "reason": "Retain validated arrays in parameter order."},
+        "np.abs": {"status": "reviewed", "reason": "Measure proximity to a tie or representation boundary."},
+        "np.all": {"status": "reviewed", "reason": "Require the condition across the array."},
+        "np.any": {"status": "reviewed", "reason": "Detect a represented branch or invalid lane."},
+        "np.array": {"status": "reviewed", "reason": "Create a writable numeric result even for scalar operands."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare the numerical array for the reviewed operation."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "Align the inputs without changing their units."},
+        "np.errstate": {"status": "reviewed", "reason": "Use the local floating-point error policy."},
+        "np.exp": {"status": "reviewed", "reason": "Convert from logarithmic coordinates."},
+        "np.finfo": {"status": "reviewed", "reason": "Use binary64 representation limits."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Visit only flagged lanes."},
+        "np.isclose": {"status": "reviewed", "reason": "Identify ambiguous limits for precision refinement."},
+        "np.iscomplexobj": {"status": "reviewed", "reason": "Reject non-real inputs before conversion."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check for nonfinite values."},
+        "np.log": {"status": "reviewed", "reason": "Take the natural logarithm."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Initialize the output or mask with the input shape."},
+        "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."}
+      }
+    }
+  }
+}

@@ -1,0 +1,173 @@
+{
+  "schema_version": 1,
+  "module": "particula/particles/properties/ccn.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "particle-transport/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "from operator import index",
+    "from particula._citation_guard import native_real",
+    "from particula.particles import StatisticalParticleData",
+    "from particula.particles._property_citations import activation_uses, checked, observing, property_query, require_native, select",
+    "from particula.particles.properties.kappa_kohler import get_kappa_kohler_critical_dry_diameter",
+    "from particula.particles.properties.kelvin_effect_module import get_kelvin_radius",
+    "from particula.particles.statistical_observations import get_observation_nodes",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "support", "status": "no-independent-claim", "reason": "Bind the CPU helpers and decorators. Importing this module records no calculation."}
+      ],
+      "calls": {}
+    },
+    "_values": {
+      "decisions": [
+        {"branch": "support", "status": "no-independent-claim", "reason": "Freeze finite real settings subject to the declared domain."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input before publishing a use."},
+        "data.reshape": {"status": "reviewed", "reason": "Flatten scalar or per-box settings before freezing."},
+        "map": {"status": "reviewed", "reason": "Convert settings to native floats."},
+        "np.all": {"status": "reviewed", "reason": "Require the condition across the array."},
+        "np.any": {"status": "reviewed", "reason": "Detect a represented branch or invalid lane."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare the numerical array for the reviewed operation."},
+        "np.iscomplexobj": {"status": "reviewed", "reason": "Reject non-real inputs before conversion."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check for nonfinite values."},
+        "tuple": {"status": "reviewed", "reason": "Keep an immutable copy of counter settings."}
+      }
+    },
+    "CCNConfig": {
+      "decisions": [
+        {"branch": "support", "status": "no-independent-claim", "reason": "Counter settings alone select no activation calculation."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define immutable settings or output fields."}
+      }
+    },
+    "CCNConfig.__post_init__": {
+      "decisions": [
+        {"branch": "support", "status": "no-independent-claim", "reason": "Require either common or material κ, a valid water index and positive water properties."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input before publishing a use."},
+        "_values": {"status": "reviewed", "reason": "Delegate to the reviewed _values branch in this module."},
+        "getattr": {"status": "reviewed", "reason": "Read the named counter setting."},
+        "index": {"status": "reviewed", "reason": "Require an integer water material index."},
+        "isinstance": {"status": "reviewed", "reason": "Distinguish supported input representations."},
+        "len": {"status": "reviewed", "reason": "Check the number of settings or material entries."},
+        "object.__setattr__": {"status": "reviewed", "reason": "Freeze validated values during initialization."}
+      }
+    },
+    "CCNConfig.kelvin_temperature_product": {
+      "decisions": [
+        {"branch": "kelvin length", "status": "mapped", "scope": "particle.activation.kelvin_length", "reason": "Twice the Kelvin radius at 1 K gives the stored product in m K. Only a sampled temperature-dependent calculation earns this use."}
+      ],
+      "calls": {
+        "checked": {"status": "reviewed", "reason": "Check the actual helper binding at dispatch, including self-restoring replacements."},
+        "checked(get_kelvin_radius, _KELVIN)": {"status": "reviewed", "reason": "Compute radius-basis Kelvin length at unit temperature."}
+      }
+    },
+    "CCNConfig.bind": {
+      "decisions": [
+        {"branch": "support", "status": "no-independent-claim", "reason": "Expand per-box inputs and reject invalid material or count representations."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input before publishing a use."},
+        "len": {"status": "reviewed", "reason": "Check the number of settings or material entries."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "Expand a single setting or match a per-box vector."}
+      }
+    },
+    "CCNResult": {
+      "decisions": [
+        {"branch": "support", "status": "no-independent-claim", "reason": "Store thresholds and number, allowing missing thresholds for slots lacking a dry seed."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define immutable settings or output fields."}
+      }
+    },
+    "_spectrum_uses": {
+      "decisions": [
+        {"branch": "ccn", "status": "mapped", "scope": "particle.activation.ccn", "reason": "Sum eligible represented counts per box air volume in m³ for each S. Empty and water-only slots contribute no count. Common cutoffs still appear in the returned thresholds for empty boxes. The 32-epsilon tie tolerance is local."},
+        {"branch": "mixing", "status": "mapped", "scope": "particle.activation.mixing", "reason": "Use dry volume fractions for seeded slots only when material κ is supplied."},
+        {"branch": "kelvin length", "status": "mapped", "scope": "particle.activation.kelvin_length", "reason": "Divide the Kelvin product by box temperature unless length was supplied."},
+        {"branch": "kelvin limit", "status": "mapped", "scope": "particle.activation.kelvin_limit", "reason": "At zero κ a wettable insoluble seed reaches the Kelvin limit at its dry size."},
+        {"branch": "kohler", "status": "mapped", "scope": "particle.activation.kohler", "reason": "For positive κ use the maximum of the full constant-κ equilibrium curve. The supplied Kelvin diameter in m does not establish its calculation."},
+        {"branch": "cached and device paths", "status": "outside-scope", "reason": "Cached thresholds in recorder sampling do not establish a new calculation. Device kernels remain outside direct collection."}
+      ],
+      "calls": {
+        "activation_uses": {"status": "reviewed", "reason": "Separate zero and positive κ on represented lanes."},
+        "np.any": {"status": "reviewed", "reason": "Detect a represented branch or invalid lane."},
+        "select": {"status": "reviewed", "reason": "Stage only the selected branch in this direct query."}
+      }
+    },
+    "_evaluate": {
+      "decisions": [
+        {"branch": "support", "status": "no-independent-claim", "reason": "Compute dry seed eligibility and derive represented counts per air volume. Stage only after validation."}
+      ],
+      "calls": {
+        "CCNResult": {"status": "reviewed", "reason": "Package represented number and critical dry diameter together."},
+        "FloatingPointError": {"status": "reviewed", "reason": "Reject a nonrepresentable output."},
+        "_spectrum_uses": {"status": "reviewed", "reason": "Delegate to the reviewed _spectrum_uses branch in this module."},
+        "all": {"status": "reviewed", "reason": "Require every supplied array to qualify."},
+        "checked": {"status": "reviewed", "reason": "Check the actual helper binding at dispatch, including self-restoring replacements."},
+        "checked(get_kappa_kohler_critical_dry_diameter, _THRESHOLD)": {"status": "reviewed", "reason": "Compute equilibrium dry cutoffs for the selected κ values."},
+        "config.bind": {"status": "reviewed", "reason": "Match box and material dimensions to the counter."},
+        "len": {"status": "reviewed", "reason": "Check the number of settings or material entries."},
+        "native_real": {"status": "reviewed", "reason": "Test exact native real types without coercion."},
+        "np.all": {"status": "reviewed", "reason": "Require the condition across the array."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare the numerical array for the reviewed operation."},
+        "np.cbrt": {"status": "reviewed", "reason": "Convert dry volume to volume-equivalent diameter."},
+        "np.divide": {"status": "reviewed", "reason": "Divide by total dry volume only where positive."},
+        "np.finfo": {"status": "reviewed", "reason": "Use binary64 representation limits."},
+        "np.full": {"status": "reviewed", "reason": "Pad inactive thresholds with missing values."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check for nonfinite values."},
+        "np.nonzero": {"status": "reviewed", "reason": "Select the Kelvin length for each occupied box index."},
+        "np.sum": {"status": "reviewed", "reason": "Sum represented activated counts by box and setting."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Initialize the output or mask with the input shape."},
+        "observing": {"status": "reviewed", "reason": "Skip evidence work when collection is absent or masked."},
+        "require_native": {"status": "reviewed", "reason": "Disqualify opaque inputs or an invalid physical domain."},
+        "type": {"status": "reviewed", "reason": "Require an exact native type."},
+        "volumes.sum": {"status": "reviewed", "reason": "Sum dry component volumes after excluding water."}
+      }
+    },
+    "evaluate_ccn": {
+      "decisions": [
+        {"branch": "support", "status": "no-independent-claim", "reason": "Commit only a successful direct snapshot and distinguish it from recorder sampling."}
+      ],
+      "calls": {
+        "_sample_state": {"status": "reviewed", "reason": "Delegate to the reviewed _sample_state branch in this module."},
+        "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."}
+      }
+    },
+    "_sample_state": {
+      "decisions": [
+        {"branch": "support", "status": "no-independent-claim", "reason": "Check native count representation. For statistical particles use weighted observation nodes with final water lane. Node reconstruction is outside the threshold claim."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input before publishing a use."},
+        "_evaluate": {"status": "reviewed", "reason": "Delegate to the reviewed _evaluate branch in this module."},
+        "get_observation_nodes": {"status": "unindexed", "reason": "Use weighted statistical observation nodes. Their reconstruction requires separate review."},
+        "isinstance": {"status": "reviewed", "reason": "Distinguish supported input representations."},
+        "particles.validate_representation": {"status": "reviewed", "reason": "Validate the particle representation before counting."}
+      }
+    },
+    "evaluate_ccn_history": {
+      "decisions": [
+        {"branch": "support", "status": "no-independent-claim", "reason": "Replay saved counts or convert legacy discrete concentrations by box volume. Stage all samples until stacking succeeds. Loading a history by itself selects no activation law."}
+      ],
+      "calls": {
+        "CCNResult": {"status": "reviewed", "reason": "Package represented number and critical dry diameter together."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input before publishing a use."},
+        "_evaluate": {"status": "reviewed", "reason": "Delegate to the reviewed _evaluate branch in this module."},
+        "enumerate": {"status": "reviewed", "reason": "Match each saved mass sample to the same population and volume row."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare the numerical array for the reviewed operation."},
+        "np.stack": {"status": "reviewed", "reason": "Combine completed rows along the time axis."},
+        "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."},
+        "required.add": {"status": "reviewed", "reason": "Require saved temperature when Kelvin length is computed."},
+        "required.difference": {"status": "reviewed", "reason": "Check the history for missing fields."},
+        "sorted": {"status": "reviewed", "reason": "List missing fields deterministically."}
+      }
+    }
+  }
+}

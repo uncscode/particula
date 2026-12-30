@@ -3,6 +3,11 @@
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from particula.particles._property_citations import (
+    activation_uses,
+    property_query,
+)
+
 
 def _log_activity_penalty(t, log_kappa):
     # log(expm1(t)) remains finite even when exp(t) would overflow.
@@ -48,6 +53,7 @@ def _threshold_scale(kappa, log_s):
     return result
 
 
+@property_query()
 def get_kappa_kohler_critical_dry_diameter(
     kappa: ArrayLike, saturation_ratio: ArrayLike, kelvin_diameter: ArrayLike
 ) -> float | NDArray[np.float64]:
@@ -88,6 +94,7 @@ def get_kappa_kohler_critical_dry_diameter(
     k, ratio, length = np.broadcast_arrays(*inputs)
     log_s = np.log(ratio)
     scale = np.array(1.0 / log_s)
+    activation_uses(k)
     positive = k > 0
     if np.any(positive):
         scale[positive] = _threshold_scale(k[positive], log_s[positive])

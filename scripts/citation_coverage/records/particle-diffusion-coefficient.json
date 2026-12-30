@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "module": "particula/particles/properties/diffusion_coefficient.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "particle-transport/methods.json",
+  "imports": [
+    "from numpy.typing import NDArray",
+    "from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity",
+    "from particula.gas.properties.mean_free_path import _unobserved_path",
+    "from particula.particles._property_citations import AIR, checked, positive_intermediates, property_query",
+    "from particula.particles.properties.aerodynamic_mobility_module import _unobserved_mobility",
+    "from particula.particles.properties.knudsen_number_module import get_knudsen_number",
+    "from particula.particles.properties.slip_correction_module import get_cunningham_slip_correction",
+    "from particula.util.constants import BOLTZMANN_CONSTANT",
+    "from particula.util.validate_inputs import validate_inputs",
+    "from typing import Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "support", "status": "no-independent-claim", "reason": "Bind the CPU helpers and decorators. Importing this module records no calculation."}
+      ],
+      "calls": {}
+    },
+    "get_diffusion_coefficient": {
+      "decisions": [
+        {"branch": "diffusion", "status": "mapped", "scope": "particle.transport.diffusion", "reason": "Multiply absolute temperature, Boltzmann constant and mobility in s/kg to give m²/s. No credit for a mobility law from its value."}
+      ],
+      "calls": {
+        "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."},
+        "validate_inputs": {"status": "reviewed", "reason": "Validate physical operands before arithmetic."}
+      }
+    },
+    "get_diffusion_coefficient_via_system_state": {
+      "decisions": [
+        {"branch": "knudsen", "status": "mapped", "scope": "particle.transport.knudsen", "reason": "The air path in metres is divided by radius in metres, equivalent to twice that path over diameter."},
+        {"branch": "slip", "status": "mapped", "scope": "particle.transport.slip", "reason": "Evaluate the Davies fit at the resulting Kn. Reuse the existing gas viscosity and path defaults, including air molar mass."},
+        {"branch": "mobility", "status": "mapped", "scope": "particle.transport.mobility", "reason": "Compute C/(6πμr) in s/kg with the original spherical law. No friction, charge, Coulomb or pair kernel calculation is implied."},
+        {"branch": "diffusion", "status": "mapped", "scope": "particle.transport.diffusion", "reason": "Multiply absolute temperature, Boltzmann constant and mobility in s/kg to give m²/s. No credit for a mobility law from its value."}
+      ],
+      "calls": {
+        "checked": {"status": "reviewed", "reason": "Check the actual helper binding at dispatch, including self-restoring replacements."},
+        "checked(_unobserved_mobility, _MOBILITY)": {"status": "reviewed", "reason": "Evaluate spherical mobility with the computed viscosity and slip."},
+        "checked(_unobserved_path, _PATH)": {"status": "reviewed", "reason": "Use the same viscosity in the air mean free path."},
+        "checked(_unobserved_viscosity, _VISCOSITY)": {"status": "reviewed", "reason": "Use Sutherland viscosity with air defaults."},
+        "checked(get_cunningham_slip_correction, _SLIP)": {"status": "reviewed", "reason": "Apply the Davies fit to the computed Knudsen number."},
+        "checked(get_diffusion_coefficient, _DIFFUSION)": {"status": "reviewed", "reason": "Apply the Einstein relation with the calculated mobility."},
+        "checked(get_knudsen_number, _KNUDSEN)": {"status": "reviewed", "reason": "Divide mean free path by radius."},
+        "positive_intermediates": {"status": "reviewed", "reason": "Require finite positive values throughout this chain."},
+        "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."}
+      }
+    }
+  }
+}

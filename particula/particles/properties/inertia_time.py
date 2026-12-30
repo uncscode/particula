@@ -5,9 +5,11 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.particles._property_citations import property_query
 from particula.util.validate_inputs import validate_inputs
 
 
+@property_query("particle.transport.inertia")
 @validate_inputs(
     {
         "particle_radius": "nonnegative",

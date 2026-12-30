@@ -5,6 +5,11 @@ from decimal import Context, Decimal, localcontext
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from particula.particles._property_citations import (
+    activation_uses,
+    property_query,
+)
+
 
 def _forward_peak(left, right, log_kappa, kelvin_ratio):
     """Return log saturation and wet/dry diameter at a candidate maximum."""
@@ -102,6 +107,7 @@ def _forward_maximum(kappa, kelvin_ratio):
     return peak, growth, refine
 
 
+@property_query()
 def get_kappa_kohler_critical_saturation_ratio(
     kappa: ArrayLike, dry_diameter: ArrayLike, kelvin_diameter: ArrayLike
 ) -> tuple[float, float] | tuple[NDArray[np.float64], NDArray[np.float64]]:
@@ -154,6 +160,7 @@ def get_kappa_kohler_critical_saturation_ratio(
             raise ValueError("Require finite κ >= 0, D_dry > 0 and A > 0")
         inputs.append(array)
     k, dry, length = np.broadcast_arrays(*inputs)
+    activation_uses(k)
     with np.errstate(over="ignore", under="ignore"):
         log_ratio = np.array(length / dry)
         if not np.all(np.isfinite(log_ratio) & (log_ratio > 0)):

@@ -37,7 +37,15 @@ def test_system_state_diffusion_scales_with_inverse_pressure_in_rarefied_air() -
         )
     (snapshot,) = run.cite().snapshots()
     assert snapshot.data()["observed"] == [
+        "gas.mean_free_path.air_molar_mass",
+        "gas.mean_free_path.numpy",
+        "gas.viscosity.air_constant",
+        "gas.viscosity.reference_temperature",
+        "gas.viscosity.reference_viscosity",
+        "gas.viscosity.sutherland.numpy",
+        "particle.transport.diffusion",
         "particle.transport.knudsen.numpy",
+        "particle.transport.mobility.numpy",
         "particle.transport.slip.numpy",
     ]
     at_10_pa = get_diffusion_coefficient_via_system_state(radius, 295.0, 10.0)

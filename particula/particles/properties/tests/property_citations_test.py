@@ -1,0 +1,273 @@
+"""Distinguish direct particle calculations from supplied properties."""
+
+import numpy as np
+import pytest
+from particula import citations, gas, particles
+from particula.particles.properties import ccn, diffusion_coefficient
+from particula.particles.properties.tests.ccn_test import seed_boxes
+
+
+def _uses(run):
+    (snapshot,) = run.cite().snapshots()
+    return set(snapshot.data()["observed"])
+
+
+def test_supplied_inertia_and_air_settling():
+    """Match the no-buoyancy limit without crediting a supplied time."""
+    r, rho, t, p = 0.5e-6, 1000.0, 298.15, 101325.0
+    nu = gas.get_dynamic_viscosity(t) / 1.184
+    path = gas.get_molecule_mean_free_path(temperature=t, pressure=p)
+    slip = particles.get_cunningham_slip_correction(path / r)
+    tau = particles.get_particle_inertia_time(r, rho, 1.184, nu)
+
+    def settle(time):
+        return particles.get_particle_settling_velocity_via_inertia(
+            time, r, 1e-4, slip, 9.80665, nu
+        )
+
+    with citations.collect() as supplied:
+        speed = settle(tau)
+    with citations.collect() as computed:
+        assert (
+            settle(particles.get_particle_inertia_time(r, rho, 1.184, nu))
+            == speed
+        )
+    with citations.collect() as air:
+        stokes = particles.get_particle_settling_velocity_via_system_state(
+            r, rho, t, p
+        )
+    correction = 1 + 0.15 * (2 * r * 1e-4 / nu) ** 0.687
+    assert speed * correction == pytest.approx(stokes, rel=2e-15, abs=0)
+    assert _uses(supplied) == {
+        "particle.transport.supplied_inertia",
+        "particle.transport.reynolds",
+        "particle.transport.schiller_naumann",
+    }
+    assert _uses(computed) == _uses(supplied) | {"particle.transport.inertia"}
+    assert _uses(air) == {
+        "gas.viscosity.sutherland.numpy",
+        "gas.viscosity.air_constant",
+        "gas.viscosity.reference_temperature",
+        "gas.viscosity.reference_viscosity",
+        "gas.mean_free_path.numpy",
+        "gas.mean_free_path.air_molar_mass",
+        "particle.transport.knudsen.numpy",
+        "particle.transport.slip.numpy",
+        "particle.transport.stokes",
+    }
+
+
+@pytest.mark.parametrize(
+    ("radius", "branch"),
+    [
+        (1e-6, None),
+        (20e-6, "creeping_drag"),
+        (30e-6, "drag_transition"),
+        (50e-6, "schiller_naumann"),
+        (2e-3, "drag_plateau"),
+    ],
+)
+def test_standard_drag_selects_returned_regime(radius, branch):
+    """The Stokes estimate and discarded trials cannot select extra fits."""
+    args = radius, 1000.0, 1.2, 1.8e-5, 1.0
+    solve = particles.get_particle_settling_velocity_with_drag
+    expected = solve(*args)
+    with citations.collect() as run:
+        assert solve(*args) == expected
+    uses = {
+        "gas.viscosity.kinematic",
+        "particle.transport.stokes",
+        "particle.transport.reynolds",
+    }
+    if branch:
+        uses.update(
+            ("particle.transport.drag_balance", "particle.transport." + branch)
+        )
+    assert _uses(run) == uses
+
+
+def test_dense_branch_and_rejected_vector():
+    """A later invalid bin rejects the entire provisional chain."""
+    solve = particles.get_particle_settling_velocity_with_drag
+    with citations.collect() as run:
+        solve(
+            1e-6,
+            1000.0,
+            1.2,
+            1.8e-5,
+            1.0,
+            shape_factor=1.1,
+            drag_model="schiller_naumann_dense",
+        )
+    assert _uses(run) == {
+        "gas.viscosity.kinematic",
+        "particle.transport.stokes",
+        "particle.transport.reynolds",
+        "particle.transport.shape",
+        "particle.transport.schiller_naumann",
+        "particle.transport.dense",
+    }
+    with (
+        citations.collect() as rejected,
+        pytest.raises(ValueError, match="denser"),
+    ):
+        solve(
+            1e-6,
+            np.array([1000.0, 1.0]),
+            1.2,
+            1.8e-5,
+            1.0,
+            drag_model="schiller_naumann_dense",
+        )
+    assert not rejected.cite().snapshots()
+
+
+def test_supplied_mobility_and_size_factors():
+    """Same units and factors need not imply the same calculations."""
+    with citations.collect() as mobility:
+        particles.get_diffusion_coefficient(300.0, 1e11)
+    assert _uses(mobility) == {"particle.transport.diffusion"}
+    with citations.collect() as size:
+        particles.get_aerodynamic_length(1e-7, 1.4, 1.3, 1500.0)
+    assert _uses(size) == {"particle.transport.aerodynamic_length"}
+    with citations.collect() as collision:
+        particles.get_collision_radius_wq2022_rg(10e-9, 1e-9)
+    assert _uses(collision) == {"particle.collision.wq2022_rg"}
+    assert set(collision.cite().data()["works"]) == {"Particula"}
+
+
+def test_failed_opaque_and_replaced_calculations(monkeypatch):
+    """A callback or a self-restoring substitute supplies no native chain."""
+    module = diffusion_coefficient
+    original = module._unobserved_mobility
+
+    def substitute(**kwargs):
+        monkeypatch.setattr(module, "_unobserved_mobility", original)
+        particles.get_particle_inertia_time(1e-6, 1000.0, 1.2, 1.5e-5)
+        return 1e11
+
+    class Override(float):
+        def __rmul__(self, other):
+            particles.get_particle_reynolds_number(1e-6, 1.0, 1.5e-5)
+            return 1.0
+
+    with citations.collect() as run:
+        with pytest.raises(ValueError):
+            particles.get_particle_settling_velocity_via_system_state(
+                1e-6, 1000.0, 298.0, 101325.0, shape_factor=0.5
+            )
+        particles.get_diffusion_coefficient(300.0, np.array([]))
+        particles.get_diffusion_coefficient(300.0, Override(1.0))
+        monkeypatch.setattr(module, "_unobserved_mobility", substitute)
+        particles.get_diffusion_coefficient_via_system_state(
+            1e-6, 298.0, 101325.0
+        )
+    assert not run.cite().snapshots()
+
+
+def test_volume_limits_and_activation():
+    """Dry guards, interior volume and the insoluble limit are distinct."""
+    with citations.collect() as dry:
+        assert particles.get_water_volume_from_kappa(1.0, 0.3, 0.0) == 0
+    assert _uses(dry) == {"particle.activation.volume_limits"}
+    with citations.collect() as interior:
+        assert particles.get_water_volume_from_kappa(1.0, 0.3, 0.5) == 0.3
+    assert _uses(interior) == {"particle.activation.volumes"}
+    with citations.collect() as insoluble:
+        particles.get_kappa_kohler_critical_dry_diameter(0.0, 1.001, 2e-9)
+    assert _uses(insoluble) == {"particle.activation.kelvin_limit"}
+    with citations.collect() as peaks:
+        particles.get_kappa_kohler_critical_saturation_ratio(
+            [0.0, 0.3], 1e-7, 2e-9
+        )
+    assert _uses(peaks) == _uses(insoluble) | {"particle.activation.kohler"}
+
+
+def test_ccn_selects_material_mixing_and_computed_kelvin_length():
+    """Empty padding and a supplied Kelvin length earn no extra work."""
+    state = seed_boxes("discrete")
+    common = ccn.CCNConfig(
+        saturation_ratios=[1.002],
+        water_index=0,
+        kappa=0.3,
+        kelvin_diameter=2e-9,
+    )
+    mixed = ccn.CCNConfig(
+        saturation_ratios=[1.002], water_index=0, material_kappa=[0, 0.2, 0.4]
+    )
+    with citations.collect() as supplied:
+        ccn.evaluate_ccn(state, common)
+    with citations.collect() as computed:
+        ccn.evaluate_ccn(state, mixed)
+    assert _uses(supplied) == {
+        "particle.activation.ccn",
+        "particle.activation.kohler",
+    }
+    assert _uses(computed) == _uses(supplied) | {
+        "particle.activation.kelvin_length",
+        "particle.activation.mixing",
+    }
+    state.particles.masses[..., 1:] = 0
+    with citations.collect() as empty:
+        ccn.evaluate_ccn(state, mixed)
+    assert not empty.cite().snapshots()
+    with citations.collect() as threshold_only:
+        ccn.evaluate_ccn(state, common)
+    assert _uses(threshold_only) == {"particle.activation.kohler"}
+
+
+def test_ccn_history_stages_all_rows():
+    """Only successful re-evaluation selects the equilibrium methods."""
+    from types import SimpleNamespace
+
+    state = seed_boxes("discrete")
+    config = ccn.CCNConfig(
+        saturation_ratios=[1.002],
+        kappa=0.3,
+        water_index=0,
+        kelvin_diameter=2e-9,
+    )
+    p = state.particles
+    data = SimpleNamespace(
+        arrays={
+            name: np.stack([v, v])
+            for name, v in (
+                ("particle_population", p.population),
+                ("particle_masses", p.masses),
+                ("volume", p.volume),
+            )
+        },
+        metadata={
+            "science": {
+                "distribution_type": "discrete",
+                "material_density_kg_m3": p.density,
+            }
+        },
+    )
+    with citations.collect() as run:
+        ccn.evaluate_ccn_history(data, config)
+    assert _uses(run) == {
+        "particle.activation.ccn",
+        "particle.activation.kohler",
+    }
+    data.arrays["volume"] = data.arrays["volume"][:1]
+    with citations.collect() as failed, pytest.raises(IndexError):
+        ccn.evaluate_ccn_history(data, config)
+    assert not failed.cite().snapshots()
+
+
+def test_shape_lookup_requires_the_tabulated_value(monkeypatch):
+    """A caller-defined drag factor is not a published cylinder entry."""
+    from particula.particles.properties.aerodynamic_size import (
+        AERODYNAMIC_SHAPE_FACTOR_DICT,
+        get_aerodynamic_shape_factor,
+    )
+
+    key = "cylinder_avg_aspect_10"
+    with citations.collect() as tabulated:
+        assert get_aerodynamic_shape_factor(key) == 1.43
+    assert _uses(tabulated) == {"particle.transport.shape_lookup"}
+    monkeypatch.setitem(AERODYNAMIC_SHAPE_FACTOR_DICT, key, 1.68)
+    with citations.collect() as changed:
+        assert get_aerodynamic_shape_factor(key) == 1.68
+    assert not changed.cite().snapshots()

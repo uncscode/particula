@@ -5,6 +5,7 @@ from operator import index
 
 import numpy as np
 
+from particula._citation_guard import unqualified
 from particula.execution.analysis_io import AnalysisResult
 from particula.execution.archive import read_archive, write_archive
 from particula.particles.properties.ccn import CCNConfig, _sample_state
@@ -28,6 +29,7 @@ class CCNObserver:
     retains number concentration; evaluate_ccn exposes individual thresholds.
     """
 
+    @unqualified
     def __init__(
         self, simulation, config, *, batch_size=32, max_bytes=64 << 20
     ):
@@ -136,6 +138,7 @@ class CCNObserver:
                 _ready(self.simulation)
                 self._record(_time(self.simulation))
 
+    @unqualified
     def _record(self, time):
         if self._check_start(time) == time:
             return

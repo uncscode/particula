@@ -17,7 +17,29 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.particles._property_citations import (
+    observing,
+    property_query,
+    require_native,
+    select,
+)
 
+
+def _growth_uses(activity, kappa, *, floor=False):
+    """Credit only represented interior values and flag boundary handling."""
+    if observing():
+        a, k = np.broadcast_arrays(activity, kappa)
+        require_native(np.all((a >= 0) & (a <= 1) & (k >= 0)))
+        interior = (a > 1e-16) & (a < 1)
+        if floor:
+            interior &= k >= 1e-16
+        if np.any(interior):
+            select("particle.activation.volumes")
+        if not np.all(interior):
+            select("particle.activation.volume_limits")
+
+
+@property_query()
 def get_solute_volume_from_kappa(
     volume_total: Union[float, np.ndarray],
     kappa: Union[float, np.ndarray],
@@ -52,6 +74,7 @@ def get_solute_volume_from_kappa(
           representation of hygroscopic growth and cloud condensation nucleus
           activity." Atmos. Chem. Phys.
     """
+    _growth_uses(water_activity, kappa, floor=True)
     kappa = np.maximum(kappa, 1e-16)
     dry = np.asarray(water_activity) <= 1e-16
     # Use a finite interior value for dry entries before selecting the limit.
@@ -60,6 +83,7 @@ def get_solute_volume_from_kappa(
     return volume_total * np.where(dry, 1.0, solute_fraction)
 
 
+@property_query()
 def get_water_volume_from_kappa(
     volume_solute: Union[float, NDArray[np.float64]],
     kappa: Union[float, NDArray[np.float64]],
@@ -94,6 +118,7 @@ def get_water_volume_from_kappa(
           representation of hygroscopic growth and cloud condensation nucleus
           activity." Atmos. Chem. Phys.
     """
+    _growth_uses(water_activity, kappa)
     activity = np.minimum(water_activity, 1 - 1e-16)
     dry = activity <= 1e-16
     safe_activity = np.where(dry, 0.5, activity)
@@ -101,6 +126,7 @@ def get_water_volume_from_kappa(
     return np.where(dry, 0.0, water_volume)[()]
 
 
+@property_query()
 def get_kappa_from_volumes(
     volume_solute: Union[float, np.ndarray],
     volume_water: Union[float, np.ndarray],
@@ -133,6 +159,12 @@ def get_kappa_from_volumes(
           representation of hygroscopic growth and cloud condensation nucleus
           activity." Atmos. Chem. Phys.
     """
+    if observing():
+        require_native(np.all((water_activity > 0) & (water_activity <= 1)))
+        if np.any(water_activity < 1):
+            select("particle.activation.volumes")
+        if np.any(water_activity == 1):
+            select("particle.activation.volume_limits")
     # Avoid division by zero
     water_activity = np.where(
         water_activity > 1 - 1e-16, 1 - 1e-16, water_activity

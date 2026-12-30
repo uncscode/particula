@@ -117,5 +117,99 @@
     "issue": "10",
     "page": "1065-1078",
     "DOI": "10.1080/02786826.2012.690543"
+  },
+  {
+    "id": "Zhou2001InertialParticles",
+    "type": "article-journal",
+    "title": "Modelling turbulent collision of bidisperse inertial particles",
+    "author": [
+      {"family": "Zhou", "given": "Yong"},
+      {"family": "Wexler", "given": "Anthony S."},
+      {"family": "Wang", "given": "Lian-Ping"}
+    ],
+    "issued": {"date-parts": [[2001]]},
+    "container-title": "Journal of Fluid Mechanics",
+    "page": "77-104",
+    "DOI": "10.1017/S0022112000003372",
+    "volume": "433"
+  },
+  {
+    "id": "Kulkarni2011Transport",
+    "type": "document",
+    "title": "Fundamentals of Single Particle Transport",
+    "author": [
+      {"family": "Kulkarni", "given": "Pramod"},
+      {"family": "Baron", "given": "Paul A."},
+      {"family": "Willeke", "given": "Klaus"}
+    ],
+    "issued": {"date-parts": [[2011]]},
+    "container-title": "Aerosol Measurement",
+    "page": "15-30",
+    "DOI": "10.1002/9781118001684.ch2",
+    "publisher": "Wiley",
+    "note": "Chapter 2",
+    "URL": "https://stacks.cdc.gov/view/cdc/192970"
+  },
+  {
+    "id": "DeCarlo2004Morphology",
+    "type": "article-journal",
+    "title": "Particle Morphology and Density Characterization by Combined Mobility and Aerodynamic Diameter Measurements. Part 1: Theory",
+    "author": [
+      {"family": "DeCarlo", "given": "Peter F."},
+      {"family": "Slowik", "given": "Jay G."},
+      {"family": "Worsnop", "given": "Douglas R."},
+      {"family": "Davidovits", "given": "Paul"},
+      {"family": "Jimenez", "given": "Jose L."}
+    ],
+    "issued": {"date-parts": [[2004]]},
+    "container-title": "Aerosol Science and Technology",
+    "page": "1185-1205",
+    "DOI": "10.1080/027868290903907",
+    "volume": "38"
+  },
+  {
+    "id": "Karunarathne2017Drag",
+    "type": "document",
+    "title": "Comparison of the influence of drag models in CFD simulation of particle mixing and segregation in a rotating cylinder",
+    "author": [
+      {"family": "Karunarathne", "given": "Sumudu S."},
+      {"family": "Tokheim", "given": "Lars-André"}
+    ],
+    "issued": {"date-parts": [[2017]]},
+    "container-title": "Linköping Electronic Conference Proceedings",
+    "page": "151-156",
+    "DOI": "10.3384/ecp17138151",
+    "volume": "138"
+  },
+  {
+    "id": "Ren2018CCN",
+    "type": "article-journal",
+    "title": "Using different assumptions of aerosol mixing state and chemical composition to predict CCN concentrations based on field measurements in urban Beijing",
+    "author": [
+      {"family": "Ren", "given": "Jingye"},
+      {"family": "Zhang", "given": "Fang"},
+      {"family": "Wang", "given": "Yuying"},
+      {"family": "Collins", "given": "Don"},
+      {"family": "Fan", "given": "Xinxin"},
+      {"family": "Jin", "given": "Xiaoai"},
+      {"family": "Xu", "given": "Weiqi"},
+      {"family": "Sun", "given": "Yele"},
+      {"family": "Cribb", "given": "Maureen"},
+      {"family": "Li", "given": "Zhanqing"}
+    ],
+    "issued": {"date-parts": [[2018]]},
+    "container-title": "Atmospheric Chemistry and Physics",
+    "page": "6907-6921",
+    "DOI": "10.5194/acp-18-6907-2018",
+    "volume": "18"
+  },
+  {
+    "id": "Hinds2007Mechanics",
+    "type": "document",
+    "title": "An Introduction to Aerosol Mechanics, I & II",
+    "author": [{"family": "Hinds", "given": "William C."}],
+    "issued": {"date-parts": [[2007]]},
+    "note": "AAAR Conference tutorial, Reno, NV",
+    "URL": "https://cires1.colorado.edu/jimenez-group/UsrMtgs/UsersMtg8/HindsAAARTutorial.2007.pdf"
   }
 ]

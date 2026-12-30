@@ -4,7 +4,7 @@ compiled models in Qian et al. (2022).
 Qian, W., Kronenburg, A., Hui, X., Lin, Y., & Karsch, M. (2022).
 Effects of agglomerate characteristics on their collision kernels in
 the free molecular regime. Journal of Aerosol Science, 159.
-https://doi.org/10.1016/j.jaerosci.2021.10586
+https://doi.org/10.1016/j.jaerosci.2021.105868
 """
 
 from typing import Union
@@ -12,9 +12,11 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.particles._property_citations import property_query
 from particula.util.validate_inputs import validate_inputs
 
 
+@property_query("particle.collision.mg1988")
 @validate_inputs(
     {
         "gyration_radius": "nonnegative",
@@ -50,6 +52,7 @@ def get_collision_radius_mg1988(
     return gyration_radius
 
 
+@property_query("particle.collision.sr1992")
 @validate_inputs(
     {
         "gyration_radius": "positive",
@@ -94,6 +97,7 @@ def get_collision_radius_sr1992(
     return np.sqrt((fractal_dimension + 2) / 3) * gyration_radius
 
 
+@property_query("particle.collision.mzg2002")
 @validate_inputs(
     {
         "gyration_radius": "positive",
@@ -137,6 +141,7 @@ def get_collision_radius_mzg2002(
     return 1.037 * (fractal_prefactor**0.077) * gyration_radius
 
 
+@property_query("particle.collision.tt2012")
 @validate_inputs(
     {
         "fractal_dimension": "positive",
@@ -193,6 +198,7 @@ def get_collision_radius_tt2012(
     return pair_radius / 2
 
 
+@property_query("particle.collision.wq2022_rg")
 @validate_inputs(
     {
         "gyration_radius": "positive",
@@ -240,6 +246,7 @@ def get_collision_radius_wq2022_rg(
     ) * radius_monomer
 
 
+@property_query("particle.collision.wq2022_rg_df")
 @validate_inputs(
     {
         "fractal_dimension": "positive",
@@ -294,6 +301,7 @@ def get_collision_radius_wq2022_rg_df(
     ) * radius_monomer
 
 
+@property_query("particle.collision.wq2022_rg_df_k0")
 @validate_inputs(
     {
         "fractal_dimension": "positive",
@@ -355,6 +363,7 @@ def get_collision_radius_wq2022_rg_df_k0(
     ) * radius_monomer
 
 
+@property_query("particle.collision.wq2022_rg_df_k0_a13")
 @validate_inputs(
     {
         "fractal_dimension": "positive",

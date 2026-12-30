@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "module": "particula/particles/properties/convert_kappa_volumes.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "particle-transport/methods.json",
+  "imports": [
+    "from numpy.typing import NDArray",
+    "from particula.particles._property_citations import observing, property_query, require_native, select",
+    "from typing import Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "support", "status": "no-independent-claim", "reason": "Bind the CPU helpers and decorators. Importing this module records no calculation."}
+      ],
+      "calls": {}
+    },
+    "_growth_uses": {
+      "decisions": [
+        {"branch": "support", "status": "no-independent-claim", "reason": "Distinguish interior activity from dry defaults, cap and optional κ floor, retaining mixed-vector evidence."}
+      ],
+      "calls": {
+        "np.all": {"status": "reviewed", "reason": "Require the condition across the array."},
+        "np.any": {"status": "reviewed", "reason": "Detect a represented branch or invalid lane."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "Align the inputs without changing their units."},
+        "observing": {"status": "reviewed", "reason": "Skip evidence work when collection is absent or masked."},
+        "require_native": {"status": "reviewed", "reason": "Disqualify opaque inputs or an invalid physical domain."},
+        "select": {"status": "reviewed", "reason": "Stage only the selected branch in this direct query."}
+      }
+    },
+    "get_solute_volume_from_kappa": {
+      "decisions": [
+        {"branch": "volumes", "status": "mapped", "scope": "particle.activation.volumes", "reason": "Use supplied water activity and additive volumes in common units. No activity model or Kelvin length is calculated."},
+        {"branch": "volume limits", "status": "pending", "scope": "particle.activation.volume_limits", "reason": "Numerical endpoint handling carries no credit for the interior relation on that lane."}
+      ],
+      "calls": {
+        "_growth_uses": {"status": "reviewed", "reason": "Delegate to the reviewed _growth_uses branch in this module."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare the numerical array for the reviewed operation."},
+        "np.maximum": {"status": "reviewed", "reason": "Retain the larger operand at the specified numerical boundary."},
+        "np.where": {"status": "reviewed", "reason": "Select the appropriate numerical branch elementwise."},
+        "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."}
+      }
+    },
+    "get_water_volume_from_kappa": {
+      "decisions": [
+        {"branch": "volumes", "status": "mapped", "scope": "particle.activation.volumes", "reason": "Use supplied water activity and additive volumes in common units. No activity model or Kelvin length is calculated."},
+        {"branch": "volume limits", "status": "pending", "scope": "particle.activation.volume_limits", "reason": "Numerical endpoint handling carries no credit for the interior relation on that lane."}
+      ],
+      "calls": {
+        "_growth_uses": {"status": "reviewed", "reason": "Delegate to the reviewed _growth_uses branch in this module."},
+        "np.minimum": {"status": "reviewed", "reason": "Select the smaller operand at the specified numerical boundary."},
+        "np.where": {"status": "reviewed", "reason": "Select the appropriate numerical branch elementwise."},
+        "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."}
+      }
+    },
+    "get_kappa_from_volumes": {
+      "decisions": [
+        {"branch": "volumes", "status": "mapped", "scope": "particle.activation.volumes", "reason": "Use supplied water activity and additive volumes in common units. No activity model or Kelvin length is calculated."},
+        {"branch": "volume limits", "status": "pending", "scope": "particle.activation.volume_limits", "reason": "Numerical endpoint handling carries no credit for the interior relation on that lane."}
+      ],
+      "calls": {
+        "np.all": {"status": "reviewed", "reason": "Require the condition across the array."},
+        "np.any": {"status": "reviewed", "reason": "Detect a represented branch or invalid lane."},
+        "np.where": {"status": "reviewed", "reason": "Select the appropriate numerical branch elementwise."},
+        "observing": {"status": "reviewed", "reason": "Skip evidence work when collection is absent or masked."},
+        "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."},
+        "require_native": {"status": "reviewed", "reason": "Disqualify opaque inputs or an invalid physical domain."},
+        "select": {"status": "reviewed", "reason": "Stage only the selected branch in this direct query."}
+      }
+    },
+    "get_water_volume_in_mixture": {
+      "decisions": [
+        {"branch": "support", "status": "no-independent-claim", "reason": "Solve the supplied water volume fraction identity without invoking κ or predicting activity."}
+      ],
+      "calls": {}
+    }
+  }
+}

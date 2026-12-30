@@ -7,6 +7,12 @@ from numpy.typing import NDArray
 
 from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity
 from particula.gas.properties.mean_free_path import _unobserved_path
+from particula.particles._property_citations import (
+    AIR,
+    checked,
+    positive_intermediates,
+    property_query,
+)
 from particula.particles.properties.aerodynamic_mobility_module import (
     _unobserved_mobility,
 )
@@ -20,6 +26,7 @@ from particula.util.constants import BOLTZMANN_CONSTANT
 from particula.util.validate_inputs import validate_inputs
 
 
+@property_query("particle.transport.diffusion")
 @validate_inputs(
     {
         "temperature": "positive",
@@ -69,6 +76,9 @@ def get_diffusion_coefficient(
     return boltzmann_constant * temperature * aerodynamic_mobility
 
 
+@property_query(
+    "particle.transport.diffusion", "particle.transport.mobility.numpy", *AIR
+)
 def get_diffusion_coefficient_via_system_state(
     particle_radius: Union[float, NDArray[np.float64]],
     temperature: float,
@@ -112,28 +122,46 @@ def get_diffusion_coefficient_via_system_state(
           https://en.wikipedia.org/wiki/Diffusion#Mass_diffusion
     """
     # Step 1: Calculate gas properties
-    _dynamic_viscosity = _unobserved_viscosity(temperature=temperature)
-    _mean_free_path = _unobserved_path(
+    _dynamic_viscosity = checked(_unobserved_viscosity, _VISCOSITY)(
+        temperature=temperature
+    )
+    _mean_free_path = checked(_unobserved_path, _PATH)(
         temperature=temperature,
         pressure=pressure,
         dynamic_viscosity=_dynamic_viscosity,
     )
 
     # Step 2: Particle properties in fluid
-    _knudsen_number = get_knudsen_number(
+    _knudsen_number = checked(get_knudsen_number, _KNUDSEN)(
         mean_free_path=_mean_free_path, particle_radius=particle_radius
     )
-    _slip_correction_factor = get_cunningham_slip_correction(
+    _slip_correction_factor = checked(get_cunningham_slip_correction, _SLIP)(
         knudsen_number=_knudsen_number,
     )
-    _aerodynamic_mobility = _unobserved_mobility(
+    _aerodynamic_mobility = checked(_unobserved_mobility, _MOBILITY)(
         particle_radius=particle_radius,
         slip_correction_factor=_slip_correction_factor,
         dynamic_viscosity=_dynamic_viscosity,
     )
 
+    positive_intermediates(
+        _dynamic_viscosity,
+        _mean_free_path,
+        _knudsen_number,
+        _slip_correction_factor,
+        _aerodynamic_mobility,
+    )
     # Step 3: Calculate the particle diffusion coefficient
-    return get_diffusion_coefficient(
+    return checked(get_diffusion_coefficient, _DIFFUSION)(
         temperature=temperature,
         aerodynamic_mobility=_aerodynamic_mobility,
     )
+
+
+# Compare the functions actually dispatched during a direct query.
+_VISCOSITY = _unobserved_viscosity
+_PATH = _unobserved_path
+_KNUDSEN = get_knudsen_number
+_SLIP = get_cunningham_slip_correction
+_MOBILITY = _unobserved_mobility
+_DIFFUSION = get_diffusion_coefficient
