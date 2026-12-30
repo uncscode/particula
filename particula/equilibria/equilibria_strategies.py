@@ -241,13 +241,15 @@ class LiquidVaporPartitioningStrategy(EquilibriaStrategy):
             **mixture_inputs (Any): For a configured activity model only.
                 Omit the BAT arrays and pass `temperature` [K] with either
                 `species_inventory` or both `inventories` and
-                `saturation_concentrations`.
+                `saturation_concentrations`. For `species_inventory`, leave
+                `water_activity=None` when constructing the strategy so the
+                water reservoir is closed.
 
         Raises:
             TypeError: If required BAT inputs are missing or the two input
                 interfaces are mixed.
-            ValueError: If BAT inputs are empty, have incompatible shapes
-                or contain invalid species or phase properties.
+            ValueError: If BAT input shapes or properties are invalid, or
+                if water activity is prescribed with `species_inventory`.
             RuntimeError: If a BAT balance fails.
         """
         legacy = (
