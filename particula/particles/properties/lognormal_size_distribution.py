@@ -27,8 +27,9 @@ def get_lognormal_pdf_distribution(
 
     Each mode integrates to its full `number_of_particles` entry on
     `x_values`, even if the grid captures only a tail. To estimate the
-    number below a size cut, span and resolve every mode first, then
-    integrate the returned density up to the cut.
+    number below a size cut, use a grid that spans and resolves every
+    mode and includes the cut as a grid point. Then integrate the
+    returned density up to and including that point.
 
     For mode $i$, let $N_i$ be its requested number, $m_i$ its median
     and $s_i$ the natural log of its geometric standard deviation (GSD).
@@ -108,8 +109,9 @@ def get_lognormal_pmf_distribution(
 
     Each mode's bin counts sum to its full `number_of_particles` entry
     on `x_values`, even if the grid captures only a tail. To estimate
-    the number below a size cut, span and resolve every mode first,
-    then sum the bins below the cut.
+    the number below a size cut, use a grid that spans and resolves every
+    mode and includes the cut as a grid point. Then sum the bin counts
+    where `x_values` is strictly below the cut.
 
     For mode $i$, let $N_i$ be its requested number and $f_i$ its
     lognormal density with median $m_i$ and SciPy shape parameter
