@@ -4,7 +4,7 @@
   "catalog": "particula/citations/catalog",
   "topic": "util/methods.json",
   "imports": [
-    "from ._capture import record_grid",
+    "from ._capture import grid_eligible, record_grid",
     "from .thermo_import import Chemical",
     "from numpy.typing import NDArray",
     "from particula._citation_guard import unqualified",
@@ -25,7 +25,8 @@
       ],
       "calls": {
         "_evaluate": {"status": "reviewed", "reason": "Convert temperatures and query the backend under suppression."},
-        "record_grid": {"status": "reviewed", "reason": "Check the backend and grid before publishing."}
+        "grid_eligible": {"status": "reviewed", "reason": "Check the backend and raw temperature before conversion."},
+        "record_grid": {"status": "reviewed", "reason": "Check the complete converted grid and results before publishing."}
       }
     },
     "_evaluate": {

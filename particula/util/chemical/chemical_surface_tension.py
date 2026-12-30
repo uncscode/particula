@@ -7,7 +7,7 @@ from numpy.typing import NDArray
 
 from particula._citation_guard import unqualified
 
-from ._capture import record_grid
+from ._capture import grid_eligible, record_grid
 from .thermo_import import Chemical
 
 
@@ -48,15 +48,9 @@ def get_chemical_surface_tension(
     References:
         - [Thermo Chemical](https://thermo.readthedocs.io/thermo.chemical.html)
     """
+    eligible = grid_eligible(Chemical, chemical_identifier, temperature)
     result, temps = _evaluate(chemical_identifier, temperature)
-    record_grid(
-        "util.chemical.surface_tension",
-        Chemical,
-        chemical_identifier,
-        temperature,
-        temps,
-        result,
-    )
+    record_grid("util.chemical.surface_tension", eligible, temps, result)
     return result
 
 

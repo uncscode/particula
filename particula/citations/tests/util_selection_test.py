@@ -177,3 +177,26 @@ def test_blank_names_and_replaced_providers(monkeypatch):
         assert util.get_chemical_search("water") == "water"
         assert util.get_chemical_surface_tension("water", 300) == 0.05
     assert not run.cite().snapshots()
+
+
+@pytest.mark.parametrize("cycle", [False, True])
+def test_temperature_conversion_cannot_rewrite_evidence(cycle):
+    """A converter can replace itself with a number or the list itself."""
+    pytest.importorskip("thermo")
+
+    class Temperature:
+        def __float__(self):
+            values[0] = values if cycle else 298.15
+            return 298.15
+
+    for query in (
+        util.get_chemical_vapor_pressure,
+        util.get_chemical_surface_tension,
+    ):
+        values = [Temperature()]
+        reference = query("water", values)
+        values = [Temperature()]
+        with citations.collect() as run:
+            result = query("water", values)
+        np.testing.assert_array_equal(result, reference)
+        assert not run.cite().snapshots()
