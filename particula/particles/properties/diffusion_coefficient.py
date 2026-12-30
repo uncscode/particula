@@ -101,8 +101,13 @@ def get_diffusion_coefficient_via_system_state(
         ```
 
     References:
-        - Millikan, R. A. (1923). "On the elementary electrical charge and the
-          Avogadro constant." Physical Review, 2(2), 109–143. [check]
+        - Millikan, R. A. (1913). "On the Elementary Electrical Charge and
+          the Avogadro Constant." Physical Review, 2(2), 109–143.
+          https://doi.org/10.1103/PhysRev.2.109
+          Equation (2) gives a first-order slip correction to Stokes' law
+          for falling oil drops. Here, `get_cunningham_slip_correction` uses
+          the Davies fit, and `get_diffusion_coefficient` applies the
+          Einstein relation to the slip-corrected mobility.
         - "Mass Diffusion," Wikipedia,
           https://en.wikipedia.org/wiki/Diffusion#Mass_diffusion
     """
