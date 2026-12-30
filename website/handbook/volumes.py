@@ -172,7 +172,10 @@ def volume_pages(number, edition):
     pages = front.front_pages(edition, cover_scene=scene)
     cover = pages["cover"]
     cover.set("class", "cover volume")
-    cover.find("img").set("alt", f"{front.TITLE}. {label}. {scene}")
+    edition_text = front.edition_label(edition)
+    cover.find("img").set(
+        "alt", f"{front.TITLE}. {label}. {edition_text}. {scene}"
+    )
     page = pages["titlepage"]
     subtitle = html.Element("p", {"class": "volume-label"})
     page.find("h1").addnext(subtitle)
@@ -265,7 +268,7 @@ def export(folder, part, ids, assets, source, number, edition, indexes):
     all_ids = {**{k: k for k in front.FRONT}, **subset}
     build.prepare_export(nav, all_ids, articles)
     title = front.TITLE + " · " + label
-    full_title = title + " · " + edition
+    full_title = front.edition_title(title, edition)
     pdf = folder / (build.NAME + ".pdf")
     epub = folder / (build.NAME + ".epub")
     build.print_book(

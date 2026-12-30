@@ -69,7 +69,20 @@ class EditionTests(unittest.TestCase):
             self.assertTrue(valid_edition(version))
         for version in ("v1", "v01.0.0", "1.0.0", "2027.01.1", "v0.1.0-rc1"):
             self.assertFalse(valid_edition(version))
-        self.assertEqual(edition_label("v1.0.0"), "Edition v1.0.0")
+        for edition in ("v0.1.0", "v0.1.1"):
+            self.assertEqual(
+                edition_label(edition), f"Preview edition {edition}"
+            )
+        for edition in ("v0.1.2", "v0.2.0", "v0.10.0", "v1.0.0"):
+            self.assertEqual(edition_label(edition), f"Edition {edition}")
+
+    def test_regular_front_matter(self):
+        """The combined cover description, title and citation agree."""
+        pages = front_pages("v0.2.0")
+        label = "Edition v0.2.0"
+        self.assertIn(label, pages["cover"].find("img").get("alt"))
+        self.assertEqual(pages["titlepage"].findall("p")[1].text, label)
+        self.assertEqual(pages["copyright"].text_content().count(label), 2)
 
     def test_front_matter(self):
         """Preserve attribution and the complete license in the preview."""

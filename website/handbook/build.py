@@ -16,7 +16,7 @@ from urllib.parse import unquote, urljoin, urlsplit
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 from credits import add_credits
-from front import FRONT, TITLE, front_pages, render_cover
+from front import FRONT, TITLE, edition_title, front_pages, render_cover
 from lxml import etree, html
 from PIL import Image
 from playwright.sync_api import sync_playwright
@@ -481,7 +481,8 @@ def epub(out, edition, nav, ids, articles, images, *, title=TITLE, part=None):
  unique-identifier="uid">
 <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
 <dc:identifier id="uid">{BASE}theory/editions/{identifier}</dc:identifier>
-<dc:title>{escape(title)} · {edition}</dc:title><dc:language>en</dc:language>
+<dc:title>{escape(edition_title(title, edition))}</dc:title>
+<dc:language>en</dc:language>
 <dc:creator>Particula contributors</dc:creator>
 <dc:rights>MIT License for Particula material. For third-party terms,
 see Sources and permissions.</dc:rights>
@@ -533,7 +534,7 @@ def main():
     prepare_export(nav, ids, articles)
     print_book(
         args.output / (NAME + ".pdf"),
-        TITLE + " · " + args.edition,
+        edition_title(TITLE, args.edition),
         contents(nav, ids),
         articles,
         images,

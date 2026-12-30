@@ -16,10 +16,15 @@ FRONT = {
 
 
 def edition_label(edition):
-    """Identify development editions in the book itself."""
-    return (
-        "Preview edition " if edition.startswith("v0.") else "Edition "
-    ) + edition
+    """Only the two published previews carry a preview label."""
+    if edition in {"v0.1.0", "v0.1.1"}:
+        return f"Preview edition {edition}"
+    return f"Edition {edition}"
+
+
+def edition_title(title, edition):
+    """Keep PDF, EPUB and volume report titles consistent."""
+    return f"{title} · {edition_label(edition)}"
 
 
 def render_cover(edition, output):
