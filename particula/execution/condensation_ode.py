@@ -616,6 +616,7 @@ class CondensationODE:
         with forcing_interval(self, bound) as endpoint:
             return self.solver.step(endpoint)
 
+    @unqualified
     def snapshot(self):
         """Return detached accepted native state, including forcing."""
         state = self._unpack(self.time, self.solver.state)

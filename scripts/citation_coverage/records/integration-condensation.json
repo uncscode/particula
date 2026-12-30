@@ -195,7 +195,7 @@
       }
     },
     "CondensationODE.snapshot": {
-      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Read accepted state and reconstruct statistical particles if needed. No integration."}],
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Read accepted state and reconstruct statistical particles if needed. Mask passive forcing callbacks and record no integration."}],
       "calls": {
         "self._statistical_layout.restore": {"status": "unindexed", "reason": "Condensation physics or provider selection outside the numerical method claim."},
         "self._unpack": {"status": "reviewed", "reason": "Local delegation covered by the named definition."}
