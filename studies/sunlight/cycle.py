@@ -274,6 +274,9 @@ def _compare_payloads(copies, run, checkpoints):
 
 def _schedule(end, step):
     """Keep each full step and the exact endpoint, including fractional s."""
+    # Retain integer JSON timestamps for the original whole-second runs.
+    if step.is_integer():
+        step = int(step)
     times = [0]
     while times[-1] < end:
         stop = min(times[-1] + step, end)
@@ -303,7 +306,7 @@ def trajectory(
 
     run, process = fresh()
     end = history["times_s"][-1]
-    times = _schedule(end, step)
+    times = _schedule(end, run.time_step)
     splits = ()
     if checkpoints is not None:
         splits = _restart_pair(history, restart_times)

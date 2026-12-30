@@ -305,3 +305,22 @@ def test_fractional_end(step, expected):
     result = trajectory(history, step=step)
     assert result["times_s"] == expected
     assert np.all(np.diff(result["times_s"]) <= step)
+
+
+@pytest.mark.parametrize(
+    ("knots", "step", "rate"),
+    [
+        ([0, 0.35, 0.82, 1], np.float32(0.1), 0.0),
+        ([0, 20, 120, 180], np.float32(37.6), K),
+    ],
+)
+def test_validated_outer_clock(knots, step, rate):
+    """Use the owner's float clock and keep the full record JSON-safe."""
+    history = pulse()
+    history["times_s"] = knots
+    owner, _ = simulation(history, step=step, k=rate)
+    expected = trajectory(history, step=owner.time_step, k=rate)
+    actual = trajectory(history, step=step, k=rate)
+    assert json.dumps(actual, allow_nan=False) == json.dumps(
+        expected, allow_nan=False
+    )
