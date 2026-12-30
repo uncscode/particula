@@ -109,6 +109,9 @@ def test_native_vapor_path_and_low_accommodation(viscosity, alpha):
     np.testing.assert_allclose(actual, expected, rtol=1e-12, atol=0)
     if alpha < 1e-9:
         np.testing.assert_allclose(iso / actual, 1.0, rtol=1e-7)
+    strategy._latent_heat_strategy = None
+    unheated = strategy.mass_transfer_rate(particle, gas, T, P, viscosity)
+    np.testing.assert_allclose(unheated[:, 0], iso, rtol=1e-12, atol=0)
     strategy.heat_transition_factor = np.ones(3)
     with pytest.raises(ValueError, match="full-gas"):
         strategy.mass_transfer_rate(particle, gas, T, P)
@@ -137,7 +140,9 @@ def test_broadcast_and_zero_limits():
     assert np.all((actual[:, 2] < 0) & (actual[:, 2] > iso[:, 2]))
 
 
-@pytest.mark.parametrize("bad", [0, -1, 1.1, np.inf, np.nan, None])
+@pytest.mark.parametrize(
+    "bad", [0, -1, 1.1, np.inf, np.nan, None, True, np.array([True]), [], "1"]
+)
 def test_invalid_factors(bad):
     """The helper needs a pair. The strategy derives the vapor factor."""
     for vapor, heat in ((bad, 1), (1, bad)):
@@ -157,3 +162,19 @@ def test_invalid_factors(bad):
     if bad is not None:
         with pytest.raises(ValueError, match="heat_transition_factor"):
             par.dynamics.CondensationLatentHeat(M, heat_transition_factor=bad)
+
+
+def test_extreme_heat_limitation_and_nonpositive_resistance():
+    """The finite result can be representable even if f_v/f_h overflows."""
+    rate = par.dynamics.get_mass_transfer_rate_latent_heat
+    factors = dict(vapor_transition_factor=0.9, heat_transition_factor=1e-310)
+    args = (1.0, 1.0, T, M)
+    iso = par.dynamics.get_mass_transfer_rate(*args)
+    assert rate(*args, 0.0, K, SAT, D, **factors) == iso
+    actual = rate(*args, L, K, SAT, D, **factors)
+    slope = SAT * M / (R * T**2) * (L * M / (R * T) - 1)
+    expected = iso / (D * slope * L * 0.9 / K) * 1e-310
+    assert actual > 0
+    assert actual / expected == pytest.approx(1.0, rel=1e-6)
+    with pytest.raises(ValueError, match="Thermal resistance"):
+        rate(*args, 1e5, K, SAT, D, **factors)

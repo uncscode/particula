@@ -369,6 +369,7 @@ def _thermodynamics_config_for_warp_state(gas: Any, wp: Any) -> Any:
 
 def _real_warp_condensation_state(
     *,
+    heat_transition_factor: Any | None = None,
     latent_heat: Any | None = None,
     energy_transfer: Any | None = None,
     thermal_work: Any | None = None,
@@ -439,6 +440,7 @@ def _real_warp_condensation_state(
             environment,
             thermodynamics,
             mass_transfer=mass_transfer,
+            heat_transition_factor=heat_transition_factor,
             latent_heat=latent_heat,
             energy_transfer=energy_transfer,
             thermal_work=thermal_work,
@@ -1400,15 +1402,19 @@ def test_warp_execution_propagates_direct_energy_error_without_latent_heat(
 
 
 @pytest.mark.warp
-def test_warp_execution_rejects_invalid_latent_heat_before_resolution(
+@pytest.mark.parametrize("field", ["latent_heat", "heat_transition_factor"])
+def test_warp_execution_rejects_invalid_heat_sidecar_before_resolution(
     monkeypatch: pytest.MonkeyPatch,
+    field: str,
 ) -> None:
     """Test profile-required latent heat validates before kernel resolution."""
     import particula.execution.adapters.condensation as condensation
 
     wp = pytest.importorskip("warp")
     particles, gas, environment = _warp_state_inputs()
-    latent_heat = wp.ones(2, dtype=wp.float64, device="cpu")
+    latent_heat = wp.ones(
+        2 if field == "latent_heat" else 1, dtype=wp.float64, device="cpu"
+    )
     energy_transfer = wp.zeros((1, 1), dtype=wp.float64, device="cpu")
     p2_state = condensation.WarpCondensationState(
         CondensationExecutionConfig(_configuration(latent_heat=True)),
@@ -1417,6 +1423,9 @@ def test_warp_execution_rejects_invalid_latent_heat_before_resolution(
         environment,
         _thermodynamics_config_for_warp_state(gas, wp),
         latent_heat=latent_heat,
+        heat_transition_factor=wp.ones(2, dtype=wp.float64, device="cpu")
+        if field == "heat_transition_factor"
+        else None,
         energy_transfer=energy_transfer,
         species_binding=_one_species_binding(particles, gas),
     )
@@ -1435,7 +1444,7 @@ def test_warp_execution_rejects_invalid_latent_heat_before_resolution(
         return object()
 
     monkeypatch.setattr(condensation, "_get_condensation_step_gpu", resolve)
-    with pytest.raises(ValueError, match="latent_heat"):
+    with pytest.raises(ValueError, match=field):
         WarpCondensationExecutionAdapter().execute(
             WarpCondensationExecutionState(p2_state, 1.0)
         )
@@ -1505,11 +1514,20 @@ def test_warp_execution_reaches_direct_deferred_work_validation(
 
 
 @pytest.mark.warp
-def test_warp_execution_omitted_and_zero_latent_heat_are_isothermal() -> None:
+@pytest.mark.parametrize("independent", [False, True])
+def test_warp_execution_omitted_and_zero_latent_heat_are_isothermal(
+    independent,
+) -> None:
     """Test omitted and all-zero latent heat retain the isothermal result."""
     wp = pytest.importorskip("warp")
     omitted_state, omitted_transfer, omitted_particles, omitted_gas = (
-        _real_warp_condensation_state()
+        _real_warp_condensation_state(
+            heat_transition_factor=wp.full(
+                2, 0.4, dtype=wp.float64, device="cpu"
+            )
+            if independent
+            else None
+        )
     )
     zero_heat = wp.zeros(2, dtype=wp.float64, device="cpu")
     zero_state, zero_transfer, zero_particles, zero_gas = (

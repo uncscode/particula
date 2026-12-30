@@ -19,9 +19,8 @@ import warp as wp
 
 import particula.util.constants as constants
 from particula.gpu.dynamics.condensation_funcs import (
-    _mass_transfer_rate_latent_heat_wp,
     _thermal_conductivity_wp,
-    _thermal_diffusion_term_wp,
+    _transition_rate_wp,
     first_order_mass_transport_k_wp,
     mass_transfer_rate_wp,
 )
@@ -538,6 +537,7 @@ def _fused_proposal_gate_bound_kernel(  # noqa: C901
     latent_heat_enabled: wp.int32,
     heat_transition_factor: wp.array(dtype=wp.float64),
     independent_heat: wp.int32,
+    failure: wp.array(dtype=wp.int32),
     dynamic_viscosity: wp.array(dtype=wp.float64),
     mean_free_path: wp.array(dtype=wp.float64),
     temperature: wp.array(dtype=wp.float64),
@@ -713,7 +713,7 @@ def _fused_proposal_gate_bound_kernel(  # noqa: C901
                 radius, transition, diffusion_value
             )
             val = (
-                _mass_transfer_rate_latent_heat_wp(
+                _transition_rate_wp(
                     pressure_delta,
                     mass_transport,
                     temperature_value,
@@ -721,17 +721,18 @@ def _fused_proposal_gate_bound_kernel(  # noqa: C901
                     species_latent_heat,
                     thermal_conductivity,
                     surface_vapor_pressure,
-                    _thermal_diffusion_term_wp(
-                        diffusion_value,
-                        transition,
-                        heat_transition_factor,
-                        independent_heat,
-                        gas_idx,
-                    ),
+                    diffusion_value,
                     _GAS_R,
+                    transition,
+                    heat_transition_factor,
+                    independent_heat,
+                    gas_idx,
                 )
                 * time_step
             )
+        if independent_heat != 0 and not wp.isfinite(val):
+            wp.atomic_cas(failure, 0, 0, 15)
+            val = wp.float64(0.0)
         if write_work != 0:
             work_mass_transfer[box_idx, particle_idx, species_idx] = val
         if val < zero:
@@ -770,6 +771,7 @@ def _fused_proposal_mixed_precision_kernel(  # noqa: C901
     latent_heat_enabled: wp.int32,
     heat_transition_factor: wp.array(dtype=wp.float64),
     independent_heat: wp.int32,
+    failure: wp.array(dtype=wp.int32),
     dynamic_viscosity: wp.array(dtype=wp.float64),
     mean_free_path_f32: wp.array(dtype=wp.float32),
     inv_rt_f32: wp.array(dtype=wp.float32),
@@ -969,7 +971,7 @@ def _fused_proposal_mixed_precision_kernel(  # noqa: C901
                 wp.float64(r32), wp.float64(tr32), diffusion_value
             )
             val = (
-                _mass_transfer_rate_latent_heat_wp(
+                _transition_rate_wp(
                     pressure_delta,
                     mass_transport,
                     temperature_value,
@@ -977,17 +979,18 @@ def _fused_proposal_mixed_precision_kernel(  # noqa: C901
                     species_latent_heat,
                     thermal_conductivity,
                     surface_vapor_pressure,
-                    _thermal_diffusion_term_wp(
-                        diffusion_value,
-                        wp.float64(tr32),
-                        heat_transition_factor,
-                        independent_heat,
-                        gas_idx,
-                    ),
+                    diffusion_value,
                     _GAS_R,
+                    wp.float64(tr32),
+                    heat_transition_factor,
+                    independent_heat,
+                    gas_idx,
                 )
                 * time_step
             )
+        if independent_heat != 0 and not wp.isfinite(val):
+            wp.atomic_cas(failure, 0, 0, 15)
+            val = wp.float64(0.0)
         if write_work != 0:
             work_mass_transfer[box_idx, particle_idx, species_idx] = val
         if val < zero64:
@@ -1641,7 +1644,10 @@ def _single_launch_4substep_isothermal_coop(  # noqa: C901
     """Execute all 4 single-vapor substeps in one cooperative block launch."""
     box, tid = wp.tid()
     if failure:
-        if failure[0] != 0:
+        # A peer block can latch a heat failure during this launch. Keep
+        # every exit uniform across threads participating in tile sums.
+        status = int(failure[0])
+        if wp.tile_sum(wp.tile(status))[0] != 0:
             return
     bdim = wp.block_dim()
     n_slots = masses.shape[1]
@@ -1682,6 +1688,7 @@ def _single_launch_4substep_isothermal_coop(  # noqa: C901
     st32 = wp.float32(surface_tension[p_gas]) if p_gas >= 0 else wp.float32(0.0)
 
     for substep in range(4):
+        invalid_heat = int(0)
         gas_avail = gas_concentration[box, 0]
         part_flag = gas_partitioning[box, 0]
         pg0 = gas_avail * rt_over_mm0
@@ -1809,7 +1816,7 @@ def _single_launch_4substep_isothermal_coop(  # noqa: C901
                             r, tr, diff0
                         )
                         val = (
-                            _mass_transfer_rate_latent_heat_wp(
+                            _transition_rate_wp(
                                 dp,
                                 mass_transport,
                                 temp,
@@ -1817,17 +1824,17 @@ def _single_launch_4substep_isothermal_coop(  # noqa: C901
                                 lh0,
                                 tk0,
                                 svp,
-                                _thermal_diffusion_term_wp(
-                                    diff0,
-                                    tr,
-                                    heat_transition_factor,
-                                    independent_heat,
-                                    0,
-                                ),
+                                diff0,
                                 _GAS_R,
+                                tr,
+                                heat_transition_factor,
+                                independent_heat,
+                                0,
                             )
                             * substep_dt
                         )
+                    if independent_heat != 0 and not wp.isfinite(val):
+                        invalid_heat = int(1)
                     if val < zero:
                         m_cur = masses[box, slot, p_gas]
                         if -val > m_cur:
@@ -1835,6 +1842,11 @@ def _single_launch_4substep_isothermal_coop(  # noqa: C901
                     candidate[box, slot, p_gas] = val
             slot += bdim
 
+        if independent_heat != 0:
+            if wp.tile_sum(wp.tile(invalid_heat))[0] != 0:
+                if tid == 0:
+                    wp.atomic_cas(failure, 0, 0, 15)
+                return
         if p_gas < 0:
             if tid == 0:
                 demand[box, 0] = zero
@@ -2239,6 +2251,7 @@ def advance_fixed_substeps_optimized(  # noqa: C901
                     p.latent_heat_enabled,
                     p.heat_transition_factor,
                     p.independent_heat,
+                    p.failure,
                     p.dynamic_viscosity,
                     opt.mean_free_path_f32,
                     opt.inv_rt_f32,
@@ -2348,6 +2361,7 @@ def advance_fixed_substeps_optimized(  # noqa: C901
                         p.latent_heat_enabled,
                         p.heat_transition_factor,
                         p.independent_heat,
+                        p.failure,
                         p.dynamic_viscosity,
                         p.mean_free_path,
                         p.refresh_temperature,

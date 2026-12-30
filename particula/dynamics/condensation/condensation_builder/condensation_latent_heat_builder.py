@@ -16,6 +16,7 @@ from particula.builder_mixin import BuilderMolarMassMixin
 from particula.dynamics.condensation.condensation_strategies import (
     CondensationLatentHeat,
 )
+from particula.dynamics.condensation.mass_transfer import _transition_factor
 from particula.gas.latent_heat_strategies import LatentHeatStrategy
 
 from .condensation_builder_mixin import (
@@ -42,6 +43,7 @@ class CondensationLatentHeatBuilder(
         latent_heat_strategy: Optional latent heat strategy passed directly to
             the constructed condensation strategy.
         latent_heat: Optional positive scalar latent heat fallback in J/kg.
+        heat_transition_factor: Optional scalar or full-gas heat factor.
     """
 
     def __init__(self) -> None:
@@ -153,7 +155,23 @@ class CondensationLatentHeatBuilder(
     def set_heat_transition_factor(
         self, factor: float | NDArray[np.float64] | None
     ) -> "CondensationLatentHeatBuilder":
-        """Prescribe scalar or full-gas heat factors, or None to share vapor."""
+        """Prescribe heat conductance independently of mass accommodation.
+
+        Args:
+            factor: Dimensionless scalar or full-gas vector in (0, 1].
+                Pass None to share the vapor factor.
+
+        Returns:
+            The builder instance for chaining.
+
+        Raises:
+            ValueError: If the factor is invalid or has more than one axis.
+        """
+        if factor is not None:
+            if _transition_factor(factor, "heat_transition_factor").ndim > 1:
+                raise ValueError(
+                    "heat_transition_factor must be scalar or full-gas ordered"
+                )
         self.heat_transition_factor = factor
         return self
 

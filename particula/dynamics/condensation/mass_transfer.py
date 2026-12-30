@@ -240,6 +240,31 @@ def get_thermal_resistance_factor(
     temperature = np.asarray(temperature)
     molar_mass = np.asarray(molar_mass)
 
+    excess = _thermal_excess(
+        diffusion_coefficient,
+        latent_heat,
+        vapor_pressure_surface,
+        thermal_conductivity,
+        temperature,
+        molar_mass,
+    )
+    thermal_factor = excess + (GAS_CONSTANT / molar_mass * temperature)
+    if np.any(thermal_factor <= 0):
+        raise ValueError(
+            "Thermal resistance factor must be positive; check inputs."
+        )
+    return np.asarray(thermal_factor, dtype=np.float64)
+
+
+def _thermal_excess(
+    diffusion_coefficient,
+    latent_heat,
+    vapor_pressure_surface,
+    thermal_conductivity,
+    temperature,
+    molar_mass,
+):
+    """Return H times the specific gas constant and temperature [J/kg]."""
     inv_temperature = 1.0 / temperature
     r_specific = GAS_CONSTANT / molar_mass
     diffusion_term = (
@@ -250,19 +275,27 @@ def get_thermal_resistance_factor(
         / thermal_conductivity
     )
     correction_term = latent_heat * inv_temperature / r_specific - 1.0
-    thermal_factor = diffusion_term * correction_term + (
-        r_specific * temperature
-    )
-    if np.any(thermal_factor <= 0):
+    return diffusion_term * correction_term
+
+
+def _independent_heat_rate(isothermal_rate, excess, base, vapor, heat):
+    """Scale both conductances before division to avoid overflow in f_v/f_h."""
+    scale = np.maximum(vapor, heat)
+    sensible = base * (heat / scale)
+    resistance = sensible + excess * (vapor / scale)
+    if not np.all(np.isfinite(resistance) & (resistance > 0)):
         raise ValueError(
-            "Thermal resistance factor must be positive; check inputs."
+            "Thermal resistance factor must be positive and finite"
         )
-    return np.asarray(thermal_factor, dtype=np.float64)
+    return isothermal_rate * (sensible / resistance)
 
 
 def _transition_factor(value, name: str) -> NDArray[np.float64]:
     """Validate a dimensionless transition reduction before broadcasting."""
-    factor = np.asarray(value, dtype=np.float64)
+    raw = np.asarray(value)
+    if not raw.size or raw.dtype.kind not in "iuf":
+        raise ValueError(f"{name} requires nonempty real numeric values")
+    factor = np.asarray(raw, dtype=np.float64)
     if not np.all((factor > 0.0) & (factor <= 1.0)):
         raise ValueError(f"{name} must be finite and in (0, 1]")
     return factor
@@ -334,6 +367,12 @@ def get_mass_transfer_rate_latent_heat(
     vapor_pressure_surface = np.asarray(vapor_pressure_surface)
     diffusion_coefficient = np.asarray(diffusion_coefficient)
 
+    isothermal_rate = get_mass_transfer_rate(
+        pressure_delta=pressure_delta,
+        first_order_mass_transport=first_order_mass_transport,
+        temperature=temperature,
+        molar_mass=molar_mass,
+    )
     if (
         vapor_transition_factor is not None
         or heat_transition_factor is not None
@@ -346,7 +385,29 @@ def get_mass_transfer_rate_latent_heat(
         heat = _transition_factor(
             heat_transition_factor, "heat_transition_factor"
         )
-        diffusion_coefficient = diffusion_coefficient * (vapor / heat)
+        if not np.all(vapor == heat):
+            excess = _thermal_excess(
+                diffusion_coefficient,
+                latent_heat,
+                vapor_pressure_surface,
+                thermal_conductivity,
+                temperature,
+                molar_mass,
+            )
+            return np.asarray(
+                _independent_heat_rate(
+                    isothermal_rate,
+                    excess,
+                    GAS_CONSTANT / molar_mass * temperature,
+                    vapor,
+                    heat,
+                ),
+                dtype=np.float64,
+            )
+        # Equal factors preserve the original arithmetic and broadcast shape.
+        diffusion_coefficient = np.broadcast_arrays(
+            diffusion_coefficient, vapor, heat
+        )[0]
 
     thermal_factor = get_thermal_resistance_factor(
         diffusion_coefficient=diffusion_coefficient,
@@ -358,12 +419,6 @@ def get_mass_transfer_rate_latent_heat(
     )
     r_specific = GAS_CONSTANT / molar_mass
     correction = thermal_factor / (r_specific * temperature)
-    isothermal_rate = get_mass_transfer_rate(
-        pressure_delta=pressure_delta,
-        first_order_mass_transport=first_order_mass_transport,
-        temperature=temperature,
-        molar_mass=molar_mass,
-    )
     return np.asarray(isothermal_rate / correction, dtype=np.float64)
 
 

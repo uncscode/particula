@@ -1049,3 +1049,23 @@ def test_prepared_paths_follow_temperature_at_fixed_diffusivity(device, n_vol):
             ):
                 np.testing.assert_array_equal(values[0], values[1])
                 np.testing.assert_allclose(values, target, rtol=1e-11, atol=0)
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+@pytest.mark.parametrize("n_vol", [1, 2])
+def test_nonpositive_independent_resistance_faults_replay(device, mode, n_vol):
+    """A negative saturation density slope can invalidate the linearization."""
+    base, strategy = _multivapor_case(n_mat=2, n_vol=n_vol, latent=True)
+    strategy._latent_heat_strategy = par.gas.ConstantLatentHeat(1e5)
+    strategy.heat_transition_factor = 1e-12
+    process = par.dynamics.MassCondensation(strategy, algorithm_mode=mode)
+    with pytest.raises(ValueError, match="Thermal resistance"):
+        process.rate(base)
+    with process.prepare(
+        base, time_step=1e-4, device=device, condensation_reduction="chunked"
+    ) as sim:
+        if device != "cpu":
+            sim.capture()
+        sim.step()
+        with pytest.raises(ValueError, match="Thermal resistance"):
+            sim.synchronize()

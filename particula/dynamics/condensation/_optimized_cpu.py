@@ -35,6 +35,7 @@ from particula.dynamics.condensation.condensation_strategies import (
     _native_neutral_activities,
     _vapor_path,
 )
+from particula.dynamics.condensation.mass_transfer import _independent_heat_rate
 from particula.dynamics.condensation.species_mapping import (
     condensation_population_weights,
 )
@@ -973,12 +974,17 @@ def _evaluate_box_rates_blocked(  # noqa: C901
         np.subtract(p_gas[None, :], b3, out=b2)
         if not np.all(np.isfinite(b2)):
             np.nan_to_num(b2, copy=False, nan=0.0, posinf=0.0, neginf=0.0)
-        if lh_scale is not None and bp.heat_transition_factor is not None:
-            np.divide(oc, bp.heat_transition_factor, out=oc)
-            np.multiply(b3, oc, out=b3)
-        np.multiply(b1, b2, out=oc)
+        np.multiply(b1, b2, out=b1)
         if lh_scale is None or lh_const is None:
-            np.multiply(oc, m_inv_rt, out=oc)
+            np.multiply(b1, m_inv_rt, out=oc)
+        elif bp.heat_transition_factor is not None:
+            oc[:] = _independent_heat_rate(
+                b1 / lh_const,
+                b3 * lh_scale,
+                lh_const,
+                oc,
+                bp.heat_transition_factor,
+            )
         else:
             # b3 becomes thermal_factor = equilibrium * lh_scale + lh_const
             np.multiply(b3, lh_scale, out=b3)
@@ -987,7 +993,7 @@ def _evaluate_box_rates_blocked(  # noqa: C901
                 raise ValueError(
                     "Thermal resistance factor must be positive; check inputs."
                 )
-            np.divide(oc, b3, out=oc)
+            np.divide(b1, b3, out=oc)
         if has_zero_pop:
             oc[population[s:e] == 0.0] = 0.0
     return out
@@ -1148,17 +1154,23 @@ def evaluate_fast_box_rates(  # noqa: C901
             * equilibrium
             * (inv_temp / thermal_k)
         )
-        if bp.heat_transition_factor is not None:
-            diff_term *= (
-                tr32 if mixed_precision else tr
-            ) / bp.heat_transition_factor
         corr_term = (latent_heat * inv_temp / r_spec - 1.0)[None, :]
-        thermal_factor = diff_term * corr_term + (r_spec * temp)[None, :]
-        if np.any(thermal_factor <= 0.0):
-            raise ValueError(
-                "Thermal resistance factor must be positive; check inputs."
+        base = (r_spec * temp)[None, :]
+        if bp.heat_transition_factor is not None:
+            rates = _independent_heat_rate(
+                (transport * delta) / base,
+                diff_term * corr_term,
+                base,
+                tr32 if mixed_precision else tr,
+                bp.heat_transition_factor,
             )
-        rates = (transport * delta) / thermal_factor
+        else:
+            thermal_factor = diff_term * corr_term + base
+            if np.any(thermal_factor <= 0.0):
+                raise ValueError(
+                    "Thermal resistance factor must be positive; check inputs."
+                )
+            rates = (transport * delta) / thermal_factor
 
     if np.any(population == 0.0):
         rates[population == 0.0] = 0.0
@@ -1495,22 +1507,25 @@ def _evaluate_batched_3d_rates(  # noqa: C901
             * equilibrium
             * (inv_t / thermal_k)[:, None, None]
         )
-        if bp0.heat_transition_factor is not None:
-            diff_term *= (
-                tr32 if mixed_precision else tr
-            ) / bp0.heat_transition_factor
         corr_term = (latent_heat * inv_t[:, None] / r_spec[None, :] - 1.0)[
             :, None, :
         ]
-        thermal_factor = (
-            diff_term * corr_term
-            + (temps[:, None] * r_spec[None, :])[:, None, :]
-        )
-        if np.any(thermal_factor <= 0.0):
-            raise ValueError(
-                "Thermal resistance factor must be positive; check inputs."
+        base = (temps[:, None] * r_spec[None, :])[:, None, :]
+        if bp0.heat_transition_factor is not None:
+            rates = _independent_heat_rate(
+                (transport * delta) / base,
+                diff_term * corr_term,
+                base,
+                tr32 if mixed_precision else tr,
+                bp0.heat_transition_factor,
             )
-        rates = (transport * delta) / thermal_factor
+        else:
+            thermal_factor = diff_term * corr_term + base
+            if np.any(thermal_factor <= 0.0):
+                raise ValueError(
+                    "Thermal resistance factor must be positive; check inputs."
+                )
+            rates = (transport * delta) / thermal_factor
     if np.any(population == 0.0):
         rates[population == 0.0] = 0.0
     return rates

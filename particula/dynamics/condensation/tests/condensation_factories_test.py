@@ -145,10 +145,12 @@ def test_latent_heat_condensation_scalar_fallback_via_factory() -> None:
             "diffusion_coefficient_units": "m^2/s",
             "accommodation_coefficient": 1.0,
             "latent_heat": 2.26e6,
+            "heat_transition_factor": 0.7,
         },
     )
 
     assert isinstance(strategy, CondensationLatentHeat)
+    assert strategy.heat_transition_factor == 0.7
     assert strategy.latent_heat_input == pytest.approx(2.26e6)
     assert strategy._latent_heat_strategy is not None
     assert strategy.update_gases is True

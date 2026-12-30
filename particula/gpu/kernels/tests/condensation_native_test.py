@@ -1120,3 +1120,24 @@ def test_inventory_finalizer_rejects_non_density_metadata(code, monkeypatch):
         module._finalize_inventory_limited_mass_transfer(
             SimpleNamespace(distribution_kind=code), object(), object()
         )
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+def test_direct_independent_heat_limits(device, mode):
+    """A vanishing heat conductance stops growth. Invalid resistance raises."""
+    import warp as wp
+
+    from particula.gpu.kernels.condensation import condensation_step_gpu
+
+    state = _state(device, single=True)
+    state.kwargs.update(
+        algorithm_mode=mode,
+        heat_transition_factor=wp.full(
+            4, 1e-310, dtype=wp.float64, device=device
+        ),
+    )
+    condensation_step_gpu(state.p, state.g, **state.kwargs)
+    npt.assert_array_equal(state.total.numpy(), 0.0)
+    state.kwargs["latent_heat"].fill_(1e5)
+    with pytest.raises(ValueError, match="Thermal resistance"):
+        condensation_step_gpu(state.p, state.g, **state.kwargs)
