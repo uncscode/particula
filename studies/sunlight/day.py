@@ -146,8 +146,12 @@ def run_day(settings: Settings = DEFAULT) -> dict:
     """Return JSON-ready spectra, diagnostics and a SUN-02 light history.
 
     All times are SI seconds since case midnight. Ground flux is 4π
-    actinic energy density per vacuum metre in W m⁻² m⁻¹. Closure is
+    spectral actinic flux per vacuum metre in W m⁻² m⁻¹. Closure is
     the largest absolute spectral irradiance imbalance in those units.
+
+    Raises:
+        ValueError: Invalid settings, changed case or optical fixture,
+            failed spectral energy balance or invalid spectrum or history.
     """
     if type(settings) is not Settings:
         raise ValueError("expected frozen day settings")

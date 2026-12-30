@@ -33,7 +33,8 @@ def test_clock_and_darkness(baseline):
     assert set(range(0, 86401, 75)) <= set(t)
     events = baseline["events_s"]
     rise, transit, setting = (events[k] for k in ("rise", "transit", "setting"))
-    # PyEphem 4.2, KLAM, 2000 m, no refraction, use_center=True.
+    # PyEphem 4.2.1 (studies/sunlight/sources.md), KLAM at 2000 m.
+    # Pressure zero, use_center=True for rise and set.
     assert_allclose(
         [rise, transit, setting],
         [21436.491, 47345.270, 73244.588],
@@ -235,3 +236,31 @@ def test_refinement_gates(baseline):
         for sign in (-1, 1):
             with pytest.raises(ValueError, match="unresolved"):
                 _check({**residual, field: sign * np.nextafter(limit, np.inf)})
+
+
+@pytest.mark.parametrize(
+    ("field", "level", "dose"),
+    [
+        ("streams", 2, 0.49992935558),
+        ("subdivisions", 1, 0.49114562666),
+        ("layers", 2, 0.49813690268),
+        ("cadence_s", 300, 0.49648654424),
+    ],
+)
+def test_resolution_reaches_solver(baseline, field, level, dose):
+    """Distinguish each coarse run from the frozen baseline and each other."""
+    coarse = run_day(Settings(**{field: level}))
+    # Regression values from the one-factor replay, including the much
+    # smaller dose change when only the regular clock is coarsened.
+    assert coarse["dose"] == pytest.approx(dose, rel=1e-8)
+    assert coarse["dose"] != pytest.approx(baseline["dose"], rel=1e-8)
+    times = coarse["history"]["times_s"]
+    if field == "cadence_s":
+        assert max(np.diff(times)) == 300
+        assert set(times) < set(baseline["history"]["times_s"])
+    else:
+        assert times == baseline["history"]["times_s"]
+        assert coarse["peak_per_s"] != pytest.approx(baseline["peak_per_s"])
+    assert len(coarse["heights_m_asl"]) == (3 if field == "layers" else 9)
+    nodes = 3 if field == "subdivisions" else 12
+    assert np.shape(coarse["spectrum"]["flux"]) == (len(times), nodes)

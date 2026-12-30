@@ -85,18 +85,23 @@ and 6 MB. The maximum absolute spectral irradiance imbalance was below
 1.4e−7 W m⁻² m⁻¹. This budget uses top reflection, layer net flux
 differences and independent surface absorptance. It telescopes, so also
 check zero layer absorption under conservative scattering and pure
-attenuation over black ground. PyEphem 4.2 at case elevation with
+attenuation over black ground. [PyEphem 4.2.1](sources.md#file-identifiers)
+at the rounded 2000 m case elevation with
 pressure zero and center crossings differed by under 1 s in each event,
 0.003° in zenith and azimuth and 0.000081 au in distance at baseline
-knots. The independent geometry check needs no optical tables.
+knots. The geometry check used the CPython 3.12 Linux x86-64 wheel
+after verifying its SHA-256 against the source ledger.
 
 ## Limits of the handoff
 
 Adding the fixed aerosol reduced dose by 8.27% and peak J by 2.83%.
 The 1° cutoff and 5° terrain masks reduced dose by 0.00566% and 0.1873%
 respectively. The masks use a linear transition of at most one second
-on the illuminated side. Neither resolves twilight or curved paths near
-the horizon. The control values express invented boundary changes only.
+on the illuminated side. The plane-parallel solver omits curved paths
+near the horizon and this case excludes twilight. The rounded ground
+differs from the station elevation of 2185.7208 m. A station calculation
+would need consistent air state and gas depths at that height.
+The control values express invented boundary changes only.
 
 Retain all histories for the subsequent chemistry comparison, including
 the 0.1 ppb trace criterion at common times. No chemical trajectory,
