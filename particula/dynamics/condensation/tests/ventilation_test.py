@@ -273,6 +273,32 @@ def test_continuum_scaling_and_shape():
     np.testing.assert_allclose(actual, expected, rtol=1e-14, atol=0)
 
 
+def test_extreme_airflow_preserves_finite_heat_limited_rates():
+    """Avoid overflowing the vapor flux or underflowing the heat fraction."""
+    transport = np.array([1e-6, 1e6, 1e-6])
+    thermal = np.array([1e-200, 1.0, 1e-200])
+    vapor = np.array([1e200, 1e308, 1e200])
+    latent = np.array([L, L, 0.0])
+    actual = par.dynamics.get_mass_transfer_rate_latent_heat(
+        1.0,
+        transport,
+        T,
+        M,
+        latent,
+        0.0245,
+        SAT,
+        D,
+        vapor_transition_factor=1.0,
+        heat_transition_factor=thermal,
+        vapor_ventilation_factor=vapor,
+    )
+    slope = SAT * M / (R * T**2) * (L * M / (R * T) - 1)
+    # Add resistances per unit unventilated vapor conductance.
+    resistance = 1 / vapor + D * slope * latent / (0.0245 * thermal)
+    expected = transport * M / (R * T) / resistance
+    np.testing.assert_allclose(actual, expected, rtol=1e-14, atol=0)
+
+
 def test_indirect_gas_laws_stay_unobserved():
     """Caller-supplied airflow does not qualify a direct gas-law citation."""
     from particula import citations
