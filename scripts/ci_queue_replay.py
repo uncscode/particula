@@ -53,6 +53,14 @@ def _probe(job, start):
     result = {"outcome": job["conclusion"]}
     if job["conclusion"] == "skipped":
         return result
+    markers = [
+        step["name"].removeprefix("Queue snapshot ")
+        for step in job.get("steps") or ()
+        if step["name"].startswith("Queue snapshot ")
+        and step["conclusion"] == "success"
+    ]
+    if markers:
+        result["snapshot"] = markers[0] if len(markers) == 1 else "unknown"
     if job.get("started_at"):
         result["start"] = _time(job["started_at"])
         if job.get("created_at"):
@@ -198,6 +206,9 @@ def _summarize(rows):
             metrics["probe_outcomes"] = Counter(
                 r["probe"]["outcome"] for r in sample
             )
+            metrics["snapshots"] = Counter(
+                r["probe"].get("snapshot", "unrecorded") for r in sample
+            )
             for name in ("wait", "delay"):
                 metrics[f"probe_{name}"] = _stats(
                     r["probe"][name] for r in sample if name in r["probe"]
@@ -290,10 +301,16 @@ def _model_pr(pr, peers, changes):
     decision = probe.get("start", pr["start"])
     during = any(g["start"] <= decision < g["end"] for g in peers)
     pr["overlap"] = "during" if during else "prior" if peers else "idle"
-    pr["eligible"] = during and (
-        probe["outcome"] in ("absent", "skipped")
-        or (probe["outcome"] == "success" and "start" in probe)
-    )
+    if "snapshot" in probe:
+        pr["eligible"] = (
+            probe["outcome"] == "success" and probe["snapshot"] == "active"
+        )
+    else:
+        # Historical baselines predate the explicit snapshot markers.
+        pr["eligible"] = during and (
+            probe["outcome"] in ("absent", "skipped")
+            or (probe["outcome"] == "success" and "start" in probe)
+        )
     pr["replay"] = dict.fromkeys(LIMITS, pr["elapsed"])
     if not pr["eligible"]:
         return

@@ -179,6 +179,25 @@ def test_advisory_failure(tmp_path, outcome):
     assert not _report(tmp_path, runs, since=10, until=11)["traces"]
 
 
+@pytest.mark.parametrize("snapshot", ["active", "idle", "unknown"])
+def test_recorded_probe_overrides_estimate(tmp_path, snapshot):
+    """Use actual observations, including unknown responses, for replay."""
+    runs = _snapshot(tmp_path)
+    run = runs["pypi.yml"][2]
+    markers = [
+        {
+            "name": f"Queue snapshot {state}",
+            "conclusion": "success" if state == snapshot else "skipped",
+        }
+        for state in ("active", "idle", "unknown")
+    ]
+    _edit_job(tmp_path, run, "priority", steps=markers)
+    report = _report(tmp_path, runs, since=10, until=11)
+    (row,) = report["traces"]
+    assert row["eligible"] == (snapshot == "active")
+    assert report["summary"]["pull_request/all"]["snapshots"] == {snapshot: 1}
+
+
 def test_null_chrome_times(tmp_path):
     """Missing step data leaves a successful run in the unknown stratum."""
     runs = _snapshot(tmp_path)

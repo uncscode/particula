@@ -49,6 +49,33 @@ test('changed articles and shared figures are included before sampling', () => {
   assert.deepEqual(pick(['docs/images/shared.svg'], 'a', all.slice(0, 9)), all.slice(0, 9));
 });
 
+test('independent tooling keeps the sample plus every affected Theory article', () => {
+  const independent = [
+    '.github/workflows/pypi.yml', '.github/workflows/handbook.yml',
+    'scripts/ci_queue_replay.py', 'website/handbook/release.py',
+    'website/handbook/test_release.py', 'website/handbook/fonts.sh',
+    'website/handbook/VERSION',
+    'plugins/particula-helper/skills/particula-aerosol-chemistry/SKILL.md',
+    'plugins/particula-helper/opencode/payload/skills/particula-aerosol-chemistry/SKILL.md',
+    'plugins/particula-helper/references/repository-validation.md',
+    'plugins/particula-helper/opencode/payload/references/repository-validation.md',
+    'packages/particula-aiomfac/src/particula_aiomfac/reservoirs.py',
+    'packages/particula-aiomfac/tests/test_species_reservoirs.py',
+  ];
+  assert.deepEqual(pick(independent), pick(['readme.md']));
+  const article = 'docs/theory/optics/phase-functions.md';
+  assert.deepEqual(pick([...independent, article]), pick([article]));
+  for (const file of [
+    '.github/workflows/documentation.yml', 'website/handbook/part_indexes.py',
+    'website/handbook/sources.csv', 'plugins/particula-helper/plugin.json',
+    'packages/particula-aiomfac/pyproject.toml',
+    'packages/particula-aiomfac/src/particula_aiomfac/__init__.py',
+    'website/src/components/TheorySection.astro', 'docs/images/untracked.svg',
+  ]) {
+    assert.deepEqual(pick([...independent, file]), all, file);
+  }
+});
+
 test('full coverage for default runs, unknown paths and shared inputs', () => {
   assert.deepEqual(pick([]), all);
   assert.deepEqual(selectTheoryRoutes(all, inputs, null).routes, all);

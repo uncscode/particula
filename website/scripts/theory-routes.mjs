@@ -13,10 +13,17 @@ const representatives = [
   '/theory/marine/spray-drops/',                 // Dense citations
 ];
 
-// Only the Theory landing page uses the edition links. The browser visits
-// that page at both widths even when sampling numbered articles.
-const handbookFiles = new Set([
+// These files don't render numbered articles. The browser still visits the
+// Theory landing page with the edition links at both widths on every run.
+const independentFiles = new Set([
+  '.github/workflows/handbook.yml',
+  '.github/workflows/pypi.yml',
+  'scripts/ci_queue_replay.py',
   'website/handbook/README.md',
+  'website/handbook/VERSION',
+  'website/handbook/fonts.sh',
+  'website/handbook/release.py',
+  'website/handbook/test_release.py',
   'website/scripts/handbook.test.mjs',
   'website/src/components/handbook-downloads.mjs',
 ]);
@@ -63,7 +70,10 @@ export function selectTheoryRoutes(all, inputs, change) {
         /^(particula|examples_tests|scripts\/tests)\/.+\.py$/.test(file)) continue;
     if (/^docs\/(guide|contribute|studies)\/.+\.md$/.test(file) &&
         !file.startsWith('docs/contribute/templates/')) continue;
-    if (file === 'docs/index.md' || file === 'readme.md' || handbookFiles.has(file)) continue;
+    if (file === 'docs/index.md' || file === 'readme.md' || independentFiles.has(file)) continue;
+    if (/^plugins\/particula-helper\/(opencode\/payload\/)?(skills\/[^/]+\/SKILL|references\/repository-validation)\.md$/.test(file)) continue;
+    if (!file.endsWith('/__init__.py') &&
+        /^packages\/particula-aiomfac\/(src\/particula_aiomfac|tests)\/[^/]+\.py$/.test(file)) continue;
     return { routes: all, reason: 'shared or unclassified change' };
   }
   // Rank only the remaining pages. Identical Git trees reproduce the same

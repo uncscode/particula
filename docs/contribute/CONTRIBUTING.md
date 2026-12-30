@@ -179,14 +179,17 @@ documentation and plugin failures unguarded.
 
 #### Trial merge queue priority
 
-Leave the Actions repository variable `CI_QUEUE_PRIORITY` unset for normal
-operation. A maintainer can set it to `observe` to run the read-only
-`priority` job on PRs. Its summary shows the proposed and selected limits,
-reason and request time. Check the job's own wait for a runner too. In
-`trial`, a successful active decision limits that PR to six simultaneous
-source jobs. All 12 shards still run. Idle, unknown, denied, failed or
-missing decisions keep 12 slots, as do unrecognized settings. Merge groups
-skip the probe and retain 12 slots.
+Fork PRs into `uncscode/particula` run the read-only `priority` job in
+observation mode because GitHub can withhold repository variables from
+forks. They always retain 12 slots. The probe runs on `pull_request` with
+only Actions read permission and checks out no PR code. Its summary shows
+the proposed and selected limits, reason and request time.
+
+For same-repository PRs, leave the Actions variable `CI_QUEUE_PRIORITY`
+unset to skip the probe or set it to `observe` to collect observations.
+Only `trial` with a verified active queue limits those PRs to six
+simultaneous source jobs. All 12 shards still run. Idle, unknown, denied,
+failed or missing decisions keep 12 slots. Merge groups skip the probe.
 
 The probe reads one page of up to 100 merge-group runs created in the last
 two hours. It looks for queued or running Python, documentation or lint
@@ -253,10 +256,11 @@ overlaps PR traffic. Traces distinguish prior PRs, arrivals and other
 merge groups. Only complete job traces contribute modeled runner usage.
 
 Replay uncapped periods at 12, 6, 4 and 3 slots. Overall PR percentiles
-include unchanged idle and prior PRs. A PR qualifies when a group is
-active at probe start (first workflow creation for a disabled baseline).
-Failed probes keep 12 slots. This estimates decisions from timestamps.
-Compare with the probe summaries during observation.
+include PRs at their original concurrency unless the probe recorded an
+active queue. Check `snapshots` for active, idle, unknown and unrecorded
+counts. Unknown and failed probes keep 12 slots. For historical runs
+without snapshot markers, replay estimates activity at probe start or
+first workflow creation. Those estimates are not live observations.
 
 Jobs retain start order and durations and start no earlier than observed.
 Only the coverage gate shifts with the last shard. For each group,
@@ -272,9 +276,9 @@ dominates. For a first review, compare at least 20 overlapping groups per
 period. Look for a 10% or larger reduction in median busy group elapsed time
 with at most a 10% increase in PR p90 and no lost checks or coverage.
 Reassess if the workload changes or evidence is inconclusive. Remove the
-variable immediately for missing checks, blocked PRs or excessive PR delay.
-New runs return to normal. Revert the workflow change if its dependency
-itself causes problems.
+variable to stop the same-repository trial for new runs. Fork observation
+is enabled in the workflow itself. Revert the fork condition in
+`pypi.yml` to stop it if it delays PRs.
 
 #### Updating Python dependencies in CI
 

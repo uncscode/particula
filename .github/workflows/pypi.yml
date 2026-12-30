@@ -55,9 +55,15 @@ jobs:
 
   # Advisory only. Never check out PR code or use this snapshot for CI reuse.
   priority:
+    # Fork PRs cannot rely on base repository variables. Observe upstream
+    # forks explicitly and keep trial limits exclusive to same-repo PRs.
     if: >-
       github.event_name == 'pull_request' &&
-      (vars.CI_QUEUE_PRIORITY == 'observe' || vars.CI_QUEUE_PRIORITY == 'trial')
+      ((github.event.pull_request.head.repo.full_name == github.repository &&
+        (vars.CI_QUEUE_PRIORITY == 'observe' || vars.CI_QUEUE_PRIORITY == 'trial')) ||
+       (github.repository == 'uncscode/particula' &&
+        github.event.pull_request.head.repo.full_name != '' &&
+        github.event.pull_request.head.repo.full_name != github.repository))
     permissions:
       actions: read
     runs-on: ubuntu-latest
@@ -68,7 +74,7 @@ jobs:
     steps:
       - id: probe
         env:
-          MODE: ${{ vars.CI_QUEUE_PRIORITY }}
+          MODE: ${{ github.event.pull_request.head.repo.full_name != github.repository && 'observe' || vars.CI_QUEUE_PRIORITY }}
           GH_TOKEN: ${{ github.token }}
         shell: python3 -I {0}
         run: |
@@ -145,6 +151,17 @@ jobs:
                     f"({reason}, {elapsed:.2f} s)", file=summary)
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
               print(f"decision={decision}", file=output)
+              print(f"reason={reason}", file=output)
+      # Step conclusions are available in the jobs API used by the replay.
+      - name: Queue snapshot active
+        if: steps.probe.outputs.reason == 'active'
+        run: echo "Merge queue active"
+      - name: Queue snapshot idle
+        if: steps.probe.outputs.reason == 'idle'
+        run: echo "Merge queue idle"
+      - name: Queue snapshot unknown
+        if: steps.probe.outputs.reason == 'unknown'
+        run: echo "Could not verify queue activity"
 
   source-tests:
     needs: [queue, priority]
@@ -155,7 +172,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      max-parallel: ${{ github.event_name == 'pull_request' && needs.priority.result == 'success' && needs.priority.outputs.decision == 'trial-active' && 6 || 12 }}
+      max-parallel: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.priority.result == 'success' && needs.priority.outputs.decision == 'trial-active' && 6 || 12 }}
       matrix:
         python-version: ["3.12", "3.13", "3.14"]
         suite: [package, execution, examples-and-scripts, remote]

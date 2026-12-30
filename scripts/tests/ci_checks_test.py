@@ -480,15 +480,30 @@ def test_only_verified_main_pushes_skip_duplicate_jobs(workflows):
         assert "queue" not in workflows["pypi"]["jobs"][job]["if"]
 
 
-def _condition(expression, event="pull_request", mode="trial", **context):
+def _condition(
+    expression,
+    event="pull_request",
+    mode="trial",
+    *,
+    repo="uncscode/particula",
+    head="uncscode/particula",
+    **context,
+):
     """Evaluate the trusted workflow's boolean and numeric guard subset."""
+    pr = SimpleNamespace(
+        head=SimpleNamespace(repo=SimpleNamespace(full_name=head))
+    )
     expression = expression.removeprefix("${{").removesuffix("}}").strip()
     expression = expression.replace("&&", " and ").replace("||", " or ")
     return eval(  # noqa: S307 - static workflow expression, no builtins
         re.sub(r"!(?!=)", "not ", expression),
         {"__builtins__": {}},
         {
-            "github": SimpleNamespace(event_name=event),
+            "github": SimpleNamespace(
+                event_name=event,
+                repository=repo,
+                event=SimpleNamespace(pull_request=pr),
+            ),
             "vars": SimpleNamespace(CI_QUEUE_PRIORITY=mode),
             **context,
         },
@@ -519,16 +534,38 @@ def test_priority_is_optional_and_pr_only(workflows, event, mode, enabled):
     assert [
         key for key, job in jobs.items() if "priority" in job.get("needs", [])
     ] == ["source-tests"]
-    (step,) = priority["steps"]
-    assert "uses" not in step and "${{" not in step["run"]
-    assert step["env"] == {
-        "MODE": "${{ vars.CI_QUEUE_PRIORITY }}",
-        "GH_TOKEN": "${{ github.token }}",
-    }
+    for step in priority["steps"]:
+        assert "uses" not in step and "${{" not in step["run"]
+    env = priority["steps"][0]["env"]
+    assert env["GH_TOKEN"] == "${{ github.token }}"  # noqa: S105 - expression
+    assert _condition(env["MODE"], event, mode) == mode
+
+
+@pytest.mark.parametrize("mode", ["", "observe", "trial"])
+def test_upstream_fork_only_observes(workflows, mode):
+    """Even a hidden base variable must allow the read-only fork probe."""
+    jobs = workflows["pypi"]["jobs"]
+    priority = jobs["priority"]
+    fork = "contributor/particula"
+    assert _condition(priority["if"], mode=mode, head=fork)
+    env = priority["steps"][0]["env"]
+    assert _condition(env["MODE"], mode=mode, head=fork) == "observe"
+    assert _limit(jobs, "trial-active", head=fork) == 12
+    for event in ("merge_group", "push", "release", "workflow_dispatch"):
+        assert not _condition(priority["if"], event, mode, head=fork)
+    assert not _condition(
+        priority["if"], mode="", head=fork, repo="other/particula"
+    )
+    assert not _condition(priority["if"], mode="", head="")
 
 
 def _limit(
-    jobs, decision, result="success", event="pull_request", outcome="success"
+    jobs,
+    decision,
+    result="success",
+    event="pull_request",
+    outcome="success",
+    head="uncscode/particula",
 ):
     """Follow the real step output through both workflow expressions."""
     probe = SimpleNamespace(
@@ -544,6 +581,7 @@ def _limit(
     return _condition(
         jobs["source-tests"]["strategy"]["max-parallel"],
         event,
+        head=head,
         needs=SimpleNamespace(priority=priority),
     )
 
@@ -740,8 +778,23 @@ def test_priority_snapshot(
         assert query["event"] == ["merge_group"]
         assert query["created"][0].startswith(">=")
         assert query["per_page"] == ["100"] and "status" not in query
-    decision = output.read_text().strip().removeprefix("decision=")
-    assert _limit(jobs, decision) == selected
+    outputs = dict(
+        line.split("=", 1) for line in output.read_text().splitlines()
+    )
+    assert _limit(jobs, outputs["decision"]) == selected
+    steps = SimpleNamespace(
+        probe=SimpleNamespace(outputs=SimpleNamespace(**outputs))
+    )
+    markers = [
+        s["name"]
+        for s in jobs["priority"]["steps"][1:]
+        if _condition(s["if"], steps=steps)
+    ]
+    assert (
+        markers == [f"Queue snapshot {reason}"]
+        if reason != "disabled"
+        else not markers
+    )
     assert re.fullmatch(
         rf"Proposed {proposed}, selected {selected} \({reason}, [0-9]+\.[0-9]{{2}} s\)\n",
         summary.read_text(),
