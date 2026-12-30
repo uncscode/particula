@@ -198,16 +198,25 @@ def get_particle_settling_velocity_via_inertia(
 
     - vₛ = (g × τₚ × C_c) / (χ × f(Reₚ))
         - g is gravitational acceleration (m/s²).
-        - τₚ is particle inertia time (s).
+        - τₚ is the no-slip Stokes response time of a sphere (s).
         - C_c is the Cunningham slip correction factor (dimensionless).
+        - χ is the dynamic shape factor (dimensionless).
         - f(Reₚ) is the drag correction factor, 1 + 0.15 × Reₚ^0.687.
         - Reₚ is particle Reynolds number (dimensionless).
 
+    As the relative speed approaches zero, f(Reₚ) approaches 1. For the
+    same shape factor, the result then approaches
+    `get_particle_settling_velocity` with buoyancy neglected
+    (`fluid_density=0` in that function).
+
     Args:
-        particle_inertia_time: Sphere inertia time (s) before shape and slip
-            corrections.
+        particle_inertia_time: No-slip sphere time (s) from
+            `get_particle_inertia_time`, before any shape correction.
+            This function multiplies by `slip_correction_factor`, so
+            passing a slip-corrected time counts slip twice.
         particle_radius: Particle radius in meters (m).
-        relative_velocity: Prescribed particle–fluid speed (m/s) for Re.
+        relative_velocity: Prescribed positive particle–fluid speed (m/s)
+            for the Reynolds number.
             This helper does not solve for the terminal speed.
         slip_correction_factor: Cunningham slip correction factor
             (dimensionless).
@@ -223,15 +232,23 @@ def get_particle_settling_velocity_via_inertia(
     Examples:
         ```py title="Example"
         import particula as par
-        par.particles.get_particle_settling_velocity_via_inertia(
-            particle_inertia_time=0.002,
-            particle_radius=1.0e-6,
-            relative_velocity=0.1,
-            slip_correction_factor=1.05,
-            gravitational_acceleration=9.81,
-            kinematic_viscosity=1.5e-5
+        # A 1 µm diameter sphere in air at 298.15 K and 101325 Pa.
+        radius = 0.5e-6
+        nu = par.gas.get_dynamic_viscosity(298.15) / 1.184
+        tau = par.particles.get_particle_inertia_time(radius, 1000, 1.184, nu)
+        path = par.gas.get_molecule_mean_free_path(temperature=298.15)
+        slip = par.particles.get_cunningham_slip_correction(
+            par.particles.get_knudsen_number(path, radius)
         )
-        # Output: ...
+        speed = par.particles.get_particle_settling_velocity_via_inertia(
+            particle_inertia_time=tau,
+            particle_radius=radius,
+            relative_velocity=1e-4,
+            slip_correction_factor=slip,
+            gravitational_acceleration=9.80665,
+            kinematic_viscosity=nu,
+        )
+        # About 3.46e-5 m/s. Passing tau * slip gives 4.04e-5 m/s.
         ```
 
     References:

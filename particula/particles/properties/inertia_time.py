@@ -22,10 +22,10 @@ def get_particle_inertia_time(
     fluid_density: Union[float, NDArray[np.float64]],
     kinematic_viscosity: Union[float, NDArray[np.float64]],
 ) -> Union[float, NDArray[np.float64]]:
-    """Compute the particle inertia time (τ_p).
+    """Compute the no-slip Stokes response time of a sphere.
 
-    The particle inertia time represents the response time of a particle to
-    changes in fluid velocity, given by:
+    At low particle Reynolds number, the time scale for a sphere to
+    respond to changes in fluid velocity follows from Stokes drag.
 
     - τ_p = (2 / 9) × (ρ_p / ρ_f) × (r² / ν)
         - τ_p is the particle inertia time in seconds (s).
@@ -34,6 +34,15 @@ def get_particle_inertia_time(
         - r is the particle radius (m).
         - ν is the kinematic viscosity of the fluid (m²/s).
 
+    When the particle radius is comparable to or smaller than the gas
+    mean free path, multiply τ_p by the Cunningham factor C_c from
+    `get_cunningham_slip_correction` to account for slip. The corrected
+    time τ_p × C_c equals the particle mass times
+    `get_aerodynamic_mobility(r, C_c, μ)` for dynamic viscosity μ = ρ_f × ν.
+
+    Pass τ_p unchanged to `get_particle_settling_velocity_via_inertia`.
+    It applies the slip correction itself.
+
     Args:
         particle_radius: Particle radius in meters (m).
         particle_density: Density of the particle in kg/m³.
@@ -41,8 +50,7 @@ def get_particle_inertia_time(
         kinematic_viscosity: Kinematic viscosity of the fluid in m²/s.
 
     Returns:
-        The particle inertia time in seconds (s). Returned as either a float
-            or NDArray[np.float64].
+        No-slip response time in seconds, with NumPy broadcasting.
 
     Examples:
         ```py title="Example"
@@ -53,7 +61,7 @@ def get_particle_inertia_time(
             fluid_density=1.225,
             kinematic_viscosity=1.5e-5
         )
-        # Output: ...
+        # Approximately 1.21e-5 s before slip correction.
         ```
 
     References:
