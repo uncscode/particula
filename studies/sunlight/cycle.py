@@ -211,11 +211,33 @@ def audit(label, concentration, extents, reported, reference):
     return errors
 
 
+def _restart_pair(history, times):
+    """Validate both checkpoint locations before writing either archive."""
+    message = "expected a ramp and a knot"
+    if not (
+        isinstance(times, (list, tuple))
+        and len(times) == 2
+        and all(type(t) in (int, float) for t in times)
+        and history["series"]["interpolation"] == "linear"
+    ):
+        raise ValueError(message)
+    ramp, knot = times
+    knots = history["times_s"]
+    rates = history["series"]["values"]
+    if not (knots[0] < ramp < knot < knots[-1] and knot in knots):
+        raise ValueError(message)
+    i = np.searchsorted(knots, ramp)
+    if ramp == knots[i] or rates[i - 1] == rates[i]:
+        raise ValueError(message)
+    return ramp, knot
+
+
 def _replay(copies, splits, checkpoints, fresh, run, state, report):
     """Compare every resumed observation with the uninterrupted owner."""
     t = run.time
     if t in splits:
-        path = checkpoints / f"split-{int(t)}.zip"
+        stamp = str(int(t)) if float(t).is_integer() else repr(float(t))
+        path = checkpoints / f"split-{stamp}.zip"
         save_cpu_checkpoint(run.checkpoint(), path)
         _, bound = fresh()
         copies.append(
@@ -250,6 +272,17 @@ def _compare_payloads(copies, run, checkpoints):
                 raise ValueError("restart payload mismatch")
 
 
+def _schedule(end, step):
+    """Keep each full step and the exact endpoint, including fractional s."""
+    times = [0]
+    while times[-1] < end:
+        stop = min(times[-1] + step, end)
+        if stop <= times[-1]:
+            raise ValueError("outer step cannot advance the clock")
+        times.append(stop)
+    return times
+
+
 def trajectory(
     history,
     label="clean",
@@ -270,21 +303,10 @@ def trajectory(
 
     run, process = fresh()
     end = history["times_s"][-1]
-    times = sorted({*range(0, int(end), step), end})
+    times = _schedule(end, step)
     splits = ()
     if checkpoints is not None:
-        splits = restart_times
-        knots = history["times_s"]
-        i = np.searchsorted(knots, splits[0])
-        rates = history["series"]["values"]
-        if not (
-            0 < i < len(knots)
-            and knots[i - 1] < splits[0] < knots[i]
-            and rates[i - 1] != rates[i]
-            and splits[0] < splits[1] < end
-            and splits[1] in knots
-        ):
-            raise ValueError("expected a ramp and a knot")
+        splits = _restart_pair(history, restart_times)
         times = sorted(set(times).union(splits))
     copies = []
     concentrations = []
@@ -325,7 +347,7 @@ def trajectory(
         raise ValueError("unresolved channel extent")
     errors["extent_ppb"] = extent_error.tolist()
     if label == "dark":
-        ratio = 0.125 * np.exp(-35 * PPB * K * np.array(times))
+        ratio = 0.125 * np.exp(-35 * PPB * k * np.array(times))
         errors["dark_ppb"] = float(
             max(abs(c[:, 0] / PPB - 35 * ratio / (1 - ratio)))
         )
