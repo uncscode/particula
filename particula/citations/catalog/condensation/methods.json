@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "scopes": [
+    {"id": "condensation", "kind": "family", "parents": ["particula"], "pending": "No single source establishes every vapor, surface and update model."},
+    {"id": "condensation.transport", "kind": "method", "parents": ["condensation"]},
+    {"id": "condensation.vapor_path", "kind": "method", "parents": ["condensation"]},
+    {"id": "condensation.transition", "kind": "method", "parents": ["condensation"]},
+    {"id": "condensation.flux", "kind": "method", "parents": ["condensation"]},
+    {"id": "condensation.kelvin", "kind": "method", "parents": ["condensation"]},
+    {"id": "condensation.tension.mass", "kind": "method", "parents": ["condensation"], "pending": "Mass weighting within each phase and the empty-phase fallback lack a verified reference."},
+    {"id": "condensation.tension.molar", "kind": "method", "parents": ["condensation"], "pending": "Mole weighting within each phase and the empty-phase fallback lack a verified reference."},
+    {"id": "condensation.tension.volume", "kind": "method", "parents": ["condensation"], "pending": "Volume weighting within each phase and the empty-phase fallback lack a verified reference."},
+    {"id": "condensation.tension.table", "kind": "method", "parents": ["condensation"], "pending": "The supplied temperature table and its interpolation have no verified source."},
+    {"id": "condensation.latent_heat", "kind": "method", "parents": ["condensation"]},
+    {"id": "condensation.heat_transition", "kind": "method", "parents": ["condensation"], "pending": "The independently prescribed molecular heat factor and its combination with the vapor transition correction need separate verification."},
+    {"id": "condensation.ventilation.vapor", "kind": "method", "parents": ["condensation"]},
+    {"id": "condensation.ventilation.heat", "kind": "method", "parents": ["condensation"]},
+    {"id": "condensation.euler", "kind": "method", "parents": ["condensation"]},
+    {"id": "condensation.staggered", "kind": "method", "parents": ["condensation"], "pending": "The frozen particle state, complementary durations and sequential batch inventory updates lack a verified implementation reference."},
+    {"id": "condensation.inventory", "kind": "method", "parents": ["condensation"], "pending": "The evaporation-first allocation, vapor budget and rounding repair lack a verified implementation source."},
+    {"id": "condensation.statistical", "kind": "method", "parents": ["condensation"], "pending": "The fitted flank quadrature, node grouping and reconstruction have no verified condensation reference."}
+  ],
+  "rules": [
+    {
+      "scope": "condensation.transport",
+      "work": "Shiraiwa2021Accommodation",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "Section 2, Eq. (1)",
+      "evidence": "Removing particle number density from the first-order sink gives 4πrDβ in m³/s for one sphere. The coefficient accepts a supplied correction β."
+    },
+    {
+      "scope": "condensation.vapor_path",
+      "work": "Shiraiwa2021Accommodation",
+      "category": "Definition",
+      "priority": "P3",
+      "locator": "Paragraph following Eq. (2), definition of Kn",
+      "evidence": "The vapor diffusion path is three times gas diffusivity divided by mean thermal speed. Dividing this length by radius gives Kn. Supplying viscosity selects a different length convention."
+    },
+    {
+      "scope": "condensation.transition",
+      "work": "Shiraiwa2021Accommodation",
+      "category": "Parameterization",
+      "priority": "P1",
+      "locator": "Eq. (2)",
+      "evidence": "The Fuchs–Sutugin correction is 0.75α(1 + Kn) divided by Kn² + Kn + 0.283αKn + 0.75α. The accommodation coefficient is an input. No particle-phase penetration model is implied."
+    },
+    {
+      "scope": "condensation.flux",
+      "work": "SrivastavaCoen1992Growth",
+      "category": "Process",
+      "priority": "P1",
+      "locator": "p. 1644, Eq. (1)",
+      "evidence": "Steady diffusion to an isolated sphere gives conductance times ambient minus surface vapor mass density. At a common temperature Particula converts the pressure difference using M/(RT) and accepts a transport coefficient in m³/s. The signed result in kg/s permits evaporation. The paper treats water and the code applies the same balance per species."
+    },
+    {
+      "scope": "condensation.kelvin",
+      "work": "Petters2007Kappa",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "p. 1962, Eq. (1)",
+      "evidence": "For aqueous droplets, activity multiplies exp(4σM/(RTρD)). Substituting D = 2r gives the radius form used for surface equilibrium. Extending this factor to other vapors, limiting the exponent and choosing a mixing rule for σ are separate implementation choices. This use requires no κ model."
+    },
+    {
+      "scope": "condensation.latent_heat",
+      "work": "SrivastavaCoen1992Growth",
+      "category": "Theory",
+      "priority": "P1",
+      "locator": "p. 1644, Eqs. (2), (4), (6) and (7)",
+      "evidence": "The traditional linearization divides the diffusive flux by one plus a thermal resistance proportional to LD/κ times the surface vapor density slope. Particula uses p_surface [L/(R_s T) − 1]/(R_s T²), holding activity and curvature fixed for each species. The paper uses saturation density for water. Its later quadratic approximation and a common surface temperature solve are outside this use."
+    },
+    {
+      "scope": "condensation.ventilation.vapor",
+      "work": "SrivastavaCoen1992Growth",
+      "category": "Process",
+      "priority": "P2",
+      "locator": "p. 1644, Eqs. (1), (6) and (7)",
+      "evidence": "The supplied airflow multiplier increases vapor conductance in the numerator and also enters the resistance ratio when heat is active. No empirical airflow correlation is evaluated."
+    },
+    {
+      "scope": "condensation.ventilation.heat",
+      "work": "SrivastavaCoen1992Growth",
+      "category": "Process",
+      "priority": "P2",
+      "locator": "p. 1644, Eqs. (2) and (7)",
+      "evidence": "The supplied heat ventilation multiplier increases conductive heat removal. The linearized thermal term scales with vapor ventilation divided by heat ventilation, distinct from molecular accommodation."
+    },
+    {
+      "scope": "condensation.euler",
+      "work": "Ritschel2013Numerical",
+      "category": "Implementation",
+      "priority": "P3",
+      "locator": "Section 2.1, forward Euler step update before the backward Euler comparison",
+      "evidence": "An ordinary simultaneous step proposes the current rate times the substep duration as its mass increment. The subsequent inventory bounds and the separate staggered batch schedule are outside the Euler formula."
+    }
+  ]
+}

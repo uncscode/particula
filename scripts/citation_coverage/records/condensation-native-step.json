@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/condensation/_native_step.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "condensation/methods.json",
+  "imports": [
+    "from math import fsum",
+    "from numbers import Real",
+    "from numpy.typing import NDArray",
+    "from particula.gas.gas_data import GasData",
+    "from particula.particles.particle_data import ParticleData",
+    "from particula.particles.statistical_particle_data import _reject_statistical_dynamics",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "imports", "reason": "Bind implementation dependencies. Importing the module observes no calculation.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "validate_native_time_step": {
+      "decisions": [
+        {"branch": "configuration", "reason": "Validate the supplied controls or store the strategy. Construction and admission alone establish no observed transfer.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "isinstance": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."}
+      }
+    },
+    "validate_native_step_storage": {
+      "decisions": [
+        {"branch": "configuration", "reason": "Validate the supplied controls or store the strategy. Construction and admission alone establish no observed transfer.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "_reject_statistical_dynamics": {"status": "reviewed", "reason": "Delegate to _reject_statistical_dynamics within the enclosing branch. No additional independent selection."},
+        "any": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "enumerate": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "fields.append": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "np.shares_memory": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "writers.extend": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."}
+      }
+    },
+    "retire_evaporated_slots": {
+      "decisions": [
+        {"branch": "storage", "reason": "Check native layout or stage and move arrays without selecting a new physical law.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "np.all": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."}
+      }
+    },
+    "_weighted_sum": {
+      "decisions": [
+        {"branch": "density", "reason": "Sum kg per particle times physical number density for a gas debit in kg/m³.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "fsum": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.all": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.errstate": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."}
+      }
+    },
+    "_finalize_species": {
+      "decisions": [
+        {"branch": "inventory", "reason": "Clip losses to the donor, share available vapor, then debit representable gains using physical weights. A fixed reservoir retains its vapor concentration.", "scope": "condensation.inventory", "status": "pending"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "_weighted_sum": {"status": "reviewed", "reason": "Delegate to _weighted_sum within the enclosing branch. No additional independent selection."},
+        "max": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.all": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.maximum": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.nextafter": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.where": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "range": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."}
+      }
+    },
+    "finalize_native_transfer": {
+      "decisions": [
+        {"branch": "inventory", "reason": "Clip losses to the donor, share available vapor, then debit representable gains using physical weights. A fixed reservoir retains its vapor concentration.", "scope": "condensation.inventory", "status": "pending"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "_finalize_species": {"status": "reviewed", "reason": "Delegate to _finalize_species within the enclosing branch. No additional independent selection."},
+        "float": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "gas_concentration.copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "masses.copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "np.all": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.errstate": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "zip": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."}
+      }
+    }
+  }
+}

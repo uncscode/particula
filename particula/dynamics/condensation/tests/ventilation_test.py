@@ -305,20 +305,32 @@ def test_extreme_airflow_preserves_finite_heat_limited_rates():
     np.testing.assert_allclose(actual, expected, rtol=1e-14, atol=0)
 
 
-def test_indirect_gas_laws_stay_unobserved():
-    """Caller-supplied airflow does not qualify a direct gas-law citation."""
+def test_airflow_adds_no_gas_laws():
+    """Only the two prescribed enhancements distinguish the observations."""
     from particula import citations
 
-    state, strategy = _case(
+    def observed(**factors):
+        state, strategy = _case(**factors)
+        with citations.collect() as run:
+            strategy.step(state.particles, state.gas, T, P, time_step=1.0)
+        (snapshot,) = run.cite().snapshots()
+        return set(snapshot.data()["observed"])
+
+    still = observed()
+    ventilated = observed(
         vapor_ventilation_factor=VAPOR, heat_ventilation_factor=HEAT
     )
-    with citations.collect() as run:
-        strategy.step(state.particles, state.gas, T, P, time_step=1.0)
-    assert not any(
-        key.startswith("gas.")
-        for snapshot in run.cite().snapshots()
-        for key in snapshot.data()["observed"]
-    )
+    assert {key for key in still if key.startswith("gas.")} == {
+        "gas.vapor_pressure.buck.liquid",
+        "gas.latent_heat.constant",
+        "gas.thermal_conductivity",
+    }
+    airflow = {
+        "condensation.ventilation.vapor",
+        "condensation.ventilation.heat",
+    }
+    assert still.isdisjoint(airflow)
+    assert ventilated == still | airflow
 
 
 def test_nonpositive_ventilated_resistance_is_atomic():

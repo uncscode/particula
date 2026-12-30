@@ -1,0 +1,241 @@
+{
+  "schema_version": 1,
+  "module": "particula/particles/surface_strategies.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "condensation/methods.json",
+  "imports": [
+    "from abc import ABC, abstractmethod",
+    "from collections.abc import Callable",
+    "from numpy.typing import NDArray",
+    "from particula.particles.properties.convert_mass_concentration import get_mass_fraction_from_mass, get_mole_fraction_from_mass, get_volume_fraction_from_mass",
+    "from particula.particles.properties.kelvin_effect_module import get_kelvin_radius, get_kelvin_term",
+    "from typing import Optional, Sequence, Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "imports", "reason": "Bind implementation dependencies. Importing the module observes no calculation.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "_as_2d": {
+      "decisions": [
+        {"branch": "storage", "reason": "Check native layout or stage and move arrays without selecting a new physical law.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."}
+      }
+    },
+    "_interp_surface_tension": {
+      "decisions": [
+        {"branch": "temperature table", "reason": "When both tables are present interpolate species tensions in N/m before phase averaging. Supplied tables force reference evaluation.", "scope": "condensation.tension.table", "status": "pending"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "np.array": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.interp": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "range": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."}
+      }
+    },
+    "_broadcast_weights": {
+      "decisions": [
+        {"branch": "storage", "reason": "Check native layout or stage and move arrays without selecting a new physical law.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "np.tile": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "weights.mean": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."}
+      }
+    },
+    "_weighted_average_by_phase": {
+      "decisions": [
+        {"branch": "surface model", "reason": "Use a prescribed tension or mix material tensions by phase. The Kelvin law supplies no provenance for density or tension inputs.", "status": "no-independent-claim"},
+        {"branch": "empty phase", "reason": "Use the arithmetic mean when total phase weight vanishes. No independent reference verified.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "(values[:, species_mask] * w_phase).sum": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "_as_2d": {"status": "reviewed", "reason": "Delegate to _as_2d within the enclosing branch. No additional independent selection."},
+        "_broadcast_weights": {"status": "reviewed", "reason": "Delegate to _broadcast_weights within the enclosing branch. No additional independent selection."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.copyto": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.empty_like": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.errstate": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.isnan": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.isnan(weighted_avg).any": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.unique": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.where": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "values[:, species_mask].mean": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "w_phase.sum": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "w_sum.squeeze": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."}
+      }
+    },
+    "SurfaceStrategy": {
+      "decisions": [
+        {"branch": "configuration", "reason": "Validate the supplied controls or store the strategy. Construction and admission alone establish no observed transfer.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "SurfaceStrategy.__init__": {
+      "decisions": [
+        {"branch": "configuration", "reason": "Validate the supplied controls or store the strategy. Construction and admission alone establish no observed transfer.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."}
+      }
+    },
+    "SurfaceStrategy.effective_surface_tension": {
+      "decisions": [
+        {"branch": "surface model", "reason": "Use a prescribed tension or mix material tensions by phase. The Kelvin law supplies no provenance for density or tension inputs.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "SurfaceStrategy._phase_weighted_tension": {
+      "decisions": [
+        {"branch": "surface model", "reason": "Use a prescribed tension or mix material tensions by phase. The Kelvin law supplies no provenance for density or tension inputs.", "status": "no-independent-claim"},
+        {"branch": "temperature table", "reason": "When both tables are present interpolate species tensions in N/m before phase averaging. Supplied tables force reference evaluation.", "scope": "condensation.tension.table", "status": "pending"}
+      ],
+      "calls": {
+        "_weighted_average_by_phase": {"status": "reviewed", "reason": "Delegate to _weighted_average_by_phase within the enclosing branch. No additional independent selection."},
+        "get_weights": {"status": "reviewed", "reason": "Resolve the selected surface strategy. Custom implementations are not inferred."},
+        "isinstance": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "self.update_surface_tension": {"status": "reviewed", "reason": "Delegate to self.update_surface_tension within the enclosing branch. No additional independent selection."}
+      }
+    },
+    "SurfaceStrategy.get_density": {
+      "decisions": [
+        {"branch": "density input", "reason": "Return the configured density in kg/m³ without evaluating an equation of state.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "SurfaceStrategy.get_name": {
+      "decisions": [
+        {"branch": "configuration", "reason": "Validate the supplied controls or store the strategy. Construction and admission alone establish no observed transfer.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "SurfaceStrategy.kelvin_radius": {
+      "decisions": [
+        {"branch": "curvature", "reason": "The exponential uses 2σM/(RTρr), with species density and effective tension. The exponent cap and radius floor have no independent source.", "scope": "condensation.kelvin", "status": "mapped"}
+      ],
+      "calls": {
+        "get_kelvin_radius": {"status": "reviewed", "reason": "Use the reviewed transport or curvature equation for the selected rate."},
+        "self.effective_surface_tension": {"status": "reviewed", "reason": "Resolve the selected surface strategy. Custom implementations are not inferred."},
+        "self.get_density": {"status": "reviewed", "reason": "Resolve the selected surface strategy. Custom implementations are not inferred."}
+      }
+    },
+    "SurfaceStrategy.kelvin_term": {
+      "decisions": [
+        {"branch": "curvature", "reason": "The exponential uses 2σM/(RTρr), with species density and effective tension. The exponent cap and radius floor have no independent source.", "scope": "condensation.kelvin", "status": "mapped"}
+      ],
+      "calls": {
+        "get_kelvin_term": {"status": "reviewed", "reason": "Use the reviewed transport or curvature equation for the selected rate."},
+        "self.kelvin_radius": {"status": "reviewed", "reason": "Delegate to self.kelvin_radius within the enclosing branch. No additional independent selection."}
+      }
+    },
+    "SurfaceStrategy.update_surface_tension": {
+      "decisions": [
+        {"branch": "temperature table", "reason": "When both tables are present interpolate species tensions in N/m before phase averaging. Supplied tables force reference evaluation.", "scope": "condensation.tension.table", "status": "pending"}
+      ],
+      "calls": {
+        "_interp_surface_tension": {"status": "reviewed", "reason": "Delegate to _interp_surface_tension within the enclosing branch. No additional independent selection."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."}
+      }
+    },
+    "SurfaceStrategyMolar": {
+      "decisions": [
+        {"branch": "configuration", "reason": "Validate the supplied controls or store the strategy. Construction and admission alone establish no observed transfer.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "SurfaceStrategyMolar.__init__": {
+      "decisions": [
+        {"branch": "configuration", "reason": "Validate the supplied controls or store the strategy. Construction and admission alone establish no observed transfer.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "np.array": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "super": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "super().__init__": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."}
+      }
+    },
+    "SurfaceStrategyMolar.effective_surface_tension": {
+      "decisions": [
+        {"branch": "phase weighting", "reason": "With a phase index use molar fractions within each phase. Without a phase map use the supplied tension directly.", "scope": "condensation.tension.molar", "status": "pending"}
+      ],
+      "calls": {
+        "get_mole_fraction_from_mass": {"status": "reviewed", "reason": "Delegate to get_mole_fraction_from_mass within the enclosing branch. No additional independent selection."},
+        "self._phase_weighted_tension": {"status": "reviewed", "reason": "Resolve the selected surface strategy. Custom implementations are not inferred."}
+      }
+    },
+    "SurfaceStrategyMolar.get_density": {
+      "decisions": [
+        {"branch": "density input", "reason": "Return the configured density in kg/m³ without evaluating an equation of state.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "SurfaceStrategyMass": {
+      "decisions": [
+        {"branch": "configuration", "reason": "Validate the supplied controls or store the strategy. Construction and admission alone establish no observed transfer.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "SurfaceStrategyMass.__init__": {
+      "decisions": [
+        {"branch": "configuration", "reason": "Validate the supplied controls or store the strategy. Construction and admission alone establish no observed transfer.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "np.array": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "super": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "super().__init__": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."}
+      }
+    },
+    "SurfaceStrategyMass.effective_surface_tension": {
+      "decisions": [
+        {"branch": "phase weighting", "reason": "With a phase index use mass fractions within each phase. Without a phase map use the supplied tension directly.", "scope": "condensation.tension.mass", "status": "pending"}
+      ],
+      "calls": {
+        "get_mass_fraction_from_mass": {"status": "reviewed", "reason": "Delegate to get_mass_fraction_from_mass within the enclosing branch. No additional independent selection."},
+        "self._phase_weighted_tension": {"status": "reviewed", "reason": "Resolve the selected surface strategy. Custom implementations are not inferred."}
+      }
+    },
+    "SurfaceStrategyMass.get_density": {
+      "decisions": [
+        {"branch": "density input", "reason": "Return the configured density in kg/m³ without evaluating an equation of state.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "SurfaceStrategyVolume": {
+      "decisions": [
+        {"branch": "configuration", "reason": "Validate the supplied controls or store the strategy. Construction and admission alone establish no observed transfer.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "SurfaceStrategyVolume.__init__": {
+      "decisions": [
+        {"branch": "configuration", "reason": "Validate the supplied controls or store the strategy. Construction and admission alone establish no observed transfer.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "np.array": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "super": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "super().__init__": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."}
+      }
+    },
+    "SurfaceStrategyVolume.effective_surface_tension": {
+      "decisions": [
+        {"branch": "phase weighting", "reason": "With a phase index use volume fractions within each phase. Without a phase map use the supplied tension directly.", "scope": "condensation.tension.volume", "status": "pending"}
+      ],
+      "calls": {
+        "get_volume_fraction_from_mass": {"status": "reviewed", "reason": "Delegate to get_volume_fraction_from_mass within the enclosing branch. No additional independent selection."},
+        "self._phase_weighted_tension": {"status": "reviewed", "reason": "Resolve the selected surface strategy. Custom implementations are not inferred."}
+      }
+    },
+    "SurfaceStrategyVolume.get_density": {
+      "decisions": [
+        {"branch": "density input", "reason": "Return the configured density in kg/m³ without evaluating an equation of state.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    }
+  }
+}

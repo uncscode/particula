@@ -32,6 +32,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from particula._citation_guard import unqualified
+from particula.dynamics.condensation import _citations
 from particula.dynamics.condensation._native_step import (
     finalize_native_transfer,
     retire_evaporated_slots,
@@ -459,6 +460,12 @@ class CondensationStrategy(ABC):
                 delta,
                 equilibrium,
             )
+        if _citations.observing() is not None and np.any(
+            particle.population[0] > 0
+        ):
+            _citations.record_pressures(
+                self, sources, temperature, pure[sources]
+            )
         return delta, equilibrium
 
     def _native_mass_transfer_rate(
@@ -607,6 +614,21 @@ class CondensationStrategy(ABC):
                     else factors[source],
                 )
         result[particle_data.population[0] == 0] = 0
+        if _citations.observing() is not None and _citations.intact(
+            globals(), _RATE_BINDINGS
+        ):
+            _citations.record_rates(
+                self,
+                sources,
+                targets,
+                particle_data.masses[0],
+                particle_data.population[0],
+                temperature,
+                None if heat is None else heat[sources],
+                viscosity=dynamic_viscosity,
+                vapor_flow=vapor_flow,
+                heat_flow=heat_flow,
+            )
         return result
 
     def _native_heat_factors(self, gas: GasData) -> NDArray[np.float64] | None:
@@ -1120,6 +1142,7 @@ class CondensationIsothermal(CondensationStrategy):
             species_map=species_map,
         )
 
+    @_citations.observe
     def mass_transfer_rate(
         self,
         particle: ParticleData,
@@ -1159,6 +1182,7 @@ class CondensationIsothermal(CondensationStrategy):
             particle, gas_species, temperature, pressure, dynamic_viscosity
         )
 
+    @_citations.observe
     def rate(
         self,
         particle: ParticleData,
@@ -1195,6 +1219,7 @@ class CondensationIsothermal(CondensationStrategy):
 
     # pylint: disable=too-many-positional-arguments, too-many-arguments
 
+    @_citations.observe
     def step(  # noqa: C901
         self,
         particle: ParticleData,
@@ -1592,6 +1617,7 @@ class CondensationIsothermalStaggered(CondensationStrategy):
         return particle, gas
 
     # pylint: disable=too-many-positional-arguments, too-many-arguments
+    @_citations.observe
     def mass_transfer_rate(
         self,
         particle: ParticleData,
@@ -1630,6 +1656,7 @@ class CondensationIsothermalStaggered(CondensationStrategy):
             particle, gas_species, temperature, pressure, dynamic_viscosity
         )
 
+    @_citations.observe
     def rate(
         self,
         particle: ParticleData,
@@ -1666,6 +1693,7 @@ class CondensationIsothermalStaggered(CondensationStrategy):
 
     # pylint: disable=too-many-positional-arguments, too-many-arguments
 
+    @_citations.observe
     def step(  # noqa: C901
         self,
         particle: ParticleData,
@@ -1864,6 +1892,7 @@ class CondensationLatentHeat(CondensationStrategy):
         )
         return None
 
+    @_citations.observe
     def mass_transfer_rate(
         self,
         particle: ParticleData,
@@ -1902,6 +1931,7 @@ class CondensationLatentHeat(CondensationStrategy):
             particle, gas_species, temperature, pressure, dynamic_viscosity
         )
 
+    @_citations.observe
     def rate(
         self,
         particle: ParticleData,
@@ -1938,6 +1968,7 @@ class CondensationLatentHeat(CondensationStrategy):
 
     # pylint: disable=too-many-positional-arguments, too-many-arguments
 
+    @_citations.observe
     def step(  # noqa: C901
         self,
         particle: ParticleData,
@@ -1982,3 +2013,41 @@ class CondensationLatentHeat(CondensationStrategy):
             time_step,
             dynamic_viscosity,
         )
+
+
+_GROWTH_METHODS = _citations._bindings(
+    (
+        CondensationIsothermal,
+        CondensationIsothermalStaggered,
+        CondensationLatentHeat,
+    ),
+    "rate",
+    "mass_transfer_rate",
+    "step",
+    "_native_parameters",
+    "_native_pressure_terms",
+    "_native_mass_transfer_rate",
+    "_native_rate_from_parameters",
+    "_native_latent_heat_values",
+    "_native_heat_factors",
+    "_resolve_strategies",
+    "_native_single_step",
+)
+_GROWTH_METHODS[CondensationIsothermalStaggered]["_native_staggered_step"] = (
+    CondensationIsothermalStaggered._native_staggered_step
+)
+
+_RATE_BINDINGS = {
+    name: globals()[name]
+    for name in (
+        "_vapor_path",
+        "_viscosity_path",
+        "get_vapor_transition_correction",
+        "get_first_order_mass_transport_k",
+        "get_mass_transfer_rate",
+        "get_mass_transfer_rate_latent_heat",
+        "get_thermal_conductivity",
+        "_native_gas_pressures",
+        "_native_neutral_activities",
+    )
+}

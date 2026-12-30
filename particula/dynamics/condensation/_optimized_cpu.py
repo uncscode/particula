@@ -23,6 +23,7 @@ from numpy.typing import NDArray
 from particula import _cpu_batch
 from particula._citation_guard import unqualified
 from particula.aerosol import Aerosol
+from particula.dynamics.condensation._citations import record_fast
 from particula.dynamics.condensation._native_step import (
     validate_native_step_storage,
     validate_native_time_step,
@@ -271,6 +272,7 @@ def execute_staggered_box_cpu(  # noqa: C901
     if np.any(particles.population[0] == 0.0):
         k_coeff[particles.population[0] == 0.0] = 0.0
 
+    record_fast(plan, particles.masses, particles.population)
     # Preserve exact RNG draw order from CondensationIsothermalStaggered.
     theta = strategy._get_theta_values(n_particles)
     batches = strategy._make_batches(n_particles)
@@ -1307,6 +1309,7 @@ def rate_mass_condensation_cpu(
         )
         weighted = rates_vol * bp.weights[:, None]
         out[box, :, bp.targets] = weighted.T
+    record_fast(plan, aerosol.particles.masses, aerosol.particles.population)
     return out
 
 
@@ -1642,6 +1645,7 @@ def execute_mass_condensation_cpu(  # noqa: C901
                 np.copyto(next_pop, aerosol.particles.population)
                 np.copyto(next_charge, aerosol.particles.charge)
 
+        record_fast(plan, next_masses, next_pop)
         if use_batched_3d:
             bp0 = plan.boxes[0]
             rates_3d = _evaluate_batched_3d_rates(
@@ -1888,3 +1892,21 @@ def execute_mass_condensation_cpu(  # noqa: C901
             )
 
     return aerosol
+
+
+_RATE_BINDINGS = {
+    name: globals()[name]
+    for name in (
+        "evaluate_fast_box_rates",
+        "_evaluate_batched_3d_rates",
+        "_evaluate_box_rates_blocked",
+        "_compute_frozen_transport_and_equilibrium",
+        "_compute_activities",
+        "_compute_surface_tension",
+        "_vapor_path",
+        "_batched_vapor_paths",
+        "get_thermal_conductivity",
+        "_native_gas_pressures",
+        "build_fast_cpu_plan",
+    )
+}

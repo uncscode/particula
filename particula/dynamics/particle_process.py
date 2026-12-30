@@ -62,6 +62,7 @@ from .coagulation.statistical_coagulation import (
     DEFAULT_MAX_EVENTS,
     DEFAULT_MAX_PAIR_EVALUATIONS,
 )
+from .condensation._citations import observe as observe_condensation
 from .condensation.condensation_strategies import (
     CondensationLatentHeat,
     CondensationStrategy,
@@ -650,6 +651,7 @@ class MassCondensation(_NativeBatchRunnable):
         self.statistical_water_index = statistical_water_index
         self.statistical_flank_intervals = statistical_flank_intervals
 
+    @observe_condensation
     def execute(
         self, aerosol, time_step, sub_steps=1, *, context=None, time=0.0
     ):
@@ -730,6 +732,7 @@ class MassCondensation(_NativeBatchRunnable):
             )
         return False
 
+    @observe_condensation
     def rate(self, aerosol):
         """Get material mass-rate contributions by box and particle row.
 

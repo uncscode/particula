@@ -418,10 +418,11 @@ process consumes random numbers. Expansion performs no scheduling.
 
 To keep a citation record for each water sweep case above, pass a second
 output path when executing it. The recorder includes the accepted step and
-time, project software credit, and gaps in method coverage. For example,
-the isothermal water run currently lists the operation as incompletely
-indexed. Its software citation alone cannot identify the water-transfer
-formulations for a methods section.
+time, project software credit, and gaps in method coverage. For this
+[isothermal calculation](../processes/condensation.md#identify-the-methods-behind-a-growth-result),
+look for liquid-water Buck pressure, Kelvin curvature, vapor transport
+and a forward Euler proposal. The mass-fraction activity convention and
+inventory limits still need sources. This run omits latent heat.
 
 ```python
 for row, case in enumerate(plan.cases):

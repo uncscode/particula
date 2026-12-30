@@ -1,0 +1,315 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/condensation/statistical_condensation.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "condensation/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "from io import BytesIO",
+    "from numbers import Integral",
+    "from particula._array_validation import validate_writable_arrays",
+    "from particula._cpu_batch import duration",
+    "from particula.aerosol import Aerosol",
+    "from particula.aerosol_validation import validate_aerosol_structure",
+    "from particula.box_process import validate_time",
+    "from particula.dynamics.condensation.condensation_strategies import CondensationIsothermal, CondensationIsothermalStaggered, CondensationLatentHeat",
+    "from particula.dynamics.condensation.condensation_strategies import CondensationIsothermalStaggered",
+    "from particula.dynamics.particle_process import MassCondensation",
+    "from particula.particles._statistical import packet_ops",
+    "from particula.particles._statistical.condensation_shape import _get_condensation_shape, _get_initial_cloud_allocation, _get_shape_packet, _refine_flanks, _validate_shape, compress_shape_packet",
+    "from particula.particles.activity_strategies import ActivityKappaParameter, ActivityNonIdealBinary",
+    "from particula.particles.particle_data import ParticleData",
+    "from particula.particles.statistical_archive import _pack_statistical_state",
+    "from particula.particles.statistical_archive import _unpack_statistical_state",
+    "from particula.particles.statistical_exchange import _get_rebuilt_origins",
+    "from particula.particles.statistical_particle_data import StatisticalParticleBox, StatisticalParticleData",
+    "from zipfile import ZIP_STORED, ZipFile",
+    "import json",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "imports", "reason": "Bind implementation dependencies. Importing the module observes no calculation.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "_get_growth_origins": {
+      "decisions": [
+        {"branch": "storage", "reason": "Check native layout or stage and move arrays without selecting a new physical law.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_get_rebuilt_origins": {"status": "reviewed", "reason": "Delegate to _get_rebuilt_origins within the enclosing branch. No additional independent selection."},
+        "len": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "np.column_stack": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.unique": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."}
+      }
+    },
+    "_get_distinct_nodes": {
+      "decisions": [
+        {"branch": "statistical representation", "reason": "Evaluate growth on positive-count nodes of fitted flanks. Recover weighted row rates or restore shape and retire empty members after fixed updates.", "scope": "condensation.statistical", "status": "pending"}
+      ],
+      "calls": {
+        "len": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "np.argsort": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.column_stack": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.unique": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "packet['node_count'].ravel": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "packet['node_mass'].reshape": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "values.view": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."}
+      }
+    },
+    "StatisticalCondensationLayout": {
+      "decisions": [
+        {"branch": "statistical representation", "reason": "Evaluate growth on positive-count nodes of fitted flanks. Recover weighted row rates or restore shape and retire empty members after fixed updates.", "scope": "condensation.statistical", "status": "pending"}
+      ],
+      "calls": {}
+    },
+    "StatisticalCondensationLayout.from_particles": {
+      "decisions": [
+        {"branch": "statistical representation", "reason": "Evaluate growth on positive-count nodes of fitted flanks. Recover weighted row rates or restore shape and retire empty members after fixed updates.", "scope": "condensation.statistical", "status": "pending"}
+      ],
+      "calls": {
+        "ParticleData": {"status": "reviewed", "reason": "Delegate to ParticleData within the enclosing branch. No additional independent selection."},
+        "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "_build_packet": {"status": "reviewed", "reason": "Delegate to _build_packet within the enclosing branch. No additional independent selection."},
+        "_get_distinct_nodes": {"status": "reviewed", "reason": "Delegate to _get_distinct_nodes within the enclosing branch. No additional independent selection."},
+        "cls": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "enumerate": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "int": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "isinstance": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "len": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "map": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "max": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.arange": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.bincount": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.insert": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.zeros": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "packet['node_mass'].reshape": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "particles.copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "particles.validate_representation": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "particles.volume.copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "tuple": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "zip": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."}
+      }
+    },
+    "StatisticalCondensationLayout.from_particles._build_packet": {
+      "decisions": [
+        {"branch": "statistical representation", "reason": "Evaluate growth on positive-count nodes of fitted flanks. Recover weighted row rates or restore shape and retire empty members after fixed updates.", "scope": "condensation.statistical", "status": "pending"}
+      ],
+      "calls": {
+        "_get_condensation_shape": {"status": "reviewed", "reason": "Delegate to _get_condensation_shape within the enclosing branch. No additional independent selection."},
+        "_refine_flanks": {"status": "reviewed", "reason": "Delegate to _refine_flanks within the enclosing branch. No additional independent selection."},
+        "compress_shape_packet": {"status": "reviewed", "reason": "Delegate to compress_shape_packet within the enclosing branch. No additional independent selection."}
+      }
+    },
+    "StatisticalCondensationLayout.to_bytes": {
+      "decisions": [
+        {"branch": "storage", "reason": "Check native layout or stage and move arrays without selecting a new physical law.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "BytesIO": {"status": "reviewed", "reason": "Delegate to BytesIO within the enclosing branch. No additional independent selection."},
+        "_pack_statistical_state": {"status": "reviewed", "reason": "Delegate to _pack_statistical_state within the enclosing branch. No additional independent selection."},
+        "json.dumps": {"status": "reviewed", "reason": "Delegate to json.dumps within the enclosing branch. No additional independent selection."},
+        "np.savez": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "stream.getvalue": {"status": "reviewed", "reason": "Delegate to stream.getvalue within the enclosing branch. No additional independent selection."}
+      }
+    },
+    "StatisticalCondensationLayout.from_bytes": {
+      "decisions": [
+        {"branch": "storage", "reason": "Check native layout or stage and move arrays without selecting a new physical law.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "BytesIO": {"status": "reviewed", "reason": "Delegate to BytesIO within the enclosing branch. No additional independent selection."},
+        "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "ZipFile": {"status": "reviewed", "reason": "Delegate to ZipFile within the enclosing branch. No additional independent selection."},
+        "_unpack_statistical_state": {"status": "reviewed", "reason": "Delegate to _unpack_statistical_state within the enclosing branch. No additional independent selection."},
+        "any": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "archive['header'].item": {"status": "reviewed", "reason": "Delegate to archive['header'].item within the enclosing branch. No additional independent selection."},
+        "cls.from_particles": {"status": "reviewed", "reason": "Delegate to cls.from_particles within the enclosing branch. No additional independent selection."},
+        "container.infolist": {"status": "reviewed", "reason": "Delegate to container.infolist within the enclosing branch. No additional independent selection."},
+        "header.get": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "json.loads": {"status": "reviewed", "reason": "Delegate to json.loads within the enclosing branch. No additional independent selection."},
+        "len": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "np.array_equal": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.load": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "sum": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."}
+      }
+    },
+    "StatisticalCondensationLayout.restore": {
+      "decisions": [
+        {"branch": "statistical representation", "reason": "Evaluate growth on positive-count nodes of fitted flanks. Recover weighted row rates or restore shape and retire empty members after fixed updates.", "scope": "condensation.statistical", "status": "pending"}
+      ],
+      "calls": {
+        "StatisticalParticleBox": {"status": "reviewed", "reason": "Delegate to StatisticalParticleBox within the enclosing branch. No additional independent selection."},
+        "StatisticalParticleData.__new__": {"status": "reviewed", "reason": "Delegate to StatisticalParticleData.__new__ within the enclosing branch. No additional independent selection."},
+        "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "_get_growth_origins": {"status": "reviewed", "reason": "Delegate to _get_growth_origins within the enclosing branch. No additional independent selection."},
+        "_get_initial_cloud_allocation": {"status": "reviewed", "reason": "Delegate to _get_initial_cloud_allocation within the enclosing branch. No additional independent selection."},
+        "_get_shape_packet": {"status": "reviewed", "reason": "Delegate to _get_shape_packet within the enclosing branch. No additional independent selection."},
+        "_validate_shape": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "alive.all": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "box._validate_live_state": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "box.validate": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "counts.ravel": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "counts.sum": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "edges.all": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "enumerate": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "len": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.arange": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.array_equal": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.delete": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.unique": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "packet['charge'][groups].copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "packet['draws'].copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "packet['draws'][edges].copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "packet['edge_group'].copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "packet['node_count'].copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "packet['node_mass'].copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "packet['resolution'].copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "packet['resolution'][edges].copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "packet['row'].copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "packet_ops.validate_node_slots": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "packet_ops.validate_physical_multiplicities": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "particles._validate_population": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "restored_boxes.append": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "self.template.volume.copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "template_box.allocation.copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "template_box.packet.items": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "template_box.rng.copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "template_box.role.copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "template_box.role[kept_rows].copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "template_box.row_ids.copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "template_box.row_ids[kept_rows].copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "template_box.weight.copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "template_box.weight[kept_rows].copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "tuple": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "v.copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "values.reshape": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "zip": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."}
+      }
+    },
+    "StatisticalCondensationLayout.get_row_rates": {
+      "decisions": [
+        {"branch": "statistical representation", "reason": "Evaluate growth on positive-count nodes of fitted flanks. Recover weighted row rates or restore shape and retire empty members after fixed updates.", "scope": "condensation.statistical", "status": "pending"}
+      ],
+      "calls": {
+        "enumerate": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "len": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "np.add.at": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.zeros": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "zip": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."}
+      }
+    },
+    "_validate_statistical_water_index": {
+      "decisions": [
+        {"branch": "configuration", "reason": "Validate the supplied controls or store the strategy. Construction and admission alone establish no observed transfer.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "isinstance": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."}
+      }
+    },
+    "_validate_node_aerosol": {
+      "decisions": [
+        {"branch": "configuration", "reason": "Validate the supplied controls or store the strategy. Construction and admission alone establish no observed transfer.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "NotImplementedError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "_check_fixed_strategy": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "_validate_statistical_water_index": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "process._validate_gas_schema": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "validate_aerosol_structure": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."}
+      }
+    },
+    "_get_node_aerosol": {
+      "decisions": [
+        {"branch": "statistical representation", "reason": "Evaluate growth on positive-count nodes of fitted flanks. Recover weighted row rates or restore shape and retire empty members after fixed updates.", "scope": "condensation.statistical", "status": "pending"}
+      ],
+      "calls": {
+        "Aerosol": {"status": "reviewed", "reason": "Delegate to Aerosol within the enclosing branch. No additional independent selection."},
+        "StatisticalCondensationLayout.from_particles": {"status": "reviewed", "reason": "Delegate to StatisticalCondensationLayout.from_particles within the enclosing branch. No additional independent selection."},
+        "_validate_node_aerosol": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "aerosol.environment.copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "aerosol.gas.copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."}
+      }
+    },
+    "get_adaptive_node_aerosol": {
+      "decisions": [
+        {"branch": "adaptive binding", "reason": "Packing nodes for an ODE solve is setup. Integration evidence belongs to the solver owner.", "status": "outside-scope"}
+      ],
+      "calls": {
+        "MassCondensation": {"status": "reviewed", "reason": "Delegate to MassCondensation within the enclosing branch. No additional independent selection."},
+        "_get_node_aerosol": {"status": "reviewed", "reason": "Delegate to _get_node_aerosol within the enclosing branch. No additional independent selection."}
+      }
+    },
+    "_check_fixed_strategy": {
+      "decisions": [
+        {"branch": "configuration", "reason": "Validate the supplied controls or store the strategy. Construction and admission alone establish no observed transfer.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "NotImplementedError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "isinstance": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "type": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."}
+      }
+    },
+    "_validate_gas_writer": {
+      "decisions": [
+        {"branch": "configuration", "reason": "Validate the supplied controls or store the strategy. Construction and admission alone establish no observed transfer.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "box.packet.items": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "enumerate": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "getattr": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "isinstance": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "validate_writable_arrays": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "vars": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "vars(box).items": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "vars(getattr(aerosol, name)).items": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."}
+      }
+    },
+    "_staggered_nodes_coincide": {
+      "decisions": [
+        {"branch": "statistical representation", "reason": "Evaluate growth on positive-count nodes of fitted flanks. Recover weighted row rates or restore shape and retire empty members after fixed updates.", "scope": "condensation.statistical", "status": "pending"}
+      ],
+      "calls": {
+        "enumerate": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "isinstance": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "len": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "np.column_stack": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.unique": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "particles.masses[box, :len(indices)].view": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "zip": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."}
+      }
+    },
+    "_execute_statistical": {
+      "decisions": [
+        {"branch": "statistical representation", "reason": "Evaluate growth on positive-count nodes of fitted flanks. Recover weighted row rates or restore shape and retire empty members after fixed updates.", "scope": "condensation.statistical", "status": "pending"}
+      ],
+      "calls": {
+        "_get_node_aerosol": {"status": "reviewed", "reason": "Delegate to _get_node_aerosol within the enclosing branch. No additional independent selection."},
+        "_staggered_nodes_coincide": {"status": "reviewed", "reason": "Delegate to _staggered_nodes_coincide within the enclosing branch. No additional independent selection."},
+        "_validate_gas_writer": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "duration": {"status": "reviewed", "reason": "Delegate to duration within the enclosing branch. No additional independent selection."},
+        "np.count_nonzero": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "process.execute": {"status": "reviewed", "reason": "Complete the physical node update or publish a reconstructed statistical population."},
+        "publish": {"status": "reviewed", "reason": "Complete the physical node update or publish a reconstructed statistical population."},
+        "range": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "validate_time": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."}
+      }
+    },
+    "_execute_statistical.publish": {
+      "decisions": [
+        {"branch": "statistical representation", "reason": "Evaluate growth on positive-count nodes of fitted flanks. Recover weighted row rates or restore shape and retire empty members after fixed updates.", "scope": "condensation.statistical", "status": "pending"}
+      ],
+      "calls": {
+        "layout.restore": {"status": "reviewed", "reason": "Complete the physical node update or publish a reconstructed statistical population."},
+        "np.copyto": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."}
+      }
+    }
+  }
+}
