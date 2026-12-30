@@ -65,37 +65,46 @@
     },
     "kid_profile": {
       "decisions": [
-        {"branch": "selection", "status": "no-independent-claim", "reason": "Check concrete model or packaged table identity. Equations and data are inventoried at their numerical owners."}
+        {"branch": "selection", "status": "no-independent-claim", "reason": "Check the concrete model, packaged table identity and values, and any retained squall scale source. Equations and data are inventoried at their numerical owners."}
       ],
       "calls": {
         "profile.__dict__.get": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "profile.table.tobytes": {"status": "reviewed", "reason": "Check for an in-place edit."},
         "type": {"status": "reviewed", "reason": "Language or container operation without source selection."}
       }
     },
     "kid_section": {
       "decisions": [
-        {"branch": "selection", "status": "no-independent-claim", "reason": "Check concrete model or packaged table identity. Equations and data are inventoried at their numerical owners."}
+        {"branch": "selection", "status": "no-independent-claim", "reason": "Check the concrete model, packaged table identity and values, and any retained squall scale source. Equations and data are inventoried at their numerical owners."}
       ],
       "calls": {
+        "field.__dict__.get": {"status": "reviewed", "reason": "Look for provenance of a cached normalization."},
         "kid_profile": {"status": "reviewed", "reason": "Identify the loaded profile."},
         "type": {"status": "reviewed", "reason": "Language or container operation without source selection."}
       }
     },
     "kid_velocity": {
       "decisions": [
-        {"branch": "selection", "status": "no-independent-claim", "reason": "Check concrete model or packaged table identity. Equations and data are inventoried at their numerical owners."}
+        {"branch": "selection", "status": "no-independent-claim", "reason": "Check the concrete model, packaged table identity and values, and any retained squall scale source. Equations and data are inventoried at their numerical owners."}
       ],
       "calls": {
-        "kid_profile": {"status": "reviewed", "reason": "Identify the loaded profile."},
         "kid_section": {"status": "reviewed", "reason": "Recognize the built-in section."}
+      }
+    },
+    "vocals_profile": {
+      "decisions": [
+        {"branch": "selection", "status": "no-independent-claim", "reason": "Check the concrete model, packaged table identity and values, and any retained squall scale source. Equations and data are inventoried at their numerical owners."}
+      ],
+      "calls": {
+        "type": {"status": "reviewed", "reason": "Language or container operation without source selection."}
       }
     },
     "eddy_velocity": {
       "decisions": [
-        {"branch": "selection", "status": "no-independent-claim", "reason": "Check concrete model or packaged table identity. Equations and data are inventoried at their numerical owners."}
+        {"branch": "selection", "status": "no-independent-claim", "reason": "Check the concrete model, packaged table identity and values, and any retained squall scale source. Equations and data are inventoried at their numerical owners."}
       ],
       "calls": {
-        "type": {"status": "reviewed", "reason": "Language or container operation without source selection."}
+        "vocals_profile": {"status": "reviewed", "reason": "Require native hydrostatics."}
       }
     }
   }
