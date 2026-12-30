@@ -26,6 +26,7 @@ from particula.util.machine_limit import get_safe_power
         (par.particles.get_water_volume_in_mixture, 1),
         (par.particles.get_mass_fractions_from_moles, 2),
         (par.particles.get_pdf_distribution_in_pmf, 1),
+        (par.particles.get_kelvin_term, 1),
         (par.dynamics.get_mass_transfer_rate, 2),
         (par.dynamics.get_radius_transfer_rate, 2),
         (par.util.get_arbitrary_round, 1),
