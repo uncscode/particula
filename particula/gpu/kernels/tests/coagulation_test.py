@@ -1405,8 +1405,7 @@ def test_charged_only_fresh_seed_counts_match_pair_rate_oracle(
 
     The two-active-particle fixture makes the exhaustive majorant equal the
     independent pair rate. Volume selects a 0.2 scheduled-trial probability,
-    so each fresh seed is an independent Bernoulli observation rather than an
-    exact stochastic replay assertion.
+    so each seed and box offset supplies one Bernoulli observation.
     """
     # Keep 64 fresh seeds. With 32 box streams per seed the expected
     # half-rate deficit (204.8) exceeds the four-sigma margin (~73).
@@ -1466,8 +1465,7 @@ def test_combined_fresh_seed_counts_match_independent_rate_oracle(
 
     With two active particles, the production majorant equals the sum of the
     independently calculated Brownian and charged pair rates. The chosen volume
-    yields a 0.2 scheduled-trial probability, making fresh seeds independent
-    Bernoulli observations rather than exact stochastic replay assertions.
+    yields a 0.2 scheduled-trial probability for each seed and box offset.
     """
     temperature = 298.15
     pressure = 101325.0

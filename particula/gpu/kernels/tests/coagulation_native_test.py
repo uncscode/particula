@@ -367,6 +367,8 @@ def test_sparse_brownian_pair_probabilities_and_streams(device):
         # Ignore unused pair storage. Encode unordered pairs by slot indices.
         codes = np.full(boxes, -1)
         selected = np.sort(pairs.numpy()[events == 1, 0], axis=1)
+        # Reject invalid slots before encoding, e.g. (-1, 6) aliases (0, 2).
+        assert np.isin(selected, fixture.active[0]).all()
         codes[events == 1] = 4 * selected[:, 0] + selected[:, 1]
         assert np.isin(codes, [-1, 2, 3, 11]).all()
         return codes, states.numpy().copy()
