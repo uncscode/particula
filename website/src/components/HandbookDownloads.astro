@@ -57,7 +57,7 @@ const note = numberingNote();
   a { font-weight: 600; padding-block: .25rem; }
   @media (max-width: 36rem) {
     aside:has(> img) > div { display: contents; }
-    aside:has(> img) details { grid-column: 1 / -1; margin-block: 0; }
+    aside:has(> img) :is(small, details) { grid-column: 1 / -1; margin-block: 0; }
     .row { grid-template-columns: auto auto 1fr; }
     .row > :first-child { grid-column: 1 / -1; }
   }
