@@ -1126,3 +1126,21 @@ def test_inactive_particles_do_not_require_a_thermal_balance(
     state.particles.population.fill(0.0)
     process = par.dynamics.MassCondensation(strategy, algorithm_mode=mode)
     np.testing.assert_array_equal(process.rate(state), 0.0)
+
+
+@pytest.mark.parametrize("mode", ["optimized", "mixed_precision"])
+def test_batched_heat_skips_unrepresented_warm_boxes(mode):
+    """Only cold boxes need a valid resistance in this four-box step."""
+    state, strategy = _multivapor_fixture(
+        boxes=4, slots=16, n_vol=4, n_mat=4, latent=True
+    )
+    strategy._latent_heat_strategy = par.gas.ConstantLatentHeat(1e5)
+    strategy.heat_transition_factor = 1e-12
+    state.environment.temperature[:] = [298.15, 200.0, 298.15, 200.0]
+    state.particles.population[::2] = 0
+    before = state.gas.concentration.copy()
+    par.dynamics.MassCondensation(strategy, algorithm_mode=mode).execute(
+        state, 1e-4
+    )
+    np.testing.assert_array_equal(state.gas.concentration[::2], before[::2])
+    assert np.all(state.gas.concentration[1::2] != before[1::2])
