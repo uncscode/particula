@@ -9,6 +9,8 @@ are rejected here rather than being silently passed through symmetric stages.
 
 from copy import deepcopy
 from dataclasses import dataclass
+from math import isclose
+from sys import float_info
 from typing import Callable
 
 import numpy as np
@@ -92,16 +94,28 @@ def _leaves(node):
             yield from _leaves(child)
 
 
-def _advance(node, state, time, duration, end):
+# Allow a few rounding operations on elapsed intervals. Scaling by the much
+# larger absolute clock would accept a one-tick then two-tick Strang split.
+_INTERVAL_RTOL = 8 * float_info.epsilon
+
+
+def _advance(node, state, time, duration, end, knot):
     """Return state and whether every component spans its intended interval."""
     if isinstance(node, Flow):
         result = node.advance(state, time, duration)
         _cpu_batch.validate(result)
-        return result, time < end and time + duration == end
+        actual = time + duration
+        # Ordinary subtraction and addition can miss an output bound by
+        # roundoff. At a forcing knot that can change the physical regime.
+        matches = actual == end or (
+            max(actual, end) < knot
+            and isclose(actual - time, end - time, rel_tol=_INTERVAL_RTOL)
+        )
+        return result, time < end and matches
     complete = True
     if node.method == "sequential":
         for child in node.children:
-            state, advanced = _advance(child, state, time, duration, end)
+            state, advanced = _advance(child, state, time, duration, end, knot)
             complete = complete and advanced
         if complete and len(node.children) > 1:
             mark("splitting.sequential")
@@ -110,13 +124,17 @@ def _advance(node, state, time, duration, end):
     # knot. Keep the numerical calls unchanged and qualify only the evidence.
     half = duration / 2
     middle = time + half
+    if len(node.children) > 1:
+        complete = isclose(middle - time, end - middle, rel_tol=_INTERVAL_RTOL)
     for child in node.children[:-1]:
-        state, advanced = _advance(child, state, time, half, middle)
+        state, advanced = _advance(child, state, time, half, middle, knot)
         complete = complete and advanced
-    state, advanced = _advance(node.children[-1], state, time, duration, end)
+    state, advanced = _advance(
+        node.children[-1], state, time, duration, end, knot
+    )
     complete = complete and advanced
     for child in reversed(node.children[:-1]):
-        state, advanced = _advance(child, state, middle, half, end)
+        state, advanced = _advance(child, state, middle, half, end, knot)
         complete = complete and advanced
     if complete and len(node.children) > 1:
         mark("splitting.strang")
@@ -159,11 +177,13 @@ class SplitSimulation:
             return self.time
         from particula.execution.forcing import EnvironmentForcing
 
+        next_event = np.inf
         for flow in _leaves(self.group):
             if type(flow.advance) is _CondensationAdvance:
                 forcing = flow.advance._controls.get("forcing")
                 if type(forcing) is EnvironmentForcing:
-                    bound = min(bound, forcing.next_event(self.time))
+                    next_event = min(next_event, forcing.next_event(self.time))
+        bound = min(bound, next_event)
         duration = min(self.time_step, bound - self.time)
         if self.time + duration == self.time:
             raise RuntimeError(
@@ -178,6 +198,7 @@ class SplitSimulation:
                 self.time,
                 duration,
                 end,
+                next_event,
             )
             # Detach callback-owned results before publishing the cycle.
             accepted = _cpu_batch.detached(candidate)
