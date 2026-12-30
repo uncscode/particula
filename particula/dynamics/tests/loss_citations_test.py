@@ -239,3 +239,19 @@ def test_replaced_transport_withholds_chain(monkeypatch):
             0.01, 1e-7, 1000.0, 1e6, 298.0, 101325.0, 0.5
         )
     assert not run.cite().snapshots()
+
+
+def test_citation_probe_preserves_mixing_overflow_warning():
+    """Only the original geometry calculation should signal overflow."""
+    args = (1e308, 1e-14, 1000.0, 298.0, 101325.0, (1.0, 2.0, 3.0))
+    query = wall.get_rectangle_wall_loss_coefficient_via_system_state
+    with np.errstate(over="warn"):
+        with pytest.warns(RuntimeWarning, match="overflow") as plain:
+            expected = query(*args)
+        with citations.collect() as run:
+            with pytest.warns(RuntimeWarning, match="overflow") as collected:
+                result = query(*args)
+    assert result == expected
+    assert len(collected) == len(plain) == 1
+    assert collected[0].filename == plain[0].filename
+    assert not run.cite().snapshots()

@@ -128,7 +128,11 @@ def wall_transport(eddy, diffusion, temperature, pressure):
         return
     # System-state helpers return D and v but keep the shared gas path
     # private. Check that scalar with the same air laws and defaults.
-    with suppress(), np.errstate(under="ignore"):
+    # Only the original calculation should signal floating-point errors.
+    with (
+        suppress(),
+        np.errstate(under="ignore", over="ignore", invalid="ignore"),
+    ):
         viscosity = diffusion_coefficient._unobserved_viscosity(
             temperature=temperature
         )
