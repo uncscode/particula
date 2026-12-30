@@ -93,24 +93,35 @@ def _leaves(node):
 
 
 def _advance(node, state, time, duration):
+    """Return state and whether every component clock can span its step."""
     if isinstance(node, Flow):
         result = node.advance(state, time, duration)
         _cpu_batch.validate(result)
-        return result
+        return result, time + duration > time
+    complete = True
     if node.method == "sequential":
-        if len(node.children) > 1:
-            mark("splitting.sequential")
         for child in node.children:
-            state = _advance(child, state, time, duration)
-        return state
+            state, advanced = _advance(child, state, time, duration)
+            complete = complete and advanced
+        if complete and len(node.children) > 1:
+            mark("splitting.sequential")
+        return state, complete
+    # A representable cycle can have an unrepresentable half step. Preserve
+    # the original calls even when a component cannot advance its clock.
+    half = duration / 2
     if len(node.children) > 1:
-        mark("splitting.strang")
+        complete = time < time + half < time + duration
     for child in node.children[:-1]:
-        state = _advance(child, state, time, duration / 2)
-    state = _advance(node.children[-1], state, time, duration)
+        state, advanced = _advance(child, state, time, half)
+        complete = complete and advanced
+    state, advanced = _advance(node.children[-1], state, time, duration)
+    complete = complete and advanced
     for child in reversed(node.children[:-1]):
-        state = _advance(child, state, time + duration / 2, duration / 2)
-    return state
+        state, advanced = _advance(child, state, time + half, half)
+        complete = complete and advanced
+    if complete and len(node.children) > 1:
+        mark("splitting.strang")
+    return state, complete
 
 
 class SplitSimulation:
@@ -161,19 +172,20 @@ class SplitSimulation:
             )
         # A later component can invalidate earlier accepted ODE steps.
         with attempt() as accept:
-            candidate = _advance(
+            candidate, _ = _advance(
                 self.group,
                 _cpu_batch.detached(self._state),
                 self.time,
                 duration,
             )
             # Detach callback-owned results before publishing the cycle.
-            self._state = _cpu_batch.detached(candidate)
-            self._time = (
-                bound if duration == bound - self.time else self.time + duration
-            )
-            self.completed_steps += 1
+            accepted = _cpu_batch.detached(candidate)
             accept()
+        self._state = accepted
+        self._time = (
+            bound if duration == bound - self.time else self.time + duration
+        )
+        self.completed_steps += 1
         return self.time
 
     def snapshot(self):
