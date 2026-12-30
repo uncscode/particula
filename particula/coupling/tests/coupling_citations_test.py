@@ -7,7 +7,7 @@ import pytest
 import warp as wp
 from particula import citations
 from particula.coupling.dispersion import gaussian_plume, puff_concentration
-from particula.coupling.flow_replay import GridReplay
+from particula.coupling.flow_replay import GridReplay, LiveGrid
 from particula.coupling.flows import (
     DirectionalMixing,
     StabilityMixing,
@@ -115,7 +115,7 @@ def test_motion_and_capacity():
     assert "MartinKok2018Thresholds" not in equal.cite().data()["works"]
     with citations.collect() as failed:
         with pytest.raises(ValueError, match="capacity"):
-            _source(forcing, mode="resolved", capacity=0)
+            _source(forcing, replace(BED, start_threshold=1.5), "resolved", 0)
     assert not _observed(failed)
 
 
@@ -192,3 +192,67 @@ def test_reference_dispersion_and_mixing():
         assert ("Hanna1982Diffusion" in puff.cite().data()["works"]) == (
             shape == "gaussian"
         )
+
+
+def test_rejected_recording_discards_widths():
+    """A rejected provider interval invalidates the entire recording."""
+
+    class ReversingClock:
+        def interval(self, grid, start, end, mixing, *, device):
+            frame = WIND.interval(grid, start, end, mixing, device=device)
+            return replace(frame, end=start) if start else frame
+
+    mixing = StabilityMixing("D", -200)
+    with citations.collect() as failed:
+        with pytest.raises(ValueError, match="invalid accepted interval"):
+            GridReplay.record(
+                GRID, ReversingClock(), [0, 1, 2], mixing, provenance="invalid"
+            )
+    assert not _observed(failed)
+    with citations.collect() as recorded:
+        forcing = _record(mixing)
+    assert _observed(recorded) == {"coupling.briggs"}
+    with citations.collect() as replay:
+        GridRun(forcing, LAYOUT, [[2, 1], [0, 0]]).advance()
+    assert _observed(replay) == {"coupling.grid.exchange"}
+
+
+def test_inherited_exchange_and_motion():
+    """Inheriting a numerical method preserves its evidence."""
+
+    class Patch(BedPatch):
+        pass
+
+    class Run(GridRun):
+        pass
+
+    forcing = _record()
+    patch = Patch("bed", 0, 1, (1,), start_threshold=3, initially_moving=True)
+    with citations.collect() as emitted:
+        schedule = _source(forcing, patch)
+    assert schedule.emitted.item() == 0.75
+    with citations.collect() as advanced:
+        run = Run(forcing, LAYOUT, [[2, 1], [0, 0]])
+        run.advance()
+    np.testing.assert_array_equal(run.snapshot()["state"][:, 1], [0.5, 0.5])
+    assert _observed(advanced) == {"coupling.grid.exchange"}
+    assert "coupling.emission.hysteresis" in _observed(emitted)
+
+
+def test_live_exchange_requires_completed_interval():
+    """An error after the gather must discard its provisional evidence."""
+
+    class FailingRun(GridRun):
+        def _transport(self, *args):
+            super()._transport(*args)
+            raise RuntimeError("after transport")
+
+    frame = _record().frames[0]
+    live = LiveGrid(GRID, 0, "test")
+    with citations.collect() as rejected:
+        with pytest.raises(RuntimeError, match="after transport"):
+            FailingRun(live, LAYOUT, [[2, 1], [0, 0]]).advance_interval(frame)
+    assert not _observed(rejected)
+    with citations.collect() as accepted:
+        GridRun(live, LAYOUT, [[2, 1], [0, 0]]).advance_interval(frame)
+    assert _observed(accepted) == {"coupling.grid.exchange"}

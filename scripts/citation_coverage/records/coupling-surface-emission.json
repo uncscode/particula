@@ -8,8 +8,8 @@
     "from fractions import Fraction",
     "from math import isfinite, sqrt",
     "from numbers import Real",
-    "from particula._citation_guard import native_real, seen_marks",
-    "from particula.citations._collection import mark",
+    "from particula._citation_guard import seen_marks",
+    "from particula.coupling._citations import selected, staged",
     "from particula.coupling.flow_replay import GridReplay",
     "from particula.coupling.grid_run import Release",
     "from particula.dynamics.parcel_motion import Particle",
@@ -135,7 +135,7 @@
     },
     "_motion_schedule": {
       "decisions": [
-        {"branch": "motion schedule", "status": "no-independent-claim", "reason": "Use the common stopping speed for all classes, carry the initial motion flag only between thresholds and advance through original wind knots."}
+        {"branch": "distinct contact thresholds", "status": "mapped", "scope": "coupling.emission.hysteresis", "reason": "Compare squared start and stop before the first yield. Separate thresholds allow history dependence. Martin and Kok support this interpretation, while arXiv:1812.05658 discusses an alternative. Equal thresholds have no band."}
       ],
       "calls": {
         "Fraction": {"status": "reviewed", "reason": "Preserve exact binary sample values during threshold decisions."},
@@ -143,6 +143,8 @@
         "_motion_step": {"status": "reviewed", "reason": "Advance a shared patch state and return its mean normalized release."},
         "float": {"status": "reviewed", "reason": "Convert a scalar or identifier."},
         "next": {"status": "reviewed", "reason": "Iterate through ordered elements."},
+        "seen_marks": {"status": "reviewed", "reason": "Check for a collection context without loading the catalog."},
+        "selected": {"status": "reviewed", "reason": "Stage evidence for this scientific branch inside an explicit collection."},
         "sum": {"status": "reviewed", "reason": "Sum scalar terms."}
       }
     },
@@ -179,31 +181,12 @@
         "np.isfinite([drag_coefficient, reference_height, ejection_height]).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
         "p._configuration": {"status": "reviewed", "reason": "Read patch settings for restart identity."},
         "s.strip": {"status": "reviewed", "reason": "Check for a nonblank label."},
-        "seen_marks": {"status": "reviewed", "reason": "Check for a collection context without loading the catalog."},
-        "self._observe_schedule": {"status": "reviewed", "reason": "After all checks, distinguish the common flux from the optional hysteresis band."},
         "self._reference_points": {"status": "reviewed", "reason": "Locate reference winds and releases above bottom cells."},
         "self._sample_and_integrate": {"status": "reviewed", "reason": "Calculate winds and finite-bed releases before capacity acceptance."},
         "self.moving.setflags": {"status": "reviewed", "reason": "Maintain the arrays and records for this operation."},
         "self.moving.tobytes": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
         "set": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."},
         "tuple": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."},
-        "type": {"status": "reviewed", "reason": "Check the input type or native implementation."}
-      }
-    },
-    "SurfaceEmission._observe_schedule": {
-      "decisions": [
-        {"branch": "finite schedule", "status": "mapped", "scope": "coupling.emission.excess", "reason": "Credit the illustrative Particula equation even at zero flux, for either representation. Reusing a schedule has no credit."},
-        {"branch": "strict separation", "status": "mapped", "scope": "coupling.emission.hysteresis", "reason": "Require a native patch whose start exceeds the shared stop. Martin and Kok support the two-threshold interpretation. The alternative interpretation in arXiv:1812.05658 and field uncertainty preclude claiming a universal threshold rule."}
-      ],
-      "calls": {
-        "any": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
-        "float": {"status": "reviewed", "reason": "Convert a scalar or identifier."},
-        "mark": {"status": "reviewed", "reason": "Publish a method ID to an active, unmasked collector."},
-        "native_real": {"status": "reviewed", "reason": "Restrict extra observation checks to ordinary real data."},
-        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
-        "np.isfinite(self.emitted).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
-        "np.isfinite(self.friction_velocity).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
-        "np.isfinite(self.remaining).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
         "type": {"status": "reviewed", "reason": "Check the input type or native implementation."}
       }
     },
@@ -273,6 +256,7 @@
         "np.empty": {"status": "reviewed", "reason": "Allocate the required array shape."},
         "np.searchsorted": {"status": "reviewed", "reason": "Locate a time or position in an ordered grid."},
         "np.zeros": {"status": "reviewed", "reason": "Allocate the required array shape."},
+        "selected": {"status": "reviewed", "reason": "Stage evidence for this scientific branch inside an explicit collection."},
         "zip": {"status": "reviewed", "reason": "Iterate through ordered elements."}
       }
     },

@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "module": "particula/coupling/_citations.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "coupling/methods.json",
+  "imports": [
+    "from functools import wraps",
+    "from particula._citation_guard import native_real, seen_marks",
+    "from particula.citations._collection import attempt",
+    "from particula.citations._collection import mark",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module bindings", "status": "no-independent-claim", "reason": "Coupling observations use the existing opt-in collector."}
+      ],
+      "calls": {}
+    },
+    "staged": {
+      "decisions": [
+        {"branch": "staged", "status": "no-independent-claim", "reason": "Wrap recording, emission construction and grid advance at their synchronous acceptance boundaries."}
+      ],
+      "calls": {}
+    },
+    "staged.wrapped": {
+      "decisions": [
+        {"branch": "wrapped", "status": "no-independent-claim", "reason": "With no collector, pass through. Otherwise commit nested observations only after normal return, including the last provider frame or capacity check."}
+      ],
+      "calls": {
+        "accept": {"status": "reviewed", "reason": "Commit provisional uses to the enclosing collection."},
+        "attempt": {"status": "reviewed", "reason": "Stage nested observations until the enclosing operation completes."},
+        "func": {"status": "reviewed", "reason": "Evaluate the wrapped synchronous operation."},
+        "seen_marks": {"status": "reviewed", "reason": "Check for a collection context without loading the catalog."},
+        "wraps": {"status": "reviewed", "reason": "Preserve the numerical signature and documentation."}
+      }
+    },
+    "selected": {
+      "decisions": [
+        {"branch": "selected", "status": "no-independent-claim", "reason": "Mark the selected native branch, checking optional finite nonempty host results. Never read back device arrays for evidence."}
+      ],
+      "calls": {
+        "all": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
+        "mark": {"status": "reviewed", "reason": "Publish a method ID to an active, unmasked collector."},
+        "native_real": {"status": "reviewed", "reason": "Restrict extra observation checks to ordinary real data."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "np.isfinite(v).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
+        "np.size": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "seen_marks": {"status": "reviewed", "reason": "Check for a collection context without loading the catalog."}
+      }
+    },
+    "observed": {
+      "decisions": [
+        {"branch": "observed", "status": "no-independent-claim", "reason": "Return the exact dispersion result and record each finite use independently."}
+      ],
+      "calls": {
+        "selected": {"status": "reviewed", "reason": "Stage evidence for this scientific branch inside an explicit collection."}
+      }
+    }
+  }
+}

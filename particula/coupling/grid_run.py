@@ -7,8 +7,8 @@ from dataclasses import asdict, dataclass
 import numpy as np
 import warp as wp
 
-from particula._citation_guard import seen_marks
 from particula.coupling import grid_warp as kernels
+from particula.coupling._citations import selected, staged
 from particula.coupling.flow_replay import (
     LiveGrid,
     same_carrier,
@@ -263,6 +263,7 @@ class GridRun:
             if self.dispersion:
                 self.edge_jac = self._device_array(grid.jacobian(grid.edges[0]))
 
+    @staged
     def advance(self, host=None):
         """Advance one accepted interval, then apply the local uptake once."""
         if self.index >= len(self.forcing.frames):
@@ -270,6 +271,7 @@ class GridRun:
         f = self.forcing.frames[self.index]
         return self._advance_frame(f, host)
 
+    @staged
     def advance_interval(self, frame, host=None):
         """Accept one live host interval and retain forcing for exact replay."""
         if not isinstance(self.forcing, LiveGrid):
@@ -289,20 +291,6 @@ class GridRun:
         return end
 
     def _advance_frame(self, f, host):
-        if seen_marks() is None:
-            return self._run_frame(f, host)
-        from particula.citations._collection import attempt, mark
-
-        # Discard provisional dispersion coefficients if host validation
-        # or a later operation fails. Host fields bypass our face update.
-        with attempt() as accept:
-            end = self._run_frame(f, host)
-            if host is None and type(self) is GridRun:
-                mark("coupling.grid.exchange")
-            accept()
-        return end
-
-    def _run_frame(self, f, host):
         self._require_consistent()
         if (host is not None) != (self.owner == "host"):
             raise ValueError(
@@ -492,6 +480,8 @@ class GridRun:
             self.exports += exp
 
     def _transport(self, outgoing, incoming, measure):
+        # Provisional until the entire interval, including sync, succeeds.
+        selected("coupling.grid.exchange")
         if self.gpu:
             wp.launch(
                 kernels.transport,
