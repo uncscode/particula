@@ -111,12 +111,13 @@ def get_kelvin_term(
     Examples:
         ``` py title="Example"
         import particula as par
-        par.particles.get_kelvin_term(
+
+        kelvin_factor = par.particles.get_kelvin_term(
             particle_radius=1e-7,
-            kelvin_radius_value=2e-7
+            kelvin_radius_value=2e-7,
         )
-        print(kv_term)
-        # Output: ...
+        print(kelvin_factor)
+        # Output: 7.38905609893065
         ```
 
     References:
