@@ -9,6 +9,7 @@ from particula._citation_guard import native_real
 from particula.particles._property_citations import (
     activation_uses,
     checked,
+    legacy_counts_supported,
     observing,
     positive_intermediates,
     property_query,
@@ -277,14 +278,9 @@ def evaluate_ccn_history(history, config: CCNConfig) -> CCNResult:
         pop = data["particle_population"]
     elif "particle_concentration" in data:
         pop = data["particle_concentration"]
-        if observing():
-            # Check before scaling: integer multiplication may wrap.
-            require_native(
-                native_real(pop)
-                and np.all(np.isfinite(pop))
-                and np.all(pop >= 0)
-            )
         if distribution == "discrete":
+            if observing():
+                require_native(legacy_counts_supported(pop, data["volume"]))
             pop = pop * data["volume"][..., None]
     else:
         raise ValueError("CCN history requires particle_population")

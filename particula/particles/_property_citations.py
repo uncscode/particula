@@ -68,23 +68,43 @@ def _finite(value):
     return native_real(value) and np.size(value) and np.all(np.isfinite(value))
 
 
+def legacy_counts_supported(concentration, volume):
+    """Check the operands before a legacy concentration becomes a count."""
+    if not (
+        _finite(concentration)
+        and np.all(concentration >= 0)
+        and _positive_real(volume)
+    ):
+        return False
+    dtype = np.result_type(concentration, volume)
+    if dtype.kind not in "iu":
+        return True
+    # A wrapped product can still have the correct sign.
+    limit = np.asarray(np.iinfo(dtype).max, dtype=dtype)
+    return np.all(
+        concentration <= limit // np.asarray(volume, dtype=dtype)[..., None]
+    )
+
+
 def _operand(name, value, depth=0):
     if name in ("drag_model", "shape_key"):
         return type(value) is str
-    if name in (
-        "boltzmann_constant",
-        "gravitational_acceleration",
-        "tol",
-    ):
+    if name in ("boltzmann_constant", "gravitational_acceleration"):
         return _positive_real(value)
-    if name == "max_iter":
-        return _positive_real(value) and np.asarray(value).dtype.kind in "iu"
+    if name in ("tol", "max_iter", "re_threshold"):
+        if not _finite(value) or np.ndim(value) != 0:
+            return False
+        if name == "max_iter":
+            return value > 0 and np.asarray(value).dtype.kind in "iu"
+        return value > 0 if name == "tol" else value >= 0
     if name == "fluid_density":
         return _finite(value) and np.all(value >= 0)
     if type(value) is tuple or type(value) is list:
         # Defer cyclic or over-dimensional input to NumPy's own validator.
-        return depth < 64 and all(
-            _operand(name, item, depth + 1) for item in value
+        return (
+            bool(value)
+            and depth < 64
+            and all(_operand(name, item, depth + 1) for item in value)
         )
     return _finite(value)
 
