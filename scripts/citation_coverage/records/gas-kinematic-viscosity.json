@@ -36,7 +36,7 @@
     "get_kinematic_viscosity": {
       "decisions": [
         {"branch": "direct query", "status": "mapped", "reason": "The ratio μ/ρ in m²/s uses the supplied Pa·s and kg/m³. The value of μ cannot identify its source.", "scope": "gas.viscosity.kinematic"},
-        {"branch": "internal use", "status": "outside-scope", "reason": "Settling and turbulent DNS have no accepted gas query boundary. The shear witness separately checks the conversion."}
+        {"branch": "internal use", "status": "outside-scope", "reason": "Turbulent DNS has no accepted gas query boundary. The direct drag-settling query and the shear witness separately check the conversion."}
       ],
       "calls": {
         "gas_query": {"status": "reviewed", "reason": "Enroll a successful explicit query and mask nested observations."},

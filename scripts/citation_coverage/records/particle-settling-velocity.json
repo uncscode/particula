@@ -91,6 +91,14 @@
         "validate_inputs": {"status": "reviewed", "reason": "Validate physical operands before arithmetic."}
       }
     },
+    "_stokes_method": {
+      "decisions": [
+        {"branch": "support", "status": "no-independent-claim", "reason": "Check both the composed Stokes call and its masked shape scaling before delegating."}
+      ],
+      "calls": {
+        "checked": {"status": "reviewed", "reason": "Check the actual helper binding at dispatch, including self-restoring replacements."}
+      }
+    },
     "get_particle_settling_velocity_via_system_state": {
       "decisions": [
         {"branch": "knudsen", "status": "mapped", "scope": "particle.transport.knudsen", "reason": "The air path in metres is divided by radius in metres, equivalent to twice that path over diameter."},
@@ -99,12 +107,13 @@
         {"branch": "shape", "status": "mapped", "scope": "particle.transport.shape", "reason": "A supplied nonunity ratio divides the creeping speed. Keeping that multiplier at finite Re is an assumption."}
       ],
       "calls": {
+        "_stokes_method": {"status": "reviewed", "reason": "Delegate to the reviewed _stokes_method branch in this module."},
+        "_stokes_method()": {"status": "reviewed", "reason": "Evaluate the native Stokes balance with its supplied drag ratio."},
         "checked": {"status": "reviewed", "reason": "Check the actual helper binding at dispatch, including self-restoring replacements."},
         "checked(_unobserved_path, _PATH)": {"status": "reviewed", "reason": "Use the same viscosity in the air mean free path."},
         "checked(_unobserved_viscosity, _VISCOSITY)": {"status": "reviewed", "reason": "Use Sutherland viscosity with air defaults."},
         "checked(get_cunningham_slip_correction, _SLIP)": {"status": "reviewed", "reason": "Apply the Davies fit to the computed Knudsen number."},
         "checked(get_knudsen_number, _KNUDSEN)": {"status": "reviewed", "reason": "Divide mean free path by radius."},
-        "checked(get_particle_settling_velocity, _STOKES)": {"status": "reviewed", "reason": "Use the Stokes balance for the returned speed or solver scale."},
         "positive_intermediates": {"status": "reviewed", "reason": "Require finite positive values throughout this chain."},
         "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."}
       }
@@ -122,13 +131,14 @@
         "ValueError": {"status": "reviewed", "reason": "Reject invalid input before publishing a use."},
         "_bin_factor": {"status": "reviewed", "reason": "Delegate to the reviewed _bin_factor branch in this module."},
         "_select_standard_drag": {"status": "reviewed", "reason": "Delegate to the reviewed _select_standard_drag branch in this module."},
+        "_stokes_method": {"status": "reviewed", "reason": "Delegate to the reviewed _stokes_method branch in this module."},
+        "_stokes_method()": {"status": "reviewed", "reason": "Evaluate the native Stokes balance with its supplied drag ratio."},
         "abs": {"status": "reviewed", "reason": "Use speed or Reynolds magnitude for the switch and interval."},
         "checked": {"status": "reviewed", "reason": "Check the actual helper binding at dispatch, including self-restoring replacements."},
         "checked(brentq, _BRENT)": {"status": "unindexed", "reason": "SciPy solves the dense speed ratio. Implementation attribution remains open."},
         "checked(fminbound, _MINIMIZE)": {"status": "unindexed", "reason": "SciPy minimizes the force-balance speed mismatch. Implementation attribution remains open."},
         "checked(get_kinematic_viscosity, _KINEMATIC)": {"status": "reviewed", "reason": "Divide dynamic viscosity by fluid density."},
         "checked(get_particle_reynolds_number, _REYNOLDS)": {"status": "reviewed", "reason": "Compute diameter-based Re."},
-        "checked(get_particle_settling_velocity, _STOKES)": {"status": "reviewed", "reason": "Use the Stokes balance for the returned speed or solver scale."},
         "float": {"status": "reviewed", "reason": "Return a scalar or normalize a configuration value."},
         "isinstance": {"status": "reviewed", "reason": "Distinguish supported input representations."},
         "it.iternext": {"status": "reviewed", "reason": "Advance the broadcast iterator by one particle bin."},

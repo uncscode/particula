@@ -24,15 +24,19 @@ from particula.particles._property_citations import (
     select,
 )
 
+_ACTIVITY_CAP = 1 - 1e-16
 
-def _growth_uses(activity, kappa, *, floor=False):
+
+def _growth_uses(volume, activity, kappa, *, floor=False):
     """Credit only represented interior values and flag boundary handling."""
     if observing():
-        a, k = np.broadcast_arrays(activity, kappa)
-        require_native(np.all((a >= 0) & (a <= 1) & (k >= 0)))
+        v, a, k = np.broadcast_arrays(volume, activity, kappa)
+        require_native(np.all((v >= 0) & (a >= 0) & (a <= 1) & (k >= 0)))
         interior = (a > 1e-16) & (a < 1)
         if floor:
             interior &= k >= 1e-16
+        else:
+            interior &= a <= _ACTIVITY_CAP
         if np.any(interior):
             select("particle.activation.volumes")
         if not np.all(interior):
@@ -74,7 +78,7 @@ def get_solute_volume_from_kappa(
           representation of hygroscopic growth and cloud condensation nucleus
           activity." Atmos. Chem. Phys.
     """
-    _growth_uses(water_activity, kappa, floor=True)
+    _growth_uses(volume_total, water_activity, kappa, floor=True)
     kappa = np.maximum(kappa, 1e-16)
     dry = np.asarray(water_activity) <= 1e-16
     # Use a finite interior value for dry entries before selecting the limit.
@@ -118,8 +122,8 @@ def get_water_volume_from_kappa(
           representation of hygroscopic growth and cloud condensation nucleus
           activity." Atmos. Chem. Phys.
     """
-    _growth_uses(water_activity, kappa)
-    activity = np.minimum(water_activity, 1 - 1e-16)
+    _growth_uses(volume_solute, water_activity, kappa)
+    activity = np.minimum(water_activity, _ACTIVITY_CAP)
     dry = activity <= 1e-16
     safe_activity = np.where(dry, 0.5, activity)
     water_volume = volume_solute * kappa / (1 / safe_activity - 1)
@@ -160,14 +164,20 @@ def get_kappa_from_volumes(
           activity." Atmos. Chem. Phys.
     """
     if observing():
-        require_native(np.all((water_activity > 0) & (water_activity <= 1)))
-        if np.any(water_activity < 1):
+        dry, water, activity = np.broadcast_arrays(
+            volume_solute, volume_water, water_activity
+        )
+        require_native(
+            np.all((dry > 0) & (water >= 0) & (activity > 0) & (activity <= 1))
+        )
+        capped = (activity == 1) | (activity > _ACTIVITY_CAP)
+        if np.any(~capped):
             select("particle.activation.volumes")
-        if np.any(water_activity == 1):
+        if np.any(capped):
             select("particle.activation.volume_limits")
     # Avoid division by zero
     water_activity = np.where(
-        water_activity > 1 - 1e-16, 1 - 1e-16, water_activity
+        water_activity > _ACTIVITY_CAP, _ACTIVITY_CAP, water_activity
     )
 
     return (1 / water_activity - 1) * volume_water / volume_solute

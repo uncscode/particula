@@ -13,7 +13,7 @@
   "symbols": {
     "<module>": {
       "decisions": [
-        {"branch": "source verification", "status": "unresolved", "reason": "The Qian et al. compilation is identifiable by DOI 10.1016/j.jaerosci.2021.105868. Searches for the paper title, 0.973 and gyration radius located the publisher record but no inspectable coefficient table. The approaching-radius argument in 10.1080/02786829308959656 does not establish exact equality for every aggregate. Verify the individual models, coefficients and pair convention before adding rules. Each direct model records only its own pending method."}
+        {"branch": "source verification", "status": "unresolved", "reason": "The Qian et al. compilation is identifiable by DOI 10.1016/j.jaerosci.2021.105868. Searches for the paper title, 0.973 and gyration radius located the publisher record but no inspectable coefficient table. The approaching-radius argument in 10.1080/02786829308959656 does not establish exact equality for every aggregate. Check the remaining models and coefficients before adding rules. Each direct model records only its own method."}
       ],
       "calls": {}
     },
@@ -38,7 +38,7 @@
     },
     "get_collision_radius_mzg2002": {
       "decisions": [
-        {"branch": "mzg2002", "status": "pending", "scope": "particle.collision.mzg2002", "reason": "Scale by 1.037 times the prefactor raised to 0.077. The input and returned radii are in m."}
+        {"branch": "mzg2002", "status": "mapped", "scope": "particle.collision.mzg2002", "reason": "Scale by 1.037 times the prefactor raised to 0.077. The large, equal-aggregate fit assumes D_f = 1.8. The input and returned radii are in m."}
       ],
       "calls": {
         "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."},
@@ -47,7 +47,7 @@
     },
     "get_collision_radius_tt2012": {
       "decisions": [
-        {"branch": "tt2012", "status": "pending", "scope": "particle.collision.tt2012", "reason": "Use log monomer count and halve the fitted pair length. The input and returned radii are in m."}
+        {"branch": "tt2012", "status": "mapped", "scope": "particle.collision.tt2012", "reason": "Use log monomer count and halve the fitted Smoluchowski pair radius for identical aggregates. The input and returned radii are in m."}
       ],
       "calls": {
         "np.log": {"status": "reviewed", "reason": "Take the natural logarithm."},

@@ -29,8 +29,8 @@
     {"id": "particle.collision", "kind": "family", "parents": ["particula"], "pending": "A gyration radius alone does not identify a universal collision model."},
     {"id": "particle.collision.mg1988", "kind": "method", "parents": ["particle.collision"], "pending": "Identifying collision and gyration radii still needs verification against the published model."},
     {"id": "particle.collision.sr1992", "kind": "method", "parents": ["particle.collision"], "pending": "The square-root fractal dimension scaling still needs verification against the published model."},
-    {"id": "particle.collision.mzg2002", "kind": "method", "parents": ["particle.collision"], "pending": "The prefactor exponent and fitted normalization still needs verification against the published model."},
-    {"id": "particle.collision.tt2012", "kind": "method", "parents": ["particle.collision"], "pending": "The monomer-count fit and conversion from pair to single radius still needs verification against the published model."},
+    {"id": "particle.collision.mzg2002", "kind": "method", "parents": ["particle.collision"]},
+    {"id": "particle.collision.tt2012", "kind": "method", "parents": ["particle.collision"]},
     {"id": "particle.collision.wq2022_rg", "kind": "method", "parents": ["particle.collision"], "pending": "The linear gyration-radius fit still needs verification against the published model."},
     {"id": "particle.collision.wq2022_rg_df", "kind": "method", "parents": ["particle.collision"], "pending": "The fractal dimension fit still needs verification against the published model."},
     {"id": "particle.collision.wq2022_rg_df_k0", "kind": "method", "parents": ["particle.collision"], "pending": "The prefactor and fractal dimension fit still needs verification against the published model."},
@@ -228,6 +228,22 @@
       "priority": "P2",
       "locator": "p. 1191, Eqs. (26)–(29)",
       "evidence": "Equal settling speeds imply dₐ = dᵥₑ √[ρₚ C(dᵥₑ)/(χ ρ₀ C(dₐ))]. The same ratio applies to radii. Both slip factors are inputs and the expression alone does not iterate for dₐ."
+    },
+    {
+      "scope": "particle.collision.mzg2002",
+      "work": "ZuritaGotor2002Collisions",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "Eq. (1), pp. 15–16, Eqs. (20)–(21) and (23), Fig. 5",
+      "evidence": "For large equal aggregates at fractal dimension 1.8, the effective radius is half the equal-pair collision diameter. Combining the fractal scaling with the fitted coefficient gives R = 1.037 k₀^0.077 Rg. The helper does not check size or fractal dimension."
+    },
+    {
+      "scope": "particle.collision.tt2012",
+      "work": "Thajudeen2012CollisionRate",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "p. 1184, Eqs. (21) and (22a)–(22d)",
+      "evidence": "The individual Smoluchowski radius is ΦR times the supplied gyration radius. The regression uses ln N, with 10–100 monomers, prefactor 1.30 and fractal dimension 1.30–2.60 in the individual fit. For identical aggregates the pair law uses twice this radius and the reciprocal fractal dimension. Particula returns half the resulting pair radius."
     },
     {
       "scope": "particle.activation.volumes",

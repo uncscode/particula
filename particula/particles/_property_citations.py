@@ -71,6 +71,10 @@ def _finite(value):
 def _operand(name, value):
     if name in ("drag_model", "shape_key"):
         return type(value) is str
+    if name in ("boltzmann_constant", "gravitational_acceleration"):
+        return _positive_real(value)
+    if name == "fluid_density":
+        return _finite(value) and np.all(value >= 0)
     if type(value) is tuple or type(value) is list:
         return all(_finite(item) for item in value)
     return _finite(value)
