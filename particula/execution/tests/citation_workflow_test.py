@@ -404,6 +404,26 @@ def test_shear_underflows_only_in_native_kernel_conversion():
             "coagulation.discrete.loss.contraction",
         }
 
+    # Two positive children can round to zero separately but survive
+    # when added in the precision of their material matrices.
+    args = state.__wrapped__().particles, 298.15, 101325.0
+    unit = dynamics.TurbulentShearCoagulationStrategy("discrete", 1.0, 1.2)
+    smallest = np.longdouble(np.finfo(np.float64).smallest_subnormal)
+    epsilon = (0.3 * smallest / unit.kernel(*args).max()) ** 2
+    children = [
+        dynamics.TurbulentShearCoagulationStrategy("discrete", epsilon, 1.2)
+        for _ in range(2)
+    ]
+    assert not any(np.any(child.kernel(*args)) for child in children)
+    combined = dynamics.CombineCoagulationStrategy(children)
+    with citations.collect() as pair:
+        actual = combined.kernel(*args)
+    assert actual.max() == smallest
+    assert (
+        "coagulation.shear.kernel"
+        in pair.cite().snapshots()[0].data()["observed"]
+    )
+
 
 def test_substituted_shear_pair_cannot_claim_native_credit(monkeypatch):
     """A replacement can return a valid matrix without using the shear law."""

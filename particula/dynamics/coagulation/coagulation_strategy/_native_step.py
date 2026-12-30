@@ -268,7 +268,8 @@ def net_rate_native(
 
     mode = validate_algorithm_mode(algorithm_mode)
     validate_particle(particle, strategy.distribution_type)
-    kernel = _call_strategy_kernel(
+    call_kernel = _call_strategy_kernel
+    kernel = call_kernel(
         strategy,
         particle,
         temperature,
@@ -291,7 +292,7 @@ def net_rate_native(
     gain_rate = gain_method(particle=particle, kernel=kernel_arr)
     net = gain_rate - loss_rate
     observer = _sum_observer.get()
-    if observer is not None:
+    if observer is not None and call_kernel is _NATIVE_CALL_KERNEL:
         observer.consume(
             strategy,
             kernel_arr,
@@ -302,7 +303,7 @@ def net_rate_native(
             net,
         )
     witness = current_witness()
-    if witness is not None:
+    if witness is not None and call_kernel is _NATIVE_CALL_KERNEL:
         witness.net(
             strategy,
             kernel_arr,

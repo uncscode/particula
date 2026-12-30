@@ -729,7 +729,9 @@ def test_charged_child_requires_own_hook_qualification(monkeypatch, hook):
 
 @pytest.mark.parametrize("mode", ["optimized", "reference"])
 @pytest.mark.parametrize("variant", ["copy", "inplace", "passthrough"])
-@pytest.mark.parametrize("hook", ["net_rate", "kernel", "net_rate_native"])
+@pytest.mark.parametrize(
+    "hook", ["net_rate", "kernel", "net_rate_native", "_call_strategy_kernel"]
+)
 def test_midstep_custom_rate_dispatch(monkeypatch, mode, variant, hook):
     """A child property installs a custom net_rate before _density_step."""
     import numpy as np
@@ -755,7 +757,7 @@ def test_midstep_custom_rate_dispatch(monkeypatch, mode, variant, hook):
     )
     calls = []
 
-    target = _native_step if hook == "net_rate_native" else type(combined)
+    target = type(combined) if hook in ("net_rate", "kernel") else _native_step
     native = getattr(target, hook)
 
     def altered(self, particle, temperature, pressure, **kw):

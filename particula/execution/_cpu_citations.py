@@ -715,6 +715,15 @@ def _observe_return(stage, func, *args, **kwargs):
             seen.reset(guard)
 
 
+def _shear_matrix_uses(matrix):
+    """Check for a nonzero entry after native float64 conversion."""
+    # The entries are nonnegative. Converting only the largest avoids a
+    # second matrix allocation. Zero matrices can still feed the rates.
+    return (
+        _SHEAR_KERNEL_USES if float(matrix.max(initial=0)) > 0 else frozenset()
+    )
+
+
 class _TransportUse:
     """Follow native returns through the selected kernel and net rate."""
 
@@ -881,13 +890,7 @@ class _TransportUse:
     @staticmethod
     def shear_material(system, result):
         if system is shear._NATIVE_SYSTEM and _matches("shear_pair", result):
-            # Native kernels return float64, even for an extended-precision
-            # child. Check the largest nonnegative entry without casting
-            # the whole matrix. Zero matrices can still feed the rates.
-            survives = float(result.max(initial=0)) > 0
-            _remember(
-                "material", result, uses=None if survives else frozenset()
-            )
+            _remember("material", result, uses=_shear_matrix_uses(result))
 
     @staticmethod
     def kernel(method, material, matrix):
