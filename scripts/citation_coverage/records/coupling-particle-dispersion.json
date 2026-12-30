@@ -36,14 +36,16 @@
     },
     "_forward_interval": {
       "decisions": [
-        {"branch": "forward interval", "status": "no-independent-claim", "reason": "Check forward order and a finite positive difference in the supplied time arithmetic."}
+        {"branch": "forward interval", "status": "no-independent-claim", "reason": "Check forward order and a finite positive difference in the supplied time arithmetic. Test Python integer durations in floating-point seconds even beyond the uint64 range."}
       ],
       "calls": {
         "all": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
+        "float": {"status": "reviewed", "reason": "Convert a scalar or identifier."},
         "native_real": {"status": "reviewed", "reason": "Restrict extra observation checks to ordinary real data."},
         "np.errstate": {"status": "reviewed", "reason": "Confine overflow handling to checking citation eligibility."},
         "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
-        "np.ndim": {"status": "reviewed", "reason": "Check scalar time or axis rank."}
+        "np.ndim": {"status": "reviewed", "reason": "Check scalar time or axis rank."},
+        "type": {"status": "reviewed", "reason": "Check the input type or native implementation."}
       }
     },
     "_eligible_walk": {
