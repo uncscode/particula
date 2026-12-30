@@ -5,9 +5,8 @@
   "topic": "coupling/methods.json",
   "imports": [
     "from dataclasses import asdict, dataclass",
-    "from particula._citation_guard import seen_marks",
-    "from particula.citations._collection import attempt, mark",
     "from particula.coupling import grid_warp as kernels",
+    "from particula.coupling._citations import selected, staged",
     "from particula.coupling.flow_replay import GridReplay",
     "from particula.coupling.flow_replay import LiveGrid, same_carrier, save_archive, validated_interval",
     "from particula.dynamics.parcel_motion import Particle",
@@ -131,7 +130,7 @@
     },
     "GridRun.advance": {
       "decisions": [
-        {"branch": "advance", "status": "no-independent-claim", "reason": "Reject exhausted recordings, then use the next accepted frame."}
+        {"branch": "advance", "status": "no-independent-claim", "reason": "Reject exhausted recordings, then use the next accepted frame. Discard pending observations if host validation or a later step fails."}
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
@@ -141,7 +140,7 @@
     },
     "GridRun.advance_interval": {
       "decisions": [
-        {"branch": "advance interval", "status": "no-independent-claim", "reason": "Validate live clock, frame and carrier before advancing. Append the interval to live history after completing the numerical step."}
+        {"branch": "advance interval", "status": "no-independent-claim", "reason": "Validate live clock, frame and carrier before advancing. Commit observations after completing the numerical step and appending the frame to the live history."}
       ],
       "calls": {
         "TypeError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
@@ -155,20 +154,6 @@
       }
     },
     "GridRun._advance_frame": {
-      "decisions": [
-        {"branch": "Particula-owned fields", "status": "mapped", "scope": "coupling.grid.exchange", "reason": "Accept method observations after successful frame execution including any synchronization. Failed host validation drops provisional coefficient evidence."},
-        {"branch": "host supplied", "status": "no-independent-claim", "reason": "Do not infer transport from supplied inventories. Independent particle coefficients may still be evaluated."}
-      ],
-      "calls": {
-        "accept": {"status": "reviewed", "reason": "Commit provisional uses to the enclosing collection."},
-        "attempt": {"status": "reviewed", "reason": "Stage nested observations until the field and particle update completes."},
-        "mark": {"status": "reviewed", "reason": "Publish a method ID to an active, unmasked collector."},
-        "seen_marks": {"status": "reviewed", "reason": "Check for a collection context without loading the catalog."},
-        "self._run_frame": {"status": "reviewed", "reason": "Perform the same numerical update with or without a collector."},
-        "type": {"status": "reviewed", "reason": "Check the input type or native implementation."}
-      }
-    },
-    "GridRun._run_frame": {
       "decisions": [
         {"branch": "volume or dry carrier", "status": "mapped", "scope": "coupling.grid.exchange", "reason": "Q⁺ + M leaves each cell and Q⁻ + M enters from its neighbor. Apply equal substeps to extensive kg and counts per volume or fixed dry kg. Emit before transport and perform local uptake once afterwards."},
         {"branch": "external transport", "status": "no-independent-claim", "reason": "Validate and install the host state without running the field stencil. Resolved particles advance independently."}
@@ -280,6 +265,7 @@
       "calls": {
         "outgoing.sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},
         "range": {"status": "reviewed", "reason": "Iterate through ordered elements."},
+        "selected": {"status": "reviewed", "reason": "Stage evidence for this scientific branch inside an explicit collection."},
         "wp.launch": {"status": "reviewed", "reason": "Launch the per-cell gather."}
       }
     },

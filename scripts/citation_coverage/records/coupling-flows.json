@@ -6,7 +6,8 @@
   "imports": [
     "from abc import ABC, abstractmethod",
     "from dataclasses import dataclass",
-    "from particula.coupling.dispersion import _BRIGGS, _observed",
+    "from particula.coupling._citations import observed",
+    "from particula.coupling.dispersion import _BRIGGS",
     "from particula.coupling.prescribed import DuneFlow",
     "from particula.coupling.prescribed import Track, make_parcel_trace",
     "from particula.flow.fields import SoundingAir, UniformAir, _points, _profile",
@@ -221,10 +222,10 @@
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
-        "_observed": {"status": "reviewed", "reason": "Return the original value and report the finite branch."},
         "any": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
         "isinstance": {"status": "reviewed", "reason": "Check the input type or native implementation."},
-        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."}
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "observed": {"status": "reviewed", "reason": "Return the original value and report the finite branch."}
       }
     }
   }

@@ -6,6 +6,7 @@
   "imports": [
     "from dataclasses import asdict, dataclass",
     "from numpy.typing import NDArray",
+    "from particula.coupling._citations import staged",
     "from particula.coupling.flows import FlowStrategy, GridInterval",
     "from particula.coupling.grid import FlowGrid",
     "from particula.dynamics.parcel_trace import ParcelTrace",
@@ -142,7 +143,7 @@
     },
     "GridReplay.record": {
       "decisions": [
-        {"branch": "record", "status": "no-independent-claim", "reason": "Request provider segments up to each endpoint. An enrolled upstream computation can report its own result independently."}
+        {"branch": "record", "status": "no-independent-claim", "reason": "Request provider segments up to each endpoint. Keep upstream and width observations provisional until the whole recording is valid."}
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},

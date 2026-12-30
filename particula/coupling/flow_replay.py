@@ -9,6 +9,7 @@ from tempfile import NamedTemporaryFile
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.coupling._citations import staged
 from particula.coupling.flows import (
     FlowStrategy,
     GridInterval,
@@ -168,6 +169,7 @@ class GridReplay(FlowStrategy):
         self.identity = digest.hexdigest()
 
     @classmethod
+    @staged
     def record(
         cls, grid, provider, times, mixing=None, *, provenance, device="cpu"
     ):

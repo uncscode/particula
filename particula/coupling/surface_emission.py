@@ -9,7 +9,8 @@ from numbers import Real
 
 import numpy as np
 
-from particula._citation_guard import native_real, seen_marks
+from particula._citation_guard import seen_marks
+from particula.coupling._citations import selected, staged
 from particula.coupling.flow_replay import GridReplay
 from particula.dynamics.parcel_motion import Particle
 
@@ -212,6 +213,9 @@ def _motion_schedule(knots, records, samples, stop, patch, cd):
     left = next(winds)
     speed_sq = drag * sum(v * v for v in left)
     moving = speed_sq > low and (patch.initially_moving or speed_sq >= high)
+    # Only distinct thresholds leave a band in which history matters.
+    if seen_marks() is not None and high > low:
+        selected("coupling.emission.hysteresis")
     yield 0.0, moving
     for right in winds:
         integral, moving = _motion_step(left, right, low, high, drag, moving)
@@ -236,6 +240,7 @@ class SurfaceEmission:
     run uses the stored releases without evaluating the law again.
     """
 
+    @staged
     def __init__(
         self,
         forcing,
@@ -335,31 +340,6 @@ class SurfaceEmission:
             digest.update(a.tobytes())
             a.setflags(write=False)
         self.identity = digest.hexdigest()
-        if seen_marks() is not None and type(self) is SurfaceEmission:
-            self._observe_schedule()
-
-    def _observe_schedule(self):
-        """Credit flux evaluation once, even when the bed releases zero kg."""
-        from particula.citations._collection import mark
-
-        if not (
-            np.isfinite(self.emitted).all()
-            and np.isfinite(self.remaining).all()
-            and np.isfinite(self.friction_velocity).all()
-        ):
-            return
-        mark("coupling.emission.excess")
-        if self.moving is None or type(self.classes[0]) is not DustClass:
-            return
-        # Equal thresholds have no hysteresis band.
-        stop = self.classes[0].threshold
-        if native_real(stop) and any(
-            type(p) is BedPatch
-            and p.start_threshold is not None
-            and p.start_threshold > float(stop)
-            for p in self.patches
-        ):
-            mark("coupling.emission.hysteresis")
 
     def _reference_points(self, grid, ejection_height, reference_height):
         self.cells = np.array([p.cell for p in self.patches], dtype=int)
@@ -488,6 +468,14 @@ class SurfaceEmission:
                 self.remaining[i + 1] = mass
                 if self.moving is not None:
                     self.moving[i + 1] = motion
+
+        # Capacity and identity checks can still reject this schedule.
+        selected(
+            "coupling.emission.excess",
+            self.emitted,
+            self.remaining,
+            self.friction_velocity,
+        )
 
     def bind(self, forcing, layout):
         """Check compatibility and construct stable weighted resolved slots."""

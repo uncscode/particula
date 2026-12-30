@@ -5,7 +5,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from particula.coupling.dispersion import _BRIGGS, _observed
+from particula.coupling._citations import observed
+from particula.coupling.dispersion import _BRIGGS
 from particula.coupling.prescribed import DuneFlow
 from particula.flow.fields import SoundingAir, UniformAir, _points, _profile
 from particula.flow.sounding import Sounding as Sounding
@@ -252,7 +253,7 @@ class StabilityMixing:
         ay, az, bz, pz = _BRIGGS[self.stability]
         a, b, p = (ay, 0.0001, -0.5) if axis == 1 else (az, bz, pz)
         x = ref[:, 0] - self.source_x
-        return _observed(
+        return observed(
             flow.velocity[0]
             * a
             * a
