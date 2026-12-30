@@ -64,6 +64,12 @@ Neither coverage set lost or gained a hit. Colab exercised 1,603 lines
 and 356 branch outcomes, Slurm 2,377 and 463 in the remote package.
 Counts overlap across providers.
 
+The timed comparison used dbe525e with and without this provider patch.
+After #2629 added histogram citation isolation to remote verification,
+the provider files and their selectors remained identical. A separate
+run on 656293e with this patch passed 34 selected cases including parent
+analysis, cancellation, publication recovery and SSH transport.
+
 ### Colab
 
 The four teardown priority cases share the staged launch used by
