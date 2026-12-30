@@ -101,19 +101,20 @@
   .sl-markdown-content mjx-container[jax='SVG'][display='true'] {
     padding-block-end: 2px;
     margin-block-end: calc(1em - 2px);
-  }
-  /* The larger of two adjoining margins determines the gap. */
-  .sl-markdown-content mjx-container[display='true'] +
-    :is(p, ul, ol, dl, blockquote, table, .starlight-aside, .expressive-code) {
-    margin-block-start: calc(var(--sl-content-gap-y) - 2px);
-  }
-  .sl-markdown-content mjx-container[display='true'] + mjx-container[display='true'] {
-    margin-block-start: calc(1em - 2px);
-  }
-  /* Headings and disclosures already supply a larger gap. */
-  .sl-markdown-content mjx-container[display='true']:has(+
-    :is(.sl-heading-wrapper, h1, h2, h3, h4, h5, h6, details)) {
-    margin-block-end: -2px;
+
+    /* The larger of two adjoining margins determines the gap. */
+    & + :is(p, ul, ol, dl, blockquote, table, figure, hr, pre,
+            .starlight-aside, .expressive-code):not(:where(.not-content *)) {
+      margin-block-start: calc(var(--sl-content-gap-y) - 2px);
+    }
+    & + mjx-container[jax='SVG'][display='true'] {
+      margin-block-start: calc(1em - 2px);
+    }
+    /* Starlight headings and disclosures already supply a larger gap. */
+    &:has(+ details),
+    &:has(+ :is(.sl-heading-wrapper, h1, h2, h3, h4, h5, h6):not(:where(.not-content *))) {
+      margin-block-end: -2px;
+    }
   }
 }
 .result-output { max-height: 20rem; overflow: auto; }
