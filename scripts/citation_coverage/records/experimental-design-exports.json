@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "module": "particula/experimental_design/__init__.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "experimental-design/methods.json",
+  "imports": [
+    "from particula.experimental_design.inference import CandidateFit, fit_observations, rank_candidates",
+    "from particula.experimental_design.power import PowerResult, calibrate_test, evaluate_designs, monte_carlo_pvalue, qualifying_designs",
+    "from particula.experimental_design.prediction import ObserverResponse, StateResponse, equilibrium_ccn_response, extinction_response, predict",
+    "from particula.experimental_design.signals import SignalContrast, Signals, signal_contrast",
+    "from particula.experimental_design.template_bank import score_template_bank",
+    "from particula.experimental_design.uncertainty import InstrumentUncertainty, SimulatedExperiment, simulate_experiment"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module setup", "reason": "Imports and declarations alone produce no result.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    }
+  }
+}

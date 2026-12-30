@@ -1,0 +1,181 @@
+{
+  "schema_version": 1,
+  "module": "particula/experimental_design/signals.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "experimental-design/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "from particula.citations._collection import successful",
+    "from particula.dynamics.chemistry.observations import ObservationSeries",
+    "from scipy.special import ndtri",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module setup", "reason": "Imports and declarations alone produce no result.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "_labels": {
+      "decisions": [
+        {"branch": "support", "reason": "Require nonempty channel metadata.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "any": {"status": "reviewed", "reason": "Reduce a branch or validity predicate."},
+        "isinstance": {"status": "reviewed", "reason": "Check the supported input or dispatch type."},
+        "tuple": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "v.strip": {"status": "reviewed", "reason": "Check for nonblank labels."}
+      }
+    },
+    "_readonly": {
+      "decisions": [
+        {"branch": "support", "reason": "Copy numeric data and freeze it.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "array.setflags": {"status": "reviewed", "reason": "Preserve immutable output fields."},
+        "np.array": {"status": "reviewed", "reason": "Prepare numerical arrays for the reviewed calculation."}
+      }
+    },
+    "intervals": {
+      "decisions": [
+        {"branch": "support", "reason": "Represent points as zero-width windows in seconds. Check nonnegative ordered endpoints.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "_readonly": {"status": "reviewed", "reason": "Apply the reviewed input validation and preparation."},
+        "len": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a branch or validity predicate."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare numerical arrays for the reviewed calculation."},
+        "np.column_stack": {"status": "reviewed", "reason": "Combine arrays along the required output axis."},
+        "np.diff": {"status": "reviewed", "reason": "Check increasing exposure end times."},
+        "np.isfinite": {"status": "reviewed", "reason": "Test numerical validity or disabled limits."},
+        "np.isfinite(windows).all": {"status": "reviewed", "reason": "Reduce the numerical domain check for these entries."}
+      }
+    },
+    "Signals": {
+      "decisions": [
+        {"branch": "support", "reason": "Declares the Signals interface and fields. Calculations are reviewed on the individual calls.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define the result or configuration record."}
+      }
+    },
+    "Signals.__post_init__": {
+      "decisions": [
+        {"branch": "support", "reason": "Check coordinates and signal dimensions, allowing NaN for missing readings.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "_labels": {"status": "reviewed", "reason": "Apply the reviewed input validation and preparation."},
+        "_readonly": {"status": "reviewed", "reason": "Apply the reviewed input validation and preparation."},
+        "intervals": {"status": "reviewed", "reason": "Apply the reviewed input validation and preparation."},
+        "len": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "np.isinf": {"status": "reviewed", "reason": "Test numerical validity or disabled limits."},
+        "np.isinf(values).any": {"status": "reviewed", "reason": "Reduce the numerical domain check for these entries."},
+        "object.__setattr__": {"status": "reviewed", "reason": "Preserve immutable output fields."},
+        "set": {"status": "reviewed", "reason": "Organize or traverse the declared entries."}
+      }
+    },
+    "Signals.aligned": {
+      "decisions": [
+        {"branch": "support", "reason": "Reorder channels without unit conversion after checking schedule and units.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "np.array_equal": {"status": "reviewed", "reason": "Check exact agreement of coordinates or symmetry."},
+        "self.names.index": {"status": "reviewed", "reason": "Map channel names to column order."},
+        "set": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "tuple": {"status": "reviewed", "reason": "Organize or traverse the declared entries."}
+      }
+    },
+    "Signals.likelihood": {
+      "decisions": [
+        {"branch": "support", "reason": "Prepare masked observation factors assuming independent times. This creates an ObservationSeries without evaluating any prediction loss.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ObservationSeries.create": {"status": "reviewed", "reason": "Prepare per-time observed factors without evaluating a loss."}
+      }
+    },
+    "Signals.chamber_inputs": {
+      "decisions": [
+        {"branch": "support", "reason": "Bind exposure endpoints and likelihood inputs without running a replay.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "self.likelihood": {"status": "reviewed", "reason": "Prepare per-time observed factors without evaluating a loss."},
+        "tuple": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "zip": {"status": "reviewed", "reason": "Organize or traverse the declared entries."}
+      }
+    },
+    "Signals.from_measurement": {
+      "decisions": [
+        {"branch": "external method", "reason": "Read already selected columns with profile output units. Calibration, quality policy and alignment belong to the caller.", "status": "outside-scope"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "any": {"status": "reviewed", "reason": "Reduce a branch or validity predicate."},
+        "cls": {"status": "reviewed", "reason": "Package the declared outputs and metadata."},
+        "list": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "measurement.lazy_frame.select": {"status": "reviewed", "reason": "Read supplied columns in measurement order."},
+        "measurement.lazy_frame.select(list(names)).collect": {"status": "reviewed", "reason": "Read supplied columns in measurement order."},
+        "measurement.lazy_frame.select(list(names)).collect().to_numpy": {"status": "reviewed", "reason": "Read supplied columns in measurement order."},
+        "tuple": {"status": "reviewed", "reason": "Organize or traverse the declared entries."}
+      }
+    },
+    "covariance_factor": {
+      "decisions": [
+        {"branch": "support", "reason": "Scale to correlation units, factor by symmetric eigendecomposition and truncate rounding-scale negative eigenvalues. Zero rows and singular positive semidefinite inputs are allowed. No observation or contrast alone follows from preparation.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "matrix.diagonal": {"status": "reviewed", "reason": "Read marginal variances."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a branch or validity predicate."},
+        "np.array_equal": {"status": "reviewed", "reason": "Check exact agreement of coordinates or symmetry."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare numerical arrays for the reviewed calculation."},
+        "np.finfo": {"status": "reviewed", "reason": "Determine floating-point precision for numerical checks."},
+        "np.isfinite": {"status": "reviewed", "reason": "Test numerical validity or disabled limits."},
+        "np.isfinite(matrix).all": {"status": "reviewed", "reason": "Reduce the numerical domain check for these entries."},
+        "np.linalg.eigh": {"status": "reviewed", "reason": "Factor the scaled channel covariance, including singular cases."},
+        "np.maximum": {"status": "reviewed", "reason": "Apply the scale or bound in the enclosing calculation."},
+        "np.sqrt": {"status": "reviewed", "reason": "Apply the scale or bound in the enclosing calculation."},
+        "np.where": {"status": "reviewed", "reason": "Apply the scale or bound in the enclosing calculation."},
+        "np.zeros": {"status": "reviewed", "reason": "Prepare numerical arrays for the reviewed calculation."},
+        "values.min": {"status": "reviewed", "reason": "Check the extremal scale or eigenvalue."}
+      }
+    },
+    "SignalContrast": {
+      "decisions": [
+        {"branch": "support", "reason": "Declares the SignalContrast interface and fields. Calculations are reviewed on the individual calls.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define the result or configuration record."}
+      }
+    },
+    "signal_contrast": {
+      "decisions": [
+        {"branch": "known covariance", "reason": "Use nonzero weights in row-major order on finite values of like units. The factor norm yields the square root of wᵀΣw in those units. A central normal quantile gives a pointwise interval, with no fitted variance or multiplicity adjustment.", "scope": "design.contrast", "status": "mapped"}
+      ],
+      "calls": {
+        "SignalContrast": {"status": "reviewed", "reason": "Package the declared outputs and metadata."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "covariance_factor": {"status": "reviewed", "reason": "Delegate to the named calculation reviewed separately in this inventory."},
+        "float": {"status": "reviewed", "reason": "Convert a scalar to the working type."},
+        "len": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "ndtri": {"status": "reviewed", "reason": "Select the upper standard normal quantile for a central interval."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a branch or validity predicate."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare numerical arrays for the reviewed calculation."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Identify positions or ordering in the working arrays."},
+        "np.isfinite": {"status": "reviewed", "reason": "Test numerical validity or disabled limits."},
+        "np.isfinite(values).all": {"status": "reviewed", "reason": "Reduce the numerical domain check for these entries."},
+        "np.isfinite(weights).all": {"status": "reviewed", "reason": "Reduce the numerical domain check for these entries."},
+        "np.ix_": {"status": "reviewed", "reason": "Identify positions or ordering in the working arrays."},
+        "np.linalg.norm": {"status": "reviewed", "reason": "Compute the standard error from the weighted covariance factor."},
+        "observations.values.ravel": {"status": "reviewed", "reason": "Flatten the exposure and channel axes in matching order."},
+        "successful": {"status": "reviewed", "reason": "Control opt-in evidence at the reviewed result boundary."},
+        "units.pop": {"status": "reviewed", "reason": "Return the common unit of the active contrast terms."},
+        "weights.ravel": {"status": "reviewed", "reason": "Flatten the exposure and channel axes in matching order."}
+      }
+    }
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "module": "particula/experimental_design/power.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "experimental-design/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "from particula.citations._collection import attempt, mark, successful",
+    "from scipy.stats import binomtest",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module setup", "reason": "Imports and declarations alone produce no result.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "_scores": {
+      "decisions": [
+        {"branch": "support", "reason": "Checks each group for a nonempty vector of finite scalar scores.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "len": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare numerical arrays for the reviewed calculation."},
+        "np.isfinite": {"status": "reviewed", "reason": "Test numerical validity or disabled limits."},
+        "np.isfinite(values).all": {"status": "reviewed", "reason": "Reduce the numerical domain check for these entries."}
+      }
+    },
+    "_interval": {
+      "decisions": [
+        {"branch": "each validation group", "reason": "Two-sided 95% Wilson score interval without continuity correction. The binomial test p-value is unused.", "scope": "design.wilson", "status": "mapped"}
+      ],
+      "calls": {
+        "binomtest": {"status": "reviewed", "reason": "Supply the rejection count and trial count for a binomial interval."},
+        "binomtest(int(calls.sum()), calls.size).proportion_ci": {"status": "reviewed", "reason": "Select the 95% uncorrected Wilson interval."},
+        "calls.sum": {"status": "reviewed", "reason": "Supply the rejection count and trial count for a binomial interval."},
+        "float": {"status": "reviewed", "reason": "Convert a scalar to the working type."},
+        "int": {"status": "reviewed", "reason": "Convert a scalar to the working type."}
+      }
+    },
+    "PowerResult": {
+      "decisions": [
+        {"branch": "support", "reason": "Declares the PowerResult interface and fields. Calculations are reviewed on the individual calls.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define the result or configuration record."}
+      }
+    },
+    "calibrate_test": {
+      "decisions": [
+        {"branch": "finite cutoff", "reason": "With B calibration scores use zero-based index B − floor(alpha × (B + 1)). Equality retains the null. Equivalently reject when the plus-one upper-tail p-value is at most alpha in exact arithmetic.", "scope": "design.calibration", "status": "mapped"},
+        {"branch": "no rejecting rank", "reason": "An infinite threshold keeps all finite scores when alpha permits fewer than one rank. Phipson and Smyth §4 assumes distinct scores. Romano et al. Appendix A gives the exchangeable bound including ties.", "scope": "design.calibration", "status": "mapped"},
+        {"branch": "fresh validation", "reason": "Rows count independent null and alternative campaigns, respectively. Fractions strictly above the same realized cutoff estimate false-positive probability and power. The caller supplies all scores and their independence.", "scope": "design.power", "status": "mapped"},
+        {"branch": "uncertainty", "reason": "Separate pointwise intervals condition on the realized calibration. No uncertainty from design selection or changing the cutoff is included.", "scope": "design.wilson", "status": "mapped"}
+      ],
+      "calls": {
+        "PowerResult": {"status": "reviewed", "reason": "Package the declared outputs and metadata."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "_interval": {"status": "reviewed", "reason": "Delegate to the named calculation reviewed separately in this inventory."},
+        "_scores": {"status": "reviewed", "reason": "Apply the reviewed input validation and preparation."},
+        "float": {"status": "reviewed", "reason": "Convert a scalar to the working type."},
+        "fp.mean": {"status": "reviewed", "reason": "Estimate the fresh rejection fraction for this group."},
+        "fp.sum": {"status": "reviewed", "reason": "Count fresh rejections for the decision table."},
+        "int": {"status": "reviewed", "reason": "Convert a scalar to the working type."},
+        "mark": {"status": "reviewed", "reason": "Control opt-in evidence at the reviewed result boundary."},
+        "np.array": {"status": "reviewed", "reason": "Prepare numerical arrays for the reviewed calculation."},
+        "np.floor": {"status": "reviewed", "reason": "Use the finite number of rejecting ranks to locate the cutoff."},
+        "np.partition": {"status": "reviewed", "reason": "Use the finite number of rejecting ranks to locate the cutoff."},
+        "np.sum": {"status": "reviewed", "reason": "Reduce the contributions to a total."},
+        "successful": {"status": "reviewed", "reason": "Control opt-in evidence at the reviewed result boundary."},
+        "table.setflags": {"status": "reviewed", "reason": "Preserve immutable output fields."},
+        "tp.mean": {"status": "reviewed", "reason": "Estimate the fresh rejection fraction for this group."},
+        "tp.sum": {"status": "reviewed", "reason": "Count fresh rejections for the decision table."}
+      }
+    },
+    "monte_carlo_pvalue": {
+      "decisions": [
+        {"branch": "observed upper tail", "reason": "Count all calibration scores at least as large, including ties, then add one to numerator and denominator. This computes neither a threshold nor validation power.", "scope": "design.pvalue", "status": "mapped"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "_scores": {"status": "reviewed", "reason": "Apply the reviewed input validation and preparation."},
+        "float": {"status": "reviewed", "reason": "Convert a scalar to the working type."},
+        "np.count_nonzero": {"status": "reviewed", "reason": "Count calibration scores at or above the observation."},
+        "np.isfinite": {"status": "reviewed", "reason": "Test numerical validity or disabled limits."},
+        "np.isscalar": {"status": "reviewed", "reason": "Check the supported input or dispatch type."},
+        "successful": {"status": "reviewed", "reason": "Control opt-in evidence at the reviewed result boundary."}
+      }
+    },
+    "evaluate_designs": {
+      "decisions": [
+        {"branch": "nonempty designs", "reason": "Spawn by input order and then by role, with two null groups and one alternative. Each group must return the requested campaign count. Empty designs and failed sweeps publish no result.", "scope": "design.streams", "status": "mapped"},
+        {"branch": "complete groups", "reason": "Delegate calibration and fresh validation once per design. The callback defines the entire campaign statistic. A model name alone provides no evidence for fitting.", "scope": "design.power", "status": "mapped"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "_scores": {"status": "reviewed", "reason": "Apply the reviewed input validation and preparation."},
+        "accept": {"status": "reviewed", "reason": "Control opt-in evidence at the reviewed result boundary."},
+        "attempt": {"status": "reviewed", "reason": "Control opt-in evidence at the reviewed result boundary."},
+        "calibrate_test": {"status": "reviewed", "reason": "Delegate to the named calculation reviewed separately in this inventory."},
+        "designs.items": {"status": "reviewed", "reason": "Enumerate the named inputs in mapping order."},
+        "isinstance": {"status": "reviewed", "reason": "Check the supported input or dispatch type."},
+        "len": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "mark": {"status": "reviewed", "reason": "Control opt-in evidence at the reviewed result boundary."},
+        "np.random.SeedSequence": {"status": "reviewed", "reason": "Construct the seeded stream tree for independent simulation roles."},
+        "np.random.SeedSequence(seed).spawn": {"status": "reviewed", "reason": "Allocate one child per design in iteration order."},
+        "np.random.default_rng": {"status": "reviewed", "reason": "Construct the seeded stream tree for independent simulation roles."},
+        "scores.append": {"status": "reviewed", "reason": "Collect the selected entries in order."},
+        "simulate_scores": {"status": "unindexed", "reason": "The caller controls this simulation and its statistical assumptions."},
+        "stream.spawn": {"status": "reviewed", "reason": "Construct the seeded stream tree for independent simulation roles."},
+        "zip": {"status": "reviewed", "reason": "Organize or traverse the declared entries."}
+      }
+    },
+    "qualifying_designs": {
+      "decisions": [
+        {"branch": "pointwise bounds", "reason": "Read supplied lower power and upper false-positive limits. Both comparisons are inclusive. No interval is computed here or verified as simultaneous.", "scope": "design.limits", "status": "pending"},
+        {"branch": "point estimates", "reason": "Read supplied rejection fractions against both inclusive targets. An empty mapping performs no decision.", "scope": "design.points", "status": "pending"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "accept": {"status": "reviewed", "reason": "Control opt-in evidence at the reviewed result boundary."},
+        "attempt": {"status": "reviewed", "reason": "Control opt-in evidence at the reviewed result boundary."},
+        "chosen.append": {"status": "reviewed", "reason": "Collect the selected entries in order."},
+        "mark": {"status": "reviewed", "reason": "Control opt-in evidence at the reviewed result boundary."},
+        "results.items": {"status": "reviewed", "reason": "Enumerate the named inputs in mapping order."},
+        "tuple": {"status": "reviewed", "reason": "Organize or traverse the declared entries."}
+      }
+    }
+  }
+}

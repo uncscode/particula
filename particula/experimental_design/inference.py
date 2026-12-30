@@ -7,6 +7,7 @@ import numpy as np
 from scipy.linalg import cho_solve, qr, solve_triangular
 from scipy.optimize import least_squares
 
+from particula.citations._collection import mark, successful, suppress
 from particula.experimental_design.signals import Signals
 
 
@@ -167,7 +168,10 @@ class _GaussianBlocks:
             if score is not None:
                 scores.append(score)
             offset = end
-        return sum(scores) if scores else None
+        if not scores:
+            return None
+        mark("design.conditional")
+        return sum(scores)
 
 
 def _local_covariance(result, rank_jacobian=None, relative_signal=0.0):
@@ -225,7 +229,9 @@ def _fit_one(predictor, observed, blocks, starts, bounds, max_nfev):
     measured = np.isfinite(observed.values)
 
     def residual(parameters):
-        values = predictor(parameters).aligned(observed)
+        # Trial evaluations may be rejected by the optimizer.
+        with suppress():
+            values = predictor(parameters).aligned(observed)
         if not np.isfinite(values[measured]).all():
             raise ValueError("A fitted model produced nonfinite predictions")
         return values - observed.values
@@ -248,6 +254,9 @@ def _fit_one(predictor, observed, blocks, starts, bounds, max_nfev):
         covariance = _local_covariance(
             best, *blocks.rank_inputs(best, observed.values)
         )
+        mark("design.least_squares")
+        if covariance is not None:
+            mark("design.covariance")
     else:
         parameters, covariance = np.empty(0), None
     values = predictor(parameters).aligned(observed)
@@ -266,6 +275,7 @@ def _fit_one(predictor, observed, blocks, starts, bounds, max_nfev):
     )
 
 
+@successful("design.gaussian")
 def fit_observations(
     observed: Signals,
     candidates: Mapping[str, Callable],
@@ -323,6 +333,7 @@ def fit_observations(
     }
 
 
+@successful("design.gap")
 def rank_candidates(losses, *, minimum_gap):
     """Return the best candidate or None when its runner-up is too close.
 

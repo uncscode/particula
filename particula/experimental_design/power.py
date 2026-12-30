@@ -5,6 +5,8 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.stats import binomtest
 
+from particula.citations._collection import attempt, mark, successful
+
 
 def _scores(values):
     values = np.asarray(values, dtype=float)
@@ -36,6 +38,7 @@ class PowerResult:
     power_interval: tuple[float, float]
 
 
+@successful("design.power")
 def calibrate_test(
     calibration_scores, null_scores, alternative_scores, *, alpha=0.05
 ):
@@ -45,8 +48,10 @@ def calibrate_test(
     favoring the alternative. Include all fitting, channel selection and
     search within each campaign score. Under exchangeable null draws the
     order-statistic rule bounds the unconditional rejection probability by
-    alpha. Ties are retained. See Phipson & Smyth (2010),
-    doi:10.2202/1544-6115.1585.
+    alpha. For the plus-one rank see Phipson & Smyth (2010), section 4,
+    doi:10.2202/1544-6115.1585 (continuous scores). For the conservative
+    bound with ties see Romano et al. (2019), arXiv:1905.03222, Appendix A,
+    Lemma 2. A score equal to the cutoff does not reject.
     """
     reference = _scores(calibration_scores)
     null = _scores(null_scores)
@@ -61,6 +66,8 @@ def calibrate_test(
     fp, tp = null > cutoff, alternative > cutoff
     table = np.array([[np.sum(~fp), fp.sum()], [np.sum(~tp), tp.sum()]])
     table.setflags(write=False)
+    mark("design.calibration")
+    mark("design.wilson")
     return PowerResult(
         float(cutoff),
         table,
@@ -71,6 +78,7 @@ def calibrate_test(
     )
 
 
+@successful("design.pvalue")
 def monte_carlo_pvalue(calibration_scores, observed_score):
     """Return the upper-tail rank p-value, counting ties and the observation."""
     scores = _scores(calibration_scores)
@@ -95,27 +103,32 @@ def evaluate_designs(designs, simulate_scores, *, campaigns, seed, alpha=0.05):
         or campaigns < 1
     ):
         raise ValueError("campaigns must be a positive integer")
-    results = {}
-    for (label, settings), stream in zip(
-        designs.items(),
-        np.random.SeedSequence(seed).spawn(len(designs)),
-        strict=True,
-    ):
-        scores = []
-        for truth, child in zip(
-            ("null", "null", "alternative"), stream.spawn(3), strict=True
+    with attempt() as accept:
+        results = {}
+        for (label, settings), stream in zip(
+            designs.items(),
+            np.random.SeedSequence(seed).spawn(len(designs)),
+            strict=True,
         ):
-            sample = _scores(
-                simulate_scores(
-                    settings, truth, campaigns, np.random.default_rng(child)
+            scores = []
+            for truth, child in zip(
+                ("null", "null", "alternative"), stream.spawn(3), strict=True
+            ):
+                sample = _scores(
+                    simulate_scores(
+                        settings, truth, campaigns, np.random.default_rng(child)
+                    )
                 )
-            )
-            if len(sample) != campaigns:
-                raise ValueError(
-                    "Simulation returned the wrong number of campaign scores"
-                )
-            scores.append(sample)
-        results[label] = calibrate_test(*scores, alpha=alpha)
+                if len(sample) != campaigns:
+                    raise ValueError(
+                        "Simulation returned the wrong number of "
+                        "campaign scores"
+                    )
+                scores.append(sample)
+            results[label] = calibrate_test(*scores, alpha=alpha)
+        if results:
+            mark("design.streams")
+        accept()
     return results
 
 
@@ -131,17 +144,21 @@ def qualifying_designs(
     """
     if not (0 <= target_power <= 1 and 0 <= maximum_false_positive_rate <= 1):
         raise ValueError("Operating targets must be probabilities")
-    chosen = []
-    for name, result in results.items():
-        power = result.power_interval[0] if use_intervals else result.power
-        false_positive = (
-            result.false_positive_interval[1]
-            if use_intervals
-            else result.false_positive_rate
-        )
-        if (
-            power >= target_power
-            and false_positive <= maximum_false_positive_rate
-        ):
-            chosen.append(name)
+    with attempt() as accept:
+        chosen = []
+        for name, result in results.items():
+            if use_intervals:
+                power = result.power_interval[0]
+                false_positive = result.false_positive_interval[1]
+                mark("design.limits")
+            else:
+                power = result.power
+                false_positive = result.false_positive_rate
+                mark("design.points")
+            if (
+                power >= target_power
+                and false_positive <= maximum_false_positive_rate
+            ):
+                chosen.append(name)
+        accept()
     return tuple(chosen)

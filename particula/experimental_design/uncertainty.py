@@ -8,6 +8,7 @@ import numpy as np
 
 from particula import _cpu_batch
 from particula.aerosol import Aerosol
+from particula.citations._collection import _current, mark, successful
 from particula.experimental_design.prediction import predict
 from particula.experimental_design.signals import Signals, covariance_factor
 from particula.particles.statistical_particle_data import (
@@ -142,7 +143,7 @@ class InstrumentUncertainty:
         inverse = np.argsort(order)
         mask = censored[:, inverse]
         mask.setflags(write=False)
-        return SimulatedExperiment(
+        result = SimulatedExperiment(
             expected,
             Signals(
                 expected.schedule,
@@ -154,6 +155,16 @@ class InstrumentUncertainty:
             campaign_id,
             run_id,
         )
+        if _current() is not None:
+            if any(np.any(f) for f in (*self._factors, self._gain)):
+                mark("design.noise")
+            if counts.any():
+                mark("design.counts")
+            if steps.any():
+                mark("design.rounding")
+            if np.isfinite(self._limit).any():
+                mark("design.censoring")
+        return result
 
 
 @dataclass(frozen=True)
@@ -167,6 +178,7 @@ class SimulatedExperiment:
     run_id: int
 
 
+@successful("design.streams")
 def simulate_experiment(
     state,
     process,

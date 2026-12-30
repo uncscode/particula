@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "module": "particula/experimental_design/template_bank.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "experimental-design/methods.json",
+  "imports": [
+    "from particula.citations._collection import successful",
+    "from particula.experimental_design._template_warp import score_bank",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module setup", "reason": "Imports and declarations alone produce no result.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "score_template_bank": {
+      "decisions": [
+        {"branch": "complete independent replicates", "reason": "For each candidate and campaign minimize the training sum of squared errors standardized by channel SD. Strict improvement keeps the first setting on ties. Return half the standardized squared sum on another replicate. Neither a correlated conditional loss nor a final winner is computed.", "scope": "design.templates", "status": "mapped"},
+        {"branch": "NumPy or delegated Warp", "reason": "Positive fixed scale per channel and complete data on both paths. The grid and discrete tie policy are Particula choices.", "scope": "design.templates", "status": "mapped"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "all": {"status": "reviewed", "reason": "Reduce a branch or validity predicate."},
+        "enumerate": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "isinstance": {"status": "reviewed", "reason": "Check the supported input or dispatch type."},
+        "len": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a branch or validity predicate."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare numerical arrays for the reviewed calculation."},
+        "np.empty": {"status": "reviewed", "reason": "Prepare numerical arrays for the reviewed calculation."},
+        "np.full": {"status": "reviewed", "reason": "Prepare numerical arrays for the reviewed calculation."},
+        "np.isfinite": {"status": "reviewed", "reason": "Test numerical validity or disabled limits."},
+        "np.isfinite(a).all": {"status": "reviewed", "reason": "Reduce the numerical domain check for these entries."},
+        "np.minimum": {"status": "reviewed", "reason": "Retain the smallest training error per campaign."},
+        "np.sum": {"status": "reviewed", "reason": "Reduce the contributions to a total."},
+        "np.zeros": {"status": "reviewed", "reason": "Prepare numerical arrays for the reviewed calculation."},
+        "range": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "score_bank": {"status": "reviewed", "reason": "Delegate to the named calculation reviewed separately in this inventory."},
+        "slice": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "successful": {"status": "reviewed", "reason": "Control opt-in evidence at the reviewed result boundary."}
+      }
+    }
+  }
+}

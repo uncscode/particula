@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "module": "particula/experimental_design/_template_warp.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "experimental-design/methods.json",
+  "imports": [
+    "from particula.execution._condensation_ode_kernels import FloatMatrix, FloatVector",
+    "import numpy as np",
+    "import warp as wp"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module setup", "reason": "Imports and declarations alone produce no result.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "_training": {
+      "decisions": [
+        {"branch": "resident training", "reason": "Sum squared residuals divided by channel variance on the flattened exposure grid.", "scope": "design.templates", "status": "mapped"}
+      ],
+      "calls": {
+        "range": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "wp.float64": {"status": "reviewed", "reason": "Convert a scalar to the working type."},
+        "wp.tid": {"status": "reviewed", "reason": "Select a campaign and template or candidate."}
+      }
+    },
+    "_heldout": {
+      "decisions": [
+        {"branch": "resident evaluation", "reason": "Strict comparison selects the first training minimizer. Use that curve for half the test sum of squares in standardized units.", "scope": "design.templates", "status": "mapped"}
+      ],
+      "calls": {
+        "int": {"status": "reviewed", "reason": "Convert a scalar to the working type."},
+        "range": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "wp.float64": {"status": "reviewed", "reason": "Convert a scalar to the working type."},
+        "wp.tid": {"status": "reviewed", "reason": "Select a campaign and template or candidate."}
+      }
+    },
+    "score_bank": {
+      "decisions": [
+        {"branch": "CPU or CUDA", "reason": "The public validated caller owns capture. Both resident kernels run in batches with the same channel scales and no additional fit criterion.", "scope": "design.templates", "status": "mapped"}
+      ],
+      "calls": {
+        "bank.reshape": {"status": "reviewed", "reason": "Flatten the exposure and channel axes in matching order."},
+        "len": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "np.ascontiguousarray": {"status": "reviewed", "reason": "Prepare numerical arrays for the reviewed calculation."},
+        "np.empty": {"status": "reviewed", "reason": "Prepare numerical arrays for the reviewed calculation."},
+        "out.numpy": {"status": "reviewed", "reason": "Read solver or score outputs from the execution device."},
+        "range": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "slice": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "test[section].reshape": {"status": "reviewed", "reason": "Flatten the exposure and channel axes in matching order."},
+        "train[section].reshape": {"status": "reviewed", "reason": "Flatten the exposure and channel axes in matching order."},
+        "wp.array": {"status": "reviewed", "reason": "Prepare the device buffers."},
+        "wp.empty": {"status": "reviewed", "reason": "Prepare the device buffers."},
+        "wp.launch": {"status": "reviewed", "reason": "Dispatch or replay the reviewed kernels."}
+      }
+    }
+  }
+}

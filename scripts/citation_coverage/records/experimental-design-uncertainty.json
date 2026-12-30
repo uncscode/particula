@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "module": "particula/experimental_design/uncertainty.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "experimental-design/methods.json",
+  "imports": [
+    "from copy import deepcopy",
+    "from dataclasses import dataclass",
+    "from numbers import Integral",
+    "from particula import _cpu_batch",
+    "from particula.aerosol import Aerosol",
+    "from particula.citations._collection import _current, mark, successful",
+    "from particula.experimental_design.prediction import predict",
+    "from particula.experimental_design.signals import Signals, covariance_factor",
+    "from particula.particles.statistical_particle_data import StatisticalParticleData",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module setup", "reason": "Imports and declarations alone produce no result.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "_identity": {
+      "decisions": [
+        {"branch": "support", "reason": "Require nonnegative integer stream coordinates.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "int": {"status": "reviewed", "reason": "Convert a scalar to the working type."},
+        "isinstance": {"status": "reviewed", "reason": "Check the supported input or dispatch type."}
+      }
+    },
+    "_stream": {
+      "decisions": [
+        {"branch": "keyed generators", "reason": "Use a role prefix plus campaign and, where appropriate, run coordinates in the spawn key. Generator construction alone supplies no observed calculation.", "scope": "design.streams", "status": "mapped"}
+      ],
+      "calls": {
+        "np.random.SeedSequence": {"status": "reviewed", "reason": "Construct the seeded stream tree for independent simulation roles."},
+        "np.random.default_rng": {"status": "reviewed", "reason": "Construct the seeded stream tree for independent simulation roles."}
+      }
+    },
+    "_vector": {
+      "decisions": [
+        {"branch": "support", "reason": "Coerce channel settings, including disabled detection at negative infinity.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "(np.isfinite(out) | (default == -np.inf) & np.isneginf(out)).all": {"status": "reviewed", "reason": "Reduce the numerical domain check for these entries."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "np.array": {"status": "reviewed", "reason": "Prepare numerical arrays for the reviewed calculation."},
+        "np.full": {"status": "reviewed", "reason": "Prepare numerical arrays for the reviewed calculation."},
+        "np.isfinite": {"status": "reviewed", "reason": "Test numerical validity or disabled limits."},
+        "np.isneginf": {"status": "reviewed", "reason": "Test numerical validity or disabled limits."}
+      }
+    },
+    "InstrumentUncertainty": {
+      "decisions": [
+        {"branch": "support", "reason": "Declares the InstrumentUncertainty interface and fields. Calculations are reviewed on the individual calls.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "InstrumentUncertainty.__init__": {
+      "decisions": [
+        {"branch": "support", "reason": "Validate design metadata and prepare positive semidefinite covariance factors. No draw has been applied.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "(self._counts < 0).any": {"status": "reviewed", "reason": "Reduce the numerical domain check for these entries."},
+        "(self._resolution < 0).any": {"status": "reviewed", "reason": "Reduce the numerical domain check for these entries."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "_vector": {"status": "reviewed", "reason": "Apply the reviewed input validation and preparation."},
+        "any": {"status": "reviewed", "reason": "Reduce a branch or validity predicate."},
+        "covariance_factor": {"status": "reviewed", "reason": "Delegate to the named calculation reviewed separately in this inventory."},
+        "isinstance": {"status": "reviewed", "reason": "Check the supported input or dispatch type."},
+        "len": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "n.strip": {"status": "reviewed", "reason": "Check for nonblank labels."},
+        "self._count_factors": {"status": "reviewed", "reason": "Apply the reviewed input validation and preparation."},
+        "set": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "tuple": {"status": "reviewed", "reason": "Organize or traverse the declared entries."}
+      }
+    },
+    "InstrumentUncertainty._count_factors": {
+      "decisions": [
+        {"branch": "support", "reason": "Validate factors per channel or per exposure and channel. Absent factors disable counting.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "len": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "np.array": {"status": "reviewed", "reason": "Prepare numerical arrays for the reviewed calculation."},
+        "np.isfinite": {"status": "reviewed", "reason": "Test numerical validity or disabled limits."},
+        "np.isfinite(out).all": {"status": "reviewed", "reason": "Reduce the numerical domain check for these entries."},
+        "np.zeros": {"status": "reviewed", "reason": "Prepare numerical arrays for the reviewed calculation."}
+      }
+    },
+    "InstrumentUncertainty.observe": {
+      "decisions": [
+        {"branch": "Gaussian terms", "reason": "Apply fractional campaign gain before counting. Add campaign offsets shared across runs, run offsets shared across exposures and independent per-reading draws after counting. Additive factors use physical units. All-zero factors earn no noise credit.", "scope": "design.noise", "status": "mapped"},
+        {"branch": "positive conversions", "reason": "Only positive entries receive Poisson draws with nonnegative means. Divide by the conversion to recover signal units. A zero factor bypasses the count model.", "scope": "design.counts", "status": "mapped"},
+        {"branch": "positive steps", "reason": "Round in resolution units to nearest with ties to even, after additive errors. Zero increments bypass rounding.", "scope": "design.rounding", "status": "mapped"},
+        {"branch": "finite limits", "reason": "Flag and replace strictly lower digitized values with NaN. Equality remains visible. The mask is not a censored likelihood.", "scope": "design.censoring", "status": "pending"}
+      ],
+      "calls": {
+        "Signals": {"status": "reviewed", "reason": "Package the declared outputs and metadata."},
+        "SimulatedExperiment": {"status": "reviewed", "reason": "Package the declared outputs and metadata."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},
+        "_current": {"status": "reviewed", "reason": "Control opt-in evidence at the reviewed result boundary."},
+        "_identity": {"status": "reviewed", "reason": "Apply the reviewed input validation and preparation."},
+        "_stream": {"status": "reviewed", "reason": "Delegate to the named calculation reviewed separately in this inventory."},
+        "_stream(seed, 5, campaign_id).normal": {"status": "reviewed", "reason": "Draw the shared fractional gain innovation."},
+        "any": {"status": "reviewed", "reason": "Reduce a branch or validity predicate."},
+        "counts.any": {"status": "reviewed", "reason": "Detect enabled instrument operations."},
+        "expected.names.index": {"status": "reviewed", "reason": "Map channel names to column order."},
+        "expected.values[:, order].copy": {"status": "reviewed", "reason": "Work on a detached signal matrix in instrument order."},
+        "len": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "local.normal": {"status": "reviewed", "reason": "Draw standard normal run, campaign or reading innovations."},
+        "mark": {"status": "reviewed", "reason": "Control opt-in evidence at the reviewed result boundary."},
+        "mask.setflags": {"status": "reviewed", "reason": "Preserve immutable output fields."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a branch or validity predicate."},
+        "np.argsort": {"status": "reviewed", "reason": "Identify positions or ordering in the working arrays."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "Share the supplied entries over compatible axes."},
+        "np.isfinite": {"status": "reviewed", "reason": "Test numerical validity or disabled limits."},
+        "np.isfinite(readings).all": {"status": "reviewed", "reason": "Reduce the numerical domain check for these entries."},
+        "np.isfinite(self._limit).any": {"status": "reviewed", "reason": "Detect at least one enabled finite detection limit."},
+        "np.rint": {"status": "reviewed", "reason": "Round to the nearest resolution increment with ties to even."},
+        "sample.normal": {"status": "reviewed", "reason": "Draw standard normal run, campaign or reading innovations."},
+        "sample.poisson": {"status": "reviewed", "reason": "Draw counts only for positive conversions."},
+        "set": {"status": "reviewed", "reason": "Organize or traverse the declared entries."},
+        "shared.normal": {"status": "reviewed", "reason": "Draw standard normal run, campaign or reading innovations."},
+        "steps.any": {"status": "reviewed", "reason": "Detect enabled instrument operations."}
+      }
+    },
+    "SimulatedExperiment": {
+      "decisions": [
+        {"branch": "support", "reason": "Declares the SimulatedExperiment interface and fields. Calculations are reviewed on the individual calls.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define the result or configuration record."}
+      }
+    },
+    "simulate_experiment": {
+      "decisions": [
+        {"branch": "fresh run", "reason": "Separate realization and dynamics seeds. NumPy statistical particles receive a fresh detached root and counter zero. Device dispatch and observation follow without changing draw order.", "scope": "design.streams", "status": "mapped"},
+        {"branch": "external method", "reason": "The optional realization callback, aerosol physics and particle sampling laws are outside statistical attribution. Prediction and instrument stages contribute separately on success.", "status": "outside-scope"}
+      ],
+      "calls": {
+        "_cpu_batch.detached": {"status": "reviewed", "reason": "Isolate mutable realization data."},
+        "_identity": {"status": "reviewed", "reason": "Apply the reviewed input validation and preparation."},
+        "_stream": {"status": "reviewed", "reason": "Delegate to the named calculation reviewed separately in this inventory."},
+        "_stream(seed, 4, campaign_id, run_id).integers": {"status": "reviewed", "reason": "Derive the physics seed."},
+        "_stream(seed, 6, campaign_id, run_id).integers": {"status": "reviewed", "reason": "Derive a fresh statistical particle root."},
+        "deepcopy": {"status": "reviewed", "reason": "Isolate mutable realization data."},
+        "instrument.observe": {"status": "reviewed", "reason": "Delegate measurement to the supplied instrument after prediction."},
+        "int": {"status": "reviewed", "reason": "Convert a scalar to the working type."},
+        "isinstance": {"status": "reviewed", "reason": "Check the supported input or dispatch type."},
+        "predict": {"status": "reviewed", "reason": "Delegate to the named calculation reviewed separately in this inventory."},
+        "realize": {"status": "unindexed", "reason": "The caller controls this simulation and its statistical assumptions."},
+        "successful": {"status": "reviewed", "reason": "Control opt-in evidence at the reviewed result boundary."},
+        "type": {"status": "reviewed", "reason": "Check the supported input or dispatch type."}
+      }
+    }
+  }
+}

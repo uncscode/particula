@@ -1,0 +1,134 @@
+[
+  {
+    "id": "Do2008Gaussian",
+    "type": "document",
+    "title": "The Multivariate Gaussian Distribution",
+    "author": [{"family": "Do", "given": "Chuong B."}],
+    "issued": {"date-parts": [[2008, 10, 10]]},
+    "URL": "https://cs229.stanford.edu/section/gaussians.pdf"
+  },
+  {
+    "id": "Do2008MoreGaussian",
+    "type": "document",
+    "title": "More on Multivariate Gaussians",
+    "author": [{"family": "Do", "given": "Chuong B."}],
+    "issued": {"date-parts": [[2008, 11, 21]]},
+    "URL": "https://cs229.stanford.edu/section/more_on_gaussians.pdf"
+  },
+  {
+    "id": "SciPyLeastSquares",
+    "type": "document",
+    "title": "scipy.optimize.least_squares",
+    "author": [{"literal": "The SciPy community"}],
+    "URL": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.least_squares.html"
+  },
+  {
+    "id": "CeresCovariance",
+    "type": "document",
+    "title": "Covariance Estimation",
+    "author": [{"literal": "Ceres Solver"}],
+    "URL": "https://ceres-solver.readthedocs.io/latest/nnls_covariance.html"
+  },
+  {
+    "id": "Birgin2014Projected",
+    "type": "article-journal",
+    "title": "Spectral Projected Gradient Methods: Review and Perspectives",
+    "author": [
+      {"family": "Birgin", "given": "Ernesto G."},
+      {"family": "Martínez", "given": "Jose Mario"},
+      {"family": "Raydan", "given": "Marcos"}
+    ],
+    "issued": {"date-parts": [[2014]]},
+    "container-title": "Journal of Statistical Software",
+    "volume": "60",
+    "issue": "3",
+    "page": "1-21",
+    "DOI": "10.18637/jss.v060.i03"
+  },
+  {
+    "id": "PhipsonSmyth2010",
+    "type": "article-journal",
+    "title": "Permutation P-values Should Never Be Zero: Calculating Exact P-values When Permutations Are Randomly Drawn",
+    "author": [
+      {"family": "Phipson", "given": "Belinda"},
+      {"family": "Smyth", "given": "Gordon K."}
+    ],
+    "issued": {"date-parts": [[2010]]},
+    "container-title": "Statistical Applications in Genetics and Molecular Biology",
+    "DOI": "10.2202/1544-6115.1585",
+    "URL": "https://gksmyth.github.io/pubs/PermPValuesPreprint.pdf"
+  },
+  {
+    "id": "Romano2019Quantiles",
+    "type": "document",
+    "title": "Conformalized Quantile Regression",
+    "author": [
+      {"family": "Romano", "given": "Yaniv"},
+      {"family": "Patterson", "given": "Evan"},
+      {"family": "Candès", "given": "Emmanuel J."}
+    ],
+    "issued": {"date-parts": [[2019]]},
+    "URL": "https://arxiv.org/abs/1905.03222"
+  },
+  {
+    "id": "Morris2019Simulation",
+    "type": "article-journal",
+    "title": "Using simulation studies to evaluate statistical methods",
+    "author": [
+      {"family": "Morris", "given": "Tim P."},
+      {"family": "White", "given": "Ian R."},
+      {"family": "Crowther", "given": "Michael J."}
+    ],
+    "issued": {"date-parts": [[2019]]},
+    "container-title": "Statistics in Medicine",
+    "DOI": "10.1002/sim.8086"
+  },
+  {
+    "id": "Wilson1927",
+    "type": "article-journal",
+    "title": "Probable Inference, the Law of Succession, and Statistical Inference",
+    "author": [{"family": "Wilson", "given": "Edwin B."}],
+    "issued": {"date-parts": [[1927, 6]]},
+    "container-title": "Journal of the American Statistical Association",
+    "volume": "22",
+    "issue": "158",
+    "page": "209-212",
+    "DOI": "10.1080/01621459.1927.10502953"
+  },
+  {
+    "id": "PennStateLinearCombinations",
+    "type": "document",
+    "title": "STAT 505: Linear Combinations of Random Variables",
+    "author": [{"literal": "Penn State Department of Statistics"}],
+    "URL": "https://online.stat.psu.edu/stat505/Lesson02"
+  },
+  {
+    "id": "TemmeNumericalMethods",
+    "type": "document",
+    "title": "Numerical Methods",
+    "author": [{"family": "Temme", "given": "N. M."}],
+    "container-title": "NIST Digital Library of Mathematical Functions",
+    "URL": "https://dlmf.nist.gov/3.5"
+  },
+  {
+    "id": "NumPyParallelRandom",
+    "type": "document",
+    "title": "Parallel random number generation",
+    "author": [{"literal": "NumPy Developers"}],
+    "URL": "https://numpy.org/doc/stable/reference/random/parallel.html"
+  },
+  {
+    "id": "NumPyPoisson",
+    "type": "document",
+    "title": "numpy.random.Generator.poisson",
+    "author": [{"literal": "NumPy Developers"}],
+    "URL": "https://numpy.org/doc/stable/reference/random/generated/numpy.random.Generator.poisson.html"
+  },
+  {
+    "id": "NumPyRint",
+    "type": "document",
+    "title": "numpy.rint",
+    "author": [{"literal": "NumPy Developers"}],
+    "URL": "https://numpy.org/doc/stable/reference/generated/numpy.rint.html"
+  }
+]

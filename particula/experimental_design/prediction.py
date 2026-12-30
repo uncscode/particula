@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 
 from particula import _cpu_batch
+from particula.citations._collection import attempt, mark
 from particula.execution.ccn_recording import CCNObserver
 from particula.execution.cpu_simulation import CPUSimulation
 from particula.execution.optical_recording import (
@@ -193,24 +194,31 @@ def predict(
     steps = np.unique(
         np.concatenate([np.arange(start, end + 1) for start, end in indices])
     )
-    with ExitStack() as stack:
-        if device == "numpy":
-            owner = CPUSimulation(
-                state, process, time_step=time_step, root_seed=seed
-            )
-        else:
-            owner = stack.enter_context(
-                process.prepare(
-                    state, time_step=time_step, device=device, root_seed=seed
+    with attempt() as accept:
+        with ExitStack() as stack:
+            if device == "numpy":
+                owner = CPUSimulation(
+                    state, process, time_step=time_step, root_seed=seed
                 )
-            )
-        raw = _collect(owner, steps, responses, stack, time_step)
-    means = []
-    for start, end in np.searchsorted(steps, indices):
-        if start == end:
-            means.append(raw[start])
-        else:
-            means.append(
-                np.trapezoid(raw[start : end + 1], axis=0) / (end - start)
-            )
-    return Signals(windows, names, units, means)
+            else:
+                owner = stack.enter_context(
+                    process.prepare(
+                        state,
+                        time_step=time_step,
+                        device=device,
+                        root_seed=seed,
+                    )
+                )
+            raw = _collect(owner, steps, responses, stack, time_step)
+        means = []
+        for start, end in np.searchsorted(steps, indices):
+            if start == end:
+                means.append(raw[start])
+            else:
+                mark("design.exposure")
+                means.append(
+                    np.trapezoid(raw[start : end + 1], axis=0) / (end - start)
+                )
+        result = Signals(windows, names, units, means)
+        accept()
+        return result
