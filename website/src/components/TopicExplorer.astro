@@ -1,5 +1,6 @@
 ---
 import { graph, topics, ancestors, children, topicPath, resourcePath } from './topic-model.mjs';
+import handbookTitles from '../../.cache/handbook-titles.json';
 import StudyCarousel from './StudyCarousel.astro';
 import TopicLookup from './TopicLookup.astro';
 const { topicId } = Astro.props;
@@ -10,6 +11,8 @@ const path = ancestors(topicId);
 const branches = children(topicId);
 const parent = topics.get(topic.parent);
 const resources = graph.resources.filter((r) => r.topic === topicId || r.also.includes(topicId));
+const resourceTitle = (r: (typeof resources)[number]) =>
+  Object.hasOwn(handbookTitles, r.source) ? handbookTitles[r.source as keyof typeof handbookTitles] : r.title;
 const starters = resources.filter((r) => r.start_here &&
   (r.topic === topicId || ancestors(r.topic).some((item) => item.id === topicId)));
 const groups = ['Guide', 'Studies', 'Theory', 'API', 'Contribute'];
@@ -56,7 +59,7 @@ const icon = (id) => `${base.replace(/\/$/, '')}/topic-icons/${id}.svg`;
     <div class="topic-investigation"><h3>A question to investigate</h3><p>{topic.investigation}</p></div>
   </section>
   {starters.length > 0 && <section class="topic-start"><h3>Start here</h3>
-    {starters.map((r) => <a href={resourcePath(r.source, base)}>{r.title} <span aria-hidden="true">→</span></a>)}
+    {starters.map((r) => <a href={resourcePath(r.source, base)}>{resourceTitle(r)} <span aria-hidden="true">→</span></a>)}
   </section>}
   {(topic.prerequisites.length > 0 || topic.related.length > 0) && <div class="topic-connections">
     {topic.prerequisites.length > 0 && <section><h3>Helpful background</h3><p>Concepts to have in mind before starting.</p><ul>{topic.prerequisites.map((id) => <li><a data-topic-link href={topicPath(id, base)}>{topics.get(id).label}</a></li>)}</ul></section>}
@@ -66,7 +69,7 @@ const icon = (id) => `${base.replace(/\/$/, '')}/topic-icons/${id}.svg`;
     <StudyCarousel resources={resources} label={`Studies on ${topic.label}`} />
     <div class="topic-resource-groups">{groups.map((role) => {
       const entries = resources.filter((r) => r.role === role && (role !== 'Studies' || r.study));
-      return entries.length > 0 && <section><h4>{role === 'Theory' ? 'Handbook' : role}</h4><ul>{entries.map((r) => <li><a href={resourcePath(r.source, base)}>{r.title}</a></li>)}</ul></section>;
+      return entries.length > 0 && <section><h4>{role === 'Theory' ? 'Handbook' : role}</h4><ul>{entries.map((r) => <li><a href={resourcePath(r.source, base)}>{resourceTitle(r)}</a></li>)}</ul></section>;
     })}</div>
   </section>}
   {topic.aliases.length > 0 && <p class="topic-aliases">Also called: {topic.aliases.join(', ')}.</p>}

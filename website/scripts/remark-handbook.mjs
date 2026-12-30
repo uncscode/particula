@@ -5,7 +5,7 @@ import { slug } from 'github-slugger';
 export default function remarkHandbook(numbers) {
   const number = key => numbers[key] ?? key;
 
-  function prose(value, key) {
+  function prose(value) {
     return value.replace(
       /(?:§+\s*|\b(?:sections?|equations?|figures?|tables?|eq\.)\s+)\d+\.\d+(?:\.\d+)*(?:(?:\s+(?:and|to|or)\s+|[–-])\d+\.\d+(?:\.\d+)*)*/gi,
       label => {
@@ -13,8 +13,7 @@ export default function remarkHandbook(numbers) {
         if (!/^(§|section)/i.test(label) && !/\d+\.\d+\.\d+\.\d+/.test(label)) return label;
         return label.replace(/(?<![\d.])\d+\.\d+/g, number);
       },
-    ).replace(/(?<![\w.])(\d+\.\d+)(?=\.\d+\b)/g,
-      match => match === key ? number(match) : match);
+    );
   }
 
   return (tree, file) => {
@@ -31,13 +30,15 @@ export default function remarkHandbook(numbers) {
       if (node.type === 'heading' && key) {
         const title = node.children[0]?.value;
         if (node.depth === 2 && title === 'Sources') sources = true;
-        if (node.children.length === 1 && title && prose(title, key) !== title) {
+        const display = title?.startsWith(key + '.') && node.depth === 2
+          ? number(key) + title.slice(key.length) : title && prose(title);
+        if (node.children.length === 1 && title && display !== title) {
           // Retain the original human-readable subsection bookmark as well
           // as the explicit theory-* anchor immediately before it.
           node.data ??= {};
           node.data.hProperties ??= {};
           node.data.hProperties.id ??= slug(title);
-          node.children[0].value = prose(title, key);
+          node.children[0].value = display;
           return;
         }
       }
@@ -45,14 +46,14 @@ export default function remarkHandbook(numbers) {
         if (internal && /^\d+\.\d+(?:\.\d+)*(?: ¶\d+)?$/.test(node.value)) {
           node.value = node.value.replace(/^\d+\.\d+/, number);
         } else if (internal || (key && !sources)) {
-          node.value = prose(node.value, key);
+          node.value = prose(node.value);
         }
       }
       if (key && !sources && node.type === 'html') {
         node.value = node.value.replace(/(<img\s[^>]*?\balt=")([^"]*)"/g,
-          (_, start, text) => `${start}${prose(text, key)}"`);
+          (_, start, text) => `${start}${prose(text)}"`);
         node.value = node.value.replace(/<summary>([^<]+)<\/summary>/g,
-          (_, text) => `<summary>${prose(text, key)}</summary>`);
+          (_, text) => `<summary>${prose(text)}</summary>`);
       }
       node.children?.forEach(child => visit(child, internal));
     }

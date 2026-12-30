@@ -163,7 +163,7 @@ The second can. An INP count at some temperature is [cumulative](../measurements
 One day at Ny-Ålesund, on Svalbard, shows how much this matters. On 11 November 2019 a tethered balloon carried instruments into cloud at −4.5 °C. Air sampled at the ground held only 0.1 to 0.4 INP per cubic *meter* active at the balloon's temperature. The cloud top was colder, −11 to −13.5 °C, and at that temperature the same air held 1 to 9 per cubic meter, still less than 0.01 per liter [[5]](#pasquier "Pasquier et al. (2022) · pp. 15585–15587, Fig. 3 · INP active at the cloud-top and balloon temperatures on 11 November 2019."). A crystal that fell from the top to the balloon must be compared with the larger number.
 
 <a id="theory-6.3.2-p8"></a>
-What supplies the crystals stays an open question until 6.3.4. For now give each cloud its crystals and let the air rise. How fast do they use the vapor?
+What supplies the crystals stays an open question until Section 6.3.4. For now give each cloud its crystals and let the air rise. How fast do they use the vapor?
 
 <a id="theory-6.3.3"></a>
 ## 6.3.3 Deposition and mixed-phase growth
@@ -296,7 +296,7 @@ $N_\text{ice}/\rho_\text{dry}$ crystals per kg of dry air, each growing by Equat
 ### Two clouds in one updraft
 
 <a id="theory-6.3.3-p11"></a>
-Return to the pair, now with sizes. Both start at 650 hPa, saturated over liquid. The drops are 10 µm in radius, which makes 0.42 g of liquid water per m³ of air, or 0.48 g per kg of dry air, and the crystals are solid spheres of 50 µm. We follow each cloud as a *closed parcel*, air that expands as it rises but keeps its particles and exchanges no heat, vapor or air with its surroundings. We also take it as perfectly mixed, so every drop meets the same vapor pressure and all shrink or grow together. The program is printed at the end of 6.3.3, and every number in this comparison comes from it. Its drops count as gone when their radius falls to 0.5 µm, with about 1/8,000 of the liquid left. A real drop would leave behind the particle it formed on.
+Return to the pair, now with sizes. Both start at 650 hPa, saturated over liquid. The drops are 10 µm in radius, which makes 0.42 g of liquid water per m³ of air, or 0.48 g per kg of dry air, and the crystals are solid spheres of 50 µm. We follow each cloud as a *closed parcel*, air that expands as it rises but keeps its particles and exchanges no heat, vapor or air with its surroundings. We also take it as perfectly mixed, so every drop meets the same vapor pressure and all shrink or grow together. The program is printed at the end of Section 6.3.3, and every number in this comparison comes from it. Its drops count as gone when their radius falls to 0.5 µm, with about 1/8,000 of the liquid left. A real drop would leave behind the particle it formed on.
 
 <a id="theory-6.3.3-p36"></a>
 The thresholds are 3.7 and 37 cm s⁻¹, and both clouds rise at 25. Now add a third run, 100 per liter rising at 1 m s⁻¹. In which of the three do the drops grow at first, and in which are they still growing after 20 min?
