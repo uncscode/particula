@@ -147,10 +147,10 @@ def test_collapsed_half_steps_do_not_establish_strang():
     )
 
 
-@pytest.mark.parametrize("ticks", [2, 3, 4, 5])
+@pytest.mark.parametrize("ticks", [2, 3, 4, 5, 10001])
 @pytest.mark.parametrize("start", [1.0, np.nextafter(1.0, 2.0)])
 def test_half_steps_must_reach_the_forcing_knot(ticks, start):
-    """Odd counts miss the knot or reach it with unequal halves."""
+    """Even a small timing difference cannot shift a forcing knot."""
     initial, strategy = case()
     knot = start + ticks * np.spacing(start)
     table = EnvironmentForcing(
@@ -163,9 +163,31 @@ def test_half_steps_must_reach_the_forcing_knot(ticks, start):
     with citations.collect() as run:
         assert owner.step(2.0) == knot
     expected = ["integration.rk23"]
-    if ticks % 2 == 0:
+    # At 10001 ticks the halves agree within the attribution tolerance,
+    # but only the odd starting tick lets the second half reach the knot.
+    if ticks % 2 == 0 or (ticks == 10001 and start > 1.0):
         expected.extend(["splitting.sequential", "splitting.strang"])
     assert run.cite().snapshots()[0].data()["observed"] == expected
+
+
+@pytest.mark.parametrize(
+    ("start", "step"),
+    [(1.0, 0.01), (3600.0, 0.1), (86400.0, 0.01), (1e6, 0.001)],
+)
+def test_strang_on_a_late_clock(start, step):
+    """Adding a decimal step to a late clock rounds at the clock's scale."""
+    initial, strategy = case()
+    growth = condensation_flow("growth", strategy)
+    inner = SplitGroup((growth, Flow("b", lambda s, t, h: s)))
+    group = SplitGroup((inner, Flow("c", lambda s, t, h: s)), "sequential")
+    owner = SplitSimulation(initial, group, time=start, time_step=step)
+    with citations.collect() as run:
+        assert owner.step(start + step) == start + step
+    assert run.cite().snapshots()[0].data()["observed"] == [
+        "integration.rk23",
+        "splitting.sequential",
+        "splitting.strang",
+    ]
 
 
 @pytest.mark.parametrize("method", ["sequential", "strang"])

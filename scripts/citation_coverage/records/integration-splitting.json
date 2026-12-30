@@ -3,7 +3,7 @@
   "module": "particula/execution/splitting.py",
   "catalog": "particula/citations/catalog",
   "topic": "numerical-integration/methods.json",
-  "imports": ["from copy import deepcopy", "from dataclasses import dataclass", "from math import isclose", "from particula import _cpu_batch", "from particula.aerosol import Aerosol", "from particula.citations._collection import attempt, mark", "from particula.dynamics.dilution import DilutionStrategy", "from particula.execution.condensation_ode import CondensationODE", "from particula.execution.forcing import EnvironmentForcing", "from sys import float_info", "from typing import Callable", "import numpy as np"],
+  "imports": ["from copy import deepcopy", "from dataclasses import dataclass", "from math import isclose", "from particula import _cpu_batch", "from particula.aerosol import Aerosol", "from particula.citations._collection import attempt, mark", "from particula.dynamics.dilution import DilutionStrategy", "from particula.execution.condensation_ode import CondensationODE", "from particula.execution.forcing import EnvironmentForcing", "from typing import Callable", "import numpy as np"],
   "symbols": {
     "<module>": {
       "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Defines deterministic compositions only."}],
@@ -63,7 +63,7 @@
       }
     },
     "_advance": {
-      "decisions": [{"status": "mapped", "branch": "sequential", "scope": "splitting.sequential", "reason": "At least two children advance the full duration in seconds in listed order."}, {"status": "mapped", "branch": "strang", "scope": "splitting.strang", "reason": "Half intervals surround the full last child, then outer clocks advance the second halves in reverse order."}, {"branch": "collapsed or mismatched interval", "status": "no-independent-claim", "reason": "A child clock stalls, misses its endpoint or gives half intervals differing by more than eight binary64 epsilons relative to their larger span. Omit the group and ancestor compositions without changing any numerical call."}, {"branch": "one child or bare flow", "status": "no-independent-claim", "reason": "No composition. Nested groups can earn their own credit."}],
+      "decisions": [{"status": "mapped", "branch": "sequential", "scope": "splitting.sequential", "reason": "At least two children advance the full duration in seconds in listed order."}, {"status": "mapped", "branch": "strang", "scope": "splitting.strang", "reason": "Half intervals surround the full last child, then outer clocks advance the second halves in reverse order."}, {"branch": "collapsed or mismatched interval", "status": "no-independent-claim", "reason": "A child clock stalls, misses a forcing knot or gives intervals differing by more than one part in a thousand relative to their larger span. Omit the group and ancestor compositions without changing any numerical call."}, {"branch": "one child or bare flow", "status": "no-independent-claim", "reason": "No composition. Nested groups can earn their own credit."}],
       "calls": {
         "_advance": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
         "_cpu_batch.validate": {"status": "reviewed", "reason": "Native box layout, detachment or input validation."},
@@ -71,7 +71,7 @@
         "len": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
         "mark": {"status": "reviewed", "reason": "Collection bookkeeping at the reviewed selection boundary."},
         "node.advance": {"status": "unindexed", "reason": "Flow implementations can be arbitrary. No child method is inferred from its name or declared order."},
-        "isclose": {"status": "reviewed", "reason": "Compare elapsed half intervals at roundoff scale for attribution only."},
+        "isclose": {"status": "reviewed", "reason": "Compare elapsed intervals after rounding on the absolute clock for attribution only."},
         "max": {"status": "reviewed", "reason": "Require exact agreement at the next forcing knot."},
         "reversed": {"status": "reviewed", "reason": "Standard type, iteration or control operation."}
       }

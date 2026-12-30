@@ -163,8 +163,11 @@ For `SplitSimulation`, each group of two or more children records its
 sequential or Strang order together with the accepted component methods
 when the whole cycle succeeds. The report omits a composition and its
 enclosing groups if a component clock stalls, misses a forcing knot or
-gives inconsistent intervals. The check allows roundoff relative to the
-elapsed intervals for ordinary output times and Strang half steps.
+gives inconsistent intervals. Adding a short step to a large start time
+can round the two halves differently. For attribution, the elapsed spans
+must agree within one part in a thousand of the larger span. A forcing
+knot still requires an exact endpoint. This check does not set solver
+tolerances.
 Accepted component solves still count. A failed cycle discards its evidence.
 These rules cover the CPU owners above. Chemistry, parcel and device
 controllers have separate acceptance boundaries.
