@@ -116,7 +116,7 @@ class BoxProcess(RunnableABC):
         """Modify declared arrays in one box over the supplied interval [s]."""
         raise NotImplementedError
 
-    def _box_substep_observations(self):
+    def _box_substep_observations(self, *, validating=False):
         """Allow native evidence to follow each all-box publication."""
         return nullcontext()
 
@@ -160,7 +160,8 @@ class BoxProcess(RunnableABC):
             validation.gas,
             validation.environment,
         )
-        result = self.validate(validation)
+        with self._box_substep_observations(validating=True):
+            result = self.validate(validation)
         if result is not None:
             raise ValueError("validate must return None")
         _check_candidate(validation, baseline, retained, (), containers)

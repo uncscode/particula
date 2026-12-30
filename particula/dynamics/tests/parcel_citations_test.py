@@ -469,3 +469,19 @@ def test_published_substep_survives_later_failure():
         np.testing.assert_array_equal(_cpu_batch.arrays(state)[key], value)
     assert "heating.droplet.implicit" in _uses(completed.cite())
     assert _uses(partial.cite()) == _uses(completed.cite())
+
+
+@pytest.mark.parametrize("time_step", [0.0, DT])
+def test_validation_optics_are_not_heating(monkeypatch, time_step):
+    """Optics queried by a replacement validator supply no accepted heat."""
+    state, light = illuminated_state()
+    original = light.validate
+
+    def validate(aerosol):
+        optical_heating.particle_optics(aerosol.particles, light.optics)
+        original(aerosol)
+
+    monkeypatch.setattr(light, "validate", validate)
+    with citations.collect() as run:
+        light.execute(state, time_step)
+    assert not _uses(run.cite())
