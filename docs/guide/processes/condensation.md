@@ -551,6 +551,75 @@ latent heat entry retains the species' isothermal rate. Both paths
 update gas and particle inventories and report signed energy without
 evolving temperature.
 
+#### Ventilation of falling drops
+
+By default, `CondensationLatentHeat` assumes still air relative to the
+particle. A falling drop can exchange both vapor and heat faster. Supply
+`vapor_ventilation_factor` and `heat_ventilation_factor` independently.
+Each is a finite, dimensionless scalar or a vector of shape `(N,)` in
+particle storage order, including inactive slots. Values must be at least
+1. Each omitted factor gives 1. All mapped vapors and boxes share the same
+slot factors.
+
+For example, give two resolved water drops diameters of 0.20 and 0.50 mm.
+The illustrative factors below apply to the smaller and larger drop in
+that order. Both exchange water with the same gas over 0.25 s.
+
+```python
+aerosol, physics = make_example(0.01801528, resolved=True)
+aerosol.environment.temperature[:] = 283.15
+aerosol.environment.pressure[:] = 90000.0
+aerosol.environment.saturation_ratio[:] = 0.7
+diameter = np.array([0.20, 0.50]) * 1e-3  # m
+aerosol.particles.masses[0, :, 0] = 1000 * np.pi / 6 * diameter**3
+water = par.gas.WaterBuckStrategy()
+physics["vapor_pressure_strategy"] = water
+aerosol.gas.concentration[0, 0] = 0.7 * water.saturation_concentration(
+    0.01801528, 283.15
+)
+particle, gas = aerosol.particles, aerosol.gas
+falling = par.dynamics.CondensationLatentHeat(
+    **physics,
+    molar_mass=0.01801528, diffusion_coefficient=2.55e-5,
+    latent_heat=2.477e6,
+    vapor_ventilation_factor=np.array([1.4, 2.92]),
+    heat_ventilation_factor=np.array([1.2, 3.1]),
+)
+particle, gas = falling.step(particle, gas, 283.15, 90000.0, time_step=0.25)
+```
+
+To estimate the factors, the [drizzle study](../../studies/literature/drizzle-settling/drizzle_settling.py)
+uses the relative speed $u$ (m/s), wet diameter $d$ (m) and air kinematic
+viscosity $\nu$ (m²/s). Form $x=\sqrt{ud/\nu}\,(\nu/a)^{1/3}$, with vapor
+diffusivity for $a$ in the mass calculation and air thermal diffusivity
+for $a$ in the heat calculation (both m²/s). Use $1+0.108x^2$ below
+$x=1.4$ and $0.78+0.308x$ otherwise. This empirical drop model requires
+a choice of speed and air properties. See [Loftus and Wordsworth,
+equations 10–14](https://doi.org/10.1029/2020JE006653) for the two
+transport balances and the heat-transfer analogy.
+
+The factors multiply vapor and heat conductance after the molecular
+transition corrections. Keep bulk diffusivity and accommodation fixed.
+Equal enhancements multiply the unconstrained rate by that common factor.
+Increasing vapor transfer alone leaves heat conduction unchanged. A heat
+enhancement requires a latent heat balance. The inventory limits still
+apply to both condensation and evaporation.
+
+Recalculate factors from the current radii before each direct step if
+speeds change. Assign the new vectors to the same strategy attributes.
+Keep the physical step common to all sizes. The drizzle study's change
+of time variable is a model comparison for independent trajectories.
+It cannot represent different speeds in a shared, evolving reservoir.
+
+Use direct NumPy CPU calls or fixed-step `MassCondensation` on resolved,
+discrete or radius-PDF particles. Both `"reference"` and `"optimized"` use
+the FP64 reference calculation for prescribed ventilation. The builder
+offers `set_vapor_ventilation_factor` and `set_heat_ventilation_factor`.
+The factory uses the constructor keys. Factors stay fixed across substeps
+and are part of the CPU checkpoint configuration. Mixed precision,
+statistical particles, adaptive solvers and Warp execution do not support
+prescribed ventilation.
+
 ### CondensationIsothermalStaggered (two-pass Gauss-Seidel)
 
 `CondensationIsothermalStaggered` splits each timestep into two passes. Theta
@@ -1113,6 +1182,7 @@ see [Statistical particles in an adaptive box](numerical-integration.md#statisti
 | `latent_heat_strategy` | Optional latent heat strategy. | `None` |
 | `latent_heat` | Scalar fallback latent heat [J/kg]. | `0.0` |
 | `heat_transition_factor` | Heat conductance multiplier in (0, 1], scalar or full gas order. | `None` shares the vapor factor. |
+| `vapor_ventilation_factor`, `heat_ventilation_factor` | Airflow enhancements ≥ 1, scalar or one per particle slot. | Each defaults to 1 (still air). |
 | `theta_mode` | Staggered theta selection: `"half"`, `"random"`, `"batch"`. | `"half"` (staggered) |
 | `num_batches` | Gauss-Seidel batch count (clipped to particle count). | `1` |
 | `shuffle_each_step` | Shuffle particle order each step (staggered). | `True` |
