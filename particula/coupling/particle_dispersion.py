@@ -2,16 +2,36 @@
 
 import hashlib
 from dataclasses import dataclass
+from inspect import getattr_static
 from typing import ClassVar
 
 import numpy as np
 
-from particula._citation_guard import seen_marks
+from particula._citation_guard import native_real, seen_marks
 
 
-def _coefficients(k, jumps=None):
+def _eligible_walk(owner, frame):
+    """Require forward time and the native rule for selecting the walk."""
+    start = getattr_static(frame, "start", None)
+    end = getattr_static(frame, "end", None)
+    return (
+        all(
+            type(t) is int
+            or (native_real(t) and np.ndim(t) == 0 and np.isfinite(t))
+            for t in (start, end)
+        )
+        and end > start
+        and (
+            getattr_static(frame, "dry_air_mass", None) is not None
+            or getattr_static(owner, "_uniform_cartesian")
+            is getattr_static(ParticleDispersion, "_uniform_cartesian")
+        )
+    )
+
+
+def _coefficients(owner, frame, k, jumps=None):
     """Observe nonzero walk coefficients before any device transfer."""
-    if seen_marks() is not None:
+    if seen_marks() is not None and _eligible_walk(owner, frame):
         from particula.citations._collection import mark
 
         values = k if jumps is None else jumps
@@ -95,9 +115,9 @@ class ParticleDispersion:
                 raise ValueError(
                     "dry-mass particle walks require flat grid and constant K"
                 )
-            return _coefficients(k[0])
+            return _coefficients(self, frame, k[0])
         if self._uniform_cartesian(grid, frame, k, active):
-            return _coefficients(k[0])
+            return _coefficients(self, frame, k[0])
         exchange = frame.mixing.copy()
         for side, mode in enumerate(grid.boundaries):
             axis = side // 2
@@ -113,7 +133,9 @@ class ParticleDispersion:
                 exchange[exterior, side] = (
                     frame.end - frame.start
                 ) * conductance[exterior]
-        return _coefficients(np.zeros(3), exchange / grid.volume[:, None])
+        return _coefficients(
+            self, frame, np.zeros(3), exchange / grid.volume[:, None]
+        )
 
     @staticmethod
     def _uniform_cartesian(grid, frame, k, active):

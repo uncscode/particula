@@ -5,7 +5,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from particula.coupling._citations import observed
+from particula._citation_guard import native_real, seen_marks
+from particula.coupling._citations import selected, staged
 from particula.coupling.dispersion import _BRIGGS
 from particula.coupling.prescribed import DuneFlow
 from particula.flow.fields import SoundingAir, UniformAir, _points, _profile
@@ -92,6 +93,7 @@ class SpatialFlow(FlowStrategy, ABC):
             raise ValueError("mapped terrain requires a matching dune provider")
         return self.sample(grid.world(coord), time, device=device)
 
+    @staged
     def interval(self, grid, start, end, mixing, *, device="cpu"):
         """Integrate steady face volume flux and mixing across one interval."""
         if not np.isfinite([start, end]).all() or not end > start:
@@ -253,12 +255,21 @@ class StabilityMixing:
         ay, az, bz, pz = _BRIGGS[self.stability]
         a, b, p = (ay, 0.0001, -0.5) if axis == 1 else (az, bz, pz)
         x = ref[:, 0] - self.source_x
-        return observed(
+        result = (
             flow.velocity[0]
             * a
             * a
             * x
             * (1 + b * x) ** (2 * p - 1)
-            * (1 + (1 + p) * b * x),
-            "coupling.briggs",
+            * (1 + (1 + p) * b * x)
         )
+        if (
+            seen_marks() is not None
+            and native_real(axis)
+            and isinstance(axis, (int, np.integer))
+            and axis in (1, 2)
+            and native_real(x)
+            and np.all(x > 0)
+        ):
+            selected("coupling.briggs", result)
+        return result

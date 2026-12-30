@@ -6,6 +6,7 @@
   "imports": [
     "from dataclasses import asdict, dataclass",
     "from fractions import Fraction",
+    "from inspect import getattr_static",
     "from math import isfinite, sqrt",
     "from numbers import Real",
     "from particula._citation_guard import seen_marks",
@@ -148,6 +149,19 @@
         "sum": {"status": "reviewed", "reason": "Sum scalar terms."}
       }
     },
+    "_complete_schedule": {
+      "decisions": [
+        {"branch": "complete schedule", "status": "no-independent-claim", "reason": "Check the native constructor and finite friction velocity, kg released and kg remaining. An overriding constructor may reject the result after returning from the base call."}
+      ],
+      "calls": {
+        "getattr_static": {"status": "reviewed", "reason": "Check a stored value or method without calling custom descriptors."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "np.isfinite(source.emitted).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
+        "np.isfinite(source.friction_velocity).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
+        "np.isfinite(source.remaining).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
+        "type": {"status": "reviewed", "reason": "Check the input type or native implementation."}
+      }
+    },
     "SurfaceEmission": {
       "decisions": [
         {"branch": "SurfaceEmission", "status": "no-independent-claim", "reason": "A complete schedule can feed either binned inventory or resolved records on the same grid."}
@@ -186,6 +200,7 @@
         "self.moving.setflags": {"status": "reviewed", "reason": "Maintain the arrays and records for this operation."},
         "self.moving.tobytes": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
         "set": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."},
+        "staged": {"status": "reviewed", "reason": "Commit nested observations only after the operation returns successfully."},
         "tuple": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."},
         "type": {"status": "reviewed", "reason": "Check the input type or native implementation."}
       }

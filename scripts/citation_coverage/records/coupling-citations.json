@@ -4,9 +4,9 @@
   "catalog": "particula/citations/catalog",
   "topic": "coupling/methods.json",
   "imports": [
-    "from functools import wraps",
+    "from functools import partial, wraps",
     "from particula._citation_guard import native_real, seen_marks",
-    "from particula.citations._collection import attempt",
+    "from particula.citations._collection import _current, attempt",
     "from particula.citations._collection import mark",
     "import numpy as np"
   ],
@@ -19,16 +19,20 @@
     },
     "staged": {
       "decisions": [
-        {"branch": "staged", "status": "no-independent-claim", "reason": "Wrap recording, emission construction and grid advance at their synchronous acceptance boundaries."}
+        {"branch": "staged", "status": "no-independent-claim", "reason": "Wrap spatial intervals, recording, emission construction and grid advance at their synchronous acceptance boundaries."}
       ],
-      "calls": {}
+      "calls": {
+        "partial": {"status": "reviewed", "reason": "Bind the optional owner acceptance predicate."}
+      }
     },
     "staged.wrapped": {
       "decisions": [
         {"branch": "wrapped", "status": "no-independent-claim", "reason": "With no collector, pass through. Otherwise commit nested observations only after normal return, including the last provider frame or capacity check."}
       ],
       "calls": {
+        "_current": {"status": "reviewed", "reason": "Require a live unmasked collector."},
         "accept": {"status": "reviewed", "reason": "Commit provisional uses to the enclosing collection."},
+        "accept_owner": {"status": "reviewed", "reason": "Require a complete native schedule before publishing any observations."},
         "attempt": {"status": "reviewed", "reason": "Stage nested observations until the enclosing operation completes."},
         "func": {"status": "reviewed", "reason": "Evaluate the wrapped synchronous operation."},
         "seen_marks": {"status": "reviewed", "reason": "Check for a collection context without loading the catalog."},

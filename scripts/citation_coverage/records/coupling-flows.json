@@ -6,7 +6,8 @@
   "imports": [
     "from abc import ABC, abstractmethod",
     "from dataclasses import dataclass",
-    "from particula.coupling._citations import observed",
+    "from particula._citation_guard import native_real, seen_marks",
+    "from particula.coupling._citations import selected, staged",
     "from particula.coupling.dispersion import _BRIGGS",
     "from particula.coupling.prescribed import DuneFlow",
     "from particula.coupling.prescribed import Track, make_parcel_trace",
@@ -218,14 +219,17 @@
     "StabilityMixing.coefficient": {
       "decisions": [
         {"branch": "longitudinal", "status": "no-independent-claim", "reason": "Return zero after wind and fetch configuration checks, without using a width."},
-        {"branch": "transverse", "status": "mapped", "scope": "coupling.briggs", "reason": "With σ = ax(1+bx)^p, U/2 times dσ²/dx gives the implemented m²/s. Only the underlying rural width parameters receive credit, independently of plume evaluation."}
+        {"branch": "transverse", "status": "mapped", "scope": "coupling.briggs", "reason": "With σ = ax(1+bx)^p, U/2 times dσ²/dx gives the implemented m²/s. Credit requires positive fetch throughout and axis 1 or 2. This use covers the rural widths independently of plume evaluation."}
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
         "any": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
         "isinstance": {"status": "reviewed", "reason": "Check the input type or native implementation."},
+        "native_real": {"status": "reviewed", "reason": "Restrict extra observation checks to ordinary real data."},
+        "np.all": {"status": "reviewed", "reason": "Reduce an array of conditions."},
         "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
-        "observed": {"status": "reviewed", "reason": "Return the original value and report the finite branch."}
+        "seen_marks": {"status": "reviewed", "reason": "Check for a collection context without loading the catalog."},
+        "selected": {"status": "reviewed", "reason": "Stage evidence for this scientific branch inside an explicit collection."}
       }
     }
   }

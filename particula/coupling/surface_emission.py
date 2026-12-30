@@ -4,6 +4,7 @@ import hashlib
 import json
 from dataclasses import asdict, dataclass
 from fractions import Fraction
+from inspect import getattr_static
 from math import isfinite, sqrt
 from numbers import Real
 
@@ -223,6 +224,16 @@ def _motion_schedule(knots, records, samples, stop, patch, cd):
         left = right
 
 
+def _complete_schedule(source):
+    """A custom constructor can still reject a finished base schedule."""
+    return (
+        getattr_static(type(source), "__init__") is SurfaceEmission.__init__
+        and np.isfinite(source.emitted).all()
+        and np.isfinite(source.remaining).all()
+        and np.isfinite(source.friction_velocity).all()
+    )
+
+
 class SurfaceEmission:
     """Prescribed bed exchange integrated over accepted replay intervals.
 
@@ -238,9 +249,10 @@ class SurfaceEmission:
     Construct the schedule inside `citations.collect()` to record the
     emission law, even for a gust that releases zero mass. A later grid
     run uses the stored releases without evaluating the law again.
+    Collection covers the native constructor and subclasses inheriting it.
     """
 
-    @staged
+    @staged(accept_owner=_complete_schedule)
     def __init__(
         self,
         forcing,
@@ -470,12 +482,7 @@ class SurfaceEmission:
                     self.moving[i + 1] = motion
 
         # Capacity and identity checks can still reject this schedule.
-        selected(
-            "coupling.emission.excess",
-            self.emitted,
-            self.remaining,
-            self.friction_velocity,
-        )
+        selected("coupling.emission.excess")
 
     def bind(self, forcing, layout):
         """Check compatibility and construct stable weighted resolved slots."""
