@@ -12,7 +12,10 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
-from particula.particles._property_citations import property_query
+from particula.particles._property_citations import (
+    positive_intermediates,
+    property_query,
+)
 from particula.util.validate_inputs import validate_inputs
 
 
@@ -138,7 +141,9 @@ def get_collision_radius_mzg2002(
           Interface Science, 255(1).
           https://doi.org/10.1006/jcis.2002.8634
     """
-    return 1.037 * (fractal_prefactor**0.077) * gyration_radius
+    radius = 1.037 * (fractal_prefactor**0.077) * gyration_radius
+    positive_intermediates(radius)
+    return radius
 
 
 @property_query("particle.collision.tt2012")
@@ -195,7 +200,9 @@ def get_collision_radius_tt2012(
         * (2 * radius_s_i / radius_monomer)
         ** (0.8806 + 0.3497 / fractal_dimension)
     )
-    return pair_radius / 2
+    radius = pair_radius / 2
+    positive_intermediates(radius)
+    return radius
 
 
 @property_query("particle.collision.wq2022_rg")
