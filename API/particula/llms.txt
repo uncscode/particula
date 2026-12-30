@@ -243845,12 +243845,13 @@ ZeroDivisionError and NumPy division yields NaN.
 
 ``` py title="Example"
 import particula as par
-par.particles.get_kelvin_term(
+
+kelvin_factor = par.particles.get_kelvin_term(
     particle_radius=1e-7,
-    kelvin_radius_value=2e-7
+    kelvin_radius_value=2e-7,
 )
-print(kv_term)
-# Output: ...
+print(kelvin_factor)
+# Output: 7.38905609893065
 ```
 
 > **References**
@@ -243859,7 +243860,7 @@ print(kv_term)
 >   new-particle formation?" Faraday Discussions, 165, 91–104.
 >   https://doi.org/10.1039/C3FD00046J. [check]
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kelvin_effect_module.py#L76-L174)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kelvin_effect_module.py#L76-L175)
 
 ---
 
