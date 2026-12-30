@@ -109,8 +109,8 @@
         {"branch": "shape", "status": "mapped", "scope": "particle.transport.shape", "reason": "A supplied nonunity ratio divides the creeping speed. Keeping that multiplier at finite Re is an assumption."}
       ],
       "calls": {
-        "_stokes_method": {"status": "reviewed", "reason": "Delegate to the reviewed _stokes_method branch in this module."},
-        "_stokes_method()": {"status": "reviewed", "reason": "Evaluate the native Stokes balance with its supplied drag ratio."},
+        "checked(_stokes_method, _STOKES_METHOD)": {"status": "reviewed", "reason": "Delegate to the reviewed _stokes_method branch in this module."},
+        "checked(_stokes_method, _STOKES_METHOD)()": {"status": "reviewed", "reason": "Evaluate the native Stokes balance with its supplied drag ratio."},
         "checked": {"status": "reviewed", "reason": "Check the actual helper binding at dispatch, including self-restoring replacements."},
         "checked(_unobserved_path, _PATH)": {"status": "reviewed", "reason": "Use the same viscosity in the air mean free path."},
         "checked(_unobserved_viscosity, _VISCOSITY)": {"status": "reviewed", "reason": "Use Sutherland viscosity with air defaults."},
@@ -133,8 +133,8 @@
         "ValueError": {"status": "reviewed", "reason": "Reject invalid input before publishing a use."},
         "checked(_bin_factor, _BIN)": {"status": "reviewed", "reason": "Delegate to the reviewed _bin_factor branch in this module."},
         "_select_standard_drag": {"status": "reviewed", "reason": "Delegate to the reviewed _select_standard_drag branch in this module."},
-        "_stokes_method": {"status": "reviewed", "reason": "Delegate to the reviewed _stokes_method branch in this module."},
-        "_stokes_method()": {"status": "reviewed", "reason": "Evaluate the native Stokes balance with its supplied drag ratio."},
+        "checked(_stokes_method, _STOKES_METHOD)": {"status": "reviewed", "reason": "Delegate to the reviewed _stokes_method branch in this module."},
+        "checked(_stokes_method, _STOKES_METHOD)()": {"status": "reviewed", "reason": "Evaluate the native Stokes balance with its supplied drag ratio."},
         "abs": {"status": "reviewed", "reason": "Use speed or Reynolds magnitude for the switch and interval."},
         "checked": {"status": "reviewed", "reason": "Check the actual helper binding at dispatch, including self-restoring replacements."},
         "checked(brentq, _BRENT)": {"status": "unindexed", "reason": "SciPy solves the dense speed ratio. Implementation attribution remains open."},

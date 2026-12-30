@@ -71,7 +71,9 @@ def _finite(value):
 def legacy_counts_supported(concentration, volume):
     """Check the operands before a legacy concentration becomes a count."""
     if not (
-        _finite(concentration)
+        type(volume) is np.ndarray
+        and type(concentration) is np.ndarray
+        and _finite(concentration)
         and np.all(concentration >= 0)
         and _positive_real(volume)
     ):
@@ -86,6 +88,26 @@ def legacy_counts_supported(concentration, volume):
     )
 
 
+def counts_fit_sum(population, eligible):
+    """Check integer activation totals before crediting a native reduction."""
+    if (
+        type(population) is not np.ndarray
+        or population.shape != eligible.shape[:2]
+    ):
+        return False
+    if population.dtype.kind not in "iu" or not population.size:
+        return True
+    # NumPy promotes narrow integers to platform width. Only fall back to
+    # exact Python sums where the per-slot bound cannot rule out wrapping.
+    accumulator = np.sum(np.empty(0, dtype=population.dtype)).dtype
+    limit = np.iinfo(accumulator).max
+    if int(population.max()) <= limit // population.shape[1]:
+        return True
+    return np.all(
+        np.sum(eligible * population[..., None], axis=1, dtype=object) <= limit
+    )
+
+
 def _operand(name, value, depth=0):
     if name in ("drag_model", "shape_key"):
         return type(value) is str
@@ -94,8 +116,11 @@ def _operand(name, value, depth=0):
     if name in ("tol", "max_iter", "re_threshold"):
         if not _finite(value) or np.ndim(value) != 0:
             return False
+        kind = np.asarray(value).dtype.kind
+        if kind not in "iuf":
+            return False
         if name == "max_iter":
-            return value > 0 and np.asarray(value).dtype.kind in "iu"
+            return value > 0 and kind in "iu"
         return value > 0 if name == "tol" else value >= 0
     if name == "fluid_density":
         return _finite(value) and np.all(value >= 0)
