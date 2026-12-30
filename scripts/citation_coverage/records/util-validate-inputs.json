@@ -96,6 +96,32 @@
         "type": {"status": "reviewed", "reason": "Check the native representation."}
       }
     },
+    "_valid_small_vector": {
+      "decisions": [
+        {"branch": "short vector", "status": "no-independent-claim", "reason": "Recognize finite values satisfying a positive or nonnegative constraint."}
+      ],
+      "calls": {
+        "math.isfinite": {"status": "reviewed", "reason": "Check each element for finiteness."},
+        "value.tolist": {"status": "reviewed", "reason": "Read the short vector as Python scalars."}
+      }
+    },
+    "_validate_constraint": {
+      "decisions": [
+        {"branch": "short vector", "status": "no-independent-claim", "reason": "Accept validated float64 vectors of at most eight elements."},
+        {"branch": "general checks", "status": "no-independent-claim", "reason": "Check signs before finiteness to preserve error precedence."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an unknown constraint."},
+        "_valid_small_vector": {"status": "reviewed", "reason": "Recognize valid short vectors before the general checks."},
+        "type": {"status": "reviewed", "reason": "Restrict the shortcut to plain NumPy arrays."},
+        "validate_finite": {"status": "reviewed", "reason": "Bind or check arguments before delegation."},
+        "validate_negative": {"status": "reviewed", "reason": "Bind or check arguments before delegation."},
+        "validate_nonnegative": {"status": "reviewed", "reason": "Bind or check arguments before delegation."},
+        "validate_nonpositive": {"status": "reviewed", "reason": "Bind or check arguments before delegation."},
+        "validate_nonzero": {"status": "reviewed", "reason": "Bind or check arguments before delegation."},
+        "validate_positive": {"status": "reviewed", "reason": "Bind or check arguments before delegation."}
+      }
+    },
     "validate_inputs": {
       "decisions": [
         {"branch": "common path", "status": "no-independent-claim", "reason": "Configure argument checks independently of the wrapped model."}
@@ -132,17 +158,12 @@
         {"branch": "common path", "status": "no-independent-claim", "reason": "Skip absent optional values, enforce requested comparisons and finiteness, then delegate. The target owns any scientific claim."}
       ],
       "calls": {
-        "ValueError": {"status": "reviewed", "reason": "Reject incompatible inputs."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an unknown validation target."},
+        "_validate_constraint": {"status": "reviewed", "reason": "Apply the requested constraint before invoking the wrapped function."},
         "_validation_value": {"status": "reviewed", "reason": "Normalize singleton arrays for the predicate."},
         "arguments_for": {"status": "reviewed", "reason": "Resolve parameter names and defaults."},
         "dict_args.items": {"status": "reviewed", "reason": "Bind or check arguments before delegation."},
         "func": {"status": "unindexed", "reason": "The decorated function depends on the caller and owns its own claim."},
-        "validate_finite": {"status": "reviewed", "reason": "Bind or check arguments before delegation."},
-        "validate_negative": {"status": "reviewed", "reason": "Bind or check arguments before delegation."},
-        "validate_nonnegative": {"status": "reviewed", "reason": "Bind or check arguments before delegation."},
-        "validate_nonpositive": {"status": "reviewed", "reason": "Bind or check arguments before delegation."},
-        "validate_nonzero": {"status": "reviewed", "reason": "Bind or check arguments before delegation."},
-        "validate_positive": {"status": "reviewed", "reason": "Bind or check arguments before delegation."},
         "wraps": {"status": "reviewed", "reason": "Preserve the public function metadata."}
       }
     }

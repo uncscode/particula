@@ -141,7 +141,45 @@ def _validation_value(value):
     return array
 
 
-def validate_inputs(dict_args):  # noqa: C901
+def _valid_small_vector(value, rule):
+    """Recognize valid short double vectors without allocating two masks."""
+    # Keep the normal checks for failures so a bad sign anywhere still
+    # takes precedence over nonfinite values elsewhere in the vector.
+    if rule not in ("positive", "nonnegative"):
+        return False
+    positive = rule == "positive"
+    for item in value.tolist():
+        if not math.isfinite(item) or (item <= 0 if positive else item < 0):
+            return False
+    return True
+
+
+def _validate_constraint(value, name, comp):
+    """Check the sign before finiteness for every constrained argument."""
+    if (
+        type(value) is np.ndarray
+        and value.ndim == 1
+        and value.size <= 8
+        and value.dtype.type is np.float64
+        and _valid_small_vector(value, comp)
+    ):
+        return
+    if comp == "positive":
+        validate_positive(value, name)
+    elif comp == "negative":
+        validate_negative(value, name)
+    elif comp == "nonpositive":
+        validate_nonpositive(value, name)
+    elif comp == "nonnegative":
+        validate_nonnegative(value, name)
+    elif comp == "nonzero":
+        validate_nonzero(value, name)
+    elif comp != "finite":
+        raise ValueError(f"Unknown validation '{comp}' for argument '{name}'.")
+    validate_finite(value, name)
+
+
+def validate_inputs(dict_args):
     """A decorator to validate function inputs against specified constraints.
 
     The constraints are defined by a dictionary of argument names and their
@@ -174,7 +212,7 @@ def validate_inputs(dict_args):  # noqa: C901
         ```
     """
 
-    def decorator(func):  # noqa: C901
+    def decorator(func):
         sig = inspect.signature(func)
 
         names = tuple(sig.parameters)
@@ -206,27 +244,7 @@ def validate_inputs(dict_args):  # noqa: C901
                 if arguments[name] is None:
                     continue
                 value = _validation_value(arguments[name])
-                if comp == "positive":
-                    validate_positive(value, name)
-                    validate_finite(value, name)
-                elif comp == "negative":
-                    validate_negative(value, name)
-                    validate_finite(value, name)
-                elif comp == "nonpositive":
-                    validate_nonpositive(value, name)
-                    validate_finite(value, name)
-                elif comp == "nonnegative":
-                    validate_nonnegative(value, name)
-                    validate_finite(value, name)
-                elif comp == "nonzero":
-                    validate_nonzero(value, name)
-                    validate_finite(value, name)
-                elif comp == "finite":
-                    validate_finite(value, name)
-                else:
-                    raise ValueError(
-                        f"Unknown validation '{comp}' for argument '{name}'."
-                    )
+                _validate_constraint(value, name, comp)
             return func(*args, **kwargs)
 
         return wrapper

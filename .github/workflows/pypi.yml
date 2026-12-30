@@ -246,13 +246,7 @@ jobs:
     - name: Identify Warp CPU compiler and target
       if: matrix.suite != 'remote'
       id: warp
-      run: |
-        cpu=$(sed -n '1,/^$/p' /proc/cpuinfo | grep -E '^(vendor_id|cpu family|model[[:space:]]*:|stepping|flags)' | sha256sum | cut -d' ' -f1)
-        version=$(python -c 'from importlib.metadata import version; print(version("warp-lang"))')
-        echo "WARP_CACHE_PATH=$RUNNER_TEMP/warp-cache" >> "$GITHUB_ENV"
-        echo "target=$ImageOS-$ImageVersion-$cpu-$version" >> "$GITHUB_OUTPUT"
-        build=$(python scripts/warp_cache.py)
-        echo "build=$build" >> "$GITHUB_OUTPUT"
+      run: bash scripts/warp_cache_identity.sh
 
     - name: Cache compiled Warp CPU kernels
       if: matrix.suite != 'remote'
@@ -260,7 +254,10 @@ jobs:
       with:
         path: ${{ runner.temp }}/warp-cache
         key: warp-cpu-v2-${{ steps.warp.outputs.target }}-${{ steps.warp.outputs.build }}-${{ matrix.suite }}-${{ matrix.python-version }}-${{ hashFiles('particula/**/*.py', 'docs/**/*.py', 'examples_tests/**/*.py') }}
+        # Queue reuse skips main's source jobs. After an exact hit, prefer
+        # the full set of kernels from a successful scheduled run on main.
         restore-keys: |
+          warp-cpu-v2-${{ steps.warp.outputs.target }}-${{ steps.warp.outputs.build }}-scheduled-
           warp-cpu-v2-${{ steps.warp.outputs.target }}-${{ steps.warp.outputs.build }}-${{ matrix.suite }}-${{ matrix.python-version }}-
           warp-cpu-v2-${{ steps.warp.outputs.target }}-${{ steps.warp.outputs.build }}-${{ matrix.suite }}-
           warp-cpu-v1-${{ steps.warp.outputs.target }}-${{ matrix.python-version }}-${{ matrix.suite }}-

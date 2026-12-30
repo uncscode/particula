@@ -721,7 +721,7 @@ def test_warp_cache_build_identity(tmp_path):
     assert warp_cache.build_id(package) == sys.implementation.cache_tag
 
 
-def test_warp_cache_prefers_compatible_suite():
+def test_warp_cache_prefers_compatible_scheduled_run_then_suite():
     """Keep the target and build in every cross-interpreter restore prefix."""
     jobs = yaml.safe_load(
         (release.ROOT / ".github/workflows/pypi.yml").read_text()
@@ -735,10 +735,53 @@ def test_warp_cache_prefers_compatible_suite():
     exact = suite + "${{ matrix.python-version }}-"
     assert cache["key"].startswith(exact + "${{ hashFiles(")
     prefixes = cache["restore-keys"].splitlines()
-    assert prefixes[:2] == [exact, suite]
+    assert prefixes[:3] == [target + "scheduled-", exact, suite]
     assert target in prefixes
     for prefix in prefixes:
         if not prefix.startswith(target):
             assert prefix.startswith(
                 "warp-cpu-v1-${{ steps.warp.outputs.target }}-${{ matrix.python-version }}-"
             )
+
+
+def test_scheduled_warp_cache_is_save_only_after_tests():
+    """Refresh compatible main caches without warming dependency checks."""
+    workflows = release.ROOT / ".github/workflows"
+
+    def steps(workflow, job):
+        return yaml.safe_load((workflows / workflow).read_text())["jobs"][job][
+            "steps"
+        ]
+
+    source = steps("pypi.yml", "source-tests")
+    latest = steps("latest-dependencies.yml", "tests")
+    (save,) = [s for s in latest if "actions/cache" in s.get("uses", "")]
+    assert save["uses"] == "actions/cache/save@v5"
+    assert save["continue-on-error"] is True
+    identify = next(s for s in latest if s.get("id") == "warp")
+    routine = next(s for s in source if s.get("id") == "warp")
+    assert (
+        identify["run"]
+        == routine["run"]
+        == "bash scripts/warp_cache_identity.sh"
+    )
+    assert (
+        identify["if"]
+        == save["if"]
+        == (
+            "github.event_name == 'schedule' && "
+            "github.repository == 'uncscode/particula' && "
+            "github.ref == 'refs/heads/main'"
+        )
+    )
+    for name in ("Test package", "Test wall loss and examples"):
+        test = next(s for s in latest if s.get("name") == name)
+        assert latest.index(identify) < latest.index(test) < latest.index(save)
+    restore = next(
+        s["with"] for s in source if s.get("uses") == "actions/cache@v5"
+    )
+    assert save["with"]["path"] == restore["path"]
+    prefix = restore["restore-keys"].splitlines()[0]
+    assert save["with"]["key"] == (
+        prefix + "${{ github.sha }}-${{ matrix.python-version }}"
+    )
