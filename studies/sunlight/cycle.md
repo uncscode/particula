@@ -116,8 +116,11 @@ the maximum discrepancy by more than a factor of ten. The comparisons
 use absolute differences at each time so opposite signs across the day
 cannot cancel. In the baseline, tightening both tolerances tenfold
 changed traces by less than 3 × 10⁻¹⁶ ppb. Halving the outer step
-to 150 s separately gave identical traces at common times. The
-one-second internal step ceiling remains in force in both tests.
+to 150 s separately gave identical traces at common times. Every
+150 s boundary already lies on the baseline 75 s forcing grid, where
+the solver splits its integration. Identical segments are expected.
+The restart at 30025 s adds an off-grid split inside a linear ramp.
+The one-second internal step ceiling remains in force in both tests.
 
 Adding the fixed aerosol decreased NO by up to 0.102686 ppb at
 08:10 MDT. The 1° cutoff and 5° terrain controls decreased NO by

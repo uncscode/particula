@@ -324,3 +324,106 @@ def test_validated_outer_clock(knots, step, rate):
     assert json.dumps(actual, allow_nan=False) == json.dumps(
         expected, allow_nan=False
     )
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("optics_sha256", "0" * 64),
+        ("settings", vars(Settings(streams=4))),
+        ("history_sha256", "0" * 64),
+        ("source", "measurement"),
+        ("interpolation", "previous"),
+        ("max_gap_s", 301),
+    ],
+)
+def test_study_admission(field, value):
+    """Each library-valid substitution violates one study requirement."""
+    record = day()
+    if field in record:
+        record[field] = value
+    else:
+        record["history"]["series"][field] = value
+        record["history_sha256"] = _digest(record["history"])
+    raw = json.dumps(record).encode()
+    with pytest.raises(ValueError, match="invalid synthetic day"):
+        admit(raw, sha256(raw).hexdigest(), Settings())
+
+
+@pytest.mark.parametrize("fault", ["negative inventory", "oracle mismatch"])
+def test_audit_stops(fault):
+    """Separate tiny negative amounts from a bad reference trajectory."""
+    state = initial("clean")[None, :]
+    reference = np.array([[0.0, 20.0, 0.0]])
+    if fault == "negative inventory":
+        state[0, 0] = -1e-20
+    else:
+        reference[0, 0] = np.nextafter(2e-5, np.inf)
+    with pytest.raises(ValueError, match=fault):
+        audit("clean", state, np.zeros((1, 2)), np.zeros((1, 4)), reference)
+
+
+def test_oxygen_floor():
+    """Cross the oxygen floor while keeping the mass residual in budget."""
+    from studies.sunlight.cycle import AIR
+
+    start = initial("clean")
+    change = np.array([[0.0] * 4, [1.0, -1.0, 1.0, -1.0]]) * (20 * PPB)
+    state = start + change
+    # Offset part of the mass deficit with 90% of the trace tolerance.
+    state[1, 2] += 0.9 * 20e-9 * PPB
+    state[1, 3] = AIR * (0.2095 - 20e-9) - 65 * np.spacing(start[3])
+    with pytest.raises(ValueError, match="oxygen floor"):
+        audit(
+            "clean",
+            state,
+            np.array([[0.0, 0.0], [20 * PPB, 0.0]]),
+            change,
+            np.array([[0.0, 20.0, 0.0], [20.0, 0.0, 20.0]]),
+        )
+
+
+def test_resumed_report_mismatch(monkeypatch, tmp_path):
+    """Perturb only the second observation of the same split state."""
+    original = GasChemistry.report
+    seen = False
+
+    def changed(self, state):
+        nonlocal seen
+        report = original(self, state)
+        if report["time_s"] == 10:
+            if seen:
+                report["channels"]["light"]["extent_mol_m3"] += PPB
+            seen = True
+        return report
+
+    monkeypatch.setattr(GasChemistry, "report", changed)
+    with pytest.raises(ValueError, match="^restart mismatch$"):
+        trajectory(pulse(), checkpoints=tmp_path, restart_times=(10, 20))
+
+
+def test_restart_payload_mismatch(monkeypatch, tmp_path):
+    """Change only the serialized final seed after all observations match."""
+    from dataclasses import replace
+
+    from studies.sunlight import cycle
+
+    def changed(checkpoint, path):
+        if path.name == "resumed-0.zip":
+            checkpoint = replace(checkpoint, root_seed=checkpoint.root_seed + 1)
+        save_cpu_checkpoint(checkpoint, path)
+
+    monkeypatch.setattr(cycle, "save_cpu_checkpoint", changed)
+    with pytest.raises(ValueError, match="restart payload mismatch"):
+        trajectory(pulse(), checkpoints=tmp_path, restart_times=(10, 20))
+
+
+def test_dark_analytic_mismatch(monkeypatch):
+    """Both solvers follow a wrong start that the analytic control detects."""
+    from studies.sunlight.cycle import CASE
+
+    history = pulse()
+    history["series"]["values"] = [0.0] * 4
+    monkeypatch.setitem(CASE["wet_ppb_NO_NO2_O3"], "dark", [4, 20, 40])
+    with pytest.raises(ValueError, match="dark titration mismatch"):
+        trajectory(history, "dark")

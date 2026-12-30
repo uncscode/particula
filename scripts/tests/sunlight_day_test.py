@@ -369,3 +369,25 @@ def test_injected_energy_error(monkeypatch):
     monkeypatch.setattr(day, "_solve", broken)
     with pytest.raises(ValueError, match="spectral energy balance"):
         run_day()
+
+
+def test_negative_layer_with_closed_column(monkeypatch):
+    """An interior flux shift cancels in the column but reverses one layer."""
+    original = day._solve
+
+    def changed(*args):
+        solved = original(*args)
+        up = solved.up.copy()
+        up[1] -= 2 * solved.absorption[0]
+        result = replace(solved, up=up)
+        assert np.any(result.absorption[0] < 0)
+        assert_allclose(
+            result.absorption.sum(axis=0),
+            solved.absorption.sum(axis=0),
+            rtol=1e-13,
+        )
+        return result
+
+    monkeypatch.setattr(day, "_solve", changed)
+    with pytest.raises(ValueError, match="invalid spectral energy balance"):
+        run_day()
