@@ -2,13 +2,15 @@
 
 import unittest
 from hashlib import sha256
+from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from zipfile import ZipFile
 
 import build
 import front
-from lxml import html
+from lxml import etree, html
 from PIL import Image
 from volumes import (
     COVERS,
@@ -95,8 +97,10 @@ class VolumeTests(unittest.TestCase):
             label = f"Part {number} · {title}"
             self.assertEqual(pages["titlepage"].findtext("h1"), front.TITLE)
             self.assertEqual(pages["titlepage"].findtext("p"), label)
-            self.assertIn(
-                "Preview edition v0.2.0", pages["titlepage"].text_content()
+            self.assertIn("Edition v0.2.0", pages["titlepage"].text_content())
+            self.assertIn("Edition v0.2.0", pages["cover"][0].get("alt"))
+            self.assertEqual(
+                pages["copyright"].text_content().count("Edition v0.2.0"), 2
             )
             self.assertIn(scene, pages["cover"][0].get("alt"))
             self.assertIn(scene, pages["copyright"].text_content())
@@ -106,6 +110,33 @@ class VolumeTests(unittest.TestCase):
         self.assertIn(
             "Sea spray arcs", front.front_pages("v0.2.0")["cover"][0].get("alt")
         )
+
+    def test_edition_metadata(self):
+        """Reader titles show the edition while permanent IDs stay unchanged."""
+        for part in (None, *COVERS):
+            title = front.TITLE
+            identifier = "https://particula.science/theory/editions/v0.2.0"
+            if part:
+                title += f" · Part {part} · {COVERS[part][0]}"
+                identifier += f"/part-{part.lower()}"
+            with patch("build.reader_images", return_value={}):
+                file = BytesIO()
+                build.epub(
+                    file,
+                    "v0.2.0",
+                    {"items": []},
+                    {},
+                    {},
+                    {},
+                    title=title,
+                    part=part,
+                )
+                with ZipFile(file) as archive:
+                    opf = etree.fromstring(archive.read("book.opf"))
+            self.assertEqual(
+                opf.findtext(".//{*}title"), f"{title} · Edition v0.2.0"
+            )
+            self.assertEqual(opf.findtext(".//{*}identifier"), identifier)
 
     def test_link_scope(self):
         """Label omitted destinations and keep local anchors strict."""
