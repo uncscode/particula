@@ -243545,7 +243545,7 @@ def _check_modal_inventory(realized: np.float64 | NDArray[np.float64], requested
 
 Reject a lost mode before summing could hide its contribution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L137-L148)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L174-L185)
 
 ## particula.particles.properties.lognormal_size_distribution._log_ratio
 
@@ -243557,7 +243557,7 @@ def _log_ratio(value: float, scale: float) -> float
 
 Avoid both cancellation near the scale and overflow far from it.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L397-L403)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L434-L440)
 
 ## particula.particles.properties.lognormal_size_distribution._lognormal_grid_distribution
 
@@ -243572,7 +243572,7 @@ Normalize each column before mixing modes.
 When the factory supplies represented counts and an air volume in m³,
 also check each mode after conversion back to number density.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L151-L245)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L188-L282)
 
 ## particula.particles.properties.lognormal_size_distribution._sample_bounded_mode
 
@@ -243584,7 +243584,7 @@ def _sample_bounded_mode(scale: float, width: float, lower_bound: float, upper_b
 
 Draw offsets from the median or the nearest end of a distant tail.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L406-L437)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L443-L474)
 
 ## particula.particles.properties.lognormal_size_distribution._sample_normal_offsets
 
@@ -243596,7 +243596,7 @@ def _sample_normal_offsets(tail: float, span: float, count: int) -> NDArray[np.f
 
 Draw inward distances from the endpoint nearest the normal mean.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L440-L467)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L477-L504)
 
 ## particula.particles.properties.lognormal_size_distribution._sample_unbounded_modes
 
@@ -243608,7 +243608,7 @@ def _sample_unbounded_modes(mode: NDArray[np.float64], geometric_standard_deviat
 
 Preserve the seeded draw matrix used for resolved initialization.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L470-L495)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L507-L532)
 
 ## particula.particles.properties.lognormal_size_distribution.get_lognormal_pdf_distribution
 
@@ -243618,25 +243618,42 @@ Preserve the seeded draw matrix used for resolved initialization.
 def get_lognormal_pdf_distribution(x_values: NDArray[np.float64], mode: NDArray[np.float64], geometric_standard_deviation: NDArray[np.float64], number_of_particles: NDArray[np.float64]) -> NDArray[np.float64]
 ```
 
-Compute a lognormal probability density function (PDF) for given modes.
+Compute the lognormal particle number per unit size (PDF).
 
-This function superimposes multiple lognormal PDFs, each with its own mode,
-geometric standard deviation, and particle count. It then returns their sum
-across the provided x_values. Mathematically, for each mode i:
+Each mode integrates to its full `number_of_particles` entry on
+`x_values`, even if the grid captures only a tail. To estimate the
+number below a size cut, use a grid that spans and resolves every
+mode and includes the cut as a grid point. Then integrate the
+returned density up to and including that point.
 
-- PDFᵢ(x) = (1 / [x · ln(gsdᵢ) · √(2π)]) ×
-             exp(- [ln(x) - ln(modeᵢ)]² / [2 · (ln(gsdᵢ))² ])
+For mode $i$, let $N_i$ be its requested number, $m_i$ its median
+and $s_i$ the natural log of its geometric standard deviation (GSD).
+The lognormal density for $x>0$ is
+
+$$
+f_i(x) = \frac{\exp[-\ln^2(x/m_i)/(2s_i^2)]}{x s_i \sqrt{2\pi}}.
+$$
+
+With $f_i(0)=0$ and $T_x$ the trapezoidal integral over `x_values`,
+the returned density at grid point $x_j$ is
+
+$$
+\mathrm{PDF}(x_j) = \sum_i N_i \frac{f_i(x_j)}{T_x(f_i)}.
+$$
+
+The density $f_i$ peaks below the median at $m_i\exp(-s_i^2)$.
+For a median of 1 µm and a GSD of 2, the peak is at 0.62 µm.
 
 **Parameters**
 
-- `x_values` (`NDArray[np.float64]`) — At least two strictly increasing size points (1D).
-- `mode` (`NDArray[np.float64]`) — Array of lognormal mode (scale) values for each mode.
-- `geometric_standard_deviation` (`NDArray[np.float64]`) — Array of GSD values for each mode.
-- `number_of_particles` (`NDArray[np.float64]`) — Number of particles in each mode.
+- `x_values` (`NDArray[np.float64]`) — At least two strictly increasing nonnegative sizes (1D).
+- `mode` (`NDArray[np.float64]`) — Positive median sizes (SciPy's `scale`) in the units of `x_values`.
+- `geometric_standard_deviation` (`NDArray[np.float64]`) — GSD greater than one for each mode.
+- `number_of_particles` (`NDArray[np.float64]`) — Positive number of particles per mode.
 
 **Returns**
 
-- (`NDArray[np.float64]`) — 1D array of the total PDF values summed across all modes.
+- (`NDArray[np.float64]`) — Particles per unit size at each point in `x_values` (1D).
 
 **Raises**
 
@@ -243664,7 +243681,7 @@ par.particles.get_lognormal_pdf_distribution(
 > - [Probability Density Function Wikipedia](https://en.wikipedia.org/wiki/Probability_density_function)
 > - [Scipy Lognorm Documentation](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.lognorm.html)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L12-L73)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L12-L91)
 
 ## particula.particles.properties.lognormal_size_distribution.get_lognormal_pmf_distribution
 
@@ -243674,27 +243691,45 @@ par.particles.get_lognormal_pdf_distribution(
 def get_lognormal_pmf_distribution(x_values: NDArray[np.float64], mode: NDArray[np.float64], geometric_standard_deviation: NDArray[np.float64], number_of_particles: NDArray[np.float64]) -> NDArray[np.float64]
 ```
 
-Compute a lognormal probability mass function (PMF) for given modes.
+Compute lognormal particle counts per size bin (PMF).
 
-Each mode contributes bin counts in proportion to its density times
-the bin widths. The modes are summed after weighting each to its
-requested particle count.
+Each mode's bin counts sum to its full `number_of_particles` entry
+on `x_values`, even if the grid captures only a tail. To estimate
+the number below a size cut, use a grid that spans and resolves every
+mode and includes the cut as a grid point. Then sum the bin counts
+where `x_values` is strictly below the cut.
+
+For mode $i$, let $N_i$ be its requested number and $f_i$ its
+lognormal density with median $m_i$ and SciPy shape parameter
+$s_i=\ln(\mathrm{GSD}_i)$, where GSD is the geometric standard
+deviation. For grid points $x_1,\ldots,x_n$, use forward
+widths $w_j=x_{j+1}-x_j$ for $j<n$ and extrapolate the last width
+as $w_n=w_{n-1}^2/w_{n-2}$. Each mode is normalized by the sum of
+its width-weighted densities over all bins.
+
+$$
+\mathrm{PMF}_j = \sum_i N_i
+\frac{f_i(x_j) w_j}{\sum_{k=1}^n f_i(x_k) w_k}.
+$$
+
+The density $f_i$ peaks below the median at $m_i\exp(-s_i^2)$.
+For a median of 1 µm and a GSD of 2, the peak is at 0.62 µm.
 
 **Parameters**
 
-- `x_values` (`NDArray[np.float64]`) — At least three strictly increasing size points (1D).
-- `mode` (`NDArray[np.float64]`) — Array of lognormal mode (scale) values for each mode.
-- `geometric_standard_deviation` (`NDArray[np.float64]`) — Array of GSD values for each mode.
-- `number_of_particles` (`NDArray[np.float64]`) — Number of particles in each mode.
+- `x_values` (`NDArray[np.float64]`) — At least three strictly increasing nonnegative sizes (1D).
+- `mode` (`NDArray[np.float64]`) — Positive median sizes (SciPy's `scale`) in the units of `x_values`.
+- `geometric_standard_deviation` (`NDArray[np.float64]`) — GSD greater than one for each mode.
+- `number_of_particles` (`NDArray[np.float64]`) — Positive number of particles per mode.
 
 **Returns**
 
-- (`NDArray[np.float64]`) — 1D array of the total PMF values summed across all modes.
+- (`NDArray[np.float64]`) — Particle counts for the bins at each point in `x_values` (1D).
 
 **Raises**
 
-- `ValueError` — If a mode has zero or nonfinite area on the supplied
-grid, or the population cannot be represented.
+- `ValueError` — If a mode's density has zero or nonfinite trapezoidal
+area on the grid, or the population cannot be represented.
 
 **Examples**
 
@@ -243717,7 +243752,7 @@ par.particles.get_lognormal_pmf_distribution(
 > - [Probability Mass Function Wikipedia](https://en.wikipedia.org/wiki/Probability_mass_function)
 > - [Scipy Lognorm Documentation](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.lognorm.html)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L76-L134)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L94-L171)
 
 ## particula.particles.properties.lognormal_size_distribution.get_lognormal_sample_distribution
 
@@ -243777,7 +243812,7 @@ par.particles.get_lognormal_sample_distribution(
 > - [Probability Density Function Wikipedia](https://en.wikipedia.org/wiki/Probability_density_function)
 > - [Scipy Lognorm Documentation](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.lognorm.html)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L248-L394)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L285-L431)
 
 ---
 
