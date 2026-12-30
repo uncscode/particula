@@ -5,6 +5,7 @@
   "topic": "flow/methods.json",
   "imports": [
     "from functools import wraps",
+    "from inspect import getattr_static",
     "from particula._citation_guard import call_unobserved, native_real, seen_marks",
     "from particula.citations._collection import _current, mark, suppress",
     "from particula.flow.kinematic.kid import HawaiianCumulus, KidStratocumulus",
@@ -65,14 +66,30 @@
         "wraps": {"status": "reviewed", "reason": "Declare fields or preserve callable metadata."}
       }
     },
-    "kid_profile": {
+    "_kid_source": {
       "decisions": [
-        {"branch": "dataset selection", "status": "no-independent-claim", "reason": "Require the loaded table, its unchanged bytes and the original case identifier before crediting the packaged dataset."}
+        {"branch": "dataset selection", "status": "no-independent-claim", "reason": "Require the original case, array identity, shape, dtype and unchanged values of the columns used by the selected query."}
       ],
       "calls": {
+        "np.array_equal": {"status": "reviewed", "reason": "Compare only the model input columns used."},
         "profile.__dict__.get": {"status": "reviewed", "reason": "Look up the original table without loading a new resource."},
-        "profile.table.tobytes": {"status": "reviewed", "reason": "Check for an in-place edit."},
         "type": {"status": "reviewed", "reason": "Language or container operation without source selection."}
+      }
+    },
+    "kid_profile": {
+      "decisions": [
+        {"branch": "transport columns", "status": "no-independent-claim", "reason": "Check height and density independently of changes to temperature, pressure or vapor."}
+      ],
+      "calls": {
+        "_kid_source": {"status": "reviewed", "reason": "Check contributing columns against the loaded dataset."}
+      }
+    },
+    "kid_thermodynamics": {
+      "decisions": [
+        {"branch": "thermodynamic columns", "status": "no-independent-claim", "reason": "Check height, temperature, pressure and vapor independently of density."}
+      ],
+      "calls": {
+        "_kid_source": {"status": "reviewed", "reason": "Check contributing columns against the loaded dataset."}
       }
     },
     "_kid_scopes": {
@@ -88,7 +105,7 @@
     },
     "kid_section": {
       "decisions": [
-        {"branch": "direct primitive", "status": "no-independent-claim", "reason": "Require native numeric coordinates and a valid case clock and vertical domain even when the raw section returns a finite extrapolation."}
+        {"branch": "direct primitive", "status": "no-independent-claim", "reason": "Require native numeric coordinates and a valid case clock and vertical domain even when the raw section returns a finite extrapolation. As in the public wind queries, finite eastings may extend beyond the nominal width."}
       ],
       "calls": {
         "_kid_scopes": {"status": "reviewed", "reason": "Select the actual section, density and normalization inputs."},
@@ -110,12 +127,22 @@
         "_kid_scopes": {"status": "reviewed", "reason": "Select the actual section, density and normalization inputs."}
       }
     },
-    "vocals_profile": {
+    "_vocals": {
       "decisions": [
-        {"branch": "native hydrostatics", "status": "no-independent-claim", "reason": "Restrict credit to the concrete VocalsProfile because a subclass can supply thermodynamics even when it inherits the density conversion."}
+        {"branch": "hydrostatic dependencies", "status": "no-independent-claim", "reason": "Verify native temperature and lapse descriptors, plus only the methods called on the selected path. An unrelated layer override does not affect point queries."}
       ],
       "calls": {
+        "getattr_static": {"status": "reviewed", "reason": "Check inherited descriptors without calling them."},
+        "issubclass": {"status": "reviewed", "reason": "Require a VOCALS atmosphere."},
         "type": {"status": "reviewed", "reason": "Language or container operation without source selection."}
+      }
+    },
+    "vocals_profile": {
+      "decisions": [
+        {"branch": "native hydrostatics", "status": "no-independent-claim", "reason": "Require the native temperature and sample methods so an inherited density conversion alone cannot establish hydrostatic inputs."}
+      ],
+      "calls": {
+        "_vocals": {"status": "reviewed", "reason": "Check the selected hydrostatic dependencies."}
       }
     },
     "_density": {
@@ -123,8 +150,8 @@
         {"branch": "composed profiles", "status": "no-independent-claim", "reason": "Identify a packaged KiD or native VOCALS atmosphere separately from the wind provider."}
       ],
       "calls": {
-        "kid_profile": {"status": "reviewed", "reason": "Identify the loaded profile."},
-        "vocals_profile": {"status": "reviewed", "reason": "Require native hydrostatics."}
+        "_vocals": {"status": "reviewed", "reason": "Check the selected hydrostatic dependencies."},
+        "kid_profile": {"status": "reviewed", "reason": "Identify the loaded profile."}
       }
     },
     "eddy_velocity": {
@@ -133,8 +160,8 @@
       ],
       "calls": {
         "_density": {"status": "reviewed", "reason": "Identify the atmosphere used on the host."},
-        "isinstance": {"status": "reviewed", "reason": "Language or container operation without source selection."},
-        "type": {"status": "reviewed", "reason": "Language or container operation without source selection."}
+        "_vocals": {"status": "reviewed", "reason": "Check the selected hydrostatic dependencies."},
+        "isinstance": {"status": "reviewed", "reason": "Language or container operation without source selection."}
       }
     }
   }

@@ -198,9 +198,10 @@ def test_supplied_thermodynamics():
 
     with citations.collect() as supplied:
         assert Supplied().density(500) > 0
+        assert Supplied().column_mass(0, 100) > 0
     assert not observed(supplied)
     with citations.collect() as native:
-        VocalsProfile().density(500)
+        VocalsProfile().column_mass(0, 100)
     assert observed(native) == {"flow.vocals"}
 
 
@@ -213,6 +214,9 @@ def test_modified_density():
     with citations.collect() as run:
         assert profile.density(500) == 1
     assert not observed(run)
+    with citations.collect() as thermo:
+        profile.sample(500)
+    assert observed(thermo) == {"flow.kid.cumulus.profile"}
 
 
 def test_composed_wind_and_density(monkeypatch):
@@ -284,3 +288,40 @@ def test_periodic_integer_easting():
             field.section(10**25, 200, 1500), expected
         )
     assert observed(run) == {"flow.kid.stratocumulus"}
+
+
+def test_inherited_hydrostatics():
+    """An unrelated layer integral override does not change point samples."""
+
+    class CustomLayer(VocalsProfile):
+        def column_mass(self, bottom, top):
+            return top - bottom
+
+    profile = CustomLayer()
+    for query in (profile.sample, profile.density):
+        with citations.collect() as run:
+            query(500)
+        assert observed(run) == {"flow.vocals"}
+
+
+def test_profile_columns_used_by_query():
+    """Only the relevant input columns establish the original data source."""
+    field = HawaiianCumulus()
+    table = field.profile.table
+    table.setflags(write=True)
+    table[:, 1] += 1
+    with citations.collect() as wind:
+        field.velocity([[4500, 0, 1700]], 900)
+    assert "flow.kid.cumulus.profile" in observed(wind)
+    with citations.collect() as thermo:
+        field.profile.sample(500)
+    assert not observed(thermo)
+
+
+def test_reinterpreted_table():
+    """Identical storage bytes can represent different physical quantities."""
+    profile = KidProfile("cumulus")
+    profile.table.dtype = np.int64
+    with citations.collect() as run:
+        profile.density(profile.table[0, 0])
+    assert not observed(run)
