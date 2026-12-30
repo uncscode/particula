@@ -183,6 +183,7 @@ Return a detached, normalized representation for interchange.
 
 **Modules**
 
+- `particula.dynamics.chemistry._citations`
 - `particula.dynamics.chemistry._resolved_device_opt`
 - `particula.dynamics.chemistry.adapter`
 - `particula.dynamics.chemistry.binding`

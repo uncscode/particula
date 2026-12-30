@@ -16,6 +16,116 @@ CH4_OH_SOURCE = 'waccm:TSMLT1@7da64ddd0dc06f4a6be51c3bd5b26eca3f56d5bf9aab21f302
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L17-L20)
 
+## particula.dynamics.chemistry.binding._NATIVE_JACOBIAN
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_JACOBIAN = MolarKinetics.jacobian
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L385-L385)
+
+## particula.dynamics.chemistry.binding._NATIVE_MOLAR
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_MOLAR = MolarKinetics.extent_rates
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L378-L378)
+
+## particula.dynamics.chemistry.binding._NATIVE_MOLAR_HOOKS
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_MOLAR_HOOKS = {'_kinetics': BoundMechanism._kinetics}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L375-L375)
+
+## particula.dynamics.chemistry.binding._NATIVE_MOLAR_TYPE
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_MOLAR_TYPE = MolarKinetics
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L382-L382)
+
+## particula.dynamics.chemistry.binding._NATIVE_NETWORK
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_NETWORK = _NetworkKinetics.extent_rates
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L380-L380)
+
+## particula.dynamics.chemistry.binding._NATIVE_NETWORK_HOOKS
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_NETWORK_HOOKS = {'_network_kinetics': BoundMechanism._network_kinetics}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L376-L376)
+
+## particula.dynamics.chemistry.binding._NATIVE_NETWORK_TYPE
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_NETWORK_TYPE = _NetworkKinetics
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L383-L383)
+
+## particula.dynamics.chemistry.binding._NATIVE_PHOTOLYSIS
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_PHOTOLYSIS = _PhotolysisKinetics.extent_rates
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L381-L381)
+
+## particula.dynamics.chemistry.binding._NATIVE_PHOTOLYSIS_TYPE
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_PHOTOLYSIS_TYPE = _PhotolysisKinetics
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L384-L384)
+
+## particula.dynamics.chemistry.binding._NATIVE_TENDENCY
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_TENDENCY = MolarKinetics.rate
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L379-L379)
+
+## particula.dynamics.chemistry.binding._NATIVE_THERMAL
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_THERMAL = _thermal_rates
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L377-L377)
+
 ## particula.dynamics.chemistry.binding.BoundMechanism
 
 *class* · *dataclass*

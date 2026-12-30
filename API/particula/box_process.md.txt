@@ -14,7 +14,7 @@ Public, staged single-box Python process extensions.
 _WRITABLE = frozenset({'particles.masses', 'particles.population', 'particles.charge', 'particles.volume', 'gas.concentration', 'environment.temperature', 'environment.pressure'})
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L16-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L17-L27)
 
 ## particula.box_process.BoxContext
 
@@ -26,7 +26,7 @@ class BoxContext
 
 Logical box, staged RNG and exact scheduler endpoint in seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L40-L46)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L41-L47)
 
 ### particula.box_process.BoxContext.box_id
 
@@ -36,7 +36,7 @@ Logical box, staged RNG and exact scheduler endpoint in seconds.
 box_id: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L44-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L45-L45)
 
 ### particula.box_process.BoxContext.end_time
 
@@ -46,7 +46,7 @@ box_id: str
 end_time: float | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L46-L46)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L47-L47)
 
 ### particula.box_process.BoxContext.rng
 
@@ -56,7 +56,7 @@ end_time: float | None = None
 rng: np.random.Generator | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L45-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L46-L46)
 
 ### particula.box_process.BoxContext.__init__
 
@@ -84,7 +84,7 @@ Advances receive ordinary native containers with a leading box axis.
 Only declared writes are published after the complete batch succeeds.
 External side effects and hidden callback state cannot be rolled back.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L49-L210)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L50-L215)
 
 ### particula.box_process.BoxProcess.extension_id
 
@@ -94,7 +94,7 @@ External side effects and hidden callback state cannot be rolled back.
 extension_id = extension_id or name
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L104-L104)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L105-L105)
 
 ### particula.box_process.BoxProcess.name
 
@@ -104,7 +104,7 @@ extension_id = extension_id or name
 name = name
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L99-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L100-L100)
 
 ### particula.box_process.BoxProcess.parameters
 
@@ -114,7 +114,7 @@ name = name
 parameters = parameters
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L109-L109)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L110-L110)
 
 ### particula.box_process.BoxProcess.reads
 
@@ -124,7 +124,7 @@ parameters = parameters
 reads = tuple(reads)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L100-L100)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L101-L101)
 
 ### particula.box_process.BoxProcess.representations
 
@@ -134,7 +134,7 @@ reads = tuple(reads)
 representations = tuple(representations)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L103-L103)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L104-L104)
 
 ### particula.box_process.BoxProcess.stochastic
 
@@ -144,7 +144,7 @@ representations = tuple(representations)
 stochastic = stochastic
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L102-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L103-L103)
 
 ### particula.box_process.BoxProcess.version
 
@@ -154,7 +154,7 @@ stochastic = stochastic
 version = version
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L110-L110)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L111-L111)
 
 ### particula.box_process.BoxProcess.writes
 
@@ -164,7 +164,7 @@ version = version
 writes = tuple(writes)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L101-L101)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L102-L102)
 
 ### particula.box_process.BoxProcess.__init__
 
@@ -176,7 +176,7 @@ def __init__(name, reads=(), writes=(), stochastic=False, representations=('disc
 
 Declare instance identity, field access and scientific support.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L57-L110)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L58-L111)
 
 ### particula.box_process.BoxProcess._box_substep_observations
 
@@ -186,9 +186,9 @@ Declare instance identity, field access and scientific support.
 def _box_substep_observations(validating=False)
 ```
 
-Allow native evidence to follow each all-box publication.
+Mask provisional callback results unless a native owner opts in.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L119-L121)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L120-L126)
 
 ### particula.box_process.BoxProcess.advance
 
@@ -200,7 +200,7 @@ def advance(aerosol, *, time, time_step, context)
 
 Modify declared arrays in one box over the supplied interval [s].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L115-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L116-L118)
 
 ### particula.box_process.BoxProcess.execute
 
@@ -212,7 +212,7 @@ def execute(aerosol, time_step, sub_steps=1, *, context=None, time=0.0, _end_tim
 
 Publish a successful process substep atomically across boxes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L123-L210)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L128-L215)
 
 ### particula.box_process.BoxProcess.validate
 
@@ -224,7 +224,7 @@ def validate(aerosol)
 
 Check process requirements without modifying the supplied state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L112-L113)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L113-L114)
 
 ### particula.box_process.BoxProcess.__or__
 
@@ -469,7 +469,7 @@ Bases: `particula.box_process.BoxProcess`
 
 Adapt a Python function to the public box-process contract.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L268-L290)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L273-L295)
 
 ### particula.box_process.FunctionProcess.function
 
@@ -479,7 +479,7 @@ Adapt a Python function to the public box-process contract.
 function = function
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L278-L278)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L283-L283)
 
 ### particula.box_process.FunctionProcess.validator
 
@@ -489,7 +489,7 @@ function = function
 validator = validate
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L279-L279)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L284-L284)
 
 ### particula.box_process.FunctionProcess.extension_id
 
@@ -501,7 +501,7 @@ extension_id = extension_id or name
 
 Inherited from: `particula.box_process.BoxProcess`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L104-L104)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L105-L105)
 
 ### particula.box_process.FunctionProcess.name
 
@@ -513,7 +513,7 @@ name = name
 
 Inherited from: `particula.box_process.BoxProcess`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L99-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L100-L100)
 
 ### particula.box_process.FunctionProcess.parameters
 
@@ -525,7 +525,7 @@ parameters = parameters
 
 Inherited from: `particula.box_process.BoxProcess`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L109-L109)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L110-L110)
 
 ### particula.box_process.FunctionProcess.reads
 
@@ -537,7 +537,7 @@ reads = tuple(reads)
 
 Inherited from: `particula.box_process.BoxProcess`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L100-L100)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L101-L101)
 
 ### particula.box_process.FunctionProcess.representations
 
@@ -549,7 +549,7 @@ representations = tuple(representations)
 
 Inherited from: `particula.box_process.BoxProcess`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L103-L103)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L104-L104)
 
 ### particula.box_process.FunctionProcess.stochastic
 
@@ -561,7 +561,7 @@ stochastic = stochastic
 
 Inherited from: `particula.box_process.BoxProcess`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L102-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L103-L103)
 
 ### particula.box_process.FunctionProcess.version
 
@@ -573,7 +573,7 @@ version = version
 
 Inherited from: `particula.box_process.BoxProcess`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L110-L110)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L111-L111)
 
 ### particula.box_process.FunctionProcess.writes
 
@@ -585,7 +585,7 @@ writes = tuple(writes)
 
 Inherited from: `particula.box_process.BoxProcess`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L101-L101)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L102-L102)
 
 ### particula.box_process.FunctionProcess.__init__
 
@@ -597,7 +597,7 @@ def __init__(function, *, validate=None, **kwargs)
 
 Retain advancement and optional validation callables.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L271-L279)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L276-L284)
 
 ### particula.box_process.FunctionProcess.advance
 
@@ -609,7 +609,7 @@ def advance(aerosol, *, time, time_step, context)
 
 Delegate one box update without hiding callback exceptions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L286-L290)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L291-L295)
 
 ### particula.box_process.FunctionProcess.validate
 
@@ -621,7 +621,7 @@ def validate(aerosol)
 
 Invoke the optional requirement validator.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L281-L284)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L286-L289)
 
 ### particula.box_process.FunctionProcess._box_substep_observations
 
@@ -633,9 +633,9 @@ def _box_substep_observations(validating=False)
 
 Inherited from: `particula.box_process.BoxProcess`
 
-Allow native evidence to follow each all-box publication.
+Mask provisional callback results unless a native owner opts in.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L119-L121)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L120-L126)
 
 ### particula.box_process.FunctionProcess.execute
 
@@ -649,7 +649,7 @@ Inherited from: `particula.box_process.BoxProcess`
 
 Publish a successful process substep atomically across boxes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L123-L210)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L128-L215)
 
 ### particula.box_process.FunctionProcess.__or__
 
@@ -892,7 +892,7 @@ def _check_candidate(candidate, before, retained, writes, containers)
 
 Reject replacement, undeclared writes and invalid native state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L213-L265)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L218-L270)
 
 ## particula.box_process.validate_time
 
@@ -904,4 +904,4 @@ def validate_time(time)
 
 Validate absolute simulation time in seconds without advancing it.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L29-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L30-L38)

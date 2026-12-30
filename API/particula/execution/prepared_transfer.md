@@ -16,7 +16,7 @@ def compile_transfer(plan, owner)
 
 Retain upload staging and execute the explicit CPU callback.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_transfer.py#L33-L91)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_transfer.py#L34-L95)
 
 ## particula.execution.prepared_transfer.download_state
 
@@ -28,4 +28,4 @@ def download_state(owner)
 
 Download full state after the caller has drained the owner stream.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_transfer.py#L9-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_transfer.py#L10-L31)

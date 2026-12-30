@@ -41,6 +41,56 @@ _HOST_BOLTZMANN = 1.38065e-23
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/e3sm.py#L18-L18)
 
+## particula.dynamics.chemistry.catalog.e3sm._NATIVE_AIR
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_AIR = _air_density
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/e3sm.py#L141-L141)
+
+## particula.dynamics.chemistry.catalog.e3sm._NATIVE_CONVERSION
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_CONVERSION = HO2NO2Rate.m3_per_mol_s
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/e3sm.py#L143-L143)
+
+## particula.dynamics.chemistry.catalog.e3sm._NATIVE_FALLOFF
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_FALLOFF = ho2no2_rate
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/e3sm.py#L139-L139)
+
+## particula.dynamics.chemistry.catalog.e3sm._NATIVE_RATE
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_RATE = HO2NO2Rate
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/e3sm.py#L142-L142)
+
+## particula.dynamics.chemistry.catalog.e3sm._NATIVE_SELF
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_SELF = ho2_self_rates
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/e3sm.py#L140-L140)
+
 ## particula.dynamics.chemistry.catalog.e3sm._Scalar
 
 *attribute* · *module attribute*
