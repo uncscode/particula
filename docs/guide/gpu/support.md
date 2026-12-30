@@ -404,12 +404,16 @@ does not select that reference. For neutral deposition, the report follows
 the chamber shape, including a cylinder evaluated with equivalent box
 widths. Charged and coupled walls receive no geometry credit here.
 
-With live particles, the optimized step credits Warp for the tile reductions
+With live particles, optimized CUDA steps credit Warp for the tile reductions
 that sum losses and find the smallest surviving count. The reference step
-loops over slots per field. Its implementation source remains pending, as do
-the wet reconstruction and binomial sampler. The scope suffix distinguishes
-Warp CPU (`.cpu`) from CUDA (`.cuda`). Explicit fallback to a native CPU
-adapter earns only the methods observed in that adapter. Other direct
+loops over slots per field. Warp CPU can use a single lane even in optimized
+mode. Its implementation credit remains pending, as do the reference loop,
+wet reconstruction and binomial sampler. The scope suffix distinguishes
+Warp CPU (`.cpu`) from CUDA (`.cuda`).
+
+The native CPU statistical loss process currently emits no observations,
+including when it runs through explicit CPU fallback. The standalone CPU
+decay helper has its own coverage. Other direct
 kernels and the coupled statistical pipeline remain outside this coverage.
 
 ## Statistical GPU algorithm modes and edge behavior
