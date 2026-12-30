@@ -344,6 +344,7 @@ class WarpCondensationState:
             resolved particles; untagged carriers are rejected.
         surface_tension: Optional material-order float64 vector [N/m].
         mass_accommodation: Optional full-gas float64 dimensionless vector.
+        heat_transition_factor: Optional full-gas heat conductance factors.
         diffusion_coefficient_vapor: Optional full-gas float64 vector [m²/s].
         reduction: Optional fixed serial or chunked slot summation.
 
@@ -373,6 +374,7 @@ class WarpCondensationState:
     diffusion_coefficient_vapor: object | None = None
     reduction: str | None = None
     algorithm_mode: str = "optimized"
+    heat_transition_factor: object | None = None
 
     def __post_init__(self) -> None:
         """Perform ordered metadata and writable-output ownership validation.
@@ -931,6 +933,10 @@ class WarpCondensationExecutionAdapter:
             thermal_work=p2_state.thermal_work,
             species_binding=p2_state.species_binding,
         )
+        if p2_state.heat_transition_factor is not None:
+            call_kwargs["heat_transition_factor"] = (
+                p2_state.heat_transition_factor
+            )
         if p2_state.reduction is not None:
             call_kwargs["reduction"] = p2_state.reduction
         if p2_state.algorithm_mode != "optimized":

@@ -195,12 +195,20 @@ def test_auxiliary_fields_and_inventory_ledgers_survive_disk(tmp_path):
     assert np.any(restored.snapshot().fields["lab.tracer"] > 0)
 
 
-def test_latent_energy_diagnostics_survive_restart(tmp_path):
+@pytest.mark.parametrize("factor", [None, 0.35])
+def test_latent_energy_diagnostics_survive_restart(tmp_path, factor):
     """Last-step energy is retained separately from physical configuration."""
     initial, process, dt = scenario("condensation")
+    process.condensation_strategy.heat_transition_factor = factor
     owner = CPUSimulation(initial, process, time_step=dt)
     owner.step(dt)
     saved = owner.checkpoint()
+    fields = dict(saved.processes[0][2])["condensation_strategy"][2]
+    assert ("heat_transition_factor" in dict(fields)) == (factor is not None)
+    process.condensation_strategy.heat_transition_factor = 0.6
+    with pytest.raises(ValueError, match="configuration"):
+        CPUSimulation.resume(saved, process)
+    process.condensation_strategy.heat_transition_factor = factor
     path = tmp_path / "latent.pcr"
     save_cpu_checkpoint(saved, path)
     restored = CPUSimulation.resume(load_cpu_checkpoint(path), process)

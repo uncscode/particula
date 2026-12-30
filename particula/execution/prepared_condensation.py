@@ -270,6 +270,7 @@ def plan_condensation(  # noqa: C901
     activity_mode, water, kappas, references, bat_table = _activity_plan(
         strategy.activity_strategy, aerosol.particles, aerosol.gas, pairs, vapor
     )
+    heat_factors = strategy._native_heat_factors(aerosol.gas)
     latent = None
     if type(strategy) is CondensationLatentHeat:
         heat = strategy._latent_heat_strategy
@@ -335,6 +336,15 @@ def plan_condensation(  # noqa: C901
                 **({"bat_table": bat_table} if bat_table is not None else {}),
                 references=references,
                 latent=latent,
+                **(
+                    {
+                        "heat_transition_factor": tuple(
+                            float(x) for x in heat_factors
+                        )
+                    }
+                    if heat_factors is not None
+                    else {}
+                ),
                 **(
                     {"algorithm_mode": algorithm_mode}
                     if algorithm_mode != "optimized"
@@ -500,6 +510,9 @@ def compile_condensation(
             device=context.device.native,
         )
         if config["latent"] is not None
+        else None,
+        heat_transition_factor=array(config["heat_transition_factor"])
+        if "heat_transition_factor" in config
         else None,
         latent_heat=array(config["latent"])
         if config["latent"] is not None

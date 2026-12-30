@@ -145,7 +145,7 @@ later substep fails, earlier transfers may already have been applied. Keep
 a snapshot when a failed call must be retried from its original state.
 
 This direct low-level GPU step uses an optional keyword-only caller-owned
-active-device `wp.float64` `latent_heat` sidecar with shape `(n_species,)` in
+active-device `wp.float64` `latent_heat` sidecar with shape `(n_gas,)` in
 each fixed substep. Its shipped rate is
 `dm_i/dt = isothermal_rate_i / correction_i`, where
 `isothermal_rate_i = k_i * Delta_p_i * M_i / (R * T)`,
@@ -157,12 +157,21 @@ using the activity- and Kelvin-adjusted `p_surface_i`. Omitting latent heat, or
 setting a species entry to exactly zero, takes that species through the exact
 isothermal branch.
 
+This expression assumes heat and vapor share a transition factor.
+For independent heat transfer, supply `heat_transition_factor` as an
+active-device `wp.float64` vector of shape `(n_gas,)` in full gas order.
+Entries in (0, 1] multiply bulk heat conductance. In the thermal term
+alone, replace `D_i` by `D_i * f_v / f_h`. Each substep updates the vapor
+factor with radius and keeps the prescribed heat factor fixed.
+See [Equation 5](../../../theory/dynamics/condensation-equations.md).
+
 Issue #1272 also ships optional keyword-only caller-owned active-device
-`wp.float64` `energy_transfer`, shape `(n_boxes, n_species)`, as write-only
+`wp.float64` `energy_transfer`, shape `(n_boxes, n_gas)`, as write-only
 diagnostic output. It requires valid latent heat, is overwritten only after
 successful preflight, and is not a third return item. Its signed whole-call
-identity is `Q[box, species] = sum_particles(Delta m_finalized) * L[species]`:
-finalized `Delta m` is kg, `L` is J/kg, and `Q` is J, so condensation is
+energy for a mapped gas is the sum over particles of the finalized
+transfer per particle times its represented count and the gas latent heat.
+Finalized transfer is in kg, `L` in J/kg and `Q` in J. Condensation is
 positive and evaporation negative (`kg * J/kg = J`). The #1272 diagnostic uses strict
 `rtol=1e-12, atol=1e-18` evidence. `thermal_work` is validated but remains
 deferred and unused.

@@ -82,6 +82,7 @@ class _BoxFastPlan:
     a_lin: NDArray[np.float64]
     pure_vp: NDArray[np.float64]
     latent_heat: NDArray[np.float64] | None
+    heat_transition_factor: NDArray[np.float64] | None
     thermal_conductivity: float
     temperature: float
     pressure: float
@@ -544,6 +545,8 @@ def build_fast_cpu_plan(  # noqa: C901
         targets = targets0.astype(np.intp, copy=True)
         vol_molar = molar0[sources].astype(np.float64, copy=True)
         vol_diff = diff0[sources].astype(np.float64, copy=True)
+        factors = strategy._native_heat_factors(view0.gas)
+        heat_factors = None if factors is None else factors[sources]
         vol_acc = acc0[sources].astype(np.float64, copy=True)
         a_num = _FS_NUM * vol_acc
         a_lin = 1.0 + _FS_DEN * vol_acc
@@ -588,6 +591,7 @@ def build_fast_cpu_plan(  # noqa: C901
                     a_lin=a_lin,
                     pure_vp=pure_vp_vol,
                     latent_heat=heat_vol,
+                    heat_transition_factor=heat_factors,
                     thermal_conductivity=tk,
                     temperature=temp,
                     pressure=float(press_all[box]),
@@ -610,6 +614,8 @@ def build_fast_cpu_plan(  # noqa: C901
             pure_vp_full, _ = _native_gas_pressures(
                 strategy.vapor_pressure_strategy, view.gas, temp
             )
+            factors = strategy._native_heat_factors(view.gas)
+            heat_factors = None if factors is None else factors[sources]
             heat_full = strategy._native_latent_heat_values(view.gas, temp)
             heat_vol = None if heat_full is None else heat_full[sources].copy()
             visc_b = (
@@ -631,6 +637,7 @@ def build_fast_cpu_plan(  # noqa: C901
                     a_lin=1.0 + _FS_DEN * vol_acc,
                     pure_vp=pure_vp_full[sources].astype(np.float64, copy=True),
                     latent_heat=heat_vol,
+                    heat_transition_factor=heat_factors,
                     thermal_conductivity=(
                         float(get_thermal_conductivity(temp))
                         if heat_vol is not None
@@ -893,6 +900,8 @@ def _evaluate_box_rates_blocked(  # noqa: C901
         e = min(s + chunk, n)
         c = e - s
         b1, b2, b3 = buf1[:c], buf2[:c], buf3[:c]
+        # Keep the vapor factor in the output slice until transport is ready.
+        oc = out[s:e]
         mc = masses[s:e]
         tv = mc @ plan.inv_density
         if mixed_precision:
@@ -909,6 +918,8 @@ def _evaluate_box_rates_blocked(  # noqa: C901
             np.add(f1, np.float32(1.0), out=f1)
             np.multiply(f1, a_num32, out=f1)
             np.divide(f1, f2, out=f1)
+            if bp.heat_transition_factor is not None:
+                np.copyto(oc, f1)
             np.multiply(f1, r32[:, None], out=f1)
             np.multiply(f1, k_scale32, out=f1)
             np.copyto(b1, f1)
@@ -932,6 +943,8 @@ def _evaluate_box_rates_blocked(  # noqa: C901
             np.add(b1, 1.0, out=b1)
             np.multiply(b1, a_num, out=b1)
             np.divide(b1, b2, out=b1)
+            if bp.heat_transition_factor is not None:
+                np.copyto(oc, b1)
             np.multiply(b1, r[:, None], out=b1)
             np.multiply(b1, k_scale, out=b1)
 
@@ -960,7 +973,9 @@ def _evaluate_box_rates_blocked(  # noqa: C901
         np.subtract(p_gas[None, :], b3, out=b2)
         if not np.all(np.isfinite(b2)):
             np.nan_to_num(b2, copy=False, nan=0.0, posinf=0.0, neginf=0.0)
-        oc = out[s:e]
+        if lh_scale is not None and bp.heat_transition_factor is not None:
+            np.divide(oc, bp.heat_transition_factor, out=oc)
+            np.multiply(b3, oc, out=b3)
         np.multiply(b1, b2, out=oc)
         if lh_scale is None or lh_const is None:
             np.multiply(oc, m_inv_rt, out=oc)
@@ -1133,6 +1148,10 @@ def evaluate_fast_box_rates(  # noqa: C901
             * equilibrium
             * (inv_temp / thermal_k)
         )
+        if bp.heat_transition_factor is not None:
+            diff_term *= (
+                tr32 if mixed_precision else tr
+            ) / bp.heat_transition_factor
         corr_term = (latent_heat * inv_temp / r_spec - 1.0)[None, :]
         thermal_factor = diff_term * corr_term + (r_spec * temp)[None, :]
         if np.any(thermal_factor <= 0.0):
@@ -1476,6 +1495,10 @@ def _evaluate_batched_3d_rates(  # noqa: C901
             * equilibrium
             * (inv_t / thermal_k)[:, None, None]
         )
+        if bp0.heat_transition_factor is not None:
+            diff_term *= (
+                tr32 if mixed_precision else tr
+            ) / bp0.heat_transition_factor
         corr_term = (latent_heat * inv_t[:, None] / r_spec[None, :] - 1.0)[
             :, None, :
         ]

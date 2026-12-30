@@ -64,12 +64,14 @@ class CondensationLatentHeatBuilder(
         BuilderNativeCondensationMixin.__init__(self)
 
         self.latent_heat_strategy: LatentHeatStrategy | None = None
+        self.heat_transition_factor: float | NDArray[np.float64] | None = None
         self.latent_heat: float | None = None
         self._latent_heat_explicitly_set = False
 
     def _reset_optional_latent_heat_state(self) -> None:
         """Clear optional latent-heat settings for a fresh parameter load."""
         self.latent_heat_strategy = None
+        self.heat_transition_factor = None
         self.latent_heat = None
         self._latent_heat_explicitly_set = False
         self.update_gases = True
@@ -81,8 +83,8 @@ class CondensationLatentHeatBuilder(
 
         Args:
             parameters: Required shared builder parameters plus optional
-                ``update_gases``, ``latent_heat_strategy``, and
-                ``latent_heat``.
+                ``update_gases``, ``latent_heat_strategy``, ``latent_heat`` and
+                ``heat_transition_factor``.
 
         Returns:
             The builder instance for chaining.
@@ -107,6 +109,7 @@ class CondensationLatentHeatBuilder(
                 "update_gases",
                 "latent_heat_strategy",
                 "latent_heat",
+                "heat_transition_factor",
             ]
         )
         if invalid_keys := [key for key in parameters if key not in valid_keys]:
@@ -138,9 +141,20 @@ class CondensationLatentHeatBuilder(
             self.set_update_gases(parameters["update_gases"])
         if "latent_heat_strategy" in parameters:
             self.set_latent_heat_strategy(parameters["latent_heat_strategy"])
+        if "heat_transition_factor" in parameters:
+            self.set_heat_transition_factor(
+                parameters["heat_transition_factor"]
+            )
         if "latent_heat" in parameters:
             self.set_latent_heat(parameters["latent_heat"])
 
+        return self
+
+    def set_heat_transition_factor(
+        self, factor: float | NDArray[np.float64] | None
+    ) -> "CondensationLatentHeatBuilder":
+        """Prescribe scalar or full-gas heat factors, or None to share vapor."""
+        self.heat_transition_factor = factor
         return self
 
     def set_latent_heat_strategy(
@@ -240,6 +254,8 @@ class CondensationLatentHeatBuilder(
             "update_gases": self.update_gases,
             **self._native_strategy_kwargs(),
         }
+        if self.heat_transition_factor is not None:
+            build_kwargs["heat_transition_factor"] = self.heat_transition_factor
         if self.latent_heat_strategy is not None:
             build_kwargs["latent_heat_strategy"] = self.latent_heat_strategy
         if self._latent_heat_explicitly_set:

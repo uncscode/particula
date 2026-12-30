@@ -136,6 +136,20 @@ def _thermal_resistance_factor_wp(
 
 
 @wp.func
+def _thermal_diffusion_term_wp(
+    diffusion: wp.float64,
+    vapor_factor: wp.float64,
+    heat_factors: wp.array(dtype=wp.float64),  # type: ignore[valid-type]
+    independent: wp.int32,
+    source: int,
+) -> wp.float64:
+    """Scale D in the thermal term only. Transport already includes f_v."""
+    if independent != 0:
+        return diffusion * (vapor_factor / heat_factors[source])
+    return diffusion
+
+
+@wp.func
 def _mass_transfer_rate_latent_heat_wp(
     pressure_delta: wp.float64,
     first_order_mass_transport: wp.float64,

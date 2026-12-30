@@ -43,6 +43,7 @@ except ImportError as exc:  # pragma: no cover - handled via import guards
 from particula.gpu.dynamics.condensation_funcs import (
     _mass_transfer_rate_latent_heat_wp,
     _thermal_conductivity_wp,
+    _thermal_diffusion_term_wp,
     effective_surface_tension_wp,
     first_order_mass_transport_k_wp,
     mass_transfer_rate_wp,
@@ -236,6 +237,8 @@ class _PreparedCondensationCall:
     latent_heat: Any
     latent_heat_values: Any
     latent_heat_enabled: Any
+    heat_transition_factor: Any
+    independent_heat: Any
     energy_transfer: Any
     dimensions: tuple[int, int, int]
     device: Any
@@ -547,6 +550,8 @@ def _condensation_mass_transfer_impl(  # noqa: C901
     diffusion_coefficient_vapor: Any,
     latent_heat: Any,
     latent_heat_enabled: wp.int32,
+    heat_transition_factor: Any,
+    independent_heat: wp.int32,
     dynamic_viscosity: Any,
     mean_free_path: Any,
     gas_constant: Any,
@@ -701,7 +706,13 @@ def _condensation_mass_transfer_impl(  # noqa: C901
                 species_latent_heat,
                 thermal_conductivity,
                 surface_vapor_pressure,
-                diffusion_value,
+                _thermal_diffusion_term_wp(
+                    diffusion_value,
+                    transition,
+                    heat_transition_factor,
+                    independent_heat,
+                    gas_idx,
+                ),
                 gas_constant,
             )
         mass_transfer[box_idx, particle_idx, 0] = mass_rate * time_step
@@ -857,7 +868,13 @@ def _condensation_mass_transfer_impl(  # noqa: C901
                 species_latent_heat,
                 thermal_conductivity,
                 surface_vapor_pressure,
-                diffusion_value,
+                _thermal_diffusion_term_wp(
+                    diffusion_value,
+                    transition,
+                    heat_transition_factor,
+                    independent_heat,
+                    gas_idx,
+                ),
                 gas_constant,
             )
         mass_transfer[box_idx, particle_idx, species_idx] = (
@@ -954,6 +971,8 @@ def condensation_mass_transfer_kernel(  # noqa: C901
         diffusion_coefficient_vapor,
         latent_heat,
         latent_heat_enabled,
+        latent_heat,
+        wp.int32(0),
         dynamic_viscosity,
         mean_free_path,
         gas_constant,
@@ -998,6 +1017,8 @@ def _mapped_condensation_mass_transfer_kernel(  # noqa: C901
     mass_transfer: Any,
     particle_to_gas: Any,
     kelvin_density: wp.float64,
+    heat_transition_factor: Any,
+    independent_heat: wp.int32,
 ) -> None:
     """Compute particle-ordered proposals from full-gas mapped sources."""
     box_idx, particle_idx = wp.tid()  # type: ignore[misc]
@@ -1020,6 +1041,8 @@ def _mapped_condensation_mass_transfer_kernel(  # noqa: C901
         diffusion_coefficient_vapor,
         latent_heat,
         latent_heat_enabled,
+        heat_transition_factor,
+        independent_heat,
         dynamic_viscosity,
         mean_free_path,
         gas_constant,
@@ -1435,6 +1458,7 @@ def _validate_float64_species_array(
     expected_device: Any,
     *,
     nonnegative: bool = False,
+    positive: bool = False,
     maximum: float | None = None,
 ) -> None:
     """Validate metadata for a caller-owned float64 per-species Warp array.
@@ -1448,14 +1472,20 @@ def _validate_float64_species_array(
     _validate_species_array(name, array, n_species, expected_device)
     if array.dtype != wp.float64:
         raise ValueError(f"{name} must use dtype {wp.float64}")
+    message = (
+        f"{name} must be finite and in (0, 1]"
+        if positive
+        else f"{name} must be finite and non-negative"
+    )
     if not getattr(expected_device, "is_cuda", False):
         values = np.asarray(array.numpy(), dtype=np.float64)
         if (
             not np.all(np.isfinite(values))
+            or (positive and np.any(values <= 0.0))
             or (nonnegative and np.any(values < 0.0))
             or (maximum is not None and np.any(values > maximum))
         ):
-            raise ValueError(f"{name} must be finite and non-negative")
+            raise ValueError(message)
         return
 
     invalid = wp.zeros(1, dtype=wp.int32, device=expected_device)
@@ -1465,13 +1495,14 @@ def _validate_float64_species_array(
         inputs=[
             array,
             wp.int32(nonnegative),
+            wp.int32(positive),
             wp.float64(np.inf if maximum is None else maximum),
             invalid,
         ],
         device=expected_device,
     )
     if invalid.numpy()[0] != 0:
-        raise ValueError(f"{name} must be finite and non-negative")
+        raise ValueError(message)
 
 
 @wp.kernel  # pragma: no cover - device kernels execute outside Python coverage
@@ -1479,6 +1510,7 @@ def _validate_float64_species_array(
 def _validate_species_values_kernel(
     values: Any,
     require_nonnegative: wp.int32,
+    require_positive: wp.int32,
     maximum: wp.float64,
     invalid: Any,
 ) -> None:
@@ -1487,6 +1519,7 @@ def _validate_species_values_kernel(
     value = values[species_idx]
     if (
         not wp.isfinite(value)
+        or (require_positive != 0 and value <= 0.0)
         or (require_nonnegative != 0 and value < 0.0)
         or value > maximum
     ):
@@ -2210,6 +2243,7 @@ def _validate_native_ownership(
     mass_accommodation: Any,
     diffusion: Any,
     latent_heat: Any,
+    heat_transition_factor: Any,
     thermal_work: Any,
     mass_transfer: Any,
     energy_transfer: Any,
@@ -2259,6 +2293,7 @@ def _validate_native_ownership(
         mass_accommodation,
         diffusion,
         latent_heat,
+        heat_transition_factor,
         thermal_work,
         temperature,
         pressure,
@@ -2308,6 +2343,7 @@ def _prepare_condensation_step_gpu(  # noqa: C901
     activity_surface: CondensationActivitySurfaceConfig | Any | None = None,
     scratch_buffers: CondensationScratchBuffers | Any | None = None,
     latent_heat: Any | None = None,
+    heat_transition_factor: Any | None = None,
     energy_transfer: Any | None = None,
     thermal_work: Any | None = None,
     species_binding: CondensationSpeciesBinding | None = None,
@@ -2347,6 +2383,8 @@ def _prepare_condensation_step_gpu(  # noqa: C901
         scratch_buffers: Optional ``CondensationScratchBuffers`` retained by
             identity. Keep supplied arrays alive and unmodified until the
             launch completes.
+        heat_transition_factor: Optional gas-ordered float64 heat conductance
+            factors in (0, 1]. Omit to share each vapor transition factor.
         latent_heat: Optional gas-ordered latent heat [J/kg], shape
             ``(n_gas,)``. A zero entry uses the isothermal rate for that gas.
         energy_transfer: Optional write-only energy output [J] with shape
@@ -2484,6 +2522,15 @@ def _prepare_condensation_step_gpu(  # noqa: C901
         "condensation_step_gpu",
     )
 
+    if heat_transition_factor is not None:
+        _validate_float64_species_array(
+            "heat_transition_factor",
+            heat_transition_factor,
+            n_gas,
+            device,
+            positive=True,
+            maximum=1.0,
+        )
     if latent_heat is not None:
         _validate_float64_species_array(
             "latent_heat",
@@ -2569,6 +2616,7 @@ def _prepare_condensation_step_gpu(  # noqa: C901
                 thermodynamics.parameters,
                 thermodynamics.molar_mass_reference,
                 latent_heat,
+                heat_transition_factor,
                 thermal_work,
                 surface_tension,
                 mass_accommodation,
@@ -2594,7 +2642,7 @@ def _prepare_condensation_step_gpu(  # noqa: C901
                 "buffers in condensation_step_gpu."
             )
         _validate_no_overlap(
-            (latent_heat, thermal_work),
+            (latent_heat, heat_transition_factor, thermal_work),
             (
                 scratch_buffers.dynamic_viscosity,
                 scratch_buffers.mean_free_path,
@@ -2639,6 +2687,7 @@ def _prepare_condensation_step_gpu(  # noqa: C901
             mass_accommodation,
             diffusion_coefficient_vapor,
             latent_heat,
+            heat_transition_factor,
             thermal_work,
             mass_transfer,
             energy_transfer,
@@ -2675,6 +2724,7 @@ def _prepare_condensation_step_gpu(  # noqa: C901
                     thermodynamics.molar_mass_reference,
                 ),
                 ("latent_heat", latent_heat),
+                ("heat_transition_factor", heat_transition_factor),
                 ("thermal_work", thermal_work),
                 ("surface_tension", surface_tension),
                 ("mass_accommodation", mass_accommodation),
@@ -2743,6 +2793,7 @@ def _prepare_condensation_step_gpu(  # noqa: C901
                 temperature_array,
                 pressure_array,
                 latent_heat,
+                heat_transition_factor,
                 thermal_work,
                 activity_surface.bat_table
                 if activity_surface is not None
@@ -2970,6 +3021,10 @@ def _prepare_condensation_step_gpu(  # noqa: C901
         latent_heat,
         latent_heat_values,
         latent_heat_enabled,
+        heat_transition_factor
+        if heat_transition_factor is not None
+        else gas.molar_mass,
+        wp.int32(heat_transition_factor is not None),
         energy_transfer,
         expected_shape,
         device,
@@ -3123,7 +3178,11 @@ def _get_mapped_proposal_inputs(
         p.refresh_temperature,
         p.substep_time_step,
         dest,
-    ] + [p.particle_to_gas, wp.float64(p.kelvin_density)]
+        p.particle_to_gas,
+        wp.float64(p.kelvin_density),
+        p.heat_transition_factor,
+        p.independent_heat,
+    ]
 
 
 def _mapped_proposal(p, activities, dest):
@@ -3405,6 +3464,7 @@ def condensation_step_gpu(
     activity_surface: CondensationActivitySurfaceConfig | Any | None = None,
     scratch_buffers: CondensationScratchBuffers | Any | None = None,
     latent_heat: Any | None = None,
+    heat_transition_factor: Any | None = None,
     energy_transfer: Any | None = None,
     thermal_work: Any | None = None,
     species_binding: CondensationSpeciesBinding | None = None,
@@ -3436,6 +3496,10 @@ def condensation_step_gpu(
         activity_surface: Optional activity and surface-tension sidecar.
         scratch_buffers: Optional reusable condensation scratch sidecar.
         latent_heat: Optional per-species latent heat [J/kg].
+        heat_transition_factor: Optional device wp.float64 vector of length
+            n_gas in gas order. Fixed heat conductance factors in (0, 1],
+            with 1 for continuum heat transfer. Omission shares the local
+            vapor transition factor at every substep.
         energy_transfer: Optional caller-owned energy output [J].
         thermal_work: Optional validated but unused full-gas thermal sidecar.
         species_binding: Required explicit binding for discrete/resolved
@@ -3476,6 +3540,7 @@ def condensation_step_gpu(
         activity_surface=activity_surface,
         scratch_buffers=scratch_buffers,
         latent_heat=latent_heat,
+        heat_transition_factor=heat_transition_factor,
         energy_transfer=energy_transfer,
         thermal_work=thermal_work,
         species_binding=species_binding,

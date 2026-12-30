@@ -260,6 +260,14 @@ def get_thermal_resistance_factor(
     return np.asarray(thermal_factor, dtype=np.float64)
 
 
+def _transition_factor(value, name: str) -> NDArray[np.float64]:
+    """Validate a dimensionless transition reduction before broadcasting."""
+    factor = np.asarray(value, dtype=np.float64)
+    if not np.all((factor > 0.0) & (factor <= 1.0)):
+        raise ValueError(f"{name} must be finite and in (0, 1]")
+    return factor
+
+
 @validate_inputs(
     {
         "pressure_delta": "finite",
@@ -281,12 +289,19 @@ def get_mass_transfer_rate_latent_heat(
     thermal_conductivity: Union[float, NDArray[np.float64]],
     vapor_pressure_surface: Union[float, NDArray[np.float64]],
     diffusion_coefficient: Union[float, NDArray[np.float64]],
+    *,
+    vapor_transition_factor: float | NDArray[np.float64] | None = None,
+    heat_transition_factor: float | NDArray[np.float64] | None = None,
 ) -> Union[float, NDArray[np.float64]]:
     """Calculate non-isothermal mass transfer rate with latent heat.
 
-    Applies the thermal resistance factor to the isothermal mass transfer
-    rate. When latent heat is zero, the correction equals unity and the
-    result matches get_mass_transfer_rate.
+    The isothermal rate already includes vapor transition. By default
+    heat shares that factor. To model separate conductances, supply both
+    dimensionless factors in (0, 1], broadcastable with the rate inputs.
+    Only the excess thermal resistance H is scaled, giving a divisor
+    1 + H * vapor_transition_factor / heat_transition_factor. This
+    linearization assumes a small surface temperature change and fixed
+    activity and curvature. Zero latent heat gives the isothermal rate.
 
     Args:
         pressure_delta: Difference in partial pressure [Pa].
@@ -297,15 +312,18 @@ def get_mass_transfer_rate_latent_heat(
         thermal_conductivity: Gas thermal conductivity kappa [W/(m·K)].
         vapor_pressure_surface: Equilibrium vapor pressure at the
             surface [Pa].
-        diffusion_coefficient: Vapor diffusion coefficient D [m²/s].
+        diffusion_coefficient: Bulk vapor diffusion coefficient D [m²/s].
+        vapor_transition_factor: Factor already in K = 4πrD f_v.
+        heat_transition_factor: Factor multiplying bulk thermal conductivity.
+            A value of 1 means continuum heat transport.
 
     Returns:
         Non-isothermal mass transfer rate [kg/s], matching the broadcasted
             input shape.
 
     Raises:
-        ValueError: If any validated inputs violate positive/nonnegative
-            constraints.
+        ValueError: If only one factor is supplied, a factor is outside
+            (0, 1], or the physical inputs or resistance are invalid.
     """
     pressure_delta = np.asarray(pressure_delta)
     first_order_mass_transport = np.asarray(first_order_mass_transport)
@@ -315,6 +333,20 @@ def get_mass_transfer_rate_latent_heat(
     thermal_conductivity = np.asarray(thermal_conductivity)
     vapor_pressure_surface = np.asarray(vapor_pressure_surface)
     diffusion_coefficient = np.asarray(diffusion_coefficient)
+
+    if (
+        vapor_transition_factor is not None
+        or heat_transition_factor is not None
+    ):
+        if vapor_transition_factor is None or heat_transition_factor is None:
+            raise ValueError("Supply both vapor and heat transition factors")
+        vapor = _transition_factor(
+            vapor_transition_factor, "vapor_transition_factor"
+        )
+        heat = _transition_factor(
+            heat_transition_factor, "heat_transition_factor"
+        )
+        diffusion_coefficient = diffusion_coefficient * (vapor / heat)
 
     thermal_factor = get_thermal_resistance_factor(
         diffusion_coefficient=diffusion_coefficient,

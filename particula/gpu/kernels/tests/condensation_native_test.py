@@ -181,6 +181,9 @@ def _oracle(state):  # noqa: C901
     rgas = constants.GAS_CONSTANT
     speed = np.sqrt(8 * rgas * temp / (np.pi * gas.molar_mass))
     mean_path = 3 * state.diffusion / speed
+    factors = state.kwargs.get("heat_transition_factor")
+    if factors is not None:
+        factors = factors.numpy()
     for _ in range(4):
         proposal = np.zeros_like(masses)
         for b in range(masses.shape[0]):
@@ -243,6 +246,10 @@ def _oracle(state):  # noqa: C901
                             * (heat / temp / r_specific - 1)
                             / (r_specific * temp)
                         )
+                        if factors is not None:
+                            correction = (
+                                1 + (correction - 1) * transition / factors[g]
+                            )
                         rate /= correction
                     proposal[b, i, material] = rate * dt / 4
         for b in range(masses.shape[0]):
@@ -298,6 +305,22 @@ def test_native_four_substeps_match_independent_science(
     # common to the two runs.
     fresh = _state(device, kind, volume, scenario, latent)
     _check_four_substeps(fresh, expected, volume, latent, prepared=True)
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+@pytest.mark.parametrize("single", [False, True])
+def test_independent_heat_follows_mapped_gas(device, mode, single):
+    """Compare full-gas heat factors with scalar four-step balances."""
+    import warp as wp
+
+    state = _state(device, single=single)
+    state.kwargs.update(
+        algorithm_mode=mode,
+        heat_transition_factor=wp.array(
+            [0.1, 0.2, 0.9, 1.0], dtype=wp.float64, device=device
+        ),
+    )
+    _check_four_substeps(state, _oracle(state), 0.25, True, prepared=False)
 
 
 def _check_four_substeps(state, expected, volume, latent, *, prepared):
@@ -368,7 +391,8 @@ def _check_four_substeps(state, expected, volume, latent, *, prepared):
     for i in (1, 2, 3, 4, 6, 7):
         npt.assert_array_equal(identities[i].numpy(), before[i])
     npt.assert_array_equal(g[:, [0, 3]], before[5][:, [0, 3]])
-    npt.assert_array_equal(m[:, :, 2], before[0][:, :, 2])
+    if m.shape[2] > 2:
+        npt.assert_array_equal(m[:, :, 2], before[0][:, :, 2])
     npt.assert_allclose(
         state.g.vapor_pressure.numpy(),
         np.tile(state.vp, (2, 1)),
@@ -416,6 +440,11 @@ def test_native_single_material_nonidentity_map(device, scenario):
         "primary_alias",
         "scratch_shape",
         "boolean_time",
+        "zero_heat_factor",
+        "large_heat_factor",
+        "short_heat_factor",
+        "nan_heat_factor",
+        "aliased_heat_factor",
     ],
 )
 def test_native_preflight_rejections_preserve_all_caller_storage(  # noqa: C901
@@ -473,6 +502,20 @@ def test_native_preflight_rejections_preserve_all_caller_storage(  # noqa: C901
             config.kappas,
             wp.array(refs, dtype=wp.float64, device=device),
         )
+    elif fault.endswith("_heat_factor"):
+        values = {
+            "zero_heat_factor": [1, 0, 1, 1],
+            "large_heat_factor": [1, 1, 1, 1.1],
+            "short_heat_factor": [1, 1, 1],
+            "nan_heat_factor": [np.nan, 1, 1, 1],
+        }
+        if fault == "aliased_heat_factor":
+            state.energy.fill_(0.5)
+            state.kwargs["heat_transition_factor"] = state.energy[0]
+        else:
+            state.kwargs["heat_transition_factor"] = wp.array(
+                values[fault], dtype=wp.float64, device=device
+            )
     elif fault == "output_alias":
         state.kwargs.pop("scratch_buffers")
         state.kwargs["mass_transfer"] = state.p.masses
