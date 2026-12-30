@@ -52,7 +52,7 @@
       ],
       "calls": {
         "np.log": {"status": "reviewed", "reason": "Take the natural logarithm."},
-        "positive_intermediates": {"status": "reviewed", "reason": "Withhold credit for a nonpositive or nonfinite collision radius."},
+        "positive_intermediates": {"status": "reviewed", "reason": "Require positive finite individual Smoluchowski and returned collision radii."},
         "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."},
         "validate_inputs": {"status": "reviewed", "reason": "Validate physical operands before arithmetic."}
       }

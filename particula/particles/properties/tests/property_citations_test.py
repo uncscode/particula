@@ -156,6 +156,10 @@ def test_pair_radius_credit_requires_a_positive_result():
     assert expected < 0
     with citations.collect() as invalid:
         assert radius(0.3, *args) == expected
+        # A cubic exponent and negative prefactor can hide a negative
+        # individual Smoluchowski radius behind a positive pair result.
+        dimension = 0.3497 / (3 - 0.8806)
+        assert radius(dimension, 0.1, 48e-9, 12e-9) > 0
     assert not invalid.cite().snapshots()
     # Positive extrapolation still uses the published coefficients.
     for dimension in (1.4, 1.8):
