@@ -41,6 +41,12 @@ BROWNIAN_TRANSPORT = [
 ]
 
 
+def _with_shear(uses):
+    return sorted(
+        [*uses, "coagulation.shear.kernel", "gas.viscosity.kinematic"]
+    )
+
+
 def _kernel_uses(mode):
     return [
         "coagulation.brownian.collection",
@@ -238,7 +244,7 @@ def test_nested_candidates_and_observed_separation(monkeypatch, tmp_path):
     assert simulation.cite(mode="observed") is observed
     assert citations.combine(observed).snapshots()[0].data()[
         "observed"
-    ] == sorted([*_rate_uses("optimized"), "particula"])
+    ] == _with_shear([*_rate_uses("optimized"), "particula"])
     data["works"]["Brownian"]["uses"][0]["basis"] = "observed"
     path.write_text(json.dumps(data))
     with pytest.raises(ValueError, match="Inconsistent configuration"):
@@ -1667,8 +1673,8 @@ def test_opaque_viscosity_does_not_supply_transport_evidence(monkeypatch):
     assert scope.cite().snapshots() == ()
 
 
-def test_shear_query_and_preview_remain_unqualified():
-    """The unreviewed shear owner cannot publish its nested viscosity."""
+def test_shear_query_and_preview_are_separate():
+    """Preview a conditional kernel without publishing any observations."""
     state = discrete_state.__wrapped__()
     process = dynamics.Coagulation(
         dynamics.TurbulentShearCoagulationStrategy(
@@ -1677,14 +1683,36 @@ def test_shear_query_and_preview_remain_unqualified():
     )
     sim = CPUSimulation(state, process, time_step=0.1)
     with citations.collect() as run:
-        assert _preview_scopes(sim.cite()) == {"particula"}
+        preview = sim.cite()
+        assert _preview_scopes(preview) == {
+            "particula",
+            "coagulation.shear.kernel",
+        }
+        assert "basis=conditional" in preview.explain(
+            "SaffmanTurner1956Collisions"
+        )
+    assert not run.cite().snapshots()
+    with citations.collect() as direct:
         assert np.any(
             process.coagulation_strategy.kernel(
                 state.particles, 300.0, 101325.0
             )
         )
+    uses = set(direct.cite().snapshots()[0].data()["observed"])
+    assert uses == {
+        "coagulation.shear.kernel",
+        "gas.viscosity.kinematic",
+        "gas.viscosity.sutherland.numpy",
+        "gas.viscosity.air_constant",
+        "gas.viscosity.reference_temperature",
+        "gas.viscosity.reference_viscosity",
+    }
+    with citations.collect() as rate:
         assert np.any(process.rate(state))
-    assert run.cite().snapshots() == ()
+    assert set(rate.cite().snapshots()[0].data()["observed"]) == uses | {
+        "coagulation.discrete.gain.spline",
+        _loss_use("optimized"),
+    }
 
 
 def test_zero_gas_path_does_not_earn_length_credit():
@@ -1751,13 +1779,13 @@ def test_composite_preserves_wide_shear_contribution(shear_first):
         kernel = combined.kernel(*args)
     np.testing.assert_array_equal(kernel, expected, strict=True)
     assert kernel.dtype == np.float64 and np.count_nonzero(kernel) == 16
-    assert direct.cite().snapshots()[0].data()["observed"] == _kernel_uses(
-        "optimized"
+    assert direct.cite().snapshots()[0].data()["observed"] == _with_shear(
+        _kernel_uses("optimized")
     )
     with citations.collect() as step:
         dynamics.Coagulation(combined).execute(state, 0.1)
-    assert step.cite().snapshots()[0].data()["observed"] == _rate_uses(
-        "optimized"
+    assert step.cite().snapshots()[0].data()["observed"] == _with_shear(
+        _rate_uses("optimized")
     )
 
 
@@ -1797,7 +1825,7 @@ def test_composite_keeps_material_evidence_after_restoring_vacant_slot():
     expected = np.ones((4, 4), dtype=bool)
     expected[0, :] = expected[:, 0] = False
     np.testing.assert_array_equal(kernel > 0, expected)
-    uses = _kernel_uses("optimized")
+    uses = _with_shear(_kernel_uses("optimized"))
     assert direct.cite().snapshots()[0].data()["observed"] == uses
     owner = CPUSimulation(
         state,
@@ -1810,7 +1838,7 @@ def test_composite_keeps_material_evidence_after_restoring_vacant_slot():
     assert record["observed"] == sorted(
         [*uses, "coagulation.discrete.loss.contraction", "particula"]
     )
-    assert any(type(shear).__name__ in gap for gap in record["gaps"])
+    assert not any(type(shear).__name__ in gap for gap in record["gaps"])
 
 
 def test_brownian_updates_require_an_accepted_positive_step():
@@ -1847,8 +1875,8 @@ def test_composite_kernel_waits_for_the_last_child(monkeypatch):
     args = discrete_state.__wrapped__().particles, 300.0, 101325.0
     with citations.collect() as accepted:
         combined.kernel(*args)
-    assert accepted.cite().snapshots()[0].data()["observed"] == _kernel_uses(
-        "optimized"
+    assert accepted.cite().snapshots()[0].data()["observed"] == _with_shear(
+        _kernel_uses("optimized")
     )
 
     def reject(**kwargs):

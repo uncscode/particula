@@ -100,8 +100,10 @@ _RATE_USES = {
         ("reference", coagulation_rate._OUTER),
     )
 }
+_SHEAR = "coagulation.shear.kernel"
+_SHEAR_KERNEL_USES = kinematic_viscosity._AIR_USES | {_SHEAR}
 _SHEAR_USES = {
-    mode: kinematic_viscosity._AIR_USES | (uses - _KERNEL_USES[mode])
+    mode: _SHEAR_KERNEL_USES | (uses - _KERNEL_USES[mode])
     for mode, uses in _RATE_USES.items()
 }
 _STEP_USES = {
@@ -260,6 +262,12 @@ def _native_shear_strategy(obj):
         and native_real(_stored(obj, "fluid_density"))
         and native_real(_stored(obj, "turbulent_dissipation"))
         and _native_dispatch(obj, _STRATEGY_HOOKS, _SHEAR_DISPATCH)
+        and vars(TurbulentShearCoagulationStrategy).get("kernel")
+        is _cpu_kernel_citations._SHEAR_KERNEL
+        and vars(_cpu_kernel_citations._SHEAR_KERNEL).get(
+            "_coagulation_material_kernel"
+        )
+        is _cpu_kernel_citations._SHEAR_LAW
         and _native_step._call_strategy_kernel
         is _native_step._NATIVE_CALL_KERNEL
         and _native_rates()
@@ -267,7 +275,11 @@ def _native_shear_strategy(obj):
 
 
 def _indexed_strategy(obj):
-    return _native_brownian_strategy(obj) or _native_charged_strategy(obj)
+    return (
+        _native_brownian_strategy(obj)
+        or _native_charged_strategy(obj)
+        or _native_shear_strategy(obj)
+    )
 
 
 def _valid_reference_inputs(radius, mass, charge, temperature, pressure):
@@ -342,15 +354,18 @@ def run_rate_query(func, process, aerosol):
         if type(mode) is not str or mode not in _PAIR:
             return func(process, aerosol)
         is_charged = _native_process(process, _native_charged_strategy)
+        is_shear = _native_process(process, _native_shear_strategy)
         if is_charged:
             expected = _FULL_RATE if mode == "reference" else None
+        elif is_shear:
+            expected = _SHEAR_USES[mode]
         else:
             expected = _RATE_USES[mode]
         qualified = (
             (expected is None or not expected <= parent.uses)
             and type(aerosol) is Aerosol
             and type(aerosol.particles) is ParticleData
-            and (is_charged or native_brownian_transport(process))
+            and (is_charged or is_shear or native_brownian_transport(process))
             and _unchanged_hooks(process, _NATIVE_COAGULATION_RATE_HOOKS)
         )
         if not qualified:
@@ -420,6 +435,39 @@ def run_supplied_query(parent, *args, **options):
     return result
 
 
+def run_shear_query(func, radius, dissipation, *inputs):
+    """Separate supplied viscosity from the validated air calculation."""
+    args = (radius, dissipation, *inputs)
+    if _collection._current() is None:
+        return func(*args)
+    with _collection.suppress():
+        if not (
+            type(radius) is np.ndarray
+            and radius.ndim == 1
+            and radius.dtype.kind == "f"
+            and _positive_real(radius)
+            and all(
+                type(x) is int
+                or type(x) is float
+                or (native_real(x) and isinstance(x, np.floating))
+                for x in args[1:]
+            )
+            and dissipation >= 0
+            and (type(dissipation) is int or np.isfinite(dissipation))
+            and all(_positive_real(x) for x in inputs)
+        ):
+            return call_unobserved(func, *args)
+        if func is shear._NATIVE_EVALUATE:
+            result = func(*args)
+            uses = frozenset({_SHEAR})
+        elif func is shear._NATIVE_SYSTEM_EVALUATE:
+            result, uses = _observe_return("shear_pair", func, *args)
+        else:
+            return call_unobserved(func, *args)
+    _publish_transport(uses, result, positive=dissipation > 0)
+    return result
+
+
 def run_transport_query(func, *args, **kwargs):
     def eligible():
         return (
@@ -482,6 +530,7 @@ def run_strategy_query(
         if (
             func is brownian._NATIVE_KERNEL.__wrapped__
             or func is charged._NATIVE_KERNEL.__wrapped__
+            or func is _cpu_kernel_citations._SHEAR_KERNEL.__wrapped__
         )
         else "net"
     )
@@ -516,6 +565,7 @@ def _run_query(stage, func, args, options, eligible):
         complete = (
             parent is not None
             and type(args[0]) is not ChargedCoagulationStrategy
+            and type(args[0]) is not TurbulentShearCoagulationStrategy
             and type(mode) is str
             and mode in _PAIR
             and (
@@ -605,7 +655,12 @@ def _remember(stage, *values, target=_receipt, uses=None):
     for value in values:
         if type(value) is np.ndarray:
             refs.append(ref(value))
-        elif type(value) is float or type(value) is np.float64:
+        elif (
+            type(value) is float
+            or type(value) is np.float64
+            or type(value) is np.float32
+            or type(value) is np.longdouble
+        ):
             refs.append(lambda value=value: value)
         else:
             target.set(())
@@ -629,9 +684,11 @@ def _observe_return(stage, func, *args, **kwargs):
     guard = seen.set(frozenset()) if seen.get() is None else None
     child = _child_return.set(())
     standalone = stage == "system" and current_witness() is None
-    # Only an admitted shear density update can start the air-to-kernel
-    # chain. A diagnostic call in another calculation shares its witness.
-    if stage == "net" and type(args[0]) is TurbulentShearCoagulationStrategy:
+    # Only an admitted shear query or child starts the air-to-kernel chain.
+    if stage == "shear_pair" or (
+        stage in ("kernel", "material")
+        and type(args[0]) is TurbulentShearCoagulationStrategy
+    ):
         receipt = _receipt.set(("shear",))
     else:
         receipt = _receipt.set(("standalone",) if standalone else ())
@@ -796,6 +853,7 @@ class _TransportUse:
             and law is kinematic_viscosity._NATIVE_LAW
             and convert is kinematic_viscosity._NATIVE_RATIO
             and _positive_real(dynamic)
+            and _positive_real(kinematic)
         ):
             _remember("air", kinematic, uses=kinematic_viscosity._AIR_USES)
 
@@ -804,26 +862,23 @@ class _TransportUse:
         if (
             air is kinematic_viscosity._unobserved_air
             and kernel is shear._NATIVE_PAIR
+            and shear._pair is shear._NATIVE_EVALUATE
+            and shear._system is shear._NATIVE_SYSTEM_EVALUATE
             and _matches("air", kinematic)
         ):
-            _remember("shear_pair", result)
+            _remember("shear_pair", result, uses=_SHEAR_KERNEL_USES)
 
     @staticmethod
     def shear_material(system, result):
         if system is shear._NATIVE_SYSTEM and _matches("shear_pair", result):
-            _remember("shear_material", result)
+            _remember("material", result)
 
     @staticmethod
     def kernel(method, material, matrix):
-        if method is _cpu_kernel_citations._SHEAR_LAW:
-            if material is None and _receipt.get() == ("shear",):
-                _remember("shear_kernel", matrix, uses=frozenset())
-            elif _matches("shear_material", material):
-                _remember("shear_kernel", matrix)
-            return
         if (
             method is not brownian._NATIVE_LAW
             and method is not charged._NATIVE_LAW
+            and method is not _cpu_kernel_citations._SHEAR_LAW
         ):
             _receipt.set(())
         elif material is None:
@@ -835,14 +890,6 @@ class _TransportUse:
 
     @staticmethod
     def selected_kernel(strategy, method, matrix):
-        # Shear has no standalone query wrapper. Its validated return
-        # belongs to this density update's own observation frame.
-        if type(strategy) is TurbulentShearCoagulationStrategy:
-            if _bound_to(
-                method, strategy, _cpu_kernel_citations._SHEAR_KERNEL
-            ) and _matches("shear_kernel", matrix):
-                _remember("selected", matrix)
-            return
         if (
             (
                 type(strategy) is brownian.BrownianCoagulationStrategy
@@ -851,6 +898,12 @@ class _TransportUse:
             or (
                 type(strategy) is ChargedCoagulationStrategy
                 and _bound_to(method, strategy, charged._NATIVE_KERNEL)
+            )
+            or (
+                type(strategy) is TurbulentShearCoagulationStrategy
+                and _bound_to(
+                    method, strategy, _cpu_kernel_citations._SHEAR_KERNEL
+                )
             )
         ) and _matches("kernel", matrix, target=_child_return):
             _remember("selected", matrix, uses=_child_return.get()[-1])
@@ -1096,6 +1149,8 @@ def run_step(func, args, kwargs):
             scope = _record_coagulation(
                 obj, _stored(obj, "coagulation_strategy"), set(), parent.uses
             )
+        elif _native_shear_strategy(obj):
+            scope = _DensityScope()
         elif _native_charged_strategy(obj):
             scope = _charged_density_scope(
                 kwargs.get("algorithm_mode", "optimized"), parent.uses
@@ -1134,6 +1189,18 @@ def _density_scope(mode, previous):
 
 def _record_coagulation(process, strategy, gaps, previous):
     if (
+        type(strategy) is TurbulentShearCoagulationStrategy
+        and _native_dispatch(process, _PROCESS_HOOKS, _PROCESS_DISPATCH)
+        and _native_process(process, _native_shear_strategy)
+    ):
+        gaps.add(
+            "Fixed-bin update and shear implementation lack verified sources"
+        )
+        mode = _stored(process, "algorithm_mode")
+        if _SHEAR_USES[mode] <= previous:
+            return None
+        return _DensityScope()
+    if (
         type(strategy) is ChargedCoagulationStrategy
         and _native_dispatch(process, _PROCESS_HOOKS, _PROCESS_DISPATCH)
         and _native_process(process, _native_charged_strategy)
@@ -1153,6 +1220,11 @@ def _record_coagulation(process, strategy, gaps, previous):
             "Fixed-bin update and process implementation lack verified sources"
         )
         return _density_scope(_stored(process, "algorithm_mode"), previous)
+    return _record_composite(process, strategy, gaps)
+
+
+def _record_composite(process, strategy, gaps):
+    """Admit a native sum or retain the uncovered strategy paths."""
     distribution = _stored(strategy, "distribution_type")
     if type(distribution) is not str:
         gaps.add("Unqualified distribution_type descriptor")
@@ -1256,16 +1328,6 @@ class AcceptedEvidence:
         ):
             return _CondensationScope(process)
         if type(process) is Coagulation:
-            if (
-                type(strategy) is TurbulentShearCoagulationStrategy
-                and _native_dispatch(process, _PROCESS_HOOKS, _PROCESS_DISPATCH)
-                and _native_process(process, _native_shear_strategy)
-            ):
-                gaps.add("Unindexed shear kernel")
-                mode = _stored(process, "algorithm_mode")
-                if previous is not None and _SHEAR_USES[mode] <= previous:
-                    return None
-                return _DensityScope()
             return _record_coagulation(
                 process, strategy, gaps, uses if previous is None else previous
             )

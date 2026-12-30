@@ -203,11 +203,10 @@ def test_combined_kernel_reports_each_unindexed_sibling(monkeypatch, tmp_path):
     from particula.recipes.tests.conftest import state
 
     brownian = dynamics.BrownianCoagulationStrategy("discrete")
-    shear = dynamics.TurbulentShearCoagulationStrategy(
-        "discrete", turbulent_dissipation=0.01, fluid_density=1.2
-    )
+
+    settling = dynamics.SedimentationCoagulationStrategy("discrete")
     combined = dynamics.CombineCoagulationStrategy(
-        [dynamics.CombineCoagulationStrategy([brownian]), shear]
+        [dynamics.CombineCoagulationStrategy([brownian]), settling]
     )
     from particula.execution import _cpu_kernel_citations
 
@@ -232,10 +231,10 @@ def test_combined_kernel_reports_each_unindexed_sibling(monkeypatch, tmp_path):
         owner, tmp_path / "capture"
     )
     assert (
-        f"Unindexed child result: {type(shear).__module__}.{type(shear).__qualname__}"
+        f"Unindexed child result: {type(settling).__module__}.{type(settling).__qualname__}"
         in record["gaps"]
     )
-    for child in (shear, combined):
+    for child in (settling, combined):
         assert any(type(child).__name__ in gap for gap in record["gaps"])
 
 
@@ -471,8 +470,9 @@ def test_opaque_execute_does_not_read_unused_strategy(monkeypatch):
     assert any(".execute dispatch" in gap for gap in record["gaps"])
 
 
-def test_accepted_brownian_child_keeps_shear_gap():
-    """The native sum consumes the Brownian result alongside an unknown law."""
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+def test_accepted_brownian_child_and_shear(mode):
+    """Credit each returned matrix and the rates on their sum."""
     from particula.recipes.tests.conftest import state
 
     brown = dynamics.BrownianCoagulationStrategy("discrete")
@@ -480,17 +480,19 @@ def test_accepted_brownian_child_keeps_shear_gap():
         "discrete", turbulent_dissipation=0.01, fluid_density=1.2
     )
     process = dynamics.Coagulation(
-        dynamics.CombineCoagulationStrategy([brown, shear])
+        dynamics.CombineCoagulationStrategy([brown, shear]), algorithm_mode=mode
     )
     owner = CPUSimulation(
         state.__wrapped__(), process, time_step=0.1, capture_citations=True
     )
     owner.step(0.1)
     record = owner.cite(mode="observed").snapshots()[0].data()
-    assert "coagulation.brownian.kernel.optimized" in record["observed"]
+    assert f"coagulation.brownian.kernel.{mode}" in record["observed"]
+    assert "coagulation.shear.kernel" in record["observed"]
+    assert "gas.viscosity.kinematic" in record["observed"]
     assert "particle.transport.slip.numpy" in record["observed"]
     assert "coagulation.discrete.gain.spline" in record["observed"]
-    assert any(type(shear).__name__ in gap for gap in record["gaps"])
+    assert not any(type(shear).__name__ in gap for gap in record["gaps"])
 
 
 @pytest.mark.parametrize("mode", ["optimized", "reference"])

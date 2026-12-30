@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/coagulation/coagulation_strategy/turbulent_shear_coagulation_strategy.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "coagulation/methods.json",
+  "imports": [
+    "from ._native_validation import native_kernel",
+    "from .coagulation_strategy_abc import CoagulationStrategyABC, _get_radius",
+    "from numpy.typing import NDArray",
+    "from particula._citation_guard import current_witness, strategy_query",
+    "from particula.dynamics.coagulation.turbulent_shear_kernel import get_turbulent_shear_kernel_st1956_via_system_state",
+    "from particula.particles.particle_data import ParticleData",
+    "from typing import Union",
+    "import logging",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "binding", "status": "no-independent-claim", "reason": "Bindings and logging provide no method evidence."}
+      ],
+      "calls": {
+        "logging.getLogger": {"status": "reviewed", "reason": "Create the module logger."},
+        "vars": {"status": "reviewed", "reason": "Read the native material hook without invoking descriptors."}
+      }
+    },
+    "TurbulentShearCoagulationStrategy": {
+      "decisions": [
+        {"branch": "configuration", "status": "no-independent-claim", "reason": "Preview only a conditional discrete kernel. A configured strategy cannot establish use."}
+      ],
+      "calls": {}
+    },
+    "TurbulentShearCoagulationStrategy.__init__": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Store distribution, dissipation and fluid density."}
+      ],
+      "calls": {
+        "super": {"status": "reviewed", "reason": "Resolve the strategy base."},
+        "super().__init__": {"status": "reviewed", "reason": "Set distribution controls."}
+      }
+    },
+    "TurbulentShearCoagulationStrategy.set_turbulent_dissipation": {
+      "decisions": [
+        {"branch": "control", "status": "no-independent-claim", "reason": "Store dissipation in m²/s³."}
+      ],
+      "calls": {}
+    },
+    "TurbulentShearCoagulationStrategy.dimensionless_kernel": {
+      "decisions": [
+        {"branch": "unsupported", "status": "no-independent-claim", "reason": "The shear law has no dimensionless strategy implementation."}
+      ],
+      "calls": {
+        "NotImplementedError": {"status": "reviewed", "reason": "Reject the unsupported request."},
+        "logger.error": {"status": "reviewed", "reason": "Log the unsupported request."}
+      }
+    },
+    "TurbulentShearCoagulationStrategy.kernel": {
+      "decisions": [
+        {"branch": "native discrete", "status": "mapped", "reason": "The strategy_query and native_kernel decorators stage the validated matrix in m³/s. Direct rates consume this matrix. A positive step requires a successful density write and a CPU run requires cycle acceptance.", "scope": "coagulation.shear.kernel"},
+        {"branch": "composite", "status": "mapped", "reason": "A native child returns its material matrix to the sum. Require the final validated matrix or the accepted update on its rates. The composite earns no separate shear rule.", "scope": "coagulation.shear.kernel"},
+        {"branch": "not evaluated", "status": "no-independent-claim", "reason": "Vacant slots bypass the material law. Preflight, rejected sums and failed updates do not publish provisional uses."},
+        {"branch": "unqualified", "status": "outside-scope", "reason": "Other distributions, custom dispatch, direct composite rate queries and device implementations have no shear observation here."}
+      ],
+      "calls": {
+        "_get_radius": {"status": "reviewed", "reason": "Read radii in metres for the admitted material rows."},
+        "current_witness": {"status": "reviewed", "reason": "Check for an enclosing native calculation."},
+        "system": {"status": "reviewed", "reason": "Calculate the dimensional kernel with the supplied air state."},
+        "witness.shear_material": {"status": "reviewed", "reason": "Require the native system function and its exact matrix."}
+      }
+    }
+  }
+}

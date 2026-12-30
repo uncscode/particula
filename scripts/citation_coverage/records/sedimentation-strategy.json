@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/coagulation/coagulation_strategy/sedimentation_coagulation_strategy.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "coagulation/methods.json",
+  "imports": [
+    "from ..sedimentation_kernel import CollisionEfficiency, _normalize_efficiency, _validate_settling_model",
+    "from ..sedimentation_kernel import get_sedimentation_kernel_sp2016_via_system_state as get_kernel_sp2016",
+    "from ._native_validation import native_kernel",
+    "from .coagulation_strategy_abc import CoagulationStrategyABC, _get_mean_effective_density, _get_radius",
+    "from numpy.typing import NDArray",
+    "from particula.dynamics._settling import SettlingShape",
+    "from particula.particles.particle_data import ParticleData",
+    "from particula.particles.properties.settling_velocity import ShapeFactor",
+    "from typing import Union",
+    "import logging",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "imports", "status": "no-independent-claim", "reason": "Strategy configuration and re-exports perform no pair calculation."}
+      ],
+      "calls": {
+        "logging.getLogger": {"status": "reviewed", "reason": "Create the module logger."}
+      }
+    },
+    "SedimentationCoagulationStrategy": {
+      "decisions": [
+        {"branch": "textbook", "status": "unresolved", "reason": "The Seinfeld and Pandis Eq. 13A.4 locator needs independent verification."}
+      ],
+      "calls": {}
+    },
+    "SedimentationCoagulationStrategy.__init__": {
+      "decisions": [
+        {"branch": "controls", "status": "no-independent-claim", "reason": "Select a settling model and optional shape and efficiency inputs."}
+      ],
+      "calls": {
+        "_validate_settling_model": {"status": "reviewed", "reason": "Check the Stokes or drag selector."},
+        "super": {"status": "reviewed", "reason": "Resolve the strategy base."},
+        "super().__init__": {"status": "reviewed", "reason": "Set distribution controls."}
+      }
+    },
+    "SedimentationCoagulationStrategy.collision_efficiency": {
+      "decisions": [
+        {"branch": "getter", "status": "no-independent-claim", "reason": "Read the supplied efficiency."}
+      ],
+      "calls": {}
+    },
+    "SedimentationCoagulationStrategy.collision_efficiency[2]": {
+      "decisions": [
+        {"branch": "setter", "status": "no-independent-claim", "reason": "Validate or store the callback without evaluating it."}
+      ],
+      "calls": {
+        "_normalize_efficiency": {"status": "reviewed", "reason": "Validate a constant or retain the supplied function."}
+      }
+    },
+    "SedimentationCoagulationStrategy.dimensionless_kernel": {
+      "decisions": [
+        {"branch": "unsupported", "status": "no-independent-claim", "reason": "No dimensionless kernel is supplied."}
+      ],
+      "calls": {
+        "NotImplementedError": {"status": "reviewed", "reason": "Reject the unsupported request."},
+        "logger.error": {"status": "reviewed", "reason": "Log the unsupported request."}
+      }
+    },
+    "SedimentationCoagulationStrategy.kernel": {
+      "decisions": [
+        {"branch": "differential settling", "status": "mapped", "reason": "Catalog only. sedimentation_kernel.get_sedimentation_kernel_sp2016 multiplies π/4 times the squared diameter sum by relative speed magnitude and unit, constant or pair efficiency. This gives m³/s.", "scope": "coagulation.sedimentation.kernel"},
+        {"branch": "velocity inputs", "status": "outside-scope", "reason": "Stokes and drag speeds, the arithmetic mean density, shape factors and custom efficiency have separate provenance. No observation follows from this mapping."}
+      ],
+      "calls": {
+        "_get_mean_effective_density": {"status": "reviewed", "reason": "Calculate the material mean density in kg/m³."},
+        "_get_radius": {"status": "reviewed", "reason": "Read radii in metres for the admitted material rows."},
+        "get_kernel_sp2016": {"status": "reviewed", "reason": "Dispatch to the system-state settling calculation, then form the differential-speed matrix."},
+        "np.full_like": {"status": "reviewed", "reason": "Repeat the density for each radius."}
+      }
+    }
+  }
+}

@@ -1,8 +1,8 @@
 """Turbulent shear kernel for coagulation (Saffman & Turner, 1956).
 
 This module computes the collision kernel attributed to turbulent shear
-in a fluid. The formula stems from Equation 13A.2 in Seinfeld & Pandis (2016),
-and was originally derived by Saffman & Turner (1956). Particles gain relative
+in a fluid. Equation (1) of Saffman & Turner (1956) gives the collision
+rate for small drops moving with the air. Particles gain relative
 velocities due to turbulent velocity gradients, increasing collision likelihood.
 
 Equation:
@@ -15,14 +15,12 @@ References:
     - Saffman, P. G., & Turner, J. S. (1956). On the collision of drops
       in turbulent clouds. Journal of Fluid Mechanics, 1(1), 16-30.
       https://doi.org/10.1017/S0022112056000020
-    - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
-      physics (3rd ed.). John Wiley & Sons. Chapter 13, Equation 13A.2.
 """
 
 import numpy as np
 from numpy.typing import NDArray
 
-from particula._citation_guard import current_witness
+from particula._citation_guard import current_witness, seen_marks
 from particula.gas.properties.kinematic_viscosity import (
     _unobserved_air as get_kinematic_viscosity_via_system_state,
 )
@@ -33,8 +31,7 @@ def get_turbulent_shear_kernel_st1956(
     turbulent_dissipation: float,
     kinematic_viscosity: float,
 ) -> NDArray[np.float64]:
-    """Calculate the turbulent shear kernel (Equation 13A.2, Saffman & Turner,
-    1956).
+    """Calculate the turbulent shear kernel (Saffman & Turner, 1956, Eq. 1).
 
     This function implements the formula for collisions induced by turbulent
     shear. The turbulent dissipation rate and kinematic viscosity determine
@@ -70,9 +67,18 @@ def get_turbulent_shear_kernel_st1956(
     References:
         - Saffman, P. G., & Turner, J. S. (1956). On the collision of drops
           in turbulent clouds. Journal of Fluid Mechanics, 1(1), 16-30.
-        - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
-          physics (3rd ed.). John Wiley & Sons. Chapter 13, Equation 13A.2.
     """
+    if seen_marks() is not None and current_witness() is None:
+        from particula.execution._cpu_citations import run_shear_query
+
+        return run_shear_query(
+            _pair, particle_radius, turbulent_dissipation, kinematic_viscosity
+        )
+    return _pair(particle_radius, turbulent_dissipation, kinematic_viscosity)
+
+
+def _pair(particle_radius, turbulent_dissipation, kinematic_viscosity):
+    """Evaluate the diameter form of the pair coefficient."""
     diameter_sum_matrix = (
         particle_radius[:, np.newaxis] + particle_radius[np.newaxis, :]
     ) * 2  # Convert from radius to diameter sum
@@ -126,9 +132,24 @@ def get_turbulent_shear_kernel_st1956_via_system_state(
     References:
         - Saffman, P. G., & Turner, J. S. (1956). On the collision of drops
           in turbulent clouds. Journal of Fluid Mechanics, 1(1), 16-30.
-        - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
-          physics (3rd ed.). John Wiley & Sons. Chapter 13, Equation 13A.2.
     """
+    if seen_marks() is not None and current_witness() is None:
+        from particula.execution._cpu_citations import run_shear_query
+
+        return run_shear_query(
+            _system,
+            particle_radius,
+            turbulent_dissipation,
+            temperature,
+            fluid_density,
+        )
+    return _system(
+        particle_radius, turbulent_dissipation, temperature, fluid_density
+    )
+
+
+def _system(particle_radius, turbulent_dissipation, temperature, fluid_density):
+    """Pass the computed viscosity to the selected pair law."""
     air = get_kinematic_viscosity_via_system_state
     kinematic_viscosity = air(
         temperature=temperature, fluid_density=fluid_density
@@ -146,3 +167,5 @@ def get_turbulent_shear_kernel_st1956_via_system_state(
 
 _NATIVE_PAIR = get_turbulent_shear_kernel_st1956
 _NATIVE_SYSTEM = get_turbulent_shear_kernel_st1956_via_system_state
+_NATIVE_EVALUATE = _pair
+_NATIVE_SYSTEM_EVALUATE = _system

@@ -1,5 +1,20 @@
 [
   {
+    "id": "SaffmanTurner1956Collisions",
+    "type": "article-journal",
+    "title": "On the collision of drops in turbulent clouds",
+    "author": [
+      {"family": "Saffman", "given": "P. G."},
+      {"family": "Turner", "given": "J. S."}
+    ],
+    "issued": {"date-parts": [[1956, 5]]},
+    "container-title": "Journal of Fluid Mechanics",
+    "volume": "1",
+    "issue": "1",
+    "page": "16-30",
+    "DOI": "10.1017/S0022112056000020"
+  },
+  {
     "id": "GopalakrishnanHogan2011Passage",
     "type": "article-journal",
     "title": "Determination of the Transition Regime Collision Kernel from Mean First Passage Times",
