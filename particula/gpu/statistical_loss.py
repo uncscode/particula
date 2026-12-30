@@ -96,10 +96,9 @@ def _record_loss(
         mark("dilution.decay")
     if not live:
         return
-    # The fast sphere can return zero before evaluating the model, e.g.
-    # when the mean free path underflows. Survivors alone cannot tell us.
-    guarded = optimized and geometry == "spherical"
-    if geometry is not None and (not guarded or removed):
+    # Transport guards can return zero for any shape in either mode.
+    # A zero sink cannot distinguish those cases from genuine survival.
+    if geometry is not None and removed:
         mark(f"wall.{geometry}")
     mark(
         "loss.statistical.binomial"

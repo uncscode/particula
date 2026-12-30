@@ -56,9 +56,9 @@
     "_record_loss": {
       "decisions": [
         {"branch": "dilution.decay", "status": "mapped", "reason": "Positive supplied frequency in s⁻¹ times duration in s. Gas columns decay even for binomial particles. With no gas, require live expected weights and exclude the fused zero-depth copy. No flow inference.", "scope": "dilution.decay"},
-        {"branch": "wall.spherical", "status": "mapped", "reason": "Thin-layer diffusion plus settling for live neutral spheres. The optimized path requires positive removal because its transport guard can bypass the equation. This can omit a valid zero-removal step.", "scope": "wall.spherical"},
-        {"branch": "wall.rectangular", "status": "mapped", "reason": "Live neutral walls only. Area-weighted sides and vertical settling in an upright box.", "scope": "wall.rectangular"},
-        {"branch": "wall.cylindrical", "status": "mapped", "reason": "Live neutral walls only. The equivalent square has side 2R, so 1/L + 1/W = 1/R and the cap term retains the actual height.", "scope": "wall.cylindrical"},
+        {"branch": "wall.spherical", "status": "mapped", "reason": "Thin-layer diffusion plus settling for neutral spheres with positive removal. Transport guards in either mode can mimic a valid zero-removal step.", "scope": "wall.spherical"},
+        {"branch": "wall.rectangular", "status": "mapped", "reason": "Neutral walls with positive removal only. Area-weighted sides and vertical settling in an upright box.", "scope": "wall.rectangular"},
+        {"branch": "wall.cylindrical", "status": "mapped", "reason": "Neutral walls with positive removal only. The equivalent square has side 2R, so 1/L + 1/W = 1/R and the cap term retains the actual height.", "scope": "wall.cylindrical"},
         {"branch": "loss.statistical.expected", "status": "pending", "reason": "Expected wet weights, including complete removal. No inference about actual draws.", "scope": "loss.statistical.expected"},
         {"branch": "loss.statistical.binomial", "status": "pending", "reason": "Integral thinning, including deterministic limits. This selects the scheme without asserting ticket consumption.", "scope": "loss.statistical.binomial"},
         {"branch": "loss.statistical.sink.optimized.cpu", "status": "pending", "reason": "Warp CPU shares the optimized kernels but can force one lane per block. The launch alone cannot prove cooperative reduction.", "scope": "loss.statistical.sink.optimized.cpu"},
