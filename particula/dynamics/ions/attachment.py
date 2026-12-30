@@ -1,10 +1,12 @@
 """LF2013 air-ion attachment at 298.15 K and 101325 Pa.
 
 Coefficients describe conductive particles and are in m^3/s. Polynomial fits
-are valid only over the per-charge radius intervals in the published tables.
+are valid only over the per-charge radius intervals in the bundled tables.
 They omit fluxes below 1e-15 m^3/s; omitted values are not extrapolated.
 
-Reference: Lopez-Yglesias and Flagan (2013), Aerosol Science and Technology,
+The source of the exact bundled 24-term fits remains unverified.
+
+Model: López-Yglesias and Flagan (2013), Aerosol Science and Technology,
 47, 688–704, https://doi.org/10.1080/02786826.2013.783684.
 """
 
@@ -22,7 +24,7 @@ ATTACHMENT_CUTOFF = 1e-15
 
 @lru_cache(maxsize=1)
 def _tables():
-    """Load immutable published coefficients, preserving decimal precision."""
+    """Load immutable bundled coefficients, preserving decimal precision."""
     directory = (
         Path(__file__).resolve().parents[2] / "util" / "lf2013_coagulation"
     )

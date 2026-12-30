@@ -217,6 +217,7 @@ def _get_rates(stage, box, production, recombination, omitted, uses):
     count = stage.count[box]
     active = count > 0
     rates = np.zeros((len(count), 2))
+    fitted = np.zeros_like(rates, dtype=bool) if uses is not None else None
     radius = np.cbrt(
         (stage.mass[box, active] / stage.density).sum(1) * (3 / (4 * np.pi))
     )
@@ -232,15 +233,15 @@ def _get_rates(stage, box, production, recombination, omitted, uses):
                 coefficient, available, count[active], volume
             )
             if uses is not None:
-                if np.any(~below & (rates[active, polarity] > 0)):
-                    uses.add("ion.attachment.lf2013.centered")
+                fitted[active, polarity] = ~below
                 if np.any(below):
                     uses.add("ion.attachment.bound")
-    return np.r_[
+    hazards = np.r_[
         production * volume,
         _get_frequency(recombination, positive, negative, volume),
         rates.ravel(),
     ]
+    return hazards, fitted
 
 
 def _change(values, index, amount):
@@ -293,13 +294,16 @@ def _apply_event(stage, box, event, columns):
         count[daughter] = amount
 
 
-def _record_race(uses, rates):
-    """Every competing hazard affects the wait, even on overshoot."""
+def _record_race(uses, prefix, fitted):
+    """Count only channels with nonzero width in the sampled distribution."""
     uses.add("ion.population.direct")
-    if rates[0] > 0:
+    if prefix[0] > 0:
         uses.add("ion.population.production")
-    if rates[1] > 0:
+    if prefix[1] > prefix[0]:
         uses.add("ion.population.recombination")
+    # A positive rate can disappear when added to a much larger total.
+    if np.any(fitted.ravel() & (prefix[2:] > prefix[1:-1])):
+        uses.add("ion.attachment.lf2013.centered")
 
 
 def _advance_numpy(
@@ -319,7 +323,7 @@ def _advance_numpy(
         for event_count in range(max_events + 1):
             if elapsed >= duration:
                 break
-            rates = _get_rates(
+            rates, fitted = _get_rates(
                 stage, box, production, recombination, omitted, uses
             )
             prefix = np.cumsum(rates)
@@ -329,7 +333,7 @@ def _advance_numpy(
             if total == 0:
                 break
             if uses is not None:
-                _record_race(uses, rates)
+                _record_race(uses, prefix, fitted)
             wait = -np.log1p(-get_statistical_ticket(key, counter)) / total
             counter += 1
             if wait > duration - elapsed:

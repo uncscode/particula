@@ -1003,17 +1003,23 @@ print(table.cite().explain("LopezYglesias2013Flux"))
 print(transport.cite().explain("Stow2017Mobility"))
 ```
 
-The fitted value is about 1.74 × 10⁻¹² m³/s. It uses the positive air-ion
-row of [López-Yglesias and Flagan (2013)](https://doi.org/10.1080/02786826.2013.783684)
-(P1 Parameterization). S1 and S2 apply at 298.15 K and 101325 Pa.
-Check the radius limits for each polarity and integer charge within
-0.2 nm–10 µm. The packaged rows extend to ±100 elementary charges.
-The paper's appendix describes air-ion files through ±10. The provenance
-of the additional rows remains unverified. For a repulsive pair below its
-row minimum, the default rejects the query. Explicit lower and upper
-bounds give zero and 10⁻¹⁵ m³/s. Only a returned fit earns table credit,
-including in a mixed array. The legacy `lf2013_coag_full` utility can
-also select other flux tables. Missing entries alone earn no credit.
+The fitted value is about 1.74 × 10⁻¹² m³/s. The report credits
+[López-Yglesias and Flagan (2013)](https://doi.org/10.1080/02786826.2013.783684)
+for the flux model (P1 Process). The example uses the positive air-ion
+table S2. S1 and S2 apply at 298.15 K and 101325 Pa. Check the radius
+limits for each polarity and integer charge within 0.2 nm–10 µm.
+
+The [Caltech archive](https://authors.library.caltech.edu/records/3d8n9-e1k40)
+has 12-term fits through ±10 elementary charges for air ions and ±2 for
+water ions. Particula ships 24-term fits through ±100. The coefficients
+differ even for neutral particles. The exact source of the bundled fits
+remains unverified at every charge.
+
+For a repulsive pair below its row minimum, the default rejects the query.
+Explicit lower and upper bounds give zero and 10⁻¹⁵ m³/s. Only a returned
+fit earns model credit, including in a mixed array. The legacy
+`lf2013_coag_full` utility can also select other flux tables. Missing entries
+alone earn no credit.
 
 The mobility estimate is about 1.20 × 10⁻¹² m³/s. With a fixed collision
 cross section, [Stow et al., Eq. (1)](https://doi.org/10.1021/acs.analchem.7b01729)
@@ -1026,9 +1032,11 @@ transport laws. When the kinetic cutoff forces every rate to zero, only
 the contact, kinetic and cutoff scopes remain.
 
 For a direct NumPy `advance_statistical_ions` call, a fitted attachment
-hazard affects the [waiting time](https://doi.org/10.1021/j100540a008)
-even if no event occurs before the interval ends. Failed updates discard
-the evidence. [Pair production and recombination](https://doi.org/10.5194/acp-22-12443-2022)
+hazard counts if it increases the cumulative rate used to sample the
+[waiting time](https://doi.org/10.1021/j100540a008), even if no event
+occurs before the interval ends. A rate lost to rounding adds no credit.
+Failed updates discard the evidence.
+[Pair production and recombination](https://doi.org/10.5194/acp-22-12443-2022)
 alone earn no table credit. Preparing an ion source, excluding ion-only
 particles from condensation or exporting neutral products cannot establish
 attachment. Coupled simulation steps and Warp calls have no observed ion

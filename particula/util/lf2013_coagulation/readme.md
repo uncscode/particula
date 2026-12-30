@@ -1,7 +1,12 @@
 # Supplemental Information: Ion-Aerosol Flux Coefficients and the Steady State Charge Distribution of Aerosols in a Bipolar Ion Environment, doi: 10.1080/02786826.2013.783684
 
-This table lists text file names included in the supplemental files
-besides a description of their contents. Each row in a text file contains
+The table below describes the files bundled with Particula.
+The [Caltech supplement](https://authors.library.caltech.edu/records/3d8n9-e1k40)
+for the flux model has 12-term flux fits, while these files use 24 terms.
+Their coefficients differ even at charge zero. The provenance of the exact
+bundled flux coefficients remains unverified across all charge states.
+
+Each row in a text file contains
 the particle charge described by the fit followed by the 12 ($I=11$),
 or 24 ($I=23$) for flux coefficients, fit coefficients, $B_{i}(k)$,
 the minimum relative error of the fit, the maximum relative error

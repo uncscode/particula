@@ -1,4 +1,4 @@
-"""Condition the published LF2013 polynomials for portable fp64 evaluation."""
+"""Condition the bundled LF2013 polynomials for portable fp64 evaluation."""
 
 from decimal import Decimal, localcontext
 from functools import lru_cache
@@ -15,12 +15,13 @@ def centered_attachment_tables():
     -100..100, and 24 polynomial coefficients followed by log-radius center,
     log-radius half-width, minimum radius and maximum radius [m].
 
-    The published polynomial is in log10(radius [m]). Direct fp64 evaluation
+    The bundled polynomial is in log10(radius [m]). Direct fp64 evaluation
     suffers cancellation. Decimal arithmetic at 70 digits changes its basis
     to x=(log10(radius)-center)/half_width, with x in [-1, 1]. This is an
-    algebraic transformation of the published decimal coefficients, not a new
+    algebraic transformation of the bundled decimal coefficients, not a new
     fit, interpolation or extrapolation. Arrays can be uploaded once to Warp.
-    Source: https://doi.org/10.1080/02786826.2013.783684, tables S1 and S2.
+    Model: https://doi.org/10.1080/02786826.2013.783684, tables S1 and S2.
+    The archived 12-term fits differ from the bundled 24-term coefficients.
     """
     directory = (
         Path(__file__).resolve().parents[2] / "util" / "lf2013_coagulation"
