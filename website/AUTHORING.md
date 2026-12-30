@@ -49,6 +49,11 @@ downloads or its published results. Shared menu entries do not count as
 article references. Chrome also verifies the Handbook download links on
 the Theory landing page at both widths. Changes confined to the edition
 metadata, its test or the Handbook README can use the shorter selection.
+The same policy covers the Python CI workflow and queue replay, Handbook
+release automation, helper skill instructions and their validation guide,
+and AIOMFAC Python modules and tests outside package initializers. These
+paths do not render numbered articles. Affected articles still take
+precedence and any unclassified path still triggers a full run.
 
 The Git tree determines the two rotating pages, so retrying
 the same content repeats the selection. Chrome logs both picks. Article
