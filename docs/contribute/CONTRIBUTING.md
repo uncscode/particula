@@ -546,7 +546,7 @@ when the given name is absent. Pandoc can read a joined hyphenated particle
 as part of the family name. CSL JSON preserves the separate fields. TeX styles apply typographic conventions
 to punctuation and spacing. Check the typeset bibliography against the source.
 It supports the remaining printable ASCII characters and letters with grave, acute,
-circumflex, tilde, diaeresis, ring or cedilla accents decomposable onto ASCII.
+circumflex, tilde, diaeresis, ring, caron or cedilla accents decomposable onto ASCII.
 DOIs and URLs use literal printable ASCII without braces or backslashes.
 Unsupported characters, CSL markup and ambiguous personal-name separators
 raise an error before the destination is opened. Use CSL JSON for those

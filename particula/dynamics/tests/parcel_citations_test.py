@@ -44,7 +44,7 @@ def _layer():
     )
 
 
-def test_calculated_and_prescribed_parcel_heat(trace):
+def test_calculated_and_prescribed_parcel_heat(trace, tmp_path):
     """An equal temperature history cannot identify the source of W/kg."""
     args = _layer()
     options = dict(updraft=0.0, timestep=1.0, steps=2, phase_exchange=False)
@@ -75,6 +75,9 @@ def test_calculated_and_prescribed_parcel_heat(trace):
     )
     assert "Crnivec2019HeatingRates" in computed.cite().data()["works"]
     assert "Sageev1984LaserHeating" not in computed.cite().data()["works"]
+    bibliography = tmp_path / "heating.bib"
+    computed.cite().export(bibliography, format="bibtex")
+    assert r"{\v{C}}rnivec" in bibliography.read_text()
     for run in (control, prescribed):
         assert _uses(run.cite()) == {
             "parcel.thermodynamics",

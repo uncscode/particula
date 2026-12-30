@@ -35,7 +35,11 @@ _SPECIAL.update(
     }
 )
 _ACCENTS = dict(
-    zip("\u0300\u0301\u0302\u0303\u0308\u030a\u0327", "`'^~\"rc", strict=True)
+    zip(
+        "\u0300\u0301\u0302\u0303\u0308\u030a\u030c\u0327",
+        "`'^~\"rvc",
+        strict=True,
+    )
 )
 
 

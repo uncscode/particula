@@ -207,7 +207,9 @@ def test_multiletter_accented_families(report, tmp_path):
     from particula.citations._export import export
 
     data = report.data()
-    names = [{"family": family} for family in ("Élise", "Öztürk", "Éé")]
+    names = [
+        {"family": family} for family in ("Élise", "Öztürk", "Éé", "Črnivec")
+    ]
     data["works"]["ExampleData"]["work"]["author"] = names
     out = tmp_path / "refs.bib"
     losses = export(data, out, "bibtex")
