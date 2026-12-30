@@ -23,13 +23,25 @@ def test_quadratic_daughters_on_unequal_mass_intervals():
     and mass fraction are 6u²-4u³ and 4u³-3u⁴. For M=4 mass units the
     intervals [1,2] and [2,4] contain 11/16 and 1 pieces weighing 67/64
     and 11/4 units. Solving L+R=count and aL+bR=mass on each [a,b]
-    gives (21,23)/64 and (5,3)/8. Below 1 there is no projection.
+    gives (21,23)/64 and (5,3)/8. At M=2 the one resolved piece weighs
+    2(1-5/16)=11/8 units, split as (5,3)/8 pieces. At M=1 both pieces
+    are fines. No daughter can be heavier than its parent.
     """
     resolved, fines = _yields(
         _MASS, lambda m, parent: 12 * (m / parent) * (1 - m / parent) / parent
     )
-    assert_allclose(resolved[:, 2], np.array([21, 63, 24]) / 64, rtol=_RTOL)
-    assert_allclose(fines[:, 2], [5 / 16, 13 / 256 * 4e-18], rtol=_RTOL)
+    assert_allclose(
+        resolved,
+        np.array([[0, 40, 21], [0, 24, 63], [0, 0, 24]]) / 64,
+        rtol=_RTOL,
+        atol=0,
+    )
+    assert_allclose(
+        fines,
+        [[2, 1, 5 / 16], [1e-18, 5 / 8 * 1e-18, 13 / 256 * 4e-18]],
+        rtol=_RTOL,
+        atol=0,
+    )
 
 
 def _uniform_breakup(rates):

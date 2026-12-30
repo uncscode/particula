@@ -19,7 +19,7 @@ _U = 2.0**-16  # m/s
 
 
 def test_signed_weak_drift_splits_the_faces():
-    """Check the odd flux even when the chamber total is almost neutral.
+    """Resolve the signed split and shared enhancement of opposite faces.
 
     Particula contributors (2026), Electric drift through a vertical wall pair
     https://github.com/uncscode/particula/blob/56bc9b858b56065d76dd801661acaa744dc6c691/docs/guide/processes/wall-loss.md#electric-drift-through-a-vertical-wall-pair
@@ -27,7 +27,9 @@ def test_signed_weak_drift_splits_the_faces():
     Subtract the two constant-flux solutions for synthetic drifts ±v.
     The high minus low speed equals v and their ratio is exp(v/u).
     Subtracting two O(u) speeds costs up to 2e4 in relative precision
-    here. The ratio needs only a few binary64 rounding units.
+    here. The ratio and sum need only a few binary64 rounding units.
+    For p=v/u the mean divided by u is (p/2)coth(p/2). At |p| ≤ 2e-4
+    the first omitted term, -p⁴/720, has magnitude below 2.3e-18.
     """
     speed = _U * np.array([1, 3, 2, 4])
     pe = np.array([-9e-5, 5e-5, 1.1e-4, -2e-4])
@@ -35,6 +37,7 @@ def test_signed_weak_drift_splits_the_faces():
     low, high = _absorbing_face_velocities(speed, drift)
     assert_allclose(high - low, drift, rtol=1e-11)
     assert_allclose(high / low, np.exp(pe), rtol=2e-15)
+    assert_allclose(low + high, 2 * speed * (1 + pe**2 / 12), rtol=2e-15)
 
 
 def test_angular_fourth_moment_of_weak_drift():
