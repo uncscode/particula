@@ -16,7 +16,24 @@ def _finite(value):
     )
 
 
-def gas_query(*scopes, select=None, check_dispatch=None):
+def _evaluate(calculate, args, kwargs, check_dispatch, dispatch):
+    """Return the numerical result and whether native dispatch qualified."""
+    if check_dispatch is not None and not check_dispatch(
+        args[0] if args else kwargs.get("self")
+    ):
+        return call_unobserved(calculate, *args, **kwargs), False
+    if dispatch is None:
+        return call_unobserved(calculate, *args, **kwargs), True
+    # The calculation reports which functions actually ran.
+    token = dispatch.set(False)
+    try:
+        result = call_unobserved(calculate, *args, **kwargs)
+        return result, dispatch.get()
+    finally:
+        dispatch.reset(token)
+
+
+def gas_query(*scopes, select=None, check_dispatch=None, dispatch=None):
     """Publish direct uses only after validation and a finite native return.
 
     A selector receives explicitly supplied arguments, so a caller can
@@ -38,14 +55,13 @@ def gas_query(*scopes, select=None, check_dispatch=None):
             if _current() is None:
                 return call_unobserved(calculate, *args, **kwargs)
             with suppress():
-                # A substituted child can restore its method before returning.
-                if check_dispatch is not None and not check_dispatch(
-                    args[0] if args else kwargs.get("self")
-                ):
-                    return call_unobserved(calculate, *args, **kwargs)
-                result = call_unobserved(calculate, *args, **kwargs)
-            if not all(type(key) is str for key in kwargs) or not _finite(
-                result
+                result, native = _evaluate(
+                    calculate, args, kwargs, check_dispatch, dispatch
+                )
+            if (
+                not native
+                or not all(type(key) is str for key in kwargs)
+                or not _finite(result)
             ):
                 return result
             supplied = parameters.bind(*args, **kwargs).arguments

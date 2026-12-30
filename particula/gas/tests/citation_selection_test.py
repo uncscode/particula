@@ -70,6 +70,27 @@ def test_air_query_requires_native_dispatch(monkeypatch, name):
     assert not run.cite().snapshots()
 
 
+def test_air_query_checks_the_conversion_used_after_a_callback(monkeypatch):
+    """A diagnostic can replace the converter after the query begins."""
+    from particula.gas.properties import kinematic_viscosity as air
+
+    original = air.get_kinematic_viscosity
+
+    def substitute(**kwargs):
+        air.get_kinematic_viscosity = original
+        return 1.8e-5
+
+    def diagnostic(message, flag):
+        monkeypatch.setattr(air, "get_kinematic_viscosity", substitute)
+
+    with citations.collect() as run, np.errstate(under="call", call=diagnostic):
+        result = gas.get_kinematic_viscosity_via_system_state(
+            np.float64(1e-200), 1.0
+        )
+    assert result == 1.8e-5
+    assert not run.cite().snapshots()
+
+
 def test_failed_or_indirect_gas_queries_do_not_publish():
     """A rejected conversion and incidental shear work leave no uses."""
     from particula.dynamics.coagulation.turbulent_shear_kernel import (

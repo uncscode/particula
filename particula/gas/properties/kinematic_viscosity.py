@@ -18,6 +18,8 @@ References:
 
 """
 
+from contextvars import ContextVar
+
 from particula._citation_guard import call_unobserved, current_witness
 from particula.gas._citations import gas_query
 from particula.gas.properties import dynamic_viscosity as viscosity
@@ -34,23 +36,15 @@ from particula.util.validate_inputs import validate_inputs
 _KINEMATIC = "gas.viscosity.kinematic"
 _AIR_USES = viscosity._DEFAULT_USES | {_KINEMATIC}
 _NATIVE_LAW = _unobserved_viscosity
-
-
-def _native_air_dispatch(_=None):
-    """Check the law and conversion before and after a direct query."""
-    return (
-        _unobserved_viscosity is _NATIVE_LAW
-        and get_kinematic_viscosity is _NATIVE_CONVERSION
-        and _unobserved_conversion is _NATIVE_RATIO
-    )
+_air_dispatch: ContextVar[bool | None] = ContextVar(
+    "air_dispatch", default=None
+)
 
 
 def _air_uses(supplied, result):
     """Distinguish explicit reference values from the air defaults."""
-    if (
-        not _native_air_dispatch()
-        or not _positive_real(result)
-        or not all(_positive_real(value) for value in supplied.values())
+    if not _positive_real(result) or not all(
+        _positive_real(value) for value in supplied.values()
     ):
         return ()
     uses = set(_AIR_USES)
@@ -98,7 +92,7 @@ def get_kinematic_viscosity(
     return dynamic_viscosity / fluid_density
 
 
-@gas_query(select=_air_uses, check_dispatch=_native_air_dispatch)
+@gas_query(select=_air_uses, dispatch=_air_dispatch)
 @validate_inputs({"temperature": "positive", "fluid_density": "positive"})
 def get_kinematic_viscosity_via_system_state(
     temperature: float,
@@ -163,6 +157,8 @@ def get_kinematic_viscosity_via_system_state(
     )
     if witness := current_witness():
         witness.viscosity(law, calculate, dynamic_viscosity, result)
+    if _air_dispatch.get() is not None:
+        _air_dispatch.set(law is _NATIVE_LAW and calculate is _NATIVE_RATIO)
     return result
 
 
