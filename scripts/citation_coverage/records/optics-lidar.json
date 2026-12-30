@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "module": "particula/optics/lidar.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "optics/methods.json",
+  "imports": ["from numpy.typing import ArrayLike, NDArray",
+              "from particula.optics._citations import array_result",
+              "from particula.optics.population import _nonnegative",
+              "from scipy.special import exprel",
+              "import numpy as np"],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Bind imports, constants and definitions. Importing this module runs no optical calculation."}
+      ],
+      "calls": {}
+    },
+    "_has_mask": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Validate or detach supplied coordinates before use. This step does not select an optical model."}
+      ],
+      "calls": {
+        "_has_mask": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "any": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "bool": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "isinstance": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "np.ma.is_masked": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    },
+    "_profile_array": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Validate or detach supplied coordinates before use. This step does not select an optical model."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "_has_mask": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "_nonnegative": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.errstate": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    },
+    "_sum_gate_returns": {
+      "decisions": [
+        {"branch": "sum gate returns", "reason": "Accumulate attenuated contributions with separate binary exponents to preserve faint gates.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "float": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.frexp": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.ldexp": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.max": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.square": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.sum": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."}
+      }
+    },
+    "get_lidar_gate_integral": {
+      "decisions": [
+        {"branch": "lidar", "reason": "Single-scattering integral of differential backscatter times two-way transmission over intersected layers. No instrument response, range spreading or inversion.", "status": "mapped", "scope": "optics.lidar"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "_profile_array": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "_sum_gate_returns": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "array_result": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "enumerate": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "exprel": {"status": "unindexed", "reason": "Special function or numerical routine. Independent implementation source unverified."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.cumsum": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.diff": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.empty": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.errstate": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.exp": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.max": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.maximum": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.minimum": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.searchsorted": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "slice": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "zip": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."}
+      }
+    }
+  }
+}

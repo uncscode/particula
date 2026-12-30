@@ -1,0 +1,380 @@
+[
+  {
+    "id": "BohrenHuffmanSmallParticles",
+    "type": "book",
+    "title": "Absorption and Scattering of Light by Small Particles",
+    "author": [
+      {
+        "family": "Bohren",
+        "given": "Craig F."
+      },
+      {
+        "family": "Huffman",
+        "given": "Donald R."
+      }
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          1998
+        ]
+      ]
+    },
+    "DOI": "10.1002/9783527618156",
+    "publisher": "Wiley"
+  },
+  {
+    "id": "AdenKerker1951",
+    "type": "article-journal",
+    "title": "Scattering of Electromagnetic Waves from Two Concentric Spheres",
+    "author": [
+      {
+        "family": "Aden",
+        "given": "Arthur L."
+      },
+      {
+        "family": "Kerker",
+        "given": "Milton"
+      }
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          1951
+        ]
+      ]
+    },
+    "DOI": "10.1063/1.1699834",
+    "container-title": "Journal of Applied Physics",
+    "volume": "22",
+    "page": "1242-1246"
+  },
+  {
+    "id": "HansenTravis1974",
+    "type": "article-journal",
+    "title": "Light scattering in planetary atmospheres",
+    "author": [
+      {
+        "family": "Hansen",
+        "given": "James E."
+      },
+      {
+        "family": "Travis",
+        "given": "Larry D."
+      }
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          1974
+        ]
+      ]
+    },
+    "DOI": "10.1007/BF00168069",
+    "container-title": "Space Science Reviews",
+    "volume": "16",
+    "page": "527-610"
+  },
+  {
+    "id": "Wiscombe1977DeltaM",
+    "type": "article-journal",
+    "title": "The Delta-M Method: Rapid Yet Accurate Radiative Flux Calculations for Strongly Asymmetric Phase Functions",
+    "author": [
+      {
+        "family": "Wiscombe",
+        "given": "W. J."
+      }
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          1977
+        ]
+      ]
+    },
+    "DOI": "10.1175/1520-0469(1977)034<1408:TDMRYA>2.0.CO;2",
+    "container-title": "Journal of the Atmospheric Sciences",
+    "volume": "34",
+    "page": "1408-1422"
+  },
+  {
+    "id": "Stamnes1988DiscreteOrdinates",
+    "type": "article-journal",
+    "title": "Numerically stable algorithm for discrete-ordinate-method radiative transfer in multiple scattering and emitting layered media",
+    "author": [
+      {
+        "family": "Stamnes",
+        "given": "Knut"
+      },
+      {
+        "family": "Tsay",
+        "given": "S-Chee"
+      },
+      {
+        "family": "Wiscombe",
+        "given": "Warren"
+      },
+      {
+        "family": "Jayaweera",
+        "given": "Kolf"
+      }
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          1988
+        ]
+      ]
+    },
+    "DOI": "10.1364/AO.27.002502",
+    "container-title": "Applied Optics",
+    "volume": "27",
+    "page": "2502-2509"
+  },
+  {
+    "id": "Petters2008Growth",
+    "type": "article-journal",
+    "title": "A single parameter representation of hygroscopic growth and cloud condensation nucleus activity - Part 2: Including solubility",
+    "author": [
+      {
+        "family": "Petters",
+        "given": "M. D."
+      },
+      {
+        "family": "Kreidenweis",
+        "given": "S. M."
+      }
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          2008
+        ]
+      ]
+    },
+    "DOI": "10.5194/acp-8-6273-2008",
+    "container-title": "Atmospheric Chemistry and Physics",
+    "volume": "8",
+    "page": "6273-6279"
+  },
+  {
+    "id": "Burton2025Lidar",
+    "type": "article-journal",
+    "title": "Aerosol extinction and backscatter Optimal Estimation retrieval for High Spectral Resolution Lidar",
+    "author": [
+      {
+        "family": "Burton",
+        "given": "Sharon P."
+      },
+      {
+        "family": "Hair",
+        "given": "Johnathan W."
+      },
+      {
+        "family": "Hostetler",
+        "given": "Chris A."
+      },
+      {
+        "family": "Fenn",
+        "given": "Marta A."
+      },
+      {
+        "family": "Smith",
+        "given": "John A."
+      },
+      {
+        "family": "Ferrare",
+        "given": "Richard A."
+      }
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          2025
+        ]
+      ]
+    },
+    "DOI": "10.5194/amt-18-6527-2025",
+    "container-title": "Atmospheric Measurement Techniques",
+    "volume": "18",
+    "page": "6527-6543"
+  },
+  {
+    "id": "TSIS1HSRSFullBinned",
+    "type": "dataset",
+    "title": "TSIS-1 Hybrid Solar Reference Spectrum (HSRS) - Full Spectrum Extension",
+    "author": [
+      {
+        "family": "Coddington",
+        "given": "Odele"
+      }
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          2022
+        ]
+      ]
+    },
+    "DOI": "10.25980/249q-fs39",
+    "version": "2",
+    "publisher": "Laboratory for Atmospheric and Space Physics",
+    "URL": "https://lasp.colorado.edu/lisird/data/tsis1_hsrs_binned_fs/",
+    "note": "1 nm binned product, file binned_fs_hybrid_reference_spectrum_c2022-11-30_with_unc.nc"
+  },
+  {
+    "id": "Gasteiger2014REPTRAN",
+    "type": "article-journal",
+    "title": "Representative wavelengths absorption parameterization applied to satellite channels and spectral bands",
+    "author": [
+      {
+        "family": "Gasteiger",
+        "given": "J."
+      },
+      {
+        "family": "Emde",
+        "given": "C."
+      },
+      {
+        "family": "Mayer",
+        "given": "B."
+      },
+      {
+        "family": "Buras",
+        "given": "R."
+      },
+      {
+        "family": "Buehler",
+        "given": "S. A."
+      },
+      {
+        "family": "Lemke",
+        "given": "O."
+      }
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          2014
+        ]
+      ]
+    },
+    "DOI": "10.1016/j.jqsrt.2014.06.024",
+    "container-title": "Journal of Quantitative Spectroscopy and Radiative Transfer",
+    "volume": "148",
+    "page": "99-115"
+  },
+  {
+    "id": "ParticulaEarth4082",
+    "type": "dataset",
+    "title": "Particula Earth reference, full spectral grid (4082 nodes)",
+    "author": [
+      {
+        "literal": "Particula Developers"
+      }
+    ],
+    "version": "1",
+    "URL": "https://github.com/uncscode/particula/blob/4520674598d6113a905762c4575489965da86976/particula/optics/reference_data/gas_full.npz",
+    "note": "gas_full.npz SHA-256 f08ef480333b3bfb6daf5c0972a201d5736d7b95a3738b17f826cf7d6437bf8d"
+  },
+  {
+    "id": "ParticulaEarth217",
+    "type": "dataset",
+    "title": "Particula Earth reference, reduced spectral grid (217 nodes)",
+    "author": [
+      {
+        "literal": "Particula Developers"
+      }
+    ],
+    "version": "1",
+    "URL": "https://github.com/uncscode/particula/blob/4520674598d6113a905762c4575489965da86976/particula/optics/reference_data/gas_reduced.npz",
+    "note": "gas_reduced.npz SHA-256 92ddac24d33d8966ca1226f54a8c67ff84b83f68fc24e7512315a026eb648834"
+  },
+  {
+    "id": "ParticulaEarthProfileV1",
+    "type": "dataset",
+    "title": "AFGL US standard atmosphere and REPTRAN quadrature",
+    "author": [
+      {
+        "literal": "Particula Developers"
+      }
+    ],
+    "version": "1",
+    "URL": "https://github.com/uncscode/particula/blob/4520674598d6113a905762c4575489965da86976/particula/optics/reference_data/gas-reference.md",
+    "note": "Shared vertical profile and precomputed gas absorption from libRadtran 2.0.6. The full and reduced files use distinct spectral grids."
+  },
+  {
+    "id": "Anderson1986AFGL",
+    "type": "document",
+    "title": "AFGL Atmospheric Constituent Profiles (0-120km)",
+    "author": [
+      {
+        "family": "Anderson",
+        "given": "G. P."
+      },
+      {
+        "family": "Clough",
+        "given": "S. A."
+      },
+      {
+        "family": "Kneizys",
+        "given": "F. X."
+      },
+      {
+        "family": "Chetwynd",
+        "given": "J. H."
+      },
+      {
+        "family": "Shettle",
+        "given": "E. P."
+      }
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          1986,
+          5,
+          15
+        ]
+      ]
+    },
+    "publisher": "Air Force Geophysics Laboratory",
+    "URL": "https://ntrl.ntis.gov/NTRL/dashboard/searchResults/titleDetail/ADA175173.xhtml",
+    "note": "AFGL-TR-86-0110, Environmental Research Papers No. 954"
+  },
+  {
+    "id": "LibRadtran206",
+    "type": "software",
+    "title": "libRadtran",
+    "author": [
+      {
+        "family": "Mayer",
+        "given": "Bernhard"
+      },
+      {
+        "family": "Emde",
+        "given": "Claudia"
+      },
+      {
+        "family": "Jakub",
+        "given": "Fabian"
+      },
+      {
+        "family": "Kylling",
+        "given": "Arve"
+      }
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          2024,
+          12,
+          24
+        ]
+      ]
+    },
+    "version": "2.0.6",
+    "URL": "https://libradtran.org/doku.php",
+    "note": "Version 2.0.6, uvspec molecular layer diagnostics"
+  }
+]

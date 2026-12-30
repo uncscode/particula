@@ -1,0 +1,267 @@
+{
+  "schema_version": 1,
+  "module": "particula/optics/solar.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "optics/methods.json",
+  "imports": ["from dataclasses import dataclass",
+              "from datetime import datetime, timezone",
+              "from functools import lru_cache",
+              "from numpy.typing import ArrayLike",
+              "from particula.optics._citations import array_result, contributing, record_reference, record_sun, staged",
+              "from particula.optics._spectral import finite_array, interfaces, spectral_values, wavelengths",
+              "from particula.optics.column import SpectralColumn",
+              "from particula.util.constants import BOLTZMANN_CONSTANT, GAS_CONSTANT, MOLECULAR_WEIGHT_AIR, STANDARD_GRAVITY",
+              "from pathlib import Path",
+              "from scipy.special import logsumexp",
+              "import numpy as np"],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Bind imports, constants and definitions. Importing this module runs no optical calculation."}
+      ],
+      "calls": {
+        "Path": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "Path(__file__).with_name": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "SolarInput": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Define the fields and interface of SolarInput. Construction and calculation paths are reviewed separately."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "SolarInput.__init__": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Validate or detach supplied coordinates before use. This step does not select an optical model."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "finite_array": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "len": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.ndim": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "object.__setattr__": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "spectral_values": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "wavelengths": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "SolarPosition": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Define the fields and interface of SolarPosition. Construction and calculation paths are reviewed separately."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "solar_position": {
+      "decisions": [
+        {"branch": "remaining evidence", "reason": "Solar longitude, equation of time and geometric angles depend on the supplied UTC time and location. Exact approximation and edition remain unverified.", "status": "unresolved"}
+      ],
+      "calls": {
+        "SolarPosition": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "float": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "np.arccos": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.arcsin": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.arctan2": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.clip": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.cos": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.deg2rad": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.rad2deg": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.sin": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.tan": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "time.astimezone": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "time.utcoffset": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "utc.timestamp": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "_extraterrestrial": {
+      "decisions": [
+        {"branch": "extraterrestrial", "reason": "Cache the bundled two-column TSIS table. Loading alone supplies no evidence.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "lru_cache": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "np.loadtxt": {"status": "reviewed", "reason": "Read the bundled table. Attribute only retained fields."}
+      }
+    },
+    "solar_irradiance": {
+      "decisions": [
+        {"branch": "tsis", "reason": "Interpolate the binned irradiance at one astronomical unit and convert per nanometre to per metre. Check both cached arrays before selecting the edition.", "status": "mapped", "scope": "optics.tsis"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "_extraterrestrial": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "np.interp": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "record_sun": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "wave.max": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "wave.min": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "wavelengths": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "EarthReference": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Define the fields and interface of EarthReference. Construction and calculation paths are reviewed separately."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "_gas_reference": {
+      "decisions": [
+        {"branch": "gas reference", "reason": "Cache immutable float arrays by grid. The initial lookup can be discarded for custom wavelengths.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "data[key].astype": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "lru_cache": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "np.load": {"status": "reviewed", "reason": "Read the bundled table. Attribute only retained fields."},
+        "result.values": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "value.setflags": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "_solar_band_energy": {
+      "decisions": [
+        {"branch": "tsis", "reason": "Compute overlap lengths with 1 nm bins for native daylight normalization. The retained solar sample establishes the edition.", "status": "mapped", "scope": "optics.tsis"}
+      ],
+      "calls": {
+        "_extraterrestrial": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "np.cumsum": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.diff": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.diff(np.interp(bounds * 1000000000.0, edges, cumulative), axis=-1).ravel": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.interp": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."}
+      }
+    },
+    "_profile_grid": {
+      "decisions": [
+        {"branch": "pressure", "reason": "Interpolate log pressure against altitude and extrapolate the lowest slope below sea level. Retain for reference pressures or the below-sea-level absorption extension.", "status": "mapped", "scope": "optics.pressure"},
+        {"branch": "absorption", "reason": "Interpolate cumulative absorption and difference successive interfaces. Below sea level extend the lowest layer using the pressure increment.", "status": "mapped", "scope": "optics.absorption"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "np.arange": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.cumsum": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.diff": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.exp": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.expm1": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.interp": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.log": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.maximum": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.minimum": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.vstack": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.zeros": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "x.astype": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "_gas_band_equivalent": {
+      "decisions": [
+        {"branch": "absorption", "reason": "Derive custom-band depths by matching vertical transmission. Multiple nodes use solar weighting even at night unless gas depths are replaced. One node always has normalized weight one.", "status": "mapped", "scope": "optics.absorption"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "contributing": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "len": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "logsumexp": {"status": "unindexed", "reason": "Special function or numerical routine. Independent implementation source unverified."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.cumsum": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.diff": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.empty": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.maximum": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.searchsorted": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.unique": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.vstack": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.zeros": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "solar_irradiance": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "weights.sum": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "profile_gas_optical_depth": {
+      "decisions": [
+        {"branch": "remaining evidence", "reason": "Integrate ideal gas number density with supplied cross sections. No packaged molecular data are implied.", "status": "unresolved"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "finite_array": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "frac.sum": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "interfaces": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "len": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.diff": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.einsum": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."}
+      }
+    },
+    "get_molecular_scattering_coefficient": {
+      "decisions": [
+        {"branch": "rayleigh", "reason": "Reference optical depth at 101325 Pa scaled by pressure and divided by the temperature-dependent scale height. Scale-height constants remain separate.", "status": "mapped", "scope": "optics.rayleigh"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "array_result": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "finite_array": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.errstate": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    },
+    "get_molecular_backscatter_coefficient": {
+      "decisions": [
+        {"branch": "rayleigh", "reason": "Reuse local scattering and multiply by the ideal Rayleigh backscatter factor. The extra angular factor needs separate evidence.", "status": "mapped", "scope": "optics.rayleigh"}
+      ],
+      "calls": {
+        "get_molecular_scattering_coefficient": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."}
+      }
+    },
+    "molecular_column": {
+      "decisions": [
+        {"branch": "rayleigh", "reason": "Integrate the pressure drop, add supplied gas depth and set ideal Rayleigh moments. No reference atmosphere follows from the supplied grids.", "status": "mapped", "scope": "optics.rayleigh"}
+      ],
+      "calls": {
+        "SpectralColumn": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "finite_array": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "get_molecular_scattering_coefficient": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "interfaces": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "len": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.diff": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.zeros": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "wavelengths": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "earth_reference": {
+      "decisions": [
+        {"branch": "grid full", "reason": "Full nodes or custom-grid band bounds remain in the returned reference even when profile fields are overridden. Retained custom bounds are independent of the quadrature weights.", "status": "mapped", "scope": "optics.grid.full"},
+        {"branch": "grid reduced", "reason": "Retain the 217-node quadrature only when the reduced grid is selected and no different wavelength grid is supplied.", "status": "mapped", "scope": "optics.grid.reduced"},
+        {"branch": "pressure", "reason": "The supplied pressure replaces the molecular scattering input. Retained gas extrapolation below sea level still uses the lowest archived pressure slope.", "status": "mapped", "scope": "optics.pressure"},
+        {"branch": "absorption", "reason": "Use the selected absorption depths only if gas_optical_depth is omitted.", "status": "mapped", "scope": "optics.absorption"},
+        {"branch": "tsis", "reason": "Daylight uses the solar boundary. At night only retained multi-node custom gas averages use the bin irradiances.", "status": "mapped", "scope": "optics.tsis"}
+      ],
+      "calls": {
+        "EarthReference": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "SolarInput": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "_gas_band_equivalent": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "_gas_reference": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "_profile_grid": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "_solar_band_energy": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "contributing": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "float": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "interfaces": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "max": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "molecular_column": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "np.array_equal": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.bincount": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.cos": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.deg2rad": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.unique": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.zeros_like": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "record_reference": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "solar_irradiance": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "solar_position": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "time.astimezone": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "time.astimezone(timezone.utc).isoformat": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "wavelengths": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    }
+  }
+}

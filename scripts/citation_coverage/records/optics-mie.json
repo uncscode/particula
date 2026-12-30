@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "module": "particula/optics/mie.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "optics/methods.json",
+  "imports": ["from numpy.typing import ArrayLike, NDArray",
+              "from particula.optics._citations import record, staged",
+              "from typing import NamedTuple",
+              "import numpy as np"],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Bind imports, constants and definitions. Importing this module runs no optical calculation."}
+      ],
+      "calls": {}
+    },
+    "MieCoefficients": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Define the fields and interface of MieCoefficients. Construction and calculation paths are reviewed separately."}
+      ],
+      "calls": {}
+    },
+    "MieEfficiencies": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Define the fields and interface of MieEfficiencies. Construction and calculation paths are reviewed separately."}
+      ],
+      "calls": {}
+    },
+    "_log_derivative": {
+      "decisions": [
+        {"branch": "remaining evidence", "reason": "Bounded continued fraction for the complex logarithmic derivative. The seed, iteration limit and tolerance need an implementation source.", "status": "unresolved"}
+      ],
+      "calls": {
+        "RuntimeError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "abs": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "complex": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "range": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."}
+      }
+    },
+    "_regular_small": {
+      "decisions": [
+        {"branch": "remaining evidence", "reason": "Small external arguments use a power series. The local truncation criterion is unverified.", "status": "unresolved"}
+      ],
+      "calls": {
+        "RuntimeError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "abs": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "range": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."}
+      }
+    },
+    "_coefficients": {
+      "decisions": [
+        {"branch": "homogeneous", "reason": "Use downward logarithmic derivatives and regular and outgoing radial functions for positive size and contrast. The small-argument series replaces the unstable recurrence only for the regular part.", "status": "mapped", "scope": "optics.homogeneous"}
+      ],
+      "calls": {
+        "RuntimeError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "_log_derivative": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "_regular_small": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "np.all": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.cos": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.empty": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.sin": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.zeros": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "range": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."}
+      }
+    },
+    "get_mie_coefficients": {
+      "decisions": [
+        {"branch": "homogeneous", "reason": "Broadcast relative index and size parameter. Zero size and matched index take no orders. At least one computed coefficient is required. The empirical order cutoff remains unverified.", "status": "mapped", "scope": "optics.homogeneous"}
+      ],
+      "calls": {
+        "MieCoefficients": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "RuntimeError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "_coefficients": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "complex": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "float": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "int": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.cbrt": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.ceil": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.ceil(x + 4.05 * np.cbrt(x) + 2).astype": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.errstate": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.iscomplexobj": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.max": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.ndindex": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.where": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.zeros": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.zeros_like": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "record": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."}
+      }
+    },
+    "get_mie_efficiencies": {
+      "decisions": [
+        {"branch": "homogeneous", "reason": "Convert SI radii and vacuum wavelengths to size in the medium. Accept nested coefficient and reduction evidence together after passivity checks.", "status": "mapped", "scope": "optics.homogeneous"}
+      ],
+      "calls": {
+        "RuntimeError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "_get_efficiencies": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "any": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "get_mie_coefficients": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.errstate": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.iscomplexobj": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    },
+    "_get_efficiencies": {
+      "decisions": [
+        {"branch": "efficiencies", "reason": "Reduce external multipoles for either sphere geometry. Zero padding adds no modes. Enforce zero loss for real indices and correct roundoff only within tolerance. No credit for zero-width arrays.", "status": "mapped", "scope": "optics.efficiencies"}
+      ],
+      "calls": {
+        "MieEfficiencies": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "RuntimeError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "a[..., 1:].conj": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "abs": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "any": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "b.conj": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "b[..., 1:].conj": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.arange": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.clip": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.divide": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.finfo": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.maximum": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.sum": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.where": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.zeros_like": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "record": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."}
+      }
+    }
+  }
+}

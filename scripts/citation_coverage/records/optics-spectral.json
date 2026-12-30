@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "module": "particula/optics/_spectral.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "optics/methods.json",
+  "imports": ["import numpy as np"],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Bind imports, constants and definitions. Importing this module runs no optical calculation."}
+      ],
+      "calls": {}
+    },
+    "finite_array": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Validate or detach supplied coordinates before use. This step does not select an optical model."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "array.setflags": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "np.all": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.array": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.iscomplexobj": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    },
+    "wavelengths": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Validate or detach supplied coordinates before use. This step does not select an optical model."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "finite_array": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.diff": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    },
+    "interfaces": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Validate or detach supplied coordinates before use. This step does not select an optical model."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "finite_array": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.diff": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    },
+    "spectral_values": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Validate or detach supplied coordinates before use. This step does not select an optical model."}
+      ],
+      "calls": {
+        "finite_array": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    },
+    "require_same_grid": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Validate or detach supplied coordinates before use. This step does not select an optical model."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "np.array_equal": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    }
+  }
+}

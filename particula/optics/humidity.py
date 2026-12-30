@@ -2,6 +2,7 @@
 
 import numpy as np
 
+from particula.optics._citations import array_result
 from particula.optics.state import mix_refractive_index
 
 
@@ -13,6 +14,7 @@ def _real_arrays(*values):
     )
 
 
+@array_result("optics.growth")
 def subsaturated_growth(dry_radius, relative_humidity, kappa, kelvin_length):
     """Return the wet radius and water/dry volume ratio at equilibrium.
 

@@ -13,6 +13,8 @@ from numpy.polynomial.legendre import leggauss
 from numpy.typing import NDArray
 from scipy.linalg import expm
 
+from particula.optics._citations import record
+
 
 @dataclass(frozen=True)
 class PolarizedRayleighResult:
@@ -131,8 +133,10 @@ def solve_polarized_rayleigh(
     weight = np.r_[weights / 2, 0.0]
     up, down = _outgoing(float(optical_depth), mu, weight)
     flux_weights = 2 * np.pi * mu * weight
-    return PolarizedRayleighResult(
+    result = PolarizedRayleighResult(
         stokes=np.array([up[-3], up[-2], 0.0, 0.0]),
         reflectance=float(flux_weights @ up[:-1:2]),
         transmittance=float(flux_weights @ down[:-1:2] + down[-1]),
     )
+    record("optics.polarized")
+    return result

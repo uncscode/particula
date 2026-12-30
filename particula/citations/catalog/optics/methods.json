@@ -1,0 +1,385 @@
+{
+  "schema_version": 1,
+  "scopes": [
+    {
+      "id": "optics",
+      "kind": "family",
+      "parents": [
+        "particula"
+      ],
+      "pending": "No one work describes all particle, retrieval and transport calculations."
+    },
+    {
+      "id": "optics.homogeneous",
+      "kind": "method",
+      "parents": [
+        "optics"
+      ]
+    },
+    {
+      "id": "optics.coated",
+      "kind": "method",
+      "parents": [
+        "optics"
+      ]
+    },
+    {
+      "id": "optics.efficiencies",
+      "kind": "method",
+      "parents": [
+        "optics"
+      ]
+    },
+    {
+      "id": "optics.area",
+      "kind": "method",
+      "parents": [
+        "optics"
+      ]
+    },
+    {
+      "id": "optics.angular",
+      "kind": "method",
+      "parents": [
+        "optics"
+      ]
+    },
+    {
+      "id": "optics.mueller",
+      "kind": "method",
+      "parents": [
+        "optics"
+      ]
+    },
+    {
+      "id": "optics.differential",
+      "kind": "method",
+      "parents": [
+        "optics"
+      ]
+    },
+    {
+      "id": "optics.population",
+      "kind": "method",
+      "parents": [
+        "optics"
+      ]
+    },
+    {
+      "id": "optics.growth",
+      "kind": "method",
+      "parents": [
+        "optics"
+      ]
+    },
+    {
+      "id": "optics.fit",
+      "kind": "method",
+      "parents": [
+        "optics"
+      ]
+    },
+    {
+      "id": "optics.beer",
+      "kind": "method",
+      "parents": [
+        "optics"
+      ]
+    },
+    {
+      "id": "optics.hg",
+      "kind": "method",
+      "parents": [
+        "optics"
+      ]
+    },
+    {
+      "id": "optics.lidar",
+      "kind": "method",
+      "parents": [
+        "optics"
+      ]
+    },
+    {
+      "id": "optics.rayleigh",
+      "kind": "method",
+      "parents": [
+        "optics"
+      ]
+    },
+    {
+      "id": "optics.shortwave",
+      "kind": "method",
+      "parents": [
+        "optics"
+      ]
+    },
+    {
+      "id": "optics.delta_m",
+      "kind": "method",
+      "parents": [
+        "optics"
+      ]
+    },
+    {
+      "id": "optics.polarized",
+      "kind": "method",
+      "parents": [
+        "optics"
+      ]
+    },
+    {
+      "id": "optics.tsis",
+      "kind": "method",
+      "parents": [
+        "optics"
+      ]
+    },
+    {
+      "id": "optics.grid.full",
+      "kind": "method",
+      "parents": [
+        "optics"
+      ]
+    },
+    {
+      "id": "optics.grid.reduced",
+      "kind": "method",
+      "parents": [
+        "optics"
+      ]
+    },
+    {
+      "id": "optics.pressure",
+      "kind": "method",
+      "parents": [
+        "optics"
+      ]
+    },
+    {
+      "id": "optics.absorption",
+      "kind": "method",
+      "parents": [
+        "optics"
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "scope": "optics.homogeneous",
+      "work": "BohrenHuffmanSmallParticles",
+      "category": "Theory",
+      "priority": "P1",
+      "locator": "Ch. 4, Eqs. (4.56), (4.57), (4.88) and (4.89)",
+      "evidence": "For a nonmagnetic sphere the relative index and size parameter determine the electric and magnetic coefficients. The radial logarithmic derivative recurs downward. Matched indices and zero radii skip the series."
+    },
+    {
+      "scope": "optics.coated",
+      "work": "AdenKerker1951",
+      "category": "Theory",
+      "priority": "P1",
+      "locator": "p. 1242, abstract and concentric-sphere problem",
+      "evidence": "A plane wave encounters a spherical core surrounded by a concentric shell. The solver matches fields across both interfaces. Pure components and equal indices instead use a homogeneous sphere."
+    },
+    {
+      "scope": "optics.efficiencies",
+      "work": "BohrenHuffmanSmallParticles",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "Ch. 4, Eqs. (4.61)–(4.62), Sec. 4.5 on asymmetry and radiation pressure, Sec. 4.6, Eq. (4.82) on radar backscatter",
+      "evidence": "Sum squared multipole amplitudes for scattering and real parts for extinction, then divide by projected area. Multipole products give the asymmetry factor used to subtract forward momentum from extinction for radiation pressure. The same external-field reduction applies after either boundary solve. Radar backscatter includes the conventional factor of four pi."
+    },
+    {
+      "scope": "optics.area",
+      "work": "BohrenHuffmanSmallParticles",
+      "category": "Definition",
+      "priority": "P3",
+      "locator": "Sec. 3.4, p. 72, efficiency factors",
+      "evidence": "A dimensionless efficiency times the projected area of a sphere gives its cross section in square metres. The conversion takes supplied efficiencies."
+    },
+    {
+      "scope": "optics.angular",
+      "work": "BohrenHuffmanSmallParticles",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "Ch. 4, Eq. (4.74)",
+      "evidence": "Combine supplied electric and magnetic multipoles with the angular functions to obtain the perpendicular and parallel far-field amplitudes."
+    },
+    {
+      "scope": "optics.mueller",
+      "work": "BohrenHuffmanSmallParticles",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "Ch. 4, Eq. (4.77) and following matrix elements",
+      "evidence": "Build the sphere matrix from half sums and differences of squared amplitudes and the real and imaginary parts of the parallel amplitude times the conjugate perpendicular amplitude. Stokes Q is parallel minus perpendicular."
+    },
+    {
+      "scope": "optics.differential",
+      "work": "BohrenHuffmanSmallParticles",
+      "category": "Definition",
+      "priority": "P3",
+      "locator": "Ch. 4, Eqs. (4.75)–(4.77)",
+      "evidence": "The far-field intensity factor gives inverse medium wavenumber squared when converting the raw matrix or squared amplitudes to differential area per steradian."
+    },
+    {
+      "scope": "optics.population",
+      "work": "BohrenHuffmanSmallParticles",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "pp. 79–80, Eq. (3.46) and the mixture sum immediately below",
+      "evidence": "For independent particles, sum the products of cross sections in square metres and number concentrations per cubic metre to obtain bulk coefficients per metre. This applies to the explicit reduction and the forward retrieval sum."
+    },
+    {
+      "scope": "optics.growth",
+      "work": "Petters2008Growth",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "p. 6274, Eqs. (1)–(4), before the solubility correction",
+      "evidence": "For a fixed effective kappa, water volume divided by dry volume equals kappa times relative humidity divided by the difference between the Kelvin factor and relative humidity. The radius form halves the diameter coefficient. Zero Kelvin length gives the flat limit. No partial dissolution model is used."
+    },
+    {
+      "scope": "optics.fit",
+      "work": "SciPyLeastSquares",
+      "category": "Implementation",
+      "priority": "P2",
+      "locator": "Parameters bounds, method and jac, Notes on trf",
+      "evidence": "The bounded residual fit uses the default trust-region reflective method with a supplied Jacobian or three-point differences. Profiling uses the optimizer only when a nuisance parameter remains free."
+    },
+    {
+      "scope": "optics.beer",
+      "work": "BohrenHuffmanSmallParticles",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "p. 79, direct irradiance immediately above Eq. (3.46)",
+      "evidence": "Multiply extinction per metre by path length in metres and sum optical depths. Exponentiating the negative total gives unscattered transmission, excluding diffuse light."
+    },
+    {
+      "scope": "optics.hg",
+      "work": "Wiscombe1977DeltaM",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "Sec. 2, Eq. (12)",
+      "evidence": "The Henyey–Greenstein closure raises the bulk asymmetry parameter to each Legendre order. This is a construction from population optics, independent of any subsequent phase truncation."
+    },
+    {
+      "scope": "optics.lidar",
+      "work": "Burton2025Lidar",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "Eqs. (1) and (2), range-corrected signal and two-way transmission",
+      "evidence": "The single-scattering atmospheric return is differential backscatter times the exponential of minus twice the intervening optical depth. Only that term enters the gate integral."
+    },
+    {
+      "scope": "optics.rayleigh",
+      "work": "HansenTravis1974",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "Eqs. (2.30) and (2.31)",
+      "evidence": "The reference optical depth uses wavelength in micrometres, a leading coefficient of 0.008569 and corrections of 0.0113 and 0.00013. Scale by pressure relative to 101325 Pa. Local conversion by a scale height is a separate step."
+    },
+    {
+      "scope": "optics.shortwave",
+      "work": "Stamnes1988DiscreteOrdinates",
+      "category": "Theory",
+      "priority": "P1",
+      "locator": "p. 2502, abstract, layered discrete-ordinate formulation",
+      "evidence": "The scalar plane-parallel equation is discretized in propagation direction in each layer. This credits the transport formulation. Particula uses a thin-slab matrix exponential and does not invoke DISORT."
+    },
+    {
+      "scope": "optics.shortwave",
+      "work": "HansenTravis1974",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "Sec. 3.1, doubling method, especially Eq. (3.23)",
+      "evidence": "Compose reflection and transmission operators while accounting for repeated internal reflections. Particula solves the interface systems directly and doubles thin slabs as needed."
+    },
+    {
+      "scope": "optics.delta_m",
+      "work": "Wiscombe1977DeltaM",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "Sec. 4, Eqs. (14), (15) and (20a,b)",
+      "evidence": "When the moment of order twice the hemisphere stream count exists and scaling is enabled, use it as the forward fraction, clipped to the unit interval. Transform the retained moments, optical depth and albedo for diffuse transport."
+    },
+    {
+      "scope": "optics.polarized",
+      "work": "HansenTravis1974",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "Sec. 3.1, doubling method",
+      "evidence": "Compute polarized reflection and transmission for a homogeneous layer from thin-slab operators, doubling when necessary. This use covers the layer composition, independent of the scalar shortwave solver."
+    },
+    {
+      "scope": "optics.tsis",
+      "work": "TSIS1HSRSFullBinned",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "LISIRD tsis1_hsrs_binned_fs, 1 nm bin means from 279.5 through 4000.5 nm",
+      "evidence": "The bundled irradiance at one astronomical unit supplies interpolation, daylight band normalization or the solar weights for multi-node custom-band transmission. Native night illumination is zero. The uncertainty column is unused."
+    },
+    {
+      "scope": "optics.grid.full",
+      "work": "ParticulaEarth4082",
+      "category": "Dataset",
+      "priority": "P2",
+      "locator": "gas_full.npz, band_bounds_m, wavelength_m and weight_m",
+      "evidence": "The full table supplies native nodes and quadrature weights or the containing band edges on a custom grid. The latter survive even if pressure and absorption are replaced."
+    },
+    {
+      "scope": "optics.grid.reduced",
+      "work": "ParticulaEarth217",
+      "category": "Dataset",
+      "priority": "P2",
+      "locator": "gas_reduced.npz, band_bounds_m, wavelength_m and weight_m",
+      "evidence": "The reduced quadrature uses 217 representative nodes in 22 groups with their weights and bounds. A custom grid switches to the full table."
+    },
+    {
+      "scope": "optics.pressure",
+      "work": "ParticulaEarthProfileV1",
+      "category": "Dataset",
+      "priority": "P2",
+      "locator": "gas-reference.md, paragraph 1, interface_height_m and pressure_pa in the archive",
+      "evidence": "Interpolate the bundled AFGL US standard pressure on the requested heights for molecular scattering. Below sea level the lowest pressure slope also extends the reference absorption, independently of a pressure override."
+    },
+    {
+      "scope": "optics.absorption",
+      "work": "ParticulaEarthProfileV1",
+      "category": "Dataset",
+      "priority": "P2",
+      "locator": "gas-reference.md, paragraphs 1–2, absorption_tau on the selected grid",
+      "evidence": "Use precomputed layer absorption from the AFGL US standard atmosphere. Supplied optical depths replace the tabulated absorption independently of pressure."
+    },
+    {
+      "scope": "optics.absorption",
+      "work": "Gasteiger2014REPTRAN",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "p. 99, abstract, representative wavelengths for integrated bands",
+      "evidence": "The gas absorption inputs were derived using coarse REPTRAN representative wavelengths. The reduced node selection and the vertical-transmission approximation on custom grids are separate Particula operations."
+    },
+    {
+      "scope": "optics.pressure",
+      "work": "Anderson1986AFGL",
+      "category": "Dataset",
+      "priority": "P2",
+      "locator": "AFGL-TR-86-0110, Table 1f, Model 6, altitude and pressure columns",
+      "evidence": "The U.S. Standard 1976 profile supplies the height and pressure levels through the libRadtran afglus.dat file. The reference generator converted kilometres to metres and millibars to pascals when building the archives."
+    },
+    {
+      "scope": "optics.absorption",
+      "work": "Anderson1986AFGL",
+      "category": "Dataset",
+      "priority": "P2",
+      "locator": "AFGL-TR-86-0110, Table 1f, Model 6, U.S. Standard 1976",
+      "evidence": "The archived absorption depths were generated using the AFGL U.S. standard atmospheric profile. Supplying different pressures for Rayleigh scattering leaves this fixed absorption profile in place."
+    },
+    {
+      "scope": "optics.absorption",
+      "work": "LibRadtran206",
+      "category": "Software",
+      "priority": "P2",
+      "locator": "libRadtran 2.0.6, uvspec setup_gases layer properties, studies/spectral-radiation/benchmark/generate_reference.py, gas_log and full_reference",
+      "evidence": "The reference generator read layer absorption from uvspec with the AFGL U.S. standard atmosphere, coarse solar REPTRAN and radiative transfer disabled. The reduced table retains a subset of those nodes. No libRadtran executable runs during the Particula flux solve."
+    }
+  ]
+}

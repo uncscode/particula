@@ -1,0 +1,173 @@
+{
+  "schema_version": 1,
+  "module": "particula/optics/_citations.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "optics/methods.json",
+  "imports": ["from contextlib import nullcontext",
+              "from contextvars import ContextVar",
+              "from functools import wraps",
+              "from hashlib import sha256",
+              "from particula._citation_guard import seen_marks",
+              "from particula.citations._collection import _current",
+              "from particula.citations._collection import _current, attempt",
+              "from particula.citations._collection import _current, suppress",
+              "from particula.citations._collection import attempt",
+              "from particula.citations._collection import mark",
+              "from particula.citations._collection import suppress",
+              "import numpy as np"],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Bind imports, constants and definitions. Importing this module runs no optical calculation."}
+      ],
+      "calls": {
+        "ContextVar": {"status": "reviewed", "reason": "Scope the detector response and exclude unused particle methods."}
+      }
+    },
+    "record": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Guard observation, check input identity or stage evidence. No separate optical calculation."}
+      ],
+      "calls": {
+        "mark": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "seen_marks": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."}
+      }
+    },
+    "staged": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Guard observation, check input identity or stage evidence. No separate optical calculation."}
+      ],
+      "calls": {}
+    },
+    "staged.wrapped": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Guard observation, check input identity or stage evidence. No separate optical calculation."}
+      ],
+      "calls": {
+        "accept": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "attempt": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "func": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "seen_marks": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "wraps": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "array_result": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Guard observation, check input identity or stage evidence. No separate optical calculation."}
+      ],
+      "calls": {}
+    },
+    "array_result.decorate": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Guard observation, check input identity or stage evidence. No separate optical calculation."}
+      ],
+      "calls": {}
+    },
+    "array_result.decorate.wrapped": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Guard observation, check input identity or stage evidence. No separate optical calculation."}
+      ],
+      "calls": {
+        "_current": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "all": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "func": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "isinstance": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isfinite(x).all": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "record": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "seen_marks": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "suppress": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "type": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "wraps": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "record_amplitudes": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Guard observation, check input identity or stage evidence. No separate optical calculation."}
+      ],
+      "calls": {
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isfinite(s1).all": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isfinite(s2).all": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "record": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "seen_marks": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."}
+      }
+    },
+    "contributing_particles": {
+      "decisions": [
+        {"branch": "contributing particles", "reason": "Exclude unobserved groups and zero-density bins. Mie calculations require contrast with the unit medium and a channel that uses the multipole sums. Lossless absorption uses an exact zero.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_response.get": {"status": "reviewed", "reason": "Scope the detector response and exclude unused particle methods."},
+        "contributing": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "nullcontext": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "seen_marks": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."}
+      }
+    },
+    "trial_prediction": {
+      "decisions": [
+        {"branch": "trial prediction", "reason": "Isolate forward methods and the detector response in an unaccepted attempt and exclude empty or nonfinite results. Keep the resulting scopes alongside the latest prediction until the optimizer selects it.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_current": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "_response.reset": {"status": "reviewed", "reason": "Scope the detector response and exclude unused particle methods."},
+        "_response.set": {"status": "reviewed", "reason": "Scope the detector response and exclude unused particle methods."},
+        "attempt": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "evaluate": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isfinite(bulk).all": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "seen_marks": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "tuple": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "type": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."}
+      }
+    },
+    "contributing": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Guard observation, check input identity or stage evidence. No separate optical calculation."}
+      ],
+      "calls": {
+        "nullcontext": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "seen_marks": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "suppress": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."}
+      }
+    },
+    "_matches": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Guard observation, check input identity or stage evidence. No separate optical calculation."}
+      ],
+      "calls": {
+        "sha256": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "sha256(values.astype('<f8', copy=False).tobytes()).hexdigest": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "type": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "values.astype": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "values.astype('<f8', copy=False).tobytes": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "record_sun": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Guard observation, check input identity or stage evidence. No separate optical calculation."}
+      ],
+      "calls": {
+        "_current": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "_matches": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "record": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "seen_marks": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."}
+      }
+    },
+    "record_reference": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Guard observation, check input identity or stage evidence. No separate optical calculation."}
+      ],
+      "calls": {
+        "_current": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "_matches": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "data.get": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "record": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "seen_marks": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "type": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."}
+      }
+    }
+  }
+}

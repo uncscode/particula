@@ -1,0 +1,235 @@
+{
+  "schema_version": 1,
+  "module": "particula/optics/radiative_transfer.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "optics/methods.json",
+  "imports": ["from dataclasses import dataclass",
+              "from numpy.polynomial.legendre import leggauss",
+              "from particula.optics._citations import record, staged",
+              "from particula.optics._spectral import require_same_grid",
+              "from particula.optics.column import SpectralColumn",
+              "from particula.optics.solar import SolarInput",
+              "from particula.optics.surface import Surface",
+              "from scipy.special import gammaln, lpmv",
+              "import numpy as np"],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Bind imports, constants and definitions. Importing this module runs no optical calculation."}
+      ],
+      "calls": {}
+    },
+    "ShortwaveFlux": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Define the fields and interface of ShortwaveFlux. Construction and calculation paths are reviewed separately."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "ShortwaveFlux.net_down": {
+      "decisions": [
+        {"branch": "net down", "reason": "Direct plus diffuse down minus up, in the same spectral units.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "ShortwaveFlux.absorption": {
+      "decisions": [
+        {"branch": "absorption", "reason": "Difference adjacent net fluxes in vertical order.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "np.diff": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    },
+    "ShortwaveFlux.integrate": {
+      "decisions": [
+        {"branch": "remaining evidence", "reason": "Use supplied quadrature, whole-band sums or a wavelength trapezoid. No inference of dataset edition from weights.", "status": "unresolved"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "_integrate_interval": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isclose": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.sum": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.trapezoid": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."}
+      }
+    },
+    "ShortwaveFlux.difference": {
+      "decisions": [
+        {"branch": "difference", "reason": "Subtract matched coordinates and common optional observables without rerunning either case.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ShortwaveFlux": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "getattr": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "require_same_grid": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "_integrate_interval": {
+      "decisions": [
+        {"branch": "integrate interval", "reason": "Interpolate band endpoints and integrate spectral flux density over wavelength.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "edges.append": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "max": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "np.concatenate": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.searchsorted": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.trapezoid": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."}
+      }
+    },
+    "_phase_basis": {
+      "decisions": [
+        {"branch": "shortwave", "reason": "Associated Legendre basis for each azimuthal harmonic of the scalar transport equation.", "status": "mapped", "scope": "optics.shortwave"}
+      ],
+      "calls": {
+        "gammaln": {"status": "unindexed", "reason": "Special function or numerical routine. Independent implementation source unverified."},
+        "lpmv": {"status": "unindexed", "reason": "Special function or numerical routine. Independent implementation source unverified."},
+        "np.arange": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.exp": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.sqrt": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."}
+      }
+    },
+    "_thin_exponential": {
+      "decisions": [
+        {"branch": "remaining evidence", "reason": "Scaled order-16 Taylor expansion supplies a thin slab propagator. No implementation paper verified for the scaling choice.", "status": "unresolved"}
+      ],
+      "calls": {
+        "ident.copy": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "int": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "max": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.ceil": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.eye": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.ldexp": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.linalg.norm": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.linalg.norm(matrix, ord=np.inf, axis=(-2, -1)).max": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.log2": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "range": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."}
+      }
+    },
+    "_slab": {
+      "decisions": [
+        {"branch": "shortwave", "reason": "Convert the propagator to reflection and transmission matrices. Repeat doubling for thicker layers with beam attenuation.", "status": "mapped", "scope": "optics.shortwave"}
+      ],
+      "calls": {
+        "_thin_exponential": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "np.concatenate": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.exp": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.eye": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.ldexp": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.linalg.solve": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.tile": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.zeros": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "range": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."}
+      }
+    },
+    "_surface_modes": {
+      "decisions": [
+        {"branch": "remaining evidence", "reason": "Lambertian reflection is analytic. Other surfaces use midpoint cosine quadrature. No BRDF provenance from a user label.", "status": "unresolved"}
+      ],
+      "calls": {
+        "Surface": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "isinstance": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "len": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "max": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "np.arange": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.cos": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.zeros_like": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "out.append": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "part.brdf": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "range": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "tuple": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."}
+      }
+    },
+    "_mode_interfaces": {
+      "decisions": [
+        {"branch": "shortwave", "reason": "Eliminate internal reflections from the bottom up and reconstruct diffuse fields downwards including supplied surface emission.", "status": "mapped", "scope": "optics.shortwave"}
+      ],
+      "calls": {
+        "beams.append": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "down.append": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "len": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.concatenate": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.eye": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.linalg.solve": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.stack": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "relations.append": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "reversed": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "up.append": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "zip": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."}
+      }
+    },
+    "_transport_optics": {
+      "decisions": [
+        {"branch": "delta m", "reason": "Scale depth, albedo and moments only when enabled and order twice the hemisphere stream count is present. Otherwise truncate only.", "status": "mapped", "scope": "optics.delta_m"}
+      ],
+      "calls": {
+        "min": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "np.clip": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.divide": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.zeros_like": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "record": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."}
+      }
+    },
+    "_angular_quadrature": {
+      "decisions": [
+        {"branch": "shortwave", "reason": "Gaussian hemisphere nodes with an optional zero-weight viewing direction. Flux requires only mode zero.", "status": "mapped", "scope": "optics.shortwave"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "isinstance": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "leggauss": {"status": "unindexed", "reason": "Special function or numerical routine. Independent implementation source unverified."},
+        "np.cos": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.deg2rad": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    },
+    "solve_shortwave": {
+      "decisions": [
+        {"branch": "shortwave", "reason": "Solve scalar layers in spectral chunks. Reconstruct top and optional ground radiance from Fourier modes. The direct flux retains original optical depth. No data provenance inferred from source strings.", "status": "mapped", "scope": "optics.shortwave"}
+      ],
+      "calls": {
+        "ShortwaveFlux": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "_angular_quadrature": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "_mode_interfaces": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "_phase_basis": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "_slab": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "_surface_modes": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "_transport_optics": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "column.optical_depth.cumsum": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "depth.cumsum": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "enumerate": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "len": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "min": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "np.cos": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.deg2rad": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.empty_like": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.exp": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.vstack": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.zeros": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.zeros_like": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "range": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "record": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "require_same_grid": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "slice": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."}
+      }
+    },
+    "sensor_band_radiance": {
+      "decisions": [
+        {"branch": "remaining evidence", "reason": "Normalize the response-weighted spectral integral by the supplied response width. No sensor product is implied.", "status": "unresolved"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "np.all": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "result.integrate": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    }
+  }
+}

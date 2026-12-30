@@ -13,6 +13,7 @@ import numpy as np
 from numpy.polynomial.legendre import leggauss
 from scipy.special import gammaln, lpmv
 
+from particula.optics._citations import record, staged
 from particula.optics._spectral import require_same_grid
 from particula.optics.column import SpectralColumn
 from particula.optics.solar import SolarInput
@@ -350,6 +351,7 @@ def _transport_optics(column, index, streams, delta_m):
     moments = column.phase_moments[:, index]
     limit = min(2 * streams, moments.shape[-1])
     if delta_m and moments.shape[-1] > limit:
+        record("optics.delta_m")
         f = np.clip(moments[..., limit], 0, 1)
         den = 1 - albedo * f
         depth = depth * den
@@ -401,6 +403,7 @@ def _angular_quadrature(
     return mu, weight, modes
 
 
+@staged
 def solve_shortwave(
     column: SpectralColumn,
     sun: SolarInput,
@@ -557,6 +560,7 @@ def solve_shortwave(
                     else 2 * np.cos(m * np.deg2rad(relative_azimuth_deg))
                 )
                 sky_radiance[index] += d[-1, :, -1] * factor
+    record("optics.shortwave")
     return ShortwaveFlux(
         column.wavelength_m,
         column.interface_height_m,

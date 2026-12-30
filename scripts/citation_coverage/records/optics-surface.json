@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "module": "particula/optics/surface.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "optics/methods.json",
+  "imports": ["from dataclasses import dataclass",
+              "from particula.optics._spectral import spectral_values, wavelengths",
+              "from scipy.special import erfc",
+              "import numpy as np"],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Bind imports, constants and definitions. Importing this module runs no optical calculation."}
+      ],
+      "calls": {}
+    },
+    "Surface": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Define the fields and interface of Surface. Construction and calculation paths are reviewed separately."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "Surface.brdf": {
+      "decisions": [
+        {"branch": "remaining evidence", "reason": "Lambertian, Ross–Li and wind-driven specular branches require separate verification of coefficients and angle conventions.", "status": "unresolved"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "_dot": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "_land_kernels": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "_shadow": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "np.all": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.clip": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.exp": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.finfo": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.maximum": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.ones_like": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.sqrt": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "slice": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."}
+      }
+    },
+    "_shadow": {
+      "decisions": [
+        {"branch": "remaining evidence", "reason": "Gaussian-slope shadow correction lacks an independently verified source for this form.", "status": "unresolved"}
+      ],
+      "calls": {
+        "erfc": {"status": "unindexed", "reason": "Special function or numerical routine. Independent implementation source unverified."},
+        "np.exp": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.maximum": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.sqrt": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."}
+      }
+    },
+    "_dot": {
+      "decisions": [
+        {"branch": "dot", "reason": "Bound the geometric cosine for two directions and relative azimuth.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "np.clip": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.cos": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.sqrt": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."}
+      }
+    },
+    "_land_kernels": {
+      "decisions": [
+        {"branch": "remaining evidence", "reason": "Volumetric and geometric land kernels need separate verification for this normalization and shape.", "status": "unresolved"}
+      ],
+      "calls": {
+        "_dot": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "np.arccos": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.clip": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.cos": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.maximum": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.sin": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.sqrt": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."}
+      }
+    },
+    "lambertian_surface": {
+      "decisions": [
+        {"branch": "lambertian surface", "reason": "Validate and store supplied albedo. No BRDF or illumination data are evaluated.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "Surface": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "spectral_values": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "wavelengths": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "_reference_albedo": {
+      "decisions": [
+        {"branch": "remaining evidence", "reason": "Linear interpolation of illustrative spectral knots has no verified measurement source.", "status": "unresolved"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "np.array": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.interp": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.max": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.min": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    },
+    "ocean_surface": {
+      "decisions": [
+        {"branch": "remaining evidence", "reason": "Omitted wind selects an illustrative Lambertian spectrum. Otherwise use roughness and water index with optional leaving radiance. Neither implies observational data.", "status": "unresolved"}
+      ],
+      "calls": {
+        "Surface": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "_reference_albedo": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "spectral_values": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "wavelengths": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "dusty_ground": {
+      "decisions": [
+        {"branch": "remaining evidence", "reason": "Illustrative albedo knots are not attributed to measured soil spectra.", "status": "unresolved"}
+      ],
+      "calls": {
+        "_reference_albedo": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "lambertian_surface": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "wavelengths": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "ross_li_surface": {
+      "decisions": [
+        {"branch": "ross li surface", "reason": "Store caller coefficients. A supplied source label is not evidence of a specific observational product.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "Surface": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "spectral_values": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "tuple": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "wavelengths": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    }
+  }
+}

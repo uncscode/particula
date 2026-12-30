@@ -1,0 +1,476 @@
+{
+  "schema_version": 1,
+  "module": "particula/optics/retrieval.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "optics/methods.json",
+  "imports": ["from dataclasses import dataclass",
+              "from particula.optics._citations import contributing_particles, record, staged, trial_prediction",
+              "from particula.optics.gpu.retrieval import DeviceRetrieval",
+              "from particula.optics.humidity import hydrate_index, subsaturated_growth",
+              "from particula.optics.mie import get_mie_efficiencies",
+              "from particula.optics.state import mix_refractive_index",
+              "from particula.particles.properties.number_spectrum import get_bin_number_density",
+              "from scipy.linalg import solve_triangular",
+              "from scipy.optimize import least_squares",
+              "import numpy as np"],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Bind imports, constants and definitions. Importing this module runs no optical calculation."}
+      ],
+      "calls": {}
+    },
+    "_real": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Validate or detach supplied coordinates before use. This step does not select an optical model."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.iscomplexobj": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    },
+    "_freeze": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Validate or detach supplied coordinates before use. This step does not select an optical model."}
+      ],
+      "calls": {
+        "frozen.setflags": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "np.array": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    },
+    "_physical_index": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Validate or detach supplied coordinates before use. This step does not select an optical model."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    },
+    "OpticalGrid": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Define the fields and interface of OpticalGrid. Construction and calculation paths are reviewed separately."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "OpticalGrid.__post_init__": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Validate or detach supplied coordinates before use. This step does not select an optical model."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "_freeze": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "_real": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.atleast_1d": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "object.__setattr__": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "OpticalGrid.from_diameter_bins": {
+      "decisions": [
+        {"branch": "from diameter bins", "reason": "Log-midpoint radii from diameter edges. Convert densities per decade only when requested, using the separately indexed particle helper.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "_real": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "cls": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "get_bin_number_density": {"status": "reviewed", "reason": "Particle representation or measure handled by the particle module."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.diff": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.log10": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    },
+    "_bulk": {
+      "decisions": [
+        {"branch": "population", "reason": "Sum the three channels from Mie efficiencies times projected area and number per cubic metre for a NumPy prediction. Only bins with positive density, contrast and a retained group select Mie scattering.", "status": "mapped", "scope": "optics.population"}
+      ],
+      "calls": {
+        "contributing_particles": {"status": "reviewed", "reason": "Scope the detector response and exclude unused particle methods."},
+        "get_mie_efficiencies": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "getattr": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "np.stack": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.sum": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "record": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."}
+      }
+    },
+    "_OpticalModel": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Define the fields and interface of _OpticalModel. Construction and calculation paths are reviewed separately."}
+      ],
+      "calls": {}
+    },
+    "_OpticalModel._setup": {
+      "decisions": [
+        {"branch": "setup", "reason": "Select NumPy or prepare a device model. Device evidence is outside this review.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "DeviceRetrieval": {"status": "unindexed", "reason": "Device implementation outside CPU coverage (#2118)."}
+      }
+    },
+    "_OpticalModel.predictions": {
+      "decisions": [
+        {"branch": "predictions", "reason": "Retain forward methods only for a finite nonempty prediction, independently of any inverse fit.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "record": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "trial_prediction": {"status": "reviewed", "reason": "Cache forward methods with finite bulk predictions for later selection."}
+      }
+    },
+    "_OpticalModel._eval": {
+      "decisions": [
+        {"branch": "eval", "reason": "NumPy evaluates populations then bulk coefficients. Warp dispatch and derivatives are outside CPU scope.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "_bulk": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "self._device.evaluate": {"status": "unindexed", "reason": "Device implementation outside CPU coverage (#2118)."},
+        "self._parameters": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "self._population": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."}
+      }
+    },
+    "_humidity": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Validate or detach supplied coordinates before use. This step does not select an optical model."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "_freeze": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "_real": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    },
+    "_measured_water": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Validate or detach supplied coordinates before use. This step does not select an optical model."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "_freeze": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "_real": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.errstate": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    },
+    "EffectiveIndexModel": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Define the fields and interface of EffectiveIndexModel. Construction and calculation paths are reviewed separately."}
+      ],
+      "calls": {}
+    },
+    "EffectiveIndexModel.__init__": {
+      "decisions": [
+        {"branch": "init", "reason": "Select prescribed dry, measured growth or humidity coordinates. No equilibrium solve on setup.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "_freeze": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "_humidity": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "_measured_water": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "_physical_index": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "_real": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.zeros": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "self._setup": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."}
+      }
+    },
+    "EffectiveIndexModel._parameters": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Validate or detach supplied coordinates before use. This step does not select an optical model."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "_real": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "len": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    },
+    "EffectiveIndexModel._population": {
+      "decisions": [
+        {"branch": "growth", "reason": "Only the RH branch corrects sizing humidity and solves subsaturated growth. A measured growth factor supplies the volume ratio directly. Dry predictions bypass hydration.", "status": "mapped", "scope": "optics.growth"}
+      ],
+      "calls": {
+        "contributing_particles": {"status": "reviewed", "reason": "Scope the detector response and exclude unused particle methods."},
+        "hydrate_index": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "np.cbrt": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.errstate": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.exp": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "subsaturated_growth": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."}
+      }
+    },
+    "MixingStateModel": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Define the fields and interface of MixingStateModel. Construction and calculation paths are reviewed separately."}
+      ],
+      "calls": {}
+    },
+    "MixingStateModel.__init__": {
+      "decisions": [
+        {"branch": "growth", "reason": "Precompute hydrated internal and external endpoints with volume-weighted or species kappa. Credit successful construction on an occupied grid before detector selection. Predictions reuse these arrays.", "status": "mapped", "scope": "optics.growth"}
+      ],
+      "calls": {
+        "(2 * grid.radius >= dry_boundary).astype": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "(grid.number_density[..., None] * np.concatenate((np.ones_like(fraction[..., :1]), fraction), axis=-1)).reshape": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "_freeze": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "_physical_index": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "_real": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "contributing_particles": {"status": "reviewed", "reason": "Scope the detector response and exclude unused particle methods."},
+        "hydrate_index": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "len": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "mix_refractive_index": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.concatenate": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.ones_like": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.sum": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.unique": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.zeros": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "self._setup": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "subsaturated_growth": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "wet.reshape": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "wet_index.reshape": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "MixingStateModel._parameters": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Validate or detach supplied coordinates before use. This step does not select an optical model."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "_real": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "len": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    },
+    "MixingStateModel._population": {
+      "decisions": [
+        {"branch": "remaining evidence", "reason": "Blend endpoint number densities using the selected one- or two-band internal fractions. The endpoint model lacks an independent attribution.", "status": "unresolved"}
+      ],
+      "calls": {
+        "multiplier.reshape": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.broadcast_to((1 - f)[..., None], (*f.shape, self._subpopulations)).copy": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    },
+    "dry_volume_fractions": {
+      "decisions": [
+        {"branch": "dry volume fractions", "reason": "Normalize mass divided by density to dry volume fractions, without choosing an optical model.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "_real": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "volume.sum": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "OpticalObservations": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Define the fields and interface of OpticalObservations. Construction and calculation paths are reviewed separately."}
+      ],
+      "calls": {}
+    },
+    "OpticalObservations.__init__": {
+      "decisions": [
+        {"branch": "remaining evidence", "reason": "Validate measurement response and uncertainty. A source for the precise error model remains open.", "status": "unresolved"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "_freeze": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "_real": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "len": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "np.allclose": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.diag": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.linalg.cholesky": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    },
+    "OpticalObservations.channels": {
+      "decisions": [
+        {"branch": "channels", "reason": "Construct selectors for supplied channels without inferring a measurement product.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "CHANNELS.index": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "cls": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "enumerate": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "isinstance": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "len": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "np.zeros": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "tuple": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."}
+      }
+    },
+    "OpticalObservations.project": {
+      "decisions": [
+        {"branch": "project", "reason": "Apply the supplied response matrix to bulk channels.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.einsum": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."}
+      }
+    },
+    "OpticalObservations._whiten": {
+      "decisions": [
+        {"branch": "remaining evidence", "reason": "Scale residuals by uncertainties or solve with a covariance factor. Neither specifies a unique inverse method.", "status": "unresolved"}
+      ],
+      "calls": {
+        "solve_triangular": {"status": "unindexed", "reason": "Special function or numerical routine. Independent implementation source unverified."}
+      }
+    },
+    "OpticalFit": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Define the fields and interface of OpticalFit. Construction and calculation paths are reviewed separately."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "_Residual": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Define the fields and interface of _Residual. Construction and calculation paths are reviewed separately."}
+      ],
+      "calls": {}
+    },
+    "_Residual.__init__": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Validate or detach supplied coordinates before use. This step does not select an optical model."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."}
+      }
+    },
+    "_Residual.calculate": {
+      "decisions": [
+        {"branch": "calculate", "reason": "Cache a trial prediction, its local method evidence and optional device sensitivity. A cache hit preserves the prediction and its evidence together.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "len": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "np.array_equal": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "point.copy": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "self.observations._whiten": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "self.observations.project": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "trial_prediction": {"status": "reviewed", "reason": "Cache forward methods with finite bulk predictions for later selection."}
+      }
+    },
+    "_Residual.residual": {
+      "decisions": [
+        {"branch": "residual", "reason": "Whiten predicted minus observed values at the trial point.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "self.calculate": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "self.observations._whiten": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."}
+      }
+    },
+    "_Residual.derivative": {
+      "decisions": [
+        {"branch": "derivative", "reason": "Request the trial Jacobian through device differentiation. No CPU finite-difference formula is attributed here.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "self.calculate": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."}
+      }
+    },
+    "_fit_inputs": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Validate or detach supplied coordinates before use. This step does not select an optical model."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "_real": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "len": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "model._parameters": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "np.all": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.atleast_2d": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    },
+    "fit_optical": {
+      "decisions": [
+        {"branch": "fit", "reason": "Select least cost among successful starts and publish only the methods behind the returned prediction. If none converge, return the diagnostic result without credit. Both Jacobian options use bounded SciPy optimization.", "status": "mapped", "scope": "optics.fit"}
+      ],
+      "calls": {
+        "OpticalFit": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "_Residual": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "_fit_inputs": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "evaluate.calculate": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "evaluate.values.copy": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "least_squares": {"status": "reviewed", "reason": "SciPy bounded optimizer, selected after convergence."},
+        "len": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "min": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "np.linalg.svd": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.pad": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "observations._whiten": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "record": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "tuple": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."}
+      }
+    },
+    "profile_optical": {
+      "decisions": [
+        {"branch": "fit", "reason": "Only optimize when a free parameter remains. Retain the selected forward calculation at each coordinate, excluding Jacobian probes. A failed nuisance fit rejects the profile. Fixed-only scans evaluate residuals directly.", "status": "mapped", "scope": "optics.fit"},
+        {"branch": "remaining evidence", "reason": "Threshold interpolation and the nominal one-parameter confidence cutoff need separate statistical evidence.", "status": "unresolved"}
+      ],
+      "calls": {
+        "RuntimeError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "_Residual": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "_fit_inputs": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "_real": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "enumerate": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "fit.parameters.copy": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "float": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "grid.copy": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "intervals.append": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "least_squares": {"status": "reviewed", "reason": "SciPy bounded optimizer, selected after convergence."},
+        "len": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "min": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "model.parameters.index": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.arange": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.diff": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.empty": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.interp": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.min": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "record": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "residual": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "trial_scopes.clear": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "trial_scopes.get": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "tuple": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "zip": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."}
+      }
+    },
+    "profile_optical.residual": {
+      "decisions": [
+        {"branch": "residual", "reason": "Insert free coordinates into the fixed-point trial and retain forward scopes by coordinate alongside the whitened residual.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "evaluate.residual": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "tuple": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."}
+      }
+    },
+    "profile_optical.jacobian": {
+      "decisions": [
+        {"branch": "jacobian", "reason": "Select free columns of the trial Jacobian when device differentiation is requested.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "evaluate.derivative": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    }
+  }
+}

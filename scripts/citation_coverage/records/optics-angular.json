@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "module": "particula/optics/angular.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "optics/methods.json",
+  "imports": ["from numpy.typing import ArrayLike, NDArray",
+              "from particula.optics._citations import record_amplitudes",
+              "from particula.optics.mie import MieCoefficients",
+              "from typing import NamedTuple",
+              "import numpy as np"],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Bind imports, constants and definitions. Importing this module runs no optical calculation."}
+      ],
+      "calls": {}
+    },
+    "ScatteringAmplitudes": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Define the fields and interface of ScatteringAmplitudes. Construction and calculation paths are reviewed separately."}
+      ],
+      "calls": {}
+    },
+    "get_scattering_amplitudes": {
+      "decisions": [
+        {"branch": "angular", "reason": "Require at least one valid order and a nonempty angle array. Sum valid multipoles in radians with separate S1 and S2 recurrences. Supplied coefficients cannot identify the original solver.", "status": "mapped", "scope": "optics.angular"}
+      ],
+      "calls": {
+        "ScatteringAmplitudes": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.atleast_1d": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.cos": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.ones_like": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.where": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.zeros": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.zeros_like": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "range": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "record_amplitudes": {"status": "reviewed", "reason": "Require an actual multipole sum and finite results before recording."}
+      }
+    }
+  }
+}

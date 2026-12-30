@@ -5,6 +5,7 @@ from typing import NamedTuple
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from particula.optics._citations import array_result
 from particula.optics.mie import MieEfficiencies
 
 
@@ -28,6 +29,7 @@ class OpticalCrossSections(NamedTuple):
     radiation_pressure: NDArray[np.float64]
 
 
+@array_result("optics.area")
 def get_cross_sections(
     efficiencies: MieEfficiencies, radius: ArrayLike
 ) -> OpticalCrossSections:
@@ -61,6 +63,7 @@ def get_cross_sections(
     )
 
 
+@array_result("optics.differential")
 def get_differential_mueller_matrix(
     matrix: ArrayLike,
     wavelength: ArrayLike,
@@ -149,6 +152,7 @@ class DifferentialCrossSections(NamedTuple):
     unpolarized: NDArray[np.float64]
 
 
+@array_result("optics.differential")
 def get_differential_cross_sections(
     perpendicular: ArrayLike,
     parallel: ArrayLike,

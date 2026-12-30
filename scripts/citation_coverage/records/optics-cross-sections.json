@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "module": "particula/optics/cross_sections.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "optics/methods.json",
+  "imports": ["from numpy.typing import ArrayLike, NDArray",
+              "from particula.optics._citations import array_result",
+              "from particula.optics.mie import MieEfficiencies",
+              "from typing import NamedTuple",
+              "import numpy as np"],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Bind imports, constants and definitions. Importing this module runs no optical calculation."}
+      ],
+      "calls": {}
+    },
+    "OpticalCrossSections": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Define the fields and interface of OpticalCrossSections. Construction and calculation paths are reviewed separately."}
+      ],
+      "calls": {}
+    },
+    "get_cross_sections": {
+      "decisions": [
+        {"branch": "area", "reason": "Multiply five efficiencies by projected area in square metres. No new field solve.", "status": "mapped", "scope": "optics.area"}
+      ],
+      "calls": {
+        "OpticalCrossSections": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "array_result": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    },
+    "get_differential_mueller_matrix": {
+      "decisions": [
+        {"branch": "differential", "reason": "Convert supplied angular matrix elements by inverse medium wavenumber squared to square metres per steradian.", "status": "mapped", "scope": "optics.differential"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "array_result": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    },
+    "get_phase_matrix": {
+      "decisions": [
+        {"branch": "remaining evidence", "reason": "Divide by scattering area for unit angular integral. Zero area yields an invalid mask. An independent source for this normalization is pending.", "status": "unresolved"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.broadcast_shapes": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.divide": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.zeros": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    },
+    "DifferentialCrossSections": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Define the fields and interface of DifferentialCrossSections. Construction and calculation paths are reviewed separately."}
+      ],
+      "calls": {}
+    },
+    "get_differential_cross_sections": {
+      "decisions": [
+        {"branch": "differential", "reason": "Scale amplitudes before squaring for polarized areas per steradian and average the two intensities.", "status": "mapped", "scope": "optics.differential"}
+      ],
+      "calls": {
+        "DifferentialCrossSections": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "RuntimeError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "abs": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "array_result": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.broadcast_shapes": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.errstate": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.iscomplexobj": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    }
+  }
+}

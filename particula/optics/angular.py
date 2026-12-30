@@ -10,6 +10,7 @@ from typing import NamedTuple
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from particula.optics._citations import record_amplitudes
 from particula.optics.mie import MieCoefficients
 
 
@@ -78,4 +79,5 @@ def get_scattering_amplitudes(
             current,
             ((2 * n + 1) * mu * current - scaled_previous) / n,
         )
+    record_amplitudes(counts, s1, s2)
     return ScatteringAmplitudes(s1, s2)
