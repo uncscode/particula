@@ -200,3 +200,30 @@ def test_temperature_conversion_cannot_rewrite_evidence(cycle):
             result = query("water", values)
         np.testing.assert_array_equal(result, reference)
         assert not run.cite().snapshots()
+
+
+def test_shared_and_cyclic_inputs_preserve_numpy_errors(monkeypatch):
+    """Eligibility must not retrace shared branches or recurse on cycles."""
+    pytest.importorskip("thermo")
+    from particula.util.chemical import _capture
+
+    checks = 0
+    original = _capture.native_real
+
+    def count(value):
+        nonlocal checks
+        checks += 1
+        return original(value)
+
+    monkeypatch.setattr(_capture, "native_real", count)
+    tree = [298.15]
+    for _ in range(12):
+        tree = [tree, tree]
+    cycle = []
+    cycle.append(cycle)
+    with citations.collect() as run:
+        for raw in ([298.15, tree], cycle):
+            with pytest.raises(ValueError):
+                util.get_chemical_vapor_pressure("water", raw)
+    assert checks <= 2
+    assert not run.cite().snapshots()

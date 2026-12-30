@@ -32,8 +32,20 @@
         {"branch": "temperature operands", "status": "no-independent-claim", "reason": "Accept native real scalars, numeric arrays and lists or tuples of those values. Boolean, text or opaque inputs can convert to valid temperatures but provide no evidence."}
       ],
       "calls": {
-        "_numeric": {"status": "reviewed", "reason": "Inspect nested sequences up to 64 axes to bound cyclic inputs, without invoking conversion hooks."},
-        "all": {"status": "reviewed", "reason": "Require every item to qualify."},
+        "_numeric_leaf": {"status": "reviewed", "reason": "Check each scalar or array before conversion."},
+        "id": {"status": "reviewed", "reason": "Recognize shared and cyclic containers by identity."},
+        "pending.append": {"status": "reviewed", "reason": "Schedule a nested sequence without recursion."},
+        "pending.pop": {"status": "reviewed", "reason": "Inspect a queued sequence."},
+        "set": {"status": "reviewed", "reason": "Track containers within this query."},
+        "type": {"status": "reviewed", "reason": "Only inspect plain lists and tuples."},
+        "visited.add": {"status": "reviewed", "reason": "Visit each container at most once. NumPy still owns invalid shape errors."}
+      }
+    },
+    "_numeric_leaf": {
+      "decisions": [
+        {"branch": "scalar or array", "status": "no-independent-claim", "reason": "Reject boolean and nonnumeric arrays and overloaded operands for evidence only."}
+      ],
+      "calls": {
         "native_real": {"status": "reviewed", "reason": "Recognize supported scalar types."},
         "type": {"status": "reviewed", "reason": "Exclude custom containers and array subclasses."}
       }
