@@ -62,6 +62,13 @@ jobs:
             -r .github/ci.in ".[dev,data,terrain,gpu,thermo,hrrr,ebas,earthcare]"
           python -m pip freeze
           python -m pip check
+      - name: Identify Warp CPU compiler and target
+        if: &save-warp >-
+          github.event_name == 'schedule' &&
+          github.repository == 'uncscode/particula' &&
+          github.ref == 'refs/heads/main'
+        id: warp
+        run: bash scripts/warp_cache_identity.sh
       - name: Test package
         run: >-
           python -m pytest particula -Werror
@@ -70,6 +77,14 @@ jobs:
         run: >-
           python -m pytest particula/dynamics/wall_loss/tests/*_test.py examples_tests
           -Werror -m "not slow and not performance"
+      # Save only. The dependency check must still compile from scratch.
+      - name: Save Warp CPU kernels for routine tests
+        if: *save-warp
+        uses: actions/cache/save@v5
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/warp-cache
+          key: warp-cpu-v2-${{ steps.warp.outputs.target }}-${{ steps.warp.outputs.build }}-scheduled-${{ github.sha }}-${{ matrix.python-version }}
 
   mypy:
     needs: resolve

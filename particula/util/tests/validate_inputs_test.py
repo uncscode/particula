@@ -311,3 +311,31 @@ def test_masked_validation_respects_excluded_entries():
     values.mask[1] = False
     with pytest.raises(ValueError, match="positive"):
         validate_positive(values, "value")
+
+
+@pytest.mark.parametrize("size", [8, 9])
+@pytest.mark.parametrize("rule", ["positive", "nonnegative"])
+def test_small_vector_sign_and_finiteness(size, rule):
+    """Strided doubles keep sign precedence, signed zero and identity."""
+
+    @validate_inputs({"x": rule})
+    def checked(x):
+        return x
+
+    values = np.ones(2 * size)[::-2]
+    values[0] = np.nextafter(0.0, 1.0)
+    assert checked(values) is values
+    values[-1] = -0.0
+    if rule == "positive":
+        with pytest.raises(ValueError, match="must be positive"):
+            checked(values)
+    else:
+        assert checked(values) is values
+    for bad in (np.inf, np.nan):
+        values[-1] = 1.0
+        values[0] = bad
+        with pytest.raises(ValueError, match="must be finite"):
+            checked(values)
+        values[-1] = -1.0
+        with pytest.raises(ValueError, match=f"must be {rule}"):
+            checked(values)
