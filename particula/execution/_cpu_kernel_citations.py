@@ -340,7 +340,7 @@ def _execute_child(
             _observe_return,
         )
 
-        if _indexed_strategy(strategy):
+        if _indexed_strategy(strategy, stage="kernel"):
             result, uses = _observe_return(
                 "material",
                 law,
