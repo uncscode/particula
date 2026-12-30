@@ -136,6 +136,34 @@ def test_supplied_mobility_and_size_factors():
     assert set(collision.cite().data()["works"]) == {"Particula"}
 
 
+def test_large_aggregate_fit_requires_representable_radii():
+    """Withhold the whole array if one calculated radius underflows."""
+    radius = particles.get_collision_radius_mzg2002
+    with citations.collect() as valid:
+        radius(48e-9, 1.3)
+    assert _uses(valid) == {"particle.collision.mzg2002"}
+    with citations.collect() as invalid:
+        radii = radius(np.array([48e-9, 5e-324]), np.array([1.3, 1e-6]))
+    assert radii[0] > 0 and radii[1] == 0
+    assert not invalid.cite().snapshots()
+
+
+def test_pair_radius_credit_requires_a_positive_result():
+    """Preserve extrapolated radii without credit for a negative size."""
+    radius = particles.get_collision_radius_tt2012
+    args = (16, 48e-9, 12e-9)
+    expected = radius(0.3, *args)
+    assert expected < 0
+    with citations.collect() as invalid:
+        assert radius(0.3, *args) == expected
+    assert not invalid.cite().snapshots()
+    # Positive extrapolation still uses the published coefficients.
+    for dimension in (1.4, 1.8):
+        with citations.collect() as run:
+            assert radius(dimension, *args) > 0
+        assert _uses(run) == {"particle.collision.tt2012"}
+
+
 def test_failed_opaque_and_replaced_calculations(monkeypatch):
     """A callback or a self-restoring substitute supplies no native chain."""
     module = diffusion_coefficient
