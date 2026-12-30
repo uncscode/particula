@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "module": "particula/equilibria/__init__.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "equilibria/methods.json",
+  "imports": [
+    "from __future__ import annotations",
+    "from particula.equilibria import partitioning as _partitioning",
+    "from particula.equilibria.equilibria import Equilibria",
+    "from particula.equilibria.equilibria_builders import LiquidVaporPartitioningBuilder",
+    "from particula.equilibria.equilibria_factories import EquilibriaFactory",
+    "from particula.equilibria.equilibria_strategies import EquilibriaStrategy, EquilibriumResult, LiquidVaporPartitioningStrategy, MixtureEquilibriumResult, PhaseConcentrations",
+    "import warnings"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "reason": "Bind types, defaults and imports without executing a partitioning calculation.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "liquid_vapor_partitioning": {
+      "decisions": [
+        {"branch": "role", "reason": "The deprecated shortcut forwards to the checked balance. Only the target records a solve.", "status": "no-independent-claim"},
+        {"branch": "supplied properties", "reason": "Validate species dimensions, mask unallocated columns and use supplied coefficients, water fractions and two-column allocations. Reconstruct organic mass from the fractions and the gas plus liquid inventory in µg/m³. This entry point never infers BAT.", "status": "mapped", "scope": "equilibria.partitioning"},
+        {"branch": "acceptance", "reason": "Check guess shape only. Compare fractions, phase moles and condensed species concentrations at zero absolute and 10⁻¹⁰ relative tolerance. OptimizeResult packages the checked result without optimization.", "status": "pending", "scope": "equilibria.partitioning.balance"}
+      ],
+      "calls": {
+        "_partitioning.liquid_vapor_partitioning": {"status": "reviewed", "reason": "Solve the organic balance for supplied phase properties."},
+        "warnings.warn": {"status": "reviewed", "reason": "Warn about the deprecated forwarding API."}
+      }
+    },
+    "get_properties_for_liquid_vapor_partitioning": {
+      "decisions": [
+        {"branch": "role", "reason": "The deprecated shortcut delegates to the BAT property query. It supplies no balance.", "status": "no-independent-claim"},
+        {"branch": "BAT inputs", "reason": "Broadcast scalar activity or use species targets. Evaluate BAT per binary using 18.015/M, O:C and kg/m³ density. Package organic γ, water fraction and complementary allocations, zero-filling missing beta. The activity-water-activity record owns inversion, screened tails and overlap. Property evaluation alone earns no partitioning credit.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_partitioning.get_properties_for_liquid_vapor_partitioning": {"status": "reviewed", "reason": "Get phase properties through the separately inventoried BAT inversion."},
+        "warnings.warn": {"status": "reviewed", "reason": "Warn about the deprecated forwarding API."}
+      }
+    },
+    "liquid_vapor_obj_function": {
+      "decisions": [
+        {"branch": "role", "reason": "The deprecated shortcut delegates to a trial update, which does not establish equilibrium.", "status": "no-independent-claim"},
+        {"branch": "role", "reason": "Describe scalar and detailed return types only.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_partitioning.liquid_vapor_obj_function": {"status": "reviewed", "reason": "Evaluate one fraction update and its diagnostic."},
+        "warnings.warn": {"status": "reviewed", "reason": "Warn about the deprecated forwarding API."}
+      }
+    }
+  }
+}

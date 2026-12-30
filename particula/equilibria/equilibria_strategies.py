@@ -22,6 +22,7 @@ from numpy.typing import NDArray
 from scipy.optimize import OptimizeResult
 
 from particula.equilibria import partitioning as partitioning_module
+from particula.equilibria._capture import partitioning_query
 from particula.equilibria.partitioning import (
     PhaseOutput,
     SystemOutput,
@@ -210,6 +211,7 @@ class LiquidVaporPartitioningStrategy(EquilibriaStrategy):
         partition_coefficient_guess: Optional[NDArray[np.float64]] = None,
     ) -> EquilibriumResult: ...
 
+    @partitioning_query
     def solve(
         self,
         c_star_j_dry: NDArray[np.float64] | None = None,
@@ -226,6 +228,11 @@ class LiquidVaporPartitioningStrategy(EquilibriaStrategy):
         in the same order for all n organic species. Multiply each species'
         total organic mass concentration by its returned partition coefficient
         to obtain its particle-phase organic mass concentration.
+
+        With ``citations.collect()``, a successful built-in solve with
+        positive organic inventory records both BAT phase properties and
+        the partitioning balance. Configured mixture providers use their
+        own equilibrium methods and are outside this attribution.
 
         Args:
             c_star_j_dry: Dry pure-liquid saturation concentrations [µg/m³].

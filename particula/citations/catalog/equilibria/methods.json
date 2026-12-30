@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "scopes": [
+    {"id": "equilibria", "kind": "family", "parents": ["particula"], "pending": "No common source covers the organic balance and independently configured mixture providers."},
+    {"id": "equilibria.partitioning", "kind": "method", "parents": ["equilibria"]},
+    {"id": "equilibria.partitioning.balance", "kind": "implementation", "parents": ["equilibria.partitioning"], "pending": "The largest-root selection, divided mole balances, limiting cases and nested beta-to-alpha ratio solve are Particula choices without a verified implementation reference."},
+    {"id": "equilibria.partitioning.water_limit", "kind": "implementation", "parents": ["equilibria.partitioning"], "pending": "At unit water mass fraction Particula sets the inverse denominator to zero. The ordinary water-to-organic mass ratio is undefined there."},
+    {"id": "equilibria.partitioning.brentq", "kind": "implementation", "parents": ["equilibria.partitioning"]}
+  ],
+  "rules": [
+    {
+      "scope": "equilibria.partitioning",
+      "work": "Gorkowski2019BAT",
+      "category": "Process",
+      "priority": "P1",
+      "locator": "Sections 2 and 2.1, Eqs. (2)–(9) and text following Eq. (10)",
+      "evidence": "The vapor concentration follows modified Raoult’s law using pure-liquid saturation, mole fraction and activity coefficient. Each organic’s gas plus liquid inventory in µg/m³ times its condensed fraction gives the mass shared between up to two liquids. Each phase’s mole total includes water. These equations accept supplied activity coefficients. They do not identify the activity model or establish equal vapor predictions from arbitrary phase inputs."
+    },
+    {
+      "scope": "equilibria.partitioning",
+      "work": "Gorkowski2019BATMatlab",
+      "category": "Implementation",
+      "priority": "P2",
+      "locator": "Matlab_source_code/Lowlevel_programs/VBS_module/VBS_equilibration_withLLEpartition_objFun_KGv3.m, lines 35–43 and 49–92",
+      "evidence": "For water mass fraction w below one, allocated organic mass carries water in the ratio w/(1−w). For occupied phases the allocation q enters both the species mole fraction and the weighted mean of effective saturation concentrations. Cancelling total liquid mass gives the vapor-to-liquid ratio as the sum of Csat γ q²/(M N) over phases, with phase amount N in µmol/m³ and molar mass M in g/mol. This supports the fraction update only, including the single-phase limit."
+    },
+    {
+      "scope": "equilibria.partitioning.brentq",
+      "work": "SciPyBrentq",
+      "category": "Implementation",
+      "priority": "P3",
+      "locator": "scipy.optimize.brentq, algorithm description, parameters f, a, b and Notes",
+      "evidence": "Particula calls SciPy’s bracketed Brent method for an interior root of a scalar balance. Extinction or full condensation decided directly at a bracket endpoint needs no such call. The SciPy reference covers the root finder, leaving the construction of the balances and tolerances to Particula."
+    }
+  ]
+}

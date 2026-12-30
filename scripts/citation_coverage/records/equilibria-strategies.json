@@ -1,0 +1,204 @@
+{
+  "schema_version": 1,
+  "module": "particula/equilibria/equilibria_strategies.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "equilibria/methods.json",
+  "imports": [
+    "from __future__ import annotations",
+    "from abc import ABC, abstractmethod",
+    "from dataclasses import dataclass",
+    "from numpy.typing import NDArray",
+    "from particula.equilibria import partitioning as partitioning_module",
+    "from particula.equilibria._capture import partitioning_query",
+    "from particula.equilibria.partitioning import PhaseOutput, SystemOutput",
+    "from particula_aiomfac.reservoirs import SpeciesEquilibrium, SpeciesInventory",
+    "from scipy.optimize import OptimizeResult",
+    "from typing import TYPE_CHECKING, Any, Optional, Sequence, overload",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "reason": "Bind types, defaults and imports without executing a partitioning calculation.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "PhaseConcentrations": {
+      "decisions": [
+        {"branch": "role", "reason": "Store phase concentrations, balance outputs or model-specific diagnostics.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "EquilibriumResult": {
+      "decisions": [
+        {"branch": "role", "reason": "Store phase concentrations, balance outputs or model-specific diagnostics.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "MixtureEquilibriumResult": {
+      "decisions": [
+        {"branch": "role", "reason": "Store phase concentrations, balance outputs or model-specific diagnostics.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "EquilibriaStrategy": {
+      "decisions": [
+        {"branch": "role", "reason": "Declare the strategy interface or return its identifier.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "EquilibriaStrategy.solve": {
+      "decisions": [
+        {"branch": "role", "reason": "Declare the strategy interface or return its identifier.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "EquilibriaStrategy.get_name": {
+      "decisions": [
+        {"branch": "role", "reason": "Declare the strategy interface or return its identifier.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "_validate_closed_species_reservoir": {
+      "decisions": [
+        {"branch": "role", "reason": "Reject prescribed water activity for a closed species inventory.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs, failed balances or incompatible results."},
+        "getattr": {"status": "reviewed", "reason": "Inspect the available interface or validate a type."}
+      }
+    },
+    "LiquidVaporPartitioningStrategy": {
+      "decisions": [
+        {"branch": "role", "reason": "Choose the BAT or configured provider interface.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "LiquidVaporPartitioningStrategy.__init__": {
+      "decisions": [
+        {"branch": "role", "reason": "Check water activity and provider support. Default to 0.5 for BAT while preserving the omitted provider constraint.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "TypeError": {"status": "reviewed", "reason": "Reject invalid inputs, failed balances or incompatible results."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs, failed balances or incompatible results."},
+        "callable": {"status": "reviewed", "reason": "Inspect the available interface or validate a type."},
+        "float": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."},
+        "getattr": {"status": "reviewed", "reason": "Inspect the available interface or validate a type."}
+      }
+    },
+    "LiquidVaporPartitioningStrategy.solve": {
+      "decisions": [
+        {"branch": "role", "reason": "Describe an overload without running a calculation.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "LiquidVaporPartitioningStrategy.solve[2]": {
+      "decisions": [
+        {"branch": "role", "reason": "Describe an overload without running a calculation.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "LiquidVaporPartitioningStrategy.solve[3]": {
+      "decisions": [
+        {"branch": "role", "reason": "Describe an overload without running a calculation.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "LiquidVaporPartitioningStrategy.solve[4]": {
+      "decisions": [
+        {"branch": "built-in BAT", "reason": "Convert per-species descriptors to binary properties at prescribed water activity. Pass pure-liquid saturation and total gas plus condensed organic concentrations in µg/m³ to the balance. Commit nested BAT and balance evidence only after successful result conversion.", "status": "mapped", "scope": "equilibria.partitioning"},
+        {"branch": "bulk or species provider", "reason": "Configured bulk inventories and closed species inventories delegate to separate solvers. Mask these calls during collection. Neither provider identity nor phase algorithms follow from the interface.", "status": "outside-scope"}
+      ],
+      "calls": {
+        "RuntimeError": {"status": "reviewed", "reason": "Reject invalid inputs, failed balances or incompatible results."},
+        "TypeError": {"status": "reviewed", "reason": "Reject invalid inputs, failed balances or incompatible results."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs, failed balances or incompatible results."},
+        "_validate_closed_species_reservoir": {"status": "reviewed", "reason": "Check population, reservoir or execution preconditions."},
+        "any": {"status": "reviewed", "reason": "Select a branch, mask or bound."},
+        "mixture_inputs.setdefault": {"status": "reviewed", "reason": "Prepare keys, options or diagnostics."},
+        "partitioning.get_properties_for_liquid_vapor_partitioning": {"status": "reviewed", "reason": "Get phase properties through the separately inventoried BAT inversion."},
+        "partitioning.liquid_vapor_partitioning": {"status": "reviewed", "reason": "Solve the organic balance for supplied phase properties."},
+        "self._convert_to_result": {"status": "reviewed", "reason": "Check residuals and phase structure or convert to the typed result."},
+        "self._extract_error": {"status": "reviewed", "reason": "Check residuals and phase structure or convert to the typed result."},
+        "self._mixture_result": {"status": "reviewed", "reason": "Package phase masses or strategy diagnostics."},
+        "self.activity_model.equilibrate_species": {"status": "unindexed", "reason": "The configured provider owns its numerical algorithms. The built-in BAT balance does not identify them."},
+        "self.activity_model.solve_partitioning": {"status": "unindexed", "reason": "The configured provider owns its numerical algorithms. The built-in BAT balance does not identify them."}
+      }
+    },
+    "LiquidVaporPartitioningStrategy._convert_to_result": {
+      "decisions": [
+        {"branch": "role", "reason": "Validate tuple widths and align the returned partition coefficients with the species axis.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "EquilibriumResult": {"status": "reviewed", "reason": "Package phase masses or strategy diagnostics."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs, failed balances or incompatible results."},
+        "float": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."},
+        "len": {"status": "reviewed", "reason": "Count or iterate species, tuple entries or substeps."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."},
+        "self._is_valid_phase_output": {"status": "reviewed", "reason": "Check residuals and phase structure or convert to the typed result."},
+        "self._to_phase": {"status": "reviewed", "reason": "Check residuals and phase structure or convert to the typed result."}
+      }
+    },
+    "LiquidVaporPartitioningStrategy._to_phase": {
+      "decisions": [
+        {"branch": "role", "reason": "Combine organic and associated water mass concentrations per species in µg/m³, retaining separate water and phase totals.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "PhaseConcentrations": {"status": "reviewed", "reason": "Package phase masses or strategy diagnostics."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs, failed balances or incompatible results."},
+        "float": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."}
+      }
+    },
+    "LiquidVaporPartitioningStrategy._mixture_result": {
+      "decisions": [
+        {"branch": "provider", "reason": "Repack provider component masses including crystals when supplied. Account for exchanged water in the denominator and zero-fill fractions with zero total. No built-in balance is evaluated.", "status": "outside-scope"}
+      ],
+      "calls": {
+        "MixtureEquilibriumResult": {"status": "reviewed", "reason": "Package phase masses or strategy diagnostics."},
+        "float": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."},
+        "len": {"status": "reviewed", "reason": "Count or iterate species, tuple entries or substeps."},
+        "max": {"status": "reviewed", "reason": "Select a branch, mask or bound."},
+        "np.array": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."},
+        "np.divide": {"status": "reviewed", "reason": "Combine or normalize mass, mole or fraction terms."},
+        "np.zeros": {"status": "reviewed", "reason": "Allocate working arrays or detach returned masses."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Allocate working arrays or detach returned masses."},
+        "phase": {"status": "reviewed", "reason": "Package phase masses or strategy diagnostics."},
+        "tuple": {"status": "reviewed", "reason": "Prepare keys, options or diagnostics."},
+        "zero.copy": {"status": "reviewed", "reason": "Allocate working arrays or detach returned masses."}
+      }
+    },
+    "LiquidVaporPartitioningStrategy._mixture_result.phase": {
+      "decisions": [
+        {"branch": "role", "reason": "Copy provider phase masses, water entry and sum in µg/m³.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "PhaseConcentrations": {"status": "reviewed", "reason": "Package phase masses or strategy diagnostics."},
+        "float": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."},
+        "mass.copy": {"status": "reviewed", "reason": "Allocate working arrays or detach returned masses."},
+        "mass.sum": {"status": "reviewed", "reason": "Sum the indicated species contributions or phase weights."}
+      }
+    },
+    "LiquidVaporPartitioningStrategy._is_valid_phase_output": {
+      "decisions": [
+        {"branch": "role", "reason": "Check the phase tuple width.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "isinstance": {"status": "reviewed", "reason": "Inspect the available interface or validate a type."},
+        "len": {"status": "reviewed", "reason": "Count or iterate species, tuple entries or substeps."}
+      }
+    },
+    "LiquidVaporPartitioningStrategy._extract_error": {
+      "decisions": [
+        {"branch": "role", "reason": "Prefer a finite system residual, then the fit residual. Reject missing finite values.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs, failed balances or incompatible results."},
+        "float": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."},
+        "getattr": {"status": "reviewed", "reason": "Inspect the available interface or validate a type."},
+        "len": {"status": "reviewed", "reason": "Count or iterate species, tuple entries or substeps."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check dimensions, numerical validity or balance agreement."}
+      }
+    }
+  }
+}

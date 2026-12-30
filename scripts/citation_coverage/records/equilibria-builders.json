@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "module": "particula/equilibria/equilibria_builders.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "equilibria/methods.json",
+  "imports": [
+    "from __future__ import annotations",
+    "from particula.abc_builder import BuilderABC",
+    "from particula.equilibria.equilibria_strategies import LiquidVaporPartitioningStrategy",
+    "from typing import Any, Self"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "reason": "Bind types, defaults and imports without executing a partitioning calculation.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "LiquidVaporPartitioningBuilder": {
+      "decisions": [
+        {"branch": "role", "reason": "Configure the solver without evaluating the mixture.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "LiquidVaporPartitioningBuilder.__init__": {
+      "decisions": [
+        {"branch": "role", "reason": "Track whether water activity was explicitly prescribed.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "super": {"status": "reviewed", "reason": "Delegate builder initialization or validation to BuilderABC."},
+        "super().__init__": {"status": "reviewed", "reason": "Delegate builder initialization or validation to BuilderABC."}
+      }
+    },
+    "LiquidVaporPartitioningBuilder.set_water_activity": {
+      "decisions": [
+        {"branch": "role", "reason": "Check the dimensionless target against [0, 1].", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs, failed balances or incompatible results."},
+        "float": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."}
+      }
+    },
+    "LiquidVaporPartitioningBuilder.set_activity_model": {
+      "decisions": [
+        {"branch": "role", "reason": "Store a provider without inferring a model from its presence.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "LiquidVaporPartitioningBuilder.set_parameters": {
+      "decisions": [
+        {"branch": "role", "reason": "Reject unknown configuration keys and route the two supported options.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs, failed balances or incompatible results."},
+        "self.set_activity_model": {"status": "reviewed", "reason": "Configure or construct the chosen strategy without solving."},
+        "self.set_water_activity": {"status": "reviewed", "reason": "Configure or construct the chosen strategy without solving."},
+        "set": {"status": "reviewed", "reason": "Prepare keys, options or diagnostics."},
+        "sorted": {"status": "reviewed", "reason": "Prepare keys, options or diagnostics."}
+      }
+    },
+    "LiquidVaporPartitioningBuilder.pre_build_check": {
+      "decisions": [
+        {"branch": "role", "reason": "Check configuration completeness before construction.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs, failed balances or incompatible results."},
+        "super": {"status": "reviewed", "reason": "Delegate builder initialization or validation to BuilderABC."},
+        "super().pre_build_check": {"status": "reviewed", "reason": "Delegate builder initialization or validation to BuilderABC."}
+      }
+    },
+    "LiquidVaporPartitioningBuilder.build": {
+      "decisions": [
+        {"branch": "role", "reason": "Forward omitted water activity as None. The built-in default is 0.5 while the species interface requires a closed reservoir.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "LiquidVaporPartitioningStrategy": {"status": "reviewed", "reason": "Configure or construct the chosen strategy without solving."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs, failed balances or incompatible results."},
+        "self.pre_build_check": {"status": "reviewed", "reason": "Configure or construct the chosen strategy without solving."}
+      }
+    }
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "module": "particula/equilibria/equilibria_factories.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "equilibria/methods.json",
+  "imports": [
+    "from __future__ import annotations",
+    "from particula.abc_factory import StrategyFactoryABC",
+    "from particula.equilibria.equilibria_builders import LiquidVaporPartitioningBuilder",
+    "from particula.equilibria.equilibria_strategies import EquilibriaStrategy, LiquidVaporPartitioningStrategy",
+    "from typing import Any, Dict, Optional"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "reason": "Bind types, defaults and imports without executing a partitioning calculation.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "EquilibriaFactory": {
+      "decisions": [
+        {"branch": "role", "reason": "Register the liquid_vapor strategy.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "EquilibriaFactory.get_builders": {
+      "decisions": [
+        {"branch": "role", "reason": "Build the name-to-builder mapping.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "LiquidVaporPartitioningBuilder": {"status": "reviewed", "reason": "Configure or construct the chosen strategy without solving."}
+      }
+    },
+    "EquilibriaFactory.get_strategy": {
+      "decisions": [
+        {"branch": "role", "reason": "Look up the case-insensitive strategy name, copy supplied parameters and delegate construction.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs, failed balances or incompatible results."},
+        "builder.build": {"status": "reviewed", "reason": "Configure or construct the chosen strategy without solving."},
+        "builder.set_parameters": {"status": "reviewed", "reason": "Configure or construct the chosen strategy without solving."},
+        "builder_map.get": {"status": "reviewed", "reason": "Prepare keys, options or diagnostics."},
+        "builder_map.keys": {"status": "reviewed", "reason": "Prepare keys, options or diagnostics."},
+        "dict": {"status": "reviewed", "reason": "Prepare keys, options or diagnostics."},
+        "self.get_builders": {"status": "reviewed", "reason": "Configure or construct the chosen strategy without solving."},
+        "sorted": {"status": "reviewed", "reason": "Prepare keys, options or diagnostics."},
+        "strategy_type.lower": {"status": "reviewed", "reason": "Prepare keys, options or diagnostics."}
+      }
+    }
+  }
+}

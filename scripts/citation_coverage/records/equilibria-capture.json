@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "module": "particula/equilibria/_capture.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "equilibria/methods.json",
+  "imports": [
+    "from functools import wraps",
+    "from inspect import signature",
+    "from particula._citation_guard import call_unobserved, native_real",
+    "from particula.activity._capture import observing",
+    "from particula.citations._collection import attempt, suppress",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "reason": "Bind types, defaults and imports without executing a partitioning calculation.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "_native": {
+      "decisions": [
+        {"branch": "role", "reason": "Admit native real arrays and ordinary nested sequences without invoking custom array conversions. Unused phase columns may contain NaN.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_native": {"status": "reviewed", "reason": "Check operand types without custom numeric dispatch."},
+        "all": {"status": "reviewed", "reason": "Select a branch, mask or bound."},
+        "native_real": {"status": "reviewed", "reason": "Check operand types without custom numeric dispatch."},
+        "type": {"status": "reviewed", "reason": "Inspect the available interface or validate a type."}
+      }
+    },
+    "partitioning_query": {
+      "decisions": [
+        {"branch": "role", "reason": "Preserve the public call signature for the runnable and strategy overloads.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "signature": {"status": "reviewed", "reason": "Preserve the public signature and identify operands."}
+      }
+    },
+    "partitioning_query.wrapped": {
+      "decisions": [
+        {"branch": "role", "reason": "Stage nested calculations only during explicit collection. Discard failed and zero-inventory solves and suppress opaque parameters and mixture models.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_native": {"status": "reviewed", "reason": "Check operand types without custom numeric dispatch."},
+        "accept": {"status": "reviewed", "reason": "Check opt-in collection, stage accepted uses or isolate opaque calls."},
+        "all": {"status": "reviewed", "reason": "Select a branch, mask or bound."},
+        "arguments.pop": {"status": "reviewed", "reason": "Prepare keys, options or diagnostics."},
+        "arguments.values": {"status": "reviewed", "reason": "Prepare keys, options or diagnostics."},
+        "attempt": {"status": "reviewed", "reason": "Check opt-in collection, stage accepted uses or isolate opaque calls."},
+        "call_unobserved": {"status": "reviewed", "reason": "Check opt-in collection, stage accepted uses or isolate opaque calls."},
+        "func": {"status": "reviewed", "reason": "Call the wrapped strategy or direct solve under the selected collection boundary."},
+        "np.any": {"status": "reviewed", "reason": "Select a branch, mask or bound."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."},
+        "observing": {"status": "reviewed", "reason": "Check opt-in collection, stage accepted uses or isolate opaque calls."},
+        "parameters.bind": {"status": "reviewed", "reason": "Preserve the public signature and identify operands."},
+        "suppress": {"status": "reviewed", "reason": "Check opt-in collection, stage accepted uses or isolate opaque calls."},
+        "wraps": {"status": "reviewed", "reason": "Preserve the public signature and identify operands."}
+      }
+    }
+  }
+}

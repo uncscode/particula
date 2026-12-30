@@ -17,8 +17,9 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.optimize import OptimizeResult, brentq
 
-from particula._citation_guard import unqualified
+from particula.activity._capture import activity_query, observing, selected
 from particula.activity.water_activity import get_bat_phases_at_water_activity
+from particula.equilibria._capture import partitioning_query
 from particula.util.validate_inputs import validate_inputs
 
 PhaseOutput = tuple[NDArray[np.float64], NDArray[np.float64], float, float]
@@ -352,6 +353,7 @@ def _positive_root(balance: Callable[[float], float], upper: float) -> float:
     )
     if not 0 < root <= upper:
         raise RuntimeError("Could not resolve a positive liquid balance.")
+    selected("equilibria.partitioning.brentq")
     return root
 
 
@@ -529,6 +531,7 @@ def _coupled_phase_moles(
     return np.array([alpha, beta])
 
 
+@partitioning_query
 @validate_inputs(
     {
         "c_star_j_dry": "nonnegative",
@@ -546,6 +549,11 @@ def liquid_vapor_partitioning(
     partition_coefficient_guess: NDArray[np.float64] | None = None,
 ) -> tuple[PhaseOutput, PhaseOutput, SystemOutput, OptimizeResult]:  # pylint: disable=too-many-arguments, too-many-locals
     """Thermodynamic equilibrium between liquid and vapor phases.
+
+    Under explicit citation collection this solve records the organic
+    balance and any Brent root searches. Supplying phase properties does
+    not identify the model that produced them. Collect the property query
+    separately or use the built-in BAT strategy to include that calculation.
 
     Args:
         c_star_j_dry: Pure-liquid saturation concentrations [µg/m³], shape
@@ -706,10 +714,15 @@ def liquid_vapor_partitioning(
         status=0,
         message="Liquid-vapor mass balance satisfied.",
     )
+    if observing():
+        selected("equilibria.partitioning")
+        selected("equilibria.partitioning.balance")
+        if np.any(mass_fraction_water_ab == 1):
+            selected("equilibria.partitioning.water_limit")
     return alpha, beta, system, fit_result
 
 
-@unqualified
+@activity_query()
 def get_properties_for_liquid_vapor_partitioning(
     water_activity_desired: NDArray[np.float64] | float,
     molar_mass: NDArray[np.float64],

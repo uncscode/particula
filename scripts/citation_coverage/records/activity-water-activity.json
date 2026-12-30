@@ -79,7 +79,7 @@
     "get_bat_phases_at_water_activity": {
       "decisions": [
         {"branch": "one branch", "reason": "For targets in [0, 1] interpolate the decreasing 500-point composition grid against water activity. A homogeneous result has no beta and all allocation in alpha.", "scope": "activity.inverse", "status": "pending"},
-        {"branch": "two tails", "reason": "Select increasing tails, invert separately, and keep endpoint properties with zero weight outside a tail. Resolve a bracketed gap by bisection or reject it. Restore the requested direction. Partitioning as a downstream owner is masked.", "scope": "activity.inverse", "status": "pending"},
+        {"branch": "two tails", "reason": "Select increasing tails, invert separately, and keep endpoint properties with zero weight outside a tail. Resolve a bracketed gap by bisection or reject it. Restore the requested direction. The built-in partitioning strategy stages these uses until the balance succeeds.", "scope": "activity.inverse", "status": "pending"},
         {"branch": "overlap", "reason": "Use the smooth fraction only where both tails cover the requested activity. The single-tail and gap choices override it.", "scope": "activity.alpha", "status": "mapped"}
       ],
       "calls": {

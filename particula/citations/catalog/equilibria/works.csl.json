@@ -1,0 +1,9 @@
+[
+  {
+    "id": "SciPyBrentq",
+    "type": "document",
+    "title": "scipy.optimize.brentq",
+    "author": [{"literal": "SciPy developers"}],
+    "URL": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.brentq.html"
+  }
+]
