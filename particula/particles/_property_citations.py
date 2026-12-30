@@ -68,20 +68,24 @@ def _finite(value):
     return native_real(value) and np.size(value) and np.all(np.isfinite(value))
 
 
-def _operand(name, value):
+def _operand(name, value, depth=0):
     if name in ("drag_model", "shape_key"):
         return type(value) is str
     if name in (
         "boltzmann_constant",
         "gravitational_acceleration",
         "tol",
-        "max_iter",
     ):
         return _positive_real(value)
+    if name == "max_iter":
+        return _positive_real(value) and np.asarray(value).dtype.kind in "iu"
     if name == "fluid_density":
         return _finite(value) and np.all(value >= 0)
     if type(value) is tuple or type(value) is list:
-        return all(_operand(name, item) for item in value)
+        # Defer cyclic or over-dimensional input to NumPy's own validator.
+        return depth < 64 and all(
+            _operand(name, item, depth + 1) for item in value
+        )
     return _finite(value)
 
 

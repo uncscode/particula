@@ -26,6 +26,7 @@ from particula.particles._property_citations import (
     observing,
     positive_intermediates,
     property_query,
+    require_native,
     select,
 )
 from particula.particles.properties.knudsen_number_module import (
@@ -586,6 +587,9 @@ def get_particle_settling_velocity_with_drag(
         v_upper = max(abs(v_stokes) / 10, abs(v_stokes))
 
         # Minimize mismatch in [0, v_upper]
+        # Request the status only when observing the native search. Keep
+        # replaced callables and unobserved calls on the original signature.
+        status_requested = observing() and fminbound is _MINIMIZE
         v_solution = checked(fminbound, _MINIMIZE)(
             checked(_velocity_mismatch, _MISMATCH),
             0.0,
@@ -600,7 +604,11 @@ def get_particle_settling_velocity_with_drag(
             ),
             xtol=tol,
             maxfun=max_iter,
+            **({"full_output": True} if status_requested else {}),
         )
+        if status_requested:
+            v_solution, _, flag, _ = v_solution
+            require_native(flag == 0)
         if observing():
             # Attribute the returned speed, never a discarded search probe.
             re = (2 * radius * v_solution) / kinematic_viscosity

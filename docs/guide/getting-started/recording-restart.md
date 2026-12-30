@@ -854,7 +854,8 @@ the force balance and drag regime at the returned speed. The slip-corrected
 estimate bounds the search. The force balance itself omits slip. Trial
 speeds do not select extra fits. The interpolation between Reynolds
 numbers 0.2 and 1 and the dense solver implementation remain pending.
-A citation report does not certify convergence.
+A reported search failure withholds credit for the query. A successful
+status does not establish the accuracy of the chosen tolerance.
 
 Direct system-state diffusion also records the air path and slip, then
 mechanical mobility and the Einstein relation. Passing mobility directly
