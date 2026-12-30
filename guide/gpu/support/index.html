@@ -336,7 +336,7 @@ between steps is separate from capture and restart.</p>
 <td>explicitly rejected</td>
 </tr>
 <tr>
-<td><code dir="auto">MassCondensation(CondensationLatentHeat)</code></td>
+<td><code dir="auto">MassCondensation(CondensationLatentHeat) without ventilation</code></td>
 <td>qualified</td>
 <td>qualified</td>
 <td>qualified</td>
@@ -693,6 +693,9 @@ transition correction, and Kelvin exponential with automatic FP64 fallback
 above Kelvin ratio 80, combined with exact FP64 pressure differences and
 conservative inventory updates). <code dir="auto">"mixed_precision"</code> is rejected on
 statistical GPU condensation and hybrid flux-guard activity providers.
+<a href="/guide/processes/condensation/#ventilation-of-falling-drops">Prescribed ventilation</a>
+requires fixed-step NumPy FP64 execution on ordinary particle storage.
+Mixed precision, statistical particles and Warp reject this option.
 Prepared fixed-step GPU condensation supports multi-vapor
 <code dir="auto">ActivityIdealMolar</code> in addition to binary <code dir="auto">ActivityBAT</code> and prepared
 activity providers. CPU <code dir="auto">CondensationODE</code> also accepts

@@ -356,7 +356,7 @@ Return explicit fixed-step support independently of resolved adapters.
 - Device, graph and restart support. Standalone samplers can expose
 - different capabilities from this fixed-address composition.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L767-L816)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L767-L813)
 
 ## particula.execution.prepared_processes.statistical_node_processes
 

@@ -26,7 +26,7 @@ def _attach(owner, state, processes, coupling, arrays, signature)
 
 Install event stages in caller order before capture or execution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L110-L156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L111-L157)
 
 ## particula.execution.prepared_statistical_pipeline._check_controls
 
@@ -50,7 +50,7 @@ def _plan(processes, state, coupling, dt)
 
 Admit exact native leaves and one occurrence of each process family.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L73-L107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L73-L108)
 
 ## particula.execution.prepared_statistical_pipeline._validate_labels
 
@@ -62,7 +62,7 @@ def _validate_labels(particles, nodes, labels, slots, next_origin)
 
 Reject invalid origins or different charges on a single live flank.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L270-L310)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L271-L311)
 
 ## particula.execution.prepared_statistical_pipeline._validate_subgroups
 
@@ -74,7 +74,7 @@ def _validate_subgroups(packets, index, slots, row, group, charge, origins)
 
 Check local and transferred flanks against their fitted donors.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L313-L332)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L314-L333)
 
 ## particula.execution.prepared_statistical_pipeline.prepare_pipeline
 
@@ -86,7 +86,7 @@ def prepare_pipeline(processes, aerosol, device, dt, time, seed, logical_ids, re
 
 Prepare shared endpoint state once, including dormant event slots.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L159-L212)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L160-L213)
 
 ## particula.execution.prepared_statistical_pipeline.resume_pipeline
 
@@ -98,7 +98,7 @@ def resume_pipeline(processes, saved, backend, device)
 
 Restore canonical primaries and event counters on the exact device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L335-L354)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L336-L355)
 
 ## particula.execution.prepared_statistical_pipeline.validate_pipeline
 
@@ -110,4 +110,4 @@ def validate_pipeline(saved)
 
 Validate metadata against authoritative resident bytes before upload.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L215-L267)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L216-L268)
