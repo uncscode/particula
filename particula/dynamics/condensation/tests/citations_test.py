@@ -473,6 +473,23 @@ def test_supplied_transition_ratio(heat, expected):
     assert ("condensation.heat_transition" in _observed(run)) == expected
 
 
+def test_supplied_factors_use_solver_precision():
+    """Sub-float64 differences cannot select a separate conductance."""
+    args = -2.0, 1e-10, T, 0.018, L, 0.025, 1200.0, 2.5e-5
+    baseline = mass_transfer.get_mass_transfer_rate_latent_heat(*args)
+    delta = np.longdouble("1e-18")
+    with citations.collect() as run:
+        rate = mass_transfer.get_mass_transfer_rate_latent_heat(
+            *args,
+            vapor_transition_factor=np.longdouble(0.5),
+            heat_transition_factor=np.longdouble(0.5) + delta,
+            vapor_ventilation_factor=np.longdouble(1) + delta,
+            heat_ventilation_factor=np.longdouble(1) + delta,
+        )
+    np.testing.assert_array_equal(rate, baseline)
+    assert _observed(run) == {"condensation.flux", "condensation.latent_heat"}
+
+
 def test_statistical_coupling_remains_unqualified():
     """Statistical CPU coupling can reuse cached data outside the direct path."""
     process, state, _ = _make_case()

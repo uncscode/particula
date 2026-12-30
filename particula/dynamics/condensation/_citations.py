@@ -25,13 +25,17 @@ observing = _uses.get
 def _enhanced(factor, active):
     if factor is None:
         return False
-    return np.any((np.asarray(factor) > 1) & active)
+    return np.any((np.asarray(factor, dtype=np.float64) > 1) & active)
 
 
 def _heat_corrections(excess, vapor, heat, heat_flow):
     affected = excess != 0
-    if heat is not None and np.any((np.asarray(vapor) != heat) & affected):
-        yield "condensation.heat_transition"
+    if heat is not None:
+        # The solver normalizes supplied factors before testing cancellation.
+        vapor = np.asarray(vapor, dtype=np.float64)
+        heat = np.asarray(heat, dtype=np.float64)
+        if np.any((vapor != heat) & affected):
+            yield "condensation.heat_transition"
     if _enhanced(heat_flow, affected):
         yield "condensation.ventilation.heat"
 
