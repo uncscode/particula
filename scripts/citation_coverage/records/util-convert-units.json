@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "module": "particula/util/convert_units.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "util/methods.json",
+  "imports": [
+    "from particula.util.convert_units import unit_registry",
+    "from typing import Optional, Union",
+    "import numpy as np",
+    "import pint"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module setup", "status": "no-independent-claim", "reason": "Expose conversions without initializing a registry."}
+      ],
+      "calls": {}
+    },
+    "__getattr__": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "Initialize and cache the optional Pint registry or remember its absence."}
+      ],
+      "calls": {
+        "AttributeError": {"status": "reviewed", "reason": "Manage the lazy registry or output shape."},
+        "globals": {"status": "reviewed", "reason": "Manage the lazy registry or output shape."},
+        "pint.UnitRegistry": {"status": "reviewed", "reason": "Initialize Pint on demand."}
+      }
+    },
+    "get_unit_conversion": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "Convert the supplied magnitude, an offset origin or a multiplicative factor between user-selected units. No material property is chosen."}
+      ],
+      "calls": {
+        "ImportError": {"status": "reviewed", "reason": "Report a missing optional dependency."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize array representation."},
+        "old_quantity.to": {"status": "reviewed", "reason": "Use the registry conversion selected by the caller."},
+        "result_array.item": {"status": "reviewed", "reason": "Manage the lazy registry or output shape."},
+        "unit_registry.Quantity": {"status": "reviewed", "reason": "Construct a quantity from the requested units."}
+      }
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "module": "particula/util/__init__.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "util/methods.json",
+  "imports": [
+    "from importlib import import_module",
+    "from particula.util import chemical",
+    "from particula.util import constants",
+    "from particula.util.arbitrary_round import get_arbitrary_round",
+    "from particula.util.chemical import get_chemical_search, get_chemical_surface_tension, get_chemical_vapor_pressure, get_chemical_stp_properties",
+    "from particula.util.colors import TAILWIND",
+    "from particula.util.convert_dtypes import get_coerced_type, get_dict_from_list, get_shape_check, get_values_of_dict",
+    "from particula.util.convert_units import get_unit_conversion",
+    "from particula.util.machine_limit import get_safe_exp, get_safe_log, get_safe_log10",
+    "from particula.util.reduced_quantity import get_reduced_self_broadcast, get_reduced_value",
+    "from particula.util.refractive_index_mixing import get_effective_refractive_index",
+    "from particula.util.validate_inputs import validate_inputs",
+    "from typing import TYPE_CHECKING"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module setup", "status": "no-independent-claim", "reason": "Exports arithmetic and constants. Chemical attributes load on demand. The LF2013 tables and ion methods have a separate inventory under #2107."}
+      ],
+      "calls": {}
+    },
+    "__getattr__": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "Load chemical names or reject unknown attributes. Import alone supplies no observation."}
+      ],
+      "calls": {
+        "AttributeError": {"status": "reviewed", "reason": "Resolve an optional module attribute."},
+        "getattr": {"status": "reviewed", "reason": "Resolve an optional module attribute."},
+        "import_module": {"status": "reviewed", "reason": "Resolve an optional module attribute."},
+        "name.startswith": {"status": "reviewed", "reason": "Find possible seed matches only."}
+      }
+    }
+  }
+}

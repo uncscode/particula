@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "module": "particula/util/chemical/chemical_surface_tension.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "util/methods.json",
+  "imports": [
+    "from ._capture import record_grid",
+    "from .thermo_import import Chemical",
+    "from numpy.typing import NDArray",
+    "from particula._citation_guard import unqualified",
+    "from typing import Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module setup", "status": "no-independent-claim", "reason": "Bind the optional property provider."}
+      ],
+      "calls": {}
+    },
+    "get_chemical_surface_tension": {
+      "decisions": [
+        {"branch": "temperature query", "status": "mapped", "scope": "util.chemical.surface_tension", "reason": "Use Chemical.SurfaceTension at each requested temperature in K for surface tension in N/m. Credit the provider on successful evaluation."},
+        {"branch": "underlying data", "status": "unresolved", "reason": "Backend choices can vary. Neither the exact correlation nor a handbook source for its parameters has been established by this wrapper."}
+      ],
+      "calls": {
+        "_evaluate": {"status": "reviewed", "reason": "Convert temperatures and query the backend under suppression."},
+        "record_grid": {"status": "reviewed", "reason": "Check the backend and grid before publishing."}
+      }
+    },
+    "_evaluate": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "The unqualified decorator masks conversion and evaluation. Vectorization preserves shape including zero-dimensional input. Empty grids call no correlation and errors propagate."}
+      ],
+      "calls": {
+        "Chemical": {"status": "reviewed", "reason": "Construct the optional Thermo pure substance."},
+        "ImportError": {"status": "reviewed", "reason": "Report a missing optional dependency."},
+        "chem.SurfaceTension": {"status": "reviewed", "reason": "Evaluate surface tension in N/m."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize array representation."},
+        "np.vectorize": {"status": "reviewed", "reason": "Apply the scalar evaluator with float64 output."},
+        "np.vectorize(lambda T: chem.SurfaceTension(T=T), otypes=[np.float64])": {"status": "reviewed", "reason": "Evaluate the temperature grid."}
+      }
+    }
+  }
+}

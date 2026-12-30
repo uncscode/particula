@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "module": "particula/util/chemical/chemical_properties.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "util/methods.json",
+  "imports": [
+    "from . import thermo_import",
+    "from .thermo_import import Chemical",
+    "from particula._citation_guard import seen_marks, unqualified",
+    "from particula.citations._collection import mark",
+    "from typing import Dict"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module setup", "status": "no-independent-claim", "reason": "Bind the optional lookup and its guard."}
+      ],
+      "calls": {}
+    },
+    "get_chemical_stp_properties": {
+      "decisions": [
+        {"branch": "fixed state", "status": "mapped", "scope": "util.chemical.properties", "reason": "Return the Thermo record at 298.15 K and 101325 Pa, including identifiers and potentially missing fields. This software credit applies to the record as a whole."}
+      ],
+      "calls": {
+        "_properties": {"status": "reviewed", "reason": "Build the complete record under suppression."},
+        "mark": {"status": "reviewed", "reason": "Publish the selected scope to the active owner."},
+        "seen_marks": {"status": "reviewed", "reason": "Check for a collection before doing evidence work."},
+        "type": {"status": "reviewed", "reason": "Check the native representation."}
+      }
+    },
+    "_properties": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "The unqualified decorator masks nested calls during construction. Divide MW by 1000 for kg/mol. Pass through density, surface tension and saturation pressure in kg/m³, N/m and Pa. Missing packages raise before lookup."}
+      ],
+      "calls": {
+        "Chemical": {"status": "reviewed", "reason": "Construct the optional Thermo pure substance."},
+        "ImportError": {"status": "reviewed", "reason": "Report a missing optional dependency."}
+      }
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "module": "particula/util/refractive_index_mixing.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "util/methods.json",
+  "imports": [
+    "from particula._citation_guard import native_real, seen_marks, unqualified",
+    "from particula.citations._collection import mark",
+    "from typing import Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module setup", "status": "no-independent-claim", "reason": "Expose the two-component helper independently of optics."}
+      ],
+      "calls": {}
+    },
+    "get_effective_refractive_index": {
+      "decisions": [
+        {"branch": "calculated mixture", "status": "pending", "scope": "util.mixing.direct_index", "reason": "Finite ordinary real or complex indices and two positive finite volumes in common units yield a dimensionless index. No source verified for the direct-m transform. Liu and Daum (2008), DOI 10.1016/j.jaerosci.2008.06.006, is background only."},
+        {"branch": "supplied or ineligible", "status": "outside-scope", "reason": "Using an existing value bypasses the helper. Nonpositive volumes, nonfinite inputs, totals or results, arrays, overloaded arithmetic and exceptions contribute no scope. The separate optics implementation belongs to #2111."}
+      ],
+      "calls": {
+        "_finite_index": {"status": "reviewed", "reason": "Check finite native indices."},
+        "_mix": {"status": "reviewed", "reason": "Evaluate the original two-index expression under suppression."},
+        "all": {"status": "reviewed", "reason": "Require all conditions."},
+        "mark": {"status": "reviewed", "reason": "Publish the selected scope to the active owner."},
+        "native_real": {"status": "reviewed", "reason": "Exclude overloaded arithmetic."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "seen_marks": {"status": "reviewed", "reason": "Check for a collection before doing evidence work."},
+        "type": {"status": "reviewed", "reason": "Check the native representation."}
+      }
+    },
+    "_finite_index": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "Check scalar eligibility without coercing custom operands."}
+      ],
+      "calls": {
+        "native_real": {"status": "reviewed", "reason": "Exclude overloaded arithmetic."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "type": {"status": "reviewed", "reason": "Check the native representation."}
+      }
+    },
+    "_mix": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "The unqualified decorator masks arithmetic callbacks. Normalize volumes, average (m - 1)/(m + 2) as r and invert as (2r + 1)/(1 - r). Eq. (10) in DOI 10.1016/j.arabjc.2012.02.013 uses squared indices and cannot verify this implementation."}
+      ],
+      "calls": {}
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "module": "particula/util/chemical/thermo_import.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "util/methods.json",
+  "imports": [
+    "from chemicals.identifiers import CAS_from_any, get_pubchem_db",
+    "from thermo.chemical import Chemical"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module setup", "status": "no-independent-claim", "reason": "Bind Thermo and chemicals together or expose unavailable sentinels on ImportError. Importing either library establishes no property use."}
+      ],
+      "calls": {}
+    }
+  }
+}

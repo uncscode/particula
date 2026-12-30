@@ -17,7 +17,7 @@ def _expected_effective_index(m_zero, m_one, volume_zero, volume_one):
 
 
 def test_effective_refractive_index_matches_formula_for_real_inputs():
-    """Real inputs should follow the published mixing rule."""
+    """Real inputs should follow the direct-index formula."""
     m_zero = 1.5
     m_one = 1.33
     volume_zero = 10.0

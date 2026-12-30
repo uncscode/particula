@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "module": "particula/util/chemical/__init__.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "util/methods.json",
+  "imports": [
+    "from .chemical_properties import get_chemical_stp_properties",
+    "from .chemical_search import get_chemical_search",
+    "from .chemical_surface_tension import get_chemical_surface_tension",
+    "from .chemical_vapor_pressure import get_chemical_vapor_pressure"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module setup", "status": "no-independent-claim", "reason": "Re-export the four public queries without evaluating any of them."}
+      ],
+      "calls": {}
+    }
+  }
+}

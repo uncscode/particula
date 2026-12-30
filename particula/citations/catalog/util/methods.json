@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "scopes": [
+    {"id": "util.properties", "kind": "family", "parents": ["particula"], "pending": "No single source covers identifier searches, physical constants and mixture calculations."},
+    {"id": "util.mixing.direct_index", "kind": "method", "parents": ["util.properties"], "pending": "No publication verified for volume averaging (m - 1)/(m + 2) with the refractive index m itself, then returning (1 + 2r)/(1 - r) for average r. Lorentz-Lorenz uses squared indices. Liu and Daum (2008) provide background only."},
+    {"id": "util.chemical.exact", "kind": "method", "parents": ["util.properties"]},
+    {"id": "util.chemical.fuzzy", "kind": "method", "parents": ["util.properties"]},
+    {"id": "util.chemical.properties", "kind": "method", "parents": ["util.properties"]},
+    {"id": "util.chemical.surface_tension", "kind": "method", "parents": ["util.properties"]},
+    {"id": "util.chemical.vapor_pressure", "kind": "method", "parents": ["util.properties"]},
+    {"id": "util.constants.scipy", "kind": "method", "parents": ["util.properties"]},
+    {"id": "util.constants.air_stp", "kind": "method", "parents": ["util.properties"]}
+  ],
+  "rules": [
+    {
+      "scope": "util.chemical.exact",
+      "work": "ChemicalsIdentifiers",
+      "category": "Software",
+      "priority": "P2",
+      "locator": "chemicals.identifiers.CAS_from_any, Returns and Examples",
+      "evidence": "The resolver supplies a CAS number for a recognized identifier. Particula uses that success to return the original spelling."
+    },
+    {
+      "scope": "util.chemical.fuzzy",
+      "work": "ChemicalsIdentifiers",
+      "category": "Software",
+      "priority": "P2",
+      "locator": "chemicals.identifiers.get_pubchem_db and linked module source, ChemicalMetadataDB.finish_loading and name_index",
+      "evidence": "The local metadata database supplies candidate names for a spelling suggestion. This use establishes neither a unique chemical identity nor the provenance of an individual entry."
+    },
+    {
+      "scope": "util.chemical.fuzzy",
+      "work": "PythonDifflib",
+      "category": "Implementation",
+      "priority": "P3",
+      "locator": "difflib.get_close_matches, n and cutoff, and SequenceMatcher.ratio()",
+      "evidence": "Selects one indexed spelling at a minimum similarity of 0.6. Particula prunes candidates using upper bounds on the number of matching elements."
+    },
+    {
+      "scope": "util.chemical.properties",
+      "work": "ThermoChemical",
+      "category": "Software",
+      "priority": "P2",
+      "locator": "thermo.chemical.Chemical, ID, T, P, MW, rho, sigma and Psat",
+      "evidence": "Particula requests a record at 298.15 K and 101325 Pa. It divides MW in g/mol by 1000 and passes through density in kg/m³, surface tension in N/m, vapor pressure in Pa and identifiers. The record can include missing fields. Individual correlations and datasets remain unverified."
+    },
+    {
+      "scope": "util.chemical.surface_tension",
+      "work": "ThermoChemical",
+      "category": "Software",
+      "priority": "P2",
+      "locator": "thermo.chemical.Chemical.sigma and its SurfaceTension interface",
+      "evidence": "Each requested temperature in kelvin goes to Chemical.SurfaceTension for a pure substance in N/m. The correlation and its data sources can vary with the compound and backend."
+    },
+    {
+      "scope": "util.chemical.vapor_pressure",
+      "work": "ThermoChemical",
+      "category": "Software",
+      "priority": "P2",
+      "locator": "thermo.chemical.Chemical.Psat, VaporPressure examples and all_methods",
+      "evidence": "Each requested temperature in kelvin goes to Chemical.VaporPressure for a saturation pressure in Pa. The wrapper leaves the correlation and its data sources to the backend."
+    },
+    {
+      "scope": "util.constants.scipy",
+      "work": "SciPyConstants",
+      "category": "Definition",
+      "priority": "P3",
+      "locator": "Physical constants table, k, Avogadro, elementary_charge, epsilon_0 and g, and Mass table, atomic_mass",
+      "evidence": "SciPy supplies the Boltzmann and Avogadro constants, elementary charge, vacuum permittivity, standard gravity and atomic mass constant in SI. Particula forms the molar gas constant as k times Avogadro. Values follow the installed SciPy version."
+    },
+    {
+      "scope": "util.constants.air_stp",
+      "work": "HectorSchultz1936Air",
+      "category": "Parameterization",
+      "priority": "P3",
+      "locator": "p. 133, abstract, frequency and measured dielectric constant",
+      "evidence": "At 900 kHz the authors report a relative permittivity of 1.00058986 for air at normal pressure and temperature. This is the stored alternative. Particula selects the separate room value for its electric permittivity."
+    }
+  ]
+}

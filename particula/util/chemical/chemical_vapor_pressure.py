@@ -5,6 +5,9 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula._citation_guard import unqualified
+
+from ._capture import record_grid
 from .thermo_import import Chemical
 
 
@@ -50,11 +53,22 @@ def get_chemical_vapor_pressure(
         ```
 
     References:
-        - "Vapour pressure,"
-          [Wikipedia](https://en.wikipedia.org/wiki/Vapour_pressure)
-        - R. H. Perry & D. W. Green, *Perry's Chemical Engineers' Handbook*,
-          8th ed., McGraw-Hill, 2007.
+        - [Thermo Chemical](https://thermo.readthedocs.io/thermo.chemical.html)
     """
+    result, temps = _evaluate(chemical_identifier, temperature)
+    record_grid(
+        "util.chemical.vapor_pressure",
+        Chemical,
+        chemical_identifier,
+        temps,
+        result,
+    )
+    return result
+
+
+@unqualified
+def _evaluate(chemical_identifier, temperature):
+    """Isolate conversion and backend calls until the whole grid succeeds."""
     if Chemical is None:
         raise ImportError(
             "The 'thermo' package is required for vapor pressure calculations."
@@ -64,7 +78,8 @@ def get_chemical_vapor_pressure(
     temps = np.asarray(temperature, dtype=np.float64)
     chem = Chemical(chemical_identifier)
 
-    return np.vectorize(
+    result = np.vectorize(
         lambda T: chem.VaporPressure(T=T),  # noqa: N803
         otypes=[np.float64],
     )(temps)
+    return result, temps
