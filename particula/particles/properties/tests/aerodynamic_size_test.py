@@ -1,11 +1,47 @@
 """Tests for the aerodynamic size module."""
 
+from math import exp
+from textwrap import dedent
+from typing import Any
+
 import numpy as np
 import pytest
 from particula.particles.properties.aerodynamic_size import (
     get_aerodynamic_length,
     get_aerodynamic_shape_factor,
 )
+
+
+def test_aerodynamic_length_examples(capsys) -> None:
+    """Run both snippets independently and check the unrounded speed match."""
+
+    def run_example(block: str) -> dict[str, Any]:
+        code = dedent(block.split("\n", 1)[1])
+        namespace: dict[str, Any] = {}
+        exec(code, namespace)  # noqa: S102 - trusted package docstring
+        return namespace
+
+    reference, contrast = get_aerodynamic_length.__doc__.split("```")[1::2]
+    assert run_example(reference)["aerodynamic"] == 50e-6
+    matched = run_example(contrast)["matched"]
+    assert capsys.readouterr().out.splitlines() == [
+        "50 µm",
+        "169.71 nm",
+        "196.28 nm",
+    ]
+
+    # Independent Stokes balance for spheres, neglecting buoyancy.
+    def settling_term(diameter, density):
+        kn = 2 * 65e-9 / diameter
+        slip = 1 + kn * (1.257 + 0.4 * exp(-1.1 / kn))
+        return density * diameter**2 * slip
+
+    np.testing.assert_allclose(
+        settling_term(matched, 1000),
+        settling_term(120e-9, 2000),
+        rtol=1e-6,
+        atol=0,
+    )
 
 
 def test_particle_aerodynamic_length_single_value():

@@ -54,6 +54,10 @@ def get_aerodynamic_length(
         - ρ₀ is the reference density (kg/m³).
         - χ is the shape factor (dimensionless).
 
+    Each call evaluates the formula once with the two supplied slip
+    factors. If the aerodynamic diameter is unknown, recompute C_a at
+    each trial diameter until the calculated diameter matches the trial.
+
     Args:
         physical_length: Physical length scale of the particle (m).
         physical_slip_correction_factor: Slip correction factor for the
@@ -74,22 +78,66 @@ def get_aerodynamic_length(
             physical length or physical slip correction is negative.
 
     Examples:
-        ``` py title="Example"
+        A 50 µm sphere at the reference density matches itself in the
+        same gas. Both slip factors are equal and cancel.
+
+        ``` py title="Sphere at the reference density"
         import particula as par
-        par.particles.get_aerodynamic_length(
-            physical_length=0.00005,
-            physical_slip_correction_factor=1.1,
-            aerodynamic_slip_correction_factor=1.0,
-            density=1000,
-            reference_density=1000,
-            aerodynamic_shape_factor=1.0,
+
+        diameter = 50e-6  # m
+        mean_free_path = 65e-9  # m
+        slip = par.particles.get_cunningham_slip_correction(
+            2 * mean_free_path / diameter
         )
-        # Output: ...
+        aerodynamic = par.particles.get_aerodynamic_length(
+            physical_length=diameter,
+            physical_slip_correction_factor=slip,
+            aerodynamic_slip_correction_factor=slip,
+            density=1000,
+        )
+        print(f"{aerodynamic * 1e6:g} µm")  # 50 µm
         ```
 
+        Now match a 120 nm sphere of density 2000 kg/m³ to a reference
+        sphere of density 1000 kg/m³. For Stokes settling without buoyancy,
+        equal speeds require equal ρ D² C(D). Use Kn = 2λ/D with mean free
+        path λ = 65 nm. For this density ratio the match lies between
+        one and two physical diameters.
+
+        ``` py title="Recompute reference slip at each trial diameter"
+        from scipy.optimize import brentq
+        import particula as par
+
+        diameter = 120e-9  # m
+        mean_free_path = 65e-9  # m
+
+        def slip(d):
+            return par.particles.get_cunningham_slip_correction(
+                2 * mean_free_path / d
+            )
+
+        physical_slip = slip(diameter)
+
+        def residual(trial):
+            calculated = par.particles.get_aerodynamic_length(
+                diameter, physical_slip, slip(trial), density=2000
+            )
+            return calculated - trial
+
+        equal_slip = par.particles.get_aerodynamic_length(
+            diameter, physical_slip, physical_slip, density=2000
+        )
+        matched = brentq(residual, diameter, 2 * diameter, xtol=1e-18)
+        print(f"{equal_slip * 1e9:.2f} nm")  # 169.71 nm
+        print(f"{matched * 1e9:.2f} nm")  # 196.28 nm
+        ```
+
+        Reusing the physical slip underestimates the diameter because
+        the larger reference sphere has a smaller slip correction.
+
     References:
-        - "Aerosol: Aerodynamic diameter," Wikipedia,
-          https://en.wikipedia.org/wiki/Aerosol#Aerodynamic_diameter
+        - DeCarlo et al. (2004), p. 1191, Eqs. (26)–(29).
+          https://doi.org/10.1080/027868290903907
         - Hinds, W.C. (1998). Aerosol Technology: Properties, behavior, and
           measurement of airborne particles (2nd ed.). Wiley-Interscience.
           (pp. 51–53, Section 3.6).
