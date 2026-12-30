@@ -64,11 +64,12 @@ overlap, rights and matching branch yield before any use.
 
 [Burkholder et al., JPL 19-5 (2019), PDF pp. 599–602](https://jpldataeval.jpl.nasa.gov/pdf/NASA-JPL%20Evaluation%2019-5.pdf#page=599)
 is the broader reference. This screen checked indexed pp. 601–602 only.
-No verified PDF digest or grant for table reuse (Caltech rights notice). Table 4C-1-2 gives Vandaele interval
-means at 220 and 294 K. Multiply by 10⁻²⁰ for cm² per molecule. The
-298.507–303.030 nm interval straddles the lower yield edge. Table
-4C-1-3 gives the dimensionless NO + O(³P) branch at 298 and 248 K,
-Roehl corrected by Troe. Unity over 300–398 nm gives way to a steep
+No verified PDF digest or grant for table reuse (Caltech rights notice).
+Table 4C-1-2 gives Vandaele interval means at 220 and 294 K. Multiply
+by 10⁻²⁰ for cm² per molecule. The 298.507–303.030 nm interval straddles
+the lower yield edge. Table 4C-1-3 gives the dimensionless NO + O(³P)
+branch at 298 and 248 K, Roehl corrected by Troe.
+Unity over 300–398 nm gives way to a steep
 fall at 399–405 nm. The last two listed wavelengths are 420 and 422 nm,
 with nonzero yield at 422. No 421 nm sample, extrapolation or universal
 uncertainty is implied. Medium, pressure response, spectral averaging
@@ -80,8 +81,10 @@ The [IUPAC evaluation](https://doi.org/10.5194/acp-4-1461-2004), reaction 68,
 pp. 1605–1606, reviews Vandaele's high-resolution measurements.
 Its tabulated 5 nm absorption averages come from Mérienne et al.
 (1995, 1997), Coquart et al. (1995) and Jenouvrier et al. (1996).
-Comments a, d and h on pp. 1603–1604 describe shared long-path cell
-techniques. The 298 K table heading covers measurements at 293 K.
+Comment h (pp. 1603–1604) links the Vandaele measurements to the
+long-path cell technique in comments a, b, d and g. Mérienne, Jenouvrier
+and Coquart also coauthored Vandaele et al. (1998). The 298 K table
+heading covers measurements at 293 K.
 Match temperature and averaging windows before comparing with JPL at
 294 K. Distinct sources provide only a partially independent check.
 Both evaluations use Troe's corrected yield. The IUPAC yield ends at

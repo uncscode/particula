@@ -1,7 +1,7 @@
 """Independent conversion checks and rejection controls for synthetic J."""
 
 import json
-from dataclasses import replace
+from dataclasses import asdict, replace
 from hashlib import sha256
 from itertools import pairwise
 from math import nextafter
@@ -193,7 +193,6 @@ def test_overlap(spec):
                 Quadrature(350, 352, (352,), (2e-9,)),
                 Quadrature(350, 352, (351,), (-2e-9,)),
                 Quadrature(350, 352, (), (2e-9,)),
-                Quadrature(350, 352, (351, 351), (1e-9, 1e-9)),
             )
         ),
         dict(
@@ -403,3 +402,100 @@ def test_rate_representability():
         integrate(replace(mixed, flux=((1e-295, 0, 1e8, 1e8),) * 3))
     with pytest.raises(ValueError, match="subnormal"):
         integrate(replace(mixed, flux=((1e-315, 1e8, 1e8, 1e8),) * 3))
+
+
+@pytest.mark.parametrize(
+    "nodes", [(351, 351), (351, 350.5), (349, 351), (351, 352), (351, 353)]
+)
+def test_invalid_nodes(nodes):
+    """Supply both samples so a shape error cannot mask bad nodes."""
+    cell = Quadrature(350, 352, nodes, (1e-9, 1e-9))
+    spec = replace(SPEC, cells=(cell, *CELLS[1:]), flux=((1e8,) * 4,) * 3)
+    with pytest.raises(ValueError, match="invalid quadrature node"):
+        integrate(spec)
+
+
+def test_case_clock_limit():
+    """Isolate the last allowed second with complete rows and legal gaps."""
+    times = tuple(range(0, 86401, 300))
+    boundary = replace(SPEC, times_s=times, flux=(FIELD,) * len(times))
+    assert integrate(boundary).history["times_s"] == list(times)
+    with pytest.raises(ValueError, match="invalid synthetic clock"):
+        integrate(
+            replace(
+                boundary, times_s=(*times, 86401), flux=(*boundary.flux, FIELD)
+            )
+        )
+
+
+def test_history_provenance():
+    """Changing only zero-yield illumination changes provenance at equal J."""
+    alternate = replace(PHOTONS, flux=((1e15, 1e15, 0),) * 3)
+    case_hash = (
+        "3298dc0830cbae9da79fbdf84d9388f78deb3757807f2e18d6a89c823ec8f47e"
+    )
+    histories = []
+    for spec in (PHOTONS, alternate):
+        data = json.dumps(
+            asdict(spec), sort_keys=True, separators=(",", ":")
+        ).encode()
+        digest = sha256(data).hexdigest()
+        result = integrate(spec)
+        assert result.history == {
+            "format": "particula.photolysis/1",
+            "channel": "light",
+            "origin_utc": "2025-07-01T06:00:00Z",
+            "times_s": [0, 10, 20],
+            "units": "1/s",
+            "branching_included": True,
+            "series": {
+                "source": "model",
+                "provenance": (
+                    f"original-synthetic v1 case={case_hash} spectrum={digest}"
+                ),
+                "interpolation": "linear",
+                "max_gap_s": 300,
+                "values": [7e-4] * 3,
+                "qc": [0, 0, 0],
+            },
+        }
+        histories.append(result.history_sha256)
+    assert histories[0] != histories[1]
+
+
+def test_two_small_terms():
+    """Two 2e-308 per second contributions make a normal band and total."""
+    cells = (Cell(350, 351), Cell(351, 352), *CELLS[1:])
+    spec = replace(PHOTONS, cells=cells, flux=((1e-289, 1e-289, 0, 0),) * 3)
+    result = integrate(spec)
+    assert result.bands_per_s == ((4e-308, 0, 0),) * 3
+    assert result.history["series"]["values"] == [4e-308] * 3
+
+
+def test_narrow_energy_moment():
+    """Symmetric two-point rule integrates the linear photon conversion."""
+    half = (351.001 - 351.0) * 1e-9 / 2
+    cell = Quadrature(351, 351.001, (351.00025, 351.00075), (half, half))
+    spec = replace(_isolate_cell(cell, (1e8, 1e8)), units="W/m^2/m")
+    # Factor the exact first moment as width × midpoint to avoid cancellation.
+    expected = 1e8 * 2e-23 * 1e-12 * 351.0005e-9 / (h * c)
+    assert integrate(spec).bands_per_s[0][0] == pytest.approx(
+        expected, rel=1e-12, abs=0
+    )
+
+
+@pytest.mark.parametrize("edit", ["case", "ledger"])
+def test_independent_pins(monkeypatch, tmp_path, edit):
+    """Change only case bytes or only ledger multiplicity, never both."""
+    raw = (spectral._ROOT / "case-v1.json").read_bytes()
+    ledger = (spectral._ROOT / "sources.md").read_text()
+    if edit == "case":
+        raw += b" "
+        assert json.loads(raw) == CASE
+    else:
+        ledger += "\nThe [case](case-v1.json) digest is\n`ambiguous`.\n"
+    (tmp_path / "case-v1.json").write_bytes(raw)
+    (tmp_path / "sources.md").write_text(ledger)
+    monkeypatch.setattr(spectral, "_ROOT", tmp_path)
+    with pytest.raises(ValueError, match="case identity or ledger mismatch"):
+        spectral.load_case()
