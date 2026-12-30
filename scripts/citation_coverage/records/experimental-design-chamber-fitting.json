@@ -89,7 +89,9 @@
     },
     "ChamberFitExperiment.evaluate": {
       "decisions": [
-        {"branch": "native replay", "reason": "Evaluate full normalized Gaussian negative log likelihood with or without gradients. NaNs omit observed channels and times are independent. A direct score also serves mixed host fits. No resident optimizer use follows from one evaluation.", "scope": "design.chamber", "status": "mapped"}
+        {"branch": "native replay", "reason": "Evaluate full normalized Gaussian negative log likelihood with or without gradients. NaNs omit observed channels and times are independent. A direct score also serves mixed host fits. No resident optimizer use follows from one evaluation.", "scope": "design.chamber", "status": "mapped"},
+        {"branch": "exposure averaging", "reason": "ChamberReplay prepares nonuniform time weights in chamber_observation.sample_grid. The fitting interface does not retain an audited per-observation window mask. The uniform-grid prediction attribution is excluded here pending replay provenance for contributing finite exposures.", "status": "unresolved"},
+        {"branch": "external method", "reason": "Mixed and finite-difference host fits use the chemistry optimizer in dynamics/chemistry/inference.py. Its L-BFGS-B search and outer acceptance are outside this review. Each successful score is a direct observation even if a later host evaluation fails.", "status": "outside-scope"}
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unusable result before returning."},

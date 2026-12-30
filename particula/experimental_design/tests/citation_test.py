@@ -114,6 +114,16 @@ def test_fixed_and_grid_predictions():
         )["zero"]
     assert result.heldout_score == pytest.approx(0.5 * 2.5**2 / 0.75)
     assert _observed(fixed) == {"design.gaussian", "design.conditional"}
+    with citations.collect() as independent:
+        result = ed.fit_observations(
+            _signal([1, 3]),
+            {"zero": lambda _: _signal([0, 0])},
+            covariance=[[1]],
+            starts=[[]],
+            heldout=[[False], [True]],
+        )["zero"]
+    assert result.heldout_score == 4.5
+    assert _observed(independent) == {"design.gaussian"}
     with citations.collect() as grid:
         scores = ed.score_template_bank(
             [[[1]]], [[[2]]], [[[[0]], [[2]]]], scale=[1]
@@ -158,7 +168,11 @@ def test_simulated_measurements_and_contrast():
     np.testing.assert_array_equal(
         sample.observed.values, baseline.observed.values
     )
-    assert _observed(noisy) == {"design.noise", "design.counts"}
+    assert _observed(noisy) == {
+        "design.noise",
+        "design.counts",
+        "design.streams",
+    }
     with citations.collect() as contrast:
         effect = ed.signal_contrast(expected, [[-1], [1]], np.eye(2))
     assert effect.standard_error == pytest.approx(np.sqrt(2))

@@ -6,7 +6,7 @@
   "imports": [
     "from collections.abc import Callable, Mapping",
     "from dataclasses import dataclass",
-    "from particula.citations._collection import mark, successful, suppress",
+    "from particula.citations._collection import _current, mark, successful, suppress",
     "from particula.experimental_design.signals import Signals",
     "from scipy.linalg import cho_solve, qr, solve_triangular",
     "from scipy.optimize import least_squares",
@@ -60,10 +60,14 @@
     },
     "_CovarianceBlock.score_test": {
       "decisions": [
-        {"branch": "finite test entries", "reason": "Subtract the cross factor times the whitened training residual and solve with the trailing factor. With no training rows in a block this reduces to the marginal score. No test rows give None.", "scope": "design.conditional", "status": "mapped"}
+        {"branch": "nonzero cross factor", "reason": "Subtract the cross factor times the whitened training residual and solve with the trailing factor.", "scope": "design.conditional", "status": "mapped"},
+        {"branch": "independent test entries", "reason": "An empty or zero cross factor leaves the marginal residual and covariance unchanged. No test rows give None.", "scope": "design.gaussian", "status": "mapped"}
       ],
       "calls": {
+        "_current": {"status": "reviewed", "reason": "Control opt-in evidence at the reviewed result boundary."},
         "float": {"status": "reviewed", "reason": "Convert a scalar to the working type."},
+        "mark": {"status": "reviewed", "reason": "Control opt-in evidence at the reviewed result boundary."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a branch or validity predicate."},
         "residual.ravel": {"status": "reviewed", "reason": "Flatten the exposure and channel axes in matching order."},
         "solve_triangular": {"status": "reviewed", "reason": "Whiten residuals with the appropriate lower factor."}
       }
@@ -119,11 +123,10 @@
     },
     "_GaussianBlocks.score_test": {
       "decisions": [
-        {"branch": "conditional sum", "reason": "Sum only observed test blocks. A zero score still contributes. An absent test set produces no conditional use.", "scope": "design.conditional", "status": "mapped"}
+        {"branch": "support", "reason": "Sum observed test blocks including zero scores. Only a coupled block selects conditional evidence.", "status": "no-independent-claim"}
       ],
       "calls": {
         "block.score_test": {"status": "reviewed", "reason": "Compute the held-out conditional contribution when present."},
-        "mark": {"status": "reviewed", "reason": "Control opt-in evidence at the reviewed result boundary."},
         "scores.append": {"status": "reviewed", "reason": "Collect the selected entries in order."},
         "sum": {"status": "reviewed", "reason": "Reduce the contributions to a total."}
       }

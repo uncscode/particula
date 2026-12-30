@@ -31,7 +31,7 @@
       "category": "Theory",
       "priority": "P2",
       "locator": "p. 1, multivariate density, and §5, Theorem 1",
-      "evidence": "fit_observations scores fixed or fitted predictions by half the squared norm of Cholesky-whitened training residuals. The supplied covariance is fixed across candidates, so density constants cancel. Finite readings use independent time blocks or one joint covariance."
+      "evidence": "fit_observations scores fixed or fitted predictions by half the squared norm of Cholesky-whitened training residuals. The supplied covariance is fixed across candidates, so density constants cancel. Finite readings use independent time blocks or one joint covariance. Independent held-out entries use the same marginal loss."
     },
     {
       "scope": "design.least_squares",
@@ -55,7 +55,7 @@
       "category": "Theory",
       "priority": "P2",
       "locator": "§3.3, p. 8, distribution of xB given xA",
-      "evidence": "The held-out half squared loss subtracts the conditional mean shift from the held-out residual and whitens by the conditional covariance. The training-first block Cholesky factor implements the Schur complement with parameters held fixed."
+      "evidence": "For nonzero training to test coupling, the held-out half squared loss subtracts the conditional mean shift from the held-out residual and whitens by the conditional covariance. The training-first block Cholesky factor implements the Schur complement with parameters held fixed."
     },
     {
       "scope": "design.templates",
@@ -86,7 +86,7 @@
       "work": "PhipsonSmyth2010",
       "category": "Theory",
       "priority": "P1",
-      "locator": "§4, p. 6 of corrected author copy, Monte Carlo p-value pᵤ",
+      "locator": "§4, corrected author copy, displayed Monte Carlo p-value pᵤ = (b + 1)/(m + 1)",
       "evidence": "monte_carlo_pvalue includes the observed score and counts calibration scores at least as large, giving (1 + count)/(B + 1) for B simulations. The paper's uniform-rank argument assumes continuous scores."
     },
     {
@@ -102,8 +102,8 @@
       "work": "PhipsonSmyth2010",
       "category": "Theory",
       "priority": "P1",
-      "locator": "§4, p. 6 of corrected author copy, Monte Carlo p-value pᵤ",
-      "evidence": "Inverting the plus-one rule allows floor(alpha × (B + 1)) rejecting ranks. calibrate_test uses the corresponding order statistic instead of computing each p-value. Zero available ranks give an infinite cutoff. This source supplies the continuous-score correction."
+      "locator": "§4, corrected author copy, displayed Monte Carlo p-value pᵤ = (b + 1)/(m + 1)",
+      "evidence": "In exact arithmetic the plus-one rule allows floor(alpha × (B + 1)) rejecting ranks. Floating-point multiplication before the floor can change the rank at a boundary. calibrate_test uses the corresponding order statistic instead of computing each p-value. Zero available ranks give an infinite cutoff. This source supplies the continuous-score correction."
     },
     {
       "scope": "design.calibration",
@@ -111,7 +111,7 @@
       "category": "Theory",
       "priority": "P2",
       "locator": "Appendix A, empirical quantile definition and Lemma 2",
-      "evidence": "For a finite cutoff, use the lemma at 1 − alpha. The one-based rank is ceil((B + 1)(1 − alpha)). Exchangeability gives marginal coverage at least 1 − alpha including ties. Only a strictly larger fresh score rejects. Only the quantile lemma applies here."
+      "evidence": "For a finite cutoff in exact arithmetic, use the lemma at 1 − alpha. The one-based rank is ceil((B + 1)(1 − alpha)). Exchangeability gives marginal coverage at least 1 − alpha including ties. Only a strictly larger fresh score rejects. Only the quantile lemma applies here."
     },
     {
       "scope": "design.power",
@@ -135,7 +135,7 @@
       "category": "Implementation",
       "priority": "P3",
       "locator": "SeedSequence spawning, child and grandchild streams",
-      "evidence": "evaluate_designs spawns per-design children for calibration, fresh null and alternative scores. simulate_experiment uses explicit spawn keys for reproducible campaign and run inputs. Stream allocation cannot establish independence of user-supplied scores."
+      "evidence": "evaluate_designs spawns per-design children for calibration, fresh null and alternative scores. simulate_experiment and stochastic instrument observations use explicit spawn keys for reproducible campaign and run inputs. Stream allocation cannot establish independence of user-supplied scores."
     },
     {
       "scope": "design.contrast",
