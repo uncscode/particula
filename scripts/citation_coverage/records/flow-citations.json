@@ -8,6 +8,7 @@
     "from inspect import getattr_static",
     "from particula._citation_guard import call_unobserved, native_real, seen_marks",
     "from particula.citations._collection import _current, mark, suppress",
+    "from particula.flow.kinematic.kid import HawaiianCumulus",
     "from particula.flow.kinematic.kid import HawaiianCumulus, KidStratocumulus",
     "from particula.flow.kinematic.kid_profile import KidProfile",
     "from particula.flow.kinematic.kid_squall import KidSquallLine",
@@ -124,6 +125,16 @@
         "tuple": {"status": "reviewed", "reason": "Language or container operation without source selection."}
       }
     },
+    "_kid_case": {
+      "decisions": [
+        {"branch": "forcing record", "status": "no-independent-claim", "reason": "Recognize the concrete field before accessing the published class duration. Require a native scalar time in that interval. Instance overrides cannot extend the source record."}
+      ],
+      "calls": {
+        "native_real": {"status": "reviewed", "reason": "Restrict output checks to native real values."},
+        "np.ndim": {"status": "reviewed", "reason": "Check scalar or array rank."},
+        "type": {"status": "reviewed", "reason": "Language or container operation without source selection."}
+      }
+    },
     "_kid_scopes": {
       "decisions": [
         {"branch": "primitive or wind", "status": "no-independent-claim", "reason": "Match the concrete field and exclude supplied host sections or device dispatch. The squall also needs a density profile and the origin of any cached normalization."}
@@ -136,21 +147,12 @@
         "vars": {"status": "reviewed", "reason": "Identify instance replacements of case methods."}
       }
     },
-    "_kid_time": {
-      "decisions": [
-        {"branch": "forcing record", "status": "no-independent-claim", "reason": "Require a native real scalar in the selected case time range. Overloaded comparisons cannot establish the clock."}
-      ],
-      "calls": {
-        "native_real": {"status": "reviewed", "reason": "Restrict output checks to native real values."},
-        "np.ndim": {"status": "reviewed", "reason": "Check scalar or array rank."}
-      }
-    },
     "kid_controls": {
       "decisions": [
         {"branch": "Hawaiian clock", "status": "no-independent-claim", "reason": "Only a native clock and original controls identify a direct clock query."}
       ],
       "calls": {
-        "_kid_time": {"status": "reviewed", "reason": "Check the native scalar clock against the case duration."},
+        "_kid_case": {"status": "reviewed", "reason": "Resolve the concrete case and verify its forcing clock."},
         "vars": {"status": "reviewed", "reason": "Identify instance replacements of case methods."}
       }
     },
@@ -159,8 +161,8 @@
         {"branch": "direct primitive", "status": "no-independent-claim", "reason": "Require native numeric coordinates and a valid case clock and vertical domain even when the raw section returns a finite extrapolation. As in the public wind queries, finite eastings may extend beyond the nominal width."}
       ],
       "calls": {
+        "_kid_case": {"status": "reviewed", "reason": "Resolve the concrete case and verify its forcing clock."},
         "_kid_scopes": {"status": "reviewed", "reason": "Select the actual section, density and normalization inputs."},
-        "_kid_time": {"status": "reviewed", "reason": "Check the native scalar clock against the case duration."},
         "all": {"status": "reviewed", "reason": "Language or container operation without source selection."},
         "native_real": {"status": "reviewed", "reason": "Restrict output checks to native real values."},
         "np.all": {"status": "reviewed", "reason": "Require every height within the active column."},
@@ -175,8 +177,8 @@
         {"branch": "primitive only", "status": "no-independent-claim", "reason": "The validated streamfunction returns the primitive alone. Do not attribute inputs used only by the derivatives or a substituted section."}
       ],
       "calls": {
+        "_kid_case": {"status": "reviewed", "reason": "Resolve the concrete case and verify its forcing clock."},
         "_kid_scopes": {"status": "reviewed", "reason": "Select the actual section, density and normalization inputs."},
-        "_kid_time": {"status": "reviewed", "reason": "Check the native scalar clock against the case duration."},
         "vars": {"status": "reviewed", "reason": "Identify instance replacements of case methods."}
       }
     },
@@ -185,8 +187,8 @@
         {"branch": "mass flux conversion", "status": "no-independent-claim", "reason": "NumPy calls the active density provider. Warp reads only the supplied height and density table, regardless of the host density method."}
       ],
       "calls": {
+        "_kid_case": {"status": "reviewed", "reason": "Resolve the concrete case and verify its forcing clock."},
         "_kid_scopes": {"status": "reviewed", "reason": "Select the actual section, density and normalization inputs."},
-        "_kid_time": {"status": "reviewed", "reason": "Check the native scalar clock against the case duration."},
         "isinstance": {"status": "reviewed", "reason": "Language or container operation without source selection."}
       }
     },
