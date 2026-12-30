@@ -18,7 +18,7 @@ Re-exported from: `particula.util.lf2013_coagulation.src_lf2013_coagulation`
 
 Calculate ion--particle coagulation according to lf2013.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/lf2013_coagulation/src_lf2013_coagulation.py#L12-L95)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/lf2013_coagulation/src_lf2013_coagulation.py#L15-L35)
 
 **Modules**
 

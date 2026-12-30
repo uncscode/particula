@@ -17,7 +17,7 @@ the aerosol. Only attached ion material participates in the fitted population.
 DEPLETION_ROUNDOFF = 8.0 * float(np.finfo(np.float64).eps)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L31-L31)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L33-L33)
 
 ## particula.dynamics.ions.statistical._COUNT_LIMIT
 
@@ -27,7 +27,7 @@ DEPLETION_ROUNDOFF = 8.0 * float(np.finfo(np.float64).eps)
 _COUNT_LIMIT = 2 ** 52
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L32-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L34-L34)
 
 ## particula.dynamics.ions.statistical._ION_MASS
 
@@ -37,7 +37,7 @@ _COUNT_LIMIT = 2 ** 52
 _ION_MASS = np.array([POSITIVE_ION_MASS, NEGATIVE_ION_MASS])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L27-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L29-L29)
 
 ## particula.dynamics.ions.statistical._MAX_BYTES
 
@@ -47,7 +47,7 @@ _ION_MASS = np.array([POSITIVE_ION_MASS, NEGATIVE_ION_MASS])
 _MAX_BYTES = 256 * 1024 ** 2
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L33-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L35-L35)
 
 ## particula.dynamics.ions.statistical.StatisticalIonInventory
 
@@ -67,7 +67,7 @@ Explicit ion counts and their reserved dry material columns.
 - `registry` (`tuple[int, ...]`) — Dry material IDs in the bound simulation order.
 - `species` (`tuple[str, ...]`) — Dry material names in the bound simulation order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L36-L116)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L38-L118)
 
 ### particula.dynamics.ions.statistical.StatisticalIonInventory.box_ids
 
@@ -77,7 +77,7 @@ Explicit ion counts and their reserved dry material columns.
 box_ids: tuple[int, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L51-L51)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L53-L53)
 
 ### particula.dynamics.ions.statistical.StatisticalIonInventory.columns
 
@@ -87,7 +87,7 @@ box_ids: tuple[int, ...]
 columns: tuple[int, int]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L49-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L51-L51)
 
 ### particula.dynamics.ions.statistical.StatisticalIonInventory.counts
 
@@ -97,7 +97,7 @@ columns: tuple[int, int]
 counts: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L50-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L52-L52)
 
 ### particula.dynamics.ions.statistical.StatisticalIonInventory.registry
 
@@ -107,7 +107,7 @@ counts: np.ndarray
 registry: tuple[int, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L52-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L54-L54)
 
 ### particula.dynamics.ions.statistical.StatisticalIonInventory.species
 
@@ -117,7 +117,7 @@ registry: tuple[int, ...]
 species: tuple[str, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L53-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L55-L55)
 
 ### particula.dynamics.ions.statistical.StatisticalIonInventory.__init__
 
@@ -150,7 +150,7 @@ Bind explicit ion pools to a statistical aerosol.
 
 - Detached inventory, initially empty when counts are omitted.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L55-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L57-L88)
 
 ### particula.dynamics.ions.statistical.StatisticalIonInventory.validate
 
@@ -162,7 +162,7 @@ def validate(particles)
 
 Check box identities, materials and physical counts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L88-L116)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L90-L118)
 
 ## particula.dynamics.ions.statistical.StatisticalIonResult
 
@@ -182,7 +182,7 @@ Accepted inventory and physical event totals by box for one interval.
 - `attached` (`np.ndarray`) — Positive and negative monomers transferred to aerosols.
 - `exported` (`np.ndarray`) — Neutral pairs removed by cleanup, including prior products.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L119-L135)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L121-L137)
 
 ### particula.dynamics.ions.statistical.StatisticalIonResult.attached
 
@@ -192,7 +192,7 @@ Accepted inventory and physical event totals by box for one interval.
 attached: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L134-L134)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L136-L136)
 
 ### particula.dynamics.ions.statistical.StatisticalIonResult.exported
 
@@ -202,7 +202,7 @@ attached: np.ndarray
 exported: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L135-L135)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L137-L137)
 
 ### particula.dynamics.ions.statistical.StatisticalIonResult.inventory
 
@@ -212,7 +212,7 @@ exported: np.ndarray
 inventory: StatisticalIonInventory
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L131-L131)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L133-L133)
 
 ### particula.dynamics.ions.statistical.StatisticalIonResult.pairs
 
@@ -222,7 +222,7 @@ inventory: StatisticalIonInventory
 pairs: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L132-L132)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L134-L134)
 
 ### particula.dynamics.ions.statistical.StatisticalIonResult.recombined
 
@@ -232,7 +232,7 @@ pairs: np.ndarray
 recombined: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L133-L133)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L135-L135)
 
 ### particula.dynamics.ions.statistical.StatisticalIonResult.__init__
 
@@ -254,7 +254,7 @@ class _IonStage
 
 Private work arrays shared by the independent NumPy and Warp solvers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L138-L151)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L140-L153)
 
 ### particula.dynamics.ions.statistical._IonStage.charge
 
@@ -264,7 +264,7 @@ Private work arrays shared by the independent NumPy and Warp solvers.
 charge: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L144-L144)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L146-L146)
 
 ### particula.dynamics.ions.statistical._IonStage.count
 
@@ -274,7 +274,7 @@ charge: np.ndarray
 count: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L143-L143)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L145-L145)
 
 ### particula.dynamics.ions.statistical._IonStage.counters
 
@@ -284,7 +284,7 @@ count: np.ndarray
 counters: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L149-L149)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L151-L151)
 
 ### particula.dynamics.ions.statistical._IonStage.density
 
@@ -294,7 +294,7 @@ counters: np.ndarray
 density: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L150-L150)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L152-L152)
 
 ### particula.dynamics.ions.statistical._IonStage.keys
 
@@ -304,7 +304,7 @@ density: np.ndarray
 keys: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L148-L148)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L150-L150)
 
 ### particula.dynamics.ions.statistical._IonStage.ledger
 
@@ -314,7 +314,7 @@ keys: np.ndarray
 ledger: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L147-L147)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L149-L149)
 
 ### particula.dynamics.ions.statistical._IonStage.mass
 
@@ -324,7 +324,7 @@ ledger: np.ndarray
 mass: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L142-L142)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L144-L144)
 
 ### particula.dynamics.ions.statistical._IonStage.origin
 
@@ -334,7 +334,7 @@ mass: np.ndarray
 origin: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L145-L145)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L147-L147)
 
 ### particula.dynamics.ions.statistical._IonStage.pools
 
@@ -344,7 +344,7 @@ origin: np.ndarray
 pools: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L146-L146)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L148-L148)
 
 ### particula.dynamics.ions.statistical._IonStage.volume
 
@@ -354,7 +354,7 @@ pools: np.ndarray
 volume: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L151-L151)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L153-L153)
 
 ### particula.dynamics.ions.statistical._IonStage.__init__
 
@@ -366,17 +366,29 @@ def __init__(mass: np.ndarray, count: np.ndarray, charge: np.ndarray, origin: np
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L0-L0)
 
+## particula.dynamics.ions.statistical._advance
+
+*function*
+
+```python
+def _advance(aerosol, inventory, time_step, production_rate, recombination, cleanup, omitted, max_events, device, algorithm_mode, uses)
+```
+
+Stage NumPy evidence until every box and inventory has succeeded.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L468-L552)
+
 ## particula.dynamics.ions.statistical._advance_numpy
 
 *function*
 
 ```python
-def _advance_numpy(stage, columns, duration, production, recombination, omitted, max_events)
+def _advance_numpy(stage, columns, duration, production, recombination, omitted, max_events, uses)
 ```
 
 Run independent Gillespie races over each parcel on the CPU.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L289-L322)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L330-L372)
 
 ## particula.dynamics.ions.statistical._apply_event
 
@@ -388,7 +400,7 @@ def _apply_event(stage, box, event, columns)
 
 Commit one selected event to scratch and record the physical transfer.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L254-L286)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L262-L294)
 
 ## particula.dynamics.ions.statistical._change
 
@@ -400,7 +412,19 @@ def _change(values, index, amount)
 
 Clear roundoff at count depletion and reject unrepresentable changes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L239-L251)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L247-L259)
+
+## particula.dynamics.ions.statistical._changes_race
+
+*function*
+
+```python
+def _changes_race(without, prefix, ticket)
+```
+
+Compare the total and any realized selection without new draws.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L297-L306)
 
 ## particula.dynamics.ions.statistical._get_frequency
 
@@ -412,19 +436,19 @@ def _get_frequency(coefficient, left, right, volume)
 
 Return events/s for a pair with transfer min(1, left, right).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L196-L208)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L198-L210)
 
 ## particula.dynamics.ions.statistical._get_rates
 
 *function*
 
 ```python
-def _get_rates(stage, box, production, recombination, omitted)
+def _get_rates(stage, box, production, recombination, omitted, uses)
 ```
 
 Return birth, recombination and attachment hazards in s⁻¹.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L211-L236)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L213-L244)
 
 ## particula.dynamics.ions.statistical._get_stage
 
@@ -436,7 +460,19 @@ def _get_stage(layout, inventory, max_events)
 
 Pack detached wet cohorts with room for one new daughter per event.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L154-L193)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L156-L195)
+
+## particula.dynamics.ions.statistical._record_race
+
+*function*
+
+```python
+def _record_race(uses, rates, prefix, fitted, ticket=None)
+```
+
+Remove each candidate process in turn to check its contribution.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L309-L327)
 
 ## particula.dynamics.ions.statistical._validate_inputs
 
@@ -448,7 +484,7 @@ def _validate_inputs(aerosol, inventory, production_rate, recombination, cleanup
 
 Check the LF2013 forcing, ion binding, kinetic rates and work limit.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L325-L361)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L375-L411)
 
 ## particula.dynamics.ions.statistical.advance_statistical_ions
 
@@ -479,4 +515,4 @@ Advance ion processes and commit all aerosol boxes together on success.
 - Aerosol number is unchanged. The ion ledger closes number, charge
 - and material transfers. Aerosol-aerosol collisions run separately.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L364-L462)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L414-L465)
