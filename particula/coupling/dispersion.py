@@ -1,9 +1,17 @@
 """Flat, reflecting-ground reference solutions for passive aerosol mass.
 
-The steady plume uses Briggs open-country spreads (PNNL-20990, Table A-1).
-The Gaussian puff solves constant-diffusivity advection and diffusion. A
-uniform ellipsoid provides a finite-width alternative with the same free-air
-second moments. All three assume uniform horizontal wind and a ground image.
+The steady plume uses Briggs open-country widths for distances of 100 m to
+10 km downwind and averages of about 30 minutes (Briggs, 1973, pp. 13, 51,
+doi:10.2172/5118833). PNNL-20990 (2011, Table A-1) lists the formulas.
+
+Averaging conventions differ. Hanna, Briggs and Hosker (1982, p. 25,
+doi:10.2172/5591108) assume about 10 minutes for the Gaussian plume model.
+PNNL-20990 (p. 13) gives a 3-minute sampling time for the Pasquill-Gifford
+crosswind width. The plume calculation makes no averaging-time adjustment.
+
+The instantaneous puff uses constant diffusivities. Its spread depends on
+age, so the Briggs distance and averaging guidance does not apply. Both
+solutions assume uniform horizontal wind and reflection at the ground.
 """
 
 import numpy as np
@@ -37,9 +45,18 @@ def _normal(distance, sigma):
 def gaussian_plume(x, y, z, *, rate, wind, height, stability):
     """Return kg/m³ at downwind x, crosswind y and height z (metres).
 
-    rate is the continuous source (kg/s), wind the downwind speed (m/s),
-    height the effective source height (m), and stability the Pasquill class
-    A–F. The point-source plane and upwind half-space return zero.
+    Only `x`, `y` and `z` broadcast. Supply finite scalars or arrays for
+    these coordinates, with `z` at or above ground. The result has their
+    broadcast shape. Give one value each for the nonnegative emission
+    `rate` (kg/s), positive `wind` speed (m/s), nonnegative effective source
+    `height` (m) and Pasquill `stability` class (A–F).
+
+    Use the Briggs open-country widths for 100 m to 10 km downwind and
+    averages of about 30 minutes (Briggs, 1973, pp. 13, 51). For classes A
+    and B the vertical width follows Pasquill's curves only below 100 m.
+    It reaches 100 m at 500 m downwind for A and about 830 m for B.
+    The function extrapolates for positive distances outside the Briggs
+    range. It returns zero at the source plane and upwind.
     """
     x, y, z = _coordinates(x, y, z, height)
     if not np.isfinite([rate, wind]).all() or rate < 0 or wind <= 0:
@@ -69,9 +86,20 @@ def puff_concentration(
 ):
     """Return kg/m³ from one instantaneous release at (0, 0, height) in m.
 
-    mass is kg, age is seconds after release, wind is signed x velocity
-    (m/s), and diffusivity gives positive x, y, z diffusivities (m²/s).
-    A top_hat has uniform density inside an ellipsoid of semi-axes
+    Only `x`, `y` and `z` (m) broadcast. Supply finite scalars or arrays for
+    these coordinates. The result has their broadcast shape.
+    Give one value each for the nonnegative
+    puff `mass` (kg), positive `age` since release (s), signed x velocity
+    `wind` (m/s) and release `height` (m). Both `z` and `height` must be
+    at or above ground. Supply `diffusivity` as one triplet of positive
+    finite constants in x, y, z order (m²/s).
+
+    To combine puffs at one observation time, call `puff_concentration`
+    once per puff with its own age and mass. Add the concentrations at
+    the same coordinates.
+
+    Choose one `shape`, `"gaussian"` (default) or `"top_hat"`.
+    The top hat has uniform density inside an ellipsoid of semi-axes
     sqrt(5) times the Gaussian widths, so both have variance 2 K t in
     free air. Ground reflection folds the vertical distribution.
     """

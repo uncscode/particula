@@ -696,12 +696,24 @@ With fixed `dry_air_mass`, the face transfers are in kg of dry air.
 `net_volume_gain_fraction()` raises `ValueError` for this forcing.
 
 `DirectionalMixing` supplies grid-line diffusivities (m²/s). The terrain
-grid uses a diagonal diffusion approximation in layer coordinates. To model
-stability-class spreading, use `StabilityMixing("D", source_x=...)` with a
-flat grid, steady positive x wind, and an inlet downstream of the source.
-Initialize the inlet with the plume width at that fetch. Upwind advection
-adds numerical spreading that decreases with cell size. For example, for
-uniform one-dimensional advection its added variance is
+grid uses a diagonal diffusion approximation in layer coordinates.
+
+For stability-class spreading, use `StabilityMixing("D", source_x=...)`
+with a flat grid, uniform steady wind along positive x and a nonperiodic
+inlet downstream of the source. Initialize the inlet with the plume width
+at that distance. The Briggs open-country widths apply from 100 m to 10 km
+downwind of `source_x` for averages of about 30 minutes. In classes A and B
+the vertical width follows Pasquill's curves only until it reaches 100 m,
+at 500 m downwind for A and about 830 m for B.
+
+Compare a steady release with
+[`gaussian_plume`](https://particula.science/API/particula/coupling/dispersion/#particula.coupling.dispersion.gaussian_plume),
+which uses the same widths. For an instantaneous release with constant
+diffusivities, use
+[`puff_concentration`](https://particula.science/API/particula/coupling/dispersion/#particula.coupling.dispersion.puff_concentration).
+
+Upwind advection adds numerical spreading that decreases with cell size.
+For uniform one-dimensional advection its added variance is
 $|U|\,\Delta x\,(1-|U|\Delta t/\Delta x)t$, using the actual substep.
 
 `InventoryLayout` maps named gases, bins and materials to extensive lanes.
