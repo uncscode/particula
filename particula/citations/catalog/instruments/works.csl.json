@@ -136,5 +136,47 @@
     "issued": {"date-parts": [[2022, 11]]},
     "note": "Collection 6.1, Version 3.1",
     "URL": "https://modis-land.gsfc.nasa.gov/pdf/MCD19_UserGuide_C61_V3.1.pdf"
+  },
+  {
+    "id": "KulkarniWang2006FIMS",
+    "type": "article-journal",
+    "title": "New fast integrated mobility spectrometer for real-time measurement of aerosol size distribution-I: Concept and theory",
+    "author": [
+      {"family": "Kulkarni", "given": "Pramod"},
+      {"family": "Wang", "given": "Jian"}
+    ],
+    "issued": {"date-parts": [[2006, 10]]},
+    "container-title": "Journal of Aerosol Science",
+    "volume": "37",
+    "page": "1303-1325",
+    "DOI": "10.1016/j.jaerosci.2006.01.005"
+  },
+  {
+    "id": "Schlosser2025ACTIVATE",
+    "type": "article-journal",
+    "title": "Closing the gap: an algorithmic approach to reconciling in-situ and remotely sensed aerosol properties",
+    "author": [
+      {"family": "Schlosser", "given": "J. S."},
+      {"family": "Dmitrovic", "given": "S."},
+      {"family": "Bennett", "given": "R."},
+      {"family": "Cairns", "given": "B."},
+      {"family": "Chen", "given": "G."},
+      {"family": "Diskin", "given": "G. S."},
+      {"family": "Ferrare", "given": "R. A."},
+      {"family": "Hair", "given": "J. W."},
+      {"family": "Jones", "given": "M. A."},
+      {"family": "Reid", "given": "J. S."},
+      {"family": "Shingler", "given": "T. J."},
+      {"family": "Shook", "given": "M. A."},
+      {"family": "Sorooshian", "given": "A."},
+      {"family": "Thornhill", "given": "K. L."},
+      {"family": "Ziemba", "given": "L. D."},
+      {"family": "Stamnes", "given": "S."}
+    ],
+    "issued": {"date-parts": [[2025, 12]]},
+    "container-title": "Atmospheric Measurement Techniques",
+    "volume": "18",
+    "page": "7187-7220",
+    "DOI": "10.5194/amt-18-7187-2025"
   }
 ]

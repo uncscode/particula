@@ -40,7 +40,7 @@ _MEASUREMENTS = {
     "aosuhsas.b1": "instrument.uhsas",
     "aafpcasp.b1": "instrument.pcasp",
     _SP2_STREAM: "instrument.arm.sp2",
-    "aaffims.b1": "instrument.arm.fims",
+    "aaffims.b1": "instrument.arm.fims.normalization",
 }
 # Output unit, scale and offset after unpacking. Equal triples are aliases.
 _UNITS = {

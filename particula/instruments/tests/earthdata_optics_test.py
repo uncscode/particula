@@ -106,6 +106,8 @@ def test_maiac_window(tmp_path):
     with citations.collect() as run:
         result = read_maiac_aod(path, orbit=0, columns=slice(1, 4))
     assert run.cite().snapshots()[0].data()["observed"] == ["instrument.maiac"]
+    uses = run.cite().data()["works"]["NASA.MCD19A2.061"]["uses"]
+    assert [(u["category"], u["priority"]) for u in uses] == [("Dataset", "P1")]
     np.testing.assert_allclose(
         result.values,
         [
@@ -153,3 +155,53 @@ def test_merra_native_level_and_flux(
     np.testing.assert_array_equal(got.values, [[7e-12]])
     with pytest.raises(ValueError, match="level"):
         read_merra2_diagnostic(path, variable=var, time_index=0, level_index=1)
+
+
+def test_maiac_edition_citations(monkeypatch):
+    """Exercise the collection gate even without the optional HDF4 library."""
+    import sys
+    from unittest.mock import MagicMock
+
+    hdf = MagicMock()
+    monkeypatch.setitem(sys.modules, "pyhdf.SD", hdf)
+    tile = hdf.SD.return_value
+    metadata = {"Orbit_time_stamp": "20250011655T", "StructMetadata.0": "grid"}
+    tile.attributes.return_value = metadata
+    field = tile.select.return_value
+    field.info.return_value = ("grid", 3, (1, 1, 1))
+    field.dimensions.return_value = [
+        "Orbits:grid1km",
+        "YDim:grid1km",
+        "XDim:grid1km",
+    ]
+    field.__getitem__.return_value = np.array([[1]])
+    field.attributes.return_value = {
+        "_FillValue": -999,
+        "valid_range": (-10, 110),
+        "scale_factor": 0.001,
+        "add_offset": 0.0,
+    }
+    metadata["CoreMetadata.0"] = (
+        'OBJECT = LOCALGRANULEID NUM_VAL = 1 VALUE = "MCD19A2.A2025001.h08v05.006.12345.hdf"'
+    )
+    with (
+        citations.collect() as rejected,
+        pytest.raises(ValueError, match="MCD19A2"),
+    ):
+        read_maiac_aod("tile.hdf", orbit=0)
+    assert not rejected.cite().data()["works"]
+    metadata["CoreMetadata.0"] = metadata["CoreMetadata.0"].replace(
+        ".006.", ".061."
+    )
+    with citations.collect() as run:
+        read_maiac_aod("tile.hdf", orbit=0)
+    works = run.cite().data()["works"]
+    assert {
+        (key, use["category"], use["priority"])
+        for key, work in works.items()
+        for use in work["uses"]
+    } == {
+        ("NASA.MCD19A2.061", "Dataset", "P1"),
+        ("Particula", "Software", "P1"),
+        ("LyapustinWangMAIAC61", "Definition", "P2"),
+    }

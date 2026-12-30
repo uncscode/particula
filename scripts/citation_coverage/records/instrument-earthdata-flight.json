@@ -51,8 +51,9 @@
     "_grid": {
       "decisions": [
         {"branch": "aps", "status": "mapped", "reason": "CAMP2Ex and KORUS-AQ use aerodynamic centers with 0.05 decades below 1000 nm and 0.1 at and above it. The header check is not a calibration.", "scope": "instrument.aps"},
-        {"branch": "smps", "status": "mapped", "reason": "ACTIVATE SMPS declares mobility midpoints and bounds in nm.", "scope": "instrument.smps"},
-        {"branch": "las", "status": "pending", "reason": "ACTIVATE LAS supplies optical midpoints and bounds, without a local response model.", "scope": "instrument.las"},
+        {"branch": "smps", "status": "mapped", "reason": "ACTIVATE SMPS declares mobility midpoints and bounds in nm.", "scope": "instrument.smps.activate"},
+        {"branch": "LAS diameter", "status": "mapped", "reason": "The ACTIVATE LAS reports optical equivalent diameters.", "scope": "instrument.las"},
+        {"branch": "las", "status": "pending", "reason": "ACTIVATE LAS supplies optical midpoints and bounds, without a local response model.", "scope": "instrument.las.calibration"},
         {"branch": "pcasp", "status": "mapped", "reason": "ORACLES PCASP provides optical limits in micrometres. Geometric centers are computed locally.", "scope": "instrument.pcasp"},
         {"branch": "uhsas", "status": "mapped", "reason": "FIREX-AQ UHSAS uses thermodenuded optical channels with reported centers.", "scope": "instrument.uhsas"},
         {"branch": "uhsas.widths", "status": "pending", "reason": "Variable widths are inferred from geometric midpoints and extrapolated end edges in log10 space. No charge inversion.", "scope": "instrument.uhsas.widths"}

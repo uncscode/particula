@@ -13,7 +13,16 @@ from particula.data.measurement import OpticalNumberSpectrum
 from particula.instruments import read_atom_amp
 
 
-def _flight(path, definitions, rows, *, data_info, extra="", scales=None):
+def _flight(
+    path,
+    definitions,
+    rows,
+    *,
+    data_info,
+    extra="",
+    scales=None,
+    campaign="ATom",
+):
     """Write a small ICARTT flight fixture with explicit scaling and QC codes."""
     names = [d.split(",")[0] for d in definitions]
     n = len(names)
@@ -22,13 +31,13 @@ def _flight(path, definitions, rows, *, data_info, extra="", scales=None):
         "LLOD_FLAG: -8888",
         "ULOD_FLAG: -7777",
         "DATA_INFO: " + data_info,
-        "OTHER_COMMENTS: " + extra,
+        *("OTHER_COMMENTS: " + extra).splitlines(),
     ]
     lines = [
         "PI",
         "NOAA",
         "AMP",
-        "ATom",
+        campaign,
         "1,1",
         "2016,7,29,2019,2,22",
         "1",
