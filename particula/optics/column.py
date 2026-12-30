@@ -10,6 +10,12 @@ from typing import NamedTuple
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from particula.optics._citations import (
+    array_result,
+    contributing,
+    record,
+    staged,
+)
 from particula.optics._spectral import (
     finite_array,
     interfaces,
@@ -33,6 +39,7 @@ class ColumnOptics(NamedTuple):
     transmission: NDArray[np.float64]
 
 
+@array_result("optics.beer")
 def get_column_optics(
     extinction: ArrayLike,
     path_length: ArrayLike,
@@ -174,6 +181,7 @@ class SpectralColumn:
             object.__setattr__(self, name, value)
 
     @classmethod
+    @staged
     def from_population(
         cls,
         wavelength_m,
@@ -235,9 +243,12 @@ class SpectralColumn:
             or np.any(indices >= extinction.shape[0])
         ):
             raise ValueError("Invalid box index for layer")
-        depth = get_column_optics(
-            extinction[indices], -np.diff(height)[:, None], layer_axis=0
-        )
+        # Only layer depth is retained, not the direct-beam transmission.
+        with contributing(False):
+            depth = get_column_optics(
+                extinction[indices], -np.diff(height)[:, None], layer_axis=0
+            )
+        record("optics.hg")
         return cls(
             wave,
             height,

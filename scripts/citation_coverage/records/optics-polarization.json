@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "module": "particula/optics/polarization.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "optics/methods.json",
+  "imports": ["from numpy.typing import ArrayLike, NDArray",
+              "from particula.optics._citations import array_result",
+              "import numpy as np"],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Bind imports, constants and definitions. Importing this module runs no optical calculation."}
+      ],
+      "calls": {}
+    },
+    "get_mueller_matrix": {
+      "decisions": [
+        {"branch": "mueller", "reason": "Build the real four by four sphere matrix in the scattering plane from unnormalized S1 and S2.", "status": "mapped", "scope": "optics.mueller"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "abs": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "array_result": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.zeros": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "s1.conj": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "rotate_stokes": {
+      "decisions": [
+        {"branch": "remaining evidence", "reason": "Rotate Q and U through twice the frame angle. Independent evidence for the specific orientation convention is pending.", "status": "unresolved"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.broadcast_shapes": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.broadcast_to(vector, shape + (4,)).copy": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.cos": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.sin": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."}
+      }
+    },
+    "apply_mueller_matrix": {
+      "decisions": [
+        {"branch": "remaining evidence", "reason": "Rotate in, apply a supplied matrix and rotate out. A general matrix need not describe a sphere.", "status": "unresolved"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.matmul": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "rotate_stokes": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."}
+      }
+    }
+  }
+}

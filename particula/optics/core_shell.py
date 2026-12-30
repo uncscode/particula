@@ -11,6 +11,7 @@ from numbers import Integral
 import numpy as np
 from scipy.special import spherical_jn, spherical_yn
 
+from particula.optics._citations import record, staged
 from particula.optics.cross_sections import get_cross_sections
 from particula.optics.mie import (
     MieCoefficients,
@@ -144,13 +145,16 @@ def _coated_modes(size, inner_size, core, shell):
 
     electric = solve(shell_index / core_index, 1 / shell_index)
     magnetic = solve(core_index / shell_index, shell_index)
-    return _get_efficiencies(
+    result = _get_efficiencies(
         MieCoefficients(electric, magnetic, count),
         size,
         (core.imag == 0) & (shell.imag == 0),
     )
+    record("optics.coated")
+    return result
 
 
+@staged
 def _get_coated_efficiencies(radius, fraction, wavelength, core, shell, medium):
     """Evaluate wet spheres in bounded tiles, including pure-component limits.
 

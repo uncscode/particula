@@ -49,3 +49,52 @@ For a time series, [read the wavelength from the optical history](optical-histor
 <span id="absorption-and-a-particle-energy-balance"></span><span id="feed-light-absorption-back-into-evaporation"></span>
 
 - [Optical heating and evaporation](optical-heating.md) — turn absorbed light into particle heating and water loss under prescribed illumination.
+
+## Cite the optical calculation you ran
+
+Wrap the CPU calculations you want to credit in the same collection. For
+example, compute a homogeneous sphere’s efficiencies and convert them to
+cross sections using the same radius in metres.
+
+```python
+from particula import citations, optics
+
+with citations.collect() as run:
+    q = optics.get_mie_efficiencies(100e-9, 550e-9, 1.5 + 0.02j)
+    area = optics.get_cross_sections(q, 100e-9)
+
+report = run.cite()
+print(report.explain("BohrenHuffmanSmallParticles"))
+```
+
+The report separates the homogeneous coefficients, efficiency sums and area
+conversion. A population with distinct core and shell indices also uses the
+Aden–Kerker solution when both layers are present. A transparent medium with
+a matching particle index or a zero radius skips the homogeneous series.
+
+Include `earth_reference` in the collection to credit its spectral inputs.
+A custom wavelength grid retains the full table’s band edges. Supplied
+pressures and gas depths replace their respective reference fields. Below
+sea level, reference gas absorption still uses the archived pressure slope.
+At night, the solar spectrum still supplies weights for custom gas bands
+with multiple nodes. A single node always has normalized weight one.
+Calling `solve_shortwave` on prepared arrays records the transport method
+without guessing where the arrays came from.
+
+A converged `fit_optical` records the bounded optimizer and the CPU methods
+that produced the returned predictions, even when the fit reuses its last
+evaluation. A successful `profile_optical` credits the predictions selected
+at each grid point and the optimizer only when a parameter remains free.
+Retrievals exclude other trial points, and only occupied bins in groups
+with nonzero detector response can contribute particle scattering.
+For absorption-only measurements of lossless particles, the report omits
+Mie citations because the solver sets their absorption to exactly zero.
+
+`MixingStateModel` computes wet particle properties at construction,
+before detector selection. Include construction in the collection to
+credit growth on an occupied grid. Later predictions reuse those properties.
+`EffectiveIndexModel` computes growth during prediction when given relative
+humidity and kappa. In a fit it counts only occupied, observed groups.
+
+Review mixing assumptions, surface models and device calculations
+separately before preparing a bibliography.

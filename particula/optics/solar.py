@@ -15,6 +15,13 @@ from pathlib import Path
 import numpy as np
 from numpy.typing import ArrayLike
 
+from particula.optics._citations import (
+    array_result,
+    contributing,
+    record_reference,
+    record_sun,
+    staged,
+)
 from particula.optics._spectral import (
     finite_array,
     interfaces,
@@ -239,7 +246,9 @@ def solar_irradiance(wavelength_m):
     nm, flux = _extraterrestrial()
     if wave.min() < 280e-9 - 1e-18 or wave.max() > 4000e-9 + 1e-18:
         raise ValueError("TSIS-1 reference covers 280–4000 nm")
-    return np.interp(wave * 1e9, nm, flux) * 1e9
+    result = np.interp(wave * 1e9, nm, flux) * 1e9
+    record_sun(nm, flux)
+    return result
 
 
 @dataclass(frozen=True)
@@ -334,9 +343,10 @@ def _gas_band_equivalent(data, depth, wave):
     effective = np.empty((depth.shape[0], len(wave)))
     for group in np.unique(ids):
         select = inverse == group
-        weights = data["weight_m"][select] * solar_irradiance(
-            data["wavelength_m"][select]
-        )
+        nodes = data["wavelength_m"][select]
+        # A single node has normalized weight one for any solar spectrum.
+        with contributing(nodes.size > 1):
+            weights = data["weight_m"][select] * solar_irradiance(nodes)
         tau = -logsumexp(
             -cumulative[:, select], b=weights / weights.sum(), axis=1
         )
@@ -416,6 +426,7 @@ def profile_gas_optical_depth(
     return np.einsum("lwg,lg->lw", cross, amount)
 
 
+@array_result("optics.rayleigh")
 def get_molecular_scattering_coefficient(
     wavelength_m: ArrayLike, pressure_pa: ArrayLike, temperature_k: ArrayLike
 ):
@@ -474,6 +485,7 @@ def get_molecular_scattering_coefficient(
         ) from exc
 
 
+@staged
 def get_molecular_backscatter_coefficient(
     wavelength_m: ArrayLike, pressure_pa: ArrayLike, temperature_k: ArrayLike
 ):
@@ -503,6 +515,7 @@ def get_molecular_backscatter_coefficient(
     return scattering * (3 / (8 * np.pi))
 
 
+@staged
 def molecular_column(
     wavelength_m,
     interface_height_m,
@@ -569,6 +582,7 @@ def molecular_column(
     )
 
 
+@staged
 def earth_reference(
     latitude_deg,
     longitude_deg,
@@ -629,11 +643,14 @@ def earth_reference(
     if custom:
         data = _gas_reference("full")
     depth, pressure = _profile_grid(data, height)
+    cosine = max(0.0, float(np.cos(np.deg2rad(position.zenith_deg))))
     if custom:
         wave = wavelengths(wavelength_m)
-        gas_depth, bounds = _gas_band_equivalent(data, depth, wave)
+        with contributing(gas_optical_depth is None):
+            gas_depth, bounds = _gas_band_equivalent(data, depth, wave)
         weights = None
-        density = solar_irradiance(wave)
+        with contributing(cosine > 0):
+            density = solar_irradiance(wave)
         gas_source = "REPTRAN native band, vertical effective optical depth"
     else:
         wave = data["wavelength_m"]
@@ -641,7 +658,8 @@ def earth_reference(
         bounds = data["band_bounds_m"]
         bands, idx = np.unique(bounds, axis=0, return_inverse=True)
         energy = _solar_band_energy(bands)
-        sampled = solar_irradiance(wave)
+        with contributing(cosine > 0):
+            sampled = solar_irradiance(wave)
         normalization = energy / np.bincount(idx, weights * sampled)
         density = sampled * normalization[idx]
         gas_depth = depth
@@ -660,7 +678,16 @@ def earth_reference(
         gas_depth,
         source=f"{profile_source}; {gas_source}",
     )
-    cosine = max(0.0, float(np.cos(np.deg2rad(position.zenith_deg))))
+    record_reference(
+        data,
+        "full" if custom else grid,
+        custom=custom,
+        # The below-sea-level extension uses the archived pressure slope
+        # even when supplied pressures replace the Rayleigh profile.
+        pressure=pressure_pa is None
+        or (gas_optical_depth is None and height[-1] < 0),
+        absorption=gas_optical_depth is None,
+    )
     direct = (
         density / position.distance_au**2
         if cosine > 0

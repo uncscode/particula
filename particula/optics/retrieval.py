@@ -6,6 +6,12 @@ import numpy as np
 from scipy.linalg import solve_triangular
 from scipy.optimize import least_squares
 
+from particula.optics._citations import (
+    contributing_particles,
+    record,
+    staged,
+    trial_prediction,
+)
 from particula.optics.humidity import hydrate_index, subsaturated_growth
 from particula.optics.mie import get_mie_efficiencies
 from particula.optics.state import mix_refractive_index
@@ -106,12 +112,15 @@ class OpticalGrid:
 
 
 def _bulk(radius, index, density, wave):
-    q = get_mie_efficiencies(radius, wave[:, None], index)
+    with contributing_particles(density, index):
+        q = get_mie_efficiencies(radius, wave[:, None], index)
     area_density = np.pi * radius**2 * density
-    return np.stack(
+    result = np.stack(
         [np.sum(getattr(q, key) * area_density, axis=-1) for key in CHANNELS],
         axis=-1,
     )
+    record("optics.population")
+    return result
 
 
 class _OpticalModel:
@@ -126,7 +135,10 @@ class _OpticalModel:
 
     def predictions(self, parameters):
         """Return bulk extinction, scattering and absorption [m⁻¹]."""
-        return self._eval(parameters, None)[0]
+        (bulk, _), scopes = trial_prediction(self._eval, parameters, None)
+        for scope in scopes:
+            record(scope)
+        return bulk
 
     def _eval(self, parameters, seeds):
         values = self._parameters(parameters)
@@ -245,9 +257,10 @@ class EffectiveIndexModel(_OpticalModel):
                     / (np.exp(kelvin / radius) - measured_rh)
                 )
             dry_radius = radius / np.cbrt(1 + measured_water)
-            radius, ratio = subsaturated_growth(
-                dry_radius, self._rh[:, None], kappa, kelvin
-            )
+            with contributing_particles(self.grid.number_density):
+                radius, ratio = subsaturated_growth(
+                    dry_radius, self._rh[:, None], kappa, kelvin
+                )
         else:
             return radius, index, self.grid.number_density
         index = hydrate_index(dry_index, self.water_index[:, None], ratio)
@@ -263,6 +276,7 @@ class MixingStateModel(_OpticalModel):
     be uniform across bins or specified per group and bin.
     """
 
+    @staged
     def __init__(
         self,
         grid,
@@ -306,12 +320,13 @@ class MixingStateModel(_OpticalModel):
         rh = np.broadcast_to(_real(relative_humidity), (groups,))
         kelvin = np.broadcast_to(_real(kelvin_length), (groups,))
         water = np.broadcast_to(_physical_index(water_index), (groups,))
-        wet, ratio = subsaturated_growth(
-            grid.radius[..., None],
-            rh[:, None, None],
-            endpoint_kappa,
-            kelvin[:, None, None],
-        )
+        with contributing_particles(grid.number_density):
+            wet, ratio = subsaturated_growth(
+                grid.radius[..., None],
+                rh[:, None, None],
+                endpoint_kappa,
+                kelvin[:, None, None],
+            )
         wet_index = hydrate_index(endpoint_index, water[:, None, None], ratio)
         self.grid = grid
         self.wavelength = grid.wavelength
@@ -493,6 +508,7 @@ class _Residual:
         self.point = None
         self.values = None
         self.jacobian = None
+        self.forward_scopes = ()
         self.forwards = 0
         self.backwards = 0
 
@@ -502,7 +518,9 @@ class _Residual:
         ):
             return
         seeds = self.observations.response if jacobian else None
-        bulk, derivative = self.model._eval(point, seeds)
+        (bulk, derivative), self.forward_scopes = trial_prediction(
+            self.model._eval, point, seeds, self.observations.response
+        )
         self.forwards += 1
         if jacobian:
             self.backwards += len(seeds)
@@ -542,6 +560,7 @@ def _fit_inputs(model, bounds, starts, method):
     return bounds, starts
 
 
+@staged
 def fit_optical(
     model,
     observations,
@@ -580,6 +599,11 @@ def fit_optical(
     residual = evaluate.values - observations.values
     singular = np.linalg.svd(best.jac, compute_uv=False)
     singular = np.pad(singular, (0, len(model.parameters) - singular.size))
+    if best.success:
+        # The final calculation may have reused the last trial's prediction.
+        for scope in evaluate.forward_scopes:
+            record(scope)
+        record("optics.fit")
     return OpticalFit(
         model.parameters,
         best.x,
@@ -596,6 +620,7 @@ def fit_optical(
     )
 
 
+@staged
 def profile_optical(
     model,
     observations,
@@ -631,12 +656,19 @@ def profile_optical(
     evaluate = _Residual(model, observations, method)
     point = fit.parameters.copy()
     cost = np.empty(grid.size)
+    trial_scopes = {}
     for i, fixed in enumerate(grid):
         point[position] = fixed
+        # A final Jacobian probe can follow the optimum. Retain only
+        # scope names for this coordinate, without repeating model calls.
+        trial_scopes.clear()
 
         def residual(values):
             point[free] = values
-            return evaluate.residual(point)
+            vector = evaluate.residual(point)
+            if evaluate.forward_scopes:
+                trial_scopes[tuple(values)] = evaluate.forward_scopes
+            return vector
 
         def jacobian(values):
             point[free] = values
@@ -654,9 +686,16 @@ def profile_optical(
                     "Optical profile nuisance optimization failed"
                 )
             cost[i] = 2 * result.cost
+            record("optics.fit")
+            selected = (
+                trial_scopes.get(tuple(result.x), ()) if trial_scopes else ()
+            )
         else:
             vector = residual(np.empty(0))
             cost[i] = vector @ vector
+            selected = evaluate.forward_scopes
+        for scope in selected:
+            record(scope)
 
     cutoff = min(fit.chi_square, float(np.min(cost))) + delta_chi_square
     accepted = cost <= cutoff

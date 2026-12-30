@@ -10,7 +10,10 @@ https://doi.org/10.1002/9783527618156.
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from particula.optics._citations import array_result
 
+
+@array_result("optics.mueller")
 def get_mueller_matrix(
     perpendicular: ArrayLike, parallel: ArrayLike
 ) -> NDArray[np.float64]:

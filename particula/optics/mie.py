@@ -11,6 +11,8 @@ from typing import NamedTuple
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from particula.optics._citations import record, staged
+
 
 class MieCoefficients(NamedTuple):
     """Complex coefficients, zero padded along the final order axis.
@@ -173,9 +175,12 @@ def get_mie_coefficients(
                 raise RuntimeError(
                     "Mie coefficient arithmetic is unresolved"
                 ) from error
+    if width:
+        record("optics.homogeneous")
     return MieCoefficients(a, b, counts)
 
 
+@staged
 def get_mie_efficiencies(
     radius: ArrayLike,
     wavelength: ArrayLike,
@@ -287,6 +292,8 @@ def _get_efficiencies(coefficients, x, lossless):
     ext = np.where(absorption < 0, sca, ext)
     absorption = np.maximum(absorption, 0)
     g = np.clip(g, -1, 1)
+    if a.shape[-1]:
+        record("optics.efficiencies")
     return MieEfficiencies(
         ext, sca, absorption, g, back, ext - g * sca, sca > 0
     )

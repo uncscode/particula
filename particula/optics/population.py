@@ -10,6 +10,7 @@ from typing import NamedTuple
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from particula.optics._citations import record
 from particula.optics.cross_sections import OpticalCrossSections
 from particula.particles._population import radius_node_widths
 
@@ -160,7 +161,10 @@ def get_population_optics(
         weighted_g = np.sum(
             arrays[1] * arrays[-2] * arrays[-1], axis=particle_axis
         )
-    return _get_bulk_properties(totals, weighted_g)
+    result = _get_bulk_properties(totals, weighted_g)
+    if arrays[0].size:
+        record("optics.population")
+    return result
 
 
 def _get_bulk_properties(totals, weighted_g):

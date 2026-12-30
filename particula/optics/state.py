@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from particula.optics._citations import staged
 from particula.optics.cross_sections import get_cross_sections
 from particula.optics.mie import get_mie_efficiencies
 from particula.optics.population import (
@@ -143,6 +144,7 @@ class OpticalConfig:
         }
 
 
+@staged
 def particle_optics(particles, config):
     """Return per-particle Mie efficiencies and cross sections.
 
@@ -188,6 +190,7 @@ def particle_optics(particles, config):
     return efficiency, get_cross_sections(efficiency, radius)
 
 
+@staged
 def population_optics(
     particles, config, *, core_material=None, statistical_quadrature="rank"
 ) -> PopulationOptics:

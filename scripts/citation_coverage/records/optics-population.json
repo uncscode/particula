@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "module": "particula/optics/population.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "optics/methods.json",
+  "imports": ["from numpy.typing import ArrayLike, NDArray",
+              "from particula.optics._citations import record",
+              "from particula.optics.cross_sections import OpticalCrossSections",
+              "from particula.particles._population import radius_node_widths",
+              "from typing import NamedTuple",
+              "import numpy as np"],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Bind imports, constants and definitions. Importing this module runs no optical calculation."}
+      ],
+      "calls": {}
+    },
+    "PopulationOptics": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Define the fields and interface of PopulationOptics. Construction and calculation paths are reviewed separately."}
+      ],
+      "calls": {}
+    },
+    "_nonnegative": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Validate or detach supplied coordinates before use. This step does not select an optical model."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.iscomplexobj": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    },
+    "get_population_weights": {
+      "decisions": [
+        {"branch": "remaining evidence", "reason": "Discrete densities, resolved counts per volume and trapezoidal radius PDF weights supply number per cubic metre. No inference of the input distribution law.", "status": "unresolved"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "_nonnegative": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.diff": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.errstate": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "radius_node_widths": {"status": "reviewed", "reason": "Particle representation or measure handled by the particle module."},
+        "values.copy": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "get_population_optics": {
+      "decisions": [
+        {"branch": "population", "reason": "Exclude an empty particle axis. Sum area times number density along the specified axis, including separate scattering weights for asymmetry. Supplied areas do not establish a field model.", "status": "mapped", "scope": "optics.population"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "_get_bulk_properties": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "_nonnegative": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "abs": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.errstate": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.sum": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "record": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."}
+      }
+    },
+    "_get_bulk_properties": {
+      "decisions": [
+        {"branch": "remaining evidence", "reason": "Normalize albedo by extinction and mean cosine by scattering only after summation. Undefined ratios have zero values and false masks. A separate source for the asymmetry rule remains open.", "status": "unresolved"}
+      ],
+      "calls": {
+        "PopulationOptics": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "any": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.divide": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.errstate": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.zeros_like": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    },
+    "get_population_mueller_matrix": {
+      "decisions": [
+        {"branch": "remaining evidence", "reason": "Independent-particle sum in a common frame, allowing signed entries. Scalar extinction evidence alone cannot establish the matrix convention.", "status": "unresolved"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "_nonnegative": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "len": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.broadcast_shapes": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.errstate": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.sum": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."}
+      }
+    }
+  }
+}

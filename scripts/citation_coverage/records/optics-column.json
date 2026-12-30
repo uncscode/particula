@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "module": "particula/optics/column.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "optics/methods.json",
+  "imports": ["from dataclasses import dataclass, replace",
+              "from numpy.typing import ArrayLike, NDArray",
+              "from particula.optics._citations import array_result, contributing, record, staged",
+              "from particula.optics._spectral import finite_array, interfaces, require_same_grid, wavelengths",
+              "from particula.optics.population import _nonnegative",
+              "from typing import NamedTuple",
+              "import numpy as np"],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Bind imports, constants and definitions. Importing this module runs no optical calculation."}
+      ],
+      "calls": {}
+    },
+    "ColumnOptics": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Define the fields and interface of ColumnOptics. Construction and calculation paths are reviewed separately."}
+      ],
+      "calls": {}
+    },
+    "get_column_optics": {
+      "decisions": [
+        {"branch": "beer", "reason": "Path length in metres times extinction per metre gives segment depth. Sum depths and exponentiate the negative total. A zero path transmits unity.", "status": "mapped", "scope": "optics.beer"}
+      ],
+      "calls": {
+        "ColumnOptics": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "_nonnegative": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "array_result": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "layer.copy": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.errstate": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.exp": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.sum": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."}
+      }
+    },
+    "get_mass_specific_opacity": {
+      "decisions": [
+        {"branch": "remaining evidence", "reason": "Divide by caller-defined mass density for square metres per kilogram. No mass composition is inferred.", "status": "unresolved"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "_nonnegative": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.divide": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.errstate": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.zeros_like": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    },
+    "SpectralColumn": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Define the fields and interface of SpectralColumn. Construction and calculation paths are reviewed separately."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "SpectralColumn.__post_init__": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Validate or detach supplied coordinates before use. This step does not select an optical model."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "abs": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "finite_array": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "interfaces": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "object.__setattr__": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "wavelengths": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "SpectralColumn.from_population": {
+      "decisions": [
+        {"branch": "hg", "reason": "Convert box extinction to layer depth and form powers of bulk asymmetry. Discard direct transmission and its evidence. No transport solve.", "status": "mapped", "scope": "optics.hg"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "cls": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "contributing": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "get_column_optics": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "interfaces": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "isinstance": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.arange": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.diff": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "record": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "wavelengths": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "SpectralColumn.scaled": {
+      "decisions": [
+        {"branch": "scaled", "reason": "Scale the supplied layer depths, retaining spectral coordinates and phase information.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.ndim": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "replace": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "SpectralColumn.plus": {
+      "decisions": [
+        {"branch": "remaining evidence", "reason": "Combine layer depths and scattering-weighted phase moments. No additional source verified for mixing layers on a shared grid.", "status": "unresolved"}
+      ],
+      "calls": {
+        "SpectralColumn": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "max": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "np.divide": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.zeros": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.zeros_like": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "require_same_grid": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    }
+  }
+}

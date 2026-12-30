@@ -9,6 +9,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.special import exprel
 
+from particula.optics._citations import array_result
 from particula.optics.population import _nonnegative
 
 
@@ -54,6 +55,7 @@ def _sum_gate_returns(
     return float(np.ldexp(total, scale))
 
 
+@array_result("optics.lidar")
 def get_lidar_gate_integral(
     extinction: ArrayLike,
     backscatter: ArrayLike,

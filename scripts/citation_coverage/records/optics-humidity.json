@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "module": "particula/optics/humidity.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "optics/methods.json",
+  "imports": ["from particula.optics._citations import array_result",
+              "from particula.optics.state import mix_refractive_index",
+              "import numpy as np"],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Bind imports, constants and definitions. Importing this module runs no optical calculation."}
+      ],
+      "calls": {}
+    },
+    "_real_arrays": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Validate or detach supplied coordinates before use. This step does not select an optical model."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "any": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.iscomplexobj": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    },
+    "subsaturated_growth": {
+      "decisions": [
+        {"branch": "growth", "reason": "Below saturation use the liquid equilibrium relation with prescribed kappa and Kelvin length. Zero curvature uses the flat solution. Positive curvature uses log-volume bisection. Dry limits give zero uptake.", "status": "mapped", "scope": "optics.growth"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "_real_arrays": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "any": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "array_result": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "np.all": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.cbrt": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.errstate": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.exp": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.expm1": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.log1p": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.where": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.zeros_like": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "range": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."}
+      }
+    },
+    "hydrate_index": {
+      "decisions": [
+        {"branch": "remaining evidence", "reason": "Supplied water to dry volume sets mixing fractions independently of any equilibrium growth law.", "status": "unresolved"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "mix_refractive_index": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.iscomplexobj": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.stack": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    }
+  }
+}

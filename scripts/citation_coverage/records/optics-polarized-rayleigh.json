@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "module": "particula/optics/polarized_rayleigh.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "optics/methods.json",
+  "imports": ["from dataclasses import dataclass",
+              "from numpy.polynomial.legendre import leggauss",
+              "from numpy.typing import NDArray",
+              "from particula.optics._citations import record",
+              "from scipy.linalg import expm",
+              "import numpy as np"],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Bind imports, constants and definitions. Importing this module runs no optical calculation."}
+      ],
+      "calls": {}
+    },
+    "PolarizedRayleighResult": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Define the fields and interface of PolarizedRayleighResult. Construction and calculation paths are reviewed separately."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "_scattering_source": {
+      "decisions": [
+        {"branch": "remaining evidence", "reason": "Axisymmetric intensity and Q basis for an overhead beam. The precise polarized source normalization needs a separate reference.", "status": "unresolved"}
+      ],
+      "calls": {
+        "np.empty": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.repeat": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.sqrt": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."}
+      }
+    },
+    "_outgoing": {
+      "decisions": [
+        {"branch": "polarized", "reason": "Propagate a thin ideal Rayleigh slab then double according to slant depth. Overhead incidence and black ground fix the boundary conditions.", "status": "mapped", "scope": "optics.polarized"}
+      ],
+      "calls": {
+        "_scattering_source": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "cosine.min": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "expm": {"status": "unindexed", "reason": "Special function or numerical routine. Independent implementation source unverified."},
+        "int": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "max": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "np.block": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.ceil": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.eye": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.ldexp": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.linalg.solve": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.log2": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.repeat": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "range": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."}
+      }
+    },
+    "_is_scalar_kind": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Validate or detach supplied coordinates before use. This step does not select an optical model."}
+      ],
+      "calls": {
+        "np.asarray": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.isscalar": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    },
+    "solve_polarized_rayleigh": {
+      "decisions": [
+        {"branch": "polarized", "reason": "Use a passive viewing ray and integrate flux over Gaussian directions. This is distinct from scalar shortwave transport.", "status": "mapped", "scope": "optics.polarized"}
+      ],
+      "calls": {
+        "PolarizedRayleighResult": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "_is_scalar_kind": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "_outgoing": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "float": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "int": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "leggauss": {"status": "unindexed", "reason": "Special function or numerical routine. Independent implementation source unverified."},
+        "np.array": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.cos": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.deg2rad": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.float64": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "record": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."}
+      }
+    }
+  }
+}

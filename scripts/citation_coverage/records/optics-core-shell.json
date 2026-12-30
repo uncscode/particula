@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "module": "particula/optics/core_shell.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "optics/methods.json",
+  "imports": ["from numbers import Integral",
+              "from particula.optics._citations import record, staged",
+              "from particula.optics.cross_sections import get_cross_sections",
+              "from particula.optics.mie import MieCoefficients, MieEfficiencies, _get_efficiencies, get_mie_efficiencies",
+              "from particula.optics.population import get_population_optics",
+              "from particula.optics.state import mix_refractive_index",
+              "from particula.particles._population import number_density_weights",
+              "from scipy.special import spherical_jn, spherical_yn",
+              "import numpy as np"],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "setup", "status": "no-independent-claim", "reason": "Bind imports, constants and definitions. Importing this module runs no optical calculation."}
+      ],
+      "calls": {}
+    },
+    "_riccati": {
+      "decisions": [
+        {"branch": "riccati", "reason": "Evaluate z times a spherical Bessel function and its derivative for boundary matching.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "function": {"status": "unindexed", "reason": "Special function or numerical routine. Independent implementation source unverified."}
+      }
+    },
+    "_small_basis": {
+      "decisions": [
+        {"branch": "remaining evidence", "reason": "Eight scaled terms for the regular and irregular inner fields. Numerical cutoff and scaling need a separate source.", "status": "unresolved"}
+      ],
+      "calls": {
+        "np.ones": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "range": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "term.copy": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    },
+    "_inner_basis": {
+      "decisions": [
+        {"branch": "inner basis", "reason": "At small cores strip common leading factors. Retain an irregular solution only in the shell.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_riccati": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "_small_basis": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "degree.max": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "int": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "np.abs": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.arange": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.cumprod": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.where": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    },
+    "_coated_modes": {
+      "decisions": [
+        {"branch": "coated", "reason": "Require distinct materials at two nonzero radii. Reject sizes or optical losses beyond the supported basis before matching. Reuse the same external efficiency sum as homogeneous spheres.", "status": "mapped", "scope": "optics.coated"}
+      ],
+      "calls": {
+        "MieCoefficients": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "_get_efficiencies": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "_inner_basis": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "_riccati": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "count.max": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "int": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.arange": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.cbrt": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.ceil": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.ceil(size + 4.05 * np.cbrt(size) + 2).astype": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.where": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "record": {"status": "reviewed", "reason": "Opt-in evidence or selection boundary only."},
+        "solve": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."}
+      }
+    },
+    "_coated_modes.solve": {
+      "decisions": [
+        {"branch": "coated", "reason": "Match the field and scaled derivative at both interfaces, with reciprocal electric and magnetic index factors.", "status": "mapped", "scope": "optics.coated"}
+      ],
+      "calls": {
+        "np.divide": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.zeros_like": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."}
+      }
+    },
+    "_get_coated_efficiencies": {
+      "decisions": [
+        {"branch": "homogeneous", "reason": "Zero or unit core volume fraction and identical indices select the homogeneous solver. Inactive zero-radius slots contribute no modes.", "status": "mapped", "scope": "optics.homogeneous"},
+        {"branch": "coated", "reason": "Other cases use both boundaries. Mixed wavelength or particle batches can select both. A later rejected tile discards earlier marks.", "status": "mapped", "scope": "optics.coated"}
+      ],
+      "calls": {
+        "MieEfficiencies": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "_coated_modes": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "get_mie_efficiencies": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "len": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.cbrt": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.where": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.zeros": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "range": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "zip": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."}
+      }
+    },
+    "_get_core_shell_optics": {
+      "decisions": [
+        {"branch": "population", "reason": "Resolved masses divided by species densities define the core fraction and shell mixture. Identical shell materials retain the supplied index. Reduce areas with represented number per air volume.", "status": "mapped", "scope": "optics.population"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
+        "_get_coated_efficiencies": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "config.validate_materials": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "get_cross_sections": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "get_population_optics": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "isinstance": {"status": "reviewed", "reason": "Python iteration, conversion or arithmetic."},
+        "mix_refractive_index": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
+        "np.all": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.divide": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.errstate": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.where": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.zeros_like": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "number_density_weights": {"status": "reviewed", "reason": "Particle representation or measure handled by the particle module."},
+        "particles.validate_representation": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "table[:, representative].transpose": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "volume.argmax": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "volume.sum": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},
+        "volume[..., core_material].copy": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."}
+      }
+    }
+  }
+}
