@@ -115,15 +115,28 @@ def test_diagnostic_viscosity_preserves_brownian_credit(mode):
     ]
 
 
-def test_shear_requires_the_native_air_calculation(monkeypatch):
+@pytest.mark.parametrize(
+    "name",
+    [
+        "get_kinematic_viscosity_via_system_state",
+        "_unobserved_conversion",
+        "_unobserved_viscosity",
+    ],
+)
+def test_shear_requires_the_native_air_calculation(monkeypatch, name):
     """A supplied value cannot establish that the viscosity law ran."""
     from particula.dynamics.coagulation import turbulent_shear_kernel
+    from particula.gas.properties import dynamic_viscosity, kinematic_viscosity
 
-    monkeypatch.setattr(
-        turbulent_shear_kernel,
-        "get_kinematic_viscosity_via_system_state",
-        lambda **kwargs: 1.5e-5,
-    )
+    def supplied(**kwargs):
+        return 1.5e-5
+
+    if name == "get_kinematic_viscosity_via_system_state":
+        monkeypatch.setattr(turbulent_shear_kernel, name, supplied)
+    else:
+        monkeypatch.setattr(kinematic_viscosity, name, supplied)
+        if name == "_unobserved_viscosity":
+            monkeypatch.setattr(dynamic_viscosity, name, supplied)
     owner = _run(
         dynamics.TurbulentShearCoagulationStrategy("discrete", 0.01, 1.2)
     )

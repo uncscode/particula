@@ -33,13 +33,15 @@ from particula.util.validate_inputs import validate_inputs
 
 _KINEMATIC = "gas.viscosity.kinematic"
 _AIR_USES = viscosity._DEFAULT_USES | {_KINEMATIC}
+_NATIVE_LAW = _unobserved_viscosity
 
 
 def _native_air_dispatch(_=None):
     """Check the law and conversion before and after a direct query."""
     return (
-        _unobserved_viscosity is viscosity._unobserved_viscosity
+        _unobserved_viscosity is _NATIVE_LAW
         and get_kinematic_viscosity is _NATIVE_CONVERSION
+        and _unobserved_conversion is _NATIVE_RATIO
     )
 
 
@@ -160,10 +162,11 @@ def get_kinematic_viscosity_via_system_state(
         fluid_density=fluid_density,
     )
     if witness := current_witness():
-        witness.viscosity(law, convert, dynamic_viscosity, result)
+        witness.viscosity(law, calculate, dynamic_viscosity, result)
     return result
 
 
 _NATIVE_CONVERSION = get_kinematic_viscosity
-_unobserved_conversion = get_kinematic_viscosity.__wrapped__
+_NATIVE_RATIO = get_kinematic_viscosity.__wrapped__
+_unobserved_conversion = _NATIVE_RATIO
 _unobserved_air = get_kinematic_viscosity_via_system_state.__wrapped__
