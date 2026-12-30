@@ -36,15 +36,17 @@ jobs:
             /website/handbook/release.py
             /website/handbook/test_release.py
             /website/handbook/fonts.sh
+            /website/handbook/test_fonts.sh
+            /website/handbook/setup-fonts/action.yml
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Check isolated fonts on pull requests
         if: github.event_name == 'pull_request'
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y fontconfig libarchive-tools
-          bash website/handbook/fonts.sh "$RUNNER_TEMP/handbook-fonts"
+        uses: ./website/handbook/setup-fonts
+      - name: Exercise offline font reuse and recovery
+        if: github.event_name == 'pull_request'
+        run: bash website/handbook/test_fonts.sh "$RUNNER_TEMP/handbook-archives"
       - name: Test release automation
         run: python3 -m unittest discover -s website/handbook -p test_release.py
       - uses: actions/checkout@v7
@@ -81,13 +83,12 @@ jobs:
           node-version: '26.13.0'
           cache: npm
           cache-dependency-path: website/package-lock.json
+      - uses: ./website/handbook/setup-fonts
       - name: Install site and book tools
         run: |
           python -m pip install -e '.[data,thermo,gpu]' -e ./packages/particula-aiomfac -r website/requirements.txt -r website/handbook/requirements.txt
           npm --prefix website ci
-          sudo apt-get update -qq
-          sudo apt-get install -y poppler-utils fontconfig libarchive-tools
-          bash website/handbook/fonts.sh "$RUNNER_TEMP/handbook-fonts"
+          sudo apt-get install -y poppler-utils
           curl -fsSL https://github.com/w3c/epubcheck/releases/download/v5.3.0/epubcheck-5.3.0.zip -o epubcheck.zip
           echo '6c07e68584b2e2ce2f89fe06e1246dfead3eb36b46b340e7d93524f29dcff6c5  epubcheck.zip' | sha256sum -c -
           unzip -q epubcheck.zip

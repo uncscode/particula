@@ -1,0 +1,40 @@
+name: Prepare Handbook fonts
+description: Reuse verified packages and isolate each render's font files and cache.
+runs:
+  using: composite
+  steps:
+    - name: Install font tools and identify the pinned inputs
+      id: pins
+      shell: bash
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y fontconfig libarchive-tools
+        digest=$(sha256sum website/handbook/fonts.sh | cut -d ' ' -f 1)
+        echo "prefix=handbook-fonts-$digest-" >> "$GITHUB_OUTPUT"
+    - name: Restore pinned font archives
+      id: restore
+      uses: actions/cache/restore@v5
+      with:
+        path: |
+          ${{ runner.temp }}/handbook-archives/liberation.tar.zst
+          ${{ runner.temp }}/handbook-archives/dejavu.deb
+        # A fresh suffix lets a verified repair supersede an immutable bad entry.
+        key: ${{ steps.pins.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: |
+          ${{ steps.pins.outputs.prefix }}
+    - name: Verify both packages and all 18 faces
+      id: fonts
+      shell: bash
+      run: |
+        bash website/handbook/fonts.sh "$RUNNER_TEMP/handbook-fonts" "$RUNNER_TEMP/handbook-archives"
+        if [[ -f "$RUNNER_TEMP/handbook-fonts/refreshed" ]]; then
+          echo "refreshed=true" >> "$GITHUB_OUTPUT"
+        fi
+    - name: Save verified packages before rendering
+      if: steps.fonts.outputs.refreshed == 'true'
+      uses: actions/cache/save@v5
+      with:
+        path: |
+          ${{ runner.temp }}/handbook-archives/liberation.tar.zst
+          ${{ runner.temp }}/handbook-archives/dejavu.deb
+        key: ${{ steps.restore.outputs.cache-primary-key }}

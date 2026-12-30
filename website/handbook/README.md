@@ -115,6 +115,24 @@ build, even when the edition and sources match.
    `particula-handbook.epub` filenames. To withdraw a link, restore the prior
    known-good edition or the empty default and rebuild the site.
 
+## Reuse font downloads
+
+The PR font check and edition builds use the same [setup action](setup-fonts/action.yml).
+It restores the two package archives using a key derived from `fonts.sh`,
+including both SHA-256 pins. A PR cache can be scoped to the PR, so the
+first main build may still need both downloads. A completed setup saves
+new or repaired packages before the site build. Each run verifies both
+archives before extraction and checks all 18 faces in a new Fontconfig
+tree. Extracted fonts and machine-specific caches stay local to the job.
+
+For local reuse, pass a persistent archive directory as the optional
+second argument to `fonts.sh`, for example
+`bash website/handbook/fonts.sh "$font_dir/fonts" "$HOME/.cache/particula/handbook-archives"`.
+Use a fresh first directory each time. Missing or corrupt packages get
+up to four download attempts each. Liberation can fall back to an Arch
+mirror with the same pinned bytes. If no verified copy is available, the
+build stops. Keep the pins intact and retry when the source is reachable.
+
 ## Stop a pending edition
 
 To withdraw an edition, **cancel its in-progress Handbook editions run**
