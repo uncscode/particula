@@ -410,8 +410,8 @@ walls receive no geometry credit here.
 With live particles, optimized CUDA steps credit Warp for the tile reductions
 that sum losses and find the smallest surviving count. The reference step
 loops over slots per field. Warp CPU can use a single lane even in optimized
-mode. Its implementation credit remains pending, as do the reference loop,
-wet reconstruction and binomial sampler. The scope suffix distinguishes
+mode. The optimized CPU path, reference loop, wet reconstruction and
+binomial sampler await implementation sources. The scope suffix distinguishes
 Warp CPU (`.cpu`) from CUDA (`.cuda`).
 
 The native CPU statistical loss process currently emits no observations,

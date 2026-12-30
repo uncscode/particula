@@ -28,7 +28,7 @@ share the following scientific decisions.
 
 Warp [1.11.1](https://github.com/NVIDIA/warp/blob/v1.11.1/warp/_src/context.py#L7029-L7032)
 forces one lane per CPU block. In
-[1.20.1](https://github.com/NVIDIA/warp/blob/v1.20.1/warp/_src/context.py)
+[1.20.1](https://github.com/NVIDIA/warp/blob/v1.20.1/warp/_src/context.py#L12060-L12086)
 `_resolve_launch_block_dim` makes larger CPU blocks optional. A call to
 `launch_tiled` alone cannot establish cooperative reduction on CPU.
 

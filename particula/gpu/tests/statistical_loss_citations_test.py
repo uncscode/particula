@@ -4,7 +4,14 @@ import numpy as np
 import pytest
 
 from particula import citations
-from particula.dynamics import Dilution, DilutionStrategy, WallLoss
+from particula.dynamics import (
+    CylindricalWallLossStrategy,
+    Dilution,
+    DilutionStrategy,
+    RectangularWallLossStrategy,
+    SphericalWallLossStrategy,
+    WallLoss,
+)
 from particula.dynamics.dilution import get_dilution_step
 from particula.dynamics.tests.statistical_loss_test import (
     _population,
@@ -75,6 +82,7 @@ def test_statistical_dilution(device, mode, survival):
     native.gas.concentration[:] = initial
     with citations.collect() as native_run:
         process.execute(native, 200.0)
+    # Revisit this and the fallback control if native capture is enrolled.
     assert not native_run.cite().snapshots()
     np.testing.assert_allclose(
         native.gas.concentration, expected, rtol=1e-13, atol=0
@@ -86,6 +94,15 @@ def test_statistical_dilution(device, mode, survival):
     with citations.collect() as run:
         sink = owner.step(process, 290.0, 1e5, 200.0, gas_concentration=gas)
         wp.synchronize_device(device)
+    control = WarpStatisticalLoss(fit, device=device, algorithm_mode=mode)
+    control_gas = wp.array(initial.copy(), device=device)
+    unobserved = control.step(
+        process, 290.0, 1e5, 200.0, gas_concentration=control_gas
+    )
+    wp.synchronize_device(device)
+    np.testing.assert_array_equal(control_gas.numpy(), gas.numpy())
+    for field, amounts in sink.items():
+        np.testing.assert_array_equal(amounts, unobserved[field])
     assert str(owner._count.device) == str(gas.device) == device
     np.testing.assert_allclose(gas.numpy(), expected, rtol=1e-13, atol=0)
     np.testing.assert_allclose(
@@ -134,21 +151,13 @@ def test_statistical_wall_geometry(device, mode, survival):
     from particula.gpu.statistical_loss import WarpStatisticalLoss
 
     gas = wp.array(np.ones((2, 1)), device=device)
-    for strategy, geometry in zip(
-        _wall_strategies(),
-        [
-            "spherical",
-            "rectangular",
-            None,
-            None,
-            None,
-            "cylindrical",
-            None,
-            None,
-            None,
-        ],
-        strict=True,
-    ):
+    neutral = {
+        SphericalWallLossStrategy: "spherical",
+        RectangularWallLossStrategy: "rectangular",
+        CylindricalWallLossStrategy: "cylindrical",
+    }
+    for strategy in _wall_strategies():
+        geometry = neutral.get(type(strategy))
         owner = WarpStatisticalLoss(
             _population(integer=True), device=device, algorithm_mode=mode
         )
@@ -165,27 +174,33 @@ def test_statistical_wall_geometry(device, mode, survival):
         if geometry:
             expected.add(f"wall.{geometry}")
         assert _observed(run) == expected
-        assert ("NVIDIAWarpTiles" in run.cite().data()["works"]) == (
+        works = run.cite().data()["works"]
+        assert ("Crump1981Deposition" in works) == (geometry is not None)
+        assert ("Crump1982Vessels" in works) == (geometry == "spherical")
+        assert ("NVIDIAWarpTiles" in works) == (
             mode == "optimized" and device == "cuda:0"
         )
 
 
 @pytest.mark.warp
-def test_rejected_and_empty_steps(device):
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+def test_rejected_and_empty_steps(device, mode):
     """Ignore invalid forcing, no-ops and padding left after extinction."""
     import warp as wp
 
     from particula.gpu.statistical_loss import WarpStatisticalLoss
 
     gas = wp.array(np.ones((2, 1)), device=device)
-    owner = WarpStatisticalLoss(_population(), device=device)
-    process = Dilution(DilutionStrategy(1.0))
+    owner = WarpStatisticalLoss(
+        _population(), device=device, algorithm_mode=mode
+    )
+    process = Dilution(DilutionStrategy(1.0), algorithm_mode=mode)
     with citations.collect() as rejected:
         with pytest.raises(ValueError, match="temperature"):
             owner.step(process, -1.0, 1e5, 1.0, gas_concentration=gas)
         owner.step(process, 290.0, 1e5, 0.0, gas_concentration=gas)
         owner.step(
-            Dilution(DilutionStrategy(0.0)),
+            Dilution(DilutionStrategy(0.0), algorithm_mode=mode),
             290.0,
             1e5,
             1.0,
@@ -195,11 +210,21 @@ def test_rejected_and_empty_steps(device):
     with citations.collect() as retired:
         owner.step(process, 290.0, 1e5, 1000.0, gas_concentration=gas)
         wp.synchronize_device(device)
-    assert _sink_scope("optimized", device) in _observed(retired)
+    assert _sink_scope(mode, device) in _observed(retired)
     with citations.collect() as empty:
         owner.step(process, 290.0, 1e5, 1.0, gas_concentration=gas)
         wp.synchronize_device(device)
     assert _observed(empty) == {"dilution.decay"}
+    with citations.collect() as wall:
+        owner.step(
+            WallLoss(_wall_strategies()[0], algorithm_mode=mode),
+            290.0,
+            1e5,
+            1.0,
+            gas_concentration=gas,
+        )
+        wp.synchronize_device(device)
+    assert not wall.cite().snapshots()
 
 
 def test_explicit_fallback_uses_only_the_cpu_calculation():
@@ -235,24 +260,34 @@ def test_explicit_fallback_uses_only_the_cpu_calculation():
 
 @pytest.mark.warp
 @pytest.mark.parametrize("survival", ["expected", "binomial"])
-def test_particle_only_dilution(device, survival):
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+def test_particle_only_dilution(device, survival, mode):
     """A stochastic draw alone does not give deterministic concentration."""
     import warp as wp
 
     from particula.gpu.statistical_loss import WarpStatisticalLoss
 
-    owner = WarpStatisticalLoss(_population(integer=True), device=device)
+    owner = WarpStatisticalLoss(
+        _population(integer=True), device=device, algorithm_mode=mode
+    )
     # The existing overlap check requires an address even for zero columns.
     storage = wp.empty((2, 1), dtype=wp.float64, device=device)
     gas = wp.array(
         ptr=storage.ptr, shape=(2, 0), dtype=wp.float64, device=device
     )
-    process = Dilution(DilutionStrategy(0.1), statistical_survival=survival)
+    process = Dilution(
+        DilutionStrategy(0.1),
+        statistical_survival=survival,
+        algorithm_mode=mode,
+    )
     with citations.collect() as run:
         sink = owner.step(process, 290.0, 1e5, 10.0, gas_concentration=gas)
         wp.synchronize_device(device)
     assert sink["number"][0] > 0
-    assert ("dilution.decay" in _observed(run)) == (survival == "expected")
+    expected = {f"loss.statistical.{survival}", _sink_scope(mode, device)}
+    if survival == "expected":
+        expected.add("dilution.decay")
+    assert _observed(run) == expected
 
 
 @pytest.mark.warp
@@ -262,7 +297,10 @@ def test_prepared_capture_requires_a_new_step(device):
 
     aerosol = _build_test_aerosol(_population())
     process = Dilution(DilutionStrategy(0.1))
-    with process.prepare(aerosol, device=device, time_step=1) as owner:
+    with citations.collect() as setup:
+        prepared = process.prepare(aerosol, device=device, time_step=1)
+    with prepared as owner:
+        assert not setup.cite().snapshots()
         owner.step()
         saved = owner.checkpoint()
     with citations.collect() as restored:
