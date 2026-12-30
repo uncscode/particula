@@ -18,6 +18,28 @@ volume partitioning between solute and water.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_kappa_volumes.py#L1-L1)
 
+## particula.particles.properties.convert_kappa_volumes._ACTIVITY_CAP
+
+*attribute* · *module attribute*
+
+```python
+_ACTIVITY_CAP = 1 - 1e-16
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_kappa_volumes.py#L27-L27)
+
+## particula.particles.properties.convert_kappa_volumes._growth_uses
+
+*function*
+
+```python
+def _growth_uses(volume, activity, kappa, *, floor=False)
+```
+
+Credit only represented interior values and flag boundary handling.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_kappa_volumes.py#L30-L43)
+
 ## particula.particles.properties.convert_kappa_volumes.get_kappa_from_volumes
 
 *function*
@@ -57,7 +79,7 @@ print(f"{kappa_val:.5f}")
 >   representation of hygroscopic growth and cloud condensation nucleus
 >   activity." Atmos. Chem. Phys.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_kappa_volumes.py#L104-L141)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_kappa_volumes.py#L133-L183)
 
 ## particula.particles.properties.convert_kappa_volumes.get_solute_volume_from_kappa
 
@@ -100,7 +122,7 @@ print(f"{v_sol:.4e} m³")
 >   representation of hygroscopic growth and cloud condensation nucleus
 >   activity." Atmos. Chem. Phys.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_kappa_volumes.py#L21-L60)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_kappa_volumes.py#L46-L87)
 
 ## particula.particles.properties.convert_kappa_volumes.get_water_volume_from_kappa
 
@@ -142,7 +164,7 @@ print(f"{v_water:.4e} m³")
 >   representation of hygroscopic growth and cloud condensation nucleus
 >   activity." Atmos. Chem. Phys.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_kappa_volumes.py#L63-L101)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_kappa_volumes.py#L90-L130)
 
 ## particula.particles.properties.convert_kappa_volumes.get_water_volume_in_mixture
 
@@ -181,4 +203,4 @@ print(f"{v_water:.1f}")
 >
 > - "Volume Fractions in Mixture Calculations," Standard Chemistry Texts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_kappa_volumes.py#L144-L176)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_kappa_volumes.py#L186-L218)

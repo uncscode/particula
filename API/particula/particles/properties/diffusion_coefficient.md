@@ -6,6 +6,66 @@ Particle diffusion coefficient calculation.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusion_coefficient.py#L1-L1)
 
+## particula.particles.properties.diffusion_coefficient._DIFFUSION
+
+*attribute* · *module attribute*
+
+```python
+_DIFFUSION = get_diffusion_coefficient
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusion_coefficient.py#L167-L167)
+
+## particula.particles.properties.diffusion_coefficient._KNUDSEN
+
+*attribute* · *module attribute*
+
+```python
+_KNUDSEN = get_knudsen_number
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusion_coefficient.py#L164-L164)
+
+## particula.particles.properties.diffusion_coefficient._MOBILITY
+
+*attribute* · *module attribute*
+
+```python
+_MOBILITY = _unobserved_mobility
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusion_coefficient.py#L166-L166)
+
+## particula.particles.properties.diffusion_coefficient._PATH
+
+*attribute* · *module attribute*
+
+```python
+_PATH = _unobserved_path
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusion_coefficient.py#L163-L163)
+
+## particula.particles.properties.diffusion_coefficient._SLIP
+
+*attribute* · *module attribute*
+
+```python
+_SLIP = get_cunningham_slip_correction
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusion_coefficient.py#L165-L165)
+
+## particula.particles.properties.diffusion_coefficient._VISCOSITY
+
+*attribute* · *module attribute*
+
+```python
+_VISCOSITY = _unobserved_viscosity
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusion_coefficient.py#L162-L162)
+
 ## particula.particles.properties.diffusion_coefficient.get_diffusion_coefficient
 
 *function*
@@ -53,7 +113,7 @@ par.particles.get_diffusion_coefficient(
 > - "Stokes-Einstein equation," Wikipedia,
 >   https://en.wikipedia.org/wiki/Stokes%E2%80%93Einstein_equation
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusion_coefficient.py#L23-L69)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusion_coefficient.py#L29-L76)
 
 ## particula.particles.properties.diffusion_coefficient.get_diffusion_coefficient_via_system_state
 
@@ -104,4 +164,4 @@ par.particles.get_diffusion_coefficient_via_system_state(
 > - "Mass Diffusion," Wikipedia,
 >   https://en.wikipedia.org/wiki/Diffusion#Mass_diffusion
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusion_coefficient.py#L72-L139)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusion_coefficient.py#L79-L158)

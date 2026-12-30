@@ -19,7 +19,157 @@ number is a modeling assumption. Orientation is unspecified.
 ShapeFactor = float | NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L35-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L44-L44)
+
+## particula.particles.properties.settling_velocity._BIN
+
+*attribute* · *module attribute*
+
+```python
+_BIN = _bin_factor
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L722-L722)
+
+## particula.particles.properties.settling_velocity._BRENT
+
+*attribute* · *module attribute*
+
+```python
+_BRENT = brentq
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L718-L718)
+
+## particula.particles.properties.settling_velocity._DRAG
+
+*attribute* · *module attribute*
+
+```python
+_DRAG = _drag_coefficient
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L720-L720)
+
+## particula.particles.properties.settling_velocity._KINEMATIC
+
+*attribute* · *module attribute*
+
+```python
+_KINEMATIC = get_kinematic_viscosity
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L716-L716)
+
+## particula.particles.properties.settling_velocity._KNUDSEN
+
+*attribute* · *module attribute*
+
+```python
+_KNUDSEN = get_knudsen_number
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L712-L712)
+
+## particula.particles.properties.settling_velocity._MINIMIZE
+
+*attribute* · *module attribute*
+
+```python
+_MINIMIZE = fminbound
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L719-L719)
+
+## particula.particles.properties.settling_velocity._MISMATCH
+
+*attribute* · *module attribute*
+
+```python
+_MISMATCH = _velocity_mismatch
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L724-L724)
+
+## particula.particles.properties.settling_velocity._PATH
+
+*attribute* · *module attribute*
+
+```python
+_PATH = _unobserved_path
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L711-L711)
+
+## particula.particles.properties.settling_velocity._REYNOLDS
+
+*attribute* · *module attribute*
+
+```python
+_REYNOLDS = get_particle_reynolds_number
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L717-L717)
+
+## particula.particles.properties.settling_velocity._SCALE
+
+*attribute* · *module attribute*
+
+```python
+_SCALE = _scale_stokes
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L723-L723)
+
+## particula.particles.properties.settling_velocity._SHAPE
+
+*attribute* · *module attribute*
+
+```python
+_SHAPE = _shape_factor
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L721-L721)
+
+## particula.particles.properties.settling_velocity._SLIP
+
+*attribute* · *module attribute*
+
+```python
+_SLIP = get_cunningham_slip_correction
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L713-L713)
+
+## particula.particles.properties.settling_velocity._STOKES
+
+*attribute* · *module attribute*
+
+```python
+_STOKES = get_particle_settling_velocity
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L714-L714)
+
+## particula.particles.properties.settling_velocity._STOKES_METHOD
+
+*attribute* · *module attribute*
+
+```python
+_STOKES_METHOD = _stokes_method
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L715-L715)
+
+## particula.particles.properties.settling_velocity._VISCOSITY
+
+*attribute* · *module attribute*
+
+```python
+_VISCOSITY = _unobserved_viscosity
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L710-L710)
 
 ## particula.particles.properties.settling_velocity._bin_factor
 
@@ -31,7 +181,7 @@ def _bin_factor(value: ShapeFactor, shape: tuple[int, ...]) -> ShapeFactor
 
 Match the last axis without creating new broadcast dimensions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L65-L70)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L74-L81)
 
 ## particula.particles.properties.settling_velocity._drag_coefficient
 
@@ -51,7 +201,7 @@ Return drag coefficient c_d given a Reynolds number Re.
 
 - (`float`) — Drag coefficient c_d [-].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L574-L595)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L643-L664)
 
 ## particula.particles.properties.settling_velocity._scale_stokes
 
@@ -63,7 +213,19 @@ def _scale_stokes(speed, shape_factor: ShapeFactor)
 
 Retain the spherical calculation, including its dtype, at unity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L73-L80)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L84-L91)
+
+## particula.particles.properties.settling_velocity._select_standard_drag
+
+*function*
+
+```python
+def _select_standard_drag(re)
+```
+
+Select only the returned speed's branch of the piecewise fit.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L630-L640)
 
 ## particula.particles.properties.settling_velocity._shape_factor
 
@@ -75,7 +237,19 @@ def _shape_factor(value: ShapeFactor, *, bins: int | None = None) -> ShapeFactor
 
 Check dimensionless drag ratios before and after conversion to fp64.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L38-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L47-L71)
+
+## particula.particles.properties.settling_velocity._stokes_method
+
+*function*
+
+```python
+def _stokes_method()
+```
+
+Check the shape helpers before entering the masked Stokes query.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L294-L299)
 
 ## particula.particles.properties.settling_velocity._velocity_mismatch
 
@@ -101,7 +275,7 @@ Calculate the mismatch between predicted and actual velocities.
 
 - (`float`) — Squared difference between predicted and actual velocities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L599-L634)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L668-L706)
 
 ## particula.particles.properties.settling_velocity.get_particle_settling_velocity
 
@@ -175,7 +349,7 @@ print(speed.round(5))  # [0.00774 0.01741 0.03096] m/s
 > - "Stokes' Law," Wikipedia,
 >   https://en.wikipedia.org/wiki/Stokes%27_law
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L83-L174)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L94-L186)
 
 ## particula.particles.properties.settling_velocity.get_particle_settling_velocity_via_inertia
 
@@ -247,7 +421,7 @@ speed = par.particles.get_particle_settling_velocity_via_inertia(
 >   simulation." New Journal of Physics, 10.
 >   https://doi.org/10.1088/1367-2630/10/7/075015
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L177-L273)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L189-L291)
 
 ## particula.particles.properties.settling_velocity.get_particle_settling_velocity_via_system_state
 
@@ -297,7 +471,7 @@ par.particles.get_particle_settling_velocity_via_system_state(
 >   Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric
 >   Chemistry and Physics. Wiley-Interscience.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L276-L349)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L302-L384)
 
 ## particula.particles.properties.settling_velocity.get_particle_settling_velocity_with_drag
 
@@ -396,4 +570,4 @@ par.particles.get_particle_settling_velocity_with_drag(
 > - Seinfeld, J. H., & Pandis, S. N. (2016). *Atmospheric Chemistry
 >   and Physics*, 3rd ed., John Wiley & Sons.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L352-L571)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L387-L627)

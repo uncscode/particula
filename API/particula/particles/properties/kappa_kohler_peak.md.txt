@@ -16,7 +16,7 @@ def _forward_maximum(kappa, kelvin_ratio)
 
 Compare both possible maxima of the constant-κ curve.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kappa_kohler_peak.py#L68-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kappa_kohler_peak.py#L73-L107)
 
 ## particula.particles.properties.kappa_kohler_peak._forward_peak
 
@@ -28,7 +28,7 @@ def _forward_peak(left, right, log_kappa, kelvin_ratio)
 
 Return log saturation and wet/dry diameter at a candidate maximum.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kappa_kohler_peak.py#L9-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kappa_kohler_peak.py#L14-L35)
 
 ## particula.particles.properties.kappa_kohler_peak._precise_maximum
 
@@ -40,7 +40,7 @@ def _precise_maximum(kappa, dry, length)
 
 Resolve ambiguous peak ordering and float64 representation limits.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kappa_kohler_peak.py#L33-L65)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kappa_kohler_peak.py#L38-L70)
 
 ## particula.particles.properties.kappa_kohler_peak.get_kappa_kohler_critical_saturation_ratio
 
@@ -91,4 +91,4 @@ Convert the ratio to percent supersaturation for a 100 nm seed.
 >
 > Petters and Kreidenweis (2007), Eq. 6, doi:10.5194/acp-7-1961-2007.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kappa_kohler_peak.py#L105-L189)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kappa_kohler_peak.py#L110-L196)

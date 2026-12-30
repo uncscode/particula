@@ -14,7 +14,17 @@ Module for aerodynamic size and shape factor of a particle in a fluid.
 AERODYNAMIC_SHAPE_FACTOR_DICT = {'sphere': 1.0, 'cube': 1.08, 'cylinder_avg_aspect_2': 1.09, 'cylinder_avg_aspect_5': 1.23, 'cylinder_avg_aspect_10': 1.43, 'spheres_cluster_3': 1.15, 'spheres_cluster_4': 1.17, 'bituminous_coal': 1.08, 'quartz': 1.36, 'sand': 1.57, 'talc': 1.88}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_size.py#L10-L22)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_size.py#L15-L27)
+
+## particula.particles.properties.aerodynamic_size._TABULATED
+
+*attribute* · *module attribute*
+
+```python
+_TABULATED = AERODYNAMIC_SHAPE_FACTOR_DICT.copy()
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_size.py#L28-L28)
 
 ## particula.particles.properties.aerodynamic_size.get_aerodynamic_length
 
@@ -127,7 +137,7 @@ the larger reference sphere has a smaller slip correction.
 >   measurement of airborne particles (2nd ed.). Wiley-Interscience.
 >   (pp. 51–53, Section 3.6).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_size.py#L25-L148)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_size.py#L31-L155)
 
 ## particula.particles.properties.aerodynamic_size.get_aerodynamic_shape_factor
 
@@ -176,4 +186,4 @@ dictionary.
 > - Hinds, W.C. (1998). Aerosol Technology: Properties, behavior, and
 >   measurement of airborne particles (2nd ed.). Wiley-Interscience.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_size.py#L151-L195)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_size.py#L158-L208)

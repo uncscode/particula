@@ -14,7 +14,7 @@ Equilibrium activation of an insoluble or constant-κ dry particle.
 def _log_activity_penalty(t, log_kappa)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kappa_kohler.py#L7-L10)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kappa_kohler.py#L12-L15)
 
 ## particula.particles.properties.kappa_kohler._peak
 
@@ -26,7 +26,7 @@ def _peak(left, right, log_kappa, log_s)
 
 Find a maximum on a bracket where the slope changes from + to −.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kappa_kohler.py#L13-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kappa_kohler.py#L18-L30)
 
 ## particula.particles.properties.kappa_kohler._threshold_scale
 
@@ -38,7 +38,7 @@ def _threshold_scale(kappa, log_s)
 
 Return critical diameter per unit Kelvin length for positive κ.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kappa_kohler.py#L28-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kappa_kohler.py#L33-L53)
 
 ## particula.particles.properties.kappa_kohler.get_kappa_kohler_critical_dry_diameter
 
@@ -70,4 +70,4 @@ Invert the global maximum of the equilibrium κ-Köhler curve.
 >
 > Petters and Kreidenweis (2007), Eq. 6, doi:10.5194/acp-7-1961-2007.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kappa_kohler.py#L51-L98)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kappa_kohler.py#L56-L105)

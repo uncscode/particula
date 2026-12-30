@@ -16,7 +16,7 @@ class Crossing
 
 Face event at absolute seconds with its represented inventory.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L66-L76)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L67-L77)
 
 ### particula.dynamics.parcel_motion.Crossing.axis
 
@@ -26,7 +26,7 @@ Face event at absolute seconds with its represented inventory.
 axis: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L74-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L75-L75)
 
 ### particula.dynamics.parcel_motion.Crossing.destination
 
@@ -36,7 +36,7 @@ axis: int
 destination: str | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L73-L73)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L74-L74)
 
 ### particula.dynamics.parcel_motion.Crossing.kind
 
@@ -46,7 +46,7 @@ destination: str | None
 kind: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L75-L75)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L76-L76)
 
 ### particula.dynamics.parcel_motion.Crossing.particle
 
@@ -56,7 +56,7 @@ kind: str
 particle: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L71-L71)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L72-L72)
 
 ### particula.dynamics.parcel_motion.Crossing.record
 
@@ -66,7 +66,7 @@ particle: str
 record: Particle
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L76-L76)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L77-L77)
 
 ### particula.dynamics.parcel_motion.Crossing.source
 
@@ -76,7 +76,7 @@ record: Particle
 source: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L72-L72)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L73-L73)
 
 ### particula.dynamics.parcel_motion.Crossing.time
 
@@ -86,7 +86,7 @@ source: str
 time: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L70-L70)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L71-L71)
 
 ### particula.dynamics.parcel_motion.Crossing.__init__
 
@@ -108,7 +108,7 @@ class MotionState
 
 Restart boundary with world coordinates and cumulative events.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L79-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L80-L131)
 
 ### particula.dynamics.parcel_motion.MotionState.events
 
@@ -118,7 +118,7 @@ Restart boundary with world coordinates and cumulative events.
 events: tuple[Crossing, ...] = ()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L85-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L86-L86)
 
 ### particula.dynamics.parcel_motion.MotionState.geometry
 
@@ -128,7 +128,7 @@ events: tuple[Crossing, ...] = ()
 geometry: str = ''
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L86-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L87-L87)
 
 ### particula.dynamics.parcel_motion.MotionState.particles
 
@@ -138,7 +138,7 @@ geometry: str = ''
 particles: tuple[Particle, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L84-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L85-L85)
 
 ### particula.dynamics.parcel_motion.MotionState.retained
 
@@ -148,7 +148,7 @@ particles: tuple[Particle, ...]
 retained: tuple = ()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L87-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L88-L88)
 
 ### particula.dynamics.parcel_motion.MotionState.time
 
@@ -158,7 +158,7 @@ retained: tuple = ()
 time: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L83-L83)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L84-L84)
 
 ### particula.dynamics.parcel_motion.MotionState.__init__
 
@@ -180,7 +180,7 @@ def load(path)
 
 Read a checkpoint for validation at continuation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L93-L108)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L94-L109)
 
 ### particula.dynamics.parcel_motion.MotionState.rebind_geometry
 
@@ -195,7 +195,7 @@ Adopt explicitly updated bounds at a completed motion boundary.
 Each live particle must still lie in its declared cell at this time.
 Subsequent crossings use the new shared faces and boundary policies.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L110-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L111-L131)
 
 ### particula.dynamics.parcel_motion.MotionState.save
 
@@ -207,7 +207,7 @@ def save(path)
 
 Write the completed checkpoint to JSON.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L89-L91)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L90-L92)
 
 ## particula.dynamics.parcel_motion.Particle
 
@@ -222,7 +222,7 @@ Stable ID, world position (m), radius (m), density (kg/m³) and inventory.
 Count is represented number, masses are kg per particle, and charge is
 elementary charges per particle. Cell IDs are independent of storage slots.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L22-L63)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L23-L64)
 
 ### particula.dynamics.parcel_motion.Particle.cell
 
@@ -232,7 +232,7 @@ elementary charges per particle. Cell IDs are independent of storage slots.
 cell: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L31-L31)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L32-L32)
 
 ### particula.dynamics.parcel_motion.Particle.charge
 
@@ -242,7 +242,7 @@ cell: str
 charge: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L37-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L38-L38)
 
 ### particula.dynamics.parcel_motion.Particle.count
 
@@ -252,7 +252,7 @@ charge: float
 count: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L35-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L36-L36)
 
 ### particula.dynamics.parcel_motion.Particle.density
 
@@ -262,7 +262,7 @@ count: float
 density: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L35-L35)
 
 ### particula.dynamics.parcel_motion.Particle.id
 
@@ -272,7 +272,7 @@ density: float
 id: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L30-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L31-L31)
 
 ### particula.dynamics.parcel_motion.Particle.masses
 
@@ -282,7 +282,7 @@ id: str
 masses: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L36-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L37-L37)
 
 ### particula.dynamics.parcel_motion.Particle.position
 
@@ -292,7 +292,7 @@ masses: tuple
 position: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L32-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L33-L33)
 
 ### particula.dynamics.parcel_motion.Particle.radius
 
@@ -302,7 +302,7 @@ position: tuple
 radius: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L33-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L34-L34)
 
 ### particula.dynamics.parcel_motion.Particle.__init__
 
@@ -324,7 +324,7 @@ def __post_init__()
 
 Validate the physical inputs and retain owned values.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L39-L63)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L40-L64)
 
 ## particula.dynamics.parcel_motion._advance_to_face
 
@@ -334,7 +334,7 @@ Validate the physical inputs and retain owned values.
 def _advance_to_face(keys, live, positions, boxes, v, now, finish, opts, device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L215-L248)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L217-L250)
 
 ## particula.dynamics.parcel_motion._boundary_rules
 
@@ -344,7 +344,7 @@ def _advance_to_face(keys, live, positions, boxes, v, now, finish, opts, device)
 def _boundary_rules(boxes, mesh, boundaries)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L351-L369)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L353-L371)
 
 ## particula.dynamics.parcel_motion._cross_faces
 
@@ -354,7 +354,7 @@ def _boundary_rules(boxes, mesh, boundaries)
 def _cross_faces(cluster, hits, keys, live, v, positions, boxes, policies, blocked, occupancy, mesh, now, limits, events, velocity, speed)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L283-L348)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L285-L350)
 
 ## particula.dynamics.parcel_motion._destination
 
@@ -366,7 +366,7 @@ def _destination(cluster, cell, axis, sign, x, boxes, periodic=False)
 
 Find an oriented face patch containing the trajectory intersection.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L140-L163)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L141-L164)
 
 ## particula.dynamics.parcel_motion._face_rule
 
@@ -376,7 +376,7 @@ Find an oriented face patch containing the trajectory intersection.
 def _face_rule(cluster, cell, a, sign, x, boxes, policies)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L251-L260)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L253-L262)
 
 ## particula.dynamics.parcel_motion._initial_motion
 
@@ -386,7 +386,7 @@ def _face_rule(cluster, cell, a, sign, x, boxes, policies)
 def _initial_motion(state, boxes, air_velocity, mesh, capacity, temperature, pressure)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L166-L212)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L167-L214)
 
 ## particula.dynamics.parcel_motion._relative_velocity
 
@@ -396,7 +396,7 @@ def _initial_motion(state, boxes, air_velocity, mesh, capacity, temperature, pre
 def _relative_velocity(air, mesh, settling)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L372-L373)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L374-L375)
 
 ## particula.dynamics.parcel_motion._retained_contacts
 
@@ -406,7 +406,7 @@ def _relative_velocity(air, mesh, settling)
 def _retained_contacts(retained, live, velocity, mesh, speed)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L376-L384)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L378-L386)
 
 ## particula.dynamics.parcel_motion._update_wall_contacts
 
@@ -418,7 +418,7 @@ def _update_wall_contacts(blocked, record, dst, relative, position, cluster, box
 
 Keep a sliding contact where the destination continues its wall.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L263-L280)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L265-L282)
 
 ## particula.dynamics.parcel_motion._vector
 
@@ -428,7 +428,7 @@ Keep a sliding contact where the destination continues its wall.
 def _vector(v)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L133-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L134-L138)
 
 ## particula.dynamics.parcel_motion.advance_motion
 
@@ -447,4 +447,4 @@ destination cell. A rejected call leaves its input checkpoint intact.
 CPU or native CUDA computes arrival times and displacements; the host
 reserves slots and records events at each crossing boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L387-L483)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L389-L485)

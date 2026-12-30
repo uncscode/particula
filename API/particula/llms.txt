@@ -32435,10 +32435,10 @@ _Query = TypeVar('_Query', bound=Callable)
 *attribute* · *module attribute*
 
 ```python
-_TRANSPORT = tuple(((module, name, getattr(module, name)) for (module, names) in ((diffusion_coefficient, ('_unobserved_mobility', 'get_diffusion_coefficient')), (settling_velocity, ('get_particle_settling_velocity'))) for name in ('_unobserved_viscosity', '_unobserved_path', 'get_knudsen_number', 'get_cunningham_slip_correction', *names)))
+_TRANSPORT = tuple(((module, name, getattr(module, name)) for (module, names) in ((diffusion_coefficient, ('_unobserved_mobility', 'get_diffusion_coefficient')), (settling_velocity, ('get_particle_settling_velocity', '_stokes_method', '_scale_stokes', '_bin_factor', '_shape_factor'))) for name in ('_unobserved_viscosity', '_unobserved_path', 'get_knudsen_number', 'get_cunningham_slip_correction', *names)))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_loss_citations.py#L37-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_loss_citations.py#L37-L62)
 
 ## particula.dynamics._loss_citations._valid
 
@@ -32450,7 +32450,7 @@ def _valid(name, value, scope=None)
 
 Check inputs for evidence without changing numerical admission.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_loss_citations.py#L56-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_loss_citations.py#L65-L96)
 
 ## particula.dynamics._loss_citations.isolated_arithmetic
 
@@ -32462,7 +32462,7 @@ def isolated_arithmetic()
 
 Keep floating-point diagnostics out of the enclosing wall query.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_loss_citations.py#L128-L134)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_loss_citations.py#L137-L143)
 
 ## particula.dynamics._loss_citations.loss_query
 
@@ -32474,7 +32474,7 @@ def loss_query(scope: str, *, dependencies: tuple[str, ...] = ()) -> Callable[[_
 
 Isolate callbacks and publish only finite direct results.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_loss_citations.py#L90-L125)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_loss_citations.py#L99-L134)
 
 ## particula.dynamics._loss_citations.wall_chain
 
@@ -32486,7 +32486,7 @@ def wall_chain(*dependencies: str) -> Callable[[_Query], _Query]
 
 Accept nested transport and geometry only with a completed result.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_loss_citations.py#L171-L217)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_loss_citations.py#L180-L226)
 
 ## particula.dynamics._loss_citations.wall_transport
 
@@ -32498,7 +32498,7 @@ def wall_transport(eddy, diffusion, temperature, pressure)
 
 Stage transport credit only for represented contributions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_loss_citations.py#L137-L168)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_loss_citations.py#L146-L177)
 
 ---
 
@@ -64157,7 +64157,7 @@ in settling velocities and the combined projected area of two particles.
 CollisionEfficiency = float | Callable[[float, float], float]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L42-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L43-L43)
 
 ## particula.dynamics.coagulation.sedimentation_kernel._MISSING_EFFICIENCY
 
@@ -64167,7 +64167,7 @@ CollisionEfficiency = float | Callable[[float, float], float]
 _MISSING_EFFICIENCY = 'No built-in collision efficiency. Supply collision_efficiency or set calculate_collision_efficiency=False for geometric collisions.'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L44-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L45-L48)
 
 ## particula.dynamics.coagulation.sedimentation_kernel._drag_speeds
 
@@ -64179,7 +64179,7 @@ def _drag_speeds(radius: NDArray[np.float64], density: float | NDArray[np.float6
 
 Return terminal speeds [m/s] with shape-adjusted drag in dry air.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L207-L255)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L208-L256)
 
 ## particula.dynamics.coagulation.sedimentation_kernel._efficiency_value
 
@@ -64191,7 +64191,7 @@ def _efficiency_value(value: object) -> float
 
 Validate the effective-to-geometric cross-section ratio.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L61-L77)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L62-L78)
 
 ## particula.dynamics.coagulation.sedimentation_kernel._normalize_efficiency
 
@@ -64203,7 +64203,7 @@ def _normalize_efficiency(efficiency: CollisionEfficiency | None) -> CollisionEf
 
 Keep user functions intact and store constants as Python floats.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L80-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L81-L87)
 
 ## particula.dynamics.coagulation.sedimentation_kernel._pair_vector
 
@@ -64215,7 +64215,7 @@ def _pair_vector(values: NDArray[np.float64], name: str) -> NDArray[np.float64]
 
 Validate a vector before pair broadcasting or scalar callback use.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L89-L103)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L90-L104)
 
 ## particula.dynamics.coagulation.sedimentation_kernel._validate_settling_model
 
@@ -64227,7 +64227,7 @@ def _validate_settling_model(settling_model: str) -> None
 
 Reject unknown laws before computing or translating a kernel.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L198-L204)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L199-L205)
 
 ## particula.dynamics.coagulation.sedimentation_kernel.calculate_collision_efficiency_function
 
@@ -64243,7 +64243,7 @@ Retain the legacy placeholder for radii in metres.
 
 - `NotImplementedError` — Always. Pass a user function to the kernel.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L50-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L51-L59)
 
 ## particula.dynamics.coagulation.sedimentation_kernel.get_sedimentation_kernel_sp2016
 
@@ -64302,7 +64302,7 @@ print(kernel)
 > - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry
 >   and physics (3rd ed.). John Wiley & Sons. Chapter 13, Equation 13A.4.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L106-L195)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L107-L196)
 
 ## particula.dynamics.coagulation.sedimentation_kernel.get_sedimentation_kernel_sp2016_via_system_state
 
@@ -64370,7 +64370,7 @@ print(kernel)
 > - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry
 >   and physics (3rd ed.). John Wiley & Sons. Chapter 13, Equation 13A.4.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L258-L362)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L259-L364)
 
 ---
 
@@ -94752,7 +94752,7 @@ class Crossing
 
 Face event at absolute seconds with its represented inventory.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L66-L76)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L67-L77)
 
 ### particula.dynamics.parcel_motion.Crossing.axis
 
@@ -94762,7 +94762,7 @@ Face event at absolute seconds with its represented inventory.
 axis: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L74-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L75-L75)
 
 ### particula.dynamics.parcel_motion.Crossing.destination
 
@@ -94772,7 +94772,7 @@ axis: int
 destination: str | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L73-L73)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L74-L74)
 
 ### particula.dynamics.parcel_motion.Crossing.kind
 
@@ -94782,7 +94782,7 @@ destination: str | None
 kind: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L75-L75)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L76-L76)
 
 ### particula.dynamics.parcel_motion.Crossing.particle
 
@@ -94792,7 +94792,7 @@ kind: str
 particle: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L71-L71)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L72-L72)
 
 ### particula.dynamics.parcel_motion.Crossing.record
 
@@ -94802,7 +94802,7 @@ particle: str
 record: Particle
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L76-L76)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L77-L77)
 
 ### particula.dynamics.parcel_motion.Crossing.source
 
@@ -94812,7 +94812,7 @@ record: Particle
 source: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L72-L72)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L73-L73)
 
 ### particula.dynamics.parcel_motion.Crossing.time
 
@@ -94822,7 +94822,7 @@ source: str
 time: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L70-L70)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L71-L71)
 
 ### particula.dynamics.parcel_motion.Crossing.__init__
 
@@ -94844,7 +94844,7 @@ class MotionState
 
 Restart boundary with world coordinates and cumulative events.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L79-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L80-L131)
 
 ### particula.dynamics.parcel_motion.MotionState.events
 
@@ -94854,7 +94854,7 @@ Restart boundary with world coordinates and cumulative events.
 events: tuple[Crossing, ...] = ()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L85-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L86-L86)
 
 ### particula.dynamics.parcel_motion.MotionState.geometry
 
@@ -94864,7 +94864,7 @@ events: tuple[Crossing, ...] = ()
 geometry: str = ''
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L86-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L87-L87)
 
 ### particula.dynamics.parcel_motion.MotionState.particles
 
@@ -94874,7 +94874,7 @@ geometry: str = ''
 particles: tuple[Particle, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L84-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L85-L85)
 
 ### particula.dynamics.parcel_motion.MotionState.retained
 
@@ -94884,7 +94884,7 @@ particles: tuple[Particle, ...]
 retained: tuple = ()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L87-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L88-L88)
 
 ### particula.dynamics.parcel_motion.MotionState.time
 
@@ -94894,7 +94894,7 @@ retained: tuple = ()
 time: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L83-L83)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L84-L84)
 
 ### particula.dynamics.parcel_motion.MotionState.__init__
 
@@ -94916,7 +94916,7 @@ def load(path)
 
 Read a checkpoint for validation at continuation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L93-L108)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L94-L109)
 
 ### particula.dynamics.parcel_motion.MotionState.rebind_geometry
 
@@ -94931,7 +94931,7 @@ Adopt explicitly updated bounds at a completed motion boundary.
 Each live particle must still lie in its declared cell at this time.
 Subsequent crossings use the new shared faces and boundary policies.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L110-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L111-L131)
 
 ### particula.dynamics.parcel_motion.MotionState.save
 
@@ -94943,7 +94943,7 @@ def save(path)
 
 Write the completed checkpoint to JSON.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L89-L91)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L90-L92)
 
 ## particula.dynamics.parcel_motion.Particle
 
@@ -94958,7 +94958,7 @@ Stable ID, world position (m), radius (m), density (kg/m³) and inventory.
 Count is represented number, masses are kg per particle, and charge is
 elementary charges per particle. Cell IDs are independent of storage slots.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L22-L63)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L23-L64)
 
 ### particula.dynamics.parcel_motion.Particle.cell
 
@@ -94968,7 +94968,7 @@ elementary charges per particle. Cell IDs are independent of storage slots.
 cell: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L31-L31)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L32-L32)
 
 ### particula.dynamics.parcel_motion.Particle.charge
 
@@ -94978,7 +94978,7 @@ cell: str
 charge: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L37-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L38-L38)
 
 ### particula.dynamics.parcel_motion.Particle.count
 
@@ -94988,7 +94988,7 @@ charge: float
 count: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L35-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L36-L36)
 
 ### particula.dynamics.parcel_motion.Particle.density
 
@@ -94998,7 +94998,7 @@ count: float
 density: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L35-L35)
 
 ### particula.dynamics.parcel_motion.Particle.id
 
@@ -95008,7 +95008,7 @@ density: float
 id: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L30-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L31-L31)
 
 ### particula.dynamics.parcel_motion.Particle.masses
 
@@ -95018,7 +95018,7 @@ id: str
 masses: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L36-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L37-L37)
 
 ### particula.dynamics.parcel_motion.Particle.position
 
@@ -95028,7 +95028,7 @@ masses: tuple
 position: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L32-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L33-L33)
 
 ### particula.dynamics.parcel_motion.Particle.radius
 
@@ -95038,7 +95038,7 @@ position: tuple
 radius: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L33-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L34-L34)
 
 ### particula.dynamics.parcel_motion.Particle.__init__
 
@@ -95060,7 +95060,7 @@ def __post_init__()
 
 Validate the physical inputs and retain owned values.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L39-L63)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L40-L64)
 
 ## particula.dynamics.parcel_motion._advance_to_face
 
@@ -95070,7 +95070,7 @@ Validate the physical inputs and retain owned values.
 def _advance_to_face(keys, live, positions, boxes, v, now, finish, opts, device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L215-L248)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L217-L250)
 
 ## particula.dynamics.parcel_motion._boundary_rules
 
@@ -95080,7 +95080,7 @@ def _advance_to_face(keys, live, positions, boxes, v, now, finish, opts, device)
 def _boundary_rules(boxes, mesh, boundaries)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L351-L369)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L353-L371)
 
 ## particula.dynamics.parcel_motion._cross_faces
 
@@ -95090,7 +95090,7 @@ def _boundary_rules(boxes, mesh, boundaries)
 def _cross_faces(cluster, hits, keys, live, v, positions, boxes, policies, blocked, occupancy, mesh, now, limits, events, velocity, speed)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L283-L348)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L285-L350)
 
 ## particula.dynamics.parcel_motion._destination
 
@@ -95102,7 +95102,7 @@ def _destination(cluster, cell, axis, sign, x, boxes, periodic=False)
 
 Find an oriented face patch containing the trajectory intersection.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L140-L163)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L141-L164)
 
 ## particula.dynamics.parcel_motion._face_rule
 
@@ -95112,7 +95112,7 @@ Find an oriented face patch containing the trajectory intersection.
 def _face_rule(cluster, cell, a, sign, x, boxes, policies)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L251-L260)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L253-L262)
 
 ## particula.dynamics.parcel_motion._initial_motion
 
@@ -95122,7 +95122,7 @@ def _face_rule(cluster, cell, a, sign, x, boxes, policies)
 def _initial_motion(state, boxes, air_velocity, mesh, capacity, temperature, pressure)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L166-L212)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L167-L214)
 
 ## particula.dynamics.parcel_motion._relative_velocity
 
@@ -95132,7 +95132,7 @@ def _initial_motion(state, boxes, air_velocity, mesh, capacity, temperature, pre
 def _relative_velocity(air, mesh, settling)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L372-L373)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L374-L375)
 
 ## particula.dynamics.parcel_motion._retained_contacts
 
@@ -95142,7 +95142,7 @@ def _relative_velocity(air, mesh, settling)
 def _retained_contacts(retained, live, velocity, mesh, speed)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L376-L384)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L378-L386)
 
 ## particula.dynamics.parcel_motion._update_wall_contacts
 
@@ -95154,7 +95154,7 @@ def _update_wall_contacts(blocked, record, dst, relative, position, cluster, box
 
 Keep a sliding contact where the destination continues its wall.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L263-L280)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L265-L282)
 
 ## particula.dynamics.parcel_motion._vector
 
@@ -95164,7 +95164,7 @@ Keep a sliding contact where the destination continues its wall.
 def _vector(v)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L133-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L134-L138)
 
 ## particula.dynamics.parcel_motion.advance_motion
 
@@ -95183,7 +95183,7 @@ destination cell. A rejected call leaves its input checkpoint intact.
 CPU or native CUDA computes arrival times and displacements; the host
 reserves slots and records events at each crossing boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L387-L483)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L389-L485)
 
 ---
 
@@ -127856,7 +127856,7 @@ Common-κ configurations also record critical dry diameters. Slots with
 different compositions can have different thresholds. Their bulk output
 retains number concentration; evaluate_ccn exposes individual thresholds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L23-L205)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L24-L208)
 
 ### particula.execution.ccn_recording.CCNObserver._capacity
 
@@ -127866,7 +127866,7 @@ retains number concentration; evaluate_ccn exposes individual thresholds.
 _capacity = min(self._capacity, self._max_bytes // self._row_bytes)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L102-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L104-L104)
 
 ### particula.execution.ccn_recording.CCNObserver._device_batch
 
@@ -127876,7 +127876,7 @@ _capacity = min(self._capacity, self._max_bytes // self._row_bytes)
 _device_batch = DeviceCCNBatch(simulation, config, self._capacity)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L114-L116)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L116-L118)
 
 ### particula.execution.ccn_recording.CCNObserver._fixed
 
@@ -127886,7 +127886,7 @@ _device_batch = DeviceCCNBatch(simulation, config, self._capacity)
 _fixed = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L77-L77)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L79-L79)
 
 ### particula.execution.ccn_recording.CCNObserver._max_bytes
 
@@ -127896,7 +127896,7 @@ _fixed = None
 _max_bytes = index(max_bytes)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L48-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L50-L50)
 
 ### particula.execution.ccn_recording.CCNObserver._metadata
 
@@ -127906,7 +127906,7 @@ _max_bytes = index(max_bytes)
 _metadata = {: profile, 'schema': 'equilibrium-ccn-v1', 'configuration': asdict(config), 'distribution_type': distribution, 'boxes': boxes, 'materials': materials, 'axes': ['time', 'box', 'saturation_ratio'], 'units': _history_units(config)}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L86-L95)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L88-L97)
 
 ### particula.execution.ccn_recording.CCNObserver._pending
 
@@ -127916,7 +127916,7 @@ _metadata = {: profile, 'schema': 'equilibrium-ccn-v1', 'configuration': asdict(
 _pending = []
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L107-L107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L109-L109)
 
 ### particula.execution.ccn_recording.CCNObserver._published
 
@@ -127926,7 +127926,7 @@ _pending = []
 _published = []
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L106-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L108-L108)
 
 ### particula.execution.ccn_recording.CCNObserver._row_bytes
 
@@ -127936,7 +127936,7 @@ _published = []
 _row_bytes = 8 * 1 + boxes * len(config.saturation_ratios) * 1 + int(config.kappa is not None)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L96-L101)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L98-L103)
 
 ### particula.execution.ccn_recording.CCNObserver._size
 
@@ -127946,7 +127946,7 @@ _row_bytes = 8 * 1 + boxes * len(config.saturation_ratios) * 1 + int(config.kapp
 _size = 0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L108-L108)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L110-L110)
 
 ### particula.execution.ccn_recording.CCNObserver._times
 
@@ -127956,7 +127956,7 @@ _size = 0
 _times = []
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L105-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L107-L107)
 
 ### particula.execution.ccn_recording.CCNObserver.config
 
@@ -127966,7 +127966,7 @@ _times = []
 config = config
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L44-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L46-L46)
 
 ### particula.execution.ccn_recording.CCNObserver.simulation
 
@@ -127976,7 +127976,7 @@ config = config
 simulation = simulation
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L45-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L47-L47)
 
 ### particula.execution.ccn_recording.CCNObserver.__init__
 
@@ -127988,7 +127988,7 @@ def __init__(simulation, config, *, batch_size=32, max_bytes=64 << 20)
 
 Bind a frozen configuration and reserve capacity for compact rows.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L31-L116)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L32-L118)
 
 ### particula.execution.ccn_recording.CCNObserver._check_start
 
@@ -127998,7 +127998,7 @@ Bind a frozen configuration and reserve capacity for compact rows.
 def _check_start(time)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L118-L126)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L120-L128)
 
 ### particula.execution.ccn_recording.CCNObserver._record
 
@@ -128008,7 +128008,7 @@ def _check_start(time)
 def _record(time)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L139-L161)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L141-L164)
 
 ### particula.execution.ccn_recording.CCNObserver.arrays
 
@@ -128020,7 +128020,7 @@ def arrays()
 
 Flush and return detached arrays on their recorded time grid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L181-L189)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L184-L192)
 
 ### particula.execution.ccn_recording.CCNObserver.flush
 
@@ -128032,7 +128032,7 @@ def flush()
 
 Transfer and publish the complete pending batch after validation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L163-L179)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L166-L182)
 
 ### particula.execution.ccn_recording.CCNObserver.latest
 
@@ -128044,7 +128044,7 @@ def latest()
 
 Flush and return only the latest detached observation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L191-L199)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L194-L202)
 
 ### particula.execution.ccn_recording.CCNObserver.record
 
@@ -128056,7 +128056,7 @@ def record()
 
 Sample one accepted state, skipping the equal-time continuation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L128-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L130-L139)
 
 ### particula.execution.ccn_recording.CCNObserver.save
 
@@ -128068,7 +128068,7 @@ def save(path)
 
 Save compact rows and configuration by atomic replacement.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L201-L205)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L204-L208)
 
 ## particula.execution.ccn_recording._history_units
 
@@ -128078,7 +128078,7 @@ Save compact rows and configuration by atomic replacement.
 def _history_units(config)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L16-L20)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L17-L21)
 
 ## particula.execution.ccn_recording.read_ccn_history
 
@@ -128090,7 +128090,7 @@ def read_ccn_history(path, *, max_bytes=128 << 20)
 
 Read CCN output with units, axes and material configuration.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L208-L259)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L211-L262)
 
 ---
 
@@ -231424,6 +231424,7 @@ Import all the particle classes and functions, so they can be accessed from
 
 - `particula.particles._distribution_citations`
 - `particula.particles._population`
+- `particula.particles._property_citations`
 - `particula.particles._spectrum_queries`
 - `particula.particles._statistical`
 - `particula.particles.activity_builders`
@@ -231597,6 +231598,184 @@ def write_binned_density(particles: ParticleData, density: NDArray[np.float64]) 
 Commit admitted bin densities or PDF ordinates to existing storage.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/_population.py#L17-L27)
+
+---
+
+# particula.particles._property_citations
+
+*module*
+
+Stage direct CPU property uses until a native calculation succeeds.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_property_citations.py#L1-L1)
+
+## particula.particles._property_citations.AIR
+
+*attribute* · *module attribute*
+
+```python
+AIR = _VISCOSITY | _PATH | {'particle.transport.knudsen.numpy', 'particle.transport.slip.numpy'}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_property_citations.py#L18-L25)
+
+## particula.particles._property_citations._F
+
+*attribute* · *module attribute*
+
+```python
+_F = TypeVar('_F', bound=Callable)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_property_citations.py#L27-L27)
+
+## particula.particles._property_citations._selected
+
+*attribute* · *module attribute*
+
+```python
+_selected: ContextVar[frozenset[str] | None] = ContextVar('particle_property_uses', default=None)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_property_citations.py#L29-L31)
+
+## particula.particles._property_citations._completed
+
+*function*
+
+```python
+def _completed(inputs, result, uses, spectrum, positive)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_property_citations.py#L137-L150)
+
+## particula.particles._property_citations._finite
+
+*function*
+
+```python
+def _finite(value)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_property_citations.py#L65-L68)
+
+## particula.particles._property_citations._operand
+
+*function*
+
+```python
+def _operand(name, value, depth=0)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_property_citations.py#L111-L134)
+
+## particula.particles._property_citations.activation_uses
+
+*function*
+
+```python
+def activation_uses(kappa) -> None
+```
+
+Separate wettable insoluble seeds from finite solute effects.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_property_citations.py#L199-L205)
+
+## particula.particles._property_citations.checked
+
+*function*
+
+```python
+def checked(actual: _F, original: _F) -> _F
+```
+
+Check the binding used, even if a replacement restores itself.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_property_citations.py#L58-L62)
+
+## particula.particles._property_citations.counts_fit_sum
+
+*function*
+
+```python
+def counts_fit_sum(population, eligible)
+```
+
+Check integer activation totals before crediting a native reduction.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_property_citations.py#L91-L108)
+
+## particula.particles._property_citations.legacy_counts_supported
+
+*function*
+
+```python
+def legacy_counts_supported(concentration, volume)
+```
+
+Check the operands before a legacy concentration becomes a count.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_property_citations.py#L71-L88)
+
+## particula.particles._property_citations.observing
+
+*function*
+
+```python
+def observing() -> bool
+```
+
+Whether the active property can still publish evidence.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_property_citations.py#L34-L36)
+
+## particula.particles._property_citations.positive_intermediates
+
+*function*
+
+```python
+def positive_intermediates(*quantities) -> None
+```
+
+Require finite positive intermediates through the calculation.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_property_citations.py#L39-L42)
+
+## particula.particles._property_citations.property_query
+
+*function*
+
+```python
+def property_query(*scopes: str, spectrum: bool = False, positive: bool = False) -> Callable[[_F], _F]
+```
+
+Isolate validation, diagnostics and nested calls from direct credit.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_property_citations.py#L153-L196)
+
+## particula.particles._property_citations.require_native
+
+*function*
+
+```python
+def require_native(condition) -> None
+```
+
+Discard the chain if any consumed helper or intermediate is opaque.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_property_citations.py#L52-L55)
+
+## particula.particles._property_citations.select
+
+*function*
+
+```python
+def select(*scopes: str) -> None
+```
+
+Add an evaluated branch, ignoring masked and unqualified queries.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_property_citations.py#L45-L49)
 
 ---
 
@@ -242604,7 +242783,17 @@ Module for aerodynamic size and shape factor of a particle in a fluid.
 AERODYNAMIC_SHAPE_FACTOR_DICT = {'sphere': 1.0, 'cube': 1.08, 'cylinder_avg_aspect_2': 1.09, 'cylinder_avg_aspect_5': 1.23, 'cylinder_avg_aspect_10': 1.43, 'spheres_cluster_3': 1.15, 'spheres_cluster_4': 1.17, 'bituminous_coal': 1.08, 'quartz': 1.36, 'sand': 1.57, 'talc': 1.88}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_size.py#L10-L22)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_size.py#L15-L27)
+
+## particula.particles.properties.aerodynamic_size._TABULATED
+
+*attribute* · *module attribute*
+
+```python
+_TABULATED = AERODYNAMIC_SHAPE_FACTOR_DICT.copy()
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_size.py#L28-L28)
 
 ## particula.particles.properties.aerodynamic_size.get_aerodynamic_length
 
@@ -242717,7 +242906,7 @@ the larger reference sphere has a smaller slip correction.
 >   measurement of airborne particles (2nd ed.). Wiley-Interscience.
 >   (pp. 51–53, Section 3.6).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_size.py#L25-L148)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_size.py#L31-L155)
 
 ## particula.particles.properties.aerodynamic_size.get_aerodynamic_shape_factor
 
@@ -242766,7 +242955,7 @@ dictionary.
 > - Hinds, W.C. (1998). Aerosol Technology: Properties, behavior, and
 >   measurement of airborne particles (2nd ed.). Wiley-Interscience.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_size.py#L151-L195)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_size.py#L158-L208)
 
 ---
 
@@ -242833,6 +243022,26 @@ Equilibrium CCN spectra for discrete, resolved and statistical particles.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L1-L1)
 
+## particula.particles.properties.ccn._KELVIN
+
+*attribute* · *module attribute*
+
+```python
+_KELVIN = get_kelvin_radius
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L316-L316)
+
+## particula.particles.properties.ccn._THRESHOLD
+
+*attribute* · *module attribute*
+
+```python
+_THRESHOLD = get_kappa_kohler_critical_dry_diameter
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L315-L315)
+
 ## particula.particles.properties.ccn.CCNConfig
 
 *class* · *dataclass*
@@ -242850,7 +243059,7 @@ for an all-dry material list. kelvin_diameter is A in metres, scalar or
 per box. If omitted, use the live box temperature (K), surface tension
 (N/m), water density (kg/m³) and water molar mass (kg/mol).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L27-L113)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L39-L125)
 
 ### particula.particles.properties.ccn.CCNConfig.kappa
 
@@ -242860,7 +243069,7 @@ per box. If omitted, use the live box temperature (K), surface tension
 kappa: float | tuple[float, ...] | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L41-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L53-L53)
 
 ### particula.particles.properties.ccn.CCNConfig.kelvin_diameter
 
@@ -242870,7 +243079,7 @@ kappa: float | tuple[float, ...] | None = None
 kelvin_diameter: float | tuple[float, ...] | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L43-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L55-L55)
 
 ### particula.particles.properties.ccn.CCNConfig.material_kappa
 
@@ -242880,7 +243089,7 @@ kelvin_diameter: float | tuple[float, ...] | None = None
 material_kappa: tuple[float, ...] | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L42-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L54-L54)
 
 ### particula.particles.properties.ccn.CCNConfig.saturation_ratios
 
@@ -242890,7 +243099,7 @@ material_kappa: tuple[float, ...] | None = None
 saturation_ratios: tuple[float, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L39-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L51-L51)
 
 ### particula.particles.properties.ccn.CCNConfig.surface_tension
 
@@ -242900,7 +243109,7 @@ saturation_ratios: tuple[float, ...]
 surface_tension: float = 0.072
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L44-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L56-L56)
 
 ### particula.particles.properties.ccn.CCNConfig.water_density
 
@@ -242910,7 +243119,7 @@ surface_tension: float = 0.072
 water_density: float = 997.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L45-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L57-L57)
 
 ### particula.particles.properties.ccn.CCNConfig.water_index
 
@@ -242920,7 +243129,7 @@ water_density: float = 997.0
 water_index: int | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L40-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L52-L52)
 
 ### particula.particles.properties.ccn.CCNConfig.water_molar_mass
 
@@ -242930,7 +243139,7 @@ water_index: int | None
 water_molar_mass: float = 0.01801528
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L46-L46)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L58-L58)
 
 ### particula.particles.properties.ccn.CCNConfig.kelvin_temperature_product
 
@@ -242942,7 +243151,7 @@ kelvin_temperature_product
 
 Return A times T in m K for constant water properties.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L77-L81)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L89-L93)
 
 ### particula.particles.properties.ccn.CCNConfig.__init__
 
@@ -242964,7 +243173,7 @@ def __post_init__()
 
 Freeze input coordinates and reject conflicting material models.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L48-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L60-L86)
 
 ### particula.particles.properties.ccn.CCNConfig.bind
 
@@ -242976,7 +243185,7 @@ def bind(boxes, materials, distribution)
 
 Validate population and material axes and expand per-box inputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L83-L113)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L95-L125)
 
 ## particula.particles.properties.ccn.CCNResult
 
@@ -242991,7 +243200,7 @@ Number density (box, setting) and critical dry diameters [m].
 Common κ yields diameters (box, setting). Mixed material yields individual
 diameters (box, slot, setting), with NaN for slots without a dry seed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L116-L125)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L128-L137)
 
 ### particula.particles.properties.ccn.CCNResult.critical_dry_diameter
 
@@ -243001,7 +243210,7 @@ diameters (box, slot, setting), with NaN for slots without a dry seed.
 critical_dry_diameter: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L125-L125)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L137-L137)
 
 ### particula.particles.properties.ccn.CCNResult.equilibrium_ccn_number_concentration
 
@@ -243011,7 +243220,7 @@ critical_dry_diameter: np.ndarray
 equilibrium_ccn_number_concentration: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L124-L124)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L136-L136)
 
 ### particula.particles.properties.ccn.CCNResult.__init__
 
@@ -243031,7 +243240,7 @@ def __init__(equilibrium_ccn_number_concentration: np.ndarray, critical_dry_diam
 def _evaluate(masses, population, volume, density, temperature, distribution, config, fixed=None)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L128-L180)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L155-L223)
 
 ## particula.particles.properties.ccn._sample_state
 
@@ -243043,7 +243252,19 @@ def _sample_state(state, config, fixed)
 
 Evaluate an accepted snapshot with optional cached critical sizes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L193-L216)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L237-L260)
+
+## particula.particles.properties.ccn._spectrum_uses
+
+*function*
+
+```python
+def _spectrum_uses(seed, common, config, kappa)
+```
+
+Distinguish a returned common threshold from empty mixed padding.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L140-L152)
 
 ## particula.particles.properties.ccn._values
 
@@ -243053,7 +243274,7 @@ Evaluate an accepted snapshot with optional cached critical sizes.
 def _values(value, name, lower=0.0, strict=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L16-L24)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L28-L36)
 
 ## particula.particles.properties.ccn.evaluate_ccn
 
@@ -243069,7 +243290,7 @@ For statistical particles specify water_index equal to the dry species
 count. Mixed critical diameters correspond to weighted chemistry nodes,
 including inactive padding, with no individual particle identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L183-L190)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L226-L234)
 
 ## particula.particles.properties.ccn.evaluate_ccn_history
 
@@ -243085,7 +243306,7 @@ Requires slot masses, populations, sampled volume and material densities.
 Temperature is needed for a temperature-derived Kelvin length. Legacy
 discrete concentration histories use their per-volume convention.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L219-L258)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L263-L312)
 
 ---
 
@@ -243099,7 +243320,7 @@ compiled models in Qian et al. (2022).
 Qian, W., Kronenburg, A., Hui, X., Lin, Y., & Karsch, M. (2022).
 Effects of agglomerate characteristics on their collision kernels in
 the free molecular regime. Journal of Aerosol Science, 159.
-https://doi.org/10.1016/j.jaerosci.2021.10586
+https://doi.org/10.1016/j.jaerosci.2021.105868
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L1-L1)
 
@@ -243139,7 +243360,7 @@ par.particles.get_collision_radius_mg1988(1.5)
 > (1988). "Cluster Size Distribution for Free Molecular Agglomeration."
 >   Energy and Fuels, 2(4). https://doi.org/10.1021/ef00010a014
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L18-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L22-L55)
 
 ## particula.particles.properties.collision_radius_module.get_collision_radius_mzg2002
 
@@ -243183,7 +243404,7 @@ par.particles.get_collision_radius_mzg2002(1.5, 1.2)
 >   Interface Science, 255(1).
 >   https://doi.org/10.1006/jcis.2002.8634
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L97-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L103-L144)
 
 ## particula.particles.properties.collision_radius_module.get_collision_radius_sr1992
 
@@ -243227,7 +243448,7 @@ par.particles.get_collision_radius_sr1992(1.5, 1.2)
 >   Interface Science, 151(1), 203-224.
 >   https://doi.org/10.1016/0021-9797(92)90252-H
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L53-L94)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L58-L100)
 
 ## particula.particles.properties.collision_radius_module.get_collision_radius_tt2012
 
@@ -243270,7 +243491,7 @@ par.particles.get_collision_radius_tt2012(1.8, 16, 48e-9, 12e-9)
 >   diffusive knudsen numbers." Aerosol Science and Technology, 46(11).
 >   https://doi.org/10.1080/02786826.2012.701353
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L140-L193)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L147-L202)
 
 ## particula.particles.properties.collision_radius_module.get_collision_radius_wq2022_rg
 
@@ -243315,7 +243536,7 @@ par.particles.get_collision_radius_wq2022_rg(1.5, 0.1)
 >   the free molecular regime." Journal of Aerosol Science, 159.
 >   https://doi.org/10.1016/j.jaerosci.2021.105868
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L196-L240)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L205-L250)
 
 ## particula.particles.properties.collision_radius_module.get_collision_radius_wq2022_rg_df
 
@@ -243362,7 +243583,7 @@ par.particles.get_collision_radius_wq2022_rg_df(2.5, 1.5, 0.1)
 >   the free molecular regime." Journal of Aerosol Science, 159.
 >   https://doi.org/10.1016/j.jaerosci.2021.105868
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L243-L294)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L253-L305)
 
 ## particula.particles.properties.collision_radius_module.get_collision_radius_wq2022_rg_df_k0
 
@@ -243412,7 +243633,7 @@ par.particles.get_collision_radius_wq2022_rg_df_k0(2.5, 1.2, 1.5, 0.1)
 >   the free molecular regime." Journal of Aerosol Science, 159.
 >   https://doi.org/10.1016/j.jaerosci.2021.105868
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L297-L355)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L308-L367)
 
 ## particula.particles.properties.collision_radius_module.get_collision_radius_wq2022_rg_df_k0_a13
 
@@ -243466,7 +243687,7 @@ par.particles.get_collision_radius_wq2022_rg_df_k0_a13(
 >   the free molecular regime." Journal of Aerosol Science, 159.
 >   https://doi.org/10.1016/j.jaerosci.2021.105868
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L358-L423)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L370-L436)
 
 ---
 
@@ -243489,6 +243710,28 @@ volume partitioning between solute and water.
 >   https://doi.org/10.5194/acp-7-1961-2007
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_kappa_volumes.py#L1-L1)
+
+## particula.particles.properties.convert_kappa_volumes._ACTIVITY_CAP
+
+*attribute* · *module attribute*
+
+```python
+_ACTIVITY_CAP = 1 - 1e-16
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_kappa_volumes.py#L27-L27)
+
+## particula.particles.properties.convert_kappa_volumes._growth_uses
+
+*function*
+
+```python
+def _growth_uses(volume, activity, kappa, *, floor=False)
+```
+
+Credit only represented interior values and flag boundary handling.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_kappa_volumes.py#L30-L43)
 
 ## particula.particles.properties.convert_kappa_volumes.get_kappa_from_volumes
 
@@ -243529,7 +243772,7 @@ print(f"{kappa_val:.5f}")
 >   representation of hygroscopic growth and cloud condensation nucleus
 >   activity." Atmos. Chem. Phys.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_kappa_volumes.py#L104-L141)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_kappa_volumes.py#L133-L183)
 
 ## particula.particles.properties.convert_kappa_volumes.get_solute_volume_from_kappa
 
@@ -243572,7 +243815,7 @@ print(f"{v_sol:.4e} m³")
 >   representation of hygroscopic growth and cloud condensation nucleus
 >   activity." Atmos. Chem. Phys.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_kappa_volumes.py#L21-L60)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_kappa_volumes.py#L46-L87)
 
 ## particula.particles.properties.convert_kappa_volumes.get_water_volume_from_kappa
 
@@ -243614,7 +243857,7 @@ print(f"{v_water:.4e} m³")
 >   representation of hygroscopic growth and cloud condensation nucleus
 >   activity." Atmos. Chem. Phys.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_kappa_volumes.py#L63-L101)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_kappa_volumes.py#L90-L130)
 
 ## particula.particles.properties.convert_kappa_volumes.get_water_volume_in_mixture
 
@@ -243653,7 +243896,7 @@ print(f"{v_water:.1f}")
 >
 > - "Volume Fractions in Mixture Calculations," Standard Chemistry Texts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_kappa_volumes.py#L144-L176)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_kappa_volumes.py#L186-L218)
 
 ---
 
@@ -244718,6 +244961,66 @@ Particle diffusion coefficient calculation.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusion_coefficient.py#L1-L1)
 
+## particula.particles.properties.diffusion_coefficient._DIFFUSION
+
+*attribute* · *module attribute*
+
+```python
+_DIFFUSION = get_diffusion_coefficient
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusion_coefficient.py#L167-L167)
+
+## particula.particles.properties.diffusion_coefficient._KNUDSEN
+
+*attribute* · *module attribute*
+
+```python
+_KNUDSEN = get_knudsen_number
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusion_coefficient.py#L164-L164)
+
+## particula.particles.properties.diffusion_coefficient._MOBILITY
+
+*attribute* · *module attribute*
+
+```python
+_MOBILITY = _unobserved_mobility
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusion_coefficient.py#L166-L166)
+
+## particula.particles.properties.diffusion_coefficient._PATH
+
+*attribute* · *module attribute*
+
+```python
+_PATH = _unobserved_path
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusion_coefficient.py#L163-L163)
+
+## particula.particles.properties.diffusion_coefficient._SLIP
+
+*attribute* · *module attribute*
+
+```python
+_SLIP = get_cunningham_slip_correction
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusion_coefficient.py#L165-L165)
+
+## particula.particles.properties.diffusion_coefficient._VISCOSITY
+
+*attribute* · *module attribute*
+
+```python
+_VISCOSITY = _unobserved_viscosity
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusion_coefficient.py#L162-L162)
+
 ## particula.particles.properties.diffusion_coefficient.get_diffusion_coefficient
 
 *function*
@@ -244765,7 +245068,7 @@ par.particles.get_diffusion_coefficient(
 > - "Stokes-Einstein equation," Wikipedia,
 >   https://en.wikipedia.org/wiki/Stokes%E2%80%93Einstein_equation
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusion_coefficient.py#L23-L69)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusion_coefficient.py#L29-L76)
 
 ## particula.particles.properties.diffusion_coefficient.get_diffusion_coefficient_via_system_state
 
@@ -244816,7 +245119,7 @@ par.particles.get_diffusion_coefficient_via_system_state(
 > - "Mass Diffusion," Wikipedia,
 >   https://en.wikipedia.org/wiki/Diffusion#Mass_diffusion
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusion_coefficient.py#L72-L139)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusion_coefficient.py#L79-L158)
 
 ---
 
@@ -245212,7 +245515,7 @@ par.particles.get_particle_inertia_time(
 >   and parameterization." New Journal of Physics, 10.
 >   https://doi.org/10.1088/1367-2630/10/7/075016
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/inertia_time.py#L11-L77)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/inertia_time.py#L12-L79)
 
 ---
 
@@ -245232,7 +245535,7 @@ Equilibrium activation of an insoluble or constant-κ dry particle.
 def _log_activity_penalty(t, log_kappa)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kappa_kohler.py#L7-L10)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kappa_kohler.py#L12-L15)
 
 ## particula.particles.properties.kappa_kohler._peak
 
@@ -245244,7 +245547,7 @@ def _peak(left, right, log_kappa, log_s)
 
 Find a maximum on a bracket where the slope changes from + to −.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kappa_kohler.py#L13-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kappa_kohler.py#L18-L30)
 
 ## particula.particles.properties.kappa_kohler._threshold_scale
 
@@ -245256,7 +245559,7 @@ def _threshold_scale(kappa, log_s)
 
 Return critical diameter per unit Kelvin length for positive κ.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kappa_kohler.py#L28-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kappa_kohler.py#L33-L53)
 
 ## particula.particles.properties.kappa_kohler.get_kappa_kohler_critical_dry_diameter
 
@@ -245288,7 +245591,7 @@ Invert the global maximum of the equilibrium κ-Köhler curve.
 >
 > Petters and Kreidenweis (2007), Eq. 6, doi:10.5194/acp-7-1961-2007.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kappa_kohler.py#L51-L98)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kappa_kohler.py#L56-L105)
 
 ---
 
@@ -245310,7 +245613,7 @@ def _forward_maximum(kappa, kelvin_ratio)
 
 Compare both possible maxima of the constant-κ curve.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kappa_kohler_peak.py#L68-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kappa_kohler_peak.py#L73-L107)
 
 ## particula.particles.properties.kappa_kohler_peak._forward_peak
 
@@ -245322,7 +245625,7 @@ def _forward_peak(left, right, log_kappa, kelvin_ratio)
 
 Return log saturation and wet/dry diameter at a candidate maximum.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kappa_kohler_peak.py#L9-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kappa_kohler_peak.py#L14-L35)
 
 ## particula.particles.properties.kappa_kohler_peak._precise_maximum
 
@@ -245334,7 +245637,7 @@ def _precise_maximum(kappa, dry, length)
 
 Resolve ambiguous peak ordering and float64 representation limits.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kappa_kohler_peak.py#L33-L65)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kappa_kohler_peak.py#L38-L70)
 
 ## particula.particles.properties.kappa_kohler_peak.get_kappa_kohler_critical_saturation_ratio
 
@@ -245385,7 +245688,7 @@ Convert the ratio to percent supersaturation for a 100 nm seed.
 >
 > Petters and Kreidenweis (2007), Eq. 6, doi:10.5194/acp-7-1961-2007.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kappa_kohler_peak.py#L105-L189)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/kappa_kohler_peak.py#L110-L196)
 
 ---
 
@@ -246518,7 +246821,7 @@ par.particles.get_particle_reynolds_number(
 >     - Applies to **large, fast-moving particles**
 >         (e.g., raindrops, large sediment).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/reynolds_number.py#L11-L66)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/reynolds_number.py#L12-L68)
 
 ---
 
@@ -246543,7 +246846,157 @@ number is a modeling assumption. Orientation is unspecified.
 ShapeFactor = float | NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L35-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L44-L44)
+
+## particula.particles.properties.settling_velocity._BIN
+
+*attribute* · *module attribute*
+
+```python
+_BIN = _bin_factor
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L722-L722)
+
+## particula.particles.properties.settling_velocity._BRENT
+
+*attribute* · *module attribute*
+
+```python
+_BRENT = brentq
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L718-L718)
+
+## particula.particles.properties.settling_velocity._DRAG
+
+*attribute* · *module attribute*
+
+```python
+_DRAG = _drag_coefficient
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L720-L720)
+
+## particula.particles.properties.settling_velocity._KINEMATIC
+
+*attribute* · *module attribute*
+
+```python
+_KINEMATIC = get_kinematic_viscosity
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L716-L716)
+
+## particula.particles.properties.settling_velocity._KNUDSEN
+
+*attribute* · *module attribute*
+
+```python
+_KNUDSEN = get_knudsen_number
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L712-L712)
+
+## particula.particles.properties.settling_velocity._MINIMIZE
+
+*attribute* · *module attribute*
+
+```python
+_MINIMIZE = fminbound
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L719-L719)
+
+## particula.particles.properties.settling_velocity._MISMATCH
+
+*attribute* · *module attribute*
+
+```python
+_MISMATCH = _velocity_mismatch
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L724-L724)
+
+## particula.particles.properties.settling_velocity._PATH
+
+*attribute* · *module attribute*
+
+```python
+_PATH = _unobserved_path
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L711-L711)
+
+## particula.particles.properties.settling_velocity._REYNOLDS
+
+*attribute* · *module attribute*
+
+```python
+_REYNOLDS = get_particle_reynolds_number
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L717-L717)
+
+## particula.particles.properties.settling_velocity._SCALE
+
+*attribute* · *module attribute*
+
+```python
+_SCALE = _scale_stokes
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L723-L723)
+
+## particula.particles.properties.settling_velocity._SHAPE
+
+*attribute* · *module attribute*
+
+```python
+_SHAPE = _shape_factor
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L721-L721)
+
+## particula.particles.properties.settling_velocity._SLIP
+
+*attribute* · *module attribute*
+
+```python
+_SLIP = get_cunningham_slip_correction
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L713-L713)
+
+## particula.particles.properties.settling_velocity._STOKES
+
+*attribute* · *module attribute*
+
+```python
+_STOKES = get_particle_settling_velocity
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L714-L714)
+
+## particula.particles.properties.settling_velocity._STOKES_METHOD
+
+*attribute* · *module attribute*
+
+```python
+_STOKES_METHOD = _stokes_method
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L715-L715)
+
+## particula.particles.properties.settling_velocity._VISCOSITY
+
+*attribute* · *module attribute*
+
+```python
+_VISCOSITY = _unobserved_viscosity
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L710-L710)
 
 ## particula.particles.properties.settling_velocity._bin_factor
 
@@ -246555,7 +247008,7 @@ def _bin_factor(value: ShapeFactor, shape: tuple[int, ...]) -> ShapeFactor
 
 Match the last axis without creating new broadcast dimensions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L65-L70)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L74-L81)
 
 ## particula.particles.properties.settling_velocity._drag_coefficient
 
@@ -246575,7 +247028,7 @@ Return drag coefficient c_d given a Reynolds number Re.
 
 - (`float`) — Drag coefficient c_d [-].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L574-L595)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L643-L664)
 
 ## particula.particles.properties.settling_velocity._scale_stokes
 
@@ -246587,7 +247040,19 @@ def _scale_stokes(speed, shape_factor: ShapeFactor)
 
 Retain the spherical calculation, including its dtype, at unity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L73-L80)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L84-L91)
+
+## particula.particles.properties.settling_velocity._select_standard_drag
+
+*function*
+
+```python
+def _select_standard_drag(re)
+```
+
+Select only the returned speed's branch of the piecewise fit.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L630-L640)
 
 ## particula.particles.properties.settling_velocity._shape_factor
 
@@ -246599,7 +247064,19 @@ def _shape_factor(value: ShapeFactor, *, bins: int | None = None) -> ShapeFactor
 
 Check dimensionless drag ratios before and after conversion to fp64.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L38-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L47-L71)
+
+## particula.particles.properties.settling_velocity._stokes_method
+
+*function*
+
+```python
+def _stokes_method()
+```
+
+Check the shape helpers before entering the masked Stokes query.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L294-L299)
 
 ## particula.particles.properties.settling_velocity._velocity_mismatch
 
@@ -246625,7 +247102,7 @@ Calculate the mismatch between predicted and actual velocities.
 
 - (`float`) — Squared difference between predicted and actual velocities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L599-L634)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L668-L706)
 
 ## particula.particles.properties.settling_velocity.get_particle_settling_velocity
 
@@ -246699,7 +247176,7 @@ print(speed.round(5))  # [0.00774 0.01741 0.03096] m/s
 > - "Stokes' Law," Wikipedia,
 >   https://en.wikipedia.org/wiki/Stokes%27_law
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L83-L174)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L94-L186)
 
 ## particula.particles.properties.settling_velocity.get_particle_settling_velocity_via_inertia
 
@@ -246771,7 +247248,7 @@ speed = par.particles.get_particle_settling_velocity_via_inertia(
 >   simulation." New Journal of Physics, 10.
 >   https://doi.org/10.1088/1367-2630/10/7/075015
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L177-L273)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L189-L291)
 
 ## particula.particles.properties.settling_velocity.get_particle_settling_velocity_via_system_state
 
@@ -246821,7 +247298,7 @@ par.particles.get_particle_settling_velocity_via_system_state(
 >   Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric
 >   Chemistry and Physics. Wiley-Interscience.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L276-L349)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L302-L384)
 
 ## particula.particles.properties.settling_velocity.get_particle_settling_velocity_with_drag
 
@@ -246920,7 +247397,7 @@ par.particles.get_particle_settling_velocity_with_drag(
 > - Seinfeld, J. H., & Pandis, S. N. (2016). *Atmospheric Chemistry
 >   and Physics*, 3rd ed., John Wiley & Sons.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L352-L571)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L387-L627)
 
 ---
 

@@ -8,7 +8,7 @@ compiled models in Qian et al. (2022).
 Qian, W., Kronenburg, A., Hui, X., Lin, Y., & Karsch, M. (2022).
 Effects of agglomerate characteristics on their collision kernels in
 the free molecular regime. Journal of Aerosol Science, 159.
-https://doi.org/10.1016/j.jaerosci.2021.10586
+https://doi.org/10.1016/j.jaerosci.2021.105868
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L1-L1)
 
@@ -48,7 +48,7 @@ par.particles.get_collision_radius_mg1988(1.5)
 > (1988). "Cluster Size Distribution for Free Molecular Agglomeration."
 >   Energy and Fuels, 2(4). https://doi.org/10.1021/ef00010a014
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L18-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L22-L55)
 
 ## particula.particles.properties.collision_radius_module.get_collision_radius_mzg2002
 
@@ -92,7 +92,7 @@ par.particles.get_collision_radius_mzg2002(1.5, 1.2)
 >   Interface Science, 255(1).
 >   https://doi.org/10.1006/jcis.2002.8634
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L97-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L103-L144)
 
 ## particula.particles.properties.collision_radius_module.get_collision_radius_sr1992
 
@@ -136,7 +136,7 @@ par.particles.get_collision_radius_sr1992(1.5, 1.2)
 >   Interface Science, 151(1), 203-224.
 >   https://doi.org/10.1016/0021-9797(92)90252-H
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L53-L94)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L58-L100)
 
 ## particula.particles.properties.collision_radius_module.get_collision_radius_tt2012
 
@@ -179,7 +179,7 @@ par.particles.get_collision_radius_tt2012(1.8, 16, 48e-9, 12e-9)
 >   diffusive knudsen numbers." Aerosol Science and Technology, 46(11).
 >   https://doi.org/10.1080/02786826.2012.701353
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L140-L193)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L147-L202)
 
 ## particula.particles.properties.collision_radius_module.get_collision_radius_wq2022_rg
 
@@ -224,7 +224,7 @@ par.particles.get_collision_radius_wq2022_rg(1.5, 0.1)
 >   the free molecular regime." Journal of Aerosol Science, 159.
 >   https://doi.org/10.1016/j.jaerosci.2021.105868
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L196-L240)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L205-L250)
 
 ## particula.particles.properties.collision_radius_module.get_collision_radius_wq2022_rg_df
 
@@ -271,7 +271,7 @@ par.particles.get_collision_radius_wq2022_rg_df(2.5, 1.5, 0.1)
 >   the free molecular regime." Journal of Aerosol Science, 159.
 >   https://doi.org/10.1016/j.jaerosci.2021.105868
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L243-L294)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L253-L305)
 
 ## particula.particles.properties.collision_radius_module.get_collision_radius_wq2022_rg_df_k0
 
@@ -321,7 +321,7 @@ par.particles.get_collision_radius_wq2022_rg_df_k0(2.5, 1.2, 1.5, 0.1)
 >   the free molecular regime." Journal of Aerosol Science, 159.
 >   https://doi.org/10.1016/j.jaerosci.2021.105868
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L297-L355)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L308-L367)
 
 ## particula.particles.properties.collision_radius_module.get_collision_radius_wq2022_rg_df_k0_a13
 
@@ -375,4 +375,4 @@ par.particles.get_collision_radius_wq2022_rg_df_k0_a13(
 >   the free molecular regime." Journal of Aerosol Science, 159.
 >   https://doi.org/10.1016/j.jaerosci.2021.105868
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L358-L423)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/collision_radius_module.py#L370-L436)

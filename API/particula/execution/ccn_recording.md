@@ -20,7 +20,7 @@ Common-κ configurations also record critical dry diameters. Slots with
 different compositions can have different thresholds. Their bulk output
 retains number concentration; evaluate_ccn exposes individual thresholds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L23-L205)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L24-L208)
 
 ### particula.execution.ccn_recording.CCNObserver._capacity
 
@@ -30,7 +30,7 @@ retains number concentration; evaluate_ccn exposes individual thresholds.
 _capacity = min(self._capacity, self._max_bytes // self._row_bytes)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L102-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L104-L104)
 
 ### particula.execution.ccn_recording.CCNObserver._device_batch
 
@@ -40,7 +40,7 @@ _capacity = min(self._capacity, self._max_bytes // self._row_bytes)
 _device_batch = DeviceCCNBatch(simulation, config, self._capacity)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L114-L116)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L116-L118)
 
 ### particula.execution.ccn_recording.CCNObserver._fixed
 
@@ -50,7 +50,7 @@ _device_batch = DeviceCCNBatch(simulation, config, self._capacity)
 _fixed = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L77-L77)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L79-L79)
 
 ### particula.execution.ccn_recording.CCNObserver._max_bytes
 
@@ -60,7 +60,7 @@ _fixed = None
 _max_bytes = index(max_bytes)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L48-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L50-L50)
 
 ### particula.execution.ccn_recording.CCNObserver._metadata
 
@@ -70,7 +70,7 @@ _max_bytes = index(max_bytes)
 _metadata = {: profile, 'schema': 'equilibrium-ccn-v1', 'configuration': asdict(config), 'distribution_type': distribution, 'boxes': boxes, 'materials': materials, 'axes': ['time', 'box', 'saturation_ratio'], 'units': _history_units(config)}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L86-L95)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L88-L97)
 
 ### particula.execution.ccn_recording.CCNObserver._pending
 
@@ -80,7 +80,7 @@ _metadata = {: profile, 'schema': 'equilibrium-ccn-v1', 'configuration': asdict(
 _pending = []
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L107-L107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L109-L109)
 
 ### particula.execution.ccn_recording.CCNObserver._published
 
@@ -90,7 +90,7 @@ _pending = []
 _published = []
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L106-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L108-L108)
 
 ### particula.execution.ccn_recording.CCNObserver._row_bytes
 
@@ -100,7 +100,7 @@ _published = []
 _row_bytes = 8 * 1 + boxes * len(config.saturation_ratios) * 1 + int(config.kappa is not None)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L96-L101)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L98-L103)
 
 ### particula.execution.ccn_recording.CCNObserver._size
 
@@ -110,7 +110,7 @@ _row_bytes = 8 * 1 + boxes * len(config.saturation_ratios) * 1 + int(config.kapp
 _size = 0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L108-L108)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L110-L110)
 
 ### particula.execution.ccn_recording.CCNObserver._times
 
@@ -120,7 +120,7 @@ _size = 0
 _times = []
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L105-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L107-L107)
 
 ### particula.execution.ccn_recording.CCNObserver.config
 
@@ -130,7 +130,7 @@ _times = []
 config = config
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L44-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L46-L46)
 
 ### particula.execution.ccn_recording.CCNObserver.simulation
 
@@ -140,7 +140,7 @@ config = config
 simulation = simulation
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L45-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L47-L47)
 
 ### particula.execution.ccn_recording.CCNObserver.__init__
 
@@ -152,7 +152,7 @@ def __init__(simulation, config, *, batch_size=32, max_bytes=64 << 20)
 
 Bind a frozen configuration and reserve capacity for compact rows.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L31-L116)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L32-L118)
 
 ### particula.execution.ccn_recording.CCNObserver._check_start
 
@@ -162,7 +162,7 @@ Bind a frozen configuration and reserve capacity for compact rows.
 def _check_start(time)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L118-L126)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L120-L128)
 
 ### particula.execution.ccn_recording.CCNObserver._record
 
@@ -172,7 +172,7 @@ def _check_start(time)
 def _record(time)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L139-L161)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L141-L164)
 
 ### particula.execution.ccn_recording.CCNObserver.arrays
 
@@ -184,7 +184,7 @@ def arrays()
 
 Flush and return detached arrays on their recorded time grid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L181-L189)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L184-L192)
 
 ### particula.execution.ccn_recording.CCNObserver.flush
 
@@ -196,7 +196,7 @@ def flush()
 
 Transfer and publish the complete pending batch after validation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L163-L179)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L166-L182)
 
 ### particula.execution.ccn_recording.CCNObserver.latest
 
@@ -208,7 +208,7 @@ def latest()
 
 Flush and return only the latest detached observation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L191-L199)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L194-L202)
 
 ### particula.execution.ccn_recording.CCNObserver.record
 
@@ -220,7 +220,7 @@ def record()
 
 Sample one accepted state, skipping the equal-time continuation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L128-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L130-L139)
 
 ### particula.execution.ccn_recording.CCNObserver.save
 
@@ -232,7 +232,7 @@ def save(path)
 
 Save compact rows and configuration by atomic replacement.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L201-L205)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L204-L208)
 
 ## particula.execution.ccn_recording._history_units
 
@@ -242,7 +242,7 @@ Save compact rows and configuration by atomic replacement.
 def _history_units(config)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L16-L20)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L17-L21)
 
 ## particula.execution.ccn_recording.read_ccn_history
 
@@ -254,4 +254,4 @@ def read_ccn_history(path, *, max_bytes=128 << 20)
 
 Read CCN output with units, axes and material configuration.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L208-L259)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L211-L262)

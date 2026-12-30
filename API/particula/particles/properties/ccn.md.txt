@@ -6,6 +6,26 @@ Equilibrium CCN spectra for discrete, resolved and statistical particles.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L1-L1)
 
+## particula.particles.properties.ccn._KELVIN
+
+*attribute* · *module attribute*
+
+```python
+_KELVIN = get_kelvin_radius
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L316-L316)
+
+## particula.particles.properties.ccn._THRESHOLD
+
+*attribute* · *module attribute*
+
+```python
+_THRESHOLD = get_kappa_kohler_critical_dry_diameter
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L315-L315)
+
 ## particula.particles.properties.ccn.CCNConfig
 
 *class* · *dataclass*
@@ -23,7 +43,7 @@ for an all-dry material list. kelvin_diameter is A in metres, scalar or
 per box. If omitted, use the live box temperature (K), surface tension
 (N/m), water density (kg/m³) and water molar mass (kg/mol).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L27-L113)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L39-L125)
 
 ### particula.particles.properties.ccn.CCNConfig.kappa
 
@@ -33,7 +53,7 @@ per box. If omitted, use the live box temperature (K), surface tension
 kappa: float | tuple[float, ...] | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L41-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L53-L53)
 
 ### particula.particles.properties.ccn.CCNConfig.kelvin_diameter
 
@@ -43,7 +63,7 @@ kappa: float | tuple[float, ...] | None = None
 kelvin_diameter: float | tuple[float, ...] | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L43-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L55-L55)
 
 ### particula.particles.properties.ccn.CCNConfig.material_kappa
 
@@ -53,7 +73,7 @@ kelvin_diameter: float | tuple[float, ...] | None = None
 material_kappa: tuple[float, ...] | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L42-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L54-L54)
 
 ### particula.particles.properties.ccn.CCNConfig.saturation_ratios
 
@@ -63,7 +83,7 @@ material_kappa: tuple[float, ...] | None = None
 saturation_ratios: tuple[float, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L39-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L51-L51)
 
 ### particula.particles.properties.ccn.CCNConfig.surface_tension
 
@@ -73,7 +93,7 @@ saturation_ratios: tuple[float, ...]
 surface_tension: float = 0.072
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L44-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L56-L56)
 
 ### particula.particles.properties.ccn.CCNConfig.water_density
 
@@ -83,7 +103,7 @@ surface_tension: float = 0.072
 water_density: float = 997.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L45-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L57-L57)
 
 ### particula.particles.properties.ccn.CCNConfig.water_index
 
@@ -93,7 +113,7 @@ water_density: float = 997.0
 water_index: int | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L40-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L52-L52)
 
 ### particula.particles.properties.ccn.CCNConfig.water_molar_mass
 
@@ -103,7 +123,7 @@ water_index: int | None
 water_molar_mass: float = 0.01801528
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L46-L46)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L58-L58)
 
 ### particula.particles.properties.ccn.CCNConfig.kelvin_temperature_product
 
@@ -115,7 +135,7 @@ kelvin_temperature_product
 
 Return A times T in m K for constant water properties.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L77-L81)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L89-L93)
 
 ### particula.particles.properties.ccn.CCNConfig.__init__
 
@@ -137,7 +157,7 @@ def __post_init__()
 
 Freeze input coordinates and reject conflicting material models.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L48-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L60-L86)
 
 ### particula.particles.properties.ccn.CCNConfig.bind
 
@@ -149,7 +169,7 @@ def bind(boxes, materials, distribution)
 
 Validate population and material axes and expand per-box inputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L83-L113)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L95-L125)
 
 ## particula.particles.properties.ccn.CCNResult
 
@@ -164,7 +184,7 @@ Number density (box, setting) and critical dry diameters [m].
 Common κ yields diameters (box, setting). Mixed material yields individual
 diameters (box, slot, setting), with NaN for slots without a dry seed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L116-L125)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L128-L137)
 
 ### particula.particles.properties.ccn.CCNResult.critical_dry_diameter
 
@@ -174,7 +194,7 @@ diameters (box, slot, setting), with NaN for slots without a dry seed.
 critical_dry_diameter: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L125-L125)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L137-L137)
 
 ### particula.particles.properties.ccn.CCNResult.equilibrium_ccn_number_concentration
 
@@ -184,7 +204,7 @@ critical_dry_diameter: np.ndarray
 equilibrium_ccn_number_concentration: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L124-L124)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L136-L136)
 
 ### particula.particles.properties.ccn.CCNResult.__init__
 
@@ -204,7 +224,7 @@ def __init__(equilibrium_ccn_number_concentration: np.ndarray, critical_dry_diam
 def _evaluate(masses, population, volume, density, temperature, distribution, config, fixed=None)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L128-L180)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L155-L223)
 
 ## particula.particles.properties.ccn._sample_state
 
@@ -216,7 +236,19 @@ def _sample_state(state, config, fixed)
 
 Evaluate an accepted snapshot with optional cached critical sizes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L193-L216)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L237-L260)
+
+## particula.particles.properties.ccn._spectrum_uses
+
+*function*
+
+```python
+def _spectrum_uses(seed, common, config, kappa)
+```
+
+Distinguish a returned common threshold from empty mixed padding.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L140-L152)
 
 ## particula.particles.properties.ccn._values
 
@@ -226,7 +258,7 @@ Evaluate an accepted snapshot with optional cached critical sizes.
 def _values(value, name, lower=0.0, strict=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L16-L24)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L28-L36)
 
 ## particula.particles.properties.ccn.evaluate_ccn
 
@@ -242,7 +274,7 @@ For statistical particles specify water_index equal to the dry species
 count. Mixed critical diameters correspond to weighted chemistry nodes,
 including inactive padding, with no individual particle identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L183-L190)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L226-L234)
 
 ## particula.particles.properties.ccn.evaluate_ccn_history
 
@@ -258,4 +290,4 @@ Requires slot masses, populations, sampled volume and material densities.
 Temperature is needed for a temperature-derived Kelvin length. Legacy
 discrete concentration histories use their per-volume convention.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L219-L258)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/ccn.py#L263-L312)

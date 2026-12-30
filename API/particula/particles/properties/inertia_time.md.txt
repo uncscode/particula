@@ -66,4 +66,4 @@ par.particles.get_particle_inertia_time(
 >   and parameterization." New Journal of Physics, 10.
 >   https://doi.org/10.1088/1367-2630/10/7/075016
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/inertia_time.py#L11-L77)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/inertia_time.py#L12-L79)

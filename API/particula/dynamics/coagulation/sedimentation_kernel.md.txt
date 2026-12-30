@@ -31,7 +31,7 @@ in settling velocities and the combined projected area of two particles.
 CollisionEfficiency = float | Callable[[float, float], float]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L42-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L43-L43)
 
 ## particula.dynamics.coagulation.sedimentation_kernel._MISSING_EFFICIENCY
 
@@ -41,7 +41,7 @@ CollisionEfficiency = float | Callable[[float, float], float]
 _MISSING_EFFICIENCY = 'No built-in collision efficiency. Supply collision_efficiency or set calculate_collision_efficiency=False for geometric collisions.'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L44-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L45-L48)
 
 ## particula.dynamics.coagulation.sedimentation_kernel._drag_speeds
 
@@ -53,7 +53,7 @@ def _drag_speeds(radius: NDArray[np.float64], density: float | NDArray[np.float6
 
 Return terminal speeds [m/s] with shape-adjusted drag in dry air.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L207-L255)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L208-L256)
 
 ## particula.dynamics.coagulation.sedimentation_kernel._efficiency_value
 
@@ -65,7 +65,7 @@ def _efficiency_value(value: object) -> float
 
 Validate the effective-to-geometric cross-section ratio.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L61-L77)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L62-L78)
 
 ## particula.dynamics.coagulation.sedimentation_kernel._normalize_efficiency
 
@@ -77,7 +77,7 @@ def _normalize_efficiency(efficiency: CollisionEfficiency | None) -> CollisionEf
 
 Keep user functions intact and store constants as Python floats.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L80-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L81-L87)
 
 ## particula.dynamics.coagulation.sedimentation_kernel._pair_vector
 
@@ -89,7 +89,7 @@ def _pair_vector(values: NDArray[np.float64], name: str) -> NDArray[np.float64]
 
 Validate a vector before pair broadcasting or scalar callback use.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L89-L103)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L90-L104)
 
 ## particula.dynamics.coagulation.sedimentation_kernel._validate_settling_model
 
@@ -101,7 +101,7 @@ def _validate_settling_model(settling_model: str) -> None
 
 Reject unknown laws before computing or translating a kernel.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L198-L204)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L199-L205)
 
 ## particula.dynamics.coagulation.sedimentation_kernel.calculate_collision_efficiency_function
 
@@ -117,7 +117,7 @@ Retain the legacy placeholder for radii in metres.
 
 - `NotImplementedError` — Always. Pass a user function to the kernel.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L50-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L51-L59)
 
 ## particula.dynamics.coagulation.sedimentation_kernel.get_sedimentation_kernel_sp2016
 
@@ -176,7 +176,7 @@ print(kernel)
 > - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry
 >   and physics (3rd ed.). John Wiley & Sons. Chapter 13, Equation 13A.4.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L106-L195)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L107-L196)
 
 ## particula.dynamics.coagulation.sedimentation_kernel.get_sedimentation_kernel_sp2016_via_system_state
 
@@ -244,4 +244,4 @@ print(kernel)
 > - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry
 >   and physics (3rd ed.). John Wiley & Sons. Chapter 13, Equation 13A.4.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L258-L362)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L259-L364)

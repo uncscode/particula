@@ -11,6 +11,7 @@ Import all the particle classes and functions, so they can be accessed from
 
 - `particula.particles._distribution_citations`
 - `particula.particles._population`
+- `particula.particles._property_citations`
 - `particula.particles._spectrum_queries`
 - `particula.particles._statistical`
 - `particula.particles.activity_builders`

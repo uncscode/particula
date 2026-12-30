@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 3.4125851030003105,
-  "package_source_sha256": "14cf9c23bb5a84f6d1a164b90bcd670efb23df79efce67e4d24c332cd34700b3",
-  "scientific_source_sha256": "8cce92a67d5e7a021a0f5c910a291c2779887fd0a97577b7e90bd84a6bce8b28",
+  "elapsed_seconds": 4.107647876953706,
+  "package_source_sha256": "2e8f264e388e19fa807ee0a521ddddf17d314c685b73b32e8a0cd00515c24493",
+  "scientific_source_sha256": "c8fc398aabaad9fdddd6b77a66437b3d87e08028fd0bd95d1069df7fd0e7720e",
   "input_sha256": {
     "scripts/antarctic_ccn/analysis.py": "a57e4aafa5a73c72a23a97a0cdd1ee1def7cab3c3e281f652876cdd4db5898ff",
     "scripts/antarctic_ccn/model.py": "47e190f81b290fd100d43a6595b2fb1d6348506b5c38115f72ed1695775f7842",
@@ -15,25 +15,26 @@
     "docs/data/antarctic-ccn/attribution-ranges.csv": "df88fef04d3aeb961255c3cb5fa3e54e2d998b24901bb2df7fbc5d0aa23c2d66",
     "scripts/antarctic_ccn/recovery.py": "0c31cdce3d48f6cc80925b05c256cf26788321adb324802ba64295e53a55c917",
     "docs/data/antarctic-ccn/synthetic-decisions.csv.gz": "6b4876d8c23cc5e9b36561a826f62fb072e64edc3e49ca404a5ab0f16f804be2",
-    "particula/particles/properties/kappa_kohler.py": "6acbb2ed3895a22f4e073aa4a48e631e67b4f09205815e2fcc9595dc32c1604a"
+    "particula/particles/properties/kappa_kohler.py": "caec89d251bac3261f1a4cf92363bc025bcd9b59f4bc0f25bddda7e16dd4b773"
   },
   "example": "antarctic-ccn-uncertainty",
-  "fingerprint": "bf167d25788fb72b50a3b43acc802a67863abab7410bef0502a993e887f08a2a",
+  "fingerprint": "072ee9c0518a1ac5f1a2edf43b5410e04b0361433fd7e5801fb4fe8898bfe272",
   "source": "docs/studies/literature/antarctic-ccn/uncertainty.py",
-  "revision": "986af22b5d995f5dda96804ed954671bda1442df",
+  "revision": "5f66d50aaf16f50025e35368619f280dc85ee3ab",
   "package_dirty": false,
-  "executed_at": "2026-12-12T21:14:28.560602+00:00",
+  "executed_at": "2026-12-30T11:27:51.681301+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.4.1",
+    "particula": "0.5.0",
     "numpy": "2.3.4",
     "polars": "2.2.0",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
     "nbclient": "0.10.2",
     "jupytext": "1.17.3",
-    "warp-lang": "1.11.1"
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
   },
   "outputs": [
     [],
@@ -60,5 +61,5 @@
     "figure-3-1.png": "845ed836e767c646f59d64f1ae77894220b9ae945634500dc28058010e8f13b3",
     "figure-4-1.png": "195c6e803190b36b8257762a7033c506581b79758d86e0991f7ac75a5e00cad8"
   },
-  "simulation_fingerprint": "003630b7dc374d3278aad6ea958980b34f656923e0b904fca2d812854dae23c3"
+  "simulation_fingerprint": "c73ccfdf49c6452b00bb538feefa868238fb93bf23b0c6ef3e8753308ddaa582"
 }
