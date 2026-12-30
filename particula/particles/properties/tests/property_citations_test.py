@@ -298,6 +298,28 @@ def test_out_of_domain_transport_is_not_observed():
     assert not run.cite().snapshots()
 
 
+def test_exhausted_standard_drag_search_preserves_warning_and_speed():
+    """An exhausted search returns the same estimate without attribution."""
+    from scipy.optimize import OptimizeWarning
+
+    solve = particles.get_particle_settling_velocity_with_drag
+    args = (50e-6, 1000.0, 1.2, 1.8e-5, 1.0)
+    with pytest.warns(OptimizeWarning):
+        expected = solve(*args, max_iter=1)
+    with citations.collect() as run, pytest.warns(OptimizeWarning):
+        assert solve(*args, max_iter=1) == expected
+    assert not run.cite().snapshots()
+
+
+def test_cyclic_kappa_keeps_the_original_validation_error():
+    """Let the numerical validator reject self-referential input."""
+    cyclic = []
+    cyclic.append(cyclic)
+    with citations.collect() as run, pytest.raises(ValueError):
+        particles.get_kappa_kohler_critical_saturation_ratio(cyclic, 1e-7, 2e-9)
+    assert not run.cite().snapshots()
+
+
 def test_invalid_volumes_preserve_results_without_growth_credit():
     """A single negative volume disqualifies the whole broadcast result."""
     with citations.collect() as run:
@@ -438,6 +460,23 @@ def test_ccn_history_stages_all_rows():
     with citations.collect() as legacy:
         ccn.evaluate_ccn_history(data, config)
     assert _uses(legacy) == _uses(run)
+    volumes = data.arrays["volume"]
+    data.arrays["volume"] = np.full_like(volumes, 3, dtype=np.int64)
+    data.arrays["particle_concentration"] = np.full_like(
+        data.arrays["particle_concentration"], -(2**62), dtype=np.int64
+    )
+    expected = ccn.evaluate_ccn_history(data, config)
+    with citations.collect() as wrapped:
+        actual = ccn.evaluate_ccn_history(data, config)
+    np.testing.assert_array_equal(
+        actual.equilibrium_ccn_number_concentration,
+        expected.equilibrium_ccn_number_concentration,
+    )
+    assert not wrapped.cite().snapshots()
+    data.arrays["volume"] = volumes
+    data.arrays["particle_concentration"] = np.ones_like(
+        data.arrays["particle_concentration"]
+    )
     with citations.collect() as opaque:
         data.arrays["particle_concentration"] = data.arrays[
             "particle_concentration"
