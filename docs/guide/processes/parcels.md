@@ -63,6 +63,9 @@ growth rates, use the closed parcel below.
 
 ## Record a closed ascent and replay it
 
+The closed parcel in `run_parcel` keeps all its water and particles.
+Water can move between vapor and droplets, but no rain falls out.
+
 Start with a subsaturated parcel. Give each dry-radius class its represented
 particle count and specify the fixed mass of dry air. The following CPU
 calculation records ten seconds of ascent. It writes a CSV and a sibling JSON
@@ -289,9 +292,14 @@ record checks consistency with those inputs. Wet-radius and liquid histories
 in the JSON are optional comparisons. Direct `liquid` is kg/kg dry air, while
 replay `liquid` is kg per parcel. Multiply the direct result by `dry_air_mass`
 before comparing them. In the ten-second example above, the largest class reaches
-about 0.3151 µm in both runs. Positive `water_exchange` means water entered the
-droplets. Positive `water_restored` means the prescribed vapor reservoir
-supplied water to the parcel.
+about 0.3151 µm in both runs.
+
+Positive `water_exchange` means water entered the droplets. In replay,
+`water_restored` tracks the net change in total water since the start.
+A positive value means the prescribed vapor reservoir supplied water to
+the parcel. A negative value means replay removed water to match the
+prescribed vapor record. No particles leave with that water. If you need
+rain to remove particles, supply a separate removal step.
 
 ## Advance droplets through a chamber interval
 
