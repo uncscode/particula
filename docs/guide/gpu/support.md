@@ -402,7 +402,10 @@ as the [CPU calculation](../processes/wall-loss.md#distinguish-deposition-from-d
 for gas or expected particle counts. Binomial particle survival alone
 does not select that reference. For neutral deposition, the report follows
 the chamber shape, including a cylinder evaluated with equivalent box
-widths. Charged and coupled walls receive no geometry credit here.
+widths. An optimized sphere needs positive removal for geometry credit.
+The same zero sink can result from a transport guard that skips the model
+or from a valid step in which all particles survive. Charged and coupled
+walls receive no geometry credit here.
 
 With live particles, optimized CUDA steps credit Warp for the tile reductions
 that sum losses and find the smallest surviving count. The reference step
@@ -413,8 +416,8 @@ Warp CPU (`.cpu`) from CUDA (`.cuda`).
 
 The native CPU statistical loss process currently emits no observations,
 including when it runs through explicit CPU fallback. The standalone CPU
-decay helper has its own coverage. Other direct
-kernels and the coupled statistical pipeline remain outside this coverage.
+decay helper has its own coverage. Other direct kernels and the coupled
+statistical pipeline remain outside this coverage.
 
 ## Statistical GPU algorithm modes and edge behavior
 

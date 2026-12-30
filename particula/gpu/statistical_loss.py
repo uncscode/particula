@@ -83,15 +83,18 @@ def _record_loss(values, gas, dilution, geometry, stochastic, *, optimized):
     # or +inf for an empty box, depending on the reduction. A complete
     # removal still has a positive sink even though no members survive.
     smallest = values[:, -1]
+    removed = np.any(values[:, 0] > 0)
     live = np.isfinite(values[:, :-1]).all() and (
-        np.any(values[:, 0] > 0)
-        or np.any(np.isfinite(smallest) & (smallest > 0))
+        removed or np.any(np.isfinite(smallest) & (smallest > 0))
     )
     if dilution is not None and (gas.size or (live and not stochastic)):
         mark("dilution.decay")
     if not live:
         return
-    if geometry is not None:
+    # The fast sphere can return zero before evaluating the model, e.g.
+    # when the mean free path underflows. Survivors alone cannot tell us.
+    guarded = optimized and geometry == "spherical"
+    if geometry is not None and (not guarded or removed):
         mark(f"wall.{geometry}")
     mark(
         "loss.statistical.binomial"
