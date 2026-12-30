@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 4.917440332937986,
-  "package_source_sha256": "cd3ecfc9d2439bf60cc75aa3c95205e551eee6b8162e4411343fe625d92494b4",
-  "scientific_source_sha256": "42f45301fa59cbbc79ae9283bc4a3fd88e6d9e4cd3f596246c96673176ac102a",
+  "elapsed_seconds": 3.8090202019084245,
+  "package_source_sha256": "a909c63655f640ce5c7a488301ba5310ae7cffca2baef3426acab1d9401bd4bb",
+  "scientific_source_sha256": "eaec52af195446d2477dc99b9605740849c4d81564cf10003e96060c20020836",
   "input_sha256": {
     "scripts/antarctic_ccn/analysis.py": "a57e4aafa5a73c72a23a97a0cdd1ee1def7cab3c3e281f652876cdd4db5898ff",
     "scripts/antarctic_ccn/model.py": "47e190f81b290fd100d43a6595b2fb1d6348506b5c38115f72ed1695775f7842",
@@ -20,9 +20,9 @@
   "example": "antarctic-ccn-uncertainty",
   "fingerprint": "072ee9c0518a1ac5f1a2edf43b5410e04b0361433fd7e5801fb4fe8898bfe272",
   "source": "docs/studies/literature/antarctic-ccn/uncertainty.py",
-  "revision": "b17475ad11d308c0400f92f2ed3cd8825f084141",
+  "revision": "4fac905667f334e16d07382ae985697aefc4ffa1",
   "package_dirty": false,
-  "executed_at": "2026-12-30T10:17:50.350162+00:00",
+  "executed_at": "2026-12-30T11:18:09.561519+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
