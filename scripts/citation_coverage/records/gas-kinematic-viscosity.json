@@ -14,7 +14,7 @@
   "symbols": {
     "<module>": {
       "decisions": [
-        {"branch": "module binding", "status": "no-independent-claim", "reason": "Imports and public exports select no calculation. Only completed direct queries qualify."}
+        {"branch": "module binding", "status": "no-independent-claim", "reason": "Imports and public exports select no calculation. Direct queries and accepted native shear steps have separate observation boundaries."}
       ],
       "calls": {}
     },

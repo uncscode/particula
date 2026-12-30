@@ -116,7 +116,8 @@ def get_clausius_clapeyron_vapor_pressure(
         ```
 
     References:
-        - https://en.wikipedia.org/wiki/Clausius%E2%80%93Clapeyron_relation
+        - Flowers et al. (2019), Chemistry 2e, Section 10.3, two-point form.
+          https://openstax.org/books/chemistry-2e/pages/10-3-phase-transitions
     """
     return pressure_initial * np.exp(
         (latent_heat / gas_constant)

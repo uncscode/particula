@@ -51,6 +51,10 @@ def get_lagrangian_taylor_microscale_time(
         ```
     Returns:
         Lagrangian Taylor microscale time [s]
+
+    References:
+        - Ayala, Rosa and Wang (2008), Eq. (59).
+          https://doi.org/10.1088/1367-2630/10/7/075016
     """
     return kolmogorov_time * np.sqrt(
         (2 * re_lambda) / (15**0.5 * accel_variance)
@@ -101,7 +105,8 @@ def get_taylor_microscale(
         ```
 
     References:
-        - https://en.wikipedia.org/wiki/Taylor_microscale
+        - Ayala, Rosa and Wang (2008), Table 2, p. 39.
+          https://doi.org/10.1088/1367-2630/10/7/075016
     """
     return fluid_rms_velocity * np.sqrt(
         (15 * kinematic_viscosity) / turbulent_dissipation
@@ -148,6 +153,7 @@ def get_taylor_microscale_reynolds_number(
         ```
 
     References:
-        - https://en.wikipedia.org/wiki/Taylor_microscale
+        - Ayala, Rosa and Wang (2008), Table 2, p. 39.
+          https://doi.org/10.1088/1367-2630/10/7/075016
     """
     return (fluid_rms_velocity * taylor_microscale) / kinematic_viscosity

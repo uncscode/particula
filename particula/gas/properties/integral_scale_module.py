@@ -19,8 +19,8 @@ def get_lagrangian_integral_time(
 ) -> Union[float, NDArray[np.float64]]:
     """Calculate the Lagrangian integral timescale.
 
-    The Lagrangian integral timescale is a measure of the time it takes for
-    a fluid particle to travel a distance equal to the integral length scale.
+    This model estimates the time integral of the normalized velocity
+    autocorrelation along a fluid trajectory.
 
     - T_L = (u'²) / ε
         - T_L is Lagrangian integral timescale [s].
@@ -44,9 +44,8 @@ def get_lagrangian_integral_time(
         ```
 
     References:
-        - Townsend, A. A., "The Structure of Turbulent Shear Flow," 2nd ed.,
-          Cambridge University Press, 1976. [Check this reference]
-        - Wikipedia contributors, "Turbulence," Wikipedia.
+        - Ayala, Rosa and Wang (2008), Table 2, p. 39.
+          https://doi.org/10.1088/1367-2630/10/7/075016
     """
     return (fluid_rms_velocity**2) / turbulent_dissipation
 
@@ -86,7 +85,7 @@ def get_eulerian_integral_length(
         ```
 
     References:
-        - Hinze, J. O., "Turbulence," McGraw-Hill, 1975. [Check this reference]
-        - Wikipedia contributors, "Turbulence," Wikipedia.
+        - Ayala, Rosa and Wang (2008), Table 2, p. 39.
+          https://doi.org/10.1088/1367-2630/10/7/075016
     """
     return 0.5 * (fluid_rms_velocity**3) / turbulent_dissipation
