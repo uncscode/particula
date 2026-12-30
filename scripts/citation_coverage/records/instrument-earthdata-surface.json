@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "module": "particula/instruments/earthdata_surface.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "instruments/methods.json",
+  "imports": [
+    "from collections.abc import Iterator",
+    "from contextlib import contextmanager",
+    "from dataclasses import dataclass",
+    "from netCDF4 import Dataset",
+    "from particula.instruments.earthdata_optics import _FULL_AXIS, _window",
+    "from pathlib import Path",
+    "from shutil import copyfileobj",
+    "from tempfile import TemporaryDirectory",
+    "from zipfile import ZipFile",
+    "import csv",
+    "import numpy as np",
+    "import pyreadr",
+    "import re"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "status": "outside-scope", "reason": "Gridded surface estimates and fire inventories are outside the direct instrument reader topic."}
+      ],
+      "calls": {}
+    },
+    "SurfacePM": {
+      "decisions": [
+        {"branch": "SurfacePM", "status": "no-independent-claim", "reason": "Carry a georeferenced annual mass field."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define a record or resource lifetime without reading observations."}
+      }
+    },
+    "FireEmissions": {
+      "decisions": [
+        {"branch": "FireEmissions", "status": "no-independent-claim", "reason": "Carry gridded monthly mass per area with native cell areas."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define a record or resource lifetime without reading observations."}
+      }
+    },
+    "_member": {
+      "decisions": [
+        {"branch": "member", "status": "no-independent-claim", "reason": "Use one local file or extract one selected archive member."}
+      ],
+      "calls": {
+        "Path": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "TemporaryDirectory": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "ZipFile": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "archive.namelist": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "archive.open": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "copyfileobj": {"status": "reviewed", "reason": "Use one local file or extract one selected archive member."},
+        "dest.open": {"status": "reviewed", "reason": "Use one local file or extract one selected archive member."},
+        "len": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _member."},
+        "n.lower": {"status": "reviewed", "reason": "Use one local file or extract one selected archive member."},
+        "n.lower().endswith": {"status": "reviewed", "reason": "Use one local file or extract one selected archive member."},
+        "path.suffix.lower": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."}
+      }
+    },
+    "read_sedac_pm25": {
+      "decisions": [
+        {"branch": "read sedac pm25", "status": "outside-scope", "reason": "Read estimated annual PM2.5 mass and convert micrograms per cubic metre to kg per cubic metre without performing a retrieval."}
+      ],
+      "calls": {
+        "Dataset": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "Path": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "SurfacePM": {"status": "reviewed", "reason": "Delegate to the reviewed SurfacePM path in this module."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_member": {"status": "reviewed", "reason": "Delegate to the reviewed _member path in this module."},
+        "_window": {"status": "reviewed", "reason": "Validate a contiguous native grid slice."},
+        "getattr": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_sedac_pm25."},
+        "int": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_sedac_pm25."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize inputs for array arithmetic without changing units."},
+        "np.ma.asarray": {"status": "reviewed", "reason": "Preserve or inspect the supplied missing-value mask."},
+        "np.ma.asarray(variable[y, x], dtype=float).filled": {"status": "reviewed", "reason": "Preserve or inspect the supplied missing-value mask."},
+        "str": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_sedac_pm25."}
+      }
+    },
+    "read_sedac_component": {
+      "decisions": [
+        {"branch": "read sedac component", "status": "outside-scope", "reason": "Decode supplied urban or regional composition fields from the selected table."}
+      ],
+      "calls": {
+        "Path": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "SurfacePM": {"status": "reviewed", "reason": "Delegate to the reviewed SurfacePM path in this module."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_member": {"status": "reviewed", "reason": "Delegate to the reviewed _member path in this module."},
+        "area.lower": {"status": "reviewed", "reason": "Decode supplied urban or regional composition fields from the selected table."},
+        "frame['lat'].to_numpy": {"status": "reviewed", "reason": "Decode supplied urban or regional composition fields from the selected table."},
+        "frame['lon'].to_numpy": {"status": "reviewed", "reason": "Decode supplied urban or regional composition fields from the selected table."},
+        "frame[column].to_numpy": {"status": "reviewed", "reason": "Decode supplied urban or regional composition fields from the selected table."},
+        "int": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_sedac_component."},
+        "match.groups": {"status": "reviewed", "reason": "Decode supplied urban or regional composition fields from the selected table."},
+        "pyreadr.read_r": {"status": "reviewed", "reason": "Decode supplied urban or regional composition fields from the selected table."},
+        "re.fullmatch": {"status": "reviewed", "reason": "Match the declared header, field or identifier syntax."},
+        "set": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_sedac_component."},
+        "species.lower": {"status": "reviewed", "reason": "Decode supplied urban or regional composition fields from the selected table."},
+        "species.upper": {"status": "reviewed", "reason": "Decode supplied urban or regional composition fields from the selected table."},
+        "str": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_sedac_component."}
+      }
+    },
+    "read_gfed_emissions": {
+      "decisions": [
+        {"branch": "read gfed emissions", "status": "outside-scope", "reason": "Weight dry matter by fire-type fractions and species factors for monthly emissions in kg per square metre. This is an emissions model calculation."}
+      ],
+      "calls": {
+        "Dataset": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "FireEmissions": {"status": "reviewed", "reason": "Delegate to the reviewed FireEmissions path in this module."},
+        "Path": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_window": {"status": "reviewed", "reason": "Validate a contiguous native grid slice."},
+        "any": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_gfed_emissions."},
+        "csv.reader": {"status": "reviewed", "reason": "Weight dry matter by fire-type fractions and species factors for monthly emissions in kg per square metre."},
+        "factors.open": {"status": "reviewed", "reason": "Weight dry matter by fire-type fractions and species factors for monthly emissions in kg per square metre."},
+        "float": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_gfed_emissions."},
+        "int": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_gfed_emissions."},
+        "len": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_gfed_emissions."},
+        "next": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_gfed_emissions."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize inputs for array arithmetic without changing units."},
+        "r[0].strip": {"status": "reviewed", "reason": "Weight dry matter by fire-type fractions and species factors for monthly emissions in kg per square metre."},
+        "re.fullmatch": {"status": "reviewed", "reason": "Match the declared header, field or identifier syntax."},
+        "sum": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_gfed_emissions."},
+        "zip": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_gfed_emissions."}
+      }
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "module": "particula/instruments/__init__.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "instruments/methods.json",
+  "imports": [
+    "from importlib import import_module",
+    "from particula.instruments.arm_aerosol import read_arm_aerosol",
+    "from particula.instruments.arm_aerosol_catalog import ARM_AEROSOL_INSTRUMENTS, ArmAerosolInstrument",
+    "from particula.instruments.arm_met import arm_environment_from_fields, read_arm_environment",
+    "from particula.instruments.atom_amp import read_atom_amp",
+    "from particula.instruments.earthdata_flight import read_earthdata_flight",
+    "from particula.instruments.frozen_wells import ImmersionActivity, infer_immersion_activity",
+    "from particula.instruments.instrument import Instrument",
+    "from particula.instruments.mobility_sizer import MobilitySizer, read_mobility_sizer",
+    "from particula.instruments.particle_counter import ParticleCounter, read_particle_counter",
+    "from typing import TYPE_CHECKING"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "status": "no-independent-claim", "reason": "Export instruments and immutable ARM channel profiles without selecting an observation."}
+      ],
+      "calls": {}
+    },
+    "__getattr__": {
+      "decisions": [
+        {"branch": "getattr", "status": "no-independent-claim", "reason": "Import optional data readers on demand. Resolving a function does not call it."}
+      ],
+      "calls": {
+        "AttributeError": {"status": "reviewed", "reason": "Import optional data readers on demand."},
+        "getattr": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for __getattr__."},
+        "globals": {"status": "reviewed", "reason": "Import optional data readers on demand."},
+        "import_module": {"status": "reviewed", "reason": "Import optional data readers on demand."}
+      }
+    }
+  }
+}

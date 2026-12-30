@@ -1,0 +1,140 @@
+[
+  {
+    "id": "TSI3010",
+    "type": "document",
+    "title": "Model 3010 Condensation Particle Counter Instruction Manual",
+    "author": [
+      {"literal": "TSI Incorporated"}
+    ],
+    "issued": {"date-parts": [[2002, 8]]},
+    "note": "P/N 1933010, Revision F",
+    "URL": "https://ethz.ch/content/dam/ethz/special-interest/usys/iac/iac-dam/documents/edu/courses/atmospheric_physics_lab_work/TSI-3010.pdf"
+  },
+  {
+    "id": "SinghKuangCPC",
+    "type": "document",
+    "title": "Condensation Particle Counter (CPC) Instrument Handbook",
+    "author": [
+      {"family": "Singh", "given": "A."},
+      {"family": "Kuang", "given": "C."}
+    ],
+    "issued": {"date-parts": [[2024, 4]]},
+    "note": "DOE/SC-ARM-TR-145",
+    "URL": "https://www.arm.gov/publications/tech_reports/handbooks/cpc_handbook.pdf"
+  },
+  {
+    "id": "UinEnekwizuCCN",
+    "type": "document",
+    "title": "Cloud Condensation Nuclei Particle Counter Instrument Handbook",
+    "author": [
+      {"family": "Uin", "given": "J."},
+      {"family": "Enekwizu", "given": "O. Y."}
+    ],
+    "issued": {"date-parts": [[2024, 4]]},
+    "note": "DOE/SC-ARM-TR-168",
+    "URL": "https://www.arm.gov/publications/tech_reports/handbooks/ccn_handbook.pdf"
+  },
+  {
+    "id": "ShillingLevin2023",
+    "type": "document",
+    "title": "Scanning Mobility Particle Sizer (SMPS)-Aerodynamic Particle Sizer (APS) Merged Size Distribution (mergedsmpsaps) Value-Added Product Report",
+    "author": [
+      {"family": "Shilling", "given": "J. E."},
+      {"family": "Levin", "given": "M. S."}
+    ],
+    "issued": {"date-parts": [[2023, 12]]},
+    "note": "DOE/SC-ARM-TR-294",
+    "URL": "https://www.arm.gov/publications/tech_reports/doe-sc-arm-tr-294.pdf"
+  },
+  {
+    "id": "UinUHSAS",
+    "type": "document",
+    "title": "Ultra-High-Sensitivity Aerosol Spectrometer Instrument Handbook",
+    "author": [
+      {"family": "Uin", "given": "J."}
+    ],
+    "issued": {"date-parts": [[2024, 4]]},
+    "note": "DOE/SC-ARM-TR-163",
+    "URL": "https://www.arm.gov/publications/tech_reports/handbooks/uhsas_handbook.pdf"
+  },
+  {
+    "id": "GoldbergerPCASP",
+    "type": "document",
+    "title": "Passive Cavity Aerosol Spectrometer Probe Aboard Aircraft (PCASP-AIR) with Signal Processing Package 200 Instrument Handbook",
+    "author": [
+      {"family": "Goldberger", "given": "L."}
+    ],
+    "issued": {"date-parts": [[2020, 4]]},
+    "note": "DOE/SC-ARM-TR-241",
+    "URL": "https://www.arm.gov/publications/tech_reports/handbooks/doe-sc-arm-tr-241.pdf"
+  },
+  {
+    "id": "Petters2026POPS",
+    "type": "document",
+    "title": "Network of Modified Portable Optical Particle Spectrometers Instrument Handbook",
+    "author": [
+      {"family": "Petters", "given": "S. S."},
+      {"family": "Petters", "given": "M. D."}
+    ],
+    "issued": {"date-parts": [[2026, 1]]},
+    "note": "DOE/SC-ARM-TR-328",
+    "URL": "https://www.osti.gov/servlets/purl/3012391"
+  },
+  {
+    "id": "Collins2013Coincidence",
+    "type": "article-journal",
+    "title": "A New Coincidence Correction Method for Condensation Particle Counters",
+    "author": [
+      {"family": "Collins", "given": "Aaron M."},
+      {"family": "Dick", "given": "William D."},
+      {"family": "Romay", "given": "Francisco J."}
+    ],
+    "issued": {"date-parts": [[2013]]},
+    "volume": "47",
+    "page": "177-182",
+    "DOI": "10.1080/02786826.2012.737049",
+    "container-title": "Aerosol Science and Technology"
+  },
+  {
+    "id": "Brock2019ATom",
+    "type": "article-journal",
+    "title": "Aerosol size distributions during the Atmospheric Tomography Mission (ATom): methods, uncertainties, and data products",
+    "author": [
+      {"family": "Brock", "given": "C. A."},
+      {"family": "Williamson", "given": "C."},
+      {"family": "Kupc", "given": "A."},
+      {"family": "Froyd", "given": "K. D."},
+      {"family": "Erdesz", "given": "F."},
+      {"family": "Wagner", "given": "N."},
+      {"family": "Richardson", "given": "M."},
+      {"family": "Schwarz", "given": "J. P."},
+      {"family": "Gao", "given": "R.-S."},
+      {"family": "Katich", "given": "J. M."},
+      {"family": "Campuzano-Jost", "given": "P."},
+      {"family": "Nault", "given": "B. A."},
+      {"family": "Schroder", "given": "J. C."},
+      {"family": "Jimenez", "given": "J. L."},
+      {"family": "Weinzierl", "given": "B."},
+      {"family": "Dollner", "given": "M."},
+      {"family": "Bui", "given": "T."},
+      {"family": "Murphy", "given": "D. M."}
+    ],
+    "issued": {"date-parts": [[2019, 6, 6]]},
+    "volume": "12",
+    "page": "3081-3099",
+    "DOI": "10.5194/amt-12-3081-2019",
+    "container-title": "Atmospheric Measurement Techniques"
+  },
+  {
+    "id": "LyapustinWangMAIAC61",
+    "type": "document",
+    "title": "MODIS Multi-Angle Implementation of Atmospheric Correct (MAIAC) Data User's Guide",
+    "author": [
+      {"family": "Lyapustin", "given": "Alexei"},
+      {"family": "Wang", "given": "Yujie"}
+    ],
+    "issued": {"date-parts": [[2022, 11]]},
+    "note": "Collection 6.1, Version 3.1",
+    "URL": "https://modis-land.gsfc.nasa.gov/pdf/MCD19_UserGuide_C61_V3.1.pdf"
+  }
+]

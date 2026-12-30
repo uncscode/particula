@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "module": "particula/instruments/earthdata_intercomparison.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "instruments/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "from datetime import date",
+    "from itertools import chain, islice",
+    "from particula.citations._collection import mark",
+    "from pathlib import Path",
+    "import numpy as np",
+    "import re"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "status": "no-independent-claim", "reason": "Load the paired measurement and model reader without selecting either branch."}
+      ],
+      "calls": {}
+    },
+    "FlightNumberDistribution": {
+      "decisions": [
+        {"branch": "FlightNumberDistribution", "status": "no-independent-claim", "reason": "Carry native dry diameter centers, edges, pressure, time and number per bin at standard conditions."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define a record or resource lifetime without reading observations."}
+      }
+    },
+    "_rows": {
+      "decisions": [
+        {"branch": "rows", "status": "no-independent-claim", "reason": "Read a contiguous scan window, treating empty observed tabular cells as missing."}
+      ],
+      "calls": {
+        "'\\t'.join": {"status": "reviewed", "reason": "Read a contiguous scan window, treating empty observed tabular cells as missing."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "chain": {"status": "reviewed", "reason": "Read a contiguous scan window, treating empty observed tabular cells as missing."},
+        "f.readline": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "f.readline().strip": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "f.readline().strip().split": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "islice": {"status": "reviewed", "reason": "Read a contiguous scan window, treating empty observed tabular cells as missing."},
+        "next": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _rows."},
+        "np.loadtxt": {"status": "reviewed", "reason": "Decode numeric observation rows."},
+        "path.open": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "row.rstrip": {"status": "reviewed", "reason": "Read a contiguous scan window, treating empty observed tabular cells as missing."},
+        "row.rstrip('\\r\\n').split": {"status": "reviewed", "reason": "Read a contiguous scan window, treating empty observed tabular cells as missing."}
+      }
+    },
+    "_check_model_bins": {
+      "decisions": [
+        {"branch": "check model bins", "status": "no-independent-claim", "reason": "Require 40 ordered APM channels and accept the four known repeated labels in position."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "all": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _check_model_bins."},
+        "enumerate": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _check_model_bins."},
+        "len": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _check_model_bins."},
+        "re.fullmatch": {"status": "reviewed", "reason": "Match the declared header, field or identifier syntax."}
+      }
+    },
+    "_check_window": {
+      "decisions": [
+        {"branch": "check window", "status": "no-independent-claim", "reason": "Reject empty, stepped or negative scan selections."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _check_window."}
+      }
+    },
+    "read_atom_intercomparison": {
+      "decisions": [
+        {"branch": "atom.observed", "status": "mapped", "reason": "Match the deployment and SDparams clock, check log10 widths against edges and multiply by stated widths before converting cm⁻³ to m⁻³. Exclude negative concentrations.", "scope": "instrument.atom.observed"},
+        {"branch": "atom.model", "status": "mapped", "reason": "Keep model per-bin number without width scaling. Match APM dry diameters to columns, use file date and scan time and convert hPa to Pa.", "scope": "instrument.atom.model"}
+      ],
+      "calls": {
+        "(data[:, 2] * 3600 + data[:, 3] * 60 + data[:, 4]).astype": {"status": "reviewed", "reason": "NumPy array operation for read_atom_intercomparison within the units and checks above."},
+        "FlightNumberDistribution": {"status": "reviewed", "reason": "Delegate to the reviewed FlightNumberDistribution path in this module."},
+        "Path": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_check_model_bins": {"status": "reviewed", "reason": "Delegate to the reviewed _check_model_bins path in this module."},
+        "_check_window": {"status": "reviewed", "reason": "Delegate to the reviewed _check_window path in this module."},
+        "_rows": {"status": "reviewed", "reason": "Delegate to the reviewed _rows path in this module."},
+        "date": {"status": "reviewed", "reason": "Interpret calendar fields."},
+        "diameters.open": {"status": "reviewed", "reason": "Match the deployment and SDparams clock, check log10 widths against edges and multiply by stated widths before converting cm⁻³ to m⁻³."},
+        "enumerate": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_atom_intercomparison."},
+        "f.readline": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "f.readline().split": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "int": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_atom_intercomparison."},
+        "len": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_atom_intercomparison."},
+        "mark": {"status": "reviewed", "reason": "Record the selected scope only in an active collector after successful validation."},
+        "np.all": {"status": "reviewed", "reason": "Check the elementwise condition across the entire array."},
+        "np.allclose": {"status": "reviewed", "reason": "Compare supplied bin widths with base-ten edge differences."},
+        "np.array": {"status": "reviewed", "reason": "Construct an array of field or coordinate values."},
+        "np.datetime64": {"status": "reviewed", "reason": "Construct an absolute time on the chosen epoch."},
+        "np.diff": {"status": "reviewed", "reason": "Difference adjacent edge coordinates."},
+        "np.genfromtxt": {"status": "reviewed", "reason": "Read the companion dry diameter table."},
+        "np.isfinite": {"status": "reviewed", "reason": "Identify invalid numeric samples or metadata."},
+        "np.isfinite(seconds).all": {"status": "reviewed", "reason": "Check all entries for nonfinite data."},
+        "np.log10": {"status": "reviewed", "reason": "Compute logarithmic diameter widths or their edge coordinates in base ten."},
+        "np.rint": {"status": "reviewed", "reason": "Round timestamps to the target clock resolution."},
+        "np.rint(seconds * 1000).astype": {"status": "reviewed", "reason": "Round elapsed time to the selected timestamp resolution."},
+        "np.where": {"status": "reviewed", "reason": "Select the indicated branch or mask invalid samples elementwise."},
+        "re.fullmatch": {"status": "reviewed", "reason": "Match the declared header, field or identifier syntax."}
+      }
+    }
+  }
+}

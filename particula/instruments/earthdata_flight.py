@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 import polars as pl
 
+from particula.citations._collection import mark
 from particula.data.measurement import Measurement
 from particula.data.profile import digest
 from particula.data.sources.earthdata_catalog import aerosol_products
@@ -55,6 +56,17 @@ _STREAMS = {
     ),
 }
 
+_MEASUREMENTS = {
+    "cpc": "instrument.cpc",
+    "ccn": "instrument.ccn",
+    "aps": "instrument.aps",
+    "smps": "instrument.smps",
+    "pcasp": "instrument.pcasp",
+    "uhsas": "instrument.uhsas",
+    "las": "instrument.las",
+    "sp2": "instrument.atom.sp2",
+    "palms": "instrument.atom.palms",
+}
 _BIN_PATTERNS = {
     "aps": r"APS_[Bb]in(\d+)(?:_stdPT)?",
     "las": r"LAS_Bin(\d+)",
@@ -267,7 +279,7 @@ def read_earthdata_flight(path: str | Path) -> Measurement:
         spec, grids, spectral_columns = _spectrum(table, instrument, indices)
         profile["spectrum"] = spec
         columns.extend(spectral_columns)
-    return table.product(
+    result = table.product(
         profile,
         grids,
         columns,
@@ -276,3 +288,13 @@ def read_earthdata_flight(path: str | Path) -> Measurement:
         version=product.version,
         citation=f"https://cmr.earthdata.nasa.gov/search/concepts/{product.collection_id}.html",
     )
+    if instrument in _MEASUREMENTS:
+        mark(_MEASUREMENTS[instrument])
+    if indices:
+        if spec["source_quantity"] == "number_per_bin":
+            mark("instrument.normalize")
+        else:
+            mark("instrument.per_decade")
+        if instrument == "uhsas":
+            mark("instrument.uhsas.widths")
+    return result

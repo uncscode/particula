@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "module": "particula/instruments/earthdata_station.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "instruments/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "from io import TextIOWrapper",
+    "from itertools import chain",
+    "from particula.citations._collection import successful",
+    "from pathlib import Path",
+    "from zipfile import ZipFile",
+    "import csv",
+    "import numpy as np",
+    "import re"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "status": "no-independent-claim", "reason": "Load the station product type without opening an archive."}
+      ],
+      "calls": {}
+    },
+    "StationOpticalDepth": {
+      "decisions": [
+        {"branch": "StationOpticalDepth", "status": "no-independent-claim", "reason": "Carry dimensionless depth, station location and wavelength labels."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define a record or resource lifetime without reading observations."}
+      }
+    },
+    "read_safari_aeronet": {
+      "decisions": [
+        {"branch": "safari", "status": "mapped", "reason": "Require the SAFARI AERONET header, site, Level 2.0 and AOT bands. Preserve zero and replace the local missing sentinel −100 with NaN. No new quality assessment or spectral retrieval.", "scope": "instrument.safari"}
+      ],
+      "calls": {
+        "Path": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "StationOpticalDepth": {"status": "reviewed", "reason": "Delegate to the reviewed StationOpticalDepth path in this module."},
+        "TextIOWrapper": {"status": "reviewed", "reason": "Require the SAFARI AERONET header, site, Level 2.0 and AOT bands."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "ZipFile": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "archive.open": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "chain": {"status": "reviewed", "reason": "Require the SAFARI AERONET header, site, Level 2.0 and AOT bands."},
+        "csv.DictReader": {"status": "reviewed", "reason": "Require the SAFARI AERONET header, site, Level 2.0 and AOT bands."},
+        "float": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_safari_aeronet."},
+        "int": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_safari_aeronet."},
+        "len": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_safari_aeronet."},
+        "line.startswith": {"status": "reviewed", "reason": "Require the SAFARI AERONET header, site, Level 2.0 and AOT bands."},
+        "line.strip": {"status": "reviewed", "reason": "Require the SAFARI AERONET header, site, Level 2.0 and AOT bands."},
+        "np.array": {"status": "reviewed", "reason": "Construct an array of field or coordinate values."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize inputs for array arithmetic without changing units."},
+        "np.asarray(values, dtype=float).reshape": {"status": "reviewed", "reason": "Align the array shape with the scan and channel layout."},
+        "re.fullmatch": {"status": "reviewed", "reason": "Match the declared header, field or identifier syntax."},
+        "stream.readline": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "stream.readline().strip": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "successful": {"status": "reviewed", "reason": "The decorator commits only a normal synchronous return."},
+        "times.append": {"status": "reviewed", "reason": "Require the SAFARI AERONET header, site, Level 2.0 and AOT bands."},
+        "values.append": {"status": "reviewed", "reason": "Require the SAFARI AERONET header, site, Level 2.0 and AOT bands."}
+      }
+    }
+  }
+}

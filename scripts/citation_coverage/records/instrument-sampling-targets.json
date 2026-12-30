@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "module": "particula/instruments/sampling_targets.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "instruments/methods.json",
+  "imports": [
+    "from collections.abc import Sequence",
+    "from numpy.typing import ArrayLike, NDArray",
+    "from scipy.special import ndtr",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "status": "outside-scope", "reason": "Nominal occupational sampling conventions are separate from measured spectra or instrument calibrations."}
+      ],
+      "calls": {}
+    },
+    "_has_masked_diameter": {
+      "decisions": [
+        {"branch": "has masked diameter", "status": "no-independent-claim", "reason": "Check nested masks before converting diameters."}
+      ],
+      "calls": {
+        "_has_masked_diameter": {"status": "reviewed", "reason": "Preserve or inspect the supplied missing-value mask."},
+        "any": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _has_masked_diameter."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _has_masked_diameter."},
+        "np.ma.is_masked": {"status": "reviewed", "reason": "Preserve or inspect the supplied missing-value mask."}
+      }
+    },
+    "_sampling_fraction": {
+      "decisions": [
+        {"branch": "sampling fraction", "status": "outside-scope", "reason": "Use aerodynamic diameter through 100 micrometres and optionally apply one conditional normal tail."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_has_masked_diameter": {"status": "reviewed", "reason": "Preserve or inspect the supplied missing-value mask."},
+        "float": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _sampling_fraction."},
+        "ndtr": {"status": "reviewed", "reason": "Evaluate the conditional normal tail directly."},
+        "np.all": {"status": "reviewed", "reason": "Check the elementwise condition across the entire array."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize inputs for array arithmetic without changing units."},
+        "np.exp": {"status": "reviewed", "reason": "Evaluate the exponential factor in the stated model."},
+        "np.float64": {"status": "reviewed", "reason": "Set double precision for the inclusive endpoint and unit conversion."},
+        "np.log": {"status": "reviewed", "reason": "Evaluate the natural logarithm of aerodynamic diameter in micrometres."}
+      }
+    },
+    "get_inhalable_fraction": {
+      "decisions": [
+        {"branch": "get inhalable fraction", "status": "outside-scope", "reason": "Evaluate the ambient inhalability target alone."}
+      ],
+      "calls": {
+        "_sampling_fraction": {"status": "reviewed", "reason": "Delegate to the reviewed _sampling_fraction path in this module."}
+      }
+    },
+    "get_thoracic_fraction": {
+      "decisions": [
+        {"branch": "get thoracic fraction", "status": "outside-scope", "reason": "Include inhalability and the thoracic conditional fraction."}
+      ],
+      "calls": {
+        "_sampling_fraction": {"status": "reviewed", "reason": "Delegate to the reviewed _sampling_fraction path in this module."}
+      }
+    },
+    "get_respirable_fraction": {
+      "decisions": [
+        {"branch": "get respirable fraction", "status": "outside-scope", "reason": "Include inhalability and the respirable conditional fraction."}
+      ],
+      "calls": {
+        "_sampling_fraction": {"status": "reviewed", "reason": "Delegate to the reviewed _sampling_fraction path in this module."}
+      }
+    }
+  }
+}

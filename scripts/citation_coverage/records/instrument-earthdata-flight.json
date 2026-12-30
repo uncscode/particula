@@ -1,0 +1,149 @@
+{
+  "schema_version": 1,
+  "module": "particula/instruments/earthdata_flight.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "instruments/methods.json",
+  "imports": [
+    "from particula.citations._collection import mark",
+    "from particula.data.measurement import Measurement",
+    "from particula.data.profile import digest",
+    "from particula.data.sources.earthdata_catalog import aerosol_products",
+    "from particula.instruments._icartt import read_flight_table",
+    "from pathlib import Path",
+    "import numpy as np",
+    "import polars as pl",
+    "import re"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "status": "no-independent-claim", "reason": "Pair mission and channel anchors with supported instruments. A profile and local revision alone cannot prove a dataset edition. Download evidence remains in data-products."}
+      ],
+      "calls": {
+        "tuple": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for <module>."}
+      }
+    },
+    "_profile": {
+      "decisions": [
+        {"branch": "profile", "status": "no-independent-claim", "reason": "Match the first supported science anchor within the declared campaign. Catalog metadata carried in a manifest does not verify a download."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_STREAMS.items": {"status": "reviewed", "reason": "Iterate mission-specific channel anchors."},
+        "aerosol_products": {"status": "reviewed", "reason": "Match catalog metadata without assuming the local file was downloaded from that collection."},
+        "mission.casefold": {"status": "reviewed", "reason": "Match the first supported science anchor within the declared campaign."},
+        "next": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _profile."},
+        "table.manifest['campaign'].casefold": {"status": "reviewed", "reason": "Match the first supported science anchor within the declared campaign."}
+      }
+    },
+    "_centers": {
+      "decisions": [
+        {"branch": "centers", "status": "no-independent-claim", "reason": "Parse declared center diameters in nanometres."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "centers.append": {"status": "reviewed", "reason": "Store a reported bin center."},
+        "float": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _centers."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize inputs for array arithmetic without changing units."},
+        "re.search": {"status": "reviewed", "reason": "Match the declared header, field or identifier syntax."}
+      }
+    },
+    "_grid": {
+      "decisions": [
+        {"branch": "aps", "status": "mapped", "reason": "CAMP2Ex and KORUS-AQ use aerodynamic centers with 0.05 decades below 1000 nm and 0.1 at and above it. The header check is not a calibration.", "scope": "instrument.aps"},
+        {"branch": "smps", "status": "mapped", "reason": "ACTIVATE SMPS declares mobility midpoints and bounds in nm.", "scope": "instrument.smps"},
+        {"branch": "las", "status": "pending", "reason": "ACTIVATE LAS supplies optical midpoints and bounds, without a local response model.", "scope": "instrument.las"},
+        {"branch": "pcasp", "status": "mapped", "reason": "ORACLES PCASP provides optical limits in micrometres. Geometric centers are computed locally.", "scope": "instrument.pcasp"},
+        {"branch": "uhsas", "status": "mapped", "reason": "FIREX-AQ UHSAS uses thermodenuded optical channels with reported centers.", "scope": "instrument.uhsas"},
+        {"branch": "uhsas.widths", "status": "pending", "reason": "Variable widths are inferred from geometric midpoints and extrapolated end edges in log10 space. No charge inversion.", "scope": "instrument.uhsas.widths"}
+      ],
+      "calls": {
+        "'\\n'.join": {"status": "reviewed", "reason": "CAMP2Ex and KORUS-AQ use aerodynamic centers with 0.05 decades below 1000 nm and 0.1 at and above it."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_centers": {"status": "reviewed", "reason": "Delegate to the reviewed _centers path in this module."},
+        "all": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _grid."},
+        "bounds.tolist": {"status": "reviewed", "reason": "Store supplied bin bounds in metres."},
+        "centers.tolist": {"status": "reviewed", "reason": "Store centers in metres as ordinary metadata."},
+        "declared": {"status": "reviewed", "reason": "Parse comma-separated ACTIVATE diameter metadata."},
+        "float": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _grid."},
+        "len": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _grid."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize inputs for array arithmetic without changing units."},
+        "np.column_stack": {"status": "reviewed", "reason": "Pair lower and upper diameter limits."},
+        "np.diff": {"status": "reviewed", "reason": "Difference adjacent edge coordinates."},
+        "np.diff(edges).tolist": {"status": "reviewed", "reason": "Store decoded values as serializable metadata."},
+        "np.log10": {"status": "reviewed", "reason": "Compute logarithmic diameter widths or their edge coordinates in base ten."},
+        "np.sqrt": {"status": "reviewed", "reason": "Derive PCASP geometric midpoints from supplied optical bounds."},
+        "np.where": {"status": "reviewed", "reason": "Select the indicated branch or mask invalid samples elementwise."},
+        "np.where(centers_nm < 1000, 0.05, 0.1).tolist": {"status": "reviewed", "reason": "Store decoded values as serializable metadata."},
+        "pairs.append": {"status": "reviewed", "reason": "Pair the PCASP optical limits."},
+        "re.search": {"status": "reviewed", "reason": "Match the declared header, field or identifier syntax."},
+        "{'aps': 'aerodynamic', 'smps': 'electrical_mobility'}.get": {"status": "reviewed", "reason": "Look up the declared metadata or selector, retaining the specified default."}
+      }
+    },
+    "_grid.declared": {
+      "decisions": [
+        {"branch": "grid.declared", "status": "no-independent-claim", "reason": "Convert ACTIVATE grid comments from nm to m."}
+      ],
+      "calls": {
+        "float": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _grid.declared."},
+        "np.array": {"status": "reviewed", "reason": "Construct an array of field or coordinate values."},
+        "table.comments[key].split": {"status": "reviewed", "reason": "Convert ACTIVATE grid comments from nm to m."}
+      }
+    },
+    "_spectrum": {
+      "decisions": [
+        {"branch": "normalize", "status": "mapped", "reason": "Only PCASP divides per-bin concentrations by the log10 bound ratio.", "scope": "instrument.normalize"},
+        {"branch": "per decade", "status": "mapped", "reason": "All other spectrum profiles treat channels as number per decade. Multiply cm⁻³ by 10⁶ to get m⁻³ and retain per-bin QC.", "scope": "instrument.per_decade"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_grid": {"status": "reviewed", "reason": "Delegate to the reviewed _grid path in this module."},
+        "all": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _spectrum."},
+        "digest": {"status": "reviewed", "reason": "Bind provenance to bytes or normalized metadata without inferring a source."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize inputs for array arithmetic without changing units."},
+        "np.log10": {"status": "reviewed", "reason": "Compute logarithmic diameter widths or their edge coordinates in base ten."},
+        "pl.Series": {"status": "reviewed", "reason": "Construct or validate typed Polars columns for the selected scans."},
+        "pl.Series('dNdlogDp', values.ravel(), nan_to_null=True).reshape": {"status": "reviewed", "reason": "Align the array shape with the scan and channel layout."},
+        "pl.Series('qc_spectrum', table.flags[:, indices].ravel(), dtype=pl.Int64).reshape": {"status": "reviewed", "reason": "Align the array shape with the scan and channel layout."},
+        "pl.lit": {"status": "reviewed", "reason": "Construct or validate typed Polars columns for the selected scans."},
+        "pl.lit(grid_id).alias": {"status": "reviewed", "reason": "Construct or validate typed Polars columns for the selected scans."},
+        "table.descriptions[i].split": {"status": "reviewed", "reason": "Parse the channel unit for the selected conversion."},
+        "table.descriptions[i].split(',')[1].strip": {"status": "reviewed", "reason": "Parse the channel unit for the selected conversion."},
+        "table.flags[:, indices].ravel": {"status": "reviewed", "reason": "Align the array shape with the scan and channel layout."},
+        "u.startswith": {"status": "reviewed", "reason": "Parse the channel unit for the selected conversion."},
+        "values.ravel": {"status": "reviewed", "reason": "Align the array shape with the scan and channel layout."}
+      }
+    },
+    "read_earthdata_flight": {
+      "decisions": [
+        {"branch": "atom.sp2", "status": "mapped", "reason": "ATom BC_mass_90_550_nm is measured mass. Scale ng per standard cubic metre by 10⁻¹² for kg on the same basis.", "scope": "instrument.atom.sp2"},
+        {"branch": "atom.palms", "status": "mapped", "reason": "Distinguish organic mass, mixed particle mass and number fraction, using source units for SI scaling.", "scope": "instrument.atom.palms"},
+        {"branch": "cpc", "status": "mapped", "reason": "ACTIVATE CNgt3nm provides concentration. No 3010 pulse rate, flow calibration or coincidence model.", "scope": "instrument.cpc"},
+        {"branch": "ccn", "status": "mapped", "reason": "ACTIVATE N_CCN_stdPT is an archived droplet count concentration at reference conditions.", "scope": "instrument.ccn"},
+        {"branch": "other scalars", "status": "unresolved", "reason": "ACTIVATE PILS, AMS and nephelometer with PSAP, plus FIREX-AQ CRD and PAS, retain named channels. Known units are rescaled, unknown units pass through. The inlet and processing chains remain unverified."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_BIN_PATTERNS.get": {"status": "reviewed", "reason": "Choose a bin pattern only for spectral instruments."},
+        "_UNITS.get": {"status": "reviewed", "reason": "Check the declared source unit against the conversion table."},
+        "_profile": {"status": "reviewed", "reason": "Delegate to the reviewed _profile path in this module."},
+        "_spectrum": {"status": "reviewed", "reason": "Delegate to the reviewed _spectrum path in this module."},
+        "columns.extend": {"status": "reviewed", "reason": "Append the decoded values and quality flags."},
+        "description.split": {"status": "reviewed", "reason": "Parse the channel unit for the selected conversion."},
+        "description.split(',')[1].strip": {"status": "reviewed", "reason": "Parse the channel unit for the selected conversion."},
+        "enumerate": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_earthdata_flight."},
+        "fields.append": {"status": "reviewed", "reason": "Describe the next decoded field."},
+        "indices.append": {"status": "reviewed", "reason": "Retain channel indices in input order."},
+        "int": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_earthdata_flight."},
+        "len": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_earthdata_flight."},
+        "mark": {"status": "reviewed", "reason": "Record the selected scope only in an active collector after successful validation."},
+        "pl.Series": {"status": "reviewed", "reason": "Construct or validate typed Polars columns for the selected scans."},
+        "re.fullmatch": {"status": "reviewed", "reason": "Match the declared header, field or identifier syntax."},
+        "read_flight_table": {"status": "reviewed", "reason": "Decode ICARTT flags, multipliers and timestamps before interpreting channels."},
+        "table.product": {"status": "reviewed", "reason": "FlightTable.product validates the measurement with its source manifest and grid."},
+        "unit.endswith": {"status": "reviewed", "reason": "Parse the channel unit for the selected conversion."},
+        "zip": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_earthdata_flight."}
+      }
+    }
+  }
+}

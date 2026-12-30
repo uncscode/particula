@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "module": "particula/instruments/arm_aerosol_catalog.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "instruments/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "from particula.data.measurement import Measurement",
+    "from particula.instruments.arm_aerosol import read_arm_aerosol",
+    "from pathlib import Path",
+    "from typing import TYPE_CHECKING"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "status": "no-independent-claim", "reason": "Declare datastream contracts. Channel definitions and revision labels cannot establish a dataset edition for a specific site and time."},
+        {"branch": "optical fields", "status": "unresolved", "reason": "OPC supplies only a total. Dry and wet nephelometers supply scattering, optional hemispheric backscatter and RH. CAPS supplies one or three extinction bands. Reference factors and pressures are metadata, with no local optical or density correction."},
+        {"branch": "filter fields", "status": "unresolved", "reason": "CLAP supplies absorption, PSAP and TAP supply transmittance, and the dual spot aethalometer supplies equivalent black carbon. Filter correction and calibration sources remain unresolved."},
+        {"branch": "chemistry and growth", "status": "unresolved", "reason": "Both ACSM variants supply mass by species. HTDMA supplies a dry mobility setting, RH, peak growth and retrieved kappa. No local speciation or growth inversion."},
+        {"branch": "sun photometer", "status": "unresolved", "reason": "Cimel supplies eight AERONET V3 Level 2.0 wavelength and optical depth pairs. Its screening algorithm and site attribution remain separate from SAFARI."}
+      ],
+      "calls": {
+        "ArmAerosolInstrument": {"status": "reviewed", "reason": "Delegate to the reviewed ArmAerosolInstrument path in this module."},
+        "Channel": {"status": "reviewed", "reason": "Delegate to the reviewed Channel path in this module."},
+        "_neph": {"status": "reviewed", "reason": "Delegate to the reviewed _neph path in this module."},
+        "column.upper": {"status": "reviewed", "reason": "Declare datastream contracts."},
+        "tuple": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for <module>."}
+      }
+    },
+    "Channel": {
+      "decisions": [
+        {"branch": "Channel", "status": "no-independent-claim", "reason": "Describe quantity, units and optional field and QC requirements."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define a record or resource lifetime without reading observations."}
+      }
+    },
+    "Channel.is_spectrum": {
+      "decisions": [
+        {"branch": "Channel.is spectrum", "status": "no-independent-claim", "reason": "Distinguish per-decade, per-bin and unspecified size-resolved quantities before conversion."}
+      ],
+      "calls": {}
+    },
+    "ArmAerosolInstrument": {
+      "decisions": [
+        {"branch": "ArmAerosolInstrument", "status": "no-independent-claim", "reason": "Hold one stream schema without reading any file."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define a record or resource lifetime without reading observations."}
+      }
+    },
+    "ArmAerosolInstrument.read": {
+      "decisions": [
+        {"branch": "ArmAerosolInstrument.read", "status": "no-independent-claim", "reason": "Pass the requested stream, POPS choice and ACSM flag policy to read_arm_aerosol."}
+      ],
+      "calls": {
+        "read_arm_aerosol": {"status": "reviewed", "reason": "Delegate to the ARM stream reader, including its screening options."}
+      }
+    },
+    "_neph": {
+      "decisions": [
+        {"branch": "neph", "status": "no-independent-claim", "reason": "Assemble blue, green and red scattering and optional backscatter fields with sample conditions."}
+      ],
+      "calls": {
+        "Channel": {"status": "reviewed", "reason": "Delegate to the reviewed Channel path in this module."}
+      }
+    }
+  }
+}

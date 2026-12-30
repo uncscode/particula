@@ -8,6 +8,8 @@ from pathlib import Path
 
 import numpy as np
 
+from particula.citations._collection import mark
+
 
 @dataclass(frozen=True)
 class FlightNumberDistribution:
@@ -178,7 +180,7 @@ def read_atom_intercomparison(
     center, edges = center[:-1] * 1e-9, edges * 1e-9
     if not (np.all(edges[:-1] < center) and np.all(center < edges[1:])):
         raise ValueError("Expected increasing native dry diameter bins.")
-    return FlightNumberDistribution(
+    result = FlightNumberDistribution(
         origin,
         time,
         lat,
@@ -189,3 +191,5 @@ def read_atom_intercomparison(
         np.where(number >= 0, number * 1e6, np.nan),
         sources,
     )
+    mark("instrument.atom.observed" if observed else "instrument.atom.model")
+    return result

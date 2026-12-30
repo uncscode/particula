@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "module": "particula/instruments/mobility_sizer.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "instruments/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "from os import PathLike",
+    "from particula.citations._collection import attempt",
+    "from particula.data.measurement import MobilityNumberSpectrum",
+    "from particula.data.profile import ProfileSource",
+    "from particula.instruments.instrument import Instrument"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "status": "no-independent-claim", "reason": "Bind the AIM profile class without reading a scan."}
+      ],
+      "calls": {}
+    },
+    "MobilitySizer": {
+      "decisions": [
+        {"branch": "MobilitySizer", "status": "no-independent-claim", "reason": "Default to the AIM number layout. Instrument.read performs selection."}
+      ],
+      "calls": {}
+    },
+    "read_mobility_sizer": {
+      "decisions": [
+        {"branch": "smps", "status": "mapped", "reason": "Require a MobilityNumberSpectrum. The built-in profile converts electrical mobility diameters from nm to m. Vendor charge and diffusion settings remain metadata.", "scope": "instrument.smps"},
+        {"branch": "per decade", "status": "mapped", "reason": "Convert concentration per decade from cm⁻³ to m⁻³. The supplied total is independent. NumberSizeSpectrum builds lazy bin and total queries using measured bounds or widths, so no later execution is assumed.", "scope": "instrument.per_decade"},
+        {"branch": "other", "status": "unresolved", "reason": "Reject other diameter bases without committing inner evidence. A custom profile matching the result type alone does not establish an SMPS."}
+      ],
+      "calls": {
+        "MobilitySizer": {"status": "reviewed", "reason": "Construct the requested mobility reader."},
+        "MobilitySizer(profile).read": {"status": "reviewed", "reason": "Require a MobilityNumberSpectrum."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "accept": {"status": "reviewed", "reason": "Commit the staged reader marks on successful exit."},
+        "attempt": {"status": "reviewed", "reason": "Stage inner reader evidence until the wrapper verifies the product type."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_mobility_sizer."}
+      }
+    }
+  }
+}

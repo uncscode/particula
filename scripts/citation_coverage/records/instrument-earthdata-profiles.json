@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "module": "particula/instruments/_earthdata_profiles.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "instruments/methods.json",
+  "imports": [
+    "from dataclasses import dataclass"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "status": "unresolved", "reason": "Define retrieval, uncertainty, coordinate and QA fields for passive imagers, spectrometers and lidars. No local execution of a MODIS, Deep Blue, MISR, PACE, OMI, CALIOP, OMPS or CPL retrieval. Product-specific algorithms remain unverified here."},
+        {"branch": "synthesis", "status": "unresolved", "reason": "ATom synthesis profiles and trajectories expose processed quantities. A combined product alone does not establish use of each contributing instrument."}
+      ],
+      "calls": {
+        "ArrayProfile": {"status": "reviewed", "reason": "Delegate to the reviewed ArrayProfile path in this module."},
+        "_group": {"status": "reviewed", "reason": "Delegate to the reviewed _group path in this module."}
+      }
+    },
+    "ArrayProfile": {
+      "decisions": [
+        {"branch": "ArrayProfile", "status": "no-independent-claim", "reason": "Pair a local granule name pattern with its science variables and companions."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define a record or resource lifetime without reading observations."}
+      }
+    },
+    "_group": {
+      "decisions": [
+        {"branch": "group", "status": "no-independent-claim", "reason": "Expand the group prefix for each variable."}
+      ],
+      "calls": {
+        "names.split": {"status": "reviewed", "reason": "Expand the group prefix for each variable."},
+        "tuple": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _group."}
+      }
+    }
+  }
+}

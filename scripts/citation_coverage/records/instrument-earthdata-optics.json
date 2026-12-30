@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "module": "particula/instruments/earthdata_optics.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "instruments/methods.json",
+  "imports": [
+    "from contextlib import ExitStack",
+    "from dataclasses import dataclass",
+    "from datetime import datetime, timezone",
+    "from netCDF4 import Dataset",
+    "from netCDF4 import default_fillvals, num2date",
+    "from particula.citations._collection import successful",
+    "from pathlib import Path",
+    "from pyhdf.SD import SD, SDC",
+    "import numpy as np",
+    "import re"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "status": "no-independent-claim", "reason": "Declare default axis selections without reading a product."}
+      ],
+      "calls": {
+        "slice": {"status": "reviewed", "reason": "Declare default axis selections without reading a product."}
+      }
+    },
+    "ColumnOpticalDepth": {
+      "decisions": [
+        {"branch": "ColumnOpticalDepth", "status": "no-independent-claim", "reason": "Retain the orbit or model period, axes, wavelength and QA."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define a record or resource lifetime without reading observations."}
+      }
+    },
+    "_window": {
+      "decisions": [
+        {"branch": "window", "status": "no-independent-claim", "reason": "Accept a nonempty contiguous native axis selection."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _window."},
+        "selection.indices": {"status": "reviewed", "reason": "Accept a nonempty contiguous native axis selection."},
+        "slice": {"status": "reviewed", "reason": "Accept a nonempty contiguous native axis selection."}
+      }
+    },
+    "_subset": {
+      "decisions": [
+        {"branch": "subset", "status": "no-independent-claim", "reason": "Check a three-dimensional orbit or time grid and resolve both spatial slices."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_window": {"status": "reviewed", "reason": "Validate a contiguous native grid slice."},
+        "len": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _subset."}
+      }
+    },
+    "read_maiac_aod": {
+      "decisions": [
+        {"branch": "maiac", "status": "mapped", "reason": "Match the embedded Collection 061 tile identifier. Mask fill, invalid ranges and cells failing the clear land and best-quality bits, then unpack dimensionless 550 nm AOD. No local retrieval.", "scope": "instrument.maiac"}
+      ],
+      "calls": {
+        "ColumnOpticalDepth": {"status": "reviewed", "reason": "Delegate to the reviewed ColumnOpticalDepth path in this module."},
+        "ExitStack": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "Path": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "SD": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_subset": {"status": "reviewed", "reason": "Delegate to the reviewed _subset path in this module."},
+        "dataset.attributes": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "dataset.select": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "datetime.strptime": {"status": "reviewed", "reason": "Match the embedded Collection 061 tile identifier."},
+        "datetime.strptime(stamps[orbit][:-1], '%Y%j%H%M').replace": {"status": "reviewed", "reason": "Match the embedded Collection 061 tile identifier."},
+        "depth.attributes": {"status": "reviewed", "reason": "Match the embedded Collection 061 tile identifier."},
+        "depth.dimensions": {"status": "reviewed", "reason": "Match the embedded Collection 061 tile identifier."},
+        "depth.info": {"status": "reviewed", "reason": "Match the embedded Collection 061 tile identifier."},
+        "handles.callback": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "list": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_maiac_aod."},
+        "metadata.get": {"status": "reviewed", "reason": "Look up the declared metadata or selector, retaining the specified default."},
+        "metadata['Orbit_time_stamp'].split": {"status": "reviewed", "reason": "Match the embedded Collection 061 tile identifier."},
+        "np.arange": {"status": "reviewed", "reason": "Enumerate the selected samples or indices."},
+        "np.where": {"status": "reviewed", "reason": "Select the indicated branch or mask invalid samples elementwise."},
+        "quality.dimensions": {"status": "reviewed", "reason": "Match the embedded Collection 061 tile identifier."},
+        "quality.info": {"status": "reviewed", "reason": "Match the embedded Collection 061 tile identifier."},
+        "raw.astype": {"status": "reviewed", "reason": "NumPy array operation for read_maiac_aod within the units and checks above."},
+        "re.search": {"status": "reviewed", "reason": "Match the declared header, field or identifier syntax."},
+        "str": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_maiac_aod."},
+        "successful": {"status": "reviewed", "reason": "The decorator commits only a normal synchronous return."}
+      }
+    },
+    "Merra2AerosolField": {
+      "decisions": [
+        {"branch": "Merra2AerosolField", "status": "no-independent-claim", "reason": "Carry reanalysis grid, level and time support."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define a record or resource lifetime without reading observations."}
+      }
+    },
+    "_merra_timestamp": {
+      "decisions": [
+        {"branch": "merra timestamp", "status": "no-independent-claim", "reason": "Check the selected packed time coordinate, calendar and missing values before UTC conversion."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "coord.ncattrs": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "coord.set_auto_mask": {"status": "reviewed", "reason": "Preserve or inspect the supplied missing-value mask."},
+        "default_fillvals.get": {"status": "reviewed", "reason": "Look up the declared metadata or selector, retaining the specified default."},
+        "getattr": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _merra_timestamp."},
+        "np.any": {"status": "reviewed", "reason": "Detect any element requiring special handling."},
+        "np.array": {"status": "reviewed", "reason": "Construct an array of field or coordinate values."},
+        "np.array_equal": {"status": "reviewed", "reason": "Compare supplied coordinate metadata."},
+        "np.dtype": {"status": "reviewed", "reason": "Identify the stored numeric type."},
+        "np.ma.is_masked": {"status": "reviewed", "reason": "Preserve or inspect the supplied missing-value mask."},
+        "num2date": {"status": "reviewed", "reason": "Decode the model time coordinate against its calendar."},
+        "stamp.replace": {"status": "reviewed", "reason": "Check the selected packed time coordinate, calendar and missing values before UTC conversion."}
+      }
+    },
+    "read_merra2_diagnostic": {
+      "decisions": [
+        {"branch": "read merra2 diagnostic", "status": "outside-scope", "reason": "Read MERRA-2 5.12.4 hourly, monthly, model-level or budget diagnostics on native axes. Reanalysis is outside direct instrument attribution. Dataset selection belongs to data-products."}
+      ],
+      "calls": {
+        "Dataset": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "Merra2AerosolField": {"status": "reviewed", "reason": "Delegate to the reviewed Merra2AerosolField path in this module."},
+        "Path": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_merra_timestamp": {"status": "reviewed", "reason": "Delegate to the reviewed _merra_timestamp path in this module."},
+        "_subset": {"status": "reviewed", "reason": "Delegate to the reviewed _subset path in this module."},
+        "float": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_merra2_diagnostic."},
+        "getattr": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_merra2_diagnostic."},
+        "len": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_merra2_diagnostic."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize inputs for array arithmetic without changing units."},
+        "np.ma.asarray": {"status": "reviewed", "reason": "Preserve or inspect the supplied missing-value mask."},
+        "values.filled": {"status": "reviewed", "reason": "Read MERRA-2 5.12.4 hourly, monthly, model-level or budget diagnostics on native axes."},
+        "{'AIRDENS': 'kg m-3', 'DELP': 'Pa'}.get": {"status": "reviewed", "reason": "Look up the declared metadata or selector, retaining the specified default."}
+      }
+    },
+    "read_merra2_aod": {
+      "decisions": [
+        {"branch": "read merra2 aod", "status": "outside-scope", "reason": "Delegate the supplied 550 nm total extinction optical depth to the diagnostic reader."}
+      ],
+      "calls": {
+        "ColumnOpticalDepth": {"status": "reviewed", "reason": "Delegate to the reviewed ColumnOpticalDepth path in this module."},
+        "read_merra2_diagnostic": {"status": "reviewed", "reason": "Delegate to the reviewed read_merra2_diagnostic path in this module."}
+      }
+    }
+  }
+}

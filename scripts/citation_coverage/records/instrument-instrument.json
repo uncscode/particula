@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "module": "particula/instruments/instrument.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "instruments/methods.json",
+  "imports": [
+    "from dataclasses import dataclass, field",
+    "from os import PathLike",
+    "from particula.citations._collection import _current, mark",
+    "from particula.data._binding import _affine",
+    "from particula.data.deployment import Deployment, utc_time",
+    "from particula.data.measurement import Measurement",
+    "from particula.data.process import MeasurementProcess",
+    "from particula.data.product import FieldContract, product_fields",
+    "from particula.data.profile import ProfileSource, describe_profile",
+    "from particula.data.registry import OperationRegistry",
+    "from particula.data.storage import read_measurement",
+    "import polars as pl"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "status": "no-independent-claim", "reason": "Load the registry and measurement types. A reader name alone does not establish the instrument."}
+      ],
+      "calls": {}
+    },
+    "_mark_profile": {
+      "decisions": [
+        {"branch": "cpc3010", "status": "mapped", "reason": "Match the complete 3010 profile, including the detector count/s field and logger temperature.", "scope": "instrument.cpc3010"},
+        {"branch": "smps", "status": "mapped", "reason": "Match the complete AIM number export, including the electrical mobility diameter grid in metres.", "scope": "instrument.smps"},
+        {"branch": "per decade", "status": "mapped", "reason": "AIM requires number weighting per log10 diameter. Preserve its vendor total and correction flags.", "scope": "instrument.per_decade"}
+      ],
+      "calls": {
+        "describe_profile": {"status": "reviewed", "reason": "Load a validated copy of the complete declared profile."},
+        "mark": {"status": "reviewed", "reason": "Record the selected scope only in an active collector after successful validation."}
+      }
+    },
+    "Instrument": {
+      "decisions": [
+        {"branch": "Instrument", "status": "no-independent-claim", "reason": "Store an instrument configuration and a private collection of named products."}
+      ],
+      "calls": {
+        "field": {"status": "reviewed", "reason": "Define a record or resource lifetime without reading observations."}
+      }
+    },
+    "Instrument.__post_init__": {
+      "decisions": [
+        {"branch": "Instrument.  post init", "status": "no-independent-claim", "reason": "Validate reader, deployment and profile without claiming measurements."}
+      ],
+      "calls": {
+        "describe_profile": {"status": "reviewed", "reason": "Load a validated copy of the complete declared profile."},
+        "self.deployment.record": {"status": "reviewed", "reason": "Validate the deployment record and its time limits."},
+        "self.registry.reader": {"status": "reviewed", "reason": "Resolve the registered reader without running a measurement process."}
+      }
+    },
+    "Instrument.read": {
+      "decisions": [
+        {"branch": "delimited", "status": "mapped", "reason": "Delegate to the built-in reader and select exact profiles only after type, deployment and product binding checks.", "scope": "instrument.smps"},
+        {"branch": "counter", "status": "mapped", "reason": "A successful default counter import contributes even if no product name was supplied.", "scope": "instrument.cpc3010"},
+        {"branch": "custom", "status": "unresolved", "reason": "Custom layouts, substituted reader factories and arbitrary registry callbacks lack audited instrument identities."}
+      ],
+      "calls": {
+        "TypeError": {"status": "reviewed", "reason": "Reject an incompatible type before accepting the product."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_current": {"status": "reviewed", "reason": "Check for an unmasked collector before resolving reference profiles."},
+        "_mark_profile": {"status": "reviewed", "reason": "Delegate to the reviewed _mark_profile path in this module."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for Instrument.read."},
+        "pl.col": {"status": "reviewed", "reason": "Construct or validate typed Polars columns for the selected scans."},
+        "pl.lit": {"status": "reviewed", "reason": "Construct or validate typed Polars columns for the selected scans."},
+        "product.lazy_frame.filter": {"status": "reviewed", "reason": "Construct or validate typed Polars columns for the selected scans."},
+        "product.lazy_frame.filter(outside).limit": {"status": "reviewed", "reason": "Construct or validate typed Polars columns for the selected scans."},
+        "product.lazy_frame.filter(outside).limit(1).collect": {"status": "reviewed", "reason": "Construct or validate typed Polars columns for the selected scans."},
+        "reader": {"status": "unindexed", "reason": "OperationRegistry defaults to read_measurement. User-installed readers and factory overrides are opaque and receive no profile credit here."},
+        "self.deployment.record": {"status": "reviewed", "reason": "Validate the deployment record and its time limits."},
+        "self.registry.reader": {"status": "reviewed", "reason": "Resolve the registered reader without running a measurement process."},
+        "type": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for Instrument.read."},
+        "type(product)": {"status": "reviewed", "reason": "Rebuild the same measurement type with deployment metadata."},
+        "utc_time": {"status": "reviewed", "reason": "Normalize a deployment limit to UTC."}
+      }
+    },
+    "Instrument.product": {
+      "decisions": [
+        {"branch": "Instrument.product", "status": "no-independent-claim", "reason": "Retrieve an existing product without repeating acquisition."}
+      ],
+      "calls": {}
+    },
+    "Instrument.compatible_product": {
+      "decisions": [
+        {"branch": "Instrument.compatible product", "status": "no-independent-claim", "reason": "Match a unique field contract with convertible units without applying a conversion."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_affine": {"status": "reviewed", "reason": "Check unit compatibility without converting an observation."},
+        "contract.resolve": {"status": "reviewed", "reason": "Check the requested physical role."},
+        "len": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for Instrument.compatible_product."},
+        "matches.append": {"status": "reviewed", "reason": "Match a unique field contract with convertible units without applying a conversion."},
+        "product_fields": {"status": "reviewed", "reason": "List physical fields on the existing product."},
+        "self._products.items": {"status": "reviewed", "reason": "Match a unique field contract with convertible units without applying a conversion."},
+        "self.product": {"status": "reviewed", "reason": "Match a unique field contract with convertible units without applying a conversion."}
+      }
+    },
+    "Instrument.available_operations": {
+      "decisions": [
+        {"branch": "Instrument.available operations", "status": "no-independent-claim", "reason": "List possible operations without running them."}
+      ],
+      "calls": {
+        "self.product": {"status": "reviewed", "reason": "List possible operations without running them."},
+        "self.registry.available_operations": {"status": "reviewed", "reason": "List possible operations without running them."}
+      }
+    },
+    "Instrument.register_process": {
+      "decisions": [
+        {"branch": "Instrument.register process", "status": "no-independent-claim", "reason": "Register a process without executing it."}
+      ],
+      "calls": {
+        "self.registry.register": {"status": "reviewed", "reason": "Register a process without executing it."}
+      }
+    },
+    "Instrument.process": {
+      "decisions": [
+        {"branch": "Instrument.process", "status": "no-independent-claim", "reason": "Look up an operation. Rate divided by sample flow is a separate registry expression, outside this import. Lazy plans do not establish execution."}
+      ],
+      "calls": {
+        "self.registry.resolve": {"status": "reviewed", "reason": "Look up an operation."}
+      }
+    }
+  }
+}

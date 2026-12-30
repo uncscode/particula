@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "module": "particula/instruments/arm_met.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "instruments/methods.json",
+  "imports": [
+    "from collections.abc import Mapping, Sequence",
+    "from datetime import UTC, datetime",
+    "from numpy.typing import ArrayLike",
+    "from particula.gas import EnvironmentData",
+    "from particula.instruments._arm_netcdf import _file_times",
+    "from pathlib import Path",
+    "from scipy.io import netcdf_file",
+    "import numpy as np",
+    "import operator"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "status": "no-independent-claim", "reason": "Define local MET variable names and units."}
+      ],
+      "calls": {}
+    },
+    "_observed_value": {
+      "decisions": [
+        {"branch": "observed value", "status": "no-independent-claim", "reason": "Require a valid unmasked datum and good QC with matching units."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "float": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for _observed_value."},
+        "missing_values.get": {"status": "reviewed", "reason": "Look up the declared metadata or selector, retaining the specified default."},
+        "np.isfinite": {"status": "reviewed", "reason": "Identify invalid numeric samples or metadata."},
+        "np.ma.asarray": {"status": "reviewed", "reason": "Preserve or inspect the supplied missing-value mask."},
+        "np.ma.is_masked": {"status": "reviewed", "reason": "Preserve or inspect the supplied missing-value mask."},
+        "units.get": {"status": "reviewed", "reason": "Look up the declared metadata or selector, retaining the specified default."}
+      }
+    },
+    "arm_environment_from_fields": {
+      "decisions": [
+        {"branch": "arm environment from fields", "status": "unresolved", "reason": "Select one exact UTC row, convert Celsius to K, kPa to Pa and RH percent to a water saturation ratio on the chosen species axis. No sensor calibration or site edition is established."}
+      ],
+      "calls": {
+        "EnvironmentData": {"status": "reviewed", "reason": "Construct the single box with Kelvin, pascal and saturation ratio inputs."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_observed_value": {"status": "reviewed", "reason": "Delegate to the reviewed _observed_value path in this module."},
+        "len": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for arm_environment_from_fields."},
+        "list": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for arm_environment_from_fields."},
+        "np.datetime64": {"status": "reviewed", "reason": "Construct an absolute time on the chosen epoch."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Locate matching coordinates or observation times."},
+        "np.ma.asarray": {"status": "reviewed", "reason": "Preserve or inspect the supplied missing-value mask."},
+        "np.ma.filled": {"status": "reviewed", "reason": "Preserve or inspect the supplied missing-value mask."},
+        "operator.index": {"status": "reviewed", "reason": "Require an integer water lane."},
+        "ratios.insert": {"status": "reviewed", "reason": "Select one exact UTC row, convert Celsius to K, kPa to Pa and RH percent to a water saturation ratio on the chosen species axis."},
+        "when.astimezone": {"status": "reviewed", "reason": "Select one exact UTC row, convert Celsius to K, kPa to Pa and RH percent to a water saturation ratio on the chosen species axis."},
+        "when.astimezone(UTC).replace": {"status": "reviewed", "reason": "Select one exact UTC row, convert Celsius to K, kPa to Pa and RH percent to a water saturation ratio on the chosen species axis."},
+        "when.utcoffset": {"status": "reviewed", "reason": "Select one exact UTC row, convert Celsius to K, kPa to Pa and RH percent to a water saturation ratio on the chosen species axis."}
+      }
+    },
+    "read_arm_environment": {
+      "decisions": [
+        {"branch": "read arm environment", "status": "no-independent-claim", "reason": "Read unpacked classic NetCDF and delegate field validation. Packed values must first be decoded externally."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
+        "_file_times": {"status": "reviewed", "reason": "Interpret the ARM seconds coordinate relative to its UTC epoch."},
+        "arm_environment_from_fields": {"status": "reviewed", "reason": "Delegate to the reviewed arm_environment_from_fields path in this module."},
+        "getattr": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_arm_environment."},
+        "hasattr": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for read_arm_environment."},
+        "netcdf_file": {"status": "reviewed", "reason": "Access the local archive, its metadata or a bounded data window."},
+        "v[name].units.decode": {"status": "reviewed", "reason": "Read unpacked classic NetCDF and delegate field validation."}
+      }
+    }
+  }
+}
