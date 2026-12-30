@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "module": "particula/data/mcd43.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "data-products/methods.json",
+  "imports": [
+    "from contextlib import contextmanager",
+    "from particula.citations._collection import successful",
+    "from particula.optics._spectral import wavelengths",
+    "from particula.optics.surface import ross_li_surface",
+    "from pathlib import Path",
+    "from pyhdf.SD import SD",
+    "from pyhdf.SD import SDC",
+    "import numpy as np",
+    "import re"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module bindings", "status": "no-independent-claim", "reason": "Imports do not open the optional reader."}
+      ],
+      "calls": {}
+    },
+    "_tile": {
+      "decisions": [
+        {"branch": "_tile", "status": "no-independent-claim", "reason": "Close each local HDF4 handle after use."}
+      ],
+      "calls": {
+        "SD": {"status": "reviewed", "reason": "Open and close an HDF4 tile."},
+        "str": {"status": "reviewed", "reason": "Open and close an HDF4 tile."},
+        "tile.end": {"status": "reviewed", "reason": "Open and close an HDF4 tile."}
+      }
+    },
+    "_identity": {
+      "decisions": [
+        {"branch": "_identity", "status": "no-independent-claim", "reason": "Require native .061 names and match date and tile. A filename alone supplies no result."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input or inconsistent metadata."},
+        "match.groups": {"status": "reviewed", "reason": "Check native product, date, tile and edition."},
+        "re.fullmatch": {"status": "reviewed", "reason": "Check native product, date, tile and edition."}
+      }
+    },
+    "_pixel": {
+      "decisions": [
+        {"branch": "_pixel", "status": "no-independent-claim", "reason": "Read one band flag or parameter vector and release the field."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input or inconsistent metadata."},
+        "dataset.select": {"status": "reviewed", "reason": "Read packed coefficients or band flags from the selected pixel."},
+        "sds.endaccess": {"status": "reviewed", "reason": "Read packed coefficients or band flags from the selected pixel."},
+        "sds.info": {"status": "reviewed", "reason": "Read packed coefficients or band flags from the selected pixel."}
+      }
+    },
+    "read_mcd43_surface": {
+      "decisions": [
+        {"branch": "read_mcd43_surface", "status": "no-independent-claim", "reason": "Any invalid tile pair, spectral mapping, pixel, coefficient or rejected quality flag aborts selection."},
+        {"branch": "accepted BRDF pixel", "status": "mapped", "reason": "Each wavelength in m receives the three MCD43A1 coefficients scaled by 0.001. MCD43A2 flags 0 and 1 admit full inversions. Both tiles contribute to the returned surface. The derived surface retains filenames, pixel and band flags.", "scope": "data.modis.mcd43.surface"},
+        {"branch": "optics", "status": "outside-scope", "reason": "Dataset credit does not establish evaluation of the Ross–Li kernels, and no independent DOI is inferred for a local surface."}
+      ],
+      "calls": {
+        "Path": {"status": "reviewed", "reason": "Check native product, date, tile and edition."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input or inconsistent metadata."},
+        "_identity": {"status": "reviewed", "reason": "Check native product, date, tile and edition."},
+        "_pixel": {"status": "reviewed", "reason": "Read packed coefficients or band flags from the selected pixel."},
+        "_tile": {"status": "reviewed", "reason": "Read packed coefficients or band flags from the selected pixel."},
+        "any": {"status": "reviewed", "reason": "Validate indices and spectral mapping or allocate coefficient storage."},
+        "int": {"status": "reviewed", "reason": "Validate indices and spectral mapping or allocate coefficient storage."},
+        "isinstance": {"status": "reviewed", "reason": "Validate indices and spectral mapping or allocate coefficient storage."},
+        "len": {"status": "reviewed", "reason": "Check cardinality."},
+        "np.any": {"status": "reviewed", "reason": "Validate indices and spectral mapping or allocate coefficient storage."},
+        "np.asarray": {"status": "reviewed", "reason": "Validate indices and spectral mapping or allocate coefficient storage."},
+        "np.empty": {"status": "reviewed", "reason": "Validate indices and spectral mapping or allocate coefficient storage."},
+        "np.unique": {"status": "reviewed", "reason": "Validate indices and spectral mapping or allocate coefficient storage."},
+        "ross_li_surface": {"status": "reviewed", "reason": "Construct the surface with its existing source text."},
+        "successful": {"status": "reviewed", "reason": "Record the paired inputs only after a successful return."},
+        "wavelengths": {"status": "reviewed", "reason": "Validate indices and spectral mapping or allocate coefficient storage."}
+      }
+    }
+  }
+}

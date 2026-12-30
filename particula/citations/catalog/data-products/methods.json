@@ -1,0 +1,370 @@
+{
+  "schema_version": 1,
+  "scopes": [
+    {"id": "data.earthdata", "kind": "family", "parents": ["particula"], "pending": "No single dataset represents all NASA Earthdata collections."},
+    {"id": "data.earthdata.C2324689816-LPCLOUD", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C1443533440-LAADS", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C1443533683-LAADS", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C1443420430-LAADS", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C2854336973-LARC_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C3387017630-LARC_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C4217896394-LAADS", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C3352432008-LAADS", "kind": "method", "parents": ["data.earthdata"], "pending": "CMR EntryTitle says Deep Blue but CollectionCitations names Dark Target for GOES-16. Verify the recommended reference."},
+    {"id": "data.earthdata.C3352415929-LAADS", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C3348072630-LAADS", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C3185856256-GES_DISC", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C3454342619-GES_DISC", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C3620139465-OB_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C4126554461-OB_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C4126554526-OB_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C3551627908-LARC_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C3463063987-LARC_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C3964849274-LARC_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C3964849308-LARC_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C3623516487-GES_DISC", "kind": "method", "parents": ["data.earthdata"], "pending": "CMR describes three slits but the DOI title describes the center slit. Verify the recommended OMPS 2.5 reference."},
+    {"id": "data.earthdata.C3880608138-LARC_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C2788355135-ORNL_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C3012767955-ORNL_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C2676881465-ORNL_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C2704946432-ORNL_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C2698465642-ORNL_CLOUD", "kind": "method", "parents": ["data.earthdata"], "pending": "CMR lists 2.2 but the DOI registration lists 2.1. Confirm the exact ATom synthesis edition."},
+    {"id": "data.earthdata.C2704953786-ORNL_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C3880544188-LARC_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C3880608070-LARC_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C3880790404-LARC_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C3880547436-LARC_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C3880705660-LARC_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C1276812830-GES_DISC", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C1276812866-GES_DISC", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C1276812882-GES_DISC", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C1276812829-GES_DISC", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C2763353619-ORNL_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C3540908987-ESDIS", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C3540908161-ESDIS", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C2343116130-LPCLOUD", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.earthdata.C2343116525-LPCLOUD", "kind": "method", "parents": ["data.earthdata"]},
+    {"id": "data.modis.mcd43.surface", "kind": "method", "parents": ["data.earthdata"]}
+  ],
+  "rules": [
+    {
+      "scope": "data.earthdata.C2324689816-LPCLOUD",
+      "work": "NASA.MCD19A2.061",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C2324689816-LPCLOUD.umm_json — ShortName, Version, DOI and CollectionCitations[0]",
+      "evidence": "CMR identifies the downloaded MCD19A2 granule as version 061 of this collection."
+    },
+    {
+      "scope": "data.earthdata.C1443533440-LAADS",
+      "work": "NASA.MOD04_L2.6.1",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C1443533440-LAADS.umm_json — ShortName, Version, DOI and CollectionCitations[0]",
+      "evidence": "CMR identifies the downloaded MOD04_L2 granule as version 6.1 of this collection."
+    },
+    {
+      "scope": "data.earthdata.C1443533683-LAADS",
+      "work": "NASA.MYD04_L2.6.1",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C1443533683-LAADS.umm_json — ShortName, Version, DOI and CollectionCitations[0]",
+      "evidence": "CMR identifies the downloaded MYD04_L2 granule as version 6.1 of this collection."
+    },
+    {
+      "scope": "data.earthdata.C1443420430-LAADS",
+      "work": "NASA.MOD04_3K.6.1",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C1443420430-LAADS.umm_json — ShortName, Version, DOI and CollectionCitations[0]",
+      "evidence": "CMR identifies the downloaded MOD04_3K granule as version 6.1 of this collection."
+    },
+    {
+      "scope": "data.earthdata.C2854336973-LARC_CLOUD",
+      "work": "NASA.MIL2ASAE.003",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C2854336973-LARC_CLOUD.umm_json — ShortName, Version, DOI and DOI registration",
+      "evidence": "CMR identifies the downloaded MIL2ASAE granule as version 003 of this collection."
+    },
+    {
+      "scope": "data.earthdata.C3387017630-LARC_CLOUD",
+      "work": "NASA.MIL3DAE.4",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C3387017630-LARC_CLOUD.umm_json — ShortName, Version, DOI and DOI registration",
+      "evidence": "CMR identifies the downloaded MIL3DAE granule as version 4 of this collection."
+    },
+    {
+      "scope": "data.earthdata.C4217896394-LAADS",
+      "work": "NASA.AERDB_L2_VIIRS_SNPP.2.1",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C4217896394-LAADS.umm_json — ShortName, Version, DOI and CollectionCitations[0]",
+      "evidence": "CMR identifies the downloaded AERDB_L2_VIIRS_SNPP granule as version 2.1 of this collection."
+    },
+    {
+      "scope": "data.earthdata.C3352415929-LAADS",
+      "work": "NASA.AERDB_L2_AHI_H08.1",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C3352415929-LAADS.umm_json — ShortName, Version, DOI and CollectionCitations[0]",
+      "evidence": "CMR identifies the downloaded AERDB_L2_AHI_H08 granule as version 1 of this collection."
+    },
+    {
+      "scope": "data.earthdata.C3348072630-LAADS",
+      "work": "NASA.AERDB_D3_GEOLEO_Merged.1",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C3348072630-LAADS.umm_json — ShortName, Version, DOI and CollectionCitations[0]",
+      "evidence": "CMR identifies the downloaded AERDB_D3_GEOLEO_Merged granule as version 1 of this collection. The merged Level 3 retrieval is distinct from its Level 2 inputs."
+    },
+    {
+      "scope": "data.earthdata.C3185856256-GES_DISC",
+      "work": "NASA.OMAERUV.004",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C3185856256-GES_DISC.umm_json — ShortName, Version, DOI and CollectionCitations[0]",
+      "evidence": "CMR identifies the downloaded OMAERUV granule as version 004 of this collection."
+    },
+    {
+      "scope": "data.earthdata.C3454342619-GES_DISC",
+      "work": "NASA.OMAERO.004",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C3454342619-GES_DISC.umm_json — ShortName, Version, DOI and CollectionCitations[0]",
+      "evidence": "CMR identifies the downloaded OMAERO granule as version 004 of this collection."
+    },
+    {
+      "scope": "data.earthdata.C3620139465-OB_CLOUD",
+      "work": "NASA.PACE_OCI_L2_AER_UAA.3.1",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C3620139465-OB_CLOUD.umm_json — ShortName, Version, DOI and DOI registration",
+      "evidence": "CMR identifies the downloaded PACE_OCI_L2_AER_UAA granule as version 3.1 of this collection."
+    },
+    {
+      "scope": "data.earthdata.C4126554461-OB_CLOUD",
+      "work": "NASA.PACE_SPEXONE_L2_AER_RTAPLAND.4.0",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C4126554461-OB_CLOUD.umm_json — ShortName, Version, DOI and DOI registration",
+      "evidence": "CMR identifies the downloaded PACE_SPEXONE_L2_AER_RTAPLAND granule as version 4.0 of this collection."
+    },
+    {
+      "scope": "data.earthdata.C4126554526-OB_CLOUD",
+      "work": "NASA.PACE_SPEXONE_L2_AER_RTAPOCEAN.4.0",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C4126554526-OB_CLOUD.umm_json — ShortName, Version, DOI and DOI registration",
+      "evidence": "CMR identifies the downloaded PACE_SPEXONE_L2_AER_RTAPOCEAN granule as version 4.0 of this collection."
+    },
+    {
+      "scope": "data.earthdata.C3551627908-LARC_CLOUD",
+      "work": "NASA.CAL_LID_L2_05kmAPro-Standard-V5-00.V5-00",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C3551627908-LARC_CLOUD.umm_json — ShortName, Version, DOI and CollectionCitations[0]",
+      "evidence": "CMR identifies the downloaded CAL_LID_L2_05kmAPro-Standard-V5-00 granule as version V5-00 of this collection."
+    },
+    {
+      "scope": "data.earthdata.C3463063987-LARC_CLOUD",
+      "work": "NASA.CAL_LID_L2_05kmALay-Standard-V5-00.V5-00",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C3463063987-LARC_CLOUD.umm_json — ShortName, Version, DOI and CollectionCitations[0]",
+      "evidence": "CMR identifies the downloaded CAL_LID_L2_05kmALay-Standard-V5-00 granule as version V5-00 of this collection."
+    },
+    {
+      "scope": "data.earthdata.C3964849274-LARC_CLOUD",
+      "work": "NASA.CAL_LID_L3_Tropospheric_APro_AllSky-Standard-V5-00.V5-00",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C3964849274-LARC_CLOUD.umm_json — ShortName, Version, DOI and DOI registration",
+      "evidence": "CMR identifies the downloaded CAL_LID_L3_Tropospheric_APro_AllSky-Standard-V5-00 granule as version V5-00 of this collection."
+    },
+    {
+      "scope": "data.earthdata.C3964849308-LARC_CLOUD",
+      "work": "NASA.CAL_LID_L3_Stratospheric_APro-Standard-V2-00.V2-00",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C3964849308-LARC_CLOUD.umm_json — ShortName, Version, DOI and DOI registration",
+      "evidence": "CMR identifies the downloaded CAL_LID_L3_Stratospheric_APro-Standard-V2-00 granule as version V2-00 of this collection."
+    },
+    {
+      "scope": "data.earthdata.C3880608138-LARC_CLOUD",
+      "work": "NASA.FIREXAQ_AerosolCloud_AircraftRemoteSensing_ER2_CPL_Data.1",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C3880608138-LARC_CLOUD.umm_json — ShortName, Version, DOI and DOI registration",
+      "evidence": "CMR identifies the downloaded FIREXAQ_AerosolCloud_AircraftRemoteSensing_ER2_CPL_Data granule as version 1 of this collection."
+    },
+    {
+      "scope": "data.earthdata.C2788355135-ORNL_CLOUD",
+      "work": "NASA.AERONET_aerosol_706.1",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C2788355135-ORNL_CLOUD.umm_json — ShortName, Version, DOI and CollectionCitations[0].OtherCitationDetails",
+      "evidence": "CMR identifies the downloaded AERONET_aerosol_706 granule as version 1 of this collection."
+    },
+    {
+      "scope": "data.earthdata.C3012767955-ORNL_CLOUD",
+      "work": "NASA.ATom_AMP_Instrument_Data_1671.1",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C3012767955-ORNL_CLOUD.umm_json — ShortName, Version, DOI and CollectionCitations[0].OtherCitationDetails",
+      "evidence": "CMR identifies the downloaded ATom_AMP_Instrument_Data_1671 granule as version 1 of this collection."
+    },
+    {
+      "scope": "data.earthdata.C2676881465-ORNL_CLOUD",
+      "work": "NASA.ATom_SP2_Instrument_Data_1672.1",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C2676881465-ORNL_CLOUD.umm_json — ShortName, Version, DOI and CollectionCitations[0].OtherCitationDetails",
+      "evidence": "CMR identifies the downloaded ATom_SP2_Instrument_Data_1672 granule as version 1 of this collection."
+    },
+    {
+      "scope": "data.earthdata.C2704946432-ORNL_CLOUD",
+      "work": "NASA.ATom_PALMS_Instrument_Data_1733.1",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C2704946432-ORNL_CLOUD.umm_json — ShortName, Version, DOI and CollectionCitations[0].OtherCitationDetails",
+      "evidence": "CMR identifies the downloaded ATom_PALMS_Instrument_Data_1733 granule as version 1 of this collection."
+    },
+    {
+      "scope": "data.earthdata.C2704953786-ORNL_CLOUD",
+      "work": "NASA.ATom_Aerosols_Meteorology_1684.1",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C2704953786-ORNL_CLOUD.umm_json — ShortName, Version, DOI and CollectionCitations[0].OtherCitationDetails",
+      "evidence": "CMR identifies the downloaded ATom_Aerosols_Meteorology_1684 granule as version 1 of this collection."
+    },
+    {
+      "scope": "data.earthdata.C3880544188-LARC_CLOUD",
+      "work": "NASA.ACTIVATE_Aerosol_AircraftInSitu_Falcon_Data.1",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C3880544188-LARC_CLOUD.umm_json — ShortName, Version, DOI and DOI registration",
+      "evidence": "CMR identifies the downloaded ACTIVATE_Aerosol_AircraftInSitu_Falcon_Data granule as version 1 of this collection."
+    },
+    {
+      "scope": "data.earthdata.C3880608070-LARC_CLOUD",
+      "work": "NASA.FIREXAQ_Aerosol_AircraftInSitu_DC8_Data.1",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C3880608070-LARC_CLOUD.umm_json — ShortName, Version, DOI and DOI registration",
+      "evidence": "CMR identifies the downloaded FIREXAQ_Aerosol_AircraftInSitu_DC8_Data granule as version 1 of this collection."
+    },
+    {
+      "scope": "data.earthdata.C3880790404-LARC_CLOUD",
+      "work": "NASA.ORACLES_Aerosol_AircraftInSitu_Data.1",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C3880790404-LARC_CLOUD.umm_json — ShortName, Version, DOI and DOI registration",
+      "evidence": "CMR identifies the downloaded ORACLES_Aerosol_AircraftInSitu_Data granule as version 1 of this collection."
+    },
+    {
+      "scope": "data.earthdata.C3880547436-LARC_CLOUD",
+      "work": "NASA.CAMP2Ex_Aerosol_AircraftInSitu_P3_Data.1",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C3880547436-LARC_CLOUD.umm_json — ShortName, Version, DOI and DOI registration",
+      "evidence": "CMR identifies the downloaded CAMP2Ex_Aerosol_AircraftInSitu_P3_Data granule as version 1 of this collection."
+    },
+    {
+      "scope": "data.earthdata.C3880705660-LARC_CLOUD",
+      "work": "NASA.KORUSAQ_Aerosol_AircraftInSitu_DC8_Data.1",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C3880705660-LARC_CLOUD.umm_json — ShortName, Version, DOI and DOI registration",
+      "evidence": "CMR identifies the downloaded KORUSAQ_Aerosol_AircraftInSitu_DC8_Data granule as version 1 of this collection."
+    },
+    {
+      "scope": "data.earthdata.C1276812830-GES_DISC",
+      "work": "NASA.M2T1NXAER.5.12.4",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C1276812830-GES_DISC.umm_json — ShortName, Version, DOI and CollectionCitations[0]",
+      "evidence": "CMR identifies the downloaded M2T1NXAER granule as version 5.12.4 of this collection. This is a MERRA-2 reanalysis product."
+    },
+    {
+      "scope": "data.earthdata.C1276812866-GES_DISC",
+      "work": "NASA.M2TMNXAER.5.12.4",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C1276812866-GES_DISC.umm_json — ShortName, Version, DOI and CollectionCitations[0]",
+      "evidence": "CMR identifies the downloaded M2TMNXAER granule as version 5.12.4 of this collection. This is a MERRA-2 reanalysis product."
+    },
+    {
+      "scope": "data.earthdata.C1276812882-GES_DISC",
+      "work": "NASA.M2I3NVAER.5.12.4",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C1276812882-GES_DISC.umm_json — ShortName, Version, DOI and CollectionCitations[0]",
+      "evidence": "CMR identifies the downloaded M2I3NVAER granule as version 5.12.4 of this collection. This is a MERRA-2 reanalysis product."
+    },
+    {
+      "scope": "data.earthdata.C1276812829-GES_DISC",
+      "work": "NASA.M2T1NXADG.5.12.4",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C1276812829-GES_DISC.umm_json — ShortName, Version, DOI and CollectionCitations[0]",
+      "evidence": "CMR identifies the downloaded M2T1NXADG granule as version 5.12.4 of this collection. This is a MERRA-2 reanalysis product."
+    },
+    {
+      "scope": "data.earthdata.C2763353619-ORNL_CLOUD",
+      "work": "NASA.fire_emissions_v4_R1_1293.4.1",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C2763353619-ORNL_CLOUD.umm_json — ShortName, Version, DOI and CollectionCitations[0].OtherCitationDetails",
+      "evidence": "CMR identifies the downloaded fire_emissions_v4_R1_1293 granule as version 4.1 of this collection."
+    },
+    {
+      "scope": "data.earthdata.C3540908987-ESDIS",
+      "work": "NASA.CIESIN_SEDAC_SDEI_GWRPM25_MMSVAOD_5GL04.5.04",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C3540908987-ESDIS.umm_json — ShortName, Version, DOI and CollectionCitations[0]",
+      "evidence": "CMR identifies the downloaded CIESIN_SEDAC_SDEI_GWRPM25_MMSVAOD_5GL04 granule as version 5.04 of this collection. Credit the gridded estimate without inferring separate use of its inputs."
+    },
+    {
+      "scope": "data.earthdata.C3540908161-ESDIS",
+      "work": "NASA.CIESIN_SEDAC_AQDH_PM25COM_US_1KM.1.00",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C3540908161-ESDIS.umm_json — ShortName, Version, DOI and CollectionCitations[0]",
+      "evidence": "CMR identifies the downloaded CIESIN_SEDAC_AQDH_PM25COM_US_1KM granule as version 1.00 of this collection. Credit the gridded estimate without inferring separate use of its inputs."
+    },
+    {
+      "scope": "data.earthdata.C2343116130-LPCLOUD",
+      "work": "NASA.MCD43A1.061",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C2343116130-LPCLOUD.umm_json — ShortName, Version, DOI and CollectionCitations[0]",
+      "evidence": "CMR identifies the downloaded MCD43A1 granule as version 061 of this collection."
+    },
+    {
+      "scope": "data.earthdata.C2343116525-LPCLOUD",
+      "work": "NASA.MCD43A2.061",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C2343116525-LPCLOUD.umm_json — ShortName, Version, DOI and CollectionCitations[0]",
+      "evidence": "CMR identifies the downloaded MCD43A2 granule as version 061 of this collection."
+    },
+    {
+      "scope": "data.modis.mcd43.surface",
+      "work": "NASA.MCD43A1.061",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://ladsweb.modaps.eosdis.nasa.gov/filespec/MODIS/61/MCD43A1 — BRDF_Albedo_Parameters_Band1–7",
+      "evidence": "The local surface uses the three packed coefficients per selected band from the Collection 6.1 parameter tile, scaled by 0.001."
+    },
+    {
+      "scope": "data.modis.mcd43.surface",
+      "work": "NASA.MCD43A2.061",
+      "category": "Dataset",
+      "priority": "P2",
+      "locator": "https://ladsweb.modaps.eosdis.nasa.gov/filespec/MODIS/61/MCD43A2 — BRDF_Albedo_Band_Quality_Band1–7",
+      "evidence": "The matching Collection 6.1 quality tile determines whether each selected band passes the full-inversion filter. It supplies no coefficients."
+    }
+  ]
+}

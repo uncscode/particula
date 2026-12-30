@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "module": "particula/data/sources/earthdata.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "data-products/methods.json",
+  "imports": [
+    "from collections.abc import Iterator, Sequence",
+    "from dataclasses import dataclass",
+    "from particula.data.sources import _http",
+    "from urllib.parse import urlencode",
+    "import json"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module bindings", "status": "no-independent-claim", "reason": "The endpoint defines a discovery service."}
+      ],
+      "calls": {}
+    },
+    "EarthdataFile": {
+      "decisions": [
+        {"branch": "EarthdataFile", "status": "no-independent-claim", "reason": "Carry the collection concept ID and any requested version separately from the asset URL."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Declare a typed metadata record."}
+      }
+    },
+    "_assets": {
+      "decisions": [
+        {"branch": "_assets", "status": "no-independent-claim", "reason": "Only direct science links qualify. Neither a candidate DOI link nor a signed URL proves use."}
+      ],
+      "calls": {
+        "EarthdataFile": {"status": "reviewed", "reason": "Carry query and granule metadata through discovery."},
+        "_http.https_host": {"status": "reviewed", "reason": "Check that a link is an HTTPS science file on a NASA host."},
+        "_http.https_host(url).endswith": {"status": "reviewed", "reason": "Check that a link is an HTTPS science file on a NASA host."},
+        "dict": {"status": "reviewed", "reason": "Carry query and granule metadata through discovery."},
+        "entry.get": {"status": "reviewed", "reason": "Carry query and granule metadata through discovery."},
+        "link.get": {"status": "reviewed", "reason": "Check that a link is an HTTPS science file on a NASA host."},
+        "link.get('href', '').startswith": {"status": "reviewed", "reason": "Preserve the available DOI link or use the collection locator."},
+        "link.get('rel', '').endswith": {"status": "reviewed", "reason": "Check that a link is an HTTPS science file on a NASA host."},
+        "link['href'].split": {"status": "reviewed", "reason": "Preserve the available DOI link or use the collection locator."},
+        "next": {"status": "reviewed", "reason": "Preserve the available DOI link or use the collection locator."},
+        "params.get": {"status": "reviewed", "reason": "Carry query and granule metadata through discovery."},
+        "url.startswith": {"status": "reviewed", "reason": "Check that a link is an HTTPS science file on a NASA host."}
+      }
+    },
+    "_pages": {
+      "decisions": [
+        {"branch": "_pages", "status": "no-independent-claim", "reason": "Metadata pagination and cursor rejection have no dataset credit."}
+      ],
+      "calls": {
+        "_http.DownloadError": {"status": "reviewed", "reason": "Reject bad provider responses."},
+        "_http.response": {"status": "reviewed", "reason": "Retrieve and page through CMR search results."},
+        "json.load": {"status": "reviewed", "reason": "Retrieve and page through CMR search results."},
+        "len": {"status": "reviewed", "reason": "Check cardinality."},
+        "seen.add": {"status": "reviewed", "reason": "Retrieve and page through CMR search results."},
+        "set": {"status": "reviewed", "reason": "Retrieve and page through CMR search results."},
+        "stream.headers.get": {"status": "reviewed", "reason": "Retrieve and page through CMR search results."},
+        "urlencode": {"status": "reviewed", "reason": "Retrieve and page through CMR search results."}
+      }
+    },
+    "search_earthdata": {
+      "decisions": [
+        {"branch": "search_earthdata", "status": "no-independent-claim", "reason": "A collection ID or short name and version constrain discovery. Even consuming the complete generator adds no citation."}
+      ],
+      "calls": {
+        "','.join": {"status": "reviewed", "reason": "Encode the optional geographic filter in degrees."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input or inconsistent metadata."},
+        "_assets": {"status": "reviewed", "reason": "Enumerate candidate metadata only."},
+        "_pages": {"status": "reviewed", "reason": "Enumerate candidate metadata only."},
+        "map": {"status": "reviewed", "reason": "Encode the optional geographic filter in degrees."}
+      }
+    },
+    "granule_file": {
+      "decisions": [
+        {"branch": "granule_file", "status": "no-independent-claim", "reason": "Resolve exactly one candidate by ID. The version-specific collection comes from CMR. Only a later successful download selects it."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input or inconsistent metadata."},
+        "_assets": {"status": "reviewed", "reason": "Enumerate candidate metadata only."},
+        "_pages": {"status": "reviewed", "reason": "Enumerate candidate metadata only."},
+        "len": {"status": "reviewed", "reason": "Check cardinality."}
+      }
+    }
+  }
+}

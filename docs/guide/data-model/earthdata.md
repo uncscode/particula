@@ -91,6 +91,28 @@ with path.open("rb") as stream:
 print(path, path.stat().st_size, "bytes")
 ```
 
+## Cite the selected collection
+
+To record the MAIAC dataset, wrap the Python download above in
+`with citations.collect() as run:` after importing `citations` from
+`particula`. Once the block closes, `run.cite().explain("NASA.MCD19A2.061")`
+shows the dataset DOI and why it was selected. Keep the receipt for the
+granule, retrieval time and file hash. The citation identifies the collection
+edition and records acquisition. Choose the acquisitions that actually
+contributed to your analysis.
+
+A successful download by search asset or single-file granule ID can identify
+a reviewed CMR collection. Listing, verifying a file, passing a plain URL or
+using an unknown collection adds no citation. Conflicting editions also
+receive no credit. Check the provider’s recommended citation for products
+without a verified reference, including the GOES-16 Deep Blue, OMPS limb
+profile and ATom comprehensive aerosol synthesis entries.
+
+For a local MODIS surface, collecting a successful `read_mcd43_surface`
+call records the MCD43A1 parameters and the matching MCD43A2 quality flags
+separately. The returned surface retains its source filenames, pixel and
+flags. Particula assigns no new dataset DOI to that local result.
+
 ## Check the downloaded granule
 
 On November 28, 2026, a fresh Particula process used a saved desktop token to
