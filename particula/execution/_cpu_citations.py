@@ -882,15 +882,18 @@ class _TransportUse:
             and type(result) is np.ndarray
             and result.dtype.kind == "f"
         ):
-            # A zero matrix contributes no shear or air dependency. Retain
-            # its identity so downstream rates can still qualify.
-            uses = _SHEAR_KERNEL_USES if np.any(result) else frozenset()
-            _remember("shear_pair", result, uses=uses)
+            _remember("shear_pair", result, uses=_SHEAR_KERNEL_USES)
 
     @staticmethod
     def shear_material(system, result):
         if system is shear._NATIVE_SYSTEM and _matches("shear_pair", result):
-            _remember("material", result)
+            # Native kernels return float64, even for an extended-precision
+            # child. Check the largest nonnegative entry without casting
+            # the whole matrix. Zero matrices can still feed the rates.
+            survives = float(result.max(initial=0)) > 0
+            _remember(
+                "material", result, uses=None if survives else frozenset()
+            )
 
     @staticmethod
     def kernel(method, material, matrix):

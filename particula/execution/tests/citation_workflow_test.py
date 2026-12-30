@@ -218,12 +218,14 @@ def test_shear_uses_supplied_or_calculated_viscosity():
     assert not omitted.cite().snapshots()
 
 
-def test_shear_ignores_discarded_brownian_calculation(monkeypatch):
-    """A custom child calls Brownian but supplies zeros to the sum."""
+@pytest.mark.parametrize("discard_shear", [False, True])
+def test_sum_ignores_discarded_child_calculation(monkeypatch, discard_shear):
+    """A custom child calls the native law but supplies zeros to the sum."""
     brown = dynamics.BrownianCoagulationStrategy("discrete")
     shear = dynamics.TurbulentShearCoagulationStrategy("discrete", 0.01, 1.2)
     combined = dynamics.CombineCoagulationStrategy([brown, shear])
-    native = type(brown).kernel._coagulation_material_kernel
+    child, control = (shear, brown) if discard_shear else (brown, shear)
+    native = type(child).kernel._coagulation_material_kernel
     discarded = []
 
     def replace(self, particle, temperature, pressure, **kwargs):
@@ -232,17 +234,24 @@ def test_shear_ignores_discarded_brownian_calculation(monkeypatch):
         return np.zeros_like(matrix)
 
     monkeypatch.setattr(
-        type(brown).kernel, "_coagulation_material_kernel", replace
+        type(child).kernel, "_coagulation_material_kernel", replace
     )
     owner = _run(combined)
     assert discarded and np.any(discarded[0])
     np.testing.assert_array_equal(
         owner.snapshot().particles.population,
-        _run(shear).snapshot().particles.population,
+        _run(control).snapshot().particles.population,
     )
     observed = owner.cite(mode="observed").snapshots()[0].data()["observed"]
-    assert "coagulation.shear.kernel" in observed
-    assert not any(key.startswith("coagulation.brownian") for key in observed)
+    if discard_shear:
+        assert "coagulation.brownian.kernel.optimized" in observed
+        assert "coagulation.shear.kernel" not in observed
+        assert "gas.viscosity.kinematic" not in observed
+    else:
+        assert "coagulation.shear.kernel" in observed
+        assert not any(
+            key.startswith("coagulation.brownian") for key in observed
+        )
 
 
 def test_rejected_shear_sum_leaves_no_uses():
@@ -360,6 +369,40 @@ def test_zero_shear_does_not_credit_the_kernel_or_its_air_inputs(mode):
         "coagulation.brownian.discrete"
     }
     assert not any(type(strategy).__name__ in gap for gap in actual["gaps"])
+
+
+@pytest.mark.skipif(
+    np.finfo(np.longdouble).minexp >= 2 * np.finfo(np.float64).minexp,
+    reason="Requires an exponent range wider than float64",
+)
+def test_shear_underflows_only_in_native_kernel_conversion():
+    """Direct extended results can survive when a float64 kernel cannot."""
+    dissipation = np.finfo(np.longdouble).tiny
+    strategy = dynamics.TurbulentShearCoagulationStrategy(
+        "discrete", dissipation, 1.2
+    )
+    with citations.collect() as direct:
+        result = dynamics.get_turbulent_shear_kernel_st1956_via_system_state(
+            np.array([1e-6]), dissipation, 298.15, 1.2
+        )
+    assert np.any(result)
+    assert (
+        "coagulation.shear.kernel"
+        in direct.cite().snapshots()[0].data()["observed"]
+    )
+    with citations.collect() as query:
+        matrix = strategy.kernel(
+            state.__wrapped__().particles, 298.15, 101325.0
+        )
+    assert not np.any(matrix)
+    assert not query.cite().snapshots()
+    for child in (strategy, dynamics.CombineCoagulationStrategy([strategy])):
+        with citations.collect() as step:
+            dynamics.Coagulation(child).execute(state.__wrapped__(), 0.1)
+        assert set(step.cite().snapshots()[0].data()["observed"]) == {
+            "coagulation.discrete.gain.spline",
+            "coagulation.discrete.loss.contraction",
+        }
 
 
 def test_substituted_shear_pair_cannot_claim_native_credit(monkeypatch):
