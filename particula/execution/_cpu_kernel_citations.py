@@ -352,7 +352,9 @@ def _execute_child(
             )
             if type(result) is not np.ndarray or result.dtype.kind != "f":
                 _unqualified.set(True)
-            results.add((type(strategy), uses or None))
+            # Empty uses can certify an evaluated zero shear matrix.
+            # None means the result was never witnessed.
+            results.add((type(strategy), uses))
             return result
     if law is None:
         result = method(

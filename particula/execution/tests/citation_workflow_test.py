@@ -35,6 +35,7 @@ def test_shear_records_kernel_viscosity_and_rates(mode):
     loss = "contraction" if mode == "optimized" else "outer"
     assert set(record["observed"]) == {
         "particula",
+        "coagulation.shear.discrete",
         "coagulation.shear.kernel",
         "gas.viscosity.sutherland.numpy",
         "gas.viscosity.kinematic",
@@ -316,3 +317,79 @@ def test_shear_numpy_scalar_controls():
     assert {"coagulation.shear.kernel", "gas.viscosity.kinematic"} <= set(
         computed.cite().snapshots()[0].data()["observed"]
     )
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+def test_zero_shear_does_not_credit_the_kernel_or_its_air_inputs(mode):
+    """Only the Brownian child contributes when dissipation vanishes."""
+    from particula.dynamics.coagulation import turbulent_shear_kernel as shear
+
+    strategy = dynamics.TurbulentShearCoagulationStrategy("discrete", 0.0, 1.2)
+    brownian = dynamics.BrownianCoagulationStrategy("discrete")
+    combined = dynamics.CombineCoagulationStrategy([brownian, strategy])
+    radii = np.array([1e-6])
+    with citations.collect() as run:
+        assert not shear.get_turbulent_shear_kernel_st1956(
+            radii, -0.0, 1.5e-5
+        ).any()
+        assert not shear.get_turbulent_shear_kernel_st1956_via_system_state(
+            radii, 0.0, 298.15, 1.2
+        ).any()
+        assert not strategy.kernel(
+            state.__wrapped__().particles, 298.15, 101325.0
+        ).any()
+    assert not run.cite().snapshots()
+
+    owner = _run(strategy, mode)
+    standalone = owner.cite(mode="observed").snapshots()[0].data()
+    loss = "contraction" if mode == "optimized" else "outer"
+    assert set(standalone["observed"]) == {
+        "particula",
+        "coagulation.discrete.gain.spline",
+        f"coagulation.discrete.loss.{loss}",
+    }
+    owner = _run(combined, mode)
+    control = _run(brownian, mode)
+    np.testing.assert_array_equal(
+        owner.snapshot().particles.population,
+        control.snapshot().particles.population,
+    )
+    actual = owner.cite(mode="observed").snapshots()[0].data()
+    expected = control.cite(mode="observed").snapshots()[0].data()
+    assert set(actual["observed"]) == set(expected["observed"]) - {
+        "coagulation.brownian.discrete"
+    }
+    assert not any(type(strategy).__name__ in gap for gap in actual["gaps"])
+
+
+def test_substituted_shear_pair_cannot_claim_native_credit(monkeypatch):
+    """A replacement can return a valid matrix without using the shear law."""
+    from particula.dynamics.coagulation import turbulent_shear_kernel as shear
+
+    strategy = dynamics.TurbulentShearCoagulationStrategy("discrete", 0.01, 1.2)
+    brownian = dynamics.BrownianCoagulationStrategy("discrete")
+    combined = dynamics.CombineCoagulationStrategy([brownian, strategy])
+
+    def replacement(radius, *_):
+        return np.full((radius.size, radius.size), 1e-17)
+
+    monkeypatch.setattr(shear, "_pair", replacement)
+    owner = _run(combined)
+    record = owner.cite(mode="observed").snapshots()[0].data()
+    assert "coagulation.brownian.kernel.optimized" in record["observed"]
+    assert "gas.viscosity.kinematic" not in record["observed"]
+    assert "coagulation.shear.kernel" not in record["observed"]
+    assert any(type(strategy).__name__ in gap for gap in record["gaps"])
+
+
+def test_rate_then_accepted_shear_update_adds_pending_update():
+    """A cached rate must not hide the subsequent standalone write."""
+    strategy = dynamics.TurbulentShearCoagulationStrategy("discrete", 0.01, 1.2)
+    process = dynamics.Coagulation(strategy)
+    aerosol = state.__wrapped__()
+    with citations.collect() as run:
+        process.rate(aerosol)
+        process.execute(aerosol, 0.1)
+    observed = run.cite().snapshots()[0].data()["observed"]
+    assert "coagulation.shear.discrete" in observed
+    assert "coagulation.shear.kernel" in observed

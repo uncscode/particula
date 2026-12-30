@@ -20,7 +20,7 @@
     },
     "get_turbulent_shear_kernel_st1956": {
       "decisions": [
-        {"branch": "supplied viscosity", "status": "mapped", "reason": "A direct explicit query with a positive floating-point radius vector and finite physical scalar inputs credits only the pair law. Zero dissipation evaluates its zero limit.", "scope": "coagulation.shear.kernel"},
+        {"branch": "supplied viscosity", "status": "mapped", "reason": "A direct explicit query with a positive floating-point radius vector and finite physical scalar inputs credits only the pair law. At zero dissipation the pair coefficient is zero and earns no credit.", "scope": "coagulation.shear.kernel"},
         {"branch": "invalid or empty", "status": "outside-scope", "reason": "Skip empty, nonfinite, opaque and unsupported inputs. A positive dissipation with a nonpositive direct result is unqualified."}
       ],
       "calls": {

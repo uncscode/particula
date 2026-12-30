@@ -2,6 +2,7 @@
   "schema_version": 1,
   "scopes": [
     {"id": "coagulation", "kind": "family", "parents": ["particula"], "pending": "No family-wide Particula coagulation publication has been verified."},
+    {"id": "coagulation.shear.discrete", "kind": "method", "parents": ["coagulation"], "pending": "No contributor paper verified for the fixed-bin turbulent shear population update."},
     {"id": "coagulation.shear.kernel", "kind": "method", "parents": ["coagulation"]},
     {"id": "coagulation.sedimentation.kernel", "kind": "method", "parents": ["coagulation"]},
     {"id": "coagulation.super_droplet.collection", "kind": "method", "parents": ["coagulation"]},
