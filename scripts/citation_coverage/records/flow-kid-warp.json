@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "module": "particula/flow/kinematic/_kid_warp.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "flow/methods.json",
+  "imports": [
+    "from typing import TYPE_CHECKING, Any",
+    "import numpy as np",
+    "import warp as wp"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module", "status": "no-independent-claim", "reason": "Imports and constants do not select a flow."}
+      ],
+      "calls": {
+        "wp.array2d": {"status": "reviewed", "reason": "Declare the device matrix type."},
+        "wp.constant": {"status": "reviewed", "reason": "Bind a kernel constant."},
+        "wp.float64": {"status": "reviewed", "reason": "Set double precision."}
+      }
+    },
+    "density": {
+      "decisions": [
+        {"branch": "uniform levels", "status": "no-independent-claim", "reason": "Interpolate density and slope including boundary extensions on uniformly spaced packaged levels. The kernel receives an array with no provenance."}
+      ],
+      "calls": {
+        "int": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "wp.clamp": {"status": "reviewed", "reason": "Bound a local coordinate or index."},
+        "wp.floor": {"status": "reviewed", "reason": "Locate the lower level."}
+      }
+    },
+    "cumulus": {
+      "decisions": [
+        {"branch": "device calculation", "status": "mapped", "reason": "Core, flanks, shear and density conversion at the host-supplied controls. The public host query owns the observation.", "scope": "flow.kid.cumulus"}
+      ],
+      "calls": {
+        "F": {"status": "reviewed", "reason": "Convert to device float64."},
+        "density": {"status": "reviewed", "reason": "Interpolate the supplied density table."},
+        "wp.abs": {"status": "reviewed", "reason": "Evaluate distance from the center."},
+        "wp.clamp": {"status": "reviewed", "reason": "Bound a local coordinate or index."},
+        "wp.cos": {"status": "reviewed", "reason": "Evaluate cosine in radians."},
+        "wp.sin": {"status": "reviewed", "reason": "Evaluate sine in radians."},
+        "wp.tid": {"status": "reviewed", "reason": "Select the point index."}
+      }
+    },
+    "stratocumulus": {
+      "decisions": [
+        {"branch": "device calculation", "status": "mapped", "reason": "Half-amplitude horizontal return and ramped vertical wind divided by density. The public host query owns the observation.", "scope": "flow.kid.stratocumulus"}
+      ],
+      "calls": {
+        "F": {"status": "reviewed", "reason": "Convert to device float64."},
+        "density": {"status": "reviewed", "reason": "Interpolate the supplied density table."},
+        "wp.cos": {"status": "reviewed", "reason": "Evaluate cosine in radians."},
+        "wp.sin": {"status": "reviewed", "reason": "Evaluate sine in radians."},
+        "wp.tid": {"status": "reviewed", "reason": "Select the point index."}
+      }
+    },
+    "sample": {
+      "decisions": [
+        {"branch": "host transfer", "status": "no-independent-claim", "reason": "Return an empty array or launch the selected kernel and download the result. Direct private launches establish no separate citation."}
+      ],
+      "calls": {
+        "len": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "np.ascontiguousarray": {"status": "reviewed", "reason": "Prepare contiguous device input."},
+        "np.empty_like": {"status": "reviewed", "reason": "Return the empty shape without a launch."},
+        "out.numpy": {"status": "reviewed", "reason": "Download the device result."},
+        "table.copy": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "wp.array": {"status": "reviewed", "reason": "Transfer inputs to the device."},
+        "wp.empty": {"status": "reviewed", "reason": "Allocate the result buffer."},
+        "wp.get_device": {"status": "reviewed", "reason": "Resolve the requested Warp device."},
+        "wp.launch": {"status": "reviewed", "reason": "Run the specified point kernel."}
+      }
+    }
+  }
+}

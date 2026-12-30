@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "module": "particula/flow/profiles.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "flow/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "from particula.flow._citations import observe",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module", "status": "no-independent-claim", "reason": "Imports and constants do not select a flow."}
+      ],
+      "calls": {}
+    },
+    "VocalsProfile": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "Declaring the model does not evaluate it."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Declare fields or preserve callable metadata."}
+      }
+    },
+    "VocalsProfile.__post_init__": {
+      "decisions": [
+        {"branch": "validation", "status": "no-independent-claim", "reason": "Validate inputs without selecting a source."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "min": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite inputs or results."},
+        "np.isfinite((self.potential_temperature, self.surface_pressure, self.vapor_mixing_ratio)).all": {"status": "reviewed", "reason": "Require finite values throughout."}
+      }
+    },
+    "VocalsProfile._surface_temperature": {
+      "decisions": [
+        {"branch": "constant standard theta", "status": "mapped", "reason": "Compute temperature in K from the total-pressure Exner factor and a constant lapse at fixed vapor mixing ratio. Internal values alone do not publish use.", "scope": "flow.vocals"}
+      ],
+      "calls": {}
+    },
+    "VocalsProfile._lapse": {
+      "decisions": [
+        {"branch": "constant standard theta", "status": "mapped", "reason": "Compute temperature in K from the total-pressure Exner factor and a constant lapse at fixed vapor mixing ratio. Internal values alone do not publish use.", "scope": "flow.vocals"}
+      ],
+      "calls": {}
+    },
+    "VocalsProfile._temperature": {
+      "decisions": [
+        {"branch": "constant standard theta", "status": "mapped", "reason": "Compute temperature in K from the total-pressure Exner factor and a constant lapse at fixed vapor mixing ratio. Internal values alone do not publish use.", "scope": "flow.vocals"}
+      ],
+      "calls": {
+        "(temperature <= 0).any": {"status": "reviewed", "reason": "Reduce the domain check."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize array inputs."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite inputs or results."},
+        "np.isfinite(z).all": {"status": "reviewed", "reason": "Require finite values throughout."}
+      }
+    },
+    "VocalsProfile.sample": {
+      "decisions": [
+        {"branch": "hydrostatics", "status": "mapped", "reason": "Recover pressure in Pa and return temperature and prescribed vapor at finite heights. Eddy lid validation suppresses this query.", "scope": "flow.vocals"}
+      ],
+      "calls": {
+        "np.full_like": {"status": "reviewed", "reason": "Replicate the prescribed mixing ratio."},
+        "observe": {"status": "reviewed", "reason": "Wrap the host query for optional result capture."},
+        "self._temperature": {"status": "reviewed", "reason": "Evaluate and validate temperature."}
+      }
+    },
+    "VocalsProfile.density": {
+      "decisions": [
+        {"branch": "dry density", "status": "mapped", "reason": "Divide total pressure by temperature and the gas constant per kg dry air including vapor.", "scope": "flow.vocals"}
+      ],
+      "calls": {
+        "observe": {"status": "reviewed", "reason": "Wrap the host query for optional result capture."},
+        "self.sample": {"status": "reviewed", "reason": "Recover the native thermodynamic values."}
+      }
+    },
+    "VocalsProfile.column_mass": {
+      "decisions": [
+        {"branch": "layer integral", "status": "mapped", "reason": "Use the hydrostatic pressure drop divided by g and total-to-dry mass ratio. log1p and expm1 preserve thin layers. Reversed bounds fail.", "scope": "flow.vocals"}
+      ],
+      "calls": {
+        "(top < bottom).any": {"status": "reviewed", "reason": "Reduce the domain check."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize array inputs."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "Align coordinate shapes."},
+        "np.expm1": {"status": "reviewed", "reason": "Preserve small pressure differences."},
+        "np.log1p": {"status": "reviewed", "reason": "Resolve the log pressure ratio in thin cells."},
+        "observe": {"status": "reviewed", "reason": "Wrap the host query for optional result capture."},
+        "self._temperature": {"status": "reviewed", "reason": "Evaluate and validate temperature."},
+        "self.sample": {"status": "reviewed", "reason": "Recover the native thermodynamic values."}
+      }
+    }
+  }
+}

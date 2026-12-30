@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "module": "particula/flow/fields.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "flow/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "from particula.flow._sampling_warp import profile_sample",
+    "from particula.flow._sampling_warp import uniform_sample",
+    "from particula.flow.sounding import Sounding",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module", "status": "no-independent-claim", "reason": "Imports and constants do not select a flow."}
+      ],
+      "calls": {}
+    },
+    "_points": {
+      "decisions": [
+        {"branch": "validation", "status": "no-independent-claim", "reason": "Validate inputs without selecting a source."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize array inputs."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite inputs or results."},
+        "np.isfinite(points).all": {"status": "reviewed", "reason": "Require finite values throughout."}
+      }
+    },
+    "UniformAir": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "Declaring the model does not evaluate it."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Declare fields or preserve callable metadata."}
+      }
+    },
+    "UniformAir.__post_init__": {
+      "decisions": [
+        {"branch": "validation", "status": "no-independent-claim", "reason": "Validate inputs without selecting a source."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "min": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize array inputs."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite inputs or results."},
+        "np.isfinite(values).all": {"status": "reviewed", "reason": "Require finite values throughout."},
+        "object.__setattr__": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "tuple": {"status": "reviewed", "reason": "Language or container operation without source selection."}
+      }
+    },
+    "UniformAir.sample": {
+      "decisions": [
+        {"branch": "uniform host or Warp sample", "status": "no-independent-claim", "reason": "Repeats supplied wind in m/s, temperature in K, pressure in Pa and dry-basis vapor. No atmospheric law or identifiable dataset."}
+      ],
+      "calls": {
+        "_points": {"status": "reviewed", "reason": "Validate finite (n,3) positions and time."},
+        "len": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "np.tile": {"status": "reviewed", "reason": "Repeat the constant air row."},
+        "uniform_sample": {"status": "reviewed", "reason": "Broadcast caller data on the device."}
+      }
+    },
+    "SoundingAir": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "Declaring the model does not evaluate it."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Declare fields or preserve callable metadata."}
+      }
+    },
+    "SoundingAir.sample": {
+      "decisions": [
+        {"branch": "flat atmosphere", "status": "pending", "reason": "Horizontal wind and thermodynamics use the same geometric height in metres. Neither synthetic nor measured SI columns identify a benchmark.", "scope": "flow.sounding"}
+      ],
+      "calls": {
+        "_points": {"status": "reviewed", "reason": "Validate finite (n,3) positions and time."},
+        "_profile": {"status": "reviewed", "reason": "Sample the supplied column via fields._profile."},
+        "np.ones_like": {"status": "reviewed", "reason": "Use a unit Jacobian."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Initialize a zero component."}
+      }
+    },
+    "_profile": {
+      "decisions": [
+        {"branch": "NumPy or Warp interpolation", "status": "pending", "reason": "Wind uses transformed height and thermodynamics use physical height. Reject uncovered levels. A shared sampler cannot establish the terrain model or data origin.", "scope": "flow.sounding"},
+        {"branch": "terrain arguments", "status": "outside-scope", "reason": "Only DuneWind supplies the ridge Jacobian and slope in flow. Coupling strategies are outside this inventory."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a domain violation mask."},
+        "np.column_stack": {"status": "reviewed", "reason": "Assemble columns by sample."},
+        "np.interp": {"status": "reviewed", "reason": "Linearly interpolate the supplied knots."},
+        "profile_sample": {"status": "reviewed", "reason": "Evaluate the same column on the selected Warp device."}
+      }
+    }
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "module": "particula/flow/_sampling_warp.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "flow/methods.json",
+  "imports": [
+    "from particula.execution._condensation_ode_kernels import FloatMatrix, FloatVector",
+    "from typing import TYPE_CHECKING, Any",
+    "import numpy as np",
+    "import warp as wp"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module", "status": "no-independent-claim", "reason": "Imports and constants do not select a flow."}
+      ],
+      "calls": {}
+    },
+    "_array": {
+      "decisions": [
+        {"branch": "transfer", "status": "no-independent-claim", "reason": "Contiguous host to device copy."}
+      ],
+      "calls": {
+        "np.ascontiguousarray": {"status": "reviewed", "reason": "Prepare contiguous device input."},
+        "wp.array": {"status": "reviewed", "reason": "Transfer inputs to the device."}
+      }
+    },
+    "_uniform": {
+      "decisions": [
+        {"branch": "broadcast", "status": "no-independent-claim", "reason": "Copies caller-supplied SI air rows on the device without choosing an atmosphere."}
+      ],
+      "calls": {
+        "wp.tid": {"status": "reviewed", "reason": "Select the point index."}
+      }
+    },
+    "uniform_sample": {
+      "decisions": [
+        {"branch": "broadcast", "status": "no-independent-claim", "reason": "Copies caller-supplied SI air rows on the device without choosing an atmosphere."}
+      ],
+      "calls": {
+        "_array": {"status": "reviewed", "reason": "Transfer contiguous values."},
+        "out.numpy": {"status": "reviewed", "reason": "Download the device result."},
+        "wp.empty": {"status": "reviewed", "reason": "Allocate the result buffer."},
+        "wp.launch": {"status": "reviewed", "reason": "Run the specified point kernel."}
+      }
+    },
+    "_interp": {
+      "decisions": [
+        {"branch": "profile interpolation", "status": "pending", "reason": "Clamped linear interpolation of horizontal winds at transformed height and thermodynamics at world height. Jacobian and slope supplied by the caller.", "scope": "flow.sounding"}
+      ],
+      "calls": {
+        "F": {"status": "reviewed", "reason": "Convert to device float64."},
+        "int": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "wp.clamp": {"status": "reviewed", "reason": "Bound a local coordinate or index."}
+      }
+    },
+    "_profile": {
+      "decisions": [
+        {"branch": "profile interpolation", "status": "pending", "reason": "Clamped linear interpolation of horizontal winds at transformed height and thermodynamics at world height. Jacobian and slope supplied by the caller.", "scope": "flow.sounding"}
+      ],
+      "calls": {
+        "_interp": {"status": "reviewed", "reason": "Binary search and linear interpolation."},
+        "range": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "wp.tid": {"status": "reviewed", "reason": "Select the point index."}
+      }
+    },
+    "profile_sample": {
+      "decisions": [
+        {"branch": "profile interpolation", "status": "pending", "reason": "Clamped linear interpolation of horizontal winds at transformed height and thermodynamics at world height. Jacobian and slope supplied by the caller.", "scope": "flow.sounding"}
+      ],
+      "calls": {
+        "_array": {"status": "reviewed", "reason": "Transfer contiguous values."},
+        "len": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "np.column_stack": {"status": "reviewed", "reason": "Assemble columns by sample."},
+        "out.numpy": {"status": "reviewed", "reason": "Download the device result."},
+        "wp.empty": {"status": "reviewed", "reason": "Allocate the result buffer."},
+        "wp.launch": {"status": "reviewed", "reason": "Run the specified point kernel."}
+      }
+    }
+  }
+}

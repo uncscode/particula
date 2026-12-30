@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "module": "particula/flow/kinematic/kid_profile.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "flow/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "from functools import cached_property",
+    "from importlib.resources import files",
+    "from particula.flow._citations import kid_profile, observe",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "measurement provenance", "status": "unresolved", "reason": "The four model exports do not establish direct use of the original RICO, GATE or Hawaiian observing archives. No raw product or interpolation paper is credited."}
+      ],
+      "calls": {}
+    },
+    "KidProfile": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "Declaring the model does not evaluate it."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Declare fields or preserve callable metadata."}
+      }
+    },
+    "KidProfile.table": {
+      "decisions": [
+        {"branch": "resource load", "status": "no-independent-claim", "reason": "Read one of four initialized model CSVs on demand and cache its identity. Inspecting the table alone is not an enrolled calculation."}
+      ],
+      "calls": {}
+    },
+    "KidProfile._source_table": {
+      "decisions": [
+        {"branch": "resource load", "status": "no-independent-claim", "reason": "Read one of four initialized model CSVs on demand and cache its identity. Inspecting the table alone is not an enrolled calculation."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "files": {"status": "reviewed", "reason": "Locate package resources."},
+        "files('particula.flow.kinematic').joinpath": {"status": "reviewed", "reason": "Resolve the packaged path."},
+        "np.loadtxt": {"status": "reviewed", "reason": "Read initialized model values."},
+        "resource.open": {"status": "reviewed", "reason": "Read the selected CSV."},
+        "values.setflags": {"status": "reviewed", "reason": "Protect the stored array."}
+      }
+    },
+    "KidProfile._segment": {
+      "decisions": [
+        {"branch": "local interpolation", "status": "no-independent-claim", "reason": "Bracket by physical height and extend the end segments by at most one source spacing. Reject invalid heights."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "len": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a domain violation mask."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize array inputs."},
+        "np.clip": {"status": "reviewed", "reason": "Bound the segment or active phase."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite inputs or results."},
+        "np.isfinite(z).all": {"status": "reviewed", "reason": "Require finite values throughout."},
+        "np.searchsorted": {"status": "reviewed", "reason": "Locate bracketing knots."}
+      }
+    },
+    "KidProfile._value": {
+      "decisions": [
+        {"branch": "local interpolation", "status": "no-independent-claim", "reason": "Bracket by physical height and extend the end segments by at most one source spacing. Reject invalid heights."}
+      ],
+      "calls": {
+        "self._segment": {"status": "reviewed", "reason": "Choose the local vertical segment."}
+      }
+    },
+    "KidProfile.sample": {
+      "decisions": [
+        {"branch": "thermodynamic columns", "status": "no-independent-claim", "reason": "Linearly sample K, Pa and kg vapor per kg dry air at geometric height."},
+        {"branch": "case 101", "status": "mapped", "reason": "Only the packaged column_profile.csv establishes this atmosphere. A cached table can contribute again in another collection.", "scope": "flow.kid.column.profile"},
+        {"branch": "case 601", "status": "mapped", "reason": "Only the packaged cumulus_profile.csv establishes this atmosphere. A cached table can contribute again in another collection.", "scope": "flow.kid.cumulus.profile"},
+        {"branch": "case 650", "status": "mapped", "reason": "Only the packaged stratocumulus_profile.csv establishes this atmosphere. A cached table can contribute again in another collection.", "scope": "flow.kid.stratocumulus.profile"},
+        {"branch": "case 605", "status": "mapped", "reason": "Only the packaged squall_profile.csv establishes this atmosphere. A cached table can contribute again in another collection.", "scope": "flow.kid.squall.profile"}
+      ],
+      "calls": {
+        "observe": {"status": "reviewed", "reason": "Wrap the host query for optional result capture."},
+        "self._value": {"status": "reviewed", "reason": "Interpolate a selected column."},
+        "tuple": {"status": "reviewed", "reason": "Language or container operation without source selection."}
+      }
+    },
+    "KidProfile.density": {
+      "decisions": [
+        {"branch": "mass transport", "status": "no-independent-claim", "reason": "Return density in kg/m3 or the local slope in kg/m4, including end segments."},
+        {"branch": "case 101", "status": "mapped", "reason": "Only the packaged column_profile.csv establishes this atmosphere. A cached table can contribute again in another collection.", "scope": "flow.kid.column.profile"},
+        {"branch": "case 601", "status": "mapped", "reason": "Only the packaged cumulus_profile.csv establishes this atmosphere. A cached table can contribute again in another collection.", "scope": "flow.kid.cumulus.profile"},
+        {"branch": "case 650", "status": "mapped", "reason": "Only the packaged stratocumulus_profile.csv establishes this atmosphere. A cached table can contribute again in another collection.", "scope": "flow.kid.stratocumulus.profile"},
+        {"branch": "case 605", "status": "mapped", "reason": "Only the packaged squall_profile.csv establishes this atmosphere. A cached table can contribute again in another collection.", "scope": "flow.kid.squall.profile"}
+      ],
+      "calls": {
+        "observe": {"status": "reviewed", "reason": "Wrap the host query for optional result capture."},
+        "self._value": {"status": "reviewed", "reason": "Interpolate a selected column."}
+      }
+    },
+    "KidProfile.density_gradient": {
+      "decisions": [
+        {"branch": "mass transport", "status": "no-independent-claim", "reason": "Return density in kg/m3 or the local slope in kg/m4, including end segments."},
+        {"branch": "case 101", "status": "mapped", "reason": "Only the packaged column_profile.csv establishes this atmosphere. A cached table can contribute again in another collection.", "scope": "flow.kid.column.profile"},
+        {"branch": "case 601", "status": "mapped", "reason": "Only the packaged cumulus_profile.csv establishes this atmosphere. A cached table can contribute again in another collection.", "scope": "flow.kid.cumulus.profile"},
+        {"branch": "case 650", "status": "mapped", "reason": "Only the packaged stratocumulus_profile.csv establishes this atmosphere. A cached table can contribute again in another collection.", "scope": "flow.kid.stratocumulus.profile"},
+        {"branch": "case 605", "status": "mapped", "reason": "Only the packaged squall_profile.csv establishes this atmosphere. A cached table can contribute again in another collection.", "scope": "flow.kid.squall.profile"}
+      ],
+      "calls": {
+        "observe": {"status": "reviewed", "reason": "Wrap the host query for optional result capture."},
+        "self._segment": {"status": "reviewed", "reason": "Choose the local vertical segment."}
+      }
+    },
+    "KidProfile.column_mass": {
+      "decisions": [
+        {"branch": "layer mass", "status": "no-independent-claim", "reason": "Subtract integrated trapezoids at both boundaries in kg/m2. A failed upper limit discards lower-limit work."},
+        {"branch": "case 101", "status": "mapped", "reason": "Only the packaged column_profile.csv establishes this atmosphere. A cached table can contribute again in another collection.", "scope": "flow.kid.column.profile"},
+        {"branch": "case 601", "status": "mapped", "reason": "Only the packaged cumulus_profile.csv establishes this atmosphere. A cached table can contribute again in another collection.", "scope": "flow.kid.cumulus.profile"},
+        {"branch": "case 650", "status": "mapped", "reason": "Only the packaged stratocumulus_profile.csv establishes this atmosphere. A cached table can contribute again in another collection.", "scope": "flow.kid.stratocumulus.profile"},
+        {"branch": "case 605", "status": "mapped", "reason": "Only the packaged squall_profile.csv establishes this atmosphere. A cached table can contribute again in another collection.", "scope": "flow.kid.squall.profile"}
+      ],
+      "calls": {
+        "(top < bottom).any": {"status": "reviewed", "reason": "Reduce the domain check."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "integral": {"status": "reviewed", "reason": "Accumulate the area up to a layer edge."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "Align coordinate shapes."},
+        "np.cumsum": {"status": "reviewed", "reason": "Accumulate segment integrals."},
+        "np.diff": {"status": "reviewed", "reason": "Compute adjacent differences."},
+        "observe": {"status": "reviewed", "reason": "Wrap the host query for optional result capture."}
+      }
+    },
+    "KidProfile.column_mass.integral": {
+      "decisions": [
+        {"branch": "layer mass", "status": "no-independent-claim", "reason": "Subtract integrated trapezoids at both boundaries in kg/m2. A failed upper limit discards lower-limit work."}
+      ],
+      "calls": {
+        "self._segment": {"status": "reviewed", "reason": "Choose the local vertical segment."},
+        "self.density": {"status": "reviewed", "reason": "Evaluate the partial segment endpoint."}
+      }
+    }
+  }
+}

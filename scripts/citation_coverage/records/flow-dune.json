@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "module": "particula/flow/kinematic/dune.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "flow/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "from particula.flow.fields import _points, _profile",
+    "from particula.flow.sounding import Sounding",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module", "status": "no-independent-claim", "reason": "Imports and constants do not select a flow."}
+      ],
+      "calls": {}
+    },
+    "DuneWind": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "Declaring the model does not evaluate it."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Declare fields or preserve callable metadata."}
+      }
+    },
+    "DuneWind.__post_init__": {
+      "decisions": [
+        {"branch": "validation", "status": "no-independent-claim", "reason": "Validate inputs without selecting a source."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite inputs or results."},
+        "np.isfinite([self.height, self.width, self.lid]).all": {"status": "reviewed", "reason": "Require finite values throughout."},
+        "self.sounding.thermodynamics": {"status": "reviewed", "reason": "Check layer coverage."}
+      }
+    },
+    "DuneWind.ground": {
+      "decisions": [
+        {"branch": "bed", "status": "pending", "reason": "Gaussian ridge elevation in metres with standard deviation equal to width.", "scope": "flow.dune"}
+      ],
+      "calls": {
+        "np.asarray": {"status": "reviewed", "reason": "Normalize array inputs."},
+        "np.exp": {"status": "reviewed", "reason": "Evaluate exponential attenuation."}
+      }
+    },
+    "DuneWind._wind": {
+      "decisions": [
+        {"branch": "attached flow", "status": "pending", "reason": "Map physical height to the flat column beneath a fixed lid. Divide east wind by the Jacobian and use the terrain slope for lift. Zero bed height recovers flat flow.", "scope": "flow.dune"}
+      ],
+      "calls": {
+        "np.interp": {"status": "reviewed", "reason": "Linearly interpolate the supplied knots."},
+        "self.ground": {"status": "reviewed", "reason": "Compute Gaussian elevation."}
+      }
+    },
+    "DuneWind.velocity": {
+      "decisions": [
+        {"branch": "attached flow", "status": "pending", "reason": "Map physical height to the flat column beneath a fixed lid. Divide east wind by the Jacobian and use the terrain slope for lift. Zero bed height recovers flat flow.", "scope": "flow.dune"},
+        {"branch": "external sounding", "status": "pending", "reason": "The scalar wind and host or Warp vector paths use supplied horizontal wind. Only sample also interpolates thermodynamics.", "scope": "flow.sounding"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "np.array": {"status": "reviewed", "reason": "Own a numerical copy."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite inputs or results."},
+        "np.isfinite([x, z]).all": {"status": "reviewed", "reason": "Require finite values throughout."},
+        "self._wind": {"status": "reviewed", "reason": "Transform the supplied horizontal wind."},
+        "self.ground": {"status": "reviewed", "reason": "Compute Gaussian elevation."}
+      }
+    },
+    "DuneWind.sample": {
+      "decisions": [
+        {"branch": "attached flow", "status": "pending", "reason": "Map physical height to the flat column beneath a fixed lid. Divide east wind by the Jacobian and use the terrain slope for lift. Zero bed height recovers flat flow.", "scope": "flow.dune"},
+        {"branch": "external sounding", "status": "pending", "reason": "The scalar wind and host or Warp vector paths use supplied horizontal wind. Only sample also interpolates thermodynamics.", "scope": "flow.sounding"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "_points": {"status": "reviewed", "reason": "Validate finite (n,3) positions and time."},
+        "_profile": {"status": "reviewed", "reason": "Sample the supplied column via fields._profile."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a domain violation mask."},
+        "self.ground": {"status": "reviewed", "reason": "Compute Gaussian elevation."}
+      }
+    }
+  }
+}

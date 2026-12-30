@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "module": "particula/flow/kinematic/mountain_wave.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "flow/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "from particula.flow._citations import observe",
+    "from particula.flow.kinematic._mountain_wave_warp import sample",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module", "status": "no-independent-claim", "reason": "Imports and constants do not select a flow."}
+      ],
+      "calls": {}
+    },
+    "MountainWave": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "Declaring the model does not evaluate it."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Declare fields or preserve callable metadata."}
+      }
+    },
+    "MountainWave.__post_init__": {
+      "decisions": [
+        {"branch": "validation", "status": "no-independent-claim", "reason": "Validate inputs without selecting a source."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "min": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite inputs or results."},
+        "np.isfinite([self.wind_speed, self.buoyancy_frequency, self.wavelength, self.ridge_amplitude]).all": {"status": "reviewed", "reason": "Require finite values throughout."}
+      }
+    },
+    "MountainWave.vertical_wavenumber_squared": {
+      "decisions": [
+        {"branch": "dispersion", "status": "mapped", "reason": "Squared vertical wavenumber in inverse square metres for uniform cross-ridge wind and buoyancy frequency.", "scope": "flow.mountain"}
+      ],
+      "calls": {
+        "observe": {"status": "reviewed", "reason": "Wrap the host query for optional result capture."}
+      }
+    },
+    "MountainWave.velocity": {
+      "decisions": [
+        {"branch": "propagating and neutral", "status": "mapped", "reason": "For nonnegative m squared use the radiation root and a phase shift with height. Zero m gives the height-independent limit. NumPy and Warp return total wind in m/s.", "scope": "flow.mountain"},
+        {"branch": "evanescent", "status": "mapped", "reason": "Negative m squared gives exponential decay with height. The horizontal perturbation follows continuity. No precipitation transfer law is evaluated.", "scope": "flow.mountain"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "abs": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "isinstance": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a domain violation mask."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize array inputs."},
+        "np.cos": {"status": "reviewed", "reason": "Evaluate the cosine in radians."},
+        "np.exp": {"status": "reviewed", "reason": "Evaluate exponential attenuation."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite inputs or results."},
+        "np.isfinite(points).all": {"status": "reviewed", "reason": "Require finite values throughout."},
+        "np.ndim": {"status": "reviewed", "reason": "Check scalar or array rank."},
+        "np.sin": {"status": "reviewed", "reason": "Evaluate the sine in radians."},
+        "np.sqrt": {"status": "reviewed", "reason": "Take the positive root."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Initialize a zero component."},
+        "observe": {"status": "reviewed", "reason": "Wrap the host query for optional result capture."},
+        "sample": {"status": "reviewed", "reason": "Launch the matching private Warp evaluator."}
+      }
+    }
+  }
+}

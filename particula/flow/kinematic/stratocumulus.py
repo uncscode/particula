@@ -9,6 +9,8 @@ from dataclasses import dataclass, field
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from particula._citation_guard import unqualified
+from particula.flow._citations import eddy_velocity, observe
 from particula.flow.profiles import VocalsProfile
 
 
@@ -31,6 +33,7 @@ class StratocumulusEddy:
     nominal_speed: float = 0.6
     profile: VocalsProfile = field(default_factory=VocalsProfile)
 
+    @unqualified
     def __post_init__(self):
         """Validate finite geometry, circulation, and the atmospheric lid."""
         if (
@@ -55,6 +58,7 @@ class StratocumulusEddy:
             np.pi / self.depth
         )
 
+    @observe("flow.eddy")
     def streamfunction(self, x, z):
         """Return dry-mass streamfunction (kg/m/s) at broadcast x and z (m).
 
@@ -71,6 +75,7 @@ class StratocumulusEddy:
             * np.cos(phase)
         )
 
+    @observe(eddy_velocity)
     def velocity(
         self, xyz: ArrayLike, time: float, *, device: object = "cpu"
     ) -> NDArray[np.float64]:

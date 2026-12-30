@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "module": "particula/flow/kinematic/_kid_squall_warp.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "flow/methods.json",
+  "imports": [
+    "from particula.flow.kinematic._kid_warp import PI, F, M, density",
+    "import warp as wp"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module", "status": "no-independent-claim", "reason": "Imports and constants do not select a flow."}
+      ],
+      "calls": {}
+    },
+    "horizontal": {
+      "decisions": [
+        {"branch": "device calculation", "status": "mapped", "reason": "Clipped core and stratiform branches, staggered density and derivative, background shear and local density conversion. The public host query owns the observation.", "scope": "flow.kid.squall"}
+      ],
+      "calls": {
+        "F": {"status": "reviewed", "reason": "Convert to device float64."},
+        "wp.abs": {"status": "reviewed", "reason": "Evaluate distance from the center."},
+        "wp.clamp": {"status": "reviewed", "reason": "Bound a local coordinate or index."},
+        "wp.cos": {"status": "reviewed", "reason": "Evaluate cosine in radians."},
+        "wp.sin": {"status": "reviewed", "reason": "Evaluate sine in radians."}
+      }
+    },
+    "vertical": {
+      "decisions": [
+        {"branch": "device calculation", "status": "mapped", "reason": "Clipped core and stratiform branches, staggered density and derivative, background shear and local density conversion. The public host query owns the observation.", "scope": "flow.kid.squall"}
+      ],
+      "calls": {
+        "F": {"status": "reviewed", "reason": "Convert to device float64."},
+        "wp.clamp": {"status": "reviewed", "reason": "Bound a local coordinate or index."},
+        "wp.cos": {"status": "reviewed", "reason": "Evaluate cosine in radians."},
+        "wp.sin": {"status": "reviewed", "reason": "Evaluate sine in radians."}
+      }
+    },
+    "squall": {
+      "decisions": [
+        {"branch": "device calculation", "status": "mapped", "reason": "Clipped core and stratiform branches, staggered density and derivative, background shear and local density conversion. The public host query owns the observation.", "scope": "flow.kid.squall"}
+      ],
+      "calls": {
+        "F": {"status": "reviewed", "reason": "Convert to device float64."},
+        "density": {"status": "reviewed", "reason": "Interpolate the supplied density table."},
+        "horizontal": {"status": "reviewed", "reason": "Clipped horizontal factor and derivative."},
+        "vertical": {"status": "reviewed", "reason": "Layer envelope and derivative."},
+        "wp.tid": {"status": "reviewed", "reason": "Select the point index."}
+      }
+    }
+  }
+}

@@ -1,0 +1,292 @@
+[
+  {
+    "id": "KiDA",
+    "type": "software",
+    "title": "Kinematic Driver (KiD-A)",
+    "author": [
+      {
+        "literal": "Met Office and KiD-A contributors"
+      }
+    ],
+    "version": "dcaf19a592942e7858c6f47fdba3591590e2c532",
+    "URL": "https://github.com/Adehill/KiD-A/tree/dcaf19a592942e7858c6f47fdba3591590e2c532"
+  },
+  {
+    "id": "LibcloudphICMW8",
+    "type": "software",
+    "title": "libcloudph++",
+    "author": [
+      {
+        "literal": "libcloudph++ development team"
+      }
+    ],
+    "version": "37967bce978ae4543066afb35dc1684aae10711c",
+    "URL": "https://github.com/igfuw/libcloudphxx/tree/37967bce978ae4543066afb35dc1684aae10711c"
+  },
+  {
+    "id": "Arabas2015Cloud",
+    "type": "article-journal",
+    "title": "libcloudph++ 1.0: a single-moment bulk, double-moment bulk, and particle-based warm-rain microphysics library in C++",
+    "author": [
+      {
+        "family": "Arabas",
+        "given": "S."
+      },
+      {
+        "family": "Jaruga",
+        "given": "A."
+      },
+      {
+        "family": "Pawlowska",
+        "given": "H."
+      },
+      {
+        "family": "Grabowski",
+        "given": "W. W."
+      }
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          2015
+        ]
+      ]
+    },
+    "container-title": "Geoscientific Model Development",
+    "volume": "8",
+    "issue": "6",
+    "page": "1677-1707",
+    "DOI": "10.5194/gmd-8-1677-2015"
+  },
+  {
+    "id": "SmithBarstad2004Orographic",
+    "type": "article-journal",
+    "title": "A Linear Theory of Orographic Precipitation",
+    "author": [
+      {
+        "family": "Smith",
+        "given": "Ronald B."
+      },
+      {
+        "family": "Barstad",
+        "given": "Idar"
+      }
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          2004
+        ]
+      ]
+    },
+    "container-title": "Journal of the Atmospheric Sciences",
+    "volume": "61",
+    "issue": "12",
+    "page": "1377-1391",
+    "DOI": "10.1175/1520-0469(2004)061<1377:ALTOOP>2.0.CO;2"
+  },
+  {
+    "id": "Lin1998Cirrus",
+    "type": "article-journal",
+    "title": "Dynamical Influences on Cirrus Cloud Formation Process",
+    "author": [
+      {
+        "family": "Lin",
+        "given": "Hong"
+      },
+      {
+        "family": "Noone",
+        "given": "Kevin J."
+      },
+      {
+        "family": "Ström",
+        "given": "Johan"
+      },
+      {
+        "family": "Heymsfield",
+        "given": "Andrew J."
+      }
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          1998
+        ]
+      ]
+    },
+    "container-title": "Journal of the Atmospheric Sciences",
+    "volume": "55",
+    "issue": "11",
+    "page": "1940-1949",
+    "DOI": "10.1175/1520-0469(1998)055<1940:DIOCCF>2.0.CO;2"
+  },
+  {
+    "id": "Hill2023Rain",
+    "type": "article-journal",
+    "title": "Toward a Numerical Benchmark for Warm Rain Processes",
+    "author": [
+      {
+        "family": "Hill",
+        "given": "Adrian A."
+      },
+      {
+        "family": "Lebo",
+        "given": "Zachary J."
+      },
+      {
+        "family": "Andrejczuk",
+        "given": "Miroslaw"
+      },
+      {
+        "family": "Arabas",
+        "given": "Sylwester"
+      },
+      {
+        "family": "Dziekan",
+        "given": "Piotr"
+      },
+      {
+        "family": "Field",
+        "given": "Paul"
+      },
+      {
+        "family": "Gettelman",
+        "given": "Andrew"
+      },
+      {
+        "family": "Hoffmann",
+        "given": "Fabian"
+      },
+      {
+        "family": "Pawlowska",
+        "given": "Hanna"
+      },
+      {
+        "family": "Onishi",
+        "given": "Ryo"
+      },
+      {
+        "family": "Vié",
+        "given": "Benoit"
+      }
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          2023
+        ]
+      ]
+    },
+    "container-title": "Journal of the Atmospheric Sciences",
+    "volume": "80",
+    "issue": "5",
+    "page": "1329-1359",
+    "DOI": "10.1175/JAS-D-21-0275.1"
+  },
+  {
+    "id": "MorrisonGrabowski2007WarmRain",
+    "type": "article-journal",
+    "title": "Comparison of Bulk and Bin Warm-Rain Microphysics Models Using a Kinematic Framework",
+    "author": [
+      {
+        "family": "Morrison",
+        "given": "Hugh"
+      },
+      {
+        "family": "Grabowski",
+        "given": "Wojciech W."
+      }
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          2007
+        ]
+      ]
+    },
+    "container-title": "Journal of the Atmospheric Sciences",
+    "volume": "64",
+    "issue": "8",
+    "page": "2839-2861",
+    "DOI": "10.1175/JAS3980"
+  },
+  {
+    "id": "Slawinska2009Convection",
+    "type": "article-journal",
+    "title": "The impact of atmospheric aerosols on precipitation from deep organized convection: A prescribed-flow model study using double-moment bulk microphysics",
+    "author": [
+      {
+        "family": "Slawinska",
+        "given": "Joanna"
+      },
+      {
+        "family": "Grabowski",
+        "given": "Wojciech W."
+      },
+      {
+        "family": "Morrison",
+        "given": "Hugh"
+      }
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          2009
+        ]
+      ]
+    },
+    "container-title": "Quarterly Journal of the Royal Meteorological Society",
+    "volume": "135",
+    "issue": "644",
+    "page": "1906-1913",
+    "DOI": "10.1002/qj.450"
+  },
+  {
+    "id": "KiDColumnProfile",
+    "type": "dataset",
+    "title": "KiD-A case 101 initialized RICO column profile",
+    "author": [
+      {
+        "literal": "Particula Developers"
+      }
+    ],
+    "version": "319682ffd49f1c2868ebe48265ab6c134494caba",
+    "URL": "https://github.com/uncscode/particula/blob/319682ffd49f1c2868ebe48265ab6c134494caba/particula/flow/kinematic/data/column_profile.csv"
+  },
+  {
+    "id": "KiDCumulusProfile",
+    "type": "dataset",
+    "title": "KiD-A case 601 initialized Hawaiian cumulus profile",
+    "author": [
+      {
+        "literal": "Particula Developers"
+      }
+    ],
+    "version": "319682ffd49f1c2868ebe48265ab6c134494caba",
+    "URL": "https://github.com/uncscode/particula/blob/319682ffd49f1c2868ebe48265ab6c134494caba/particula/flow/kinematic/data/cumulus_profile.csv"
+  },
+  {
+    "id": "KiDStratocumulusProfile",
+    "type": "dataset",
+    "title": "KiD-A case 650 initialized marine stratocumulus profile",
+    "author": [
+      {
+        "literal": "Particula Developers"
+      }
+    ],
+    "version": "319682ffd49f1c2868ebe48265ab6c134494caba",
+    "URL": "https://github.com/uncscode/particula/blob/319682ffd49f1c2868ebe48265ab6c134494caba/particula/flow/kinematic/data/stratocumulus_profile.csv"
+  },
+  {
+    "id": "KiDSquallProfile",
+    "type": "dataset",
+    "title": "KiD-A case 605 initialized GATE squall line profile",
+    "author": [
+      {
+        "literal": "Particula Developers"
+      }
+    ],
+    "version": "319682ffd49f1c2868ebe48265ab6c134494caba",
+    "URL": "https://github.com/uncscode/particula/blob/319682ffd49f1c2868ebe48265ab6c134494caba/particula/flow/kinematic/data/squall_profile.csv"
+  }
+]

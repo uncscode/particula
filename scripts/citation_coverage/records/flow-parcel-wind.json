@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "module": "particula/flow/kinematic/parcel_wind.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "flow/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "from functools import cached_property",
+    "from numpy.typing import NDArray",
+    "from particula.flow._citations import observe",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module", "status": "no-independent-claim", "reason": "Imports and constants do not select a flow."}
+      ],
+      "calls": {}
+    },
+    "TabulatedUpdraft": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "Declaring the model does not evaluate it."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Declare fields or preserve callable metadata."}
+      }
+    },
+    "TabulatedUpdraft.__post_init__": {
+      "decisions": [
+        {"branch": "validation", "status": "no-independent-claim", "reason": "Validate inputs without selecting a source."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a domain violation mask."},
+        "np.array": {"status": "reviewed", "reason": "Own a numerical copy."},
+        "np.diff": {"status": "reviewed", "reason": "Compute adjacent differences."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite inputs or results."},
+        "np.isfinite(speeds).all": {"status": "reviewed", "reason": "Require finite values throughout."},
+        "np.isfinite(times).all": {"status": "reviewed", "reason": "Require finite values throughout."},
+        "object.__setattr__": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "speeds.setflags": {"status": "reviewed", "reason": "Protect the stored array."},
+        "times.setflags": {"status": "reviewed", "reason": "Protect the stored array."}
+      }
+    },
+    "TabulatedUpdraft._query": {
+      "decisions": [
+        {"branch": "time bounds", "status": "no-independent-claim", "reason": "Permits endpoint roundoff and partitions at interior knots. Neither chooses a forcing source."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a domain violation mask."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize array inputs."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite inputs or results."},
+        "np.isfinite(t).all": {"status": "reviewed", "reason": "Require finite values throughout."},
+        "np.minimum": {"status": "reviewed", "reason": "Apply the upper bound."},
+        "np.nextafter": {"status": "reviewed", "reason": "Allow one representable step of endpoint roundoff."}
+      }
+    },
+    "TabulatedUpdraft._cumulative_height": {
+      "decisions": [
+        {"branch": "supplied knots", "status": "pending", "reason": "Linear speed in m/s and exact trapezoidal integration in metres, including partial intervals. Replay does not establish KiD origin even for a matching pulse.", "scope": "flow.updraft"}
+      ],
+      "calls": {
+        "np.cumsum": {"status": "reviewed", "reason": "Accumulate segment integrals."},
+        "np.diff": {"status": "reviewed", "reason": "Compute adjacent differences."}
+      }
+    },
+    "TabulatedUpdraft.velocity": {
+      "decisions": [
+        {"branch": "supplied knots", "status": "pending", "reason": "Linear speed in m/s and exact trapezoidal integration in metres, including partial intervals. Replay does not establish KiD origin even for a matching pulse.", "scope": "flow.updraft"}
+      ],
+      "calls": {
+        "np.interp": {"status": "reviewed", "reason": "Linearly interpolate the supplied knots."},
+        "self._query": {"status": "reviewed", "reason": "Check the forcing domain."}
+      }
+    },
+    "TabulatedUpdraft.displacement": {
+      "decisions": [
+        {"branch": "supplied knots", "status": "pending", "reason": "Linear speed in m/s and exact trapezoidal integration in metres, including partial intervals. Replay does not establish KiD origin even for a matching pulse.", "scope": "flow.updraft"}
+      ],
+      "calls": {
+        "len": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "np.clip": {"status": "reviewed", "reason": "Bound the segment or active phase."},
+        "np.searchsorted": {"status": "reviewed", "reason": "Locate bracketing knots."},
+        "self._query": {"status": "reviewed", "reason": "Check the forcing domain."},
+        "self.velocity": {"status": "reviewed", "reason": "Evaluate the end of the partial interval."}
+      }
+    },
+    "TabulatedUpdraft.breakpoints": {
+      "decisions": [
+        {"branch": "time bounds", "status": "no-independent-claim", "reason": "Permits endpoint roundoff and partitions at interior knots. Neither chooses a forcing source."}
+      ],
+      "calls": {
+        "self._query": {"status": "reviewed", "reason": "Check the forcing domain."}
+      }
+    },
+    "CirrusWave": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "Declaring the model does not evaluate it."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Declare fields or preserve callable metadata."}
+      }
+    },
+    "CirrusWave.__post_init__": {
+      "decisions": [
+        {"branch": "validation", "status": "no-independent-claim", "reason": "Validate inputs without selecting a source."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite inputs or results."},
+        "np.isfinite([self.amplitude, self.period, self.phase]).all": {"status": "reviewed", "reason": "Require finite values throughout."}
+      }
+    },
+    "CirrusWave._angle": {
+      "decisions": [
+        {"branch": "phase and time grid", "status": "no-independent-claim", "reason": "Converts seconds to radians or partitions at quarter periods. No separate benchmark use."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a domain violation mask."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize array inputs."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite inputs or results."},
+        "np.isfinite(t).all": {"status": "reviewed", "reason": "Require finite values throughout."}
+      }
+    },
+    "CirrusWave.velocity": {
+      "decisions": [
+        {"branch": "cosine history", "status": "mapped", "reason": "The 600 s, 0.30 m/s zero-phase defaults follow case 1. Other phases and parameters retain the cosine model. The displacement is its exact definite integral.", "scope": "flow.cirrus"}
+      ],
+      "calls": {
+        "np.cos": {"status": "reviewed", "reason": "Evaluate the cosine in radians."},
+        "observe": {"status": "reviewed", "reason": "Wrap the host query for optional result capture."},
+        "self._angle": {"status": "reviewed", "reason": "Validate time and compute phase."}
+      }
+    },
+    "CirrusWave.displacement": {
+      "decisions": [
+        {"branch": "cosine history", "status": "mapped", "reason": "The 600 s, 0.30 m/s zero-phase defaults follow case 1. Other phases and parameters retain the cosine model. The displacement is its exact definite integral.", "scope": "flow.cirrus"}
+      ],
+      "calls": {
+        "np.cos": {"status": "reviewed", "reason": "Evaluate the cosine in radians."},
+        "np.sin": {"status": "reviewed", "reason": "Evaluate the sine in radians."},
+        "observe": {"status": "reviewed", "reason": "Wrap the host query for optional result capture."},
+        "self._angle": {"status": "reviewed", "reason": "Validate time and compute phase."}
+      }
+    },
+    "CirrusWave.breakpoints": {
+      "decisions": [
+        {"branch": "phase and time grid", "status": "no-independent-claim", "reason": "Converts seconds to radians or partitions at quarter periods. No separate benchmark use."}
+      ],
+      "calls": {
+        "np.arange": {"status": "reviewed", "reason": "Construct the regular grid."},
+        "self._angle": {"status": "reviewed", "reason": "Validate time and compute phase."}
+      }
+    }
+  }
+}

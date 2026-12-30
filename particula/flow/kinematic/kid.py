@@ -12,6 +12,8 @@ from typing import ClassVar
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from particula._citation_guard import seen_marks
+from particula.flow._citations import kid_section, kid_velocity, observe
 from particula.flow.fields import _points
 from particula.flow.kinematic.kid_profile import KidProfile
 
@@ -64,6 +66,7 @@ class KidField:
     def _warp_parameters(self, time):
         raise NotImplementedError
 
+    @observe(kid_velocity)
     def velocity(
         self, xyz: ArrayLike, time: float, *, device: object = "cpu"
     ) -> NDArray[np.float64]:
@@ -122,6 +125,7 @@ class HawaiianCumulus(KidField):
         )
         return strength, shear
 
+    @observe("flow.kid.cumulus.controls")
     def controls(self, time):
         """Interpolate crest and shear parameters on 100-second source knots."""
         self._check_time(time)
@@ -136,6 +140,7 @@ class HawaiianCumulus(KidField):
 
         return cumulus, self.controls(time)
 
+    @observe(kid_section)
     def section(self, x, z, time):
         """Evaluate the Appendix A central updraft, flanks and weak shear."""
         peak, shear = self.controls(time)
@@ -187,6 +192,7 @@ class KidStratocumulus(KidField):
             self.peak_speed * np.clip((time - 600) / 600, 0, 1),
         )
 
+    @observe(kid_section)
     def section(self, x, z, time):
         """Evaluate the workshop streamfunction and spatial derivatives."""
         speed = self.peak_speed * np.clip((time - 600) / 600, 0, 1)
@@ -227,4 +233,9 @@ class KidColumn:
         winds = np.where(
             times < 600, self.peak_speed * np.sin(np.pi * times / 600), 0.0
         )
-        return TabulatedUpdraft(times, winds)
+        history = TabulatedUpdraft(times, winds)
+        if seen_marks() is not None:
+            from particula.citations._collection import mark
+
+            mark("flow.kid.column")
+        return history
