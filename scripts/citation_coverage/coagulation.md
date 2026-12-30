@@ -23,7 +23,8 @@ capture tracks its contribution to a returned result or an accepted update.
   material matrices. Direct native kernel queries and accepted discrete
   CPU steps can credit each verified child, including nested sums.
   An opaque child keeps its gap. A failed sibling prevents publication
-  of the sum. Standalone composite rate queries remain unqualified.
+  of the sum. Excluding self-pairs with one material bin removes the
+  entire contribution of each child. Standalone composite rate queries remain unqualified.
   Builders, factories, exports and configuration previews supply no
   execution evidence.
 - **Rates.** In `coagulation_rate.py`, Norris supports birth and removal,
@@ -41,7 +42,8 @@ independently of the discrete gain definition. Neither appears automatically
 in an observed report.
 
 - **Sedimentation.** `sedimentation_kernel.py` uses the cross section and
-  speed difference in Eqs. (3)–(4). See `sedimentation-strategy.json`.
+  speed difference in Eqs. (3)–(4) for a common air velocity in Eq. (1).
+  See `sedimentation-strategy.json`.
   The Stokes and drag speeds, shape factor, mean density and constant or
   callable efficiency need separate evidence. The missing built-in
   efficiency raises an error.
