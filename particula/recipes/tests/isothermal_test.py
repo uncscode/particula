@@ -312,6 +312,7 @@ def test_transport_round_trip(tmp_path):
 @pytest.mark.parametrize(
     "field",
     [
+        "accommodation_coefficient",
         "diffusion_coefficient",
         "diffusion_coefficient_units",
         "surface_tension",
@@ -319,7 +320,7 @@ def test_transport_round_trip(tmp_path):
     ],
 )
 def test_missing_transport_field(tmp_path, field):
-    """Neither a value nor its SI unit can be inferred from its partner."""
+    """Require explicit transport values and the units of dimensional inputs."""
     config = json.loads(WATER)
     del config["processes"][0]["parameters"][field]
     output = tmp_path / "history"

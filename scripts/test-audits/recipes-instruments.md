@@ -7,7 +7,7 @@ No file moved. Every node on the base remains selected.
 
 | Scope | 4279f669 families / nodes | dbe525e | Revised | Base → revised lines | Branch outcomes |
 | --- | --- | --- | --- | --- | --- |
-| Recipes | 60 / 227 | 63 / 233 | 65 / 238 | 685 → 685 | 202 → 202 |
+| Recipes | 60 / 227 | 63 / 233 | 66 / 240 | 685 → 685 | 202 → 202 |
 | Instruments | 50 / 133 | 73 / 178 | 74 / 179 | 1231 → 1232 | 374 → 375 |
 
 Between pin and base, water depletion moved to later steps with the revised
@@ -28,17 +28,20 @@ python -m coverage run --branch --source=particula/recipes,particula/instruments
 python -m coverage json --omit='*/tests/*'
 ```
 
-The pin was collected only. On the CPU, 352 passed on the base and 358 on
+The pin was collected only. On the CPU, 352 passed on the base and 360 on
 the revision including the slow Brownian refinement. All 59 cases in
 `earthdata_archive_test.py` skipped in both runs because the original NASA
 files were absent. Their decisions below describe the checks, without
 claiming archive validation. No live service or device was used. Comparing
-executed line and branch sets per production file found no lost hits.
+the coverage JSON `executed_lines` and `executed_branches` sets per production
+file found no lost hits. These include import-time hits.
 
 In separate temporary source edits the new water case failed when the
 factory used the tutorial diffusivity, accommodation or surface tension
 instead of the supplied value. Supplying a silent surface tension unit
-also failed. Reversing the AMP response, broadcasting the first gain and
+also failed, as did assuming full accommodation or retaining either base
+schedule control in a sweep. Reversing the AMP response, broadcasting the
+first gain and
 using the HDF4 offset rule for NetCDF each failed the corresponding check.
 Direct stepping independently checks configuration and recording while
 sharing the native physics. Synthetic calibration tests verify decoding
@@ -275,6 +278,7 @@ to catch silent defaulting before file access.
 
 ```text
 * test_transport_round_trip
+* test_missing_transport_field[accommodation_coefficient]
 * test_missing_transport_field[diffusion_coefficient]
 * test_missing_transport_field[diffusion_coefficient_units]
 * test_missing_transport_field[surface_tension]
@@ -400,6 +404,14 @@ Only at the pin
 
 ```text
 test_water_preflight_before_build[pressure]
+```
+
+Strengthen sweep._apply_row against native half steps. The requested schedule
+and base finish together. Intermediate times, liquid bins and both gas lanes
+expose silently reused controls.
+
+```text
+* test_row_schedule_override
 ```
 
 Keep expand_sweep against standalone runs and a fixed seed vector. Changing

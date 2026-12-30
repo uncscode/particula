@@ -19,7 +19,7 @@ from particula.recipes import (
     sweep_schema,
 )
 from particula.recipes.tests.analysis_test import request_for
-from particula.recipes.tests.isothermal_test import WATER, water_box
+from particula.recipes.tests.isothermal_test import WATER, direct, water_box
 from particula.recipes.tests.simulation_test import RECIPE
 
 MATRIX = (Path(__file__).parents[1] / "fixtures" / "sweep.json").read_bytes()
@@ -94,6 +94,28 @@ def test_two_cases(tmp_path):
             expected_sha256=case.simulation_sha256,
         )
     assert not (tmp_path / "stale").exists()
+
+
+def test_row_schedule_override(tmp_path):
+    """Override both integration controls and replay at matched physical times."""
+    binding = tmp_path / "input"
+    save_aerosol(water_box(), binding)
+    matrix = json.loads(MATRIX)
+    matrix["base"]["observations"]["every_steps"] = 10
+    matrix["rows"] = [{"time_step": 5e-5, "time_step_units": "s", "steps": 40}]
+    (case,) = expand_sweep(json.dumps(matrix), aerosol=binding).cases
+    result = run_simulation(
+        case.recipe_json,
+        aerosol=binding,
+        output=tmp_path / "history",
+        expected_sha256=case.simulation_sha256,
+    )
+    # The base also ends at 2 ms. A final timestamp alone misses a replay
+    # with the original 20 steps instead of the requested 40 half steps.
+    masses, gases = direct(refinement=2)
+    np.testing.assert_array_equal(result.arrays["time"], np.arange(5) * 0.0005)
+    np.testing.assert_array_equal(result.arrays["particle_masses"], masses)
+    np.testing.assert_array_equal(result.arrays["gas_concentration"], gases)
 
 
 def test_seed_vector(binding):
