@@ -1,12 +1,13 @@
 ---
-import { downloadGroups, numberingNote } from './handbook-downloads.mjs';
+import { coverDirectory, downloadGroups, numberingNote } from './handbook-downloads.mjs';
 const [book, ...parts] = downloadGroups();
+const covers = coverDirectory();
 const note = numberingNote();
 ---
 <aside id="downloads" aria-label="Handbook downloads">
-  {book?.edition === 'v0.2.0' && (
-    <img data-handbook-cover="book" src="/handbook/v0.2.0/cover.webp" width="420" height="594"
-      alt="The Particula Handbook. Sea spray arcs toward clouds and planetary dust." />
+  {covers && (
+    <img data-handbook-cover="book" src={`${covers}/cover.webp`} width="420" height="594"
+      alt="The Particula Handbook. Sea spray arcs toward clouds and a ringed planet." />
   )}
   <div>
     {book ? (
@@ -17,6 +18,7 @@ const note = numberingNote();
         ))}
       </div>
     ) : <p>PDF and EPUB downloads are temporarily unavailable.</p>}
+    {covers && <small>Cover illustrations generated with OpenAI image generation.</small>}
     {note && <p id="edition-numbering">{note}</p>}
     {parts.length > 0 && (
       <details>

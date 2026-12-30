@@ -13,6 +13,11 @@ const parts = {
   ],
 };
 
+// Only show artwork verified against the selected release.
+export function coverDirectory(edition = publishedEdition) {
+  return edition === 'v0.2.0' ? `/handbook/${edition}` : null;
+}
+
 export function numberingNote(edition = publishedEdition) {
   if (edition !== 'v0.1.1') return '';
   return 'The v0.1.1 downloads use five parts. The website uses seven, so section numbers can differ. ' +

@@ -17,3 +17,12 @@ orbits do not represent observations. The descriptions in `volumes.py`
 supply the cover alternatives and credits.
 These files do not establish print specifications or distribution rights.
 The combined edition continues to use its own illustration.
+
+## Website artwork
+
+For v0.2.0, convert the released `cover.png` to `cover.webp` with
+`magick cover.png -resize 420x -strip -quality 89 cover.webp`. Convert
+each standalone PNG with `magick cover-N.png -resize 480x -strip -quality 88 part-N.webp`
+for N from 1 through 7. Store the results under `website/public/handbook/v0.2.0/`.
+Check the descriptions against `front.py` and `volumes.py` and the part routes
+in `website/scripts/handbook-covers.mjs` before enabling the covers.

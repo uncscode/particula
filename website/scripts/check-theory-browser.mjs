@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { downloads, numberingNote } from '../src/components/handbook-downloads.mjs';
+import { coverDirectory, downloads, numberingNote } from '../src/components/handbook-downloads.mjs';
 import { comparison, navigationPage, selectTheoryRoutes, showcase } from './theory-routes.mjs';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
@@ -393,6 +393,13 @@ try {
     await drawer.getByRole('button', { name: 'Close navigation menu' }).click();
     await page.goto(origin + '/theory/');
     const panel = page.locator('main #downloads');
+    const covers = page.locator('main img[data-handbook-cover]');
+    assert.equal(await covers.count(), coverDirectory() ? downloads().length / 2 : 0);
+    if (coverDirectory()) {
+      await page.evaluate(() => document.documentElement.dataset.theme = 'dark');
+      assert.ok(await covers.evaluateAll(images => images.every(img => getComputedStyle(img).opacity === '1')));
+      assert.equal(await page.locator('main a img[data-handbook-cover="outline"]').count(), 7);
+    }
     if (downloads().length > 2) {
       await panel.locator('summary').click();
       assert.ok(await panel.locator('details a').first().isVisible());
