@@ -1,10 +1,13 @@
 """Regression checks for the offline publication boundary."""
 
 import unittest
+from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from build import (
+    article,
     leaves,
     link,
     media,
@@ -21,6 +24,25 @@ from print_book import print_section
 
 class EditionTests(unittest.TestCase):
     """Check public inputs, reader navigation and failure cases."""
+
+    def test_web_covers(self):
+        """Keep the outline link and subtitle when removing web artwork."""
+        with TemporaryDirectory() as folder, patch("build.SITE", Path(folder)):
+            page = Path(folder) / "theory"
+            page.mkdir()
+            (page / "index.html").write_text(
+                '<main><h1>Handbook</h1><div class="sl-markdown-content">'
+                '<aside id="downloads"><img src="cover.webp"></aside>'
+                '<p><a href="/theory/parts/part-i/">'
+                '<img data-handbook-cover="outline" src="part-1.webp">'
+                "The Life of a Particle</a></p></div></main>"
+            )
+            root = article(
+                "theory", {"theory/parts/part-i": "s001"}, {}, Counter()
+            )
+        self.assertFalse(root.xpath(".//img"))
+        self.assertEqual(root.find(".//a").text, "The Life of a Particle")
+        self.assertEqual(root.find(".//a").get("href"), "s001.xhtml")
 
     def test_reader_images(self):
         """Support viewBox-only graphs and both equation layouts offline."""

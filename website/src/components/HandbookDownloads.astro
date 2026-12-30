@@ -4,29 +4,44 @@ const [book, ...parts] = downloadGroups();
 const note = numberingNote();
 ---
 <aside id="downloads" aria-label="Handbook downloads">
-  {book ? (
-    <div class="row">
-      <strong>{book.title} · {book.edition}</strong>
-      {book.files.map(({ format, label, url }) => (
-        <a href={url} aria-label={label} aria-describedby={note ? 'edition-numbering' : undefined}>{format}</a>
-      ))}
-    </div>
-  ) : <p>PDF and EPUB downloads are temporarily unavailable.</p>}
-  {note && <p id="edition-numbering">{note}</p>}
-  {parts.length > 0 && (
-    <details>
-      <summary>Download individual parts</summary>
-      {parts.map(({ title, files }) => (
-        <div class="row">
-          <span>{title}</span>
-          {files.map(({ format, label, url }) => <a href={url} aria-label={label}>{format}</a>)}
-        </div>
-      ))}
-    </details>
+  {book?.edition === 'v0.2.0' && (
+    <img data-handbook-cover="book" src="/handbook/v0.2.0/cover.webp" width="420" height="594"
+      alt="The Particula Handbook. Sea spray arcs toward clouds and planetary dust." />
   )}
+  <div>
+    {book ? (
+      <div class="row">
+        <strong>{book.title} · {book.edition}</strong>
+        {book.files.map(({ format, label, url }) => (
+          <a href={url} aria-label={label} aria-describedby={note ? 'edition-numbering' : undefined}>{format}</a>
+        ))}
+      </div>
+    ) : <p>PDF and EPUB downloads are temporarily unavailable.</p>}
+    {note && <p id="edition-numbering">{note}</p>}
+    {parts.length > 0 && (
+      <details>
+        <summary>Download individual parts</summary>
+        {parts.map(({ title, files }) => (
+          <div class="row">
+            <span>{title}</span>
+            {files.map(({ format, label, url }) => <a href={url} aria-label={label}>{format}</a>)}
+          </div>
+        ))}
+      </details>
+    )}
+  </div>
 </aside>
 <style>
   aside { margin-block: 1rem; }
+  @media screen {
+    aside:has(> img) {
+      display: grid;
+      grid-template-columns: clamp(5rem, 21%, 8rem) minmax(0, 1fr);
+      align-items: start;
+      gap: 1rem clamp(.8rem, 4%, 1.75rem);
+    }
+    aside > div { margin: 0; }
+  }
   .row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
@@ -39,6 +54,8 @@ const note = numberingNote();
   .row + .row { margin-top: 0; border-top: 1px solid var(--sl-color-gray-5); }
   a { font-weight: 600; padding-block: .25rem; }
   @media (max-width: 36rem) {
+    aside:has(> img) > div { display: contents; }
+    aside:has(> img) details { grid-column: 1 / -1; margin-block: 0; }
     .row { grid-template-columns: auto auto 1fr; }
     .row > :first-child { grid-column: 1 / -1; }
   }

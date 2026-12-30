@@ -120,6 +120,7 @@ def article(route, ids, assets, counts):
     root.insert(0, page.xpath("//main//h1")[0])
     for node in root.xpath(
         './/script|.//link|.//style|.//a[@class="sl-anchor-link"]|.//*[@id="downloads"]'
+        '|.//img[@data-handbook-cover]'
     ):
         node.drop_tree()
     for block in root.xpath('.//div[@class="expressive-code"]'):

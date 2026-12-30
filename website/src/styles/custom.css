@@ -285,3 +285,33 @@ mobile-starlight-toc > nav { translate: 0 var(--toc-offset, 0px); }
     overflow-wrap: anywhere;
   }
 }
+
+/* Published Handbook covers are navigation aids on the website. */
+@media screen {
+  .sl-markdown-content img[data-handbook-cover] {
+    height: auto;
+    border-radius: .15rem;
+    box-shadow: 0 2px 4px #0002, 0 6px 16px #0002;
+  }
+  :root[data-theme='dark'] .sl-markdown-content img[data-handbook-cover] { opacity: 1; }
+  img[data-handbook-cover='outline'] {
+    float: left;
+    width: clamp(5rem, 18%, 7rem);
+    margin: .15rem 1.2rem .8rem 0;
+  }
+  a:is(:hover, :focus-visible) img[data-handbook-cover] {
+    outline: 2px solid var(--sl-color-text-accent);
+    outline-offset: 3px;
+  }
+  img[data-handbook-cover='part'] {
+    float: right;
+    width: min(35%, 13rem);
+    margin: .2rem 0 1rem 1.4rem;
+  }
+  .sl-markdown-content:has(img[data-handbook-cover]) > :is(details, .sl-heading-wrapper) {
+    clear: both;
+  }
+}
+@media print {
+  img[data-handbook-cover] { display: none; }
+}

@@ -1,3 +1,4 @@
+import { addHandbookCovers } from './handbook-covers.mjs';
 import path from 'node:path';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { directive } from 'micromark-extension-directive';
@@ -146,6 +147,7 @@ export default function remarkDocLinks() {
       node.children?.forEach(visit);
     }
     visit(tree);
+    addHandbookCovers(tree, source);
     groupStudyIntro(tree, studyFigures.get(source));
     // MkDocs stripped emoji spacing and collapsed punctuation separators in
     // these published headings; retain their existing relocation destinations.
