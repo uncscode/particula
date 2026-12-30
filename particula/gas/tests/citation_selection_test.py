@@ -125,7 +125,7 @@ def test_selected_heat_law(law, methods):
     assert _observed(run) == {f"gas.latent_heat.{m}" for m in methods}
 
 
-def test_supplied_turbulence_scale_and_pending_conductivity():
+def test_supplied_turbulence_scale_and_conductivity():
     """The RMS query computes a speed. Integral time consumes a speed."""
     with citations.collect() as computed:
         speed = gas.get_fluid_rms_velocity(100.0, 1.5e-5, 0.01)
@@ -136,7 +136,6 @@ def test_supplied_turbulence_scale_and_pending_conductivity():
     with citations.collect() as supplied:
         assert gas.get_lagrangian_integral_time(speed, 0.01) == speed**2 / 0.01
     assert _observed(supplied) == {"gas.turbulence.lagrangian_time"}
-    with citations.collect() as pending:
+    with citations.collect() as conductivity:
         assert gas.get_thermal_conductivity(300.0) == pytest.approx(0.02569)
-    assert _observed(pending) == {"gas.thermal_conductivity"}
-    assert set(pending.cite().data()["works"]) == {"Particula"}
+    assert _observed(conductivity) == {"gas.thermal_conductivity"}

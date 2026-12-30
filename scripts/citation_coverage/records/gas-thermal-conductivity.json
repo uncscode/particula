@@ -22,7 +22,7 @@
     },
     "get_thermal_conductivity": {
       "decisions": [
-        {"branch": "direct query", "status": "pending", "reason": "For T in K the near-surface air fit gives 0.02569 W/(m·K) at 300 K. The exact coefficients need verification. Internal condensation and parcel calls remain outside direct observation.", "scope": "gas.thermal_conductivity"}
+        {"branch": "direct query", "status": "mapped", "reason": "For T in K the near-surface air fit gives 0.02569 W/(m·K) at 300 K. Crosbie et al. (2018), Eq. (A9), gives these coefficients. Internal condensation and parcel calls remain outside direct observation.", "scope": "gas.thermal_conductivity"}
       ],
       "calls": {
         "gas_query": {"status": "reviewed", "reason": "Enroll a successful explicit query and mask nested observations."},

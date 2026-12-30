@@ -652,14 +652,16 @@ Supplying the reference values explicitly removes their default credit.
 Collect direct gas queries separately when comparing methods. A turbulence
 scale takes its inputs as given. For instance, calculating RMS velocity
 also computes the Kolmogorov velocity, while the integral time helper
-accepts an existing speed. Air thermal conductivity still lacks a verified
-source for the exact linear fit.
+accepts an existing speed. The air conductivity helper uses the linear fit
+in [Crosbie et al., Eq. (A9)](https://doi.org/10.5194/amt-11-5025-2018).
 
 For pure vapor pressure, Antoine, Clausius–Clapeyron and the two Buck
 surfaces have separate uses. Automatic Buck selection credits ice below
 273.15 K and liquid at and above it. A temperature array can select both.
-Prescribed values, tables, the liquid polynomial and its logistic blend
-remain pending. The blend can evaluate a component with zero weight.
+The liquid metal polynomial credits [Arblaster, Eq. (i)](https://doi.org/10.1595/147106707X213830)
+for the equation form. Users supply the coefficients. Prescribed values,
+tables and the logistic blend remain pending. The blend can evaluate a
+component with zero weight.
 
 For specific latent heat in J/kg, a positive linear branch and a subcritical
 power law have separate references. A supplied constant and zero limits

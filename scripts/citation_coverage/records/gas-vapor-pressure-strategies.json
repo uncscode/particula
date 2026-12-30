@@ -22,9 +22,9 @@
       ],
       "calls": {}
     },
-    "_pending_pressure": {
+    "_pressure_uses": {
       "decisions": [
-        {"branch": "unverified pressure laws", "status": "no-independent-claim", "reason": "Identify the native strategy without assigning a data source to its parameters."}
+        {"branch": "strategy selection", "status": "no-independent-claim", "reason": "Identify the native strategy without assigning a data source to its parameters."}
       ],
       "calls": {
         "_positive_real": {"status": "reviewed", "reason": "Check native positive finite operands without coercing opaque values."},
@@ -214,7 +214,7 @@
     },
     "ArblasterLiquidVaporPressureStrategy.pure_vapor_pressure": {
       "decisions": [
-        {"branch": "direct query", "status": "pending", "reason": "The five coefficients define ln(P/bar) in powers of K, inverse K and log temperature. Multiply bar by 10⁵ to get Pa.", "scope": "gas.vapor_pressure.liquid_polynomial"}
+        {"branch": "direct query", "status": "mapped", "reason": "The five coefficients define ln(P/bar) in powers of K, inverse K and log temperature. Multiply bar by 10⁵ to get Pa.", "scope": "gas.vapor_pressure.liquid_polynomial"}
       ],
       "calls": {
         "gas_query": {"status": "reviewed", "reason": "Enroll a successful explicit query and mask nested observations."},

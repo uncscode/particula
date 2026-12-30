@@ -41,7 +41,9 @@ def get_thermal_conductivity(
         # 0.02569 W/(m·K)
         ```
 
-    The source of the exact linear coefficients remains unverified.
+    References:
+        - Crosbie et al. (2018), Appendix A1, Eq. (A9).
+          https://doi.org/10.5194/amt-11-5025-2018
     """
     return 1e-3 * (4.39 + 0.071 * temperature)
 

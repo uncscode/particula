@@ -28,10 +28,10 @@
     {"id": "gas.vapor_pressure.buck.liquid", "kind": "method", "parents": ["gas.thermodynamics"]},
     {"id": "gas.latent_heat.linear", "kind": "method", "parents": ["gas.thermodynamics"]},
     {"id": "gas.latent_heat.power", "kind": "method", "parents": ["gas.thermodynamics"]},
-    {"id": "gas.thermal_conductivity", "kind": "method", "parents": ["gas.transport"], "pending": "The exact air fit 0.001 (4.39 + 0.071 T) in W/(m·K) has no verified source."},
+    {"id": "gas.thermal_conductivity", "kind": "method", "parents": ["gas.transport"]},
     {"id": "gas.vapor_pressure.constant", "kind": "method", "parents": ["gas.thermodynamics"], "pending": "The prescribed pressure in Pa has no intrinsic data source."},
     {"id": "gas.vapor_pressure.table", "kind": "method", "parents": ["gas.thermodynamics"], "pending": "Table provenance and a reference for linear interpolation with fixed endpoints are unverified."},
-    {"id": "gas.vapor_pressure.liquid_polynomial", "kind": "method", "parents": ["gas.thermodynamics"], "pending": "The attribution and coefficients of the five-term liquid log pressure polynomial are unverified."},
+    {"id": "gas.vapor_pressure.liquid_polynomial", "kind": "method", "parents": ["gas.thermodynamics"]},
     {"id": "gas.vapor_pressure.hybrid", "kind": "method", "parents": ["gas.thermodynamics"], "pending": "The logistic blend of the liquid polynomial and Clausius-Clapeyron has no verified source."},
     {"id": "gas.latent_heat.constant", "kind": "method", "parents": ["gas.thermodynamics"], "pending": "The prescribed specific latent heat has no intrinsic data source."},
     {"id": "gas.latent_heat.zero_limit", "kind": "method", "parents": ["gas.thermodynamics"], "pending": "No source has been verified for clipping or returning zero at and above the critical temperature."}
@@ -220,6 +220,22 @@
       "priority": "P2",
       "locator": "Alternative 1, Yaws.VaporizationH",
       "evidence": "Below the critical temperature the law has the form A (1 − T/Tc)^n. Particula uses a mass-specific amplitude A in J/kg and exponent beta. Neither parameter nor the clipping policy is prescribed here."
+    },
+    {
+      "scope": "gas.thermal_conductivity",
+      "work": "Crosbie2018Collector",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "Appendix A1, p. 5043, Eq. (A9)",
+      "evidence": "The air conductivity used in the droplet evaporation calculation is 0.00439 + 0.000071 T in W/(m·K) for T in kelvin. This supports the linear fit without establishing its historical origin or validity at extreme temperatures."
+    },
+    {
+      "scope": "gas.vapor_pressure.liquid_polynomial",
+      "work": "Arblaster2007VapourPressure",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "p. 130, Eq. (i)",
+      "evidence": "The liquid metal fit combines a constant, ln T, 1/T, T and T² in ln(p/bar) for T in kelvin. The pressure in bar is multiplied by 100000 to give Pa. The equation form alone is credited. Users supply their own coefficients and applicable temperature range."
     }
   ]
 }
