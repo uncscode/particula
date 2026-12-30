@@ -5,6 +5,7 @@
   "topic": "activity/methods.json",
   "imports": [
     "from functools import wraps",
+    "from inspect import signature",
     "from particula._citation_guard import call_unobserved, native_real, seen_marks",
     "from particula.citations._collection import _current, attempt, mark, suppress",
     "from particula.citations._collection import mark",
@@ -28,6 +29,16 @@
         "np.all": {"status": "reviewed", "reason": "Check size or reduce a branch condition."},
         "np.isfinite": {"status": "reviewed", "reason": "Check numerical validity."},
         "type": {"status": "reviewed", "reason": "Identify argument or result representation."}
+      }
+    },
+    "_in_domain": {
+      "decisions": [
+        {"branch": "physical composition", "reason": "Require the entire organic mole fraction array in [0, 1]. For masses require nonnegative values with at least one positive entry, including scalar shortcuts. Discard all nested observations on failure without changing returned values.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "np.all": {"status": "reviewed", "reason": "Require the physical interval throughout the query."},
+        "np.any": {"status": "reviewed", "reason": "Check for an occupied component."},
+        "np.asarray": {"status": "reviewed", "reason": "Compare scalar and array compositions on the same basis."}
       }
     },
     "_finite": {
@@ -64,7 +75,9 @@
       "decisions": [
         {"branch": "binding", "reason": "Preserve function metadata and the original signature.", "status": "no-independent-claim"}
       ],
-      "calls": {}
+      "calls": {
+        "signature": {"status": "reviewed", "reason": "Identify the receiver and parameter names for composition checks."}
+      }
     },
     "activity_query.decorate.wrapped": {
       "decisions": [
@@ -81,7 +94,8 @@
         "func": {"status": "reviewed", "reason": "Evaluate the wrapped activity helper."},
         "kwargs.values": {"status": "reviewed", "reason": "Inspect keyword operands alongside positional ones."},
         "mark": {"status": "reviewed", "reason": "Stage method or branch evidence only under explicit capture."},
-        "np.any": {"status": "reviewed", "reason": "Check size or reduce a branch condition."},
+        "_in_domain": {"status": "reviewed", "reason": "Exclude extrapolations and zero mass queries."},
+        "parameters.bind": {"status": "reviewed", "reason": "Resolve positional and named arguments after a successful call."},
         "seen_marks": {"status": "reviewed", "reason": "Check context-local collection state."},
         "suppress": {"status": "reviewed", "reason": "Mask opaque operations and their nested evidence."},
         "wraps": {"status": "reviewed", "reason": "Preserve callable signature and metadata."}

@@ -241,7 +241,7 @@
     },
     "ActivityKappaParameter.activity": {
       "decisions": [
-        {"branch": "direct query", "reason": "Only the designated water lane uses κ when wet. The delegated helper handles dry rows separately.", "scope": "activity.kappa", "status": "mapped"}
+        {"branch": "direct query", "reason": "Only the designated water lane uses κ when wet. The helper flags occupied dry rows and the solute convention separately, excluding empty slots.", "scope": "activity.kappa", "status": "mapped"}
       ],
       "calls": {
         "get_kappa_activity": {"status": "reviewed", "reason": "Apply the κ water relation and dry fallback."}

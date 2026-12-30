@@ -359,7 +359,7 @@ class ActivityNonIdealBinary(ActivityStrategy):
         self.density = density
         self.functional_group = functional_group
 
-    @activity_query(method=True)
+    @activity_query()
     def activity(
         self, mass_concentration: Union[float, NDArray[np.float64]]
     ) -> Union[float, NDArray[np.float64]]:
@@ -428,7 +428,7 @@ class ActivityBAT(ActivityNonIdealBinary):
     activities enter the kinetic condensation surface-pressure calculation.
     """
 
-    @activity_query(method=True)
+    @activity_query()
     def activity(self, mass_concentration):
         """Return [water, organic] activities on the final material axis.
 

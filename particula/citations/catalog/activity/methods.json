@@ -19,7 +19,8 @@
     {"id": "activity.descriptors", "kind": "method", "parents": ["activity"], "pending": "Supplement Table S4 does not establish Particula’s additive shifts to O:C and the dimensionless molar mass ratio."},
     {"id": "activity.screen", "kind": "method", "parents": ["activity"]},
     {"id": "activity.alpha", "kind": "method", "parents": ["activity"]},
-    {"id": "activity.crossover", "kind": "method", "parents": ["activity"], "pending": "The 201-sample grid, density preprocessing and clipped crossover estimate lack a verified implementation reference."},
+    {"id": "activity.crossover.density", "kind": "method", "parents": ["activity"]},
+    {"id": "activity.crossover", "kind": "method", "parents": ["activity"], "pending": "The 201-sample grid, exact descriptor preprocessing and clipped crossover estimate lack a verified implementation reference."},
     {"id": "activity.inverse", "kind": "method", "parents": ["activity"], "pending": "The 500-point inverse interpolation, tail selection and beta boundary bisection lack a verified implementation reference."}
   ],
   "rules": [
@@ -37,7 +38,7 @@
       "category": "Parameterization",
       "priority": "P1",
       "locator": "Section 2.1, p. 1962, Eqs. (2)–(5) and (7)",
-      "evidence": "For positive water volume, 1/a_w = 1 + κ V_dry/V_water. Under additive water uptake at common activity, multiple solutes contribute their dry-volume-weighted κ. Mass divided by density gives volume on a common basis. Only the water lane uses this relation. Caller-supplied κ values, solute mole fractions and curvature are separate."
+      "evidence": "For positive water volume, 1/a_w = 1 + κ V_dry/V_water. Under additive water uptake at common activity, multiple solutes contribute their dry-volume-weighted κ. Mass divided by density gives volume on a common basis. Only the water lane uses this relation, including its pure-water limit a_w = 1 at zero dry volume. Caller-supplied κ values, solute mole fractions and curvature are separate."
     },
     {
       "scope": "activity.gibbs",
@@ -54,6 +55,22 @@
       "priority": "P1",
       "locator": "Eqs. (16)–(19) and Supplement, p. 2, Eqs. (S1)–(S7)",
       "evidence": "For water and one organic, compute c₁ and c₂ from O:C and M_water/M_org. The scaled volume fraction φ uses ρ_org/ρ_water and s₁(1 + O:C)^s₂. Differentiate φ(1 − φ)[c₁ + c₂(1 − 2φ)] with respect to organic mole fraction x in [0, 1]. Both molar excess Gibbs energy and derivative are normalized by RT. Particula uses 997 kg/m³ for water and the limiting derivative at x = 0."
+    },
+    {
+      "scope": "activity.bat.excess",
+      "work": "Gorkowski2019BATMatlab",
+      "category": "Implementation",
+      "priority": "P3",
+      "locator": "BAT_properties_calculation_v1.m, lines 188–194",
+      "evidence": "The water-to-organic density ratio uses a fixed water density of 0.997 g/cm³, equivalent to 997 kg/m³. This choice does not specify a temperature dependence."
+    },
+    {
+      "scope": "activity.crossover.density",
+      "work": "Gorkowski2019BATMatlab",
+      "category": "Implementation",
+      "priority": "P3",
+      "locator": "Matlab_source_code/Lowlevel_programs/tools/Org_density_Estimate_KGv1.m, lines 20–48",
+      "evidence": "The crossover estimates organic density with N:C = 0. Below H:C = 0.1 the estimator uses 2 − O:C. Estimated carbon count and elemental ratios enter a volume estimate with a density increase capped at 30%. Particula converts g/cm³ to kg/m³. Its molar mass conversion uses 18.01528 g/mol for water instead of the MATLAB caller’s 18.016."
     },
     {
       "scope": "activity.bat.fit.low",

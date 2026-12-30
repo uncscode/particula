@@ -27,7 +27,7 @@
       "decisions": [
         {"branch": "supplied fit", "reason": "Use organic density in kg/m³ and water at 997 kg/m³. S1–S7 give scaled φ, molar excess over RT and its x derivative. Direct FitValues inputs do not identify a published parameter source. Observation is at the blended query.", "scope": "activity.bat.excess", "status": "mapped"},
         {"branch": "pure water", "reason": "At x = 0 use the analytic limit of φ/x. The printed ratio in S6 is undefined there.", "status": "no-independent-claim"},
-        {"branch": "water density", "reason": "The exact fixed water density and its temperature provenance require separate verification.", "status": "unresolved"}
+        {"branch": "water density", "reason": "MATLAB uses the same 0.997 g/cm³. Its temperature provenance remains unverified.", "status": "unresolved"}
       ],
       "calls": {
         "get_bat_fit_coefficient": {"status": "reviewed", "reason": "Compute a coefficient from supplied exponential parameters."},
