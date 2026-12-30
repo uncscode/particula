@@ -25,8 +25,7 @@
       ],
       "calls": {
         "_pair": {"status": "reviewed", "reason": "Evaluate the diameter expression."},
-        "current_witness": {"status": "reviewed", "reason": "Check for an enclosing native calculation."},
-        "run_shear_query": {"status": "reviewed", "reason": "Isolate the direct query and require a nonempty finite return."},
+        "run_shear_query": {"status": "reviewed", "reason": "Check the evaluator selected for this call before execution. Isolate replacements and require a nonempty finite direct return."},
         "seen_marks": {"status": "reviewed", "reason": "Skip observation when capture is off."}
       }
     },
@@ -42,8 +41,7 @@
       ],
       "calls": {
         "_system": {"status": "reviewed", "reason": "Calculate air viscosity and pass it to the pair function."},
-        "current_witness": {"status": "reviewed", "reason": "Check for an enclosing native calculation."},
-        "run_shear_query": {"status": "reviewed", "reason": "Isolate the direct query and require a nonempty finite return."},
+        "run_shear_query": {"status": "reviewed", "reason": "Check the evaluator selected for this call before execution. Isolate replacements and require a nonempty finite direct return."},
         "seen_marks": {"status": "reviewed", "reason": "Skip observation when capture is off."}
       }
     },

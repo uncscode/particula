@@ -523,19 +523,48 @@ def test_shear_terms_must_refer_to_the_same_pair(mixed, survives):
         assert not query.cite().snapshots()
 
 
-def test_substituted_shear_pair_cannot_claim_native_credit(monkeypatch):
-    """A replacement can return a valid matrix without using the shear law."""
+@pytest.mark.parametrize("entry", ["_pair", "_system"])
+@pytest.mark.parametrize("path", ["system", "strategy", "combined"])
+def test_substituted_shear_cannot_claim_native_credit(monkeypatch, entry, path):
+    """A replacement can restore the binding before returning its own result."""
     from particula.dynamics.coagulation import turbulent_shear_kernel as shear
 
     strategy = dynamics.TurbulentShearCoagulationStrategy("discrete", 0.01, 1.2)
     brownian = dynamics.BrownianCoagulationStrategy("discrete")
     combined = dynamics.CombineCoagulationStrategy([brownian, strategy])
 
-    def replacement(radius, *_):
+    native = getattr(shear, entry)
+    calls = []
+
+    def replacement(radius, *args):
+        calls.append(entry)
+        monkeypatch.setattr(shear, entry, native)
+        if entry == "_system":
+            result = native(radius, *args)
+            result.fill(1e-17)
+            return result
         return np.full((radius.size, radius.size), 1e-17)
 
-    monkeypatch.setattr(shear, "_pair", replacement)
+    monkeypatch.setattr(shear, entry, replacement)
+    if path != "combined":
+        with citations.collect() as query:
+            if path == "system":
+                result = (
+                    shear.get_turbulent_shear_kernel_st1956_via_system_state(
+                        np.array([1e-6]), 0.01, 298.15, 1.2
+                    )
+                )
+            else:
+                result = strategy.kernel(
+                    state.__wrapped__().particles, 298.15, 101325.0
+                )
+        assert calls == [entry]
+        assert np.all(result == 1e-17)
+        assert not query.cite().snapshots()
+        return
+
     owner = _run(combined)
+    assert calls == [entry]
     record = owner.cite(mode="observed").snapshots()[0].data()
     assert "coagulation.brownian.kernel.optimized" in record["observed"]
     assert "gas.viscosity.kinematic" not in record["observed"]
