@@ -73,7 +73,7 @@
     },
     "_cite_collection": {
       "decisions": [
-        {"branch": "_cite_collection", "status": "no-independent-claim", "reason": "Disabled capture, unreviewed concepts and conflicting version or query fields yield no mark. A matching collection ID pins the edition even without an explicit version. Only the allowlisted concept enters the scope."},
+        {"branch": "_cite_collection", "status": "no-independent-claim", "reason": "Disabled capture, unreviewed concepts and conflicting product paths, versions or query fields yield no mark. A matching collection ID pins the edition even without an explicit version. Only the allowlisted concept enters the scope."},
         {"branch": "MCD19A2 061", "status": "mapped", "reason": "MODIS/Terra+Aqua Land Aerosol Optical Depth Daily L2G Global 1km SIN Grid V061 matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C2324689816-LPCLOUD"},
         {"branch": "MOD04_L2 6.1", "status": "mapped", "reason": "MODIS/Terra Aerosol 5-Min L2 Swath 10km matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C1443533440-LAADS"},
         {"branch": "MYD04_L2 6.1", "status": "mapped", "reason": "MODIS/Aqua Aerosol 5-Min L2 Swath 10km matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C1443533683-LAADS"},
@@ -118,7 +118,9 @@
       ],
       "calls": {
         "_COLLECTIONS.get": {"status": "reviewed", "reason": "Check public identifiers against the reviewed edition."},
+        "_LAADS_CODES.get": {"status": "reviewed", "reason": "Compare LAADS archive codes with the reviewed CMR version."},
         "_current": {"status": "reviewed", "reason": "Record a public scope only in an active collector."},
+        "asset.collection_id.endswith": {"status": "reviewed", "reason": "Compare LAADS archive codes with the reviewed CMR version."},
         "asset.query.get": {"status": "reviewed", "reason": "Check public identifiers against the reviewed edition."},
         "isinstance": {"status": "reviewed", "reason": "Check the supplied value type or bounds."},
         "mark": {"status": "reviewed", "reason": "Record a public scope only in an active collector."},

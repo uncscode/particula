@@ -314,7 +314,8 @@ def test_cmr_citations(
         "title": name,
         "links": [
             {
-                "href": "https://data.nasa.gov/file.hdf?signature=private",
+                "href": f"https://data.nasa.gov/{name}.061/"
+                "file.hdf?signature=private",
                 "rel": "x/data#",
             }
         ],
@@ -371,20 +372,20 @@ def test_cmr_unconfirmed_selection(monkeypatch, exchange, tmp_path):
         "",
         {},
     )
+    unconfirmed = (
+        asset.url,
+        replace(asset, version="61"),
+        replace(asset, collection_id="C1-LPCLOUD"),
+        replace(asset, query={"short_name": "MCD43A1"}),
+        replace(asset, url=asset.url.replace(".061", ".006"), version=None),
+        replace(asset, url=asset.url.replace("MCD19A2", "MCD43A1")),
+    )
     exchange.side_effect = [
-        reply(b"one"),
-        reply(b"two"),
-        reply(b"three"),
-        reply(b"four"),
+        *(reply(b"science") for _ in unconfirmed),
         reply(b"incomplete", **{"Content-Length": "100"}),
     ]
     with citations.collect() as run:
-        for item in (
-            asset.url,
-            replace(asset, version="61"),
-            replace(asset, collection_id="C1-LPCLOUD"),
-            replace(asset, query={"short_name": "MCD43A1"}),
-        ):
+        for item in unconfirmed:
             sources.download_earthdata(item, tmp_path / "file")
         with pytest.raises(sources.DownloadError, match="Incomplete"):
             sources.download_earthdata(asset, tmp_path / "file")
