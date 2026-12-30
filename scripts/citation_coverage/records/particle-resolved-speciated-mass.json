@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "module": "particula/particles/distribution_strategies/particle_resolved_speciated_mass.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "particle-distribution/methods.json",
+  "imports": [
+    "from .base import DistributionStrategy",
+    "from numpy.typing import NDArray",
+    "from typing import Optional",
+    "import logging",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "role", "reason": "Representation selection supplies no evidence of initialization, fitting, sampling or transport.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "logging.getLogger": {"status": "reviewed", "reason": "Report or prepare diagnostics."}
+      }
+    },
+    "ParticleResolvedSpeciatedMass": {
+      "decisions": [
+        {"branch": "representation", "reason": "No independent source verified for the ParticleResolvedSpeciatedMass storage and update conventions. These accessors have no observed scope.", "status": "unresolved"}
+      ],
+      "calls": {}
+    },
+    "ParticleResolvedSpeciatedMass.get_species_mass": {
+      "decisions": [
+        {"branch": "role", "reason": "Read the supplied species masses in kg per slot member.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "ParticleResolvedSpeciatedMass.get_radius": {
+      "decisions": [
+        {"branch": "role", "reason": "Use m/ρ or sum species volumes before the equivalent-sphere conversion.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "np.sum": {"status": "reviewed", "reason": "Reduce array values."}
+      }
+    },
+    "ParticleResolvedSpeciatedMass.add_mass": {
+      "decisions": [
+        {"branch": "increment", "reason": "Apply supplied increments. Attribution of the mass-transfer law belongs to its process.", "status": "outside-scope"}
+      ],
+      "calls": {
+        "np.divide": {"status": "reviewed", "reason": "Divide with explicit output or mask."},
+        "np.maximum": {"status": "reviewed", "reason": "Bound numerical values."},
+        "np.sum": {"status": "reviewed", "reason": "Reduce array values."},
+        "np.where": {"status": "reviewed", "reason": "Choose entries by mask."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Allocate working or output storage."}
+      }
+    },
+    "ParticleResolvedSpeciatedMass.add_concentration": {
+      "decisions": [
+        {"branch": "role", "reason": "Accept unit or rescalable weights, reuse empty slots then append excess members with optional charges.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "isinstance": {"status": "reviewed", "reason": "Check identity or admitted input type."},
+        "len": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "logger.error": {"status": "reviewed", "reason": "Report or prepare diagnostics."},
+        "np.all": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "np.allclose": {"status": "reviewed", "reason": "Compare values under the stated equality or tolerance."},
+        "np.concatenate": {"status": "reviewed", "reason": "Assemble or partition arrays."},
+        "np.divide": {"status": "reviewed", "reason": "Divide with explicit output or mask."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Locate or count selected elements."},
+        "np.full_like": {"status": "reviewed", "reason": "Allocate working or output storage."},
+        "np.max": {"status": "reviewed", "reason": "Select a bound or preferred candidate."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Allocate working or output storage."}
+      }
+    },
+    "ParticleResolvedSpeciatedMass.collide_pairs": {
+      "decisions": [
+        {"branch": "pairs", "reason": "The resolved pair update takes externally selected indices. Collision physics belongs to coagulation.", "status": "outside-scope"}
+      ],
+      "calls": {
+        "charge[small_index].copy": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "distribution[small_index, :].copy": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "distribution[small_index].copy": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "isinstance": {"status": "reviewed", "reason": "Check identity or admitted input type."},
+        "np.add.at": {"status": "reviewed", "reason": "Accumulate values by group."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."}
+      }
+    }
+  }
+}

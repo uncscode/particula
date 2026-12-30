@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "module": "particula/particles/distribution_strategies/mass_based_moving_bin.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "particle-distribution/methods.json",
+  "imports": [
+    "from .base import DistributionStrategy",
+    "from numpy.typing import NDArray",
+    "from typing import Optional",
+    "import logging",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "role", "reason": "Representation selection supplies no evidence of initialization, fitting, sampling or transport.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "logging.getLogger": {"status": "reviewed", "reason": "Report or prepare diagnostics."}
+      }
+    },
+    "MassBasedMovingBin": {
+      "decisions": [
+        {"branch": "representation", "reason": "No independent source verified for the MassBasedMovingBin storage and update conventions. These accessors have no observed scope.", "status": "unresolved"}
+      ],
+      "calls": {}
+    },
+    "MassBasedMovingBin.get_species_mass": {
+      "decisions": [
+        {"branch": "role", "reason": "A one-dimensional input gains a species axis, replicated for multiple densities. Two-dimensional input passes through.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "np.asarray": {"status": "reviewed", "reason": "Prepare array layout or numeric type."},
+        "np.tile": {"status": "reviewed", "reason": "Align member, row or species dimensions."}
+      }
+    },
+    "MassBasedMovingBin.get_mass": {
+      "decisions": [
+        {"branch": "role", "reason": "Use one-dimensional mass directly or delegate the material sum.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "np.asarray": {"status": "reviewed", "reason": "Prepare array layout or numeric type."},
+        "super": {"status": "reviewed", "reason": "Dispatch to the representation-specific mass accessor."},
+        "super().get_mass": {"status": "reviewed", "reason": "Dispatch to the representation-specific mass accessor."}
+      }
+    },
+    "MassBasedMovingBin.get_radius": {
+      "decisions": [
+        {"branch": "role", "reason": "Convert each supplied mass divided by material density to an equivalent sphere radius.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "MassBasedMovingBin.add_mass": {
+      "decisions": [
+        {"branch": "increment", "reason": "Apply supplied increments. Attribution of the mass-transfer law belongs to its process.", "status": "outside-scope"}
+      ],
+      "calls": {}
+    },
+    "MassBasedMovingBin.add_concentration": {
+      "decisions": [
+        {"branch": "role", "reason": "Check aligned bins and concentrations. Combine matching populations with optional charge handling.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "concentration.copy": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "isinstance": {"status": "reviewed", "reason": "Check identity or admitted input type."},
+        "logger.error": {"status": "reviewed", "reason": "Report or prepare diagnostics."},
+        "np.allclose": {"status": "reviewed", "reason": "Compare values under the stated equality or tolerance."},
+        "np.divide": {"status": "reviewed", "reason": "Divide with explicit output or mask."},
+        "np.full_like": {"status": "reviewed", "reason": "Allocate working or output storage."},
+        "np.where": {"status": "reviewed", "reason": "Choose entries by mask."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Allocate working or output storage."}
+      }
+    },
+    "MassBasedMovingBin.collide_pairs": {
+      "decisions": [
+        {"branch": "pairs", "reason": "The moving-bin strategy rejects individual pair collisions.", "status": "outside-scope"}
+      ],
+      "calls": {
+        "NotImplementedError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "logger.warning": {"status": "reviewed", "reason": "Report or prepare diagnostics."}
+      }
+    }
+  }
+}

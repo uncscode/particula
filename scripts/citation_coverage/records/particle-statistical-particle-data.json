@@ -1,0 +1,467 @@
+{
+  "schema_version": 1,
+  "module": "particula/particles/statistical_particle_data.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "particle-distribution/methods.json",
+  "imports": [
+    "from __future__ import annotations",
+    "from copy import deepcopy",
+    "from dataclasses import dataclass",
+    "from numbers import Integral",
+    "from particula._citation_guard import seen_marks",
+    "from particula.particles._distribution_citations import record",
+    "from particula.particles._statistical import packet_ops",
+    "from particula.particles._statistical.fit import WINDOWS, _fit_statistical_box",
+    "from particula.particles._statistical.mass_triangle import _get_closed_species_columns",
+    "from particula.particles.particle_data import ParticleData",
+    "from typing import ClassVar",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "role", "reason": "Distribution labels, builders, archive constructors and data validation have no fitting credit. Capture is limited to accepted direct CPU operations.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "_get_packet_dimensions": {
+      "decisions": [
+        {"branch": "role", "reason": "Resolve field dimensions without sampling.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "dict": {"status": "reviewed", "reason": "Collect fields or identities."}
+      }
+    },
+    "_get_field_shape": {
+      "decisions": [
+        {"branch": "role", "reason": "Map field axes to stored dimensions.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "dimensions.get": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
+        "tuple": {"status": "reviewed", "reason": "Collect fields or identities."}
+      }
+    },
+    "_get_singleton_packet": {
+      "decisions": [
+        {"branch": "role", "reason": "Retain exact dry masses, water and charge for a box within capacity. No mass-window search or rank fitting.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_SCHEMA.items": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
+        "_get_field_shape": {"status": "reviewed", "reason": "Check the stored schema or physical consistency."},
+        "_get_packet_dimensions": {"status": "reviewed", "reason": "Check the stored schema or physical consistency."},
+        "charge.astype": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "density.copy": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "dominant_species.copy": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "fractions[free].reshape": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "fractions[free].reshape(rows, species - 1).astype": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "mass.argmax": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "mass.copy": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "mass.sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "np.arange": {"status": "reviewed", "reason": "Generate indices or grid coordinates."},
+        "np.array": {"status": "reviewed", "reason": "Prepare array layout or numeric type."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare array layout or numeric type."},
+        "np.average": {"status": "reviewed", "reason": "Average the selected values."},
+        "np.cbrt": {"status": "reviewed", "reason": "Apply the indicated power or root."},
+        "np.column_stack": {"status": "reviewed", "reason": "Assemble or partition arrays."},
+        "np.ones": {"status": "reviewed", "reason": "Allocate working or output storage."},
+        "np.zeros": {"status": "reviewed", "reason": "Allocate working or output storage."},
+        "packet.update": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
+        "registry.copy": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "water.copy": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."}
+      }
+    },
+    "StatisticalParticleBox": {
+      "decisions": [
+        {"branch": "role", "reason": "Container for packet fields, identifiers, clock and draw counters.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "StatisticalParticleBox.from_packet": {
+      "decisions": [
+        {"branch": "role", "reason": "Bind validated weights and packet metadata.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "cls": {"status": "reviewed", "reason": "Construct and validate the complete result."},
+        "len": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "np.arange": {"status": "reviewed", "reason": "Generate indices or grid coordinates."},
+        "np.array": {"status": "reviewed", "reason": "Prepare array layout or numeric type."},
+        "np.ones": {"status": "reviewed", "reason": "Allocate working or output storage."},
+        "np.zeros": {"status": "reviewed", "reason": "Allocate working or output storage."},
+        "packet.items": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."}
+      }
+    },
+    "StatisticalParticleBox.validate": {
+      "decisions": [
+        {"branch": "role", "reason": "Check live row and packet invariants.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "packet_ops.validate_packet": {"status": "reviewed", "reason": "Validate the representation or request."},
+        "packet_ops.validate_physical_multiplicities": {"status": "reviewed", "reason": "Validate the representation or request."},
+        "self._validate_live_state": {"status": "reviewed", "reason": "Validate the representation or request."}
+      }
+    },
+    "StatisticalParticleBox._validate_live_state": {
+      "decisions": [
+        {"branch": "role", "reason": "Check weights, capacity, roles, clocks and RNG metadata.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "len": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "np.count_nonzero": {"status": "reviewed", "reason": "Locate or count selected elements."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite values before use or publication."},
+        "np.isfinite([self.window, self.diameter_gain, self.clock]).all": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "np.isfinite(self.allocation).all": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "np.isfinite(self.weight).all": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "np.sum": {"status": "reviewed", "reason": "Reduce array values."},
+        "np.unique": {"status": "reviewed", "reason": "Identify distinct values or cuts."}
+      }
+    },
+    "StatisticalParticleBox.get_row_inventory": {
+      "decisions": [
+        {"branch": "role", "reason": "Read dry kg per row.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "packet_ops.get_row_dry_inventory": {"status": "reviewed", "reason": "Read represented counts or inventory from the packet."}
+      }
+    },
+    "_check_v3_field_schemas": {
+      "decisions": [
+        {"branch": "role", "reason": "Verify v3 field names, shapes and dtypes.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "_SCHEMA.items": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
+        "_get_field_shape": {"status": "reviewed", "reason": "Check the stored schema or physical consistency."},
+        "_get_packet_dimensions": {"status": "reviewed", "reason": "Check the stored schema or physical consistency."},
+        "isinstance": {"status": "reviewed", "reason": "Check identity or admitted input type."},
+        "np.dtype": {"status": "reviewed", "reason": "Prepare array layout or numeric type."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite values before use or publication."},
+        "np.isfinite(field_array).all": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."}
+      }
+    },
+    "_validate_v3_packet": {
+      "decisions": [
+        {"branch": "role", "reason": "Check singleton or compressed v3 values without rerunning calibration.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "_SCHEMA.keys": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
+        "_check_shares": {"status": "reviewed", "reason": "Check the stored schema or physical consistency."},
+        "_check_singletons": {"status": "reviewed", "reason": "Check the stored schema or physical consistency."},
+        "_check_v3_field_schemas": {"status": "reviewed", "reason": "Check the stored schema or physical consistency."},
+        "any": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "len": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "np.bincount": {"status": "reviewed", "reason": "Accumulate counts or weights by integer index."},
+        "np.diff": {"status": "reviewed", "reason": "Difference neighboring values."},
+        "np.unique": {"status": "reviewed", "reason": "Identify distinct values or cuts."},
+        "packet.keys": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
+        "packet['free'].sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "packet['row'].astype": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "packet['shares'].sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "set": {"status": "reviewed", "reason": "Collect fields or identities."}
+      }
+    },
+    "StatisticalParticleData": {
+      "decisions": [
+        {"branch": "role", "reason": "Native state may come from a fit, exact rows, transport or an archive.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "StatisticalParticleData.__post_init__": {
+      "decisions": [
+        {"branch": "role", "reason": "Resolve omitted IDs and validate complete state.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "len": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "range": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "self.validate_representation": {"status": "reviewed", "reason": "Validate the representation or request."},
+        "tuple": {"status": "reviewed", "reason": "Collect fields or identities."}
+      }
+    },
+    "StatisticalParticleData.validate_representation": {
+      "decisions": [
+        {"branch": "role", "reason": "Validate all boxes without assigning provenance.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "self._validate_population": {"status": "reviewed", "reason": "Validate the representation or request."}
+      }
+    },
+    "StatisticalParticleData._validate_population": {
+      "decisions": [
+        {"branch": "role", "reason": "Enforce shared species, box, capacity and volume constraints.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "all": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "any": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "box.validate": {"status": "reviewed", "reason": "Validate the representation or request."},
+        "capacity_value.strip": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
+        "isinstance": {"status": "reviewed", "reason": "Check identity or admitted input type."},
+        "len": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "np.array_equal": {"status": "reviewed", "reason": "Compare values under the stated equality or tolerance."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite values before use or publication."},
+        "np.isfinite(self.volume).all": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "set": {"status": "reviewed", "reason": "Collect fields or identities."},
+        "type": {"status": "reviewed", "reason": "Check identity or admitted input type."}
+      }
+    },
+    "StatisticalParticleData.n_boxes": {
+      "decisions": [
+        {"branch": "role", "reason": "Count boxes.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "len": {"status": "reviewed", "reason": "Index or traverse aligned data."}
+      }
+    },
+    "StatisticalParticleData.n_species": {
+      "decisions": [
+        {"branch": "role", "reason": "Count dry materials.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "len": {"status": "reviewed", "reason": "Index or traverse aligned data."}
+      }
+    },
+    "StatisticalParticleData.n_particles": {
+      "decisions": [
+        {"branch": "role", "reason": "Report row storage capacity.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "StatisticalParticleData.density": {
+      "decisions": [
+        {"branch": "role", "reason": "Copy dry material densities.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "self.boxes[0].packet['rho'].copy": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."}
+      }
+    },
+    "StatisticalParticleData.population": {
+      "decisions": [
+        {"branch": "role", "reason": "Read represented row counts with capacity padding.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "enumerate": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "len": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "np.zeros": {"status": "reviewed", "reason": "Allocate working or output storage."},
+        "packet_ops.get_row_population": {"status": "reviewed", "reason": "Read represented counts or inventory from the packet."}
+      }
+    },
+    "StatisticalParticleData.number_density": {
+      "decisions": [
+        {"branch": "role", "reason": "Divide physical counts by box volumes in m³.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "self.population.sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."}
+      }
+    },
+    "StatisticalParticleData.species_mass_inventory": {
+      "decisions": [
+        {"branch": "role", "reason": "Sum extensive dry kg per material.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "box.get_row_inventory": {"status": "reviewed", "reason": "Read current membership or extensive inventory."},
+        "box.get_row_inventory().sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "np.stack": {"status": "reviewed", "reason": "Assemble or partition arrays."}
+      }
+    },
+    "StatisticalParticleData.species_mass_density": {
+      "decisions": [
+        {"branch": "role", "reason": "Normalize dry kg by represented volume.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "StatisticalParticleData.water_mass_inventory": {
+      "decisions": [
+        {"branch": "role", "reason": "Sum represented water mass in kg.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "np.asarray": {"status": "reviewed", "reason": "Prepare array layout or numeric type."}
+      }
+    },
+    "StatisticalParticleData.charge_inventory": {
+      "decisions": [
+        {"branch": "role", "reason": "Sum represented signed elementary charges.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "np.asarray": {"status": "reviewed", "reason": "Prepare array layout or numeric type."},
+        "np.sum": {"status": "reviewed", "reason": "Reduce array values."}
+      }
+    },
+    "StatisticalParticleData.copy": {
+      "decisions": [
+        {"branch": "role", "reason": "Detach state without regenerating members.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "deepcopy": {"status": "reviewed", "reason": "Detach mutable arrays from the source."},
+        "id": {"status": "reviewed", "reason": "Check identity or admitted input type."},
+        "tuple": {"status": "reviewed", "reason": "Collect fields or identities."}
+      }
+    },
+    "StatisticalParticleData.from_resolved": {
+      "decisions": [
+        {"branch": "compressed fit", "reason": "Only a box exceeding core capacity with equal active weights reaches this fit. Publish once on successful construction of the complete population.", "scope": "particle.statistical.fit.compressed", "status": "pending"},
+        {"branch": "singleton", "reason": "Every box at or below capacity uses exact storage, including empty boxes and unequal active weights. A mixed population earns fit credit only from its compressed boxes.", "status": "no-independent-claim"},
+        {"branch": "failure", "reason": "Validation, infeasible windows or failure of a later box prevent publication for the whole request.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "StatisticalParticleBox.from_packet": {"status": "reviewed", "reason": "Reconstruct native state from packet fields."},
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "_fit_statistical_box": {"status": "reviewed", "reason": "Compress one over-budget box. Publish only after all boxes succeed."},
+        "_get_active_members": {"status": "reviewed", "reason": "Extract occupied resolved slots and weights."},
+        "_get_material_columns": {"status": "reviewed", "reason": "Align dry species and material identifiers."},
+        "_get_singleton_packet": {"status": "reviewed", "reason": "Retain source masses directly without calibration."},
+        "boxes.append": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
+        "cls": {"status": "reviewed", "reason": "Construct and validate the complete result."},
+        "int": {"status": "reviewed", "reason": "Convert a scalar for the local calculation or check."},
+        "isinstance": {"status": "reviewed", "reason": "Check identity or admitted input type."},
+        "len": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "min": {"status": "reviewed", "reason": "Select a bound or preferred candidate."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "np.full": {"status": "reviewed", "reason": "Allocate working or output storage."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite values before use or publication."},
+        "np.isfinite(density).all": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "np.isfinite(windows).all": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "particles.density[dry_columns].astype": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "particles.validate_representation": {"status": "reviewed", "reason": "Validate the representation or request."},
+        "particles.volume.astype": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "record": {"status": "reviewed", "reason": "Publish only the selected result under opt-in collection."},
+        "tuple": {"status": "reviewed", "reason": "Collect fields or identities."},
+        "zip": {"status": "reviewed", "reason": "Index or traverse aligned data."}
+      }
+    },
+    "StatisticalParticleData.next_physics_seed": {
+      "decisions": [
+        {"branch": "role", "reason": "Advance only the requested physics stream. Diagnostic materialization uses a separate seed.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "OverflowError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "int": {"status": "reviewed", "reason": "Convert a scalar for the local calculation or check."},
+        "np.iinfo": {"status": "reviewed", "reason": "Determine representability limits."},
+        "np.random.SeedSequence": {"status": "reviewed", "reason": "Derive an independent random stream from the seed or counter."},
+        "seed.generate_state": {"status": "reviewed", "reason": "Derive an independent random stream from the seed or counter."}
+      }
+    },
+    "StatisticalParticleData.materialize": {
+      "decisions": [
+        {"branch": "fitted redraw", "reason": "Combine rank-corrected and diameter-balanced candidates. Compare dry-mass-weighted row entropies with fitted targets only for fitted v3 packets.", "scope": "particle.statistical.redraw.balanced", "status": "pending"},
+        {"branch": "singleton", "reason": "Exact v3 rows copy original values.", "status": "no-independent-claim"},
+        {"branch": "shape", "reason": "For nonempty evolved v4 packets, condensation_shape._draw_shape_members stratifies affine flanks and restores the first moment. This branch skips the v3 entropy selector.", "scope": "particle.statistical.shape_draw", "status": "pending"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "isinstance": {"status": "reviewed", "reason": "Check identity or admitted input type."},
+        "packet_ops.get_packet_kind": {"status": "reviewed", "reason": "Distinguish fitted, exact and shape packets after success."},
+        "packet_ops.materialize_packet": {"status": "reviewed", "reason": "Dispatch to exact copy, entropy-selected reconstruction or stratified shape draw."},
+        "record": {"status": "reviewed", "reason": "Publish only the selected result under opt-in collection."},
+        "seen_marks": {"status": "reviewed", "reason": "Check whether a collector is active before inspecting a result."}
+      }
+    },
+    "StatisticalParticleData.get_distributions": {
+      "decisions": [
+        {"branch": "CDF", "reason": "Exact thresholds, analytic mass triangle integrals and evolved flank integrals read current distributions. No fit or redraw is executed. Independent integration sources remain unverified.", "status": "unresolved"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "any": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare array layout or numeric type."},
+        "np.diff": {"status": "reviewed", "reason": "Difference neighboring values."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite values before use or publication."},
+        "np.isfinite(cutoffs).all": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "packet_ops.get_packet_distributions": {"status": "reviewed", "reason": "Evaluate packet CDFs without fitting or drawing."}
+      }
+    },
+    "StatisticalParticleData.get_mass_weighted_diameter": {
+      "decisions": [
+        {"branch": "role", "reason": "Read the packet mass-weighted moment.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "np.asarray": {"status": "reviewed", "reason": "Prepare array layout or numeric type."},
+        "packet_ops.get_mass_weighted_diameter": {"status": "reviewed", "reason": "Read a diameter moment without reconstructing members."}
+      }
+    },
+    "_get_active_members": {
+      "decisions": [
+        {"branch": "role", "reason": "Filter occupied slots, validate physical weights and separate dry mass, water and charge.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "abs": {"status": "reviewed", "reason": "Take absolute deviations or magnitudes."},
+        "len": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "mass.sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "masses[active, water_index].astype": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "np.ascontiguousarray": {"status": "reviewed", "reason": "Prepare array layout or numeric type."},
+        "np.iinfo": {"status": "reviewed", "reason": "Determine representability limits."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite values before use or publication."},
+        "np.isfinite(charge).all": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "np.isfinite(masses).all": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "np.isfinite(multiplicities).all": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "np.trunc": {"status": "reviewed", "reason": "Round to integer units."},
+        "np.zeros": {"status": "reviewed", "reason": "Allocate working or output storage."}
+      }
+    },
+    "_check_singletons": {
+      "decisions": [
+        {"branch": "role", "reason": "Check singleton schema, membership and exact mass consistency.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "exact_masses.sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "np.all": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "np.array_equal": {"status": "reviewed", "reason": "Compare values under the stated equality or tolerance."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite values before use or publication."},
+        "np.isfinite(exact_masses).all": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."}
+      }
+    },
+    "_get_material_columns": {
+      "decisions": [
+        {"branch": "role", "reason": "Resolve names and registry IDs, separating the optional water lane.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "dry_columns.sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "int": {"status": "reviewed", "reason": "Convert a scalar for the local calculation or check."},
+        "isinstance": {"status": "reviewed", "reason": "Check identity or admitted input type."},
+        "len": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "np.arange": {"status": "reviewed", "reason": "Generate indices or grid coordinates."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare array layout or numeric type."},
+        "np.iinfo": {"status": "reviewed", "reason": "Determine representability limits."},
+        "np.ones": {"status": "reviewed", "reason": "Allocate working or output storage."},
+        "np.unique": {"status": "reviewed", "reason": "Identify distinct values or cuts."},
+        "tuple": {"status": "reviewed", "reason": "Collect fields or identities."}
+      }
+    },
+    "_check_shares": {
+      "decisions": [
+        {"branch": "role", "reason": "Verify subgroup species shares and closure.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "_get_closed_species_columns": {"status": "reviewed", "reason": "Recover the dependent material column by closure."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "np.arange": {"status": "reviewed", "reason": "Generate indices or grid coordinates."},
+        "np.column_stack": {"status": "reviewed", "reason": "Assemble or partition arrays."},
+        "np.concatenate": {"status": "reviewed", "reason": "Assemble or partition arrays."},
+        "np.where": {"status": "reviewed", "reason": "Choose entries by mask."},
+        "packet['shares'].astype": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "parts[:, :, :-1].sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "shares.sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."}
+      }
+    },
+    "_reject_statistical_dynamics": {
+      "decisions": [
+        {"branch": "process", "reason": "Reject unsupported physics. Process-specific sources belong to their owners.", "status": "outside-scope"}
+      ],
+      "calls": {
+        "NotImplementedError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "isinstance": {"status": "reviewed", "reason": "Check identity or admitted input type."}
+      }
+    }
+  }
+}

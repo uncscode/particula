@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "module": "particula/particles/_statistical/redraw.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "particle-distribution/methods.json",
+  "imports": [
+    "from particula.particles._statistical import composition",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "role", "reason": "Only successful diagnostic materialization publishes a redraw. Internal fit trials also call these helpers but do not constitute separate diagnostic requests.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "_get_member_rows": {
+      "decisions": [
+        {"branch": "role", "reason": "Map expanded members to contiguous row boundaries.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "np.diff": {"status": "reviewed", "reason": "Difference neighboring values."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Locate or count selected elements."},
+        "np.repeat": {"status": "reviewed", "reason": "Align member, row or species dimensions."},
+        "packet['row'].astype": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."}
+      }
+    },
+    "_get_row_mixing_entropy": {
+      "decisions": [
+        {"branch": "entropy", "reason": "Use natural logarithms of dry species fractions floored at 1e-300 in the logarithm. Average member entropies using dry mass in kg. Riemer and West Table 2 defines the statistic for both the fit target and the draw.", "scope": "particle.statistical.redraw", "status": "mapped"}
+      ],
+      "calls": {
+        "(mass_fractions * np.log(np.maximum(mass_fractions, 1e-300))).sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "np.add.reduceat": {"status": "reviewed", "reason": "Accumulate values by group."},
+        "np.log": {"status": "reviewed", "reason": "Compute a natural logarithm, using log1p for small increments."},
+        "np.maximum": {"status": "reviewed", "reason": "Bound numerical values."},
+        "species_masses.sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."}
+      }
+    },
+    "_select_draws_by_entropy": {
+      "decisions": [
+        {"branch": "candidate choice", "reason": "Sample between bracketing row entropies or take the nearest outside the range. The reference for entropy does not prescribe the selector.", "scope": "particle.statistical.redraw.balanced", "status": "pending"}
+      ],
+      "calls": {
+        "_get_member_rows": {"status": "reviewed", "reason": "Map expanded members to rows."},
+        "_get_row_mixing_entropy": {"status": "reviewed", "reason": "Evaluate the dry mass weighted row target or draw statistic."},
+        "draw_entropies.max": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "draw_entropies.min": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "enumerate": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "len": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "np.abs": {"status": "reviewed", "reason": "Take absolute deviations or magnitudes."},
+        "np.abs(residual).argmin": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "np.arange": {"status": "reviewed", "reason": "Generate indices or grid coordinates."},
+        "np.divide": {"status": "reviewed", "reason": "Divide with explicit output or mask."},
+        "np.empty_like": {"status": "reviewed", "reason": "Allocate working or output storage."},
+        "np.random.default_rng": {"status": "reviewed", "reason": "Derive an independent random stream from the seed or counter."},
+        "np.stack": {"status": "reviewed", "reason": "Assemble or partition arrays."},
+        "np.where": {"status": "reviewed", "reason": "Choose entries by mask."},
+        "np.where(residual <= 0, residual, -np.inf).argmax": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "np.where(residual >= 0, residual, np.inf).argmin": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Allocate working or output storage."},
+        "packet['row_entropy'].astype": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "rng.random": {"status": "reviewed", "reason": "Draw uniform variates for acceptance or candidate selection."},
+        "tuple": {"status": "reviewed", "reason": "Collect fields or identities."},
+        "zip": {"status": "reviewed", "reason": "Index or traverse aligned data."}
+      }
+    },
+    "_draw_statistical_members": {
+      "decisions": [
+        {"branch": "fitted redraw", "reason": "Combine rank-corrected and diameter-balanced candidates. Compare dry-mass-weighted row entropies with fitted targets only for fitted v3 packets.", "scope": "particle.statistical.redraw.balanced", "status": "pending"},
+        {"branch": "reconstruction", "reason": "Use four seeded composition draws. Stratified triangle sampling, mass repair, covariance and rank corrections and the blend remain unverified as contributor methods.", "scope": "particle.statistical.redraw.balanced", "status": "pending"}
+      ],
+      "calls": {
+        "_select_draws_by_entropy": {"status": "reviewed", "reason": "Choose a candidate by comparing each row entropy with its target."},
+        "composition._draw_balanced_composition": {"status": "reviewed", "reason": "Reconstruct a candidate and retain its intermediate rank correction."},
+        "int": {"status": "reviewed", "reason": "Convert a scalar for the local calculation or check."},
+        "np.random.SeedSequence": {"status": "reviewed", "reason": "Derive an independent random stream from the seed or counter."},
+        "np.random.SeedSequence([seed, 10247]).generate_state": {"status": "reviewed", "reason": "Derive additional candidate seeds."},
+        "samples.append": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."}
+      }
+    },
+    "_draw_statistical_members._capture_rank_corrected_masses": {
+      "decisions": [
+        {"branch": "role", "reason": "Retain a detached intermediate for the diameter blend.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "mass.copy": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."}
+      }
+    }
+  }
+}

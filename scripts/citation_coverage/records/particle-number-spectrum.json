@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "module": "particula/particles/properties/number_spectrum.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "particle-distribution/methods.json",
+  "imports": [
+    "from numpy.typing import ArrayLike, NDArray",
+    "from particula.particles._distribution_citations import array_query, record_array",
+    "from particula.particles.particle_data import ParticleData",
+    "from particula.particles.slot_management import get_slot_diagnostics",
+    "from typing import NamedTuple",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "role", "reason": "Weight per bin, number per decade and number density per unit diameter are distinct quantities.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "NumberSpectrum": {
+      "decisions": [
+        {"branch": "role", "reason": "Integrated densities in m⁻³ and separate lower and upper tails.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "_real": {
+      "decisions": [
+        {"branch": "role", "reason": "Require finite real values.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "np.all": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare array layout or numeric type."},
+        "np.iscomplexobj": {"status": "reviewed", "reason": "Reject complex spectrum data."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite values before use or publication."}
+      }
+    },
+    "_edges": {
+      "decisions": [
+        {"branch": "role", "reason": "Validate positive ordered boundaries.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "_real": {"status": "reviewed", "reason": "Validate and prepare the supplied numerical values."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."}
+      }
+    },
+    "_log_width": {
+      "decisions": [
+        {"branch": "width", "reason": "Use log1p for nearby edges or differences of base-ten logarithms for wide intervals.", "scope": "particle.distribution.per_decade", "status": "mapped"}
+      ],
+      "calls": {
+        "np.errstate": {"status": "reviewed", "reason": "Set local floating-point handling."},
+        "np.log": {"status": "reviewed", "reason": "Compute a natural logarithm, using log1p for small increments."},
+        "np.log10": {"status": "reviewed", "reason": "Compute base-ten logarithmic widths."},
+        "np.log1p": {"status": "reviewed", "reason": "Compute a natural logarithm, using log1p for small increments."},
+        "np.where": {"status": "reviewed", "reason": "Choose entries by mask."}
+      }
+    },
+    "_bin_values": {
+      "decisions": [
+        {"branch": "role", "reason": "Check the final bin axis and nonnegative values.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "_real": {"status": "reviewed", "reason": "Validate and prepare the supplied numerical values."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."}
+      }
+    },
+    "get_number_per_decade": {
+      "decisions": [
+        {"branch": "supplied edges", "reason": "Use explicit edges in metres and one width per bin. No arithmetic center approximation.", "scope": "particle.distribution.per_decade.edges", "status": "pending"},
+        {"branch": "normalize", "reason": "Divide integrated number density by width in decades.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_bin_values": {"status": "reviewed", "reason": "Validate and prepare the supplied numerical values."},
+        "_edges": {"status": "reviewed", "reason": "Validate and prepare the supplied numerical values."},
+        "_log_width": {"status": "reviewed", "reason": "Compute the log10 width of each interval."},
+        "array_query": {"status": "reviewed", "reason": "Publish only the selected result under opt-in collection."}
+      }
+    },
+    "get_bin_number_density": {
+      "decisions": [
+        {"branch": "supplied edges", "reason": "Use explicit edges in metres and one width per bin. No arithmetic center approximation.", "scope": "particle.distribution.per_decade.edges", "status": "pending"},
+        {"branch": "integrate", "reason": "Multiply density per decade by width in decades. OpticalGrid.from_diameter_bins stages this branch through wavelength validation and skips it for integrated input.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_bin_values": {"status": "reviewed", "reason": "Validate and prepare the supplied numerical values."},
+        "_edges": {"status": "reviewed", "reason": "Validate and prepare the supplied numerical values."},
+        "_log_width": {"status": "reviewed", "reason": "Compute the log10 width of each interval."},
+        "array_query": {"status": "reviewed", "reason": "Publish only the selected result under opt-in collection."}
+      }
+    },
+    "get_binned_number_spectrum": {
+      "decisions": [
+        {"branch": "role", "reason": "Bin weighted points with explicit tails and a selectable upper endpoint. No within-bin interpolation or log normalization.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "NumberSpectrum": {"status": "reviewed", "reason": "Bundle integrated bins and both tails."},
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "_edges": {"status": "reviewed", "reason": "Validate and prepare the supplied numerical values."},
+        "_real": {"status": "reviewed", "reason": "Validate and prepare the supplied numerical values."},
+        "enumerate": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "int": {"status": "reviewed", "reason": "Convert a scalar for the local calculation or check."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "np.bincount": {"status": "reviewed", "reason": "Accumulate counts or weights by integer index."},
+        "np.prod": {"status": "reviewed", "reason": "Reduce array values."},
+        "np.searchsorted": {"status": "reviewed", "reason": "Locate ordered threshold or bin indices."},
+        "np.zeros": {"status": "reviewed", "reason": "Allocate working or output storage."},
+        "sizes.reshape": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "totals[:, -1].reshape": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "totals[:, 0].reshape": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "totals[:, 1:-1].reshape": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "weights.reshape": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "zip": {"status": "reviewed", "reason": "Index or traverse aligned data."}
+      }
+    },
+    "get_particle_number_spectrum": {
+      "decisions": [
+        {"branch": "role", "reason": "Use slot counts divided by volume at twice the particle radius. Reject continuous PDFs.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "get_binned_number_spectrum": {"status": "reviewed", "reason": "Bin the point diameters with their physical weights."},
+        "get_slot_diagnostics": {"status": "reviewed", "reason": "Validate occupied and free resolved slots."}
+      }
+    },
+    "get_rebinned_number_spectrum": {
+      "decisions": [
+        {"branch": "overlap", "reason": "Redistribute counts and tails by fractions of logarithmic width under constant within-bin dN/dlog10D. A normalization definition alone does not establish this assumption.", "scope": "particle.distribution.rebin", "status": "pending"}
+      ],
+      "calls": {
+        "NumberSpectrum": {"status": "reviewed", "reason": "Bundle integrated bins and both tails."},
+        "_bin_values": {"status": "reviewed", "reason": "Validate and prepare the supplied numerical values."},
+        "_edges": {"status": "reviewed", "reason": "Validate and prepare the supplied numerical values."},
+        "_log_width": {"status": "reviewed", "reason": "Compute the log10 width of each interval."},
+        "np.searchsorted": {"status": "reviewed", "reason": "Locate ordered threshold or bin indices."},
+        "np.union1d": {"status": "reviewed", "reason": "Identify distinct values or cuts."},
+        "np.zeros": {"status": "reviewed", "reason": "Allocate working or output storage."},
+        "record_array": {"status": "reviewed", "reason": "Publish only the selected result under opt-in collection."},
+        "zip": {"status": "reviewed", "reason": "Index or traverse aligned data."}
+      }
+    }
+  }
+}

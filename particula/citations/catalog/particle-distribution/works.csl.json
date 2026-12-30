@@ -1,0 +1,48 @@
+[
+  {
+    "id": "SciPyLognorm",
+    "type": "document",
+    "title": "scipy.stats.lognorm",
+    "author": [{"literal": "SciPy developers"}],
+    "URL": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.lognorm.html"
+  },
+  {
+    "id": "SciPyRankdata",
+    "type": "document",
+    "title": "scipy.stats.rankdata",
+    "author": [{"literal": "SciPy developers"}],
+    "URL": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.rankdata.html"
+  },
+  {
+    "id": "TSI2012AerosolStatistics",
+    "type": "document",
+    "title": "Aerosol Statistics Lognormal Distributions and dN/dlogDp",
+    "author": [{"literal": "TSI Incorporated"}],
+    "issued": {"date-parts": [[2012]]},
+    "note": "Application Note PR-001, Rev. B",
+    "URL": "https://tsi.com/getmedia/1621329b-f410-4dce-992b-e21e1584481a/PR-001-RevA_Aerosol-Statistics-AppNote?ext=.pdf"
+  },
+  {
+    "id": "RiemerWest2013Mixing",
+    "type": "article-journal",
+    "title": "Quantifying aerosol mixing state with entropy and diversity measures",
+    "author": [
+      {"family": "Riemer", "given": "N."},
+      {"family": "West", "given": "M."}
+    ],
+    "issued": {"date-parts": [[2013, 11, 25]]},
+    "container-title": "Atmospheric Chemistry and Physics",
+    "volume": "13",
+    "page": "11423-11439",
+    "DOI": "10.5194/acp-13-11423-2013"
+  },
+  {
+    "id": "MIT2011MarkovMatrices",
+    "type": "document",
+    "title": "Markov matrices; Fourier series",
+    "author": [{"literal": "MIT OpenCourseWare"}],
+    "issued": {"date-parts": [[2011]]},
+    "note": "18.06SC Linear Algebra, Fall 2011, Session 2.11",
+    "URL": "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/c8a22883b5e0cc402b3df9c1d754ef5b_MIT18_06SCF11_Ses2.11sum.pdf"
+  }
+]

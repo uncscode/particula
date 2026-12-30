@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "module": "particula/particles/_statistical/fit.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "particle-distribution/methods.json",
+  "imports": [
+    "from particula.particles._statistical import composition, mass_triangle",
+    "from particula.particles._statistical.optimize import _DirectFitObjective",
+    "from particula.particles._statistical.partition import LEVELS, _get_chemistry_subgroups, _partition_members",
+    "from particula.particles._statistical.redraw import _draw_statistical_members, _get_row_mixing_entropy",
+    "from particula.particles._statistical.subgroups import _fit_subgroup_triangles",
+    "from scipy.stats import rankdata",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "role", "reason": "Internal trials including rejected windows and calibration draws belong to the enclosing from_resolved request.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "np.geomspace": {"status": "reviewed", "reason": "Generate indices or grid coordinates."}
+      }
+    },
+    "_get_dry_mass_fraction_cdfs": {
+      "decisions": [
+        {"branch": "role", "reason": "Report percent of total dry mass in members up to each species mass-fraction cutoff.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "curves.append": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
+        "len": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "mass.sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare array layout or numeric type."},
+        "np.bincount": {"status": "reviewed", "reason": "Accumulate counts or weights by integer index."},
+        "np.searchsorted": {"status": "reviewed", "reason": "Locate ordered threshold or bin indices."},
+        "weights.cumsum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "weights.sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."}
+      }
+    },
+    "_fit_member_groups": {
+      "decisions": [
+        {"branch": "partition and calibrate", "reason": "Fit subgroup triangles in kg, conditional composition ranks and row entropy. The split option considers chemistry subdivisions.", "scope": "particle.statistical.fit.compressed", "status": "pending"}
+      ],
+      "calls": {
+        "_fit_subgroup_triangles": {"status": "reviewed", "reason": "Fit subgroup triangles within candidate rows."},
+        "_get_chemistry_subgroups": {"status": "reviewed", "reason": "Subdivide rows by composition and charge."},
+        "_get_row_mixing_entropy": {"status": "reviewed", "reason": "Evaluate the dry mass weighted row target or draw statistic."},
+        "_get_row_mixing_entropy(mass[order], np.r_[0, counts.cumsum()[:-1]]).astype": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "composition._calibrate_composition": {"status": "reviewed", "reason": "Fit the dry composition coordinates for this candidate."},
+        "counts.cumsum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "len": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare array layout or numeric type."},
+        "np.concatenate": {"status": "reviewed", "reason": "Assemble or partition arrays."}
+      }
+    },
+    "_adjust_member_groups": {
+      "decisions": [
+        {"branch": "direct objective", "reason": "With attempts enabled, optimize.py scores candidate merges and splits against resolved CDFs. Skip incompatible subgroup counts and require a lower score within the diameter guard. Zero attempts keeps the initial groups.", "scope": "particle.statistical.fit.compressed", "status": "pending"}
+      ],
+      "calls": {
+        "_DirectFitObjective": {"status": "reviewed", "reason": "Construct the candidate CDF objective for row moves."},
+        "_fit_member_groups": {"status": "reviewed", "reason": "Fit subgroup triangles within candidate rows."},
+        "_get_diameter_curve_gaps": {"status": "reviewed", "reason": "Bound diameter errors during split and merge proposals."},
+        "len": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "min": {"status": "reviewed", "reason": "Select a bound or preferred candidate."},
+        "np.all": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "options.append": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
+        "range": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "score._get_curve_residuals": {"status": "reviewed", "reason": "Use the direct objective to evaluate or propose changes to the candidate."},
+        "score._get_selection_score": {"status": "reviewed", "reason": "Use the direct objective to evaluate or propose changes to the candidate."},
+        "score._propose_group_moves": {"status": "reviewed", "reason": "Use the direct objective to evaluate or propose changes to the candidate."},
+        "slice": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "str": {"status": "reviewed", "reason": "Convert a scalar for the local calculation or check."}
+      }
+    },
+    "_adjust_member_groups._get_diameter_curve_gaps": {
+      "decisions": [
+        {"branch": "role", "reason": "Bound errors in count, dry mass and species by diameter in percentage points.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "abs": {"status": "reviewed", "reason": "Take absolute deviations or magnitudes."},
+        "curves.sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "np.array": {"status": "reviewed", "reason": "Prepare array layout or numeric type."},
+        "np.max": {"status": "reviewed", "reason": "Select a bound or preferred candidate."}
+      }
+    },
+    "_get_calibration_loss": {
+      "decisions": [
+        {"branch": "role", "reason": "Score diameter gain by RMS plus peak error and select the window by mean absolute error on separate seeds. Internal draws never publish standalone redraw credit.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_draw_statistical_members": {"status": "reviewed", "reason": "Use a trial draw for calibration without publishing a diagnostic redraw."},
+        "_get_dry_mass_fraction_cdfs": {"status": "reviewed", "reason": "Compute dry-mass-weighted fraction curves."},
+        "abs": {"status": "reviewed", "reason": "Take absolute deviations or magnitudes."},
+        "abs(delta).max": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "abs(delta).mean": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "errors.append": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
+        "np.mean": {"status": "reviewed", "reason": "Average the selected values."},
+        "np.sqrt": {"status": "reviewed", "reason": "Apply the indicated power or root."}
+      }
+    },
+    "_fit_statistical_box": {
+      "decisions": [
+        {"branch": "compressed fit", "reason": "Only a box exceeding core capacity with equal active weights reaches this fit. Publish once on successful construction of the complete population.", "scope": "particle.statistical.fit.compressed", "status": "pending"},
+        {"branch": "statistics", "reason": "Rank each dry species with mean tie ranks. Candidate packets store mean dry particle mixing entropies per row.", "scope": "particle.statistical.fit", "status": "mapped"},
+        {"branch": "candidate selection", "reason": "Try charge-pure rows or subgroups in the order determined by charge diversity and subgroup budget. Skip infeasible windows. Compare split and unsplit fits, five diameter gains and held-out window losses, breaking window ties by smaller mass ratio.", "scope": "particle.statistical.fit.compressed", "status": "pending"},
+        {"branch": "gaps", "reason": "partition.py, subgroups.py, composition.py, mass_triangle.py, optimize.py and integrals.py supply local algorithms with no separately verified implementation references.", "status": "unresolved"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "_adjust_member_groups": {"status": "reviewed", "reason": "Try constrained split and merge improvements."},
+        "_draw_statistical_members": {"status": "reviewed", "reason": "Use a trial draw for calibration without publishing a diagnostic redraw."},
+        "_fit_member_groups": {"status": "reviewed", "reason": "Fit subgroup triangles within candidate rows."},
+        "_get_calibration_loss": {"status": "reviewed", "reason": "Score trial reconstructions against the resolved fraction CDF."},
+        "_get_dry_mass_fraction_cdfs": {"status": "reviewed", "reason": "Compute dry-mass-weighted fraction curves."},
+        "_partition_members": {"status": "reviewed", "reason": "Allocate members under a hard mass window and row budget."},
+        "candidates.append": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
+        "counts.cumsum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "int": {"status": "reviewed", "reason": "Convert a scalar for the local calculation or check."},
+        "len": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "max": {"status": "reviewed", "reason": "Select a bound or preferred candidate."},
+        "min": {"status": "reviewed", "reason": "Select a bound or preferred candidate."},
+        "np.abs": {"status": "reviewed", "reason": "Take absolute deviations or magnitudes."},
+        "np.abs(_get_dry_mass_fraction_cdfs(_draw_statistical_members(candidate, draw_seed)[0], LEVELS) - coarse_reference).mean": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "np.cbrt": {"status": "reviewed", "reason": "Apply the indicated power or root."},
+        "np.mean": {"status": "reviewed", "reason": "Average the selected values."},
+        "np.split": {"status": "reviewed", "reason": "Assemble or partition arrays."},
+        "np.unique": {"status": "reviewed", "reason": "Identify distinct values or cuts."},
+        "rankdata": {"status": "reviewed", "reason": "Assign mean ranks for tied dry masses independently per material."},
+        "str": {"status": "reviewed", "reason": "Convert a scalar for the local calculation or check."},
+        "variants.append": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."}
+      }
+    }
+  }
+}

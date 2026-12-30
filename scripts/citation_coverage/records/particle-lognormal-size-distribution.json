@@ -1,0 +1,187 @@
+{
+  "schema_version": 1,
+  "module": "particula/particles/properties/lognormal_size_distribution.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "particle-distribution/methods.json",
+  "imports": [
+    "from numpy.typing import NDArray",
+    "from particula.particles._distribution_citations import array_query, record, record_array",
+    "from particula.util.validate_inputs import validate_inputs",
+    "from scipy.stats import lognorm",
+    "from scipy.stats import truncnorm",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "role", "reason": "The public generators and native constructors share numerical code. Direct grid queries publish after validation. The binned constructor checks its final density separately.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "get_lognormal_pdf_distribution": {
+      "decisions": [
+        {"branch": "density", "reason": "Trapezoidal integration on the supplied size interval restores each modal number, even for clipped tails.", "scope": "particle.distribution.lognormal.pdf", "status": "pending"}
+      ],
+      "calls": {
+        "_lognormal_grid_distribution": {"status": "reviewed", "reason": "Normalize every mode on the finite grid."},
+        "array_query": {"status": "reviewed", "reason": "Publish only the selected result under opt-in collection."},
+        "validate_inputs": {"status": "reviewed", "reason": "Check the declared input domains."}
+      }
+    },
+    "get_lognormal_pmf_distribution": {
+      "decisions": [
+        {"branch": "bin counts", "reason": "Weight node densities by forward widths and extrapolate the final width. Sum each mode to its requested count.", "scope": "particle.distribution.lognormal.pmf", "status": "pending"}
+      ],
+      "calls": {
+        "_lognormal_grid_distribution": {"status": "reviewed", "reason": "Normalize every mode on the finite grid."},
+        "array_query": {"status": "reviewed", "reason": "Publish only the selected result under opt-in collection."},
+        "validate_inputs": {"status": "reviewed", "reason": "Check the declared input domains."}
+      }
+    },
+    "_check_modal_inventory": {
+      "decisions": [
+        {"branch": "role", "reason": "Reject lost or numerically unrepresentable modal totals.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Locate or count selected elements."},
+        "np.isclose": {"status": "reviewed", "reason": "Compare values under the stated equality or tolerance."}
+      }
+    },
+    "_lognormal_grid_distribution": {
+      "decisions": [
+        {"branch": "lognormal shape", "reason": "Use SciPy logpdf with median scale and natural log of GSD. Reject invalid modal area before normalization.", "scope": "particle.distribution.lognormal", "status": "mapped"},
+        {"branch": "density", "reason": "Trapezoidal integration on the supplied size interval restores each modal number, even for clipped tails.", "scope": "particle.distribution.lognormal.pdf", "status": "pending"},
+        {"branch": "bin counts", "reason": "Weight node densities by forward widths and extrapolate the final width. Sum each mode to its requested count.", "scope": "particle.distribution.lognormal.pmf", "status": "pending"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "_check_modal_inventory": {"status": "reviewed", "reason": "Check each reconstructed modal total."},
+        "contributions.sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "counts.sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "geometric_standard_deviation.ravel": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "inventory": {"status": "reviewed", "reason": "Sum discrete counts or integrate continuous number density."},
+        "log_density.max": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "lognorm.logpdf": {"status": "reviewed", "reason": "Evaluate the log density at each node and mode."},
+        "mode.ravel": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "np.append": {"status": "reviewed", "reason": "Assemble or partition arrays."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare array layout or numeric type."},
+        "np.asarray(number_of_particles, dtype=np.float64).ravel": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "np.diff": {"status": "reviewed", "reason": "Difference neighboring values."},
+        "np.errstate": {"status": "reviewed", "reason": "Set local floating-point handling."},
+        "np.exp": {"status": "reviewed", "reason": "Exponentiate, retaining precision for small offsets with expm1."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Locate or count selected elements."},
+        "np.isclose": {"status": "reviewed", "reason": "Compare values under the stated equality or tolerance."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite values before use or publication."},
+        "np.log": {"status": "reviewed", "reason": "Compute a natural logarithm, using log1p for small increments."},
+        "np.trapezoid": {"status": "reviewed", "reason": "Integrate density over the supplied size nodes."}
+      }
+    },
+    "_lognormal_grid_distribution.inventory": {
+      "decisions": [
+        {"branch": "role", "reason": "Reduce the same values as bin counts or as number per unit size.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "np.trapezoid": {"status": "reviewed", "reason": "Integrate density over the supplied size nodes."},
+        "values.sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."}
+      }
+    },
+    "get_lognormal_sample_distribution": {
+      "decisions": [
+        {"branch": "unrestricted", "reason": "Draw SciPy lognormal sizes with sigma = ln(GSD), allocate whole slots by largest remainders and replace underflowed zeros within each mode.", "scope": "particle.distribution.lognormal.sample", "status": "pending"},
+        {"branch": "conditional", "reason": "Sample in log space within the supplied bounds for each active mode. No separate implementation source verified for the tail algorithm.", "scope": "particle.distribution.lognormal.bounded", "status": "pending"},
+        {"branch": "single float", "reason": "The sole representable size is filled deterministically and selects no random draw.", "status": "no-independent-claim"},
+        {"branch": "rejection", "reason": "Invalid bounds, zero total or unresolved log span do not qualify.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "_sample_bounded_mode": {"status": "reviewed", "reason": "Draw conditional log-size offsets within the admitted interval."},
+        "_sample_unbounded_modes": {"status": "reviewed", "reason": "Draw unrestricted sizes before selecting modal quotas."},
+        "abs": {"status": "reviewed", "reason": "Take absolute deviations or magnitudes."},
+        "float": {"status": "reviewed", "reason": "Convert a scalar for the local calculation or check."},
+        "int": {"status": "reviewed", "reason": "Convert a scalar for the local calculation or check."},
+        "max": {"status": "reviewed", "reason": "Select a bound or preferred candidate."},
+        "np.abs": {"status": "reviewed", "reason": "Take absolute deviations or magnitudes."},
+        "np.all": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "np.argsort": {"status": "reviewed", "reason": "Order candidates or indices."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare array layout or numeric type."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "Align member, row or species dimensions."},
+        "np.clip": {"status": "reviewed", "reason": "Bound numerical values."},
+        "np.concatenate": {"status": "reviewed", "reason": "Assemble or partition arrays."},
+        "np.errstate": {"status": "reviewed", "reason": "Set local floating-point handling."},
+        "np.finfo": {"status": "reviewed", "reason": "Determine representability limits."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Locate or count selected elements."},
+        "np.floor": {"status": "reviewed", "reason": "Round to integer units."},
+        "np.floor(quotas).astype": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "np.full": {"status": "reviewed", "reason": "Allocate working or output storage."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite values before use or publication."},
+        "np.log": {"status": "reviewed", "reason": "Compute a natural logarithm, using log1p for small increments."},
+        "np.max": {"status": "reviewed", "reason": "Select a bound or preferred candidate."},
+        "np.nextafter": {"status": "reviewed", "reason": "Determine representability limits."},
+        "number_of_particles.sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "record": {"status": "reviewed", "reason": "Publish only the selected result under opt-in collection."},
+        "record_array": {"status": "reviewed", "reason": "Publish only the selected result under opt-in collection."},
+        "sample_counts.sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "validate_inputs": {"status": "reviewed", "reason": "Check the declared input domains."}
+      }
+    },
+    "_log_ratio": {
+      "decisions": [
+        {"branch": "role", "reason": "Use a relative logarithm near the reference scale.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "abs": {"status": "reviewed", "reason": "Take absolute deviations or magnitudes."},
+        "np.log": {"status": "reviewed", "reason": "Compute a natural logarithm, using log1p for small increments."},
+        "np.log1p": {"status": "reviewed", "reason": "Compute a natural logarithm, using log1p for small increments."}
+      }
+    },
+    "_sample_bounded_mode": {
+      "decisions": [
+        {"branch": "role", "reason": "Use truncnorm for wide central intervals or draw distances from the nearer endpoint for narrow intervals and far tails.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_log_ratio": {"status": "reviewed", "reason": "Compute a stable log-size offset from a reference."},
+        "_sample_normal_offsets": {"status": "reviewed", "reason": "Draw conditional log-size offsets within the admitted interval."},
+        "max": {"status": "reviewed", "reason": "Select a bound or preferred candidate."},
+        "np.abs": {"status": "reviewed", "reason": "Take absolute deviations or magnitudes."},
+        "np.exp": {"status": "reviewed", "reason": "Exponentiate, retaining precision for small offsets with expm1."},
+        "np.expm1": {"status": "reviewed", "reason": "Exponentiate, retaining precision for small offsets with expm1."},
+        "np.log": {"status": "reviewed", "reason": "Compute a natural logarithm, using log1p for small increments."},
+        "truncnorm.rvs": {"status": "reviewed", "reason": "Sample a standard normal between standardized log-size bounds."}
+      }
+    },
+    "_sample_normal_offsets": {
+      "decisions": [
+        {"branch": "role", "reason": "Use exponential proposals for distant tails and uniform proposals otherwise. Repeat until accepted.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "max": {"status": "reviewed", "reason": "Select a bound or preferred candidate."},
+        "np.arange": {"status": "reviewed", "reason": "Generate indices or grid coordinates."},
+        "np.empty": {"status": "reviewed", "reason": "Allocate working or output storage."},
+        "np.exp": {"status": "reviewed", "reason": "Exponentiate, retaining precision for small offsets with expm1."},
+        "np.expm1": {"status": "reviewed", "reason": "Exponentiate, retaining precision for small offsets with expm1."},
+        "np.log1p": {"status": "reviewed", "reason": "Compute a natural logarithm, using log1p for small increments."},
+        "np.random.random": {"status": "reviewed", "reason": "Draw uniform variates for acceptance or candidate selection."}
+      }
+    },
+    "_sample_unbounded_modes": {
+      "decisions": [
+        {"branch": "unrestricted", "reason": "Draw SciPy lognormal sizes with sigma = ln(GSD), allocate whole slots by largest remainders and replace underflowed zeros within each mode.", "scope": "particle.distribution.lognormal.sample", "status": "pending"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "enumerate": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "lognorm.rvs": {"status": "reviewed", "reason": "Sample unrestricted lognormal sizes."},
+        "np.all": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "np.concatenate": {"status": "reviewed", "reason": "Assemble or partition arrays."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Locate or count selected elements."},
+        "np.log": {"status": "reviewed", "reason": "Compute a natural logarithm, using log1p for small increments."},
+        "np.random.choice": {"status": "reviewed", "reason": "Resample nonzero entries of the same mode."},
+        "zeros.sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."}
+      }
+    }
+  }
+}

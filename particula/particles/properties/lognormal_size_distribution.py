@@ -6,9 +6,15 @@
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.particles._distribution_citations import (
+    array_query,
+    record,
+    record_array,
+)
 from particula.util.validate_inputs import validate_inputs
 
 
+@array_query("particle.distribution.lognormal.pdf")
 @validate_inputs(
     {
         "x_values": "nonnegative",
@@ -91,6 +97,7 @@ def get_lognormal_pdf_distribution(
     )
 
 
+@array_query("particle.distribution.lognormal.pmf")
 @validate_inputs(
     {
         "x_values": "nonnegative",
@@ -375,9 +382,11 @@ def get_lognormal_sample_distribution(
         sample_counts[order[:remaining]] += 1
 
     if lower_bound <= 0 and upper_bound == np.inf:
-        return _sample_unbounded_modes(
+        sizes = _sample_unbounded_modes(
             mode, geometric_standard_deviation, number_of_samples, sample_counts
         )
+        record_array(sizes, "particle.distribution.lognormal.sample")
+        return sizes
 
     # In log space each mode is normal with its own standardized limits.
     scales = np.broadcast_to(np.asarray(mode, dtype=float), sample_counts.shape)
@@ -428,6 +437,7 @@ def get_lognormal_sample_distribution(
     np.clip(sizes, minimum, upper_bound, out=sizes)
     if not np.all(np.isfinite(sizes)):
         raise ValueError("A bounded size exceeds the finite float64 range.")
+    record("particle.distribution.lognormal.bounded")
     return sizes
 
 
