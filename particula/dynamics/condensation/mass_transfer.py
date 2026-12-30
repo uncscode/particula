@@ -27,7 +27,10 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
-from particula.dynamics.condensation._citations import transfer_query
+from particula.dynamics.condensation._citations import (
+    record_heat_flow,
+    transfer_query,
+)
 from particula.dynamics.condensation.mass_transfer_utils import (
     apply_condensation_limit,
     apply_evaporation_limit,
@@ -303,6 +306,7 @@ def _ventilated_heat_rate(
     Even when the final flux fits in float64, the unventilated flux may
     underflow or a product of transition and ventilation factors may overflow.
     """
+    record_heat_flow(heat_flow, excess)
     gas, gas_exp = np.frexp(base)
     thermal, thermal_exp = np.frexp(excess)
     fv, fv_exp = np.frexp(vapor_flow)
@@ -360,7 +364,7 @@ def _ventilation_factor(
     return factor if factor.ndim else float(factor)
 
 
-@transfer_query("condensation.flux")
+@transfer_query("condensation.flux", thermal_excess=_thermal_excess)
 @validate_inputs(
     {
         "pressure_delta": "finite",

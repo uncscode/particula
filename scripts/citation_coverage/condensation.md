@@ -27,12 +27,17 @@ other species fixed. It does not implement their quadratic approximation.
 Equal vapor and heat enhancements cancel in the resistance ratio while
 the numerator still changes.
 
+The docstrings also cite Topping and Bane (including Eq. 2.36),
+Seinfeld and Pandis, Jacobson's APC and the PartMC-MOSAIC paper. Their
+exact correspondence to these implementations remains unverified.
+
 For Kelvin curvature, `surface_strategies.py` can use a fixed tension,
 interpolate material tensions or average within each phase by mass,
 moles or volume. Only the curvature relation has a verified source here.
 Native ideal activities, the wet, dry and solute branches of κ and the
 homogeneous BAT calculation reuse activity scopes. Individual BAT fit
-regions and prepared or hybrid activity providers remain unqualified.
+regions remain unqualified. The organic-only `ActivityNonIdealBinary`
+and prepared, hybrid or custom providers leave the whole call unqualified.
 Gas records cover mapped pressure laws, the selected Buck phase, latent
 heat laws and conductivity. The direct gas records describe their own
 query boundaries. The growth observer does not replay those queries.
@@ -45,7 +50,7 @@ query boundaries. The growth observer does not replay those queries.
   standalone proposals using aggregate evaporation, per-bin mass and vapor.
   Those helpers do not establish use of the native update.
 - `__init__.py`, `condensation_factories.py`, and the six files in
-  `condensation_builder/` configure or export models. These are
+  `condensation_builder/` configure or export models. The builder files are
   `__init__.py`, `condensation_builder_mixin.py`, `native_configuration.py`
   and the isothermal, staggered isothermal and latent heat builders.
   They establish no transfer.

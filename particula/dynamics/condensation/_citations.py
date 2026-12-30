@@ -28,14 +28,32 @@ def _enhanced(factor, active):
     return np.any((np.asarray(factor) > 1) & active)
 
 
-def _flow_uses(vapor_flow, heat_flow, active, heated):
-    if _enhanced(vapor_flow, active):
+def record_heat_flow(heat_flow, excess):
+    """Use the evaluated resistance after the strategy zeros empty slots."""
+    previous = observing()
+    if previous is not None and _enhanced(heat_flow, excess != 0):
+        _uses.set(previous | {"condensation.ventilation.heat"})
+
+
+def _direct_flow_uses(args, heated, thermal_excess):
+    """Match airflow and thermal resistance on the same broadcast lane."""
+    if _enhanced(args.get("vapor_ventilation_factor"), True):
         yield "condensation.ventilation.vapor"
-    if _enhanced(heat_flow, heated):
-        yield "condensation.ventilation.heat"
+    flow = args.get("heat_ventilation_factor")
+    if thermal_excess is not None and _enhanced(flow, heated):
+        excess = thermal_excess(
+            np.asarray(args["diffusion_coefficient"]),
+            np.asarray(args["latent_heat"]),
+            np.asarray(args["vapor_pressure_surface"]),
+            np.asarray(args["thermal_conductivity"]),
+            np.asarray(args["temperature"]),
+            np.asarray(args["molar_mass"]),
+        )
+        if _enhanced(flow, excess != 0):
+            yield "condensation.ventilation.heat"
 
 
-def transfer_query(scope):
+def transfer_query(scope, thermal_excess=None):
     """Observe the supplied-input equations without inferring their inputs."""
 
     def select(args, result):
@@ -59,12 +77,7 @@ def transfer_query(scope):
                 yield "condensation.latent_heat"
                 if args.get("heat_transition_factor") is not None:
                     yield "condensation.heat_transition"
-            yield from _flow_uses(
-                args.get("vapor_ventilation_factor"),
-                args.get("heat_ventilation_factor"),
-                True,
-                heated,
-            )
+            yield from _direct_flow_uses(args, heated, thermal_excess)
 
     return gas_query(select=select)
 
@@ -142,8 +155,14 @@ def _native(obj, bindings):
     return False
 
 
-def _native_laws(strategy):
-    """An opaque provider can run unrelated calculations during validation."""
+def qualified(strategy):
+    """Check native dispatch before allowing evidence from a growth call."""
+    from particula.dynamics.condensation.condensation_strategies import (
+        _GROWTH_METHODS,
+    )
+
+    if not _native(strategy, _GROWTH_METHODS):
+        return False
     raw = vars(strategy)
     heat = raw.get("_latent_heat_strategy")
     pressures = raw.get("vapor_pressure_strategy")
@@ -225,7 +244,7 @@ def record_pressures(strategy, sources, temperature, pressures):
 def _surface_uses(sigma, plan):
     yield "condensation.kelvin"
     phase = sigma.phase_index if plan is None else plan.surface_phase_index
-    if phase is not None:
+    if phase is not None and np.ndim(sigma.surface_tension) > 0:
         yield _TENSION[type(sigma)]
     if (
         sigma.surface_tension_table is not None
@@ -259,7 +278,6 @@ def record_rates(
     *,
     viscosity=None,
     vapor_flow=None,
-    heat_flow=None,
     plan=None,
 ):
     """Observe only participating lanes and occupied slots of one rate call."""
@@ -286,8 +304,8 @@ def record_rates(
     )
     selected.update(_surface_uses(strategy.surface_strategy, plan))
     selected.update(_heat_uses(strategy, temperature, heat))
-    heated = heat is not None and np.any(heat > 0)
-    selected.update(_flow_uses(vapor_flow, heat_flow, active, active & heated))
+    if _enhanced(vapor_flow, active):
+        selected.add("condensation.ventilation.vapor")
     _uses.set(previous | selected)
 
 
@@ -352,9 +370,7 @@ def observe(func):
             strategy = (
                 vars(owner).get("condensation_strategy") if process else owner
             )
-            if not _native(strategy, cs._GROWTH_METHODS) or not _native_laws(
-                strategy
-            ):
+            if not qualified(strategy):
                 return func(*args, **kwargs)
             if step and not _advancing(supplied["time_step"]):
                 return func(*args, **kwargs)

@@ -627,7 +627,6 @@ class CondensationStrategy(ABC):
                 None if heat is None else heat[sources],
                 viscosity=dynamic_viscosity,
                 vapor_flow=vapor_flow,
-                heat_flow=heat_flow,
             )
         return result
 

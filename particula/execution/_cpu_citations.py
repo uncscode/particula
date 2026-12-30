@@ -47,6 +47,7 @@ from particula.dynamics.coagulation.coagulation_strategy import (
 from particula.dynamics.coagulation.coagulation_strategy import (
     coagulation_strategy_abc as rate_strategy,
 )
+from particula.dynamics.condensation import _citations as growth
 from particula.dynamics.particle_process import _NATIVE_COAGULATION_RATE_HOOKS
 from particula.execution import _cpu_kernel_citations
 from particula.gas.properties import kinematic_viscosity
@@ -1168,11 +1169,19 @@ class _CondensationScope(_collection._Boundary):
     gaps: frozenset[str] = frozenset()
     uses: frozenset[str] = frozenset()
 
+    def __init__(self, process):
+        super().__init__()
+        self.strategy = _stored(process, "condensation_strategy")
+
     def __enter__(self):
         self._enter()
 
     def _commit(self, frame):
         self.uses = frame.uses
+        if not self.uses and not growth.qualified(self.strategy):
+            self.gaps = frozenset(
+                {"Unqualified condensation strategy or provider"}
+            )
 
 
 class AcceptedEvidence:
@@ -1220,7 +1229,7 @@ class AcceptedEvidence:
             type(process) is MassCondensation
             and execute is _CONDENSATION_EXECUTE
         ):
-            return _CondensationScope()
+            return _CondensationScope(process)
         if type(process) is Coagulation:
             if (
                 type(strategy) is TurbulentShearCoagulationStrategy

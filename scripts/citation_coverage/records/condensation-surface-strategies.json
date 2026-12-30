@@ -162,7 +162,7 @@
     },
     "SurfaceStrategyMolar.effective_surface_tension": {
       "decisions": [
-        {"branch": "phase weighting", "reason": "With a phase index use molar fractions within each phase. Without a phase map use the supplied tension directly.", "scope": "condensation.tension.molar", "status": "pending"}
+        {"branch": "phase weighting", "reason": "With a phase index and material tensions use molar fractions within each phase. A fixed scalar gives no phase mixing credit.", "scope": "condensation.tension.molar", "status": "pending"}
       ],
       "calls": {
         "get_mole_fraction_from_mass": {"status": "reviewed", "reason": "Delegate to get_mole_fraction_from_mass within the enclosing branch. No additional independent selection."},
@@ -193,7 +193,7 @@
     },
     "SurfaceStrategyMass.effective_surface_tension": {
       "decisions": [
-        {"branch": "phase weighting", "reason": "With a phase index use mass fractions within each phase. Without a phase map use the supplied tension directly.", "scope": "condensation.tension.mass", "status": "pending"}
+        {"branch": "phase weighting", "reason": "With a phase index and material tensions use mass fractions within each phase. A fixed scalar gives no phase mixing credit.", "scope": "condensation.tension.mass", "status": "pending"}
       ],
       "calls": {
         "get_mass_fraction_from_mass": {"status": "reviewed", "reason": "Delegate to get_mass_fraction_from_mass within the enclosing branch. No additional independent selection."},
@@ -224,7 +224,7 @@
     },
     "SurfaceStrategyVolume.effective_surface_tension": {
       "decisions": [
-        {"branch": "phase weighting", "reason": "With a phase index use volume fractions within each phase. Without a phase map use the supplied tension directly.", "scope": "condensation.tension.volume", "status": "pending"}
+        {"branch": "phase weighting", "reason": "With a phase index and material tensions use volume fractions within each phase. A fixed scalar gives no phase mixing credit.", "scope": "condensation.tension.volume", "status": "pending"}
       ],
       "calls": {
         "get_volume_fraction_from_mass": {"status": "reviewed", "reason": "Delegate to get_volume_fraction_from_mass within the enclosing branch. No additional independent selection."},
