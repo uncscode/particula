@@ -5,6 +5,7 @@
   "topic": "gas-transport/methods.json",
   "imports": [
     "from abc import ABC, abstractmethod",
+    "from contextvars import ContextVar",
     "from numpy.typing import NDArray",
     "from particula._citation_guard import unqualified",
     "from particula.gas._citations import _finite, gas_query",
@@ -20,7 +21,9 @@
       "decisions": [
         {"branch": "module binding", "status": "no-independent-claim", "reason": "Imports and public exports select no calculation. Only completed direct queries qualify."}
       ],
-      "calls": {}
+      "calls": {
+        "ContextVar": {"status": "reviewed", "reason": "Keep the component checks local to the direct blend query."}
+      }
     },
     "_native_polynomial": {
       "decisions": [
@@ -34,7 +37,7 @@
     },
     "_native_hybrid": {
       "decisions": [
-        {"branch": "dispatch check", "status": "no-independent-claim", "reason": "Check the two pressure methods and Clausius helper before and after a direct blend calculation."}
+        {"branch": "dispatch check", "status": "no-independent-claim", "reason": "Check both pressure methods and the Clausius helper before each component calculation and after the blend."}
       ],
       "calls": {
         "type": {"status": "reviewed", "reason": "Require the native blend and child types."},
@@ -270,6 +273,9 @@
       ],
       "calls": {
         "gas_query": {"status": "reviewed", "reason": "Enroll a successful explicit query and mask nested observations."},
+        "_hybrid_dispatch.get": {"status": "reviewed", "reason": "Check for an active direct query."},
+        "_hybrid_dispatch.set": {"status": "reviewed", "reason": "Confirm both component calls before qualifying the blend."},
+        "_native_hybrid": {"status": "reviewed", "reason": "Reject substitutions between the two pressure calculations."},
         "np.array": {"status": "reviewed", "reason": "Form the temperature array for the calculation."},
         "np.exp": {"status": "reviewed", "reason": "Exponentiate the expression in natural units."},
         "self.clausius_strategy.pure_vapor_pressure": {"status": "reviewed", "reason": "Evaluate the exponential inside the blend, without independent credit."},

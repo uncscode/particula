@@ -70,18 +70,23 @@ def test_air_query_requires_native_dispatch(monkeypatch, name):
     assert not run.cite().snapshots()
 
 
-def test_air_query_checks_the_conversion_used_after_a_callback(monkeypatch):
+@pytest.mark.parametrize(
+    "name", ["get_kinematic_viscosity", "_unobserved_conversion"]
+)
+def test_air_query_checks_the_conversion_used_after_a_callback(
+    monkeypatch, name
+):
     """A diagnostic can replace the converter after the query begins."""
     from particula.gas.properties import kinematic_viscosity as air
 
-    original = air.get_kinematic_viscosity
+    original = getattr(air, name)
 
     def substitute(**kwargs):
-        air.get_kinematic_viscosity = original
+        setattr(air, name, original)
         return 1.8e-5
 
     def diagnostic(message, flag):
-        monkeypatch.setattr(air, "get_kinematic_viscosity", substitute)
+        monkeypatch.setattr(air, name, substitute)
 
     with citations.collect() as run, np.errstate(under="call", call=diagnostic):
         result = gas.get_kinematic_viscosity_via_system_state(
@@ -251,6 +256,46 @@ def test_selected_heat_law(law, methods):
     with citations.collect() as run:
         np.testing.assert_array_equal(law.latent_heat(temperatures), expected)
     assert _observed(run) == {f"gas.latent_heat.{m}" for m in methods}
+
+
+def test_hybrid_checks_the_second_law_after_a_callback(monkeypatch):
+    """Underflow in the liquid law can change the second calculation."""
+    from particula.gas import vapor_pressure_strategies as pressure
+
+    hybrid = gas.LiquidClausiusHybridStrategy(
+        (-715.0, 0, 0, 0, 0), 40000, 300, 1000, 300
+    )
+    original = pressure.get_clausius_clapeyron_vapor_pressure
+
+    def substitute(**kwargs):
+        pressure.get_clausius_clapeyron_vapor_pressure = original
+        return 500.0
+
+    def diagnostic(message, flag):
+        monkeypatch.setattr(
+            pressure, "get_clausius_clapeyron_vapor_pressure", substitute
+        )
+
+    with citations.collect() as run, np.errstate(under="call", call=diagnostic):
+        assert hybrid.pure_vapor_pressure(300.0) == 250.0
+    assert not run.cite().snapshots()
+
+
+def test_rms_requires_the_native_velocity_used(monkeypatch):
+    """An intermediate speed from a replacement earns no native credit."""
+    from particula.gas.properties import fluid_rms_velocity as rms
+
+    original = rms.get_kolmogorov_velocity
+
+    def substitute(*args):
+        rms.get_kolmogorov_velocity = original
+        return 999.0
+
+    monkeypatch.setattr(rms, "get_kolmogorov_velocity", substitute)
+    with citations.collect() as run:
+        actual = gas.get_fluid_rms_velocity(100.0, 1.5e-5, 0.01)
+    assert actual == 10 * 999.0 / 15**0.25
+    assert not run.cite().snapshots()
 
 
 def test_supplied_turbulence_scale_and_conductivity():

@@ -4,9 +4,9 @@
   "catalog": "particula/citations/catalog",
   "topic": "gas-transport/methods.json",
   "imports": [
+    "from contextvars import ContextVar",
     "from numpy.typing import NDArray",
     "from particula.gas._citations import gas_query",
-    "from particula.gas.properties.dynamic_viscosity import _positive_real",
     "from particula.gas.properties.kolmogorov_module import get_kolmogorov_velocity",
     "from particula.util.validate_inputs import validate_inputs",
     "from typing import Union",
@@ -17,16 +17,8 @@
       "decisions": [
         {"branch": "module binding", "status": "no-independent-claim", "reason": "Imports and public exports select no calculation. Only completed direct queries qualify."}
       ],
-      "calls": {}
-    },
-    "_rms_uses": {
-      "decisions": [
-        {"branch": "intermediate", "status": "no-independent-claim", "reason": "Check native Kolmogorov velocity dispatch before marking either link."}
-      ],
       "calls": {
-        "_positive_real": {"status": "reviewed", "reason": "Check native positive finite operands without coercing opaque values."},
-        "all": {"status": "reviewed", "reason": "Require every supplied operand to qualify."},
-        "supplied.values": {"status": "reviewed", "reason": "Read explicitly passed parameters."}
+        "ContextVar": {"status": "reviewed", "reason": "Keep the intermediate velocity identity local to the query."}
       }
     },
     "get_fluid_rms_velocity": {
@@ -36,7 +28,9 @@
       ],
       "calls": {
         "gas_query": {"status": "reviewed", "reason": "Enroll a successful explicit query and mask nested observations."},
-        "get_kolmogorov_velocity": {"status": "reviewed", "reason": "The Kolmogorov review covers the speed actually used by the native RMS helper."},
+        "_rms_dispatch.get": {"status": "reviewed", "reason": "Check for an active direct query."},
+        "_rms_dispatch.set": {"status": "reviewed", "reason": "Require the original Kolmogorov helper for both uses."},
+        "velocity": {"status": "reviewed", "reason": "The Kolmogorov review covers the speed actually used by the native RMS helper."},
         "validate_inputs": {"status": "reviewed", "reason": "Apply the original argument constraints before evaluating the formula."}
       }
     }

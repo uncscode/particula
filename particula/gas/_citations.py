@@ -16,12 +16,8 @@ def _finite(value):
     )
 
 
-def _evaluate(calculate, args, kwargs, check_dispatch, dispatch):
+def _evaluate(calculate, args, kwargs, dispatch):
     """Return the numerical result and whether native dispatch qualified."""
-    if check_dispatch is not None and not check_dispatch(
-        args[0] if args else kwargs.get("self")
-    ):
-        return call_unobserved(calculate, *args, **kwargs), False
     if dispatch is None:
         return call_unobserved(calculate, *args, **kwargs), True
     # The calculation reports which functions actually ran.
@@ -33,12 +29,15 @@ def _evaluate(calculate, args, kwargs, check_dispatch, dispatch):
         dispatch.reset(token)
 
 
-def gas_query(*scopes, select=None, check_dispatch=None, dispatch=None):
+def gas_query(*scopes, select=None, dispatch=None):
     """Publish direct uses only after validation and a finite native return.
 
     A selector receives explicitly supplied arguments, so a caller can
     override a default with an equal value. Mask nested calls until the
     enclosing calculation has established which inputs contributed.
+    For a composite query, dispatch is a context variable. When active
+    (non-None), the calculation sets it to True only if it used the
+    native helpers. Reset it on exit, including when the query fails.
     """
 
     def decorate(calculate):
@@ -55,9 +54,7 @@ def gas_query(*scopes, select=None, check_dispatch=None, dispatch=None):
             if _current() is None:
                 return call_unobserved(calculate, *args, **kwargs)
             with suppress():
-                result, native = _evaluate(
-                    calculate, args, kwargs, check_dispatch, dispatch
-                )
+                result, native = _evaluate(calculate, args, kwargs, dispatch)
             if (
                 not native
                 or not all(type(key) is str for key in kwargs)
