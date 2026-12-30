@@ -27,7 +27,7 @@ Monochromatic parcel motion with an arbitrary starting phase.
 - `period` (`float`) — Wave period in seconds.
 - `phase` (`float`) — Initial phase in radians. Zero gives maximum initial ascent.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L94-L143)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L96-L147)
 
 ### particula.flow.kinematic.parcel_wind.CirrusWave.amplitude
 
@@ -37,7 +37,7 @@ Monochromatic parcel motion with an arbitrary starting phase.
 amplitude: float = 0.3
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L104-L104)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L106-L106)
 
 ### particula.flow.kinematic.parcel_wind.CirrusWave.period
 
@@ -47,7 +47,7 @@ amplitude: float = 0.3
 period: float = 600.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L105-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L107-L107)
 
 ### particula.flow.kinematic.parcel_wind.CirrusWave.phase
 
@@ -57,7 +57,7 @@ period: float = 600.0
 phase: float = 0.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L106-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L108-L108)
 
 ### particula.flow.kinematic.parcel_wind.CirrusWave.__init__
 
@@ -79,7 +79,7 @@ def __post_init__()
 
 Check the period and amplitude of the wave.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L108-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L110-L119)
 
 ### particula.flow.kinematic.parcel_wind.CirrusWave._angle
 
@@ -89,7 +89,7 @@ Check the period and amplitude of the wave.
 def _angle(time)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L119-L123)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L121-L125)
 
 ### particula.flow.kinematic.parcel_wind.CirrusWave.breakpoints
 
@@ -101,7 +101,7 @@ def breakpoints(stop)
 
 Return interior quarter periods up to stop (s).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L140-L143)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L144-L147)
 
 ### particula.flow.kinematic.parcel_wind.CirrusWave.displacement
 
@@ -113,7 +113,7 @@ def displacement(time)
 
 Return the wave's signed vertical displacement (m) since zero.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L129-L138)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L132-L142)
 
 ### particula.flow.kinematic.parcel_wind.CirrusWave.velocity
 
@@ -125,7 +125,7 @@ def velocity(time)
 
 Return the signed vertical speed (m/s) at elapsed seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L125-L127)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L127-L130)
 
 ## particula.flow.kinematic.parcel_wind.TabulatedUpdraft
 
@@ -142,7 +142,7 @@ Piecewise-linear vertical speed with its exact displacement integral.
 - `times` (`NDArray[np.float64]`) — Increasing elapsed seconds starting at zero, one per knot.
 - `speeds` (`NDArray[np.float64]`) — Vertical wind (m/s, positive upward) on the same knots.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L16-L91)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L18-L93)
 
 ### particula.flow.kinematic.parcel_wind.TabulatedUpdraft.speeds
 
@@ -152,7 +152,7 @@ Piecewise-linear vertical speed with its exact displacement integral.
 speeds: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L28-L28)
 
 ### particula.flow.kinematic.parcel_wind.TabulatedUpdraft.times
 
@@ -162,7 +162,7 @@ speeds: NDArray[np.float64]
 times: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L25-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L27-L27)
 
 ### particula.flow.kinematic.parcel_wind.TabulatedUpdraft._cumulative_height
 
@@ -172,7 +172,7 @@ times: NDArray[np.float64]
 _cumulative_height
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L64-L70)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L66-L72)
 
 ### particula.flow.kinematic.parcel_wind.TabulatedUpdraft.__init__
 
@@ -194,7 +194,7 @@ def __post_init__()
 
 Own immutable copies and reject an ambiguous forcing history.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L28-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L30-L49)
 
 ### particula.flow.kinematic.parcel_wind.TabulatedUpdraft._query
 
@@ -204,7 +204,7 @@ Own immutable copies and reject an ambiguous forcing history.
 def _query(time)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L49-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L51-L63)
 
 ### particula.flow.kinematic.parcel_wind.TabulatedUpdraft.breakpoints
 
@@ -216,7 +216,7 @@ def breakpoints(stop)
 
 Return interior forcing knots before stop time (s).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L88-L91)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L90-L93)
 
 ### particula.flow.kinematic.parcel_wind.TabulatedUpdraft.displacement
 
@@ -228,7 +228,7 @@ def displacement(time)
 
 Return integrated signed vertical displacement (m) since zero.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L76-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L78-L88)
 
 ### particula.flow.kinematic.parcel_wind.TabulatedUpdraft.velocity
 
@@ -240,4 +240,4 @@ def velocity(time)
 
 Return interpolated vertical wind (m/s) at elapsed seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L72-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/parcel_wind.py#L74-L76)

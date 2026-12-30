@@ -4,7 +4,7 @@
 
 Steady linear Boussinesq mountain waves over a sinusoidal ridge.
 
-See Smith & Barstad (2004), J. Atmos. Sci. 61, 1377–1391, section 2,
+See Smith & Barstad (2004), J. Atmos. Sci. 61, 1377–1391, section 3,
 doi:10.1175/1520-0469(2004)061<1377:ALTOOP>2.0.CO;2. The solution assumes
 uniform cross-ridge wind and buoyancy frequency, inviscid small perturbations
 and a lower boundary linearized about z=0.
@@ -28,7 +28,7 @@ Eastward wind passing over a sinusoidal ridge in a stable atmosphere.
 - `wavelength` (`float`) — Terrain wavelength (m).
 - `ridge_amplitude` (`float`) — Half the peak-to-trough terrain height (m).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/mountain_wave.py#L14-L97)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/mountain_wave.py#L16-L101)
 
 ### particula.flow.kinematic.mountain_wave.MountainWave.buoyancy_frequency
 
@@ -38,7 +38,7 @@ Eastward wind passing over a sinusoidal ridge in a stable atmosphere.
 buoyancy_frequency: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/mountain_wave.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/mountain_wave.py#L28-L28)
 
 ### particula.flow.kinematic.mountain_wave.MountainWave.ridge_amplitude
 
@@ -48,7 +48,7 @@ buoyancy_frequency: float
 ridge_amplitude: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/mountain_wave.py#L28-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/mountain_wave.py#L30-L30)
 
 ### particula.flow.kinematic.mountain_wave.MountainWave.wavelength
 
@@ -58,7 +58,7 @@ ridge_amplitude: float
 wavelength: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/mountain_wave.py#L27-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/mountain_wave.py#L29-L29)
 
 ### particula.flow.kinematic.mountain_wave.MountainWave.wind_speed
 
@@ -68,7 +68,7 @@ wavelength: float
 wind_speed: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/mountain_wave.py#L25-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/mountain_wave.py#L27-L27)
 
 ### particula.flow.kinematic.mountain_wave.MountainWave.vertical_wavenumber_squared
 
@@ -80,7 +80,7 @@ vertical_wavenumber_squared
 
 Squared vertical wavenumber (1/m²), negative for evanescence.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/mountain_wave.py#L50-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/mountain_wave.py#L53-L57)
 
 ### particula.flow.kinematic.mountain_wave.MountainWave.__init__
 
@@ -102,7 +102,7 @@ def __post_init__()
 
 Validate dimensional parameters of the linear solution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/mountain_wave.py#L30-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/mountain_wave.py#L32-L49)
 
 ### particula.flow.kinematic.mountain_wave.MountainWave.velocity
 
@@ -121,4 +121,4 @@ The returned host array has shape (n, 3). Both ka and |m|a must be
 small compared with one. Zero vertical wavenumber gives the
 height-independent limit.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/mountain_wave.py#L56-L97)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/mountain_wave.py#L59-L101)

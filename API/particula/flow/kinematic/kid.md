@@ -22,7 +22,7 @@ Bases: `particula.flow.kinematic.kid.KidField`
 
 KiD-A case 601, its 9 km by 3 km grid and 2.7 km convective layer.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L99-L161)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L109-L173)
 
 ### particula.flow.kinematic.kid.HawaiianCumulus.knots
 
@@ -32,7 +32,7 @@ KiD-A case 601, its 9 km by 3 km grid and 2.7 km convective layer.
 knots = tuple(range(0, 2401, 100)) + (3600)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L105-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L115-L115)
 
 ### particula.flow.kinematic.kid.HawaiianCumulus.name
 
@@ -42,7 +42,7 @@ knots = tuple(range(0, 2401, 100)) + (3600)
 name = 'cumulus'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L102-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L112-L112)
 
 ### particula.flow.kinematic.kid.HawaiianCumulus.periodic
 
@@ -52,7 +52,7 @@ name = 'cumulus'
 periodic = False
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L104-L104)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L114-L114)
 
 ### particula.flow.kinematic.kid.HawaiianCumulus.depth
 
@@ -64,7 +64,7 @@ depth: float
 
 Inherited from: `particula.flow.kinematic.kid.KidField`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L27-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L35-L35)
 
 ### particula.flow.kinematic.kid.HawaiianCumulus.duration
 
@@ -76,7 +76,7 @@ duration: float
 
 Inherited from: `particula.flow.kinematic.kid.KidField`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L28-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L36-L36)
 
 ### particula.flow.kinematic.kid.HawaiianCumulus.width
 
@@ -88,7 +88,7 @@ width: float
 
 Inherited from: `particula.flow.kinematic.kid.KidField`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L34-L34)
 
 ### particula.flow.kinematic.kid.HawaiianCumulus.profile
 
@@ -102,7 +102,7 @@ Inherited from: `particula.flow.kinematic.kid.KidField`
 
 Atmosphere initialized on the published case grid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L34-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L42-L44)
 
 ### particula.flow.kinematic.kid.HawaiianCumulus._controls
 
@@ -112,7 +112,7 @@ Atmosphere initialized on the published case grid.
 def _controls(t)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L107-L123)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L117-L133)
 
 ### particula.flow.kinematic.kid.HawaiianCumulus._warp_parameters
 
@@ -122,7 +122,7 @@ def _controls(t)
 def _warp_parameters(time)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L134-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L145-L148)
 
 ### particula.flow.kinematic.kid.HawaiianCumulus.controls
 
@@ -134,7 +134,7 @@ def controls(time)
 
 Interpolate crest and shear parameters on 100-second source knots.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L125-L132)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L135-L143)
 
 ### particula.flow.kinematic.kid.HawaiianCumulus.section
 
@@ -146,7 +146,7 @@ def section(x, z, time)
 
 Evaluate the Appendix A central updraft, flanks and weak shear.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L139-L161)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L150-L173)
 
 ### particula.flow.kinematic.kid.HawaiianCumulus._check_time
 
@@ -158,7 +158,7 @@ def _check_time(time)
 
 Inherited from: `particula.flow.kinematic.kid.KidField`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L38-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L46-L52)
 
 ### particula.flow.kinematic.kid.HawaiianCumulus.streamfunction
 
@@ -172,7 +172,7 @@ Inherited from: `particula.flow.kinematic.kid.KidField`
 
 Sample the mass streamfunction (kg/m/s) at broadcast x and z.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L50-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L58-L71)
 
 ### particula.flow.kinematic.kid.HawaiianCumulus.velocity
 
@@ -196,7 +196,7 @@ Return the east, north and up wind in m/s.
 
 - (`NDArray[np.float64]`) — Wind (m/s) with shape (n, 3) in a host array.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L67-L96)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L76-L106)
 
 ## particula.flow.kinematic.kid.KidColumn
 
@@ -212,7 +212,7 @@ The input profiles come from the workshop's RICO sounding. An initial
 half-sine wind pulse lasts ten minutes. W2 and W3 use peaks of 2 and
 3 m/s respectively in the 3 km column.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L205-L230)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L218-L248)
 
 ### particula.flow.kinematic.kid.KidColumn.peak_speed
 
@@ -222,7 +222,7 @@ half-sine wind pulse lasts ten minutes. W2 and W3 use peaks of 2 and
 peak_speed: float = 2.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L214-L214)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L227-L227)
 
 ### particula.flow.kinematic.kid.KidColumn.profile
 
@@ -232,7 +232,7 @@ peak_speed: float = 2.0
 profile: KidProfile = KidProfile('column')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L215-L215)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L228-L228)
 
 ### particula.flow.kinematic.kid.KidColumn.__init__
 
@@ -254,7 +254,7 @@ def __post_init__()
 
 Check the prescribed pulse strength.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L217-L220)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L230-L233)
 
 ### particula.flow.kinematic.kid.KidColumn.history
 
@@ -266,7 +266,7 @@ def history()
 
 Return the one-second source wind schedule across one hour.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L222-L230)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L235-L248)
 
 ## particula.flow.kinematic.kid.KidField
 
@@ -281,7 +281,7 @@ Continuous KiD wind derived from dry-air mass streamfunction.
 Each case supplies the streamfunction (kg/m/s) and its x and z
 derivatives. Time interpolation matches the reference forcing clock.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L19-L96)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L27-L106)
 
 ### particula.flow.kinematic.kid.KidField.depth
 
@@ -291,7 +291,7 @@ derivatives. Time interpolation matches the reference forcing clock.
 depth: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L27-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L35-L35)
 
 ### particula.flow.kinematic.kid.KidField.duration
 
@@ -301,7 +301,7 @@ depth: float
 duration: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L28-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L36-L36)
 
 ### particula.flow.kinematic.kid.KidField.knots
 
@@ -311,7 +311,7 @@ duration: float
 knots: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L29-L29)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L37-L37)
 
 ### particula.flow.kinematic.kid.KidField.name
 
@@ -321,7 +321,7 @@ knots: tuple
 name: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L30-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L38-L38)
 
 ### particula.flow.kinematic.kid.KidField.periodic
 
@@ -331,7 +331,7 @@ name: str
 periodic: bool
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L31-L31)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L39-L39)
 
 ### particula.flow.kinematic.kid.KidField.width
 
@@ -341,7 +341,7 @@ periodic: bool
 width: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L34-L34)
 
 ### particula.flow.kinematic.kid.KidField.profile
 
@@ -353,7 +353,7 @@ profile
 
 Atmosphere initialized on the published case grid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L34-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L42-L44)
 
 ### particula.flow.kinematic.kid.KidField._check_time
 
@@ -363,7 +363,7 @@ Atmosphere initialized on the published case grid.
 def _check_time(time)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L38-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L46-L52)
 
 ### particula.flow.kinematic.kid.KidField._warp_parameters
 
@@ -373,7 +373,7 @@ def _check_time(time)
 def _warp_parameters(time)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L64-L65)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L73-L74)
 
 ### particula.flow.kinematic.kid.KidField.section
 
@@ -385,7 +385,7 @@ def section(x, z, time)
 
 Return psi, dpsi/dx and dpsi/dz at coordinates in metres.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L46-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L54-L56)
 
 ### particula.flow.kinematic.kid.KidField.streamfunction
 
@@ -397,7 +397,7 @@ def streamfunction(x, z, time)
 
 Sample the mass streamfunction (kg/m/s) at broadcast x and z.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L50-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L58-L71)
 
 ### particula.flow.kinematic.kid.KidField.velocity
 
@@ -419,7 +419,7 @@ Return the east, north and up wind in m/s.
 
 - (`NDArray[np.float64]`) — Wind (m/s) with shape (n, 3) in a host array.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L67-L96)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L76-L106)
 
 ## particula.flow.kinematic.kid.KidStratocumulus
 
@@ -436,7 +436,7 @@ Workshop case 650 with 600–1200 s startup and a 1.5 km active layer.
 peak_speed is the prescribed nominal wind parameter in m/s. The density
 scaling in the original code changes the diagnosed maximum.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L164-L202)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L176-L215)
 
 ### particula.flow.kinematic.kid.KidStratocumulus.knots
 
@@ -446,7 +446,7 @@ scaling in the original code changes the diagnosed maximum.
 knots = (0.0, 600.0, 1200.0, 10800.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L176-L176)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L188-L188)
 
 ### particula.flow.kinematic.kid.KidStratocumulus.name
 
@@ -456,7 +456,7 @@ knots = (0.0, 600.0, 1200.0, 10800.0)
 name = 'stratocumulus'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L173-L173)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L185-L185)
 
 ### particula.flow.kinematic.kid.KidStratocumulus.peak_speed
 
@@ -466,7 +466,7 @@ name = 'stratocumulus'
 peak_speed: float = 0.25
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L172-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L184-L184)
 
 ### particula.flow.kinematic.kid.KidStratocumulus.periodic
 
@@ -476,7 +476,7 @@ peak_speed: float = 0.25
 periodic = True
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L175-L175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L187-L187)
 
 ### particula.flow.kinematic.kid.KidStratocumulus.depth
 
@@ -488,7 +488,7 @@ depth: float
 
 Inherited from: `particula.flow.kinematic.kid.KidField`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L27-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L35-L35)
 
 ### particula.flow.kinematic.kid.KidStratocumulus.duration
 
@@ -500,7 +500,7 @@ duration: float
 
 Inherited from: `particula.flow.kinematic.kid.KidField`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L28-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L36-L36)
 
 ### particula.flow.kinematic.kid.KidStratocumulus.width
 
@@ -512,7 +512,7 @@ width: float
 
 Inherited from: `particula.flow.kinematic.kid.KidField`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L34-L34)
 
 ### particula.flow.kinematic.kid.KidStratocumulus.profile
 
@@ -526,7 +526,7 @@ Inherited from: `particula.flow.kinematic.kid.KidField`
 
 Atmosphere initialized on the published case grid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L34-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L42-L44)
 
 ### particula.flow.kinematic.kid.KidStratocumulus.__init__
 
@@ -548,7 +548,7 @@ def __post_init__()
 
 Validate the prescribed updraft strength.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L178-L181)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L190-L193)
 
 ### particula.flow.kinematic.kid.KidStratocumulus._warp_parameters
 
@@ -558,7 +558,7 @@ Validate the prescribed updraft strength.
 def _warp_parameters(time)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L183-L188)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L195-L200)
 
 ### particula.flow.kinematic.kid.KidStratocumulus.section
 
@@ -570,7 +570,7 @@ def section(x, z, time)
 
 Evaluate the workshop streamfunction and spatial derivatives.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L190-L202)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L202-L215)
 
 ### particula.flow.kinematic.kid.KidStratocumulus._check_time
 
@@ -582,7 +582,7 @@ def _check_time(time)
 
 Inherited from: `particula.flow.kinematic.kid.KidField`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L38-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L46-L52)
 
 ### particula.flow.kinematic.kid.KidStratocumulus.streamfunction
 
@@ -596,7 +596,7 @@ Inherited from: `particula.flow.kinematic.kid.KidField`
 
 Sample the mass streamfunction (kg/m/s) at broadcast x and z.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L50-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L58-L71)
 
 ### particula.flow.kinematic.kid.KidStratocumulus.velocity
 
@@ -620,4 +620,4 @@ Return the east, north and up wind in m/s.
 
 - (`NDArray[np.float64]`) — Wind (m/s) with shape (n, 3) in a host array.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L67-L96)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L76-L106)

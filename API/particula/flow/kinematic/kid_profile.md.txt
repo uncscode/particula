@@ -23,7 +23,7 @@ Interpolate the source temperature, pressure, vapor and density.
 Heights are metres. Linear interpolation continues to the physical
 boundaries across the source's staggered half-cell or ghost layer.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_profile.py#L15-L82)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_profile.py#L22-L98)
 
 ### particula.flow.kinematic.kid_profile.KidProfile.case
 
@@ -33,7 +33,19 @@ boundaries across the source's staggered half-cell or ghost layer.
 case: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_profile.py#L23-L23)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_profile.py#L30-L30)
+
+### particula.flow.kinematic.kid_profile.KidProfile._source_table
+
+*property* · *cached*
+
+```python
+_source_table
+```
+
+Keep the original values as well as the loaded array identity.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_profile.py#L38-L48)
 
 ### particula.flow.kinematic.kid_profile.KidProfile.table
 
@@ -45,7 +57,7 @@ table
 
 Return immutable z, T, p, dry-basis vapor, and density columns.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_profile.py#L26-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_profile.py#L33-L35)
 
 ### particula.flow.kinematic.kid_profile.KidProfile.__init__
 
@@ -65,7 +77,7 @@ def __init__(case: str) -> None
 def _segment(z)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_profile.py#L38-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_profile.py#L50-L59)
 
 ### particula.flow.kinematic.kid_profile.KidProfile._value
 
@@ -75,7 +87,7 @@ def _segment(z)
 def _value(z, column)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_profile.py#L49-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_profile.py#L61-L66)
 
 ### particula.flow.kinematic.kid_profile.KidProfile.column_mass
 
@@ -87,7 +99,7 @@ def column_mass(bottom, top)
 
 Integrate layer reference air mass per area (kg/m²) exactly.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_profile.py#L70-L82)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_profile.py#L85-L98)
 
 ### particula.flow.kinematic.kid_profile.KidProfile.density
 
@@ -99,7 +111,7 @@ def density(z)
 
 Return the source reference air density in kg/m³.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_profile.py#L60-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_profile.py#L73-L76)
 
 ### particula.flow.kinematic.kid_profile.KidProfile.density_gradient
 
@@ -111,7 +123,7 @@ def density_gradient(z)
 
 Return the local vertical derivative of density, in kg/m⁴.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_profile.py#L64-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_profile.py#L78-L83)
 
 ### particula.flow.kinematic.kid_profile.KidProfile.sample
 
@@ -123,4 +135,4 @@ def sample(z)
 
 Return T (K), p (Pa) and vapor (kg/kg dry air) at height z (m).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_profile.py#L56-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_profile.py#L68-L71)

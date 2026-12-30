@@ -22,7 +22,7 @@ Bases: `particula.flow.kinematic.kid.KidField`
 
 240 km by 12 km steady storm section with open lateral boundaries.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_squall.py#L15-L78)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_squall.py#L16-L85)
 
 ### particula.flow.kinematic.kid_squall.KidSquallLine.knots
 
@@ -32,7 +32,7 @@ Bases: `particula.flow.kinematic.kid.KidField`
 knots = (0.0, 3600.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_squall.py#L21-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_squall.py#L22-L22)
 
 ### particula.flow.kinematic.kid_squall.KidSquallLine.name
 
@@ -42,7 +42,7 @@ knots = (0.0, 3600.0)
 name = 'squall'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_squall.py#L18-L18)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_squall.py#L19-L19)
 
 ### particula.flow.kinematic.kid_squall.KidSquallLine.periodic
 
@@ -52,7 +52,7 @@ name = 'squall'
 periodic = False
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_squall.py#L20-L20)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_squall.py#L21-L21)
 
 ### particula.flow.kinematic.kid_squall.KidSquallLine.depth
 
@@ -64,7 +64,7 @@ depth: float
 
 Inherited from: `particula.flow.kinematic.kid.KidField`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L27-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L35-L35)
 
 ### particula.flow.kinematic.kid_squall.KidSquallLine.duration
 
@@ -76,7 +76,7 @@ duration: float
 
 Inherited from: `particula.flow.kinematic.kid.KidField`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L28-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L36-L36)
 
 ### particula.flow.kinematic.kid_squall.KidSquallLine.width
 
@@ -88,7 +88,7 @@ width: float
 
 Inherited from: `particula.flow.kinematic.kid.KidField`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L34-L34)
 
 ### particula.flow.kinematic.kid_squall.KidSquallLine.normalization
 
@@ -100,7 +100,7 @@ normalization
 
 Discrete reference maximum used in the Fortran convective term.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_squall.py#L24-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_squall.py#L25-L38)
 
 ### particula.flow.kinematic.kid_squall.KidSquallLine.profile
 
@@ -114,7 +114,7 @@ Inherited from: `particula.flow.kinematic.kid.KidField`
 
 Atmosphere initialized on the published case grid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L34-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L42-L44)
 
 ### particula.flow.kinematic.kid_squall.KidSquallLine._warp_parameters
 
@@ -124,7 +124,7 @@ Atmosphere initialized on the published case grid.
 def _warp_parameters(time)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_squall.py#L34-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_squall.py#L40-L43)
 
 ### particula.flow.kinematic.kid_squall.KidSquallLine.section
 
@@ -136,7 +136,7 @@ def section(x, z, time)
 
 Evaluate both storm-relative branches and the background shear.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_squall.py#L39-L78)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid_squall.py#L45-L85)
 
 ### particula.flow.kinematic.kid_squall.KidSquallLine._check_time
 
@@ -148,7 +148,7 @@ def _check_time(time)
 
 Inherited from: `particula.flow.kinematic.kid.KidField`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L38-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L46-L52)
 
 ### particula.flow.kinematic.kid_squall.KidSquallLine.streamfunction
 
@@ -162,7 +162,7 @@ Inherited from: `particula.flow.kinematic.kid.KidField`
 
 Sample the mass streamfunction (kg/m/s) at broadcast x and z.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L50-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L58-L71)
 
 ### particula.flow.kinematic.kid_squall.KidSquallLine.velocity
 
@@ -186,4 +186,4 @@ Return the east, north and up wind in m/s.
 
 - (`NDArray[np.float64]`) — Wind (m/s) with shape (n, 3) in a host array.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L67-L96)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/kid.py#L76-L106)

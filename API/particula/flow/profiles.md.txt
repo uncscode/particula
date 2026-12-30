@@ -17,7 +17,7 @@ masses. See Arabas et al. (2015), https://doi.org/10.5194/gmd-8-1677-2015.
 _CP_D = 1005.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L14-L14)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L16-L16)
 
 ## particula.flow.profiles._G
 
@@ -27,7 +27,7 @@ _CP_D = 1005.0
 _G = 9.81
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L15-L15)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L17-L17)
 
 ## particula.flow.profiles._P_REF
 
@@ -37,7 +37,7 @@ _G = 9.81
 _P_REF = 100000.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L16-L16)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L18-L18)
 
 ## particula.flow.profiles._RD
 
@@ -47,7 +47,7 @@ _P_REF = 100000.0
 _RD = 8.3144621 / 0.02897
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L12-L12)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L14-L14)
 
 ## particula.flow.profiles._RV
 
@@ -57,7 +57,7 @@ _RD = 8.3144621 / 0.02897
 _RV = 8.3144621 / 0.018
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L13-L13)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L15-L15)
 
 ## particula.flow.profiles.VocalsProfile
 
@@ -75,7 +75,7 @@ Hydrostatic atmosphere at constant standard potential temperature.
 - `surface_pressure` (`float`) — Total pressure at z=0 (Pa).
 - `vapor_mixing_ratio` (`float`) — Water vapor mass per kg dry air (kg/kg).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L19-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L21-L110)
 
 ### particula.flow.profiles.VocalsProfile.potential_temperature
 
@@ -85,7 +85,7 @@ Hydrostatic atmosphere at constant standard potential temperature.
 potential_temperature: float = 289.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L29-L29)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L31-L31)
 
 ### particula.flow.profiles.VocalsProfile.surface_pressure
 
@@ -95,7 +95,7 @@ potential_temperature: float = 289.0
 surface_pressure: float = 101500.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L30-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L32-L32)
 
 ### particula.flow.profiles.VocalsProfile.vapor_mixing_ratio
 
@@ -105,7 +105,7 @@ surface_pressure: float = 101500.0
 vapor_mixing_ratio: float = 0.0075
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L31-L31)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L33-L33)
 
 ### particula.flow.profiles.VocalsProfile._lapse
 
@@ -115,7 +115,7 @@ vapor_mixing_ratio: float = 0.0075
 _lapse
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L55-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L57-L60)
 
 ### particula.flow.profiles.VocalsProfile._surface_temperature
 
@@ -125,7 +125,7 @@ _lapse
 _surface_temperature
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L49-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L51-L54)
 
 ### particula.flow.profiles.VocalsProfile.__init__
 
@@ -147,7 +147,7 @@ def __post_init__()
 
 Validate reference temperature, pressure, and vapor mixing ratio.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L33-L46)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L35-L48)
 
 ### particula.flow.profiles.VocalsProfile._temperature
 
@@ -157,7 +157,7 @@ Validate reference temperature, pressure, and vapor mixing ratio.
 def _temperature(z)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L60-L65)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L62-L67)
 
 ### particula.flow.profiles.VocalsProfile.column_mass
 
@@ -173,7 +173,7 @@ Bottom and top broadcast to the result shape. Hydrostatic pressure
 difference gives the total air mass, divided by one plus vapor mixing
 ratio to recover dry mass. Coincident bounds have zero mass.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L88-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L92-L110)
 
 ### particula.flow.profiles.VocalsProfile.density
 
@@ -185,7 +185,7 @@ def density(z)
 
 Return reference dry-air density (kg/m³) at heights z (m).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L83-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L86-L90)
 
 ### particula.flow.profiles.VocalsProfile.sample
 
@@ -200,4 +200,4 @@ Return T (K), total p (Pa), and vapor (kg/kg dry air) at z (m).
 Outputs have the shape of the supplied geometric height. Heights
 must be finite and give positive absolute temperature.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L67-L81)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L69-L84)

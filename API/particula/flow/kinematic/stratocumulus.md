@@ -26,7 +26,7 @@ Periodic two-dimensional circulation with impermeable lid and floor.
 - `nominal_speed` (`float`) — Signed paper-era velocity parameter (m/s). The SI streamfunction amplitude is width times this parameter times the reference normalization of 1 kg/m³, divided by pi. The peak physical wind depends on the reference density profile.
 - `profile` (`VocalsProfile`) — Reference hydrostatic dry-air density and thermodynamics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/stratocumulus.py#L15-L124)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/stratocumulus.py#L17-L129)
 
 ### particula.flow.kinematic.stratocumulus.StratocumulusEddy.depth
 
@@ -36,7 +36,7 @@ Periodic two-dimensional circulation with impermeable lid and floor.
 depth: float = 1500.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/stratocumulus.py#L30-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/stratocumulus.py#L32-L32)
 
 ### particula.flow.kinematic.stratocumulus.StratocumulusEddy.nominal_speed
 
@@ -46,7 +46,7 @@ depth: float = 1500.0
 nominal_speed: float = 0.6
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/stratocumulus.py#L31-L31)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/stratocumulus.py#L33-L33)
 
 ### particula.flow.kinematic.stratocumulus.StratocumulusEddy.profile
 
@@ -56,7 +56,7 @@ nominal_speed: float = 0.6
 profile: VocalsProfile = field(default_factory=VocalsProfile)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/stratocumulus.py#L32-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/stratocumulus.py#L34-L34)
 
 ### particula.flow.kinematic.stratocumulus.StratocumulusEddy.width
 
@@ -66,7 +66,7 @@ profile: VocalsProfile = field(default_factory=VocalsProfile)
 width: float = 1500.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/stratocumulus.py#L29-L29)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/stratocumulus.py#L31-L31)
 
 ### particula.flow.kinematic.stratocumulus.StratocumulusEddy.__init__
 
@@ -88,7 +88,7 @@ def __post_init__()
 
 Validate finite geometry, circulation, and the atmospheric lid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/stratocumulus.py#L34-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/stratocumulus.py#L36-L44)
 
 ### particula.flow.kinematic.stratocumulus.StratocumulusEddy._angles
 
@@ -98,7 +98,7 @@ Validate finite geometry, circulation, and the atmospheric lid.
 def _angles(x, z)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/stratocumulus.py#L43-L56)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/stratocumulus.py#L46-L59)
 
 ### particula.flow.kinematic.stratocumulus.StratocumulusEddy.streamfunction
 
@@ -114,7 +114,7 @@ The horizontal coordinate repeats every width. The streamfunction
 vanishes at both vertical boundaries. Positive x-wind corresponds
 to the negative vertical derivative divided by dry-air density.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/stratocumulus.py#L58-L72)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/stratocumulus.py#L61-L76)
 
 ### particula.flow.kinematic.stratocumulus.StratocumulusEddy.velocity
 
@@ -136,4 +136,4 @@ Sample east, north and upward wind (m/s) at world positions.
 
 - (`NDArray[np.float64]`) — NumPy array of shape (n, 3) with sampled wind in m/s.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/stratocumulus.py#L74-L124)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/stratocumulus.py#L78-L129)

@@ -8,6 +8,7 @@ Atmospheric fields and reference profiles for prescribed air motion.
 
 **Modules**
 
+- `particula.flow._citations`
 - `particula.flow._sampling_warp`
 - `particula.flow.fields`
 - `particula.flow.kinematic`
