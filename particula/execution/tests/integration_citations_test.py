@@ -123,3 +123,24 @@ def test_single_child_is_not_a_split():
         group = SplitGroup((condensation_flow("growth", strategy),))
         SplitSimulation(initial, group, time_step=0.001).step(0.001)
     assert run.cite().snapshots()[0].data()["observed"] == ["integration.rk23"]
+
+
+def test_collapsed_half_steps_do_not_establish_strang():
+    """One clock tick advances the middle flow but skips both outer solves."""
+    initial, strategy = case()
+
+    def middle(state, time, duration):
+        state.gas.concentration *= 0.5
+        return state
+
+    group = SplitGroup(
+        (condensation_flow("growth", strategy), Flow("b", middle))
+    )
+    owner = SplitSimulation(initial, group, time=1.0, time_step=1.0)
+    bound = np.nextafter(1.0, 2.0)
+    with citations.collect() as run:
+        assert owner.step(bound) == bound
+    assert not run.cite().snapshots()
+    np.testing.assert_array_equal(
+        owner.snapshot().gas.concentration, initial.gas.concentration * 0.5
+    )

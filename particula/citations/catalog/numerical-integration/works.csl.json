@@ -17,6 +17,7 @@
     "title": "KPP: The Kinetic PreProcessor, Rosenbrock integrator",
     "author": [{"family": "Sandu", "given": "Adrian"}, {"family": "Miehe", "given": "Philipp"}],
     "version": "3.5.0",
+    "issued": {"date-parts": [[2026, 7, 15]]},
     "URL": "https://github.com/KineticPreProcessor/KPP/blob/3.5.0/int/rosenbrock.f90",
     "note": "Coefficient source. Git blob baf1ef64538a5128db5e1154ac7fd1b39c41f665."
   },
@@ -36,6 +37,6 @@
     "type": "document",
     "title": "numpy.histogram",
     "author": [{"literal": "NumPy Developers"}],
-    "URL": "https://numpy.org/doc/stable/reference/generated/numpy.histogram.html"
+    "URL": "https://numpy.org/doc/2.3/reference/generated/numpy.histogram.html"
   }
 ]
