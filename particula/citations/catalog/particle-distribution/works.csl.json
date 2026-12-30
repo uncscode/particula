@@ -7,6 +7,13 @@
     "URL": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.lognorm.html"
   },
   {
+    "id": "SciPyTruncnorm",
+    "type": "document",
+    "title": "scipy.stats.truncnorm",
+    "author": [{"literal": "SciPy developers"}],
+    "URL": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.truncnorm.html"
+  },
+  {
     "id": "SciPyRankdata",
     "type": "document",
     "title": "scipy.stats.rankdata",

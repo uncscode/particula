@@ -5,7 +5,6 @@
   "topic": "particle-distribution/methods.json",
   "imports": [
     "from numpy.typing import ArrayLike, NDArray",
-    "from particula.particles._distribution_citations import array_query, record_array",
     "from particula.particles.particle_data import ParticleData",
     "from particula.particles.slot_management import get_slot_diagnostics",
     "from typing import NamedTuple",
@@ -14,7 +13,7 @@
   "symbols": {
     "<module>": {
       "decisions": [
-        {"branch": "role", "reason": "Weight per bin, number per decade and number density per unit diameter are distinct quantities.", "status": "no-independent-claim"}
+        {"branch": "role", "reason": "Observe only the public particula.particles queries through _spectrum_queries. Direct calls to this pinned historical study input and internal optical grid conversions have no independent capture.", "status": "no-independent-claim"}
       ],
       "calls": {}
     },
@@ -76,20 +75,18 @@
       "calls": {
         "_bin_values": {"status": "reviewed", "reason": "Validate and prepare the supplied numerical values."},
         "_edges": {"status": "reviewed", "reason": "Validate and prepare the supplied numerical values."},
-        "_log_width": {"status": "reviewed", "reason": "Compute the log10 width of each interval."},
-        "array_query": {"status": "reviewed", "reason": "Publish only the selected result under opt-in collection."}
+        "_log_width": {"status": "reviewed", "reason": "Compute the log10 width of each interval."}
       }
     },
     "get_bin_number_density": {
       "decisions": [
         {"branch": "supplied edges", "reason": "Use explicit edges in metres and one width per bin. No arithmetic center approximation.", "scope": "particle.distribution.per_decade.edges", "status": "pending"},
-        {"branch": "integrate", "reason": "Multiply density per decade by width in decades. OpticalGrid.from_diameter_bins stages this branch through wavelength validation and skips it for integrated input.", "status": "no-independent-claim"}
+        {"branch": "integrate", "reason": "Multiply density per decade by width in decades. OpticalGrid.from_diameter_bins uses this calculation internally and skips it for integrated input.", "status": "no-independent-claim"}
       ],
       "calls": {
         "_bin_values": {"status": "reviewed", "reason": "Validate and prepare the supplied numerical values."},
         "_edges": {"status": "reviewed", "reason": "Validate and prepare the supplied numerical values."},
-        "_log_width": {"status": "reviewed", "reason": "Compute the log10 width of each interval."},
-        "array_query": {"status": "reviewed", "reason": "Publish only the selected result under opt-in collection."}
+        "_log_width": {"status": "reviewed", "reason": "Compute the log10 width of each interval."}
       }
     },
     "get_binned_number_spectrum": {
@@ -138,7 +135,6 @@
         "np.searchsorted": {"status": "reviewed", "reason": "Locate ordered threshold or bin indices."},
         "np.union1d": {"status": "reviewed", "reason": "Identify distinct values or cuts."},
         "np.zeros": {"status": "reviewed", "reason": "Allocate working or output storage."},
-        "record_array": {"status": "reviewed", "reason": "Publish only the selected result under opt-in collection."},
         "zip": {"status": "reviewed", "reason": "Index or traverse aligned data."}
       }
     }

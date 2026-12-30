@@ -5,10 +5,6 @@ from typing import NamedTuple
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-from particula.particles._distribution_citations import (
-    array_query,
-    record_array,
-)
 from particula.particles.particle_data import ParticleData
 from particula.particles.slot_management import get_slot_diagnostics
 
@@ -63,7 +59,6 @@ def _bin_values(values, edges):
     return array
 
 
-@array_query("particle.distribution.per_decade.edges")
 def get_number_per_decade(
     bin_number_density: ArrayLike, diameter_edges: ArrayLike
 ) -> NDArray[np.float64]:
@@ -78,7 +73,6 @@ def get_number_per_decade(
     )
 
 
-@array_query("particle.distribution.per_decade.edges")
 def get_bin_number_density(
     number_per_decade: ArrayLike, diameter_edges: ArrayLike
 ) -> NDArray[np.float64]:
@@ -198,5 +192,4 @@ def get_rebinned_number_spectrum(
     out = np.zeros((*counts.shape[:-1], target.size + 1))
     for j, k, share in zip(source_bin, destination, fraction, strict=True):
         out[..., k] += counts[..., j] * share
-    record_array(out, "particle.distribution.rebin")
     return NumberSpectrum(out[..., 1:-1], out[..., 0], out[..., -1])

@@ -6,7 +6,8 @@
     {"id": "particle.distribution.lognormal.pdf", "kind": "implementation", "parents": ["particle.distribution.lognormal"], "pending": "Per-mode trapezoidal normalization on the sampled interval needs an implementation source."},
     {"id": "particle.distribution.lognormal.pmf", "kind": "implementation", "parents": ["particle.distribution.lognormal"], "pending": "Width extrapolation and per-mode normalization on a finite grid need an implementation source."},
     {"id": "particle.distribution.lognormal.sample", "kind": "implementation", "parents": ["particle.distribution.lognormal"], "pending": "The allocation of integer slots and replacement of underflowed samples lack a verified source."},
-    {"id": "particle.distribution.lognormal.bounded", "kind": "implementation", "parents": ["particle.distribution.lognormal"], "pending": "The conditional sampler and its tail proposals lack a verified source."},
+    {"id": "particle.distribution.lognormal.truncnorm", "kind": "implementation", "parents": ["particle.distribution.lognormal"]},
+    {"id": "particle.distribution.lognormal.bounded", "kind": "implementation", "parents": ["particle.distribution.lognormal"], "pending": "The custom normal offset sampler and its tail proposals lack a verified source."},
     {"id": "particle.distribution.per_decade", "kind": "method", "parents": ["particle.distribution"]},
     {"id": "particle.distribution.per_decade.centers", "kind": "implementation", "parents": ["particle.distribution.per_decade"], "pending": "Arithmetic edges and last-width extrapolation from centers need separate evidence."},
     {"id": "particle.distribution.per_decade.edges", "kind": "implementation", "parents": ["particle.distribution.per_decade"], "pending": "The numerical treatment of adjacent and widely separated edges has no verified implementation source."},
@@ -30,6 +31,14 @@
       "priority": "P2",
       "locator": "scipy.stats.lognorm, Notes, density and exponential transformation",
       "evidence": "With zero location, scale is the median size and shape is the natural logarithm of the geometric standard deviation. Grids use logpdf, unrestricted samples use rvs and bounded samples condition the underlying normal in log space. The definition alone does not specify a finite grid or sampling algorithm."
+    },
+    {
+      "scope": "particle.distribution.lognormal.truncnorm",
+      "work": "SciPyTruncnorm",
+      "category": "Implementation",
+      "priority": "P3",
+      "locator": "scipy.stats.truncnorm, rvs and Notes on standardized bounds",
+      "evidence": "For sufficiently wide intervals away from the far tails, Particula passes log-size bounds relative to the log median in units of ln(GSD) to truncnorm.rvs. It then rescales and exponentiates the samples. Narrow or distant intervals use a separate rejection sampler."
     },
     {
       "scope": "particle.distribution.per_decade",

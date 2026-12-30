@@ -5,7 +5,7 @@
   "topic": "particle-distribution/methods.json",
   "imports": [
     "from numpy.typing import NDArray",
-    "from particula.particles._distribution_citations import array_query, record, record_array",
+    "from particula.particles._distribution_citations import array_query, record, record_array, staged_distribution",
     "from particula.util.validate_inputs import validate_inputs",
     "from scipy.stats import lognorm",
     "from scipy.stats import truncnorm",
@@ -90,7 +90,8 @@
     "get_lognormal_sample_distribution": {
       "decisions": [
         {"branch": "unrestricted", "reason": "Draw SciPy lognormal sizes with sigma = ln(GSD), allocate whole slots by largest remainders and replace underflowed zeros within each mode.", "scope": "particle.distribution.lognormal.sample", "status": "pending"},
-        {"branch": "conditional", "reason": "Sample in log space within the supplied bounds for each active mode. No separate implementation source verified for the tail algorithm.", "scope": "particle.distribution.lognormal.bounded", "status": "pending"},
+        {"branch": "central interval", "reason": "For standardized tail below 8 and interval width at least 0.1, use SciPy truncnorm.rvs with log-size limits relative to the median in units of ln(GSD). Stage each active mode until the complete bounded result succeeds.", "scope": "particle.distribution.lognormal.truncnorm", "status": "mapped"},
+        {"branch": "narrow or distant interval", "reason": "Use the custom normal offset proposals. Their implementation source remains unverified.", "scope": "particle.distribution.lognormal.bounded", "status": "pending"},
         {"branch": "single float", "reason": "The sole representable size is filled deterministically and selects no random draw.", "status": "no-independent-claim"},
         {"branch": "rejection", "reason": "Invalid bounds, zero total or unresolved log span do not qualify.", "status": "no-independent-claim"}
       ],
@@ -121,7 +122,6 @@
         "np.max": {"status": "reviewed", "reason": "Select a bound or preferred candidate."},
         "np.nextafter": {"status": "reviewed", "reason": "Determine representability limits."},
         "number_of_particles.sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
-        "record": {"status": "reviewed", "reason": "Publish only the selected result under opt-in collection."},
         "record_array": {"status": "reviewed", "reason": "Publish only the selected result under opt-in collection."},
         "sample_counts.sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
         "validate_inputs": {"status": "reviewed", "reason": "Check the declared input domains."}
@@ -139,7 +139,8 @@
     },
     "_sample_bounded_mode": {
       "decisions": [
-        {"branch": "role", "reason": "Use truncnorm for wide central intervals or draw distances from the nearer endpoint for narrow intervals and far tails.", "status": "no-independent-claim"}
+        {"branch": "central interval", "reason": "For standardized tail below 8 and interval width at least 0.1, use SciPy truncnorm.rvs with log-size limits relative to the median in units of ln(GSD). Stage each active mode until the complete bounded result succeeds.", "scope": "particle.distribution.lognormal.truncnorm", "status": "mapped"},
+        {"branch": "narrow or distant interval", "reason": "Use the custom normal offset proposals. Their implementation source remains unverified.", "scope": "particle.distribution.lognormal.bounded", "status": "pending"}
       ],
       "calls": {
         "_log_ratio": {"status": "reviewed", "reason": "Compute a stable log-size offset from a reference."},
@@ -149,6 +150,7 @@
         "np.exp": {"status": "reviewed", "reason": "Exponentiate, retaining precision for small offsets with expm1."},
         "np.expm1": {"status": "reviewed", "reason": "Exponentiate, retaining precision for small offsets with expm1."},
         "np.log": {"status": "reviewed", "reason": "Compute a natural logarithm, using log1p for small increments."},
+        "record": {"status": "reviewed", "reason": "Publish only the selected result under opt-in collection."},
         "truncnorm.rvs": {"status": "reviewed", "reason": "Sample a standard normal between standardized log-size bounds."}
       }
     },
