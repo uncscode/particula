@@ -31,7 +31,7 @@ from particula.particles.properties.organic_density_module import (
 )
 
 
-@activity_query("activity.crossover")
+@activity_query("activity.crossover", "activity.crossover.density")
 def get_bat_biphasic_water_activity(
     oxygen2carbon: Union[float, NDArray[np.float64]],
     hydrogen2carbon: Union[float, NDArray[np.float64]],

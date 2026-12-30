@@ -1,6 +1,7 @@
 """Stage nested activity calculations until the enclosing query succeeds."""
 
 from functools import wraps
+from inspect import signature
 
 import numpy as np
 
@@ -16,6 +17,19 @@ def _supported(value, depth=0):
     if type(value) is int:
         return True
     return native_real(value) and np.all(np.isfinite(value))
+
+
+def _in_domain(arguments):
+    """Exclude extrapolations and unused particle slots from evidence."""
+    if "organic_mole_fraction" in arguments:
+        x = np.asarray(arguments["organic_mole_fraction"])
+        return x.dtype.kind in "fiub" and np.all((x >= 0) & (x <= 1))
+    if "mass_concentration" in arguments:
+        mass = np.asarray(arguments["mass_concentration"])
+        return (
+            mass.dtype.kind in "fiub" and np.all(mass >= 0) and np.any(mass > 0)
+        )
+    return True
 
 
 def _finite(value):
@@ -35,10 +49,13 @@ def selected(scope):
         mark(scope)
 
 
-def activity_query(*scopes, method=False, require_nonzero=False):
+def activity_query(*scopes):
     """Commit nested uses only for successful nonempty native results."""
 
     def decorate(func):
+        parameters = signature(func)
+        method = "self" in parameters.parameters
+
         @wraps(func)
         def wrapped(*args, **kwargs):
             if seen_marks() is None:
@@ -60,7 +77,8 @@ def activity_query(*scopes, method=False, require_nonzero=False):
                     return call_unobserved(func, *args, **kwargs)
             with attempt() as accept:
                 result = func(*args, **kwargs)
-                if _finite(result) and (not require_nonzero or np.any(result)):
+                arguments = parameters.bind(*args, **kwargs).arguments
+                if _finite(result) and _in_domain(arguments):
                     for scope in scopes:
                         mark(scope)
                     accept()

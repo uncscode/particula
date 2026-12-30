@@ -26,6 +26,7 @@
     },
     "get_bat_biphasic_water_activity": {
       "decisions": [
+        {"branch": "density estimate", "reason": "Use the companion implementation’s H:C fallback, N:C default and capped polar correction before evaluating the sampled curve. Particula converts the mass ratio using a different reference molar mass.", "scope": "activity.crossover.density", "status": "mapped"},
         {"branch": "grid estimate", "reason": "Evaluate 201 log-spaced x_org values from 10⁻⁶ to 1 for each species. Use the upper water sample if flagged, zero otherwise, clipped to [0, 1]. Reject NaN water activity.", "scope": "activity.crossover", "status": "pending"},
         {"branch": "sampled boundary", "reason": "The screen supplies a candidate only. There is no common-tangent calculation.", "scope": "activity.screen", "status": "mapped"}
       ],
@@ -34,7 +35,7 @@
         "activity_query": {"status": "reviewed", "reason": "Stage method or branch evidence only under explicit capture."},
         "enumerate": {"status": "reviewed", "reason": "Iterate or count samples, materials or iterations."},
         "get_bat_activity_coefficients": {"status": "reviewed", "reason": "Evaluate binary BAT activities at the chosen composition."},
-        "get_organic_density_estimate": {"status": "unindexed", "reason": "The ratio conversion, H:C fallback and capped density correction need independent verification against Girolami and Supplement Section 4."},
+        "get_organic_density_estimate": {"status": "reviewed", "reason": "Estimate organic density in kg/m³. The MATLAB code verifies the correction and fallback, without establishing exact preprocessing parity or historical priority."},
         "np.asarray": {"status": "reviewed", "reason": "Convert numerical inputs or collect outputs."},
         "np.expand_dims": {"status": "reviewed", "reason": "Align sample and material axes."},
         "np.isnan": {"status": "reviewed", "reason": "Check numerical validity."},

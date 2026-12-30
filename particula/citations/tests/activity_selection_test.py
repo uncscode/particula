@@ -5,9 +5,14 @@ import pytest
 from particula import citations
 from particula.activity import (
     get_activity_phase_separation_indices,
+    get_bat_activity_coefficients,
+    get_blended_bat_excess_gibbs_energy_and_derivative,
     get_gibbs_free_energy_of_mixing,
 )
-from particula.activity.water_activity import get_bat_phases_at_water_activity
+from particula.activity.water_activity import (
+    get_bat_biphasic_water_activity,
+    get_bat_phases_at_water_activity,
+)
 from particula.execution._bat_table import _binary_activity_table
 from particula.particles.activity_strategies import (
     ActivityBAT,
@@ -137,3 +142,30 @@ def test_pending_conventions_are_distinct_from_mole_fractions():
         ActivityIdealVolume(np.ones(2)).activity(np.ones(2))
     assert _scopes(run) == {"activity.ideal.mass", "activity.ideal.volume"}
     assert "IUPACIdealMixture" not in run.cite().data()["works"]
+
+
+def test_out_of_domain_compositions_preserve_results_without_credit():
+    """Finite extrapolations do not establish a physical composition."""
+    bat = get_bat_activity_coefficients(0.09, 1.1, 0.4, 1300.0)
+    with citations.collect() as run:
+        result = get_bat_activity_coefficients(0.09, 1.1, 0.4, 1300.0)
+        get_blended_bat_excess_gibbs_energy_and_derivative(
+            molar_mass_ratio=0.09,
+            organic_mole_fraction=np.array([0.1, 1.1]),
+            oxygen2carbon=0.4,
+            density=1300.0,
+        )
+        get_gibbs_free_energy_of_mixing(np.array([-0.1]), np.array([0.2]))
+        assert ActivityIdealMolar(0.01801528).activity(0.0) == 1.0
+    np.testing.assert_array_equal(result, bat)
+    assert not run.cite().data()["works"]
+
+
+def test_crossover_estimates_density_but_direct_bat_uses_supplied_density():
+    """Keep estimated organic density distinct from the fixed water density."""
+    with citations.collect() as crossover:
+        get_bat_biphasic_water_activity(0.3, 0.0, 0.09)
+    with citations.collect() as direct:
+        get_bat_activity_coefficients(0.09, 0.5, 0.3, 1300.0)
+    assert "activity.crossover.density" in _scopes(crossover)
+    assert "activity.crossover.density" not in _scopes(direct)

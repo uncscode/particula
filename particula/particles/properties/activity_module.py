@@ -15,7 +15,7 @@ from particula.particles.properties.convert_mass_concentration import (
 from particula.util.validate_inputs import validate_inputs
 
 
-@activity_query("activity.ideal.molar", require_nonzero=True)
+@activity_query("activity.ideal.molar")
 @validate_inputs(
     {
         "mass_concentration": "nonnegative",
@@ -63,7 +63,7 @@ def get_ideal_activity_molar(
     )
 
 
-@activity_query("activity.ideal.volume", require_nonzero=True)
+@activity_query("activity.ideal.volume")
 @validate_inputs(
     {
         "mass_concentration": "nonnegative",
@@ -111,7 +111,7 @@ def get_ideal_activity_volume(
     )
 
 
-@activity_query("activity.ideal.mass", require_nonzero=True)
+@activity_query("activity.ideal.mass")
 @validate_inputs(
     {
         "mass_concentration": "nonnegative",
