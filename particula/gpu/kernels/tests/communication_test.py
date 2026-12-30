@@ -902,7 +902,7 @@ def test_gas_communication_invalid_open_map_gates_primary_commit() -> None:
 
 
 def test_gas_communication_aggregate_overdraw_gates_primary_commit() -> None:
-    """Reject combined source debits larger than the staged source amount."""
+    """Reject duplicate edges and overdraw on an otherwise valid map."""
     wp = _warp()
     from particula.gpu.kernels.communication import gas_communication_step_gpu
 
@@ -921,6 +921,26 @@ def test_gas_communication_aggregate_overdraw_gates_primary_commit() -> None:
 
     gas_communication_step_gpu(particles, gas, configuration, 1.0, *work)
 
+    npt.assert_array_equal(gas.concentration.numpy(), gas_before)
+
+    # A valid return edge masks the negative net amount. The outbound
+    # ledger must still veto spending more than box 0 initially holds.
+    particles, gas = _containers(
+        np.array([2.0, 1.0, 0.25]),
+        np.ones((3, 1)),
+        np.array([[4.0], [8.0], [1.0]]),
+    )
+    configuration = _gas_configuration(
+        np.array([0, 0, 1]), np.array([1, 2, 0]), np.array([0.75, 0.75, 0.5])
+    )
+    work = tuple(
+        wp.full((3, 1), -1.0, dtype=wp.float64, device="cpu") for _ in range(3)
+    )
+    gas_before = gas.concentration.numpy().copy()
+    gas_communication_step_gpu(particles, gas, configuration, 1.0, *work)
+    npt.assert_array_equal(work[0].numpy(), [[8], [8], [0.25]])
+    npt.assert_array_equal(work[1].numpy(), [[-8], [2], [6]])
+    npt.assert_array_equal(work[2].numpy(), [[12], [4], [0]])
     npt.assert_array_equal(gas.concentration.numpy(), gas_before)
 
 
@@ -1018,7 +1038,18 @@ def test_gas_communication_invalid_prescribed_volume_gates_commit() -> None:
     )
     gas_before = gas.concentration.numpy().copy()
 
-    gas_communication_step_gpu(particles, gas, configuration, 1.0, *work)
+    # Supply the required sink ledger so map validation cannot mask the
+    # invalid prescribed volume.
+    gas_communication_step_gpu(
+        particles,
+        gas,
+        configuration,
+        1.0,
+        work[0],
+        work[1],
+        work[2],
+        sink_amounts=work[3],
+    )
 
     npt.assert_array_equal(gas.concentration.numpy(), gas_before)
 
@@ -1941,21 +1972,28 @@ def test_particle_communication_invalid_final_concentration_gates_commit(
         concentrations,
         np.empty((len(concentrations), 0)),
     )
-    particles.masses = wp.full(
-        (len(concentrations), 1, 2), 2.0, dtype=wp.float64, device="cpu"
+    # A free destination needs zero mass to reach the overdraw check.
+    particles.masses = wp.array(
+        (concentrations > 0)[..., None] * [2.0, 2.0],
+        dtype=wp.float64,
+        device="cpu",
     )
     particles.charge = wp.zeros(
         (len(concentrations), 1), dtype=wp.float64, device="cpu"
     )
     before = tuple(field.numpy().copy() for field in vars(particles).values())
 
+    plan = _particle_buffers(len(concentrations), 1, len(rates))
     particle_communication_step_gpu(
         particles,
         _particle_configuration(source, destinations, rates),
         1.0,
-        _particle_buffers(len(concentrations), 1, len(rates)),
+        plan,
     )
     wp.synchronize()
+    npt.assert_array_equal(
+        plan.source_debits.numpy()[0], [source_value * rates.sum()]
+    )
 
     for field, expected in zip(vars(particles).values(), before, strict=True):
         npt.assert_array_equal(field.numpy(), expected)

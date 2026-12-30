@@ -137,6 +137,18 @@ def test_lattice_transport_and_memory_estimate():
         table[[1, 8], :4], np.column_stack((r, d, abs(g), v))
     )
 
+    # Mixed coalescence products also need correct transport. Lattice row s
+    # contains s monomer volumes, so r scales as s^(1/3) and speed as s^(-1/2).
+    from particula.util.constants import BOLTZMANN_CONSTANT
+
+    s = np.arange(1, 65)
+    radius = 10e-9 * np.cbrt(s)
+    mass = (4 * pi / 3) * 1400 * (10e-9) ** 3 * s
+    speed = np.sqrt(8 * BOLTZMANN_CONSTANT * 293 / (pi * mass))
+    np.testing.assert_allclose(table[1:, 0], radius, rtol=2e-14, atol=0)
+    np.testing.assert_allclose(table[1:, 3], speed, rtol=2e-14, atol=0)
+    np.testing.assert_allclose(table[1:, 4], np.log(radius), rtol=2e-14, atol=0)
+
     # Worst-case G2 box (weight=1, passes=64) stays well below 4 GiB.
     max_pool = resident.default_pool_size(8192, 64)
     est = gpu_res._estimate_device_bytes(8192, 4096, max_pool)
@@ -149,6 +161,81 @@ def test_lattice_transport_and_memory_estimate():
 
     with pytest.raises(MemoryError, match="VRAM limit"):
         gpu_res._check_vram_budget(_FakeDevice(), 600 * 2**20)
+
+
+@pytest.mark.warp
+@pytest.mark.parametrize("device", ["cpu", "cuda:0"])
+def test_dry_pair_pass_rates_and_member_debits(device):
+    """Probe detached pair arithmetic without opening a resident window."""
+    wp = pytest.importorskip("warp")
+    if device != "cpu" and not wp.is_cuda_available():
+        pytest.skip("physical CUDA unavailable")
+    from particula.gpu.kernels._super_droplet_resident import (
+        _build_lattice_transport,
+    )
+    from particula.gpu.kernels._super_droplet_window import _collide
+    from particula.gpu.kernels.tests._coagulation_validation_support import (
+        Fixture,
+        brownian_rate_from_properties,
+    )
+
+    # Each pair contains one 10 nm and one 20 nm droplet type. Compare
+    # transport from the resident lattice to a separate SI rate calculation.
+    fixture = Fixture(
+        name="monomers",
+        radii=np.array([[10e-9, 20e-9]]),
+        density=np.full((1, 2), 1400.0),
+        charges=np.zeros((1, 2)),
+        temperature=np.array([293.0]),
+        pressure=np.array([101325.0]),
+        dissipation=np.zeros(1),
+        fluid_density=np.ones(1),
+        active=((0, 1),),
+    )
+    rate = brownian_rate_from_properties(fixture, 0, 0, 1)
+    props = _build_lattice_transport(8)[[1, 8], :4].T
+    initial = np.array([1.0, 1.0, 3.0, 3.0, 2.0, 4.0, 4.0, 2.0])
+    material = np.tile(np.diag(fixture.masses[0]), (4, 1))
+    counts = wp.array(initial, dtype=wp.float64, device=device, copy=True)
+    masses = wp.array(material, dtype=wp.float64, device=device, copy=True)
+    result = wp.empty((4, 3), dtype=wp.float64, device=device)
+    # Seven possible partners per slot. Choose V for a probability of 0.1
+    # per unit of the larger multiplicity over the half-second pass.
+    volume = 7 * rate * 0.5 / 0.1
+    wp.launch(
+        _collide,
+        dim=4,
+        inputs=[
+            wp.array(np.arange(8).reshape(4, 2), dtype=wp.int64, device=device),
+            wp.array([0.0, 0.0, 0.0, 0.9], dtype=wp.float64, device=device),
+            wp.array(np.tile(props, 4), dtype=wp.float64, device=device),
+            7.0,
+            volume,
+            0.5,
+            pi,
+            0.5,
+            counts,
+            masses,
+            result,
+        ],
+        device=device,
+    )
+    rates, probabilities, debits = result.numpy().T
+    np.testing.assert_allclose(rates, rate, rtol=1e-12, atol=0)
+    np.testing.assert_allclose(
+        probabilities, [0.1, 0.3, 0.4, 0.4], rtol=1e-12, atol=0
+    )
+    np.testing.assert_array_equal(debits, [1, 3, 2, 0])
+    np.testing.assert_array_equal(counts.numpy(), [0, 1, 1, 2, 2, 2, 4, 2])
+    np.testing.assert_array_equal(
+        (initial - counts.numpy()).reshape(4, 2).sum(axis=1), debits
+    )
+    np.testing.assert_allclose(
+        (counts.numpy()[:, None] * masses.numpy()).reshape(4, 2, 2).sum(axis=1),
+        (initial[:, None] * material).reshape(4, 2, 2).sum(axis=1),
+        rtol=1e-14,
+        atol=0,
+    )
 
 
 def _record_copy_direction(counts, dest, src):
@@ -289,6 +376,9 @@ def _assert_snapshot(actual, expected, status):
         array = getattr(actual, name)
         assert array.flags.owndata
         assert array.tobytes() == getattr(expected, name).tobytes()
+    np.testing.assert_array_equal(actual.charge, 0)
+    np.testing.assert_array_equal(actual.volume, [8192 / 1e13])
+    assert actual.population.sum() == 8192 - status.total_loss
     inventory = sd._preflight(actual, False, None)
     assert inventory.members == status.members
     np.testing.assert_allclose(

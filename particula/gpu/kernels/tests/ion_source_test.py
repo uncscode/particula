@@ -51,6 +51,16 @@ def test_pair_source_poisson_statistics_and_inventory(device):
     events = injected.numpy()
     assert abs(events.mean() - 5) < 5 * np.sqrt(5 / boxes)
     assert abs(events.var() - 5) < 5 * np.sqrt((5 + 2 * 5**2) / boxes)
+    # A zero net charge alone would also pass for two neutral particles or
+    # swapped signs. Each polarity has its own mass lane and unit count.
+    signs = charge.numpy()
+    np.testing.assert_array_equal((signs == 1).sum(axis=1), events)
+    np.testing.assert_array_equal((signs == -1).sum(axis=1), events)
+    np.testing.assert_array_equal(counts.numpy(), np.abs(signs))
+    np.testing.assert_array_equal(masses.numpy()[:, :, 0], (signs == 1) * 2e-25)
+    np.testing.assert_array_equal(
+        masses.numpy()[:, :, 1], (signs == -1) * 1e-25
+    )
     np.testing.assert_array_equal(charge.numpy().sum(axis=1), 0)
     np.testing.assert_array_equal(counts.numpy().sum(axis=1), 2 * events)
     np.testing.assert_allclose(

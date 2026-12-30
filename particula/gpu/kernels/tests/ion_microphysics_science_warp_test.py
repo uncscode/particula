@@ -232,6 +232,40 @@ def test_box_classification_refreshes_presence_for_each_polarity():
     assert_array_equal(presence.numpy(), [[1, 0], [0, 1]])
 
 
+@pytest.mark.parametrize("model", [0, 1])
+@pytest.mark.parametrize("counts", [[0.5, 1.0], [1.0, 0.25]])
+def test_attachment_rejects_fractional_ion_or_aerosol(counts, model):
+    """Explicit attachment requires one physical particle per active slot."""
+    masses = _device_array([[[0, 1e-25, 0], [0, 0, 1e-22]]])
+    population = _device_array([counts])
+    charges = _device_array([[-1, 2]])
+    failure = _device_zeros(1, wp.int32)
+    wp.launch(
+        classify_ions,
+        dim=1,
+        inputs=[
+            masses,
+            population,
+            charges,
+            _device_array([298.15]),
+            _device_array([101325]),
+            0,
+            1,
+            wp.float64(2e-25),
+            wp.float64(1e-25),
+            _device_zeros((1, 2), wp.int32),
+            _device_zeros((1, 2), wp.int32),
+            failure,
+            model,
+        ],
+        device="cpu",
+    )
+    assert_array_equal(failure.numpy(), [7])
+    assert_array_equal(population.numpy(), [counts])
+    assert_array_equal(charges.numpy(), [[-1, 2]])
+    assert_array_equal(masses.numpy(), [[[0, 1e-25, 0], [0, 0, 1e-22]]])
+
+
 def test_lf_cache_only_populates_present_polarities_for_aerosols(
     polarity_table,
 ):
@@ -408,6 +442,40 @@ def _sample_reference_pairs(
     box = wp.tid()
     state = initial_rng[box]
     pairs[box] = wp.int64(wp.poisson(state, exposure[box]))
+
+
+@pytest.mark.parametrize("rate, dt", [(0, 0.375), (1e7, 0)])
+def test_zero_exposure_preserves_ion_ledger_and_streams(rate, dt):
+    """A zero source cannot draw or overwrite a previously occupied slot."""
+    masses = _device_array([[[0, 1e-25], [0, 0], [0, 0]]])
+    counts = _device_array([[1, 0, 0]])
+    charge = _device_array([[-1, 0, 0]])
+    rng = _device_array([19], wp.uint32)
+    ledger = _device_array([4], wp.int64)
+    failure = _device_zeros(1, wp.int32)
+    fields = (masses, counts, charge, rng, ledger, failure)
+    before = [field.numpy().tobytes() for field in fields]
+    wp.launch(
+        inject_ion_pairs,
+        dim=1,
+        inputs=[
+            masses,
+            counts,
+            charge,
+            _device_array([2e-6]),
+            wp.float64(rate),
+            wp.float64(dt),
+            0,
+            1,
+            wp.float64(2e-25),
+            wp.float64(1e-25),
+            rng,
+            ledger,
+            failure,
+        ],
+        device="cpu",
+    )
+    assert [field.numpy().tobytes() for field in fields] == before
 
 
 def test_injection_uses_box_exposure_and_adds_a_charge_balanced_inventory():

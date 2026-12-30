@@ -122,7 +122,7 @@ def test_stochastic_oracle_responds_to_pair_set_time_volume_and_sedimentation() 
 
 
 def test_stochastic_oracle_sums_each_enabled_component_for_every_mask() -> None:
-    """Each enabled component has a three-sigma distinguishable contribution."""
+    """Separate the executed experiment from prospective sample sizes."""
     flags = (1, 2, 4, 8)
     for case in STOCHASTIC_CASES:
         for box in range(case.fixture.radii.shape[0]):
@@ -158,6 +158,22 @@ def test_stochastic_oracle_sums_each_enabled_component_for_every_mask() -> None:
                 )
                 reduced_mean = expected_mean(reduced_one_trial)
                 difference = full_mean - reduced_mean
+                # Removing a mechanism must leave the physical population
+                # unchanged, including when the last settling term disappears.
+                assert scheduling_concentration(reduced_one_trial, 0) == (
+                    scheduling_concentration(one_trial, 0)
+                )
+                # At 100 trials the aggregate can resolve singletons, either
+                # Brownian term without settling, and settling itself. Smaller
+                # contributions rely on the deterministic pair-rate probes.
+                if (
+                    case.row.mask == flag
+                    or flag == 4
+                    or (flag in (1, 2) and not case.row.mask & 4)
+                ):
+                    assert difference * case.sample_count > sigma_tolerance(
+                        case
+                    )
                 required_samples = (
                     int(
                         np.ceil(
@@ -337,6 +353,7 @@ def test_public_stochastic_call_retains_rng_lifecycle_coverage() -> None:
     )
     assert particles is not None and pairs is not None and counts is not None
     assert states is not None and final["states"].dtype == np.uint32
+    assert np.all(final["states"] != _seed_for_trial(case.row.mask, 0))
     _assert_public_invariants(
         initial,
         final,

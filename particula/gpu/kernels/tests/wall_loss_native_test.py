@@ -182,6 +182,22 @@ def test_complete_removal_accounts_for_unequal_count_species_and_charge(
     assert _call(state, mode) is state.p
     lost = _assert_sink(before, _snapshot(state))
     npt.assert_array_equal(lost, before["population"] > 0)
+    # Count the removed population independently by size, including the
+    # fractional representatives. Inactive slots carry sentinel charges.
+    removed = before["population"] * lost
+    npt.assert_array_equal(removed.sum(axis=1), 16.25)
+    npt.assert_array_equal((removed * before["charge"]).sum(axis=1), 4.0)
+    volume_removed = (4 * np.pi / 3) * (
+        0.25 * (20e-9) ** 3 + 11.5 * (100e-9) ** 3 + 4.5 * (2e-6) ** 3
+    )
+    mass_removed = (removed[..., None] * before["masses"]).sum(axis=1)
+    for lane, density_fraction in enumerate((0.4 * 1000, 0.6 * 1500)):
+        npt.assert_allclose(
+            mass_removed[:, lane] / before["volume"],
+            volume_removed * density_fraction / np.array([0.25, 1.0, 4.0]),
+            rtol=3e-15,
+            atol=0,
+        )
     assert all(
         getattr(state.p, name) is identity
         for name, identity in identities.items()

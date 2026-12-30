@@ -125,6 +125,9 @@ def test_full_biomass_capacity_settling_conserves_on_cuda():
         initialize_rng=True,
     )
     _enqueue_prepared_coagulation_call(owner)
+    owner.check_admission()
+    assert owner.budget_failure.numpy()[0] == 0
+    assert owner.n_collisions.numpy().sum() > 0
     masses = owner.masses.numpy()
     counts = owner.concentration.numpy()
     np.testing.assert_allclose(
