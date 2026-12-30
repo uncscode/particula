@@ -978,6 +978,8 @@ def _evaluate_box_rates_blocked(  # noqa: C901
         if lh_scale is None or lh_const is None:
             np.multiply(b1, m_inv_rt, out=oc)
         elif bp.heat_transition_factor is not None:
+            if has_zero_pop:
+                b3[population[s:e] == 0.0] = 0.0
             oc[:] = _independent_heat_rate(
                 b1 / lh_const,
                 b3 * lh_scale,
@@ -1148,6 +1150,8 @@ def evaluate_fast_box_rates(  # noqa: C901
     else:
         r_spec = GAS_CONSTANT / bp.vol_molar
         inv_temp = 1.0 / temp
+        if bp.heat_transition_factor is not None:
+            equilibrium[population == 0.0] = 0.0
         diff_term = (
             bp.vol_diff[None, :]
             * latent_heat[None, :]
@@ -1501,6 +1505,8 @@ def _evaluate_batched_3d_rates(  # noqa: C901
     else:
         r_spec = GAS_CONSTANT / bp0.vol_molar
         inv_t = 1.0 / temps
+        if bp0.heat_transition_factor is not None:
+            equilibrium[population == 0.0] = 0.0
         diff_term = (
             bp0.vol_diff[None, None, :]
             * latent_heat[:, None, :]

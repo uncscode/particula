@@ -614,12 +614,23 @@ def test_native_prepared_enqueue_uses_only_frozen_device_references(
 
 
 @pytest.mark.parametrize("no_work", ["time", "counts", "flags", "map"])
-def test_native_no_work_preserves_primary_inventory(device, no_work):
+@pytest.mark.parametrize(
+    "mode", [None, "reference", "optimized", "mixed_precision"]
+)
+def test_native_no_work_preserves_primary_inventory(device, no_work, mode):
     """No-work calls still refresh full gas thermodynamics and clear outputs."""
     from particula.gpu.kernels.condensation import condensation_step_gpu
     from particula.gpu.species_mapping import prepare_condensation_species_map
 
     state = _state(device)
+    if mode is not None:
+        import warp as wp
+
+        state.kwargs["algorithm_mode"] = mode
+        state.kwargs["latent_heat"].fill_(1e5)
+        state.kwargs["heat_transition_factor"] = wp.full(
+            4, 1e-12, dtype=wp.float64, device=device
+        )
     if no_work == "time":
         state.kwargs["time_step"] = 0.0
     elif no_work == "counts":

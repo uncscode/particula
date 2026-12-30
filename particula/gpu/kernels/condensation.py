@@ -3032,7 +3032,11 @@ def _prepare_condensation_step_gpu(  # noqa: C901
         heat_transition_factor
         if heat_transition_factor is not None
         else gas.molar_mass,
-        wp.int32(heat_transition_factor is not None),
+        wp.int32(
+            heat_transition_factor is not None
+            and latent_heat is not None
+            and time_step > 0.0
+        ),
         energy_transfer,
         expected_shape,
         device,
@@ -3131,7 +3135,8 @@ def _check_condensation_failure(call):
         code = int(call.failure.numpy()[0])
         if code == 15:
             raise ValueError(
-                "Thermal resistance factor must be positive and finite"
+                "Thermal resistance must be positive and finite and the "
+                "mass transfer proposal must be finite"
             )
         if code and call.provider is not None:
             raise ValueError(call.provider.failure_message())
@@ -3501,8 +3506,8 @@ def condensation_step_gpu(
     proposals use the remaining vapor. Preparation validates caller-owned
     buffers before mutation. With independent heat factors, the direct call
     reads a device status after execution. A nonpositive or nonfinite
-    resistance raises ValueError. Earlier substeps may have committed.
-    Use the transfer and energy outputs only after successful completion.
+    resistance raises ValueError. There is no rollback on failure.
+    Use the state and diagnostic outputs only after successful completion.
 
     Args:
         particles: GPU-resident particle data container.

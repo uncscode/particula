@@ -1052,10 +1052,17 @@ def test_prepared_paths_follow_temperature_at_fixed_diffusivity(device, n_vol):
 
 
 @pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
-@pytest.mark.parametrize("n_vol", [1, 2])
-def test_nonpositive_independent_resistance_faults_replay(device, mode, n_vol):
+@pytest.mark.parametrize("boxes,n_vol", [(1, 1), (2, 1), (2, 2)])
+def test_nonpositive_independent_resistance_faults_replay(
+    device, mode, boxes, n_vol
+):
     """A negative saturation density slope can invalidate the linearization."""
-    base, strategy = _multivapor_case(n_mat=2, n_vol=n_vol, latent=True)
+    base, strategy = _multivapor_case(
+        boxes=boxes, n_mat=2, n_vol=n_vol, latent=True
+    )
+    # Only the warm box has a negative slope. A first-substep failure
+    # must also guard the cold box before its inventory is updated.
+    base.environment.temperature[1:] = 200.0
     strategy._latent_heat_strategy = par.gas.ConstantLatentHeat(1e5)
     strategy.heat_transition_factor = 1e-12
     process = par.dynamics.MassCondensation(strategy, algorithm_mode=mode)
@@ -1066,6 +1073,11 @@ def test_nonpositive_independent_resistance_faults_replay(device, mode, n_vol):
     ) as sim:
         if device != "cpu":
             sim.capture()
+        call = sim._bindings["condensation"].prepared
+        before = call.particle_masses.numpy().copy()
+        gas = call.gas_concentration.numpy().copy()
         sim.step()
         with pytest.raises(ValueError, match="Thermal resistance"):
             sim.synchronize()
+        np.testing.assert_array_equal(call.particle_masses.numpy(), before)
+        np.testing.assert_array_equal(call.gas_concentration.numpy(), gas)
