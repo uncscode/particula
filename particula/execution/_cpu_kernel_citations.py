@@ -180,6 +180,23 @@ class KernelScope:
             # A masked one-bin sum retains no entries from any child.
             if result.shape == (1, 1) and exclude_self_pairs:
                 results.clear()
+            elif results and all(
+                cls is TurbulentShearCoagulationStrategy
+                and type(uses) is frozenset
+                for cls, uses in results
+            ):
+                # Native shear terms can survive float64 conversion only
+                # together. A mixed sum cannot establish that by itself.
+                from particula.execution._cpu_citations import (
+                    _shear_matrix_uses,
+                )
+
+                results = {
+                    (
+                        TurbulentShearCoagulationStrategy,
+                        _shear_matrix_uses(result),
+                    )
+                }
             _pending.set(_PendingRates(ref(result), frozenset(results)))
         else:
             _pending.set(None)
