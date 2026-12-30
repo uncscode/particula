@@ -863,7 +863,8 @@ The [large-aggregate fit](https://doi.org/10.1006/jcis.2002.8634) assumes
 equal aggregates at fractal dimension 1.8. The
 [Smoluchowski fit](https://doi.org/10.1080/02786826.2012.701353) returns
 half the predicted pair radius for identical aggregates. The pair study
-tested fractal dimensions from 1.50 to 2.60. A positive extrapolation
+tested fractal dimensions from 1.50 to 2.60 and up to 50 equal-sized
+monomers per aggregate. A positive extrapolation
 still credits the coefficients. Check that the fit applies to your
 aggregates. The remaining collision-radius fits are pending.
 

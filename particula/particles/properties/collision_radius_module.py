@@ -201,7 +201,7 @@ def get_collision_radius_tt2012(
         ** (0.8806 + 0.3497 / fractal_dimension)
     )
     radius = pair_radius / 2
-    positive_intermediates(radius)
+    positive_intermediates(radius_s_i, radius)
     return radius
 
 

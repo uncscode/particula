@@ -242,8 +242,8 @@
       "work": "Thajudeen2012CollisionRate",
       "category": "Parameterization",
       "priority": "P2",
-      "locator": "p. 1184, Eqs. (21) and (22a)–(22d)",
-      "evidence": "The individual fit uses ln N for 10–100 monomers and fractal dimension 1.30–2.60. The pair regression used dimensions 1.50–2.60. Both used prefactor 1.30. Particula takes gyration radius as input without checking the prefactor, multiplies it by ΦR and uses twice that radius for identical aggregates. It returns half the predicted pair radius. Credit identifies the coefficients even for positive extrapolations, without establishing applicability."
+      "locator": "pp. 1183–1184, aggregate generation and Eqs. (21) and (22a)–(22d)",
+      "evidence": "The individual fit uses ln N for 10–100 monomers and fractal dimension 1.30–2.60. The pair regression used at most 50 equal-sized monomers per aggregate and dimensions 1.50–2.60. Both used prefactor 1.30. Particula takes gyration radius as input without checking the prefactor, multiplies it by ΦR and uses twice that radius for identical aggregates. It returns half the predicted pair radius. Credit identifies the coefficients even for positive extrapolations, without establishing applicability."
     },
     {
       "scope": "particle.activation.volumes",
