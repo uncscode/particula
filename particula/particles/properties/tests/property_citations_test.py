@@ -461,18 +461,21 @@ def test_ccn_history_stages_all_rows():
         ccn.evaluate_ccn_history(data, config)
     assert _uses(legacy) == _uses(run)
     volumes = data.arrays["volume"]
-    data.arrays["volume"] = np.full_like(volumes, 3, dtype=np.int64)
-    data.arrays["particle_concentration"] = np.full_like(
-        data.arrays["particle_concentration"], -(2**62), dtype=np.int64
-    )
-    expected = ccn.evaluate_ccn_history(data, config)
-    with citations.collect() as wrapped:
-        actual = ccn.evaluate_ccn_history(data, config)
-    np.testing.assert_array_equal(
-        actual.equilibrium_ccn_number_concentration,
-        expected.equilibrium_ccn_number_concentration,
-    )
-    assert not wrapped.cite().snapshots()
+    for concentration, multiplier in ((-(2**62), 3), (2**62, 5)):
+        data.arrays["volume"] = np.full_like(
+            volumes, multiplier, dtype=np.int64
+        )
+        data.arrays["particle_concentration"] = np.full_like(
+            data.arrays["particle_concentration"], concentration, dtype=np.int64
+        )
+        expected = ccn.evaluate_ccn_history(data, config)
+        with citations.collect() as wrapped:
+            actual = ccn.evaluate_ccn_history(data, config)
+        np.testing.assert_array_equal(
+            actual.equilibrium_ccn_number_concentration,
+            expected.equilibrium_ccn_number_concentration,
+        )
+        assert not wrapped.cite().snapshots()
     data.arrays["volume"] = volumes
     data.arrays["particle_concentration"] = np.ones_like(
         data.arrays["particle_concentration"]
