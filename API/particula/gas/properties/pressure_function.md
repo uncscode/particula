@@ -38,7 +38,7 @@ Calculate partial pressure from concentration, molar mass, T.
 ```py title="Example usage"
 import particula as par
 par.gas.get_partial_pressure(1.2, 0.02897, 298)
-# Output: ~986.4 Pa
+# Output: ≈ 102632.1 Pa
 ```
 
 > **References**
