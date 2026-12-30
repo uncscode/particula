@@ -8,6 +8,7 @@
     "from abc import ABC, abstractmethod",
     "from dataclasses import dataclass",
     "from numpy.typing import NDArray",
+    "from particula._citation_guard import unqualified",
     "from particula.equilibria import partitioning as partitioning_module",
     "from particula.equilibria._capture import partitioning_query",
     "from particula.equilibria.partitioning import PhaseOutput, SystemOutput",
@@ -76,7 +77,7 @@
     },
     "LiquidVaporPartitioningStrategy.__init__": {
       "decisions": [
-        {"branch": "role", "reason": "Check water activity and provider support. Default to 0.5 for BAT while preserving the omitted provider constraint.", "status": "no-independent-claim"}
+        {"branch": "role", "reason": "Check water activity and provider support with capture suppressed during provider lookup. Default to 0.5 for BAT while preserving the omitted provider constraint.", "status": "no-independent-claim"}
       ],
       "calls": {
         "TypeError": {"status": "reviewed", "reason": "Reject invalid inputs, failed balances or incompatible results."},

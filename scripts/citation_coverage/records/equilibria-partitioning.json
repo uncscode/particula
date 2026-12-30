@@ -297,7 +297,7 @@
     },
     "_phase_properties": {
       "decisions": [
-        {"branch": "BAT inputs", "reason": "Broadcast scalar activity or use species targets. Evaluate BAT per binary using 18.015/M, O:C and kg/m³ density. During a solve, zero-inventory species retain their coefficients but do not contribute BAT evidence. Package organic γ, water fraction and complementary allocations, zero-filling missing beta. The activity-water-activity record owns inversion, screened tails and overlap. Property evaluation alone earns no partitioning credit.", "status": "no-independent-claim"}
+        {"branch": "BAT inputs", "reason": "Broadcast scalar activity or use species targets. Evaluate BAT per binary using 18.015/M, O:C and kg/m³ density. During a solve, a zero-inventory volatile species can retain a BAT-dependent coefficient. Its fits are excluded from mass-balance evidence because it supplies no organic or water mass. Package organic γ, water fraction and complementary allocations, zero-filling missing beta. The activity-water-activity record owns inversion, screened tails and overlap. Property evaluation alone earns no partitioning credit.", "status": "no-independent-claim"}
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs, failed balances or incompatible results."},
