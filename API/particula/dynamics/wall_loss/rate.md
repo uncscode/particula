@@ -55,7 +55,7 @@ absorbing films. They exclude image forces and wall potential.
 
 - `ValueError` — If geometry arguments are inconsistent or not finite.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/rate.py#L153-L229)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/rate.py#L161-L237)
 
 ## particula.dynamics.wall_loss.rate.get_rectangle_wall_loss_rate
 
@@ -108,7 +108,7 @@ coefficient computed via
 >
 > Hinds, W. C. "Aerosol Technology." 2nd ed. John Wiley & Sons, 1999.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/rate.py#L89-L150)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/rate.py#L95-L158)
 
 ## particula.dynamics.wall_loss.rate.get_spherical_wall_loss_rate
 
@@ -162,4 +162,4 @@ coefficient computed via
 > Wikipedia contributors. "Aerosol dynamics." *Wikipedia*.
 > https://en.wikipedia.org/wiki/Aerosol.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/rate.py#L23-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/rate.py#L27-L91)

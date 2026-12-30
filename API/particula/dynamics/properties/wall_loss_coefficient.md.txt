@@ -34,7 +34,7 @@ coefficient).
 _FILM_NODES = _nodes + 1 / 2
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L111-L111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L122-L122)
 
 ## particula.dynamics.properties.wall_loss_coefficient._FILM_WEIGHTS
 
@@ -44,7 +44,7 @@ _FILM_NODES = _nodes + 1 / 2
 _FILM_WEIGHTS = _weights / 2
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L112-L112)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L123-L123)
 
 ## particula.dynamics.properties.wall_loss_coefficient._absorbing_face_velocities
 
@@ -70,7 +70,7 @@ negative exponential arguments. The sum equals |v| coth(|v|/(2u)).
 
 - (`tuple[NDArray[np.float64], NDArray[np.float64]]`) — Low- and high-face speeds [m/s], each of shape (n,).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L161-L199)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L172-L210)
 
 ## particula.dynamics.properties.wall_loss_coefficient._curved_film_speed
 
@@ -98,7 +98,7 @@ very strong drift. Loop over nodes to bound memory for large populations.
 
 - (`NDArray[np.float64]`) — Mean deposition speeds [m/s], shape (n,).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L115-L158)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L126-L169)
 
 ## particula.dynamics.properties.wall_loss_coefficient.get_cylindrical_wall_loss_coefficient
 
@@ -128,7 +128,7 @@ https://doi.org/10.1016/0021-8502(81)90036-7
 
 - (`Union[float, NDArray[np.float64]]`) — First-order loss coefficient [s^-1], broadcast over transport inputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L426-L459)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L459-L493)
 
 ## particula.dynamics.properties.wall_loss_coefficient.get_rectangle_wall_loss_coefficient
 
@@ -179,7 +179,7 @@ References:
   SHAPE. J Aerosol Sci, 12(5).
   https://doi.org/10.1016/0021-8502(81)90036-7
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L202-L270)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L213-L282)
 
 ## particula.dynamics.properties.wall_loss_coefficient.get_rectangle_wall_loss_coefficient_via_system_state
 
@@ -219,7 +219,7 @@ are also considered.
 >     SHAPE. In J Aerosol Sct (Vol. 12, Issue 5).
 >     https://doi.org/10.1016/0021-8502(81)90036-7
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L360-L423)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L383-L456)
 
 ## particula.dynamics.properties.wall_loss_coefficient.get_spherical_wall_loss_coefficient
 
@@ -276,7 +276,7 @@ References:
   loss rates in vessels. Aerosol Science and Technology, 2(3), 303-309.
   https://doi.org/10.1080/02786828308958636
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L36-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L46-L116)
 
 ## particula.dynamics.properties.wall_loss_coefficient.get_spherical_wall_loss_coefficient_via_system_state
 
@@ -336,4 +336,4 @@ References:
   loss rates in vessels. Aerosol Science and Technology, 2(3), 303-309.
   https://doi.org/10.1080/02786828308958636
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L274-L356)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L286-L379)
