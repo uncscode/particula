@@ -87,8 +87,10 @@ deposition and gravitational settling:
    Technology*, 2(3), 303--309.
    https://doi.org/10.1080/02786828308958636
 
-Use `mode="coupled"` for a uniform horizontal field in any of the three
-geometries. The field is a signed scalar in V/m. Set `field_axis` to
+Use `mode="coupled"` for slip-corrected drift in a uniform horizontal field
+in any of the three geometries. This model couples drift and diffusion in
+perfectly absorbing wall films and excludes image forces and wall potential.
+The field is a signed scalar in V/m. Set `field_axis` to
 `"x"` or `"y"` and leave `wall_potential` at zero. Particle charges are
 signed numbers of elementary charges. The kernel applies the
 [absorbing film law](../../processes/wall-loss.md#electric-drift-through-a-vertical-wall-pair)
@@ -133,11 +135,17 @@ geometry, it is a caller-owned, same-device `wp.float64` Warp array of shape
 `(3,)`, with finite signed components in V/m. The boundary does not replace or
 mutate that rectangular field array.
 
-For charged mode, slots with finite nonzero charge use the private
-image-charge and electric-field-drift coefficient composition. Image-charge
-enhancement is active even when `wall_potential` is zero. Zero-charge slots
-retain the exact neutral coefficient and RNG path, including when the charged
-configuration supplies nonzero potential or electric field.
+Like the [original CPU strategy](../../processes/wall-loss.md#charged-wall-loss-support),
+`mode="charged"` adds signed no-slip Stokes drift to the image-enhanced
+neutral coefficient. At fixed temperature the drift is independent of
+pressure. Omitting the Cunningham factor underestimates drift speed for a
+100 nm diameter particle in air at 298.15 K by a factor of 2.90 at 101325 Pa
+and 22.6 at 10132.5 Pa. These factors apply only to drift speed. Diffusion
+and settling can still change the total loss with pressure.
+
+Image-charge enhancement is active even when `wall_potential` is zero.
+Zero-charge slots retain the exact neutral coefficient and RNG path even
+when the charged configuration supplies nonzero potential or electric field.
 
 After read-only preflight, eligible finite positive-rate fixed slots survive with
 `exp(-k * time_step)`. A selected slot has every mass lane, concentration, and
