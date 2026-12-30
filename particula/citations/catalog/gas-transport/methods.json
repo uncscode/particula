@@ -147,7 +147,7 @@
       "category": "Parameterization",
       "priority": "P2",
       "locator": "p. 39, Table 2, a₀ and Eq. (26)",
-      "evidence": "The dimensionless fit is (11 + 7Rλ)/(205 + Rλ). Particula evaluates the fit at Rλ plus a numerical offset. The offset is outside the fit."
+      "evidence": "Credit covers the rational form (11 + 7x)/(205 + x). Particula uses x = Rλ + numerical_stability_epsilon, including caller overrides. The source specifies x = Rλ and gives no support for the offset. A large offset changes the physical prediction."
     },
     {
       "scope": "gas.turbulence.lagrangian_taylor_time",
@@ -170,7 +170,7 @@
       "work": "Ayala2008Theory",
       "category": "Definition",
       "priority": "P3",
-      "locator": "p. 39, Table 2, u′, vₖ and λ",
+      "locator": "Derived from p. 39, Table 2, rows for u′, vₖ and λ",
       "evidence": "Eliminating ε between the three flow relations gives Rλ = u′λ/ν. This dimensionless definition uses the supplied Taylor length."
     },
     {
