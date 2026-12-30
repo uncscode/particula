@@ -11,14 +11,21 @@ archives="$work/archives"
 script=$(realpath "$(dirname "$0")/fonts.sh")
 cd "$work"
 
-# Simulate curl exit 7 on the first Arch endpoint and serve the mirror locally.
+# Serve verified fixtures locally and simulate endpoint failures.
 mkdir bin
 cat > bin/curl <<'SH'
 #!/usr/bin/env bash
 set -eu
 while [[ "$1" != -o ]]; do shift; done
 echo "$3" >> "$calls"
-if [[ "$mode" == offline || "$3" == https://archive.archlinux.org/* ]]; then
+if [[ "$mode" == recover ]]; then
+  if [[ "$3" == https://geo.mirror.pkgbuild.com/* ]]; then
+    exit 7
+  fi
+  if [[ "$3" == https://archive.archlinux.org/* && $(wc -l < "$calls") == 1 ]]; then
+    exit 22  # curl -f on the initial HTTP 503
+  fi
+elif [[ "$mode" == offline || "$3" == https://archive.archlinux.org/* ]]; then
   exit 7
 fi
 if [[ "$mode" == corrupt ]]; then
@@ -34,6 +41,14 @@ bash "$script" cold "$archives" > cold.log
 test -f cold/refreshed
 test "$(wc -l < "$calls")" -eq 3
 grep -q '^https://geo.mirror.pkgbuild.com/' "$calls"
+# The primary recovers after its first request, but the mirror stays down.
+mode=recover
+: > "$calls"
+bash "$script" recovered "$work/empty-cache" > recovered.log
+diff -u cold.log recovered.log
+cut -d/ -f3 "$calls" | diff -u - <(printf '%s\n' \
+  archive.archlinux.org geo.mirror.pkgbuild.com archive.archlinux.org deb.debian.org)
+
 mode=offline
 : > "$calls"
 bash "$script" warm "$archives" > warm.log
@@ -49,6 +64,7 @@ mode=corrupt
 if bash "$script" rejected "$archives" > rejected.log 2>&1; then
   exit 1
 fi
+test "$(grep -c "^https://deb.debian.org/" "$calls")" -eq 4
 test "$(wc -l < "$calls")" -eq 4
 test ! -e rejected/usr
 test ! -e rejected/refreshed

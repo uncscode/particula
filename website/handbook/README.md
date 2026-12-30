@@ -129,9 +129,10 @@ For local reuse, pass a persistent archive directory as the optional
 second argument to `fonts.sh`, for example
 `bash website/handbook/fonts.sh "$font_dir/fonts" "$HOME/.cache/particula/handbook-archives"`.
 Use a fresh first directory each time. Missing or corrupt packages get
-up to four download attempts each. Liberation can fall back to an Arch
-mirror with the same pinned bytes. If no verified copy is available, the
-build stops. Keep the pins intact and retry when the source is reachable.
+up to four download attempts each. Liberation alternates between the Arch
+archive and mirror, starting with the archive. DejaVu retries the same
+Debian URL. If no verified copy is available, the build stops. Keep the
+pins intact and retry when the source is reachable.
 
 ## Stop a pending edition
 
