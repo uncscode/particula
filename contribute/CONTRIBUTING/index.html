@@ -214,14 +214,16 @@ removing a replacement. Keep <code dir="auto">ci-docs</code> and <code dir="auto
 equivalent checks cover those jobs. The original six checks alone leave
 documentation and plugin failures unguarded.</p>
 <div class="sl-heading-wrapper level-h4"><h4 id="trial-merge-queue-priority">Trial merge queue priority</h4><a class="sl-anchor-link" href="#trial-merge-queue-priority"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Trial merge queue priority”</span></a></div>
-<p>Leave the Actions repository variable <code dir="auto">CI_QUEUE_PRIORITY</code> unset for normal
-operation. A maintainer can set it to <code dir="auto">observe</code> to run the read-only
-<code dir="auto">priority</code> job on PRs. Its summary shows the proposed and selected limits,
-reason and request time. Check the job’s own wait for a runner too. In
-<code dir="auto">trial</code>, a successful active decision limits that PR to six simultaneous
-source jobs. All 12 shards still run. Idle, unknown, denied, failed or
-missing decisions keep 12 slots, as do unrecognized settings. Merge groups
-skip the probe and retain 12 slots.</p>
+<p>Fork PRs into <code dir="auto">uncscode/particula</code> run the read-only <code dir="auto">priority</code> job in
+observation mode because GitHub can withhold repository variables from
+forks. They always retain 12 slots. The probe runs on <code dir="auto">pull_request</code> with
+only Actions read permission and checks out no PR code. Its summary shows
+the proposed and selected limits, reason and request time.</p>
+<p>For same-repository PRs, leave the Actions variable <code dir="auto">CI_QUEUE_PRIORITY</code>
+unset to skip the probe or set it to <code dir="auto">observe</code> to collect observations.
+Only <code dir="auto">trial</code> with a verified active queue limits those PRs to six
+simultaneous source jobs. All 12 shards still run. Idle, unknown, denied,
+failed or missing decisions keep 12 slots. Merge groups skip the probe.</p>
 <p>The probe reads one page of up to 100 merge-group runs created in the last
 two hours. It looks for queued or running Python, documentation or lint
 workflows on the main queue and counts each SHA once. Requested, pending
@@ -262,10 +264,11 @@ intervals estimated through the latest snapshot timestamp. A busy group
 overlaps PR traffic. Traces distinguish prior PRs, arrivals and other
 merge groups. Only complete job traces contribute modeled runner usage.</p>
 <p>Replay uncapped periods at 12, 6, 4 and 3 slots. Overall PR percentiles
-include unchanged idle and prior PRs. A PR qualifies when a group is
-active at probe start (first workflow creation for a disabled baseline).
-Failed probes keep 12 slots. This estimates decisions from timestamps.
-Compare with the probe summaries during observation.</p>
+include PRs at their original concurrency unless the probe recorded an
+active queue. Check <code dir="auto">snapshots</code> for active, idle, unknown and unrecorded
+counts. Unknown and failed probes keep 12 slots. For historical runs
+without snapshot markers, replay estimates activity at probe start or
+first workflow creation. Those estimates are not live observations.</p>
 <p>Jobs retain start order and durations and start no earlier than observed.
 Only the coverage gate shifts with the last shard. For each group,
 <code dir="auto">occupancy</code> counts seconds with fewer or more PR source jobs running
@@ -279,9 +282,9 @@ dominates. For a first review, compare at least 20 overlapping groups per
 period. Look for a 10% or larger reduction in median busy group elapsed time
 with at most a 10% increase in PR p90 and no lost checks or coverage.
 Reassess if the workload changes or evidence is inconclusive. Remove the
-variable immediately for missing checks, blocked PRs or excessive PR delay.
-New runs return to normal. Revert the workflow change if its dependency
-itself causes problems.</p>
+variable to stop the same-repository trial for new runs. Fork observation
+is enabled in the workflow itself. Revert the fork condition in
+<code dir="auto">pypi.yml</code> to stop it if it delays PRs.</p>
 <div class="sl-heading-wrapper level-h4"><h4 id="updating-python-dependencies-in-ci">Updating Python dependencies in CI</h4><a class="sl-anchor-link" href="#updating-python-dependencies-in-ci"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Updating Python dependencies in CI”</span></a></div>
 <p>Pull requests, merge groups and pushes to <code dir="auto">main</code> use
 <code dir="auto">.github/ci-constraints.txt</code> for source tests, coverage, linting and the
