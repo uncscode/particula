@@ -24,7 +24,7 @@ Top-first fluxes and air heating in the original physical box order.
 - `power_density` (`np.ndarray`) — Absorption in W/m³ by box.
 - `temperature_rate` (`np.ndarray`) — Air temperature tendency in K/s by box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_heating.py#L15-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_heating.py#L17-L28)
 
 ### particula.dynamics.statistical_heating.StatisticalHeating.flux
 
@@ -34,7 +34,7 @@ Top-first fluxes and air heating in the original physical box order.
 flux: ShortwaveFlux
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_heating.py#L24-L24)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_heating.py#L26-L26)
 
 ### particula.dynamics.statistical_heating.StatisticalHeating.power_density
 
@@ -44,7 +44,7 @@ flux: ShortwaveFlux
 power_density: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_heating.py#L25-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_heating.py#L27-L27)
 
 ### particula.dynamics.statistical_heating.StatisticalHeating.temperature_rate
 
@@ -54,7 +54,7 @@ power_density: np.ndarray
 temperature_rate: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_heating.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_heating.py#L28-L28)
 
 ## particula.dynamics.statistical_heating.get_statistical_heating
 
@@ -88,4 +88,4 @@ response are inferred. This CPU calculation leaves the snapshot unchanged.
 - StatisticalHeating. Multiply the rate by the forcing interval (s)
 - to obtain the explicit temperature increment (K) for each box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_heating.py#L29-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_heating.py#L31-L119)

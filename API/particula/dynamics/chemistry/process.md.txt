@@ -200,7 +200,7 @@ extension_id = extension_id or name
 
 Inherited from: `particula.box_process.BoxProcess`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L103-L103)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L104-L104)
 
 ### particula.dynamics.chemistry.process.GasChemistry.name
 
@@ -212,7 +212,7 @@ name = name
 
 Inherited from: `particula.box_process.BoxProcess`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L98-L98)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L99-L99)
 
 ### particula.dynamics.chemistry.process.GasChemistry.parameters
 
@@ -224,7 +224,7 @@ parameters = parameters
 
 Inherited from: `particula.box_process.BoxProcess`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L108-L108)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L109-L109)
 
 ### particula.dynamics.chemistry.process.GasChemistry.reads
 
@@ -236,7 +236,7 @@ reads = tuple(reads)
 
 Inherited from: `particula.box_process.BoxProcess`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L99-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L100-L100)
 
 ### particula.dynamics.chemistry.process.GasChemistry.representations
 
@@ -248,7 +248,7 @@ representations = tuple(representations)
 
 Inherited from: `particula.box_process.BoxProcess`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L102-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L103-L103)
 
 ### particula.dynamics.chemistry.process.GasChemistry.stochastic
 
@@ -260,7 +260,7 @@ stochastic = stochastic
 
 Inherited from: `particula.box_process.BoxProcess`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L101-L101)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L102-L102)
 
 ### particula.dynamics.chemistry.process.GasChemistry.version
 
@@ -272,7 +272,7 @@ version = version
 
 Inherited from: `particula.box_process.BoxProcess`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L109-L109)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L110-L110)
 
 ### particula.dynamics.chemistry.process.GasChemistry.writes
 
@@ -284,7 +284,7 @@ writes = tuple(writes)
 
 Inherited from: `particula.box_process.BoxProcess`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L100-L100)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L101-L101)
 
 ### particula.dynamics.chemistry.process.GasChemistry.bound
 
@@ -460,6 +460,20 @@ def validate(aerosol)
 Check bound layout, temperature and all reported gas densities.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L481-L503)
+
+### particula.dynamics.chemistry.process.GasChemistry._box_substep_observations
+
+*method*
+
+```python
+def _box_substep_observations(validating=False)
+```
+
+Inherited from: `particula.box_process.BoxProcess`
+
+Allow native evidence to follow each all-box publication.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L119-L121)
 
 ### particula.dynamics.chemistry.process.GasChemistry.__or__
 

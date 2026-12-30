@@ -21,6 +21,16 @@ _BATCH_CAPACITY = 32
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L40-L40)
 
+## particula.gpu.kernels.parcel_rk23._NATIVE_ADAPTIVE
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_ADAPTIVE = run_adaptive_parcel
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L607-L607)
+
 ## particula.gpu.kernels.parcel_rk23._Parcel
 
 *class*

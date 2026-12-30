@@ -120,6 +120,16 @@ T_REF = wp.constant(F(273.15))
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L38-L38)
 
+## particula.gpu.kernels.parcel._NATIVE_FIXED
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_FIXED = run_warp_parcel
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L315-L315)
+
 ## particula.gpu.kernels.parcel._advance
 
 *function*

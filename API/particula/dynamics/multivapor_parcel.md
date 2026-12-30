@@ -19,7 +19,7 @@ a single linearized conductive heat balance at the surface of each droplet.
 CP = 1005.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L28-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L30-L30)
 
 ## particula.dynamics.multivapor_parcel.FloatArray
 
@@ -29,7 +29,7 @@ CP = 1005.0
 FloatArray = NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L28-L28)
 
 ## particula.dynamics.multivapor_parcel.RD
 
@@ -39,7 +39,27 @@ FloatArray = NDArray[np.float64]
 RD = GAS_CONSTANT / MOLECULAR_WEIGHT_AIR
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L27-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L29-L29)
+
+## particula.dynamics.multivapor_parcel._CONDUCTIVITY
+
+*attribute* · *module attribute*
+
+```python
+_CONDUCTIVITY = get_thermal_conductivity
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L398-L398)
+
+## particula.dynamics.multivapor_parcel._RATES
+
+*attribute* · *module attribute*
+
+```python
+_RATES = ParcelTendencies.rates
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L397-L397)
 
 ## particula.dynamics.multivapor_parcel.MultiVaporParcelInitialState
 
@@ -57,7 +77,7 @@ density is kg/m³ per material. pressure, temperature, dry_air_mass,
 height and surface_tension use Pa, K, kg, m and N/m respectively.
 A vapor named 'water' identifies the supersaturation diagnostic.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L76-L148)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L78-L150)
 
 ### particula.dynamics.multivapor_parcel.MultiVaporParcelInitialState.activity_strategy
 
@@ -67,7 +87,7 @@ A vapor named 'water' identifies the supersaturation diagnostic.
 activity_strategy: ActivityStrategy
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L93-L93)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L95-L95)
 
 ### particula.dynamics.multivapor_parcel.MultiVaporParcelInitialState.density
 
@@ -77,7 +97,7 @@ activity_strategy: ActivityStrategy
 density: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L91-L91)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L93-L93)
 
 ### particula.dynamics.multivapor_parcel.MultiVaporParcelInitialState.dry_air_mass
 
@@ -87,7 +107,7 @@ density: FloatArray
 dry_air_mass: float = 1.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L96-L96)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L98-L98)
 
 ### particula.dynamics.multivapor_parcel.MultiVaporParcelInitialState.height
 
@@ -97,7 +117,7 @@ dry_air_mass: float = 1.0
 height: float = 0.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L97-L97)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L99-L99)
 
 ### particula.dynamics.multivapor_parcel.MultiVaporParcelInitialState.masses
 
@@ -107,7 +127,7 @@ height: float = 0.0
 masses: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L87-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L89-L89)
 
 ### particula.dynamics.multivapor_parcel.MultiVaporParcelInitialState.material_names
 
@@ -117,7 +137,7 @@ masses: FloatArray
 material_names: tuple[str, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L90-L90)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L92-L92)
 
 ### particula.dynamics.multivapor_parcel.MultiVaporParcelInitialState.number
 
@@ -127,7 +147,7 @@ material_names: tuple[str, ...]
 number: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L88-L88)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L90-L90)
 
 ### particula.dynamics.multivapor_parcel.MultiVaporParcelInitialState.pressure
 
@@ -137,7 +157,7 @@ number: FloatArray
 pressure: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L94-L94)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L96-L96)
 
 ### particula.dynamics.multivapor_parcel.MultiVaporParcelInitialState.surface_tension
 
@@ -147,7 +167,7 @@ pressure: float
 surface_tension: float = 0.072
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L98-L98)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L100-L100)
 
 ### particula.dynamics.multivapor_parcel.MultiVaporParcelInitialState.temperature
 
@@ -157,7 +177,7 @@ surface_tension: float = 0.072
 temperature: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L95-L95)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L97-L97)
 
 ### particula.dynamics.multivapor_parcel.MultiVaporParcelInitialState.vapor
 
@@ -167,7 +187,7 @@ temperature: float
 vapor: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L89-L89)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L91-L91)
 
 ### particula.dynamics.multivapor_parcel.MultiVaporParcelInitialState.vapors
 
@@ -177,7 +197,7 @@ vapor: FloatArray
 vapors: tuple[ParcelVapor, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L92-L92)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L94-L94)
 
 ### particula.dynamics.multivapor_parcel.MultiVaporParcelInitialState.__init__
 
@@ -199,7 +219,7 @@ def __post_init__()
 
 Freeze caller-owned input arrays and verify extensive inventories.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L100-L148)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L102-L150)
 
 ## particula.dynamics.multivapor_parcel.MultiVaporParcelTrajectory
 
@@ -215,7 +235,7 @@ masses is (time, class, material) in kg/particle, wet_radius is (time,
 class) in m. vapor and liquid are (time, vapor) mixing ratios in declared
 gas order. volume is physical parcel m³, supersaturation is RH minus one.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L151-L170)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L153-L172)
 
 ### particula.dynamics.multivapor_parcel.MultiVaporParcelTrajectory.height
 
@@ -225,7 +245,7 @@ gas order. volume is physical parcel m³, supersaturation is RH minus one.
 height: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L161-L161)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L163-L163)
 
 ### particula.dynamics.multivapor_parcel.MultiVaporParcelTrajectory.initial
 
@@ -235,7 +255,7 @@ height: FloatArray
 initial: MultiVaporParcelInitialState
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L170-L170)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L172-L172)
 
 ### particula.dynamics.multivapor_parcel.MultiVaporParcelTrajectory.liquid
 
@@ -245,7 +265,7 @@ initial: MultiVaporParcelInitialState
 liquid: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L166-L166)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L168-L168)
 
 ### particula.dynamics.multivapor_parcel.MultiVaporParcelTrajectory.masses
 
@@ -255,7 +275,7 @@ liquid: FloatArray
 masses: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L167-L167)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L169-L169)
 
 ### particula.dynamics.multivapor_parcel.MultiVaporParcelTrajectory.pressure
 
@@ -265,7 +285,7 @@ masses: FloatArray
 pressure: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L162-L162)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L164-L164)
 
 ### particula.dynamics.multivapor_parcel.MultiVaporParcelTrajectory.supersaturation
 
@@ -275,7 +295,7 @@ pressure: FloatArray
 supersaturation: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L169-L169)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L171-L171)
 
 ### particula.dynamics.multivapor_parcel.MultiVaporParcelTrajectory.temperature
 
@@ -285,7 +305,7 @@ supersaturation: FloatArray
 temperature: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L163-L163)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L165-L165)
 
 ### particula.dynamics.multivapor_parcel.MultiVaporParcelTrajectory.time
 
@@ -295,7 +315,7 @@ temperature: FloatArray
 time: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L160-L160)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L162-L162)
 
 ### particula.dynamics.multivapor_parcel.MultiVaporParcelTrajectory.vapor
 
@@ -305,7 +325,7 @@ time: FloatArray
 vapor: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L165-L165)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L167-L167)
 
 ### particula.dynamics.multivapor_parcel.MultiVaporParcelTrajectory.volume
 
@@ -315,7 +335,7 @@ vapor: FloatArray
 volume: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L164-L164)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L166-L166)
 
 ### particula.dynamics.multivapor_parcel.MultiVaporParcelTrajectory.wet_radius
 
@@ -325,7 +345,7 @@ volume: FloatArray
 wet_radius: FloatArray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L168-L168)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L170-L170)
 
 ### particula.dynamics.multivapor_parcel.MultiVaporParcelTrajectory.__init__
 
@@ -347,7 +367,7 @@ class ParcelTendencies
 
 Evaluate the coupled instantaneous mass, pressure and heat budgets.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L242-L392)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L244-L394)
 
 ### particula.dynamics.multivapor_parcel.ParcelTendencies.diffusivity
 
@@ -357,7 +377,7 @@ Evaluate the coupled instantaneous mass, pressure and heat budgets.
 diffusivity = np.array([v.diffusivity for v in initial.vapors])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L254-L254)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L256-L256)
 
 ### particula.dynamics.multivapor_parcel.ParcelTendencies.enabled
 
@@ -367,7 +387,7 @@ diffusivity = np.array([v.diffusivity for v in initial.vapors])
 enabled = np.array([phase_exchange and v.enabled for v in initial.vapors])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L257-L259)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L259-L261)
 
 ### particula.dynamics.multivapor_parcel.ParcelTendencies.gas_r
 
@@ -377,7 +397,7 @@ enabled = np.array([phase_exchange and v.enabled for v in initial.vapors])
 gas_r = GAS_CONSTANT / np.array([v.molar_mass for v in initial.vapors])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L250-L252)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L252-L254)
 
 ### particula.dynamics.multivapor_parcel.ParcelTendencies.initial
 
@@ -387,7 +407,7 @@ gas_r = GAS_CONSTANT / np.array([v.molar_mass for v in initial.vapors])
 initial = initial
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L247-L247)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L249-L249)
 
 ### particula.dynamics.multivapor_parcel.ParcelTendencies.latent
 
@@ -397,7 +417,7 @@ initial = initial
 latent = np.array([v.latent_heat for v in initial.vapors])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L253-L253)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L255-L255)
 
 ### particula.dynamics.multivapor_parcel.ParcelTendencies.loading
 
@@ -407,7 +427,7 @@ latent = np.array([v.latent_heat for v in initial.vapors])
 loading = 1 + initial.vapor.sum() + initial.number @ initial.masses[:, self.targets].sum(axis=1) / initial.dry_air_mass
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L260-L266)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L262-L268)
 
 ### particula.dynamics.multivapor_parcel.ParcelTendencies.p0
 
@@ -417,7 +437,7 @@ loading = 1 + initial.vapor.sum() + initial.number @ initial.masses[:, self.targ
 p0 = np.array([v.reference_pressure for v in initial.vapors])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L255-L255)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L257-L257)
 
 ### particula.dynamics.multivapor_parcel.ParcelTendencies.t0
 
@@ -427,7 +447,7 @@ p0 = np.array([v.reference_pressure for v in initial.vapors])
 t0 = np.array([v.reference_temperature for v in initial.vapors])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L256-L256)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L258-L258)
 
 ### particula.dynamics.multivapor_parcel.ParcelTendencies.targets
 
@@ -437,7 +457,7 @@ t0 = np.array([v.reference_temperature for v in initial.vapors])
 targets = np.array([v.material_index for v in initial.vapors])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L249-L249)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L251-L251)
 
 ### particula.dynamics.multivapor_parcel.ParcelTendencies.updraft
 
@@ -447,7 +467,7 @@ targets = np.array([v.material_index for v in initial.vapors])
 updraft = updraft
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L248-L248)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L250-L250)
 
 ### particula.dynamics.multivapor_parcel.ParcelTendencies.__init__
 
@@ -459,7 +479,7 @@ def __init__(initial, updraft, phase_exchange=True)
 
 Bind property vectors and the conserved hydrostatic loading.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L245-L266)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L247-L268)
 
 ### particula.dynamics.multivapor_parcel.ParcelTendencies.rates
 
@@ -471,7 +491,7 @@ def rates(pressure, temperature, vapor, masses)
 
 Return dp (Pa/s), dT (K/s), dq (kg/kg/s), and J (kg/particle/s).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L268-L392)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L270-L394)
 
 ## particula.dynamics.multivapor_parcel.ParcelVapor
 
@@ -491,7 +511,7 @@ in run_parcel apply only to single-water CPU Radau. With enabled=False
 the vapor remains part of the gas law and its condensed material still
 contributes to AIOMFAC activities and wet radius.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L31-L73)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L33-L75)
 
 ### particula.dynamics.multivapor_parcel.ParcelVapor.accommodation
 
@@ -501,7 +521,7 @@ contributes to AIOMFAC activities and wet radius.
 accommodation: float = 1.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L51-L51)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L53-L53)
 
 ### particula.dynamics.multivapor_parcel.ParcelVapor.diffusivity
 
@@ -511,7 +531,7 @@ accommodation: float = 1.0
 diffusivity: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L50-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L52-L52)
 
 ### particula.dynamics.multivapor_parcel.ParcelVapor.enabled
 
@@ -521,7 +541,7 @@ diffusivity: float
 enabled: bool = True
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L52-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L54-L54)
 
 ### particula.dynamics.multivapor_parcel.ParcelVapor.latent_heat
 
@@ -531,7 +551,7 @@ enabled: bool = True
 latent_heat: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L49-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L51-L51)
 
 ### particula.dynamics.multivapor_parcel.ParcelVapor.material_index
 
@@ -541,7 +561,7 @@ latent_heat: float
 material_index: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L45-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L47-L47)
 
 ### particula.dynamics.multivapor_parcel.ParcelVapor.molar_mass
 
@@ -551,7 +571,7 @@ material_index: int
 molar_mass: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L46-L46)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L48-L48)
 
 ### particula.dynamics.multivapor_parcel.ParcelVapor.name
 
@@ -561,7 +581,7 @@ molar_mass: float
 name: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L44-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L46-L46)
 
 ### particula.dynamics.multivapor_parcel.ParcelVapor.reference_pressure
 
@@ -571,7 +591,7 @@ name: str
 reference_pressure: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L47-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L49-L49)
 
 ### particula.dynamics.multivapor_parcel.ParcelVapor.reference_temperature
 
@@ -581,7 +601,7 @@ reference_pressure: float
 reference_temperature: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L48-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L50-L50)
 
 ### particula.dynamics.multivapor_parcel.ParcelVapor.__init__
 
@@ -603,7 +623,7 @@ def __post_init__()
 
 Reject unsupported transport properties before any integration.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L54-L73)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L56-L75)
 
 ## particula.dynamics.multivapor_parcel._TrialDomainError
 
@@ -617,7 +637,7 @@ Bases: `ValueError`
 
 A numerical trial left the physical domain before acceptance.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L210-L211)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L212-L213)
 
 ## particula.dynamics.multivapor_parcel._activity_intervals
 
@@ -629,7 +649,7 @@ def _activity_intervals(provider, masses, temperature, targets)
 
 Return activities and optional error estimates for occupied classes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L232-L239)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L234-L241)
 
 ## particula.dynamics.multivapor_parcel._uncertain_fluxes
 
@@ -641,7 +661,7 @@ def _uncertain_fluxes(rates, driving, slope, sink, offset, errors, latent, enabl
 
 Bound the shared surface temperature before each species flux.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L214-L229)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L216-L231)
 
 ## particula.dynamics.multivapor_parcel.cpu_multivapor_reference
 
@@ -658,7 +678,7 @@ the embedded error estimate sensitive to both trace and bulk species.
 Failed physical Radau trials retry from the accepted state at a smaller
 step. Provider errors on the initial state are reported immediately.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L395-L477)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L401-L490)
 
 ## particula.dynamics.multivapor_parcel.multivapor_trajectory
 
@@ -670,4 +690,4 @@ def multivapor_trajectory(initial, time, pressure, temperature, vapor, masses, u
 
 Construct the shared observable record from CPU or device outputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L173-L207)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/multivapor_parcel.py#L175-L209)

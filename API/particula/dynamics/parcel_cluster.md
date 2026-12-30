@@ -16,7 +16,7 @@ class Connection
 
 Directed flow (m³/s) of organic gas, particle bins or water.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L13-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L14-L36)
 
 ### particula.dynamics.parcel_cluster.Connection.active_intervals
 
@@ -26,7 +26,7 @@ Directed flow (m³/s) of organic gas, particle bins or water.
 active_intervals: tuple[tuple[float, float], ...] = ()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L23-L23)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L24-L24)
 
 ### particula.dynamics.parcel_cluster.Connection.donor
 
@@ -36,7 +36,7 @@ active_intervals: tuple[tuple[float, float], ...] = ()
 donor: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L17-L17)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L18-L18)
 
 ### particula.dynamics.parcel_cluster.Connection.flow
 
@@ -46,7 +46,7 @@ donor: str
 flow: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L19-L19)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L20-L20)
 
 ### particula.dynamics.parcel_cluster.Connection.gas
 
@@ -56,7 +56,7 @@ flow: float
 gas: bool = True
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L20-L20)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L21-L21)
 
 ### particula.dynamics.parcel_cluster.Connection.particles
 
@@ -66,7 +66,7 @@ gas: bool = True
 particles: bool = False
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L21-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L22-L22)
 
 ### particula.dynamics.parcel_cluster.Connection.receiver
 
@@ -76,7 +76,7 @@ particles: bool = False
 receiver: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L18-L18)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L19-L19)
 
 ### particula.dynamics.parcel_cluster.Connection.water
 
@@ -86,7 +86,7 @@ receiver: str
 water: bool = False
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L22-L22)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L23-L23)
 
 ### particula.dynamics.parcel_cluster.Connection.__init__
 
@@ -108,7 +108,7 @@ def __post_init__()
 
 Validate half-open contact intervals in absolute seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L25-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L26-L36)
 
 ## particula.dynamics.parcel_cluster.ParcelCluster
 
@@ -120,7 +120,7 @@ class ParcelCluster
 
 Traces keyed by stable ID, with centers and cell bounds in metres.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L38-L108)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L39-L109)
 
 ### particula.dynamics.parcel_cluster.ParcelCluster.bounds
 
@@ -130,7 +130,7 @@ Traces keyed by stable ID, with centers and cell bounds in metres.
 bounds: dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L45-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L46-L46)
 
 ### particula.dynamics.parcel_cluster.ParcelCluster.centers
 
@@ -140,7 +140,7 @@ bounds: dict
 centers: dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L43-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L44-L44)
 
 ### particula.dynamics.parcel_cluster.ParcelCluster.connections
 
@@ -150,7 +150,7 @@ centers: dict
 connections: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L44-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L45-L45)
 
 ### particula.dynamics.parcel_cluster.ParcelCluster.faces
 
@@ -160,7 +160,7 @@ connections: tuple
 faces: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L46-L46)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L47-L47)
 
 ### particula.dynamics.parcel_cluster.ParcelCluster.traces
 
@@ -170,7 +170,7 @@ faces: tuple
 traces: dict[str, ParcelTrace]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L42-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L43-L43)
 
 ### particula.dynamics.parcel_cluster.ParcelCluster.geometric_volumes
 
@@ -184,7 +184,7 @@ Return bounding-cell volumes in m³ for particle location.
 
 Prescribed gas exchange uses the thermodynamic volumes in the traces.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L49-L57)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L50-L58)
 
 ### particula.dynamics.parcel_cluster.ParcelCluster.__init__
 
@@ -206,7 +206,7 @@ def custom(traces, *, centers, connections=(), bounds=None)
 
 Declare exchange and optional boxes for geometric crossings.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L59-L80)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L60-L81)
 
 ### particula.dynamics.parcel_cluster.ParcelCluster.regular
 
@@ -218,7 +218,7 @@ def regular(traces, *, shape, widths, connections=())
 
 Build a regular grid from counts, widths and ordered traces.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L82-L108)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L83-L109)
 
 ## particula.dynamics.parcel_cluster._connections
 
@@ -228,7 +228,7 @@ Build a regular grid from counts, widths and ordered traces.
 def _connections(traces, connections)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L111-L139)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L112-L140)
 
 ## particula.dynamics.parcel_cluster._geometry
 
@@ -238,7 +238,7 @@ def _connections(traces, connections)
 def _geometry(ids, xyz, bounds)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L142-L177)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L143-L178)
 
 ## particula.dynamics.parcel_cluster._independent_groups
 
@@ -250,7 +250,7 @@ def _independent_groups(cluster, max_step, device, amplitude, humidity_cell)
 
 Batch common forcing schedules and preserve independent step meshes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L219-L263)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L221-L265)
 
 ## particula.dynamics.parcel_cluster.run_cluster
 
@@ -267,4 +267,4 @@ a flow rate and terminal organic particle mass (or gas mass).
 ("humidity", parcel_id) observes terminal liquid in that parcel as all
 histories undergo the same fractional vapor perturbation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L180-L216)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_cluster.py#L181-L218)

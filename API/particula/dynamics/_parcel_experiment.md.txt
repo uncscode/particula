@@ -16,7 +16,7 @@ class ClusterResult
 
 Common observations and cumulative donor-to-receiver transfers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L14-L24)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L15-L25)
 
 ### particula.dynamics._parcel_experiment.ClusterResult.flow_gradient
 
@@ -26,7 +26,7 @@ Common observations and cumulative donor-to-receiver transfers.
 flow_gradient: float | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L24-L24)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L25-L25)
 
 ### particula.dynamics._parcel_experiment.ClusterResult.inventories_transferred
 
@@ -36,7 +36,7 @@ flow_gradient: float | None
 inventories_transferred: dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L21-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L22-L22)
 
 ### particula.dynamics._parcel_experiment.ClusterResult.parcels
 
@@ -46,7 +46,7 @@ inventories_transferred: dict
 parcels: dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L19-L19)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L20-L20)
 
 ### particula.dynamics._parcel_experiment.ClusterResult.schedule
 
@@ -56,7 +56,7 @@ parcels: dict
 schedule: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L23-L23)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L24-L24)
 
 ### particula.dynamics._parcel_experiment.ClusterResult.time
 
@@ -66,7 +66,7 @@ schedule: np.ndarray
 time: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L18-L18)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L19-L19)
 
 ### particula.dynamics._parcel_experiment.ClusterResult.totals
 
@@ -76,7 +76,7 @@ time: np.ndarray
 totals: dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L22-L22)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L23-L23)
 
 ### particula.dynamics._parcel_experiment.ClusterResult.transfers
 
@@ -86,7 +86,7 @@ totals: dict
 transfers: dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L20-L20)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L21-L21)
 
 ### particula.dynamics._parcel_experiment.ClusterResult.__init__
 
@@ -106,7 +106,7 @@ def __init__(time: np.ndarray, parcels: dict, transfers: dict, inventories_trans
 def _exchange_schedule(ids, connections, steps, volumes)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L140-L168)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L141-L169)
 
 ## particula.dynamics._parcel_experiment._experiment_times
 
@@ -116,7 +116,7 @@ def _exchange_schedule(ids, connections, steps, volumes)
 def _experiment_times(traces, connections, max_step, amplitude, species, checkpoint, stop_index)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L291-L322)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L292-L323)
 
 ## particula.dynamics._parcel_experiment._face_ledgers
 
@@ -126,7 +126,7 @@ def _experiment_times(traces, connections, max_step, amplitude, species, checkpo
 def _face_ledgers(fluxes, obs, pairs, edges, dry, traces)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L190-L218)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L191-L219)
 
 ## particula.dynamics._parcel_experiment._forcing
 
@@ -136,7 +136,7 @@ def _face_ledgers(fluxes, obs, pairs, edges, dry, traces)
 def _forcing(trace, steps, amplitude)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L61-L100)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L62-L101)
 
 ## particula.dynamics._parcel_experiment._initial
 
@@ -146,7 +146,7 @@ def _forcing(trace, steps, amplitude)
 def _initial(traces, bins)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L103-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L104-L118)
 
 ## particula.dynamics._parcel_experiment._observation
 
@@ -156,7 +156,7 @@ def _initial(traces, bins)
 def _observation(ids, pairs, humidity_target, flow_target)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L171-L187)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L172-L188)
 
 ## particula.dynamics._parcel_experiment._parcel_result
 
@@ -166,7 +166,7 @@ def _observation(ids, pairs, humidity_target, flow_target)
 def _parcel_result(t, s, times, volume, vapor, species, end, max_step, amplitude, humidity_gradient)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L221-L288)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L222-L289)
 
 ## particula.dynamics._parcel_experiment._restore
 
@@ -176,7 +176,7 @@ def _parcel_result(t, s, times, volume, vapor, species, end, max_step, amplitude
 def _restore(trace, species, checkpoint, max_step, amplitude)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L120-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L121-L138)
 
 ## particula.dynamics._parcel_experiment._restore_inventory
 
@@ -186,7 +186,7 @@ def _restore(trace, species, checkpoint, max_step, amplitude)
 def _restore_inventory(checkpoint, initial)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L325-L335)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L326-L336)
 
 ## particula.dynamics._parcel_experiment._schedule
 
@@ -196,7 +196,7 @@ def _restore_inventory(checkpoint, initial)
 def _schedule(traces, start, end, max_step, contacts=())
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L27-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L28-L59)
 
 ## particula.dynamics._parcel_experiment.integrate
 
@@ -208,4 +208,4 @@ def integrate(trace_map, *, connections=(), max_step, device, amplitude=0.0, flo
 
 Integrate local growth and exchange on a recorded fixed mesh.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L338-L512)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_parcel_experiment.py#L339-L514)

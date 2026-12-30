@@ -38,6 +38,7 @@ helpers remain concrete-only.
 
 - `particula.dynamics._forced_parcel`
 - `particula.dynamics._loss_citations`
+- `particula.dynamics._parcel_citations`
 - `particula.dynamics._parcel_cuda`
 - `particula.dynamics._parcel_device`
 - `particula.dynamics._parcel_events`

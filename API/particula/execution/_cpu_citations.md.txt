@@ -94,7 +94,7 @@ _COMBINE_STEP = CombineCoagulationStrategy.step
 _CONDENSATION_EXECUTE = MassCondensation.execute
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1163-L1163)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1188-L1188)
 
 ## particula.execution._cpu_citations._CONTACT
 
@@ -386,7 +386,7 @@ class AcceptedEvidence
 
 Retain only distinct observations and gaps across successful cycles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1187-L1275)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1212-L1300)
 
 ### particula.execution._cpu_citations.AcceptedEvidence._report
 
@@ -396,7 +396,7 @@ Retain only distinct observations and gaps across successful cycles.
 _report = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1195-L1195)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1220-L1220)
 
 ### particula.execution._cpu_citations.AcceptedEvidence.execution
 
@@ -406,7 +406,7 @@ _report = None
 execution = str(uuid4())
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1191-L1191)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1216-L1216)
 
 ### particula.execution._cpu_citations.AcceptedEvidence.gaps
 
@@ -416,7 +416,7 @@ execution = str(uuid4())
 gaps = set()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1194-L1194)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1219-L1219)
 
 ### particula.execution._cpu_citations.AcceptedEvidence.resumed
 
@@ -426,7 +426,7 @@ gaps = set()
 resumed = resumed
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1192-L1192)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1217-L1217)
 
 ### particula.execution._cpu_citations.AcceptedEvidence.uses
 
@@ -436,7 +436,7 @@ resumed = resumed
 uses = set()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1193-L1193)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1218-L1218)
 
 ### particula.execution._cpu_citations.AcceptedEvidence.__init__
 
@@ -446,7 +446,7 @@ uses = set()
 def __init__(resumed=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1190-L1195)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1215-L1220)
 
 ### particula.execution._cpu_citations.AcceptedEvidence.accept
 
@@ -458,7 +458,7 @@ def accept(stage)
 
 Publish evidence once the complete native state has advanced.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1249-L1254)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1274-L1279)
 
 ### particula.execution._cpu_citations.AcceptedEvidence.record_process
 
@@ -470,7 +470,7 @@ def record_process(process, bound_execute, uses, gaps, previous=None)
 
 Stage process-level evidence conditional on accepting the cycle.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1197-L1247)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1222-L1272)
 
 ### particula.execution._cpu_citations.AcceptedEvidence.report
 
@@ -482,7 +482,7 @@ def report(steps, time)
 
 Resolve the catalog at most once per accepted boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1256-L1275)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1281-L1300)
 
 ## particula.execution._cpu_citations._CondensationScope
 
@@ -496,7 +496,7 @@ Bases: `particula.citations._collection._Boundary`
 
 Keep process marks private until the owner accepts the entire cycle.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1166-L1184)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1191-L1209)
 
 ### particula.execution._cpu_citations._CondensationScope.gaps
 
@@ -506,7 +506,7 @@ Keep process marks private until the owner accepts the entire cycle.
 gaps: frozenset[str] = frozenset()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1169-L1169)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1194-L1194)
 
 ### particula.execution._cpu_citations._CondensationScope.process
 
@@ -516,7 +516,7 @@ gaps: frozenset[str] = frozenset()
 process = process
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1174-L1174)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1199-L1199)
 
 ### particula.execution._cpu_citations._CondensationScope.uses
 
@@ -526,7 +526,7 @@ process = process
 uses: frozenset[str] = frozenset()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1170-L1170)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1195-L1195)
 
 ### particula.execution._cpu_citations._CondensationScope._entered
 
@@ -560,7 +560,7 @@ Inherited from: `particula.citations._collection._Boundary`
 def __enter__()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1176-L1177)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1201-L1202)
 
 ### particula.execution._cpu_citations._CondensationScope.__init__
 
@@ -570,7 +570,7 @@ def __enter__()
 def __init__(process)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1172-L1174)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1197-L1199)
 
 ### particula.execution._cpu_citations._CondensationScope._commit
 
@@ -580,7 +580,7 @@ def __init__(process)
 def _commit(frame)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1179-L1184)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1204-L1209)
 
 ### particula.execution._cpu_citations._CondensationScope.__exit__
 
@@ -628,7 +628,7 @@ class _DensityScope
 
 Stage the set of rates consumed by successful positive writes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1019-L1030)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1044-L1055)
 
 ### particula.execution._cpu_citations._DensityScope.__enter__
 
@@ -638,7 +638,7 @@ Stage the set of rates consumed by successful positive writes.
 def __enter__()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1022-L1023)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1047-L1048)
 
 ### particula.execution._cpu_citations._DensityScope.__exit__
 
@@ -648,7 +648,133 @@ def __enter__()
 def __exit__(exc_type, exc, tb)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1025-L1030)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1050-L1055)
+
+## particula.execution._cpu_citations._HeatingScope
+
+*class*
+
+```python
+class _HeatingScope(_collection._Boundary)
+```
+
+Bases: `particula.citations._collection._Boundary`
+
+Keep optical and thermal observations private until cycle acceptance.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1031-L1041)
+
+### particula.execution._cpu_citations._HeatingScope.gaps
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+gaps: frozenset[str] = frozenset()
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1034-L1034)
+
+### particula.execution._cpu_citations._HeatingScope.uses
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+uses: frozenset[str] = frozenset()
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1035-L1035)
+
+### particula.execution._cpu_citations._HeatingScope._entered
+
+*attribute* · *instance attribute*
+
+```python
+_entered = False
+```
+
+Inherited from: `particula.citations._collection._Boundary`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L156-L156)
+
+### particula.execution._cpu_citations._HeatingScope._key
+
+*attribute* · *instance attribute*
+
+```python
+_key: _Scope | None = None
+```
+
+Inherited from: `particula.citations._collection._Boundary`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L155-L155)
+
+### particula.execution._cpu_citations._HeatingScope.__enter__
+
+*method*
+
+```python
+def __enter__()
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1037-L1038)
+
+### particula.execution._cpu_citations._HeatingScope._commit
+
+*method*
+
+```python
+def _commit(frame)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1040-L1041)
+
+### particula.execution._cpu_citations._HeatingScope.__exit__
+
+*method*
+
+```python
+def __exit__(exc_type, exc_value, traceback) -> None
+```
+
+Inherited from: `particula.citations._collection._Boundary`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L165-L181)
+
+### particula.execution._cpu_citations._HeatingScope.__init__
+
+*method*
+
+```python
+def __init__()
+```
+
+Inherited from: `particula.citations._collection._Boundary`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L154-L156)
+
+### particula.execution._cpu_citations._HeatingScope._enter
+
+*method*
+
+```python
+def _enter(masked: bool = False, optional: bool = False) -> None
+```
+
+Inherited from: `particula.citations._collection._Boundary`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L158-L163)
+
+### particula.execution._cpu_citations._HeatingScope._finish_discard
+
+*method*
+
+```python
+def _finish_discard(key: _Scope, exc_type) -> None
+```
+
+Inherited from: `particula.citations._collection._Boundary`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L183-L202)
 
 ## particula.execution._cpu_citations._TransportUse
 
@@ -880,7 +1006,7 @@ def _bound_to(method, obj, function)
 def _charged_density_scope(mode, previous)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1091-L1094)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1116-L1119)
 
 ## particula.execution._cpu_citations._density_scope
 
@@ -890,7 +1016,7 @@ def _charged_density_scope(mode, previous)
 def _density_scope(mode, previous)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1097-L1107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1122-L1132)
 
 ## particula.execution._cpu_citations._fields
 
@@ -903,6 +1029,16 @@ def _fields(component)
 Read native storage without invoking user-defined descriptors.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L151-L159)
+
+## particula.execution._cpu_citations._heating_scope
+
+*function*
+
+```python
+def _heating_scope(process, execute, gaps)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1019-L1028)
 
 ## particula.execution._cpu_citations._hook_inventory
 
@@ -1064,7 +1200,7 @@ def _publish_transport(observed, result, *, positive=False)
 def _record_coagulation(process, strategy, gaps, previous)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1110-L1160)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1135-L1185)
 
 ## particula.execution._cpu_citations._remember
 
@@ -1150,7 +1286,7 @@ def observe_density_rate(evaluate, strategy, *args, **kwargs)
 
 Check the working strategy after box setup and control validation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1033-L1057)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1058-L1082)
 
 ## particula.execution._cpu_citations.run_charged_system
 
@@ -1186,7 +1322,7 @@ def run_step(func, args, kwargs)
 
 Direct native execute or strategy step inside an explicit collector.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1060-L1088)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L1085-L1113)
 
 ## particula.execution._cpu_citations.run_strategy_query
 
