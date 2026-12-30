@@ -55,8 +55,8 @@
     "get_kappa_activity": {
       "decisions": [
         {"branch": "wet water lane", "reason": "Delete the water lane. Use the single solute κ directly for a one-solute batch or normalize dry volume fractions and weight κ. Water activity depends on the ratio of dry to water volume.", "scope": "activity.kappa", "status": "mapped"},
-        {"branch": "dry fallback", "reason": "Zero water volume gives zero water activity through a masked divide.", "scope": "activity.kappa.dry", "status": "pending"},
-        {"branch": "other lanes", "reason": "Retain normalized mole fractions in solute lanes. Petters and Kreidenweis Eq. (2) covers only water. The hybrid solute convention remains unverified.", "status": "unresolved"}
+        {"branch": "dry fallback", "reason": "Zero water volume gives zero water activity through a masked divide. Only dry rows containing solute contribute.", "scope": "activity.kappa.dry", "status": "pending"},
+        {"branch": "other lanes", "reason": "Retain normalized mole fractions in solute lanes. Petters and Kreidenweis Eq. (2) covers only water. The hybrid convention remains unverified where solute is present.", "scope": "activity.kappa.solute", "status": "pending"}
       ],
       "calls": {
         "activity_query": {"status": "reviewed", "reason": "Stage method or branch evidence only under explicit capture."},

@@ -6,6 +6,7 @@
     {"id": "activity.ideal.mass", "kind": "method", "parents": ["activity"], "pending": "A source for using mass fraction as activity is unverified. The ideal molar definition uses mole fraction."},
     {"id": "activity.ideal.volume", "kind": "method", "parents": ["activity"], "pending": "A source for using volume fraction as activity is unverified. The ideal molar definition uses mole fraction."},
     {"id": "activity.kappa", "kind": "method", "parents": ["activity"]},
+    {"id": "activity.kappa.solute", "kind": "method", "parents": ["activity"], "pending": "The κ water relation does not establish the use of mole fractions for solute activities in the same mixture."},
     {"id": "activity.kappa.dry", "kind": "method", "parents": ["activity"], "pending": "Setting water activity to zero at zero water volume is an implementation convention, including when κ is zero."},
     {"id": "activity.gibbs", "kind": "method", "parents": ["activity"]},
     {"id": "activity.bat.excess", "kind": "method", "parents": ["activity"]},
@@ -101,6 +102,14 @@
       "priority": "P1",
       "locator": "Section 3.2 and Supplement, p. 3, Tables S1–S2, high O:C rows",
       "evidence": "The upper hydroxyl fit supplies the two coefficient vectors and scale pair trained against AIOMFAC at 298.15 K above the miscibility threshold. It contributes to the upper blend and is used alone at high O:C. Selection does not establish accuracy outside the training data."
+    },
+    {
+      "scope": "activity.bat.threshold",
+      "work": "Gorkowski2019BAT",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "Supplement, Section 2.2, p. 3, Eq. (S14)",
+      "evidence": "The sigmoid term in the empirical O:C limit depends on the water-to-organic molar mass ratio. Only this varying term agrees with the printed equation. The additive constant comes from the companion implementation."
     },
     {
       "scope": "activity.bat.threshold",
