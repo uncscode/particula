@@ -6,6 +6,18 @@ Module for calculating the surface tension of pure chemicals.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_surface_tension.py#L1-L1)
 
+## particula.util.chemical.chemical_surface_tension._evaluate
+
+*function*
+
+```python
+def _evaluate(chemical_identifier, temperature)
+```
+
+Isolate conversion and backend calls until the whole grid succeeds.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_surface_tension.py#L57-L73)
+
 ## particula.util.chemical.chemical_surface_tension.get_chemical_surface_tension
 
 *function*
@@ -23,6 +35,9 @@ evaluated at the requested temperature(s):
     - σ is the surface tension in newtons per metre (N/m),
     - T is the absolute temperature in kelvin (K).
 
+Check the correlation range and phase before interpreting the
+result as the tension of a liquid interface.
+
 **Parameters**
 
 - `chemical_identifier` (`str`) — Identifier accepted by ``thermo.chemical.Chemical`` (name, CAS number, or formula).
@@ -34,25 +49,17 @@ evaluated at the requested temperature(s):
 
 **Examples**
 
-``` py title="Scalar temperature"
-from particula.util.chemical.chemical_surface_tension import             get_chemical_surface_tension
-get_chemical_surface_tension("water", 298.15)
-# Output: 0.072 (≈ N/m)
-```
-
-``` py title="Array temperature"
+``` py title="Surface tension of water"
 import numpy as np
-from particula.util.chemical.chemical_surface_tension import             get_chemical_surface_tension
+from particula.util import get_chemical_surface_tension
+
+sigma = get_chemical_surface_tension("water", 298.15)
 temps = np.array([280.0, 298.15, 320.0])
-get_chemical_surface_tension("water", temps)
-# Output: array([0.075, 0.072, 0.068])
+values = get_chemical_surface_tension("water", temps)
 ```
 
 > **References**
 >
-> - "Surface tension",
->   [Wikipedia](https://en.wikipedia.org/wiki/Surface_tension)
-> - D. R. Lide, *CRC Handbook of Chemistry and Physics*, 90th ed.,
->   CRC Press, 2009.
+> - [Thermo Chemical](https://thermo.readthedocs.io/thermo.chemical.html)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_surface_tension.py#L11-L67)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_surface_tension.py#L14-L54)

@@ -8,6 +8,30 @@ To be removed, likely particula_beta only. -kyle
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/util/refractive_index_mixing.py#L1-L1)
 
+## particula.util.refractive_index_mixing._finite_index
+
+*function*
+
+```python
+def _finite_index(value)
+```
+
+Restrict evidence to ordinary real and complex scalars.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/refractive_index_mixing.py#L75-L85)
+
+## particula.util.refractive_index_mixing._mix
+
+*function*
+
+```python
+def _mix(m_zero, m_one, volume_zero, volume_one)
+```
+
+Keep arithmetic callbacks out of the caller's citation report.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/refractive_index_mixing.py#L88-L97)
+
 ## particula.util.refractive_index_mixing.get_effective_refractive_index
 
 *function*
@@ -59,4 +83,4 @@ print(f"{n_mix:.5f}")
 >   DOI: 10.1016/j.jaerosci.2008.06.006
 > - Wikipedia contributors, "Refractive index," Wikipedia.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/refractive_index_mixing.py#L9-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/refractive_index_mixing.py#L13-L72)

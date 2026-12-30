@@ -20,42 +20,37 @@ def get_chemical_search(identifier: str) -> str
 
 Re-exported from: `particula.util.chemical.chemical_search`
 
-Resolve a chemical identifier to a canonical name or CAS number.
-
-The resolution proceeds in two stages:
-
-1. Exact search through ``chemicals.identifiers.CAS_from_any``
-   (returns immediately when successful).
-2. Case-insensitive fuzzy matching against the PubChem name index that
-   ships with *thermo* (Levenshtein distance via ``difflib``).
+Check an identifier, then try a close match against indexed names.
 
 **Parameters**
 
-- `identifier` (`str`) — Arbitrary chemical name, formula, InChI, or CAS registry number.
+- `identifier` (`str`) — Chemical name, formula, InChI or CAS registry number.
 
 **Returns**
 
-- (`str`) — The resolved identifier string when a match is found, otherwise ``None``.
+- (`str`) — The original input if ``CAS_from_any`` resolves it. Otherwise,
+- (`str`) — ``difflib.get_close_matches`` suggests one name with a similarity
+- (`str`) — score of at least 0.6, or the function returns ``"No Match"``.
+- (`str`) — Check the suggested identity before using its properties.
+
+**Raises**
+
+- `ImportError` — If the optional chemical packages are unavailable.
 
 **Examples**
 
-``` py title="Exact CAS lookup"
-from particula.util.chemical.chemical_search import get_chemical_search
-assert get_chemical_search("64-17-5") == "64-17-5"      # ethanol
-```
-``` py title="Fuzzy text match"
-hit = get_chemical_search("soodim chlorid")             # typo
-# hit -> "7647-14-5"  (sodium chloride)
+``` py title="Check a name and suggest a spelling"
+from particula.util import get_chemical_search
+assert get_chemical_search("water") == "water"
+assert get_chemical_search("watr") == "water"
 ```
 
 > **References**
 >
-> - Wilson, N., et al., "Open-source tools for chemical identifiers,"
->   *J. Chem. Inf. Model.* **60** (2020) 833–839.
-> - "Chemical identifier,"
->   [Wikipedia](https://en.wikipedia.org/wiki/Chemical_identifier).
+> - [Chemical metadata](https://chemicals.readthedocs.io/chemicals.identifiers.html)
+> - [Sequence matching](https://docs.python.org/3/library/difflib.html)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L21-L92)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L19-L50)
 
 ## particula.util.chemical.get_chemical_stp_properties
 
@@ -67,24 +62,23 @@ def get_chemical_stp_properties(identifier: str) -> Dict[str, float]
 
 Re-exported from: `particula.util.chemical.chemical_properties`
 
-Return selected thermodynamic properties of *identifier* at STP.
+Query Thermo at 298.15 K and 101325 Pa.
 
-Parameters
-----------
-identifier
-    Any string accepted by ``thermo.Chemical`` (name, formula, CAS).
+**Parameters**
 
-Returns:
--------
-dict
-    {
-        "molar_mass": kg mol⁻¹,
-        "density": kg m⁻³,
-        "surface_tension": N m⁻¹,
-        "pure_vapor_pressure": Pa,
-    }
+- `identifier` (`str`) — Name, formula or CAS number accepted by ``Chemical``.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_properties.py#L8-L46)
+**Returns**
+
+- (`Dict[str, float]`) — Molar mass (kg/mol), density (kg/m³), surface tension (N/m),
+- (`Dict[str, float]`) — vapor pressure (Pa) and identifying metadata. Some properties
+- (`Dict[str, float]`) — can be unavailable for the selected chemical.
+
+> **References**
+>
+> - [Thermo Chemical](https://thermo.readthedocs.io/thermo.chemical.html)
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_properties.py#L12-L31)
 
 ## particula.util.chemical.get_chemical_surface_tension
 
@@ -105,6 +99,9 @@ evaluated at the requested temperature(s):
     - σ is the surface tension in newtons per metre (N/m),
     - T is the absolute temperature in kelvin (K).
 
+Check the correlation range and phase before interpreting the
+result as the tension of a liquid interface.
+
 **Parameters**
 
 - `chemical_identifier` (`str`) — Identifier accepted by ``thermo.chemical.Chemical`` (name, CAS number, or formula).
@@ -116,28 +113,20 @@ evaluated at the requested temperature(s):
 
 **Examples**
 
-``` py title="Scalar temperature"
-from particula.util.chemical.chemical_surface_tension import             get_chemical_surface_tension
-get_chemical_surface_tension("water", 298.15)
-# Output: 0.072 (≈ N/m)
-```
-
-``` py title="Array temperature"
+``` py title="Surface tension of water"
 import numpy as np
-from particula.util.chemical.chemical_surface_tension import             get_chemical_surface_tension
+from particula.util import get_chemical_surface_tension
+
+sigma = get_chemical_surface_tension("water", 298.15)
 temps = np.array([280.0, 298.15, 320.0])
-get_chemical_surface_tension("water", temps)
-# Output: array([0.075, 0.072, 0.068])
+values = get_chemical_surface_tension("water", temps)
 ```
 
 > **References**
 >
-> - "Surface tension",
->   [Wikipedia](https://en.wikipedia.org/wiki/Surface_tension)
-> - D. R. Lide, *CRC Handbook of Chemistry and Physics*, 90th ed.,
->   CRC Press, 2009.
+> - [Thermo Chemical](https://thermo.readthedocs.io/thermo.chemical.html)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_surface_tension.py#L11-L67)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_surface_tension.py#L14-L54)
 
 ## particula.util.chemical.get_chemical_vapor_pressure
 
@@ -158,6 +147,9 @@ implemented in ``thermo.chemical.Chemical``:
     - Pₛₐₜ is saturation-vapor pressure in Pascals (Pa),
     - T is temperature in Kelvin.
 
+Thermo may extrapolate. Check the correlation range and phase
+before interpreting a finite value as a saturation pressure.
+
 **Parameters**
 
 - `chemical_identifier` (`str`) — Identifier accepted by ``thermo.chemical.Chemical`` (name, CAS number, or formula).
@@ -170,18 +162,14 @@ implemented in ``thermo.chemical.Chemical``:
 **Examples**
 
 ``` py title="Example Usage – scalar input"
-from particula.util.chemical.chemical_vapor_pressure import (
-    get_chemical_vapor_pressure,
-)
+from particula.util import get_chemical_vapor_pressure
 p_sat = get_chemical_vapor_pressure("water", 298.15)
 # p_sat ≈ 3169.0  # Pa
 ```
 
 ``` py title="Example Usage – vectorised input"
 import numpy as np
-from particula.util.chemical.chemical_vapor_pressure import (
-    get_chemical_vapor_pressure,
-)
+from particula.util import get_chemical_vapor_pressure
 temps = np.array([280.0, 290.0, 300.0])
 p_sat = get_chemical_vapor_pressure("water", temps)
 # p_sat → array([...])  # Pa
@@ -189,15 +177,13 @@ p_sat = get_chemical_vapor_pressure("water", temps)
 
 > **References**
 >
-> - "Vapour pressure,"
->   [Wikipedia](https://en.wikipedia.org/wiki/Vapour_pressure)
-> - R. H. Perry & D. W. Green, *Perry's Chemical Engineers' Handbook*,
->   8th ed., McGraw-Hill, 2007.
+> - [Thermo Chemical](https://thermo.readthedocs.io/thermo.chemical.html)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_vapor_pressure.py#L11-L70)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_vapor_pressure.py#L14-L60)
 
 **Modules**
 
+- `particula.util.chemical._capture`
 - `particula.util.chemical.chemical_properties`
 - `particula.util.chemical.chemical_search`
 - `particula.util.chemical.chemical_surface_tension`
