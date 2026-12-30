@@ -520,11 +520,12 @@ work, and unresolved entries include methods awaiting a verified source.
 | --- | --- | --- |
 | A, Brownian | Air viscosity and mean free path, particle Knudsen number, slip, mobility, mean thermal speed, collection length and pair kernel | The fixed-bin update and kernel implementation have pending references. |
 | B, Gopalakrishnan–Hogan | The same air, Knudsen and slip calculations, then friction, contact potential, enhancements, diffusive Knudsen number and dimensional conversion. These charges select both the hard-sphere fit and the attractive correction. | No Brownian kernel, mobility or mean thermal speed. Other charge patterns can select different terms. |
-| C, turbulent shear | Saffman–Turner shear kernel, dynamic air viscosity with its defaults, kinematic viscosity and discrete rates | No Brownian kernel or molecular mean free path. The shear implementation lacks a verified contributor reference. |
+| C, turbulent shear | Saffman–Turner shear kernel, dynamic air viscosity with its defaults, kinematic viscosity and discrete rates | No Brownian kernel or molecular mean free path. The standalone fixed-bin shear update has a pending contributor reference. |
 
 Combine A and C with `dynamics.CombineCoagulationStrategy([cases["A"], cases["C"]])`
 to credit both kernels when the accepted update uses their sum. The rates
-apply once to the sum. Vacant slots with no material skip both laws.
+apply once to the sum. Zero dissipation contributes no shear, so it adds
+no shear or viscosity credit. With no material slots, both laws are skipped.
 Calling a known helper inside a custom child cannot establish that its
 result contributed. The fixed-bin calculation holds composition fixed.
 These observations do not establish conservation for arbitrary compositions, accuracy at

@@ -106,6 +106,7 @@ _RATE_USES = {
     )
 }
 _SHEAR = "coagulation.shear.kernel"
+_SHEAR_UPDATE = "coagulation.shear.discrete"
 _SHEAR_KERNEL_USES = kinematic_viscosity._AIR_USES | {_SHEAR}
 _SHEAR_USES = {
     mode: _SHEAR_KERNEL_USES | (uses - _KERNEL_USES[mode])
@@ -454,9 +455,7 @@ def run_shear_query(func, radius, dissipation, *inputs):
             and all(
                 native_real(x) and type(x) is not np.ndarray for x in args[1:]
             )
-            and dissipation >= 0
-            and (type(dissipation) is int or np.isfinite(dissipation))
-            and all(_positive_real(x) for x in inputs)
+            and all(_positive_real(x) for x in args[1:])
         ):
             return call_unobserved(func, *args)
         if func is shear._NATIVE_EVALUATE:
@@ -472,7 +471,7 @@ def run_shear_query(func, radius, dissipation, *inputs):
             result, uses = _observe_return("shear_pair", func, *args)
         else:
             return call_unobserved(func, *args)
-    _publish_transport(uses, result, positive=dissipation > 0)
+    _publish_transport(uses, result, positive=True)
     return result
 
 
@@ -872,8 +871,13 @@ class _TransportUse:
             and shear._pair is shear._NATIVE_EVALUATE
             and shear._system is shear._NATIVE_SYSTEM_EVALUATE
             and _matches("air", kinematic)
+            and type(result) is np.ndarray
+            and result.dtype.kind == "f"
         ):
-            _remember("shear_pair", result, uses=_SHEAR_KERNEL_USES)
+            # A zero matrix contributes no shear or air dependency. Retain
+            # its identity so downstream rates can still qualify.
+            uses = _SHEAR_KERNEL_USES if np.any(result) else frozenset()
+            _remember("shear_pair", result, uses=uses)
 
     @staticmethod
     def shear_material(system, result):
@@ -1271,10 +1275,12 @@ def observe_density_rate(evaluate, strategy, *args, **kwargs):
     if evaluate is _native_step._NATIVE_NET_RATE and _native_shear_strategy(
         strategy
     ):
-        # The rate uses survive only a successful write. No shear update ID.
+        # A vacant or zero kernel can still feed the discrete rates.
         result, uses = _observe_return(
             "net", evaluate, strategy, *args, **kwargs
         )
+        if uses and _SHEAR in uses:
+            uses = uses | {_SHEAR_UPDATE}
         return result, uses or frozenset()
     if evaluate is _native_step._NATIVE_NET_RATE and _indexed_strategy(
         strategy
@@ -1358,7 +1364,7 @@ def _record_coagulation(process, strategy, gaps, previous):
             "Fixed-bin update and shear implementation lack verified sources"
         )
         mode = _stored(process, "algorithm_mode")
-        if _SHEAR_USES[mode] <= previous:
+        if _SHEAR_UPDATE in previous and _SHEAR_USES[mode] <= previous:
             return None
         return _DensityScope()
     if (

@@ -12,8 +12,9 @@ capture tracks its contribution to a returned result or an accepted update.
   Their coefficient uses radii. Cubing the diameter sum multiplies the volume
   factor by eight, so the factor under the square root drops by 64.
   `coagulation.shear.kernel` covers the shear term alone. Supplying viscosity
-  bypasses the air law. Zero dissipation evaluates a zero kernel. A matrix
-  with no material rows bypasses the strategy's material law altogether.
+  bypasses the air law. Zero dissipation gives a zero
+  matrix and earns no shear or viscosity credit. Without material rows,
+  the strategy bypasses the law altogether.
 - **Thermal motion.** `brownian_kernel.py` and the Brownian and charged
   strategies distinguish optimized tiles, the reference calculation and
   fallback. See the Brownian and charged records for the transport and

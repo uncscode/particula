@@ -57,6 +57,8 @@
     "TurbulentShearCoagulationStrategy.kernel": {
       "decisions": [
         {"branch": "native discrete", "status": "mapped", "reason": "The strategy_query and native_kernel decorators stage the validated matrix in m³/s. Direct rates consume this matrix. A positive step requires a successful density write and a CPU run requires cycle acceptance.", "scope": "coagulation.shear.kernel"},
+        {"branch": "standalone fixed-bin step", "status": "pending", "reason": "A successful discrete density write with a contributing shear matrix qualifies. Direct rates and updates on composite sums do not select the standalone update.", "scope": "coagulation.shear.discrete"},
+        {"branch": "zero shear", "status": "no-independent-claim", "reason": "An all-zero matrix contributes no shear or air-law evidence. It can still reach a discrete rate."},
         {"branch": "composite", "status": "mapped", "reason": "A native child returns its material matrix to the sum. Require the final validated matrix or the accepted update on its rates. The composite earns no separate shear rule.", "scope": "coagulation.shear.kernel"},
         {"branch": "not evaluated", "status": "no-independent-claim", "reason": "Vacant slots bypass the material law. Preflight, rejected sums and failed updates do not publish provisional uses."},
         {"branch": "unqualified", "status": "outside-scope", "reason": "Other distributions, custom dispatch, direct composite rate queries and device implementations have no shear observation here."}
