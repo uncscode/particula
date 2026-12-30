@@ -161,9 +161,10 @@ review the physical rate law and Jacobian separately.
 
 For `SplitSimulation`, each group of two or more children records its
 sequential or Strang order together with the accepted component methods
-when the whole cycle succeeds. If a component interval rounds to zero
-on its absolute clock, the report omits that composition and any enclosing
-composition. A failed cycle discards its evidence.
+when the whole cycle succeeds. If a component interval rounds to zero or
+misses its intended endpoint by even one floating-point tick, the report
+omits that composition and any enclosing composition for the cycle.
+Accepted component solves still count. A failed cycle discards its evidence.
 These rules cover the CPU owners above. Chemistry, parcel and device
 controllers have separate acceptance boundaries.
 

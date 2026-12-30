@@ -92,32 +92,31 @@ def _leaves(node):
             yield from _leaves(child)
 
 
-def _advance(node, state, time, duration):
-    """Return state and whether every component clock can span its step."""
+def _advance(node, state, time, duration, end):
+    """Return state and whether every component spans its intended interval."""
     if isinstance(node, Flow):
         result = node.advance(state, time, duration)
         _cpu_batch.validate(result)
-        return result, time + duration > time
+        return result, time < end and time + duration == end
     complete = True
     if node.method == "sequential":
         for child in node.children:
-            state, advanced = _advance(child, state, time, duration)
+            state, advanced = _advance(child, state, time, duration, end)
             complete = complete and advanced
         if complete and len(node.children) > 1:
             mark("splitting.sequential")
         return state, complete
-    # A representable cycle can have an unrepresentable half step. Preserve
-    # the original calls even when a component cannot advance its clock.
+    # Rounding can collapse a half step or put its endpoint across a forcing
+    # knot. Keep the numerical calls unchanged and qualify only the evidence.
     half = duration / 2
-    if len(node.children) > 1:
-        complete = time < time + half < time + duration
+    middle = time + half
     for child in node.children[:-1]:
-        state, advanced = _advance(child, state, time, half)
+        state, advanced = _advance(child, state, time, half, middle)
         complete = complete and advanced
-    state, advanced = _advance(node.children[-1], state, time, duration)
+    state, advanced = _advance(node.children[-1], state, time, duration, end)
     complete = complete and advanced
     for child in reversed(node.children[:-1]):
-        state, advanced = _advance(child, state, time + half, half)
+        state, advanced = _advance(child, state, middle, half, end)
         complete = complete and advanced
     if complete and len(node.children) > 1:
         mark("splitting.strang")
@@ -170,6 +169,7 @@ class SplitSimulation:
             raise RuntimeError(
                 "cycle duration cannot advance floating-point time"
             )
+        end = bound if duration == bound - self.time else self.time + duration
         # A later component can invalidate earlier accepted ODE steps.
         with attempt() as accept:
             candidate, _ = _advance(
@@ -177,14 +177,13 @@ class SplitSimulation:
                 _cpu_batch.detached(self._state),
                 self.time,
                 duration,
+                end,
             )
             # Detach callback-owned results before publishing the cycle.
             accepted = _cpu_batch.detached(candidate)
             accept()
         self._state = accepted
-        self._time = (
-            bound if duration == bound - self.time else self.time + duration
-        )
+        self._time = end
         self.completed_steps += 1
         return self.time
 
