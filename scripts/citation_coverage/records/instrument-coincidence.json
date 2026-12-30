@@ -6,7 +6,7 @@
   "imports": [
     "from decimal import Context, Decimal, localcontext",
     "from numpy.typing import ArrayLike, NDArray",
-    "from particula.citations._collection import successful",
+    "from particula.citations._collection import mark",
     "from scipy.special import lambertw",
     "import numpy as np"
   ],
@@ -60,7 +60,7 @@
         "np.exp": {"status": "reviewed", "reason": "Evaluate the exponential factor in the stated model."},
         "np.minimum": {"status": "reviewed", "reason": "Bound the numerical argument for the selected branch."},
         "np.where": {"status": "reviewed", "reason": "Select the indicated branch or mask invalid samples elementwise."},
-        "successful": {"status": "reviewed", "reason": "The decorator commits only a normal synchronous return."}
+        "mark": {"status": "reviewed", "reason": "Record an evaluated rate only after a nonempty result."}
       }
     },
     "get_coincidence_corrected_rate": {
@@ -81,7 +81,7 @@
         "np.minimum": {"status": "reviewed", "reason": "Bound the numerical argument for the selected branch."},
         "np.nextafter": {"status": "reviewed", "reason": "Stay inside the real Lambert W branch at a rounded endpoint."},
         "np.where": {"status": "reviewed", "reason": "Select the indicated branch or mask invalid samples elementwise."},
-        "successful": {"status": "reviewed", "reason": "The decorator commits only a normal synchronous return."}
+        "mark": {"status": "reviewed", "reason": "Record an evaluated rate only after a nonempty result."}
       }
     }
   }

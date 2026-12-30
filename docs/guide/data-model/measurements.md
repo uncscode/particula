@@ -21,17 +21,16 @@ before selecting columns or calculating averages.
 ### Cite the measurement and its processing
 
 Use a separate collector for each import to see which instrument and size
-convention support each result. This example uses the two excerpts in the
-checkout. The named readers select the same built-in profiles as
+convention support each result. This example uses the two excerpts bundled
+with Particula. The named readers select the same built-in profiles as
 `ParticleCounter().read` and `MobilitySizer().read`.
 
 ```python
-from pathlib import Path
-
 from particula import citations
 from particula.instruments import read_mobility_sizer, read_particle_counter
+from particula_docs import documentation_path
 
-files = Path("docs/data/measurement-import")
+files = documentation_path() / "data/measurement-import"
 with citations.collect() as counter_run:
     counter = read_particle_counter(files / "counter.csv")
 with citations.collect() as sizer_run:
@@ -62,9 +61,13 @@ selects one of two supplied calibrations. The ATom AMP reader cites the
 provider's description of the spectrum retrieval. The provider did that
 work before the file was read.
 
-Keep the file manifest and download receipt with the report. A product
-guide can define a channel even when a local file lacks evidence for its
-edition. The MAIAC reader checks the embedded collection and edition.
+Keep the file manifest and download receipt with the report. The ATom and
+SAFARI readers cite dataset records as `Definition` sources for the fields.
+Those citations alone cannot establish which edition supplied a local file.
+The MAIAC reader selects a `Dataset` source after checking the embedded
+collection and edition. Use `report.explain(key)` to check these roles before
+using a BibTeX or CSL JSON export, which omits the reasons for citation.
+
 An ARM stream name alone cannot establish the dataset for a site and time.
 Only exact copies of the built-in delimited profiles select their instrument
 sources. Generic storage imports and subsequent lazy queries have no

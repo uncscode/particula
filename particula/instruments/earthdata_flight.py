@@ -60,10 +60,10 @@ _MEASUREMENTS = {
     "cpc": "instrument.cpc",
     "ccn": "instrument.ccn",
     "aps": "instrument.aps",
-    "smps": "instrument.smps",
+    "smps": "instrument.smps.activate",
     "pcasp": "instrument.pcasp",
-    "uhsas": "instrument.uhsas",
-    "las": "instrument.las",
+    "uhsas": "instrument.uhsas.widths",
+    "las": "instrument.las.calibration",
     "sp2": "instrument.atom.sp2",
     "palms": "instrument.atom.palms",
 }
@@ -295,6 +295,4 @@ def read_earthdata_flight(path: str | Path) -> Measurement:
             mark("instrument.normalize")
         else:
             mark("instrument.per_decade")
-        if instrument == "uhsas":
-            mark("instrument.uhsas.widths")
     return result

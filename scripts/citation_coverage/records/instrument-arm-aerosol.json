@@ -253,7 +253,7 @@
       "decisions": [
         {"branch": "normalize", "status": "mapped", "reason": "Divide ARM PCASP bin number by log10 of the ratio of positive ordered optical bounds after SI conversion. SP2 stays per bin.", "scope": "instrument.normalize"},
         {"branch": "per decade", "status": "mapped", "reason": "Retain supplied dN_dlogDp and rescale concentrations by 10⁶ from cm⁻³ to m⁻³.", "scope": "instrument.per_decade"},
-        {"branch": "arm.fims", "status": "pending", "reason": "Keep geometric FIMS channels and heated sample flag without assuming log widths or bin integrals.", "scope": "instrument.arm.fims"}
+        {"branch": "arm.fims", "status": "pending", "reason": "Keep geometric FIMS channels and heated sample flag without assuming log widths or bin integrals.", "scope": "instrument.arm.fims.normalization"}
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an incompatible input before reporting a result."},
@@ -375,6 +375,7 @@
     },
     "_mark_measurement": {
       "decisions": [
+        {"branch": "FIMS separation", "status": "mapped", "reason": "Electrical mobility separates particles in FIMS even though the archived axis is geometric.", "scope": "instrument.arm.fims"},
         {"branch": "cpc", "status": "mapped", "reason": "Fine and ultrafine CPC inputs are already number concentrations.", "scope": "instrument.cpc"},
         {"branch": "ccn", "status": "mapped", "reason": "The single and both dual CCN columns supply number concentration and calculated supersaturation, converted from percent to fraction.", "scope": "instrument.ccn"},
         {"branch": "smps", "status": "mapped", "reason": "Standard and nano SMPS use the supplied electrical mobility grid.", "scope": "instrument.smps"},

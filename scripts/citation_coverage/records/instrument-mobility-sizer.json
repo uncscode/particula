@@ -28,6 +28,7 @@
       "decisions": [
         {"branch": "smps", "status": "mapped", "reason": "Require a MobilityNumberSpectrum. The built-in profile converts electrical mobility diameters from nm to m. Vendor charge and diffusion settings remain metadata.", "scope": "instrument.smps"},
         {"branch": "per decade", "status": "mapped", "reason": "Convert concentration per decade from cm⁻³ to m⁻³. The supplied total is independent. NumberSizeSpectrum builds lazy bin and total queries using measured bounds or widths, so no later execution is assumed.", "scope": "instrument.per_decade"},
+        {"branch": "AIM vendor processing", "status": "unresolved", "reason": "The AIM version and multiple charge and diffusion flags do not establish the inversion or correction algorithms used before export. Version-specific provider documentation remains to be verified."},
         {"branch": "other", "status": "unresolved", "reason": "Reject other diameter bases without committing inner evidence. A custom profile matching the result type alone does not establish an SMPS."}
       ],
       "calls": {

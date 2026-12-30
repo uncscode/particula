@@ -31,7 +31,11 @@ _FILES = documentation_path() / "data/measurement-import"
 
 
 def _observed(run):
-    return set(run.cite().snapshots()[0].data()["observed"])
+    return {
+        scope
+        for shot in run.cite().snapshots()
+        for scope in shot.data()["observed"]
+    }
 
 
 @pytest.mark.parametrize(
@@ -63,6 +67,7 @@ def test_import_only(reader, name, scope):
         assert data.frame["total_number"][0] == pytest.approx(2169e6)
         assert _observed(run) == {scope, "instrument.per_decade"}
         assert "TSI2012AerosolStatistics" in run.cite().data()["works"]
+    assert "Schlosser2025ACTIVATE" not in run.cite().data()["works"]
     assert "Collins2013Coincidence" not in run.cite().data()["works"]
 
 
@@ -83,9 +88,13 @@ def test_no_credit_from_labels_or_failed_type_checks():
 @pytest.mark.parametrize(
     ("stream", "scopes"),
     [
-        ("aaffims.b1", {"instrument.arm.fims"}),
+        ("aaffims.b1", {"instrument.arm.fims.normalization"}),
         ("aoscpcf.b1", {"instrument.cpc"}),
+        ("aoscpcuf.b1", {"instrument.cpc"}),
+        ("aosccn1col.b1", {"instrument.ccn"}),
         ("aosccn2cola.b1", {"instrument.ccn"}),
+        ("aosccn2colb.b1", {"instrument.ccn"}),
+        ("aosnanosmps.b1", {"instrument.smps", "instrument.per_decade"}),
         ("aossmps.b1", {"instrument.smps", "instrument.per_decade"}),
         ("aosaps.b1", {"instrument.aps", "instrument.per_decade"}),
         ("aosuhsas.b1", {"instrument.uhsas", "instrument.per_decade"}),
@@ -99,6 +108,8 @@ def test_arm_measurement_and_conversion(tmp_path, stream, scopes):
     with citations.collect() as run:
         data = read_arm_aerosol(path)
     assert _observed(run) == scopes
+    if stream == "aaffims.b1":
+        assert "KulkarniWang2006FIMS" in run.cite().data()["works"]
     if stream == "aafpcasp.b1":
         np.testing.assert_allclose(
             data.frame["size_distribution"][0], [2e6, 2e6 / np.log10(2)]
@@ -127,8 +138,8 @@ def test_flight_bins_and_rejected_grid(tmp_path):
         ["SPP200_CH1, #/cm3, range 0.1 um to 0.2 um"],
         ["5,2"],
         data_info="optical bins",
+        campaign="ORACLES",
     )
-    path.write_text(path.read_text().replace("\nATom\n", "\nORACLES\n"))
     with citations.collect() as run:
         data = read_earthdata_flight(path)
     assert data.frame["dNdlogDp"][0][0] == pytest.approx(2e6 / np.log10(2))
@@ -179,7 +190,10 @@ def test_flight_channel_definition(tmp_path, field, scope, work):
     with citations.collect() as run:
         read_earthdata_flight(path)
     assert _observed(run) == {f"instrument.atom.{scope}"}
-    assert work in run.cite().data()["works"]
+    uses = run.cite().data()["works"][work]["uses"]
+    assert [(u["category"], u["priority"]) for u in uses] == [
+        ("Definition", "P2")
+    ]
 
 
 def test_model_bins_do_not_select_observed_processing(tmp_path):
@@ -208,3 +222,137 @@ def test_model_bins_do_not_select_observed_processing(tmp_path):
     assert _observed(run) == {"instrument.atom.model"}
     assert "TSI2012AerosolStatistics" not in run.cite().data()["works"]
     np.testing.assert_array_equal(data.number_per_bin_m3, np.full((1, 40), 2e6))
+
+
+@pytest.mark.parametrize(
+    ("prefix", "scope", "basis"),
+    [
+        ("LAS", "instrument.las.calibration", "optical"),
+        ("SMPS", "instrument.smps.activate", "electrical_mobility"),
+    ],
+)
+def test_activate_sizing(tmp_path, prefix, scope, basis):
+    """The same campaign uses two distinct size conventions."""
+    path = _flight(
+        tmp_path / "flight.ict",
+        [f"{prefix}_Bin01, #/cm3, concentration"],
+        ["5,4"],
+        data_info="standard volume",
+        campaign="ACTIVATE",
+        extra="grid\nMid points: 100\nLower Bounds: 80\nUpper Bounds: 125",
+    )
+    with citations.collect() as run:
+        result = read_earthdata_flight(path)
+    assert result.diameter_basis == basis
+    assert _observed(run) == {scope, "instrument.per_decade"}
+    assert "Schlosser2025ACTIVATE" in run.cite().data()["works"]
+
+
+def test_empty_coincidence():
+    """An empty broadcast evaluates no detector rates."""
+    with citations.collect() as run:
+        get_coincidence_recorded_rate([], 0.1)
+        get_coincidence_corrected_rate(1, [])
+    assert not run.cite().data()["works"]
+
+
+def test_profile_guards():
+    """Reader overrides and rejected deployments cannot claim a 3010."""
+    from particula.data import (
+        Deployment,
+        MeasurementReader,
+        OperationRegistry,
+        read_measurement,
+    )
+
+    registry = OperationRegistry()
+    registry.register_reader(
+        "lab.custom", lambda *a, **kw: read_measurement(*a, **kw)
+    )
+    path = _FILES / "counter.csv"
+    late = Deployment("counter", start="2030-01-01T00:00:00Z")
+    with citations.collect() as run:
+        ParticleCounter(registry=registry, reader="lab.custom").read(path)
+        ParticleCounter().read(path, reader_factory=MeasurementReader)
+        with pytest.raises(ValueError, match="outside the deployment"):
+            ParticleCounter(deployment=late).read(path)
+    assert not run.cite().data()["works"]
+
+
+def test_arm_pending_and_unmapped(tmp_path):
+    """ARM SP2 cannot inherit the ATom dataset, ACSM has no verified use."""
+    from particula.instruments.tests.arm_sp2_test import _write as write_sp2
+
+    path = tmp_path / "arm.nc"
+    write_sp2(path)
+    with citations.collect() as run:
+        read_arm_aerosol(path)
+    assert _observed(run) == {"instrument.arm.sp2"}
+    assert set(run.cite().data()["works"]) == {"Particula"}
+    _write(path, "aosacsm.b1")
+    with citations.collect() as acsm:
+        read_arm_aerosol(path)
+    assert not _observed(acsm)
+
+
+@pytest.mark.parametrize(
+    ("campaign", "channel", "scope"),
+    [
+        ("ACTIVATE", "CNgt3nm", "instrument.cpc"),
+        ("ACTIVATE", "N_CCN_stdPT", "instrument.ccn"),
+        ("ACTIVATE", "Sodium", None),
+        ("FIREX-AQ", "ext_dry_532", None),
+    ],
+)
+def test_flight_scalar(tmp_path, campaign, channel, scope):
+    """Attribute only supported measurements on scalar flight paths."""
+    unit = (
+        "#/cm3"
+        if scope
+        else ("Mm-1" if channel == "ext_dry_532" else "ug stdm-3")
+    )
+    path = _flight(
+        tmp_path / "flight.ict",
+        [f"{channel}, {unit}"],
+        ["5,2"],
+        data_info="STP",
+        campaign=campaign,
+    )
+    with citations.collect() as run:
+        read_earthdata_flight(path)
+    assert _observed(run) == ({scope} if scope else set())
+
+
+@pytest.mark.parametrize(
+    ("campaign", "channels", "scope"),
+    [
+        (
+            "FIREX-AQ",
+            ["dNdlogDp_UHSAS_1_TD", "dNdlogDp_UHSAS_2_TD"],
+            "instrument.uhsas.widths",
+        ),
+        ("CAMP2Ex", ["APS_Bin01", "APS_Bin02"], "instrument.aps"),
+        ("KORUS-AQ", ["APS_bin01_stdPT", "APS_bin02_stdPT"], "instrument.aps"),
+    ],
+)
+def test_flight_widths(tmp_path, campaign, channels, scope):
+    """Only FIREX-AQ needs inferred edges for its reported diameters."""
+    uhsas = campaign == "FIREX-AQ"
+    diameters = (100, 150) if uhsas else (900, 1100)
+    path = _flight(
+        tmp_path / "flight.ict",
+        [
+            f"{name}, #/cm3, bin center {d} nm"
+            for name, d in zip(channels, diameters, strict=True)
+        ],
+        ["5,2,3"],
+        campaign=campaign,
+        data_info="standard volume",
+        extra="DlogDp varies" if uhsas else "0.05 below 1000 nm, 0.1 above",
+    )
+    with citations.collect() as run:
+        read_earthdata_flight(path)
+    assert _observed(run) == {scope, "instrument.per_decade"}
+    if uhsas:
+        uses = run.cite().data()["works"]["UinUHSAS"]["uses"]
+        assert uses[0]["leaves"] == [scope]

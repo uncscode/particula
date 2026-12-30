@@ -6,15 +6,18 @@
     {"id": "instrument.cpc", "kind": "method", "parents": ["instrument"]},
     {"id": "instrument.ccn", "kind": "method", "parents": ["instrument"]},
     {"id": "instrument.smps", "kind": "method", "parents": ["instrument"]},
+    {"id": "instrument.smps.activate", "kind": "implementation", "parents": ["instrument.smps"]},
     {"id": "instrument.aps", "kind": "method", "parents": ["instrument"]},
     {"id": "instrument.uhsas", "kind": "method", "parents": ["instrument"]},
     {"id": "instrument.uhsas.widths", "kind": "implementation", "parents": ["instrument.uhsas"], "pending": "FIREX-AQ reports variable widths. A source for the local geometric midpoint edges and extrapolated end widths remains unverified."},
     {"id": "instrument.pcasp", "kind": "method", "parents": ["instrument"]},
     {"id": "instrument.pops.psl", "kind": "method", "parents": ["instrument"]},
     {"id": "instrument.pops.ammonium_sulfate", "kind": "method", "parents": ["instrument"]},
-    {"id": "instrument.arm.fims", "kind": "method", "parents": ["instrument"], "pending": "The supplied geometric diameter grid does not establish a per-bin or per-decade normalization for the airborne FIMS field."},
+    {"id": "instrument.arm.fims", "kind": "method", "parents": ["instrument"]},
+    {"id": "instrument.arm.fims.normalization", "kind": "implementation", "parents": ["instrument.arm.fims"], "pending": "The supplied geometric diameter grid does not establish a per-bin or per-decade normalization for the airborne FIMS field."},
     {"id": "instrument.arm.sp2", "kind": "method", "parents": ["instrument"], "pending": "Calibration and size interpretation for ARM SP2 mass and optional number bins require revision-specific evidence. Do not substitute the ATom SP2 product."},
-    {"id": "instrument.las", "kind": "method", "parents": ["instrument"], "pending": "The ACTIVATE LAS reader uses supplied optical bounds. The flight-specific optical response remains unverified."},
+    {"id": "instrument.las", "kind": "method", "parents": ["instrument"]},
+    {"id": "instrument.las.calibration", "kind": "implementation", "parents": ["instrument.las"], "pending": "The ACTIVATE LAS reader uses supplied optical bounds. The flight-specific optical response remains unverified."},
     {"id": "instrument.per_decade", "kind": "method", "parents": ["instrument"]},
     {"id": "instrument.normalize", "kind": "method", "parents": ["instrument"]},
     {"id": "instrument.coincidence.forward", "kind": "method", "parents": ["instrument"]},
@@ -29,6 +32,30 @@
     {"id": "instrument.maiac", "kind": "method", "parents": ["instrument"]}
   ],
   "rules": [
+    {
+      "scope": "instrument.arm.fims",
+      "work": "KulkarniWang2006FIMS",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "Abstract, p. 1303, mobility-dependent trajectories and imaging",
+      "evidence": "FIMS separates charged particles by electrical mobility and images their positions after droplet growth. The ARM reader retains the reported geometric diameter coordinate. It does not infer a mobility diameter or perform image inversion."
+    },
+    {
+      "scope": "instrument.las",
+      "work": "Schlosser2025ACTIVATE",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "Section 3.2.2, in-situ instruments, Model 3340 LAS",
+      "evidence": "ACTIVATE LAS channels describe optical equivalent diameters. The reader uses the reported midpoints and bounds without assigning a calibration, drying treatment or inlet cutoff to a particular flight."
+    },
+    {
+      "scope": "instrument.smps.activate",
+      "work": "Schlosser2025ACTIVATE",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "Section 3.2.2, in-situ instruments, SMPS",
+      "evidence": "The ACTIVATE SMPS reports mobility diameter bins separately from the LAS optical channels. Particula takes the declared grid without reproducing the study's subsequent size cuts or combined spectrum."
+    },
     {
       "scope": "instrument.cpc3010",
       "work": "TSI3010",
@@ -147,7 +174,7 @@
       "category": "Process",
       "priority": "P2",
       "locator": "Sections 2.2–2.3 and 4.1–4.2, especially Eq. 5",
-      "evidence": "The ATom team calibrated optical sizes against ammonium sulfate and combined optical channels with an inversion of integral NMASS measurements. This describes the origin of the reported spectrum. Particula reads the result and performs none of those retrieval steps."
+      "evidence": "The ATom team calibrated optical sizes against ammonium sulfate and combined optical channels with an inversion of integral NMASS measurements. The merged distribution leaves the difference between NMASS Kelvin diameter and UHSAS or LAS optical equivalent diameter uncorrected. Particula preserves the file labels and performs no retrieval."
     },
     {
       "scope": "instrument.amp.integrated",
@@ -155,7 +182,7 @@
       "category": "Definition",
       "priority": "P2",
       "locator": "ORNL DAAC guide, Data Variables, NAerosol",
-      "evidence": "The reader uses provider-defined dry mode ranges and SI conversions at the stated reference air volume. Mode integrals and any extinction or asymmetry fields are supplied quantities. No local integration or optical calculation follows from this import."
+      "evidence": "The dataset reference defines the fields without verifying the local file edition. The reader uses provider-defined dry mode ranges and SI conversions at the stated reference air volume. Mode integrals and any extinction or asymmetry fields are supplied quantities. No local integration or optical calculation follows from this import."
     },
     {
       "scope": "instrument.atom.sp2",
@@ -163,7 +190,7 @@
       "category": "Definition",
       "priority": "P2",
       "locator": "ORNL DAAC guide, Overview and BC_mass_90_550_nm variable",
-      "evidence": "The ATom SP2 channel reports refractory black carbon mass from laser-induced incandescence. For the documented ng std m-3 unit the reader scales mass by 10⁻¹² to kg on the same volume basis. It does not estimate carbon mass from a detector response."
+      "evidence": "The dataset reference defines the fields without verifying the local file edition. The ATom SP2 channel reports refractory black carbon mass from laser-induced incandescence. For the documented ng std m-3 unit the reader scales mass by 10⁻¹² to kg on the same volume basis. It does not estimate carbon mass from a detector response."
     },
     {
       "scope": "instrument.atom.palms",
@@ -171,7 +198,7 @@
       "category": "Definition",
       "priority": "P2",
       "locator": "ORNL DAAC guide, Tables 4, 5 and 7",
-      "evidence": "The PALMS laser mass spectrometry product defines SulfOrgNitFrac_PALMS, OrgMass_PALMS and SulfOrgNitMass_PALMS as distinct fraction or mass fields. Reading any one does not classify individual particle spectra."
+      "evidence": "The dataset reference defines the fields without verifying the local file edition. The PALMS laser mass spectrometry product defines SulfOrgNitFrac_PALMS, OrgMass_PALMS and SulfOrgNitMass_PALMS as distinct fraction or mass fields. Reading any one does not classify individual particle spectra."
     },
     {
       "scope": "instrument.atom.observed",
@@ -179,7 +206,7 @@
       "category": "Definition",
       "priority": "P2",
       "locator": "ORNL DAAC guide, ATom1 and ATom2 final_dndlogd and final_dlogd fields",
-      "evidence": "Observed dry number spectra come with a separate logarithmic width and diameter table, unlike the collocated model files."
+      "evidence": "The dataset reference defines the fields without verifying the local file edition. Observed dry number spectra come with a separate logarithmic width and diameter table, unlike the collocated model files."
     },
     {
       "scope": "instrument.atom.observed",
@@ -195,7 +222,7 @@
       "category": "Definition",
       "priority": "P2",
       "locator": "ORNL DAAC guide, Tables 15 and 17, APM_diameters.txt and bin01-40",
-      "evidence": "CAM5 and GEOS APM supply number per native dry bin per standard cubic centimetre. The reader rescales the concentration and diameter units without applying the observed spectrum width or running a model."
+      "evidence": "The dataset reference defines the fields without verifying the local file edition. CAM5 and GEOS APM supply number per native dry bin per standard cubic centimetre. The reader rescales the concentration and diameter units without applying the observed spectrum width or running a model."
     },
     {
       "scope": "instrument.safari",
@@ -203,7 +230,7 @@
       "category": "Definition",
       "priority": "P2",
       "locator": "ORNL DAAC SAFARI 2000 AERONET collection description, sun-sky radiometer measurements",
-      "evidence": "The station reader selects supplied spectral column optical depths from quality-assured Level 2.0 records. These are sun-sky radiometer products. The reader does not retrieve optical depth or screen clouds."
+      "evidence": "The dataset reference defines the fields without verifying the local file edition. The station reader selects supplied spectral column optical depths from quality-assured Level 2.0 records. These are sun-sky radiometer products. The reader does not retrieve optical depth or screen clouds."
     },
     {
       "scope": "instrument.maiac",
