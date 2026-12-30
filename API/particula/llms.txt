@@ -244450,7 +244450,7 @@ Return drag coefficient c_d given a Reynolds number Re.
 
 - (`float`) — Drag coefficient c_d [-].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L530-L551)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L557-L578)
 
 ## particula.particles.properties.settling_velocity._scale_stokes
 
@@ -244500,7 +244500,7 @@ Calculate the mismatch between predicted and actual velocities.
 
 - (`float`) — Squared difference between predicted and actual velocities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L555-L590)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L582-L617)
 
 ## particula.particles.properties.settling_velocity.get_particle_settling_velocity
 
@@ -244512,6 +244512,19 @@ def get_particle_settling_velocity(particle_radius: Union[float, NDArray[np.floa
 
 Calculate particle settling velocity using Stokes' law.
 
+Use this approximation for creeping flow, typically at particle
+Reynolds numbers below about 0.1. Estimate Re = ρ_f (2r) |vₛ| / μ
+using the actual fluid density and the settling speed relative to
+the fluid. This function does not check Re. At higher Re, use
+`get_particle_settling_velocity_with_drag` for particles denser
+than the fluid.
+
+For spherical water drops (1000 kg/m³) in air (1.2 kg/m³, viscosity
+1.8 × 10⁻⁵ Pa·s) with unit slip correction and standard gravity, the
+Stokes estimate of Re reaches 0.1 at a diameter of about 37 µm and
+1 near 79 µm. At 200 µm, Stokes' law gives 1.21 m/s compared with
+0.71 m/s from the default drag model.
+
 The settling velocity (vₛ) is given by the equation:
 
 - vₛ = (2 × r² × (ρₚ − ρ_f) × g × C_c) / (9 × μ × χ)
@@ -244522,6 +244535,7 @@ The settling velocity (vₛ) is given by the equation:
     - g : Gravitational acceleration in m/s²
     - C_c : Cunningham slip correction factor (dimensionless)
     - μ : Dynamic viscosity in Pa·s
+    - χ : Dynamic shape factor (dimensionless)
 
 **Parameters**
 
@@ -244542,21 +244556,25 @@ The settling velocity (vₛ) is given by the equation:
 ```py title="Array Input Example"
 import numpy as np
 import particula as par
-par.particles.get_particle_settling_velocity(
-    particle_radius=np.array([1e-6, 1e-5, 1e-4]),
-    particle_density=np.array([1000, 2000, 3000]),
-    slip_correction_factor=np.array([1, 1, 1]),
-    dynamic_viscosity=1.0e-3
+# Water drops in air, 16, 24 and 32 µm in diameter.
+speed = par.particles.get_particle_settling_velocity(
+    particle_radius=np.array([8e-6, 12e-6, 16e-6]),
+    particle_density=1000.0,
+    slip_correction_factor=1.0,
+    dynamic_viscosity=1.8e-5,
+    fluid_density=1.2,
 )
-# Output: array([...])
+print(speed.round(5))  # [0.00774 0.01741 0.03096] m/s
 ```
 
 > **References**
 >
+> - Cimbala, J. M., ME 433, Lesson 10 C, Stokes Particle Settling,
+>   p. 3 (approximate Reynolds number limit), Penn State.
 > - "Stokes' Law," Wikipedia,
 >   https://en.wikipedia.org/wiki/Stokes%27_law
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L83-L156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L83-L174)
 
 ## particula.particles.properties.settling_velocity.get_particle_settling_velocity_via_inertia
 
@@ -244614,7 +244632,7 @@ par.particles.get_particle_settling_velocity_via_inertia(
 >   simulation." New Journal of Physics, 10.
 >   https://doi.org/10.1088/1367-2630/10/7/075015
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L159-L238)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L177-L256)
 
 ## particula.particles.properties.settling_velocity.get_particle_settling_velocity_via_system_state
 
@@ -244664,7 +244682,7 @@ par.particles.get_particle_settling_velocity_via_system_state(
 >   Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric
 >   Chemistry and Physics. Wiley-Interscience.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L241-L314)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L259-L332)
 
 ## particula.particles.properties.settling_velocity.get_particle_settling_velocity_with_drag
 
@@ -244676,15 +244694,22 @@ def get_particle_settling_velocity_with_drag(particle_radius: Union[float, NDArr
 
 Calculate terminal speed for particles denser than the fluid.
 
-The standard model below multiplies sphere drag by χ at each
-trial speed. The opt-in "schiller_naumann_dense" model instead
+The defaults (`drag_model="standard"`, `shape_factor=1`) describe
+a rigid sphere. Raindrops larger than about 1 mm in diameter flatten
+as they fall, so the sphere model can overestimate their fall speed
+(Imai, 1950). Neither drag model predicts drop deformation.
+
+The standard model multiplies sphere drag by the supplied shape
+factor χ at each trial speed. The opt-in "schiller_naumann_dense" model
 retains slip throughout and neglects buoyancy (ρₚ ≫ ρ_f). It solves
 v (1 + 0.15 Re(v)^0.687) = ρₚ g (2r)² C_c / (18 μ χ) for Re ≤ 1000.
 Extending a fixed χ beyond creeping flow is a modeling assumption.
 
-The standard switch uses particle diameter (2r) and slip-corrected
-Stokes velocity to calculate the Reynolds number. If its magnitude
-is below `re_threshold`, the function returns that velocity.
+The standard model uses particle diameter (2r) and the slip- and
+shape-corrected Stokes velocity to estimate the Reynolds number.
+If the magnitude of this estimate is below `re_threshold` (default
+0.1), it returns that velocity. This switch is a numerical choice.
+The physical limit of creeping flow is approximate.
 
 - vₛ(Stokes) = (2/9) × [r² × (ρₚ − ρ_f) × g × C_c] / (μ χ)
 
@@ -244746,6 +244771,8 @@ par.particles.get_particle_settling_velocity_with_drag(
 
 > **References**
 >
+> - Imai, I. (1950). On the Velocity of Falling Raindrops.
+>   https://doi.org/10.2151/jmsj1923.28.4_113
 > - Holdich, R. G., Fundamentals of Particle Technology, ch. 5,
 >   p. 46, exercise 5.1 (approximate Stokes limit).
 >   https://particles.org.uk/particle_technology_book/chapter_5.pdf
@@ -244754,7 +244781,7 @@ par.particles.get_particle_settling_velocity_with_drag(
 > - Seinfeld, J. H., & Pandis, S. N. (2016). *Atmospheric Chemistry
 >   and Physics*, 3rd ed., John Wiley & Sons.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L317-L527)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L335-L554)
 
 ---
 
