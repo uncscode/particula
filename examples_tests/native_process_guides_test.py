@@ -132,7 +132,7 @@ def test_condensation_guide_all_snippets():
     assert 0 <= aerosol.gas.concentration[0, 0] < 1e-6
 
 
-@pytest.mark.parametrize("index", [2, 3, 4, 7, 8, 10, 11, 14, 16, 17])
+@pytest.mark.parametrize("index", [2, 3, 4, 5, 8, 9, 11, 12, 15, 17, 18])
 def test_condensation_recipe_inventories(index):
     """Each closed recipe conserves mapped extensive particle-plus-gas mass."""
     page, blocks = snippets("condensation")
@@ -147,7 +147,7 @@ def test_condensation_recipe_inventories(index):
     )
     exec(compile(prefix, str(page), "exec"), namespace)  # noqa: S102
     aerosol = namespace["aerosol"]
-    if index == 10:
+    if index == 11:
         # The discrete quick start deliberately selects the original defaults.
         aerosol.particles = par.particles.create_lognormal_binned_particle_data(
             distribution_type="discrete"
@@ -169,7 +169,7 @@ def test_condensation_recipe_inventories(index):
     )
     assert np.all(final.masses >= 0)
     assert np.all(gas.concentration >= 0)
-    if index in [7, 17]:
+    if index in [8, 18]:
         np.testing.assert_array_equal(
             gas.concentration[:, 1] * final.volume,
             initial_gas[:, 1],
@@ -180,6 +180,11 @@ def test_condensation_recipe_inventories(index):
             np.sum(final_particle - initial_particle) * 2.4e6,
             rtol=1e-10,
             atol=1e-20,
+        )
+    if index == 4:
+        assert np.all(final.radii[0] < namespace["diameter"] / 2)
+        assert (
+            gas.concentration.item() * final.volume.item() > initial_gas.item()
         )
 
 
