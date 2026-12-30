@@ -22,7 +22,7 @@ def _run(strategy, mode="optimized", capture=True):
 
 
 @pytest.mark.parametrize("mode", ["optimized", "reference"])
-def test_shear_records_only_consumed_viscosity_and_rates(mode):
+def test_shear_records_kernel_viscosity_and_rates(mode):
     """The control uses air viscosity, without any particle transport."""
     shear = dynamics.TurbulentShearCoagulationStrategy("discrete", 0.01, 1.2)
     owner = _run(shear, mode)
@@ -35,6 +35,7 @@ def test_shear_records_only_consumed_viscosity_and_rates(mode):
     loss = "contraction" if mode == "optimized" else "outer"
     assert set(record["observed"]) == {
         "particula",
+        "coagulation.shear.kernel",
         "gas.viscosity.sutherland.numpy",
         "gas.viscosity.kinematic",
         "gas.viscosity.air_constant",
@@ -43,7 +44,7 @@ def test_shear_records_only_consumed_viscosity_and_rates(mode):
         "coagulation.discrete.gain.spline",
         f"coagulation.discrete.loss.{loss}",
     }
-    assert any("shear kernel" in gap for gap in record["gaps"])
+    assert not any("shear kernel" in gap for gap in record["gaps"])
     assert not any("kinematic viscosity" in gap for gap in record["gaps"])
 
 
@@ -175,3 +176,91 @@ def test_select_saved_runs_and_refresh_separately(tmp_path):
         data["snapshots"]
     )
     assert report.data() == data
+
+
+def test_shear_uses_supplied_or_calculated_viscosity():
+    """Compare the implemented diameter form to Eq. (1) in radii."""
+    from particula.dynamics.coagulation.turbulent_shear_kernel import (
+        get_turbulent_shear_kernel_st1956 as pair,
+    )
+
+    radii = np.array([1e-6, 1.6e-6])
+    viscosity = gas.get_kinematic_viscosity_via_system_state(298.15, 1.2)
+    contact = np.add.outer(radii, radii)
+    expected = np.sqrt(8 * np.pi * 0.01 / (15 * viscosity)) * contact**3
+    with citations.collect() as supplied:
+        kernel = pair(radii, 0.01, viscosity)
+    np.testing.assert_allclose(kernel, expected, rtol=1e-14, atol=0)
+    assert supplied.cite().snapshots()[0].data()["observed"] == [
+        "coagulation.shear.kernel"
+    ]
+    with citations.collect() as computed:
+        actual = dynamics.get_turbulent_shear_kernel_st1956_via_system_state(
+            radii, 0.01, 298.15, 1.2
+        )
+    np.testing.assert_array_equal(actual, kernel, strict=True)
+    assert set(computed.cite().snapshots()[0].data()["observed"]) == {
+        "coagulation.shear.kernel",
+        "gas.viscosity.kinematic",
+        "gas.viscosity.sutherland.numpy",
+        "gas.viscosity.air_constant",
+        "gas.viscosity.reference_temperature",
+        "gas.viscosity.reference_viscosity",
+    }
+    with citations.collect() as omitted:
+        assert pair(radii[:0], 0.01, viscosity).size == 0
+        assert np.isnan(pair(np.array([np.nan]), 0.01, viscosity)).all()
+        with pytest.raises(ValueError):
+            dynamics.get_turbulent_shear_kernel_st1956_via_system_state(
+                radii, 0.01, 298.15, -1.2
+            )
+    assert not omitted.cite().snapshots()
+
+
+def test_shear_ignores_discarded_brownian_calculation(monkeypatch):
+    """A custom child calls Brownian but supplies zeros to the sum."""
+    brown = dynamics.BrownianCoagulationStrategy("discrete")
+    shear = dynamics.TurbulentShearCoagulationStrategy("discrete", 0.01, 1.2)
+    combined = dynamics.CombineCoagulationStrategy([brown, shear])
+    native = type(brown).kernel._coagulation_material_kernel
+    discarded = []
+
+    def replace(self, particle, temperature, pressure, **kwargs):
+        matrix = native(self, particle, temperature, pressure, **kwargs)
+        discarded.append(matrix)
+        return np.zeros_like(matrix)
+
+    monkeypatch.setattr(
+        type(brown).kernel, "_coagulation_material_kernel", replace
+    )
+    owner = _run(combined)
+    assert discarded and np.any(discarded[0])
+    np.testing.assert_array_equal(
+        owner.snapshot().particles.population,
+        _run(shear).snapshot().particles.population,
+    )
+    observed = owner.cite(mode="observed").snapshots()[0].data()["observed"]
+    assert "coagulation.shear.kernel" in observed
+    assert not any(key.startswith("coagulation.brownian") for key in observed)
+
+
+def test_rejected_shear_sum_leaves_no_uses():
+    """A zero step or a rejected update publishes neither child."""
+    process = dynamics.Coagulation(
+        dynamics.CombineCoagulationStrategy(
+            [
+                dynamics.TurbulentShearCoagulationStrategy(
+                    "discrete", 0.01, 1.2
+                ),
+                dynamics.BrownianCoagulationStrategy("discrete"),
+            ]
+        )
+    )
+    aerosol = state.__wrapped__()
+    before = aerosol.particles.population.copy()
+    with citations.collect() as run:
+        process.execute(aerosol, 0.0)
+        with pytest.raises(ValueError, match="smaller finite"):
+            process.execute(aerosol, 1e30)
+    np.testing.assert_array_equal(aerosol.particles.population, before)
+    assert not run.cite().snapshots()

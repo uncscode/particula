@@ -1,0 +1,166 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "coagulation/methods.json",
+  "imports": [
+    "from itertools import combinations_with_replacement",
+    "from numpy.typing import NDArray",
+    "from scipy.interpolate import RectBivariateSpline",
+    "from typing import Optional, Tuple",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "exports", "status": "no-independent-claim", "reason": "These helpers receive an external kernel. No kernel model can be inferred."}
+      ],
+      "calls": {}
+    },
+    "_super_droplet_update_step": {
+      "decisions": [
+        {"branch": "integer multiplicities", "status": "mapped", "reason": "Catalog only. Merge the smaller count of real pairs, add cubed radii in m³, retain surplus parents or split a tied product count by integer division and remainder. Empty accepted indices perform no collection.", "scope": "coagulation.super_droplet.collection"},
+        {"branch": "fractional weights", "status": "unresolved", "reason": "The equal fractional split extends the integer formulation."}
+      ],
+      "calls": {
+        "np.abs": {"status": "reviewed", "reason": "Retain the excess count."},
+        "np.any": {"status": "reviewed", "reason": "Detect invalid entries or nonempty update branches."},
+        "np.cbrt": {"status": "reviewed", "reason": "Recover product radius from summed cubed radii."},
+        "np.floor": {"status": "reviewed", "reason": "Identify integral counts and split the tied products."},
+        "np.power": {"status": "reviewed", "reason": "Cube radii in metres."},
+        "np.where": {"status": "reviewed", "reason": "Clear exhausted slots or split products."}
+      }
+    },
+    "_event_pairs": {
+      "decisions": [
+        {"branch": "pair count", "status": "no-independent-claim", "reason": "Count distinct unordered pairs inside a bin or across bins."}
+      ],
+      "calls": {
+        "int": {"status": "reviewed", "reason": "Convert a bin count to a Python integer."}
+      }
+    },
+    "_pair_probabilities": {
+      "decisions": [
+        {"branch": "binned trials", "status": "unresolved", "reason": "Shima Eq. (20) supports weighting by the larger multiplicity. The per-bin pair/trial correction and exclusion of previously used slots need a separate implementation source."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid data or excessive probabilities."},
+        "np.all": {"status": "reviewed", "reason": "Require all values to pass validation."},
+        "np.any": {"status": "reviewed", "reason": "Detect invalid entries or nonempty update branches."},
+        "np.isfinite": {"status": "reviewed", "reason": "Test numerical finiteness."}
+      }
+    },
+    "random_choice_indices": {
+      "decisions": [
+        {"branch": "replacement", "status": "outside-scope", "reason": "The separate with-replacement helper is not the active disjoint sampler."}
+      ],
+      "calls": {
+        "generator.choice": {"status": "reviewed", "reason": "Sample slot indices with the specified replacement policy."},
+        "np.array": {"status": "reviewed", "reason": "Return empty fallback indices."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Locate eligible slots."}
+      }
+    },
+    "_select_random_indices": {
+      "decisions": [
+        {"branch": "matching", "status": "unresolved", "reason": "Draw disjoint indices within a bin pair. The paper uses a cell-wide matching."}
+      ],
+      "calls": {
+        "generator.choice": {"status": "reviewed", "reason": "Sample slot indices with the specified replacement policy."}
+      }
+    },
+    "_bin_to_particle_indices": {
+      "decisions": [
+        {"branch": "offsets", "status": "no-independent-claim", "reason": "Translate local draws to positions in sorted slots."}
+      ],
+      "calls": {
+        "np.searchsorted": {"status": "reviewed", "reason": "Locate the start of a bin."}
+      }
+    },
+    "_filter_valid_indices": {
+      "decisions": [
+        {"branch": "eligibility", "status": "no-independent-claim", "reason": "Keep positive radii and, when supplied, enforce the one-event counter."}
+      ],
+      "calls": {}
+    },
+    "_coagulation_events": {
+      "decisions": [
+        {"branch": "acceptance", "status": "no-independent-claim", "reason": "Use a uniform draw for each candidate probability."}
+      ],
+      "calls": {
+        "generator.uniform": {"status": "reviewed", "reason": "Draw independent Bernoulli tickets."},
+        "len": {"status": "reviewed", "reason": "Read grid or trial size."}
+      }
+    },
+    "_bin_particles": {
+      "decisions": [
+        {"branch": "assignment", "status": "no-independent-claim", "reason": "Assign and count slots on the supplied radius grid."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid data or excessive probabilities."},
+        "len": {"status": "reviewed", "reason": "Read grid or trial size."},
+        "max": {"status": "reviewed", "reason": "Allow at least one bin."},
+        "np.any": {"status": "reviewed", "reason": "Detect invalid entries or nonempty update branches."},
+        "np.bincount": {"status": "reviewed", "reason": "Count slots in each bin."},
+        "np.clip": {"status": "reviewed", "reason": "Bound the bin indices."},
+        "np.diff": {"status": "reviewed", "reason": "Check radius ordering."},
+        "np.digitize": {"status": "reviewed", "reason": "Find radius intervals."}
+      }
+    },
+    "_get_bin_pairs": {
+      "decisions": [
+        {"branch": "schedule", "status": "no-independent-claim", "reason": "Enumerate occupied unordered bin pairs including same-bin trials."}
+      ],
+      "calls": {
+        "combinations_with_replacement": {"status": "reviewed", "reason": "Include same-bin pairs."},
+        "list": {"status": "reviewed", "reason": "Materialize the unordered pairs."},
+        "np.unique": {"status": "reviewed", "reason": "Identify occupied bins."}
+      }
+    },
+    "_active_slots": {
+      "decisions": [
+        {"branch": "eligibility", "status": "no-independent-claim", "reason": "Require positive radius and count after validation."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid data or excessive probabilities."},
+        "np.all": {"status": "reviewed", "reason": "Require all values to pass validation."},
+        "np.any": {"status": "reviewed", "reason": "Detect invalid entries or nonempty update branches."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Locate eligible slots."},
+        "np.isfinite": {"status": "reviewed", "reason": "Test numerical finiteness."}
+      }
+    },
+    "get_super_droplet_coagulation_step": {
+      "decisions": [
+        {"branch": "admission", "status": "no-independent-claim", "reason": "Return copies without sampling at zero duration or with fewer than two active slots."},
+        {"branch": "sampling", "status": "unresolved", "reason": "Shuffled bin-pair sampling, bilinear interpolation, limited events and the probability ceiling differ from a general multiple-collection algorithm."},
+        {"branch": "accepted pairs", "status": "no-independent-claim", "reason": "Only the update helper maps integer collection. No runtime observation is emitted."}
+      ],
+      "calls": {
+        "RectBivariateSpline": {"status": "reviewed", "reason": "Construct a bilinear interpolant of supplied rates."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid data or excessive probabilities."},
+        "_active_slots": {"status": "reviewed", "reason": "Select positive slots."},
+        "_bin_particles": {"status": "reviewed", "reason": "Assign the sorted slots."},
+        "_bin_to_particle_indices": {"status": "reviewed", "reason": "Restore the sorted positions."},
+        "_coagulation_events": {"status": "reviewed", "reason": "Select successful trials."},
+        "_event_pairs": {"status": "reviewed", "reason": "Count possible pairs."},
+        "_filter_valid_indices": {"status": "reviewed", "reason": "Exclude slots used by earlier events."},
+        "_get_bin_pairs": {"status": "reviewed", "reason": "Enumerate the schedule."},
+        "_pair_probabilities": {"status": "reviewed", "reason": "Scale the weighted rates by inverse sampling fraction, time and volume."},
+        "_select_random_indices": {"status": "reviewed", "reason": "Choose disjoint candidates in a bin pair."},
+        "_super_droplet_update_step": {"status": "reviewed", "reason": "Update the selected slot pairs."},
+        "int": {"status": "reviewed", "reason": "Convert a bin count to a Python integer."},
+        "interp_kernel.ev": {"status": "reviewed", "reason": "Interpolate pair rates in m³/s."},
+        "min": {"status": "reviewed", "reason": "Bound cross-bin draws by the smaller bin."},
+        "np.all": {"status": "reviewed", "reason": "Require all values to pass validation."},
+        "np.any": {"status": "reviewed", "reason": "Detect invalid entries or nonempty update branches."},
+        "np.argsort": {"status": "reviewed", "reason": "Sort active slots by radius."},
+        "np.asarray": {"status": "reviewed", "reason": "Convert input arrays to float64."},
+        "np.asarray(particle_concentration, dtype=np.float64).copy": {"status": "reviewed", "reason": "Detach represented counts."},
+        "np.asarray(particle_radius, dtype=np.float64).copy": {"status": "reviewed", "reason": "Detach radii."},
+        "np.isfinite": {"status": "reviewed", "reason": "Test numerical finiteness."},
+        "np.maximum": {"status": "reviewed", "reason": "Weight the kernel by the larger multiplicity."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Initialize event counters."},
+        "random_generator.shuffle": {"status": "reviewed", "reason": "Randomize bin-pair order."}
+      }
+    }
+  }
+}

@@ -26,6 +26,9 @@ from particula.dynamics.coagulation.coagulation_strategy import (
 from particula.dynamics.coagulation.coagulation_strategy import (
     combine_coagulation_strategy as composite,
 )
+from particula.dynamics.coagulation.coagulation_strategy import (
+    turbulent_shear_coagulation_strategy as shear,
+)
 
 _RULES: dict[tuple[type, object], str] = {}
 # Each Context owns its accumulated evidence. No mutable log is exposed to
@@ -52,8 +55,8 @@ _unqualified: ContextVar[bool] = ContextVar(
 _NATIVE_KERNEL = composite.CombineCoagulationStrategy.kernel
 _NATIVE_LOSS = rates.CoagulationStrategyABC.loss_rate
 _NATIVE_GAIN = rates.CoagulationStrategyABC.gain_rate
-_SHEAR_KERNEL = TurbulentShearCoagulationStrategy.kernel
-_SHEAR_LAW = vars(_SHEAR_KERNEL)["_coagulation_material_kernel"]
+_SHEAR_KERNEL = shear._NATIVE_KERNEL
+_SHEAR_LAW = shear._NATIVE_LAW
 
 
 def _bound_to(method, obj, function):
@@ -321,6 +324,11 @@ def _execute_child(
             type(strategy) is ChargedCoagulationStrategy
             and law is charged._NATIVE_LAW
             and _bound_to(method, strategy, charged._NATIVE_KERNEL)
+        )
+        or (
+            type(strategy) is TurbulentShearCoagulationStrategy
+            and law is _SHEAR_LAW
+            and _bound_to(method, strategy, _SHEAR_KERNEL)
         )
     ) and (type(strategy), law) not in _RULES:
         from particula.execution._cpu_citations import (

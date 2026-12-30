@@ -15,7 +15,7 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
-from particula._citation_guard import current_witness
+from particula._citation_guard import current_witness, strategy_query
 from particula.dynamics.coagulation.turbulent_shear_kernel import (
     get_turbulent_shear_kernel_st1956_via_system_state,
 )
@@ -153,6 +153,7 @@ class TurbulentShearCoagulationStrategy(CoagulationStrategyABC):
         logger.error(message)
         raise NotImplementedError(message)
 
+    @strategy_query
     @native_kernel
     def kernel(
         self,
@@ -201,3 +202,7 @@ class TurbulentShearCoagulationStrategy(CoagulationStrategyABC):
         if witness := current_witness():
             witness.shear_material(system, result)
         return result
+
+
+_NATIVE_KERNEL = TurbulentShearCoagulationStrategy.kernel
+_NATIVE_LAW = vars(_NATIVE_KERNEL)["_coagulation_material_kernel"]

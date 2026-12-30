@@ -2,6 +2,9 @@
   "schema_version": 1,
   "scopes": [
     {"id": "coagulation", "kind": "family", "parents": ["particula"], "pending": "No family-wide Particula coagulation publication has been verified."},
+    {"id": "coagulation.shear.kernel", "kind": "method", "parents": ["coagulation"]},
+    {"id": "coagulation.sedimentation.kernel", "kind": "method", "parents": ["coagulation"]},
+    {"id": "coagulation.super_droplet.collection", "kind": "method", "parents": ["coagulation"]},
     {"id": "coagulation.brownian.discrete", "kind": "method", "parents": ["coagulation"], "pending": "No contributor paper verified for the fixed-bin Brownian population update."},
     {"id": "coagulation.brownian.collection", "kind": "method", "parents": ["coagulation"]},
     {"id": "coagulation.brownian.kernel", "kind": "method", "parents": ["coagulation"]},
@@ -22,6 +25,30 @@
     {"id": "coagulation.discrete.loss.outer", "kind": "implementation", "parents": ["coagulation.discrete.loss"], "pending": "No publication verified for Particula's outer-product reduction."}
   ],
   "rules": [
+    {
+      "scope": "coagulation.shear.kernel",
+      "work": "SaffmanTurner1956Collisions",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "pp. 19–22, Eq. (1) and preceding derivation",
+      "evidence": "Divide the collision rate by both number densities to obtain the pair kernel √(8πε/(15ν)) (r₁ + r₂)³ in m³/s. Using diameters gives √(πε/(120ν)) (D₁ + D₂)³. The derivation assumes small drops following isotropic turbulence and unit collision efficiency for nearly equal drops. Particula applies the shear term across the supplied sizes without testing that regime."
+    },
+    {
+      "scope": "coagulation.sedimentation.kernel",
+      "work": "Shima2009SuperDroplet",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "arXiv:physics/0701103 manuscript, Eqs. (3)–(4) and text following Eq. (4)",
+      "evidence": "Multiply the contact cross section π(r₁ + r₂)² by the absolute difference in settling speeds and collection efficiency to obtain m³/s. Particula uses unit efficiency or a supplied factor. This definition supplies neither the settling law nor an efficiency model."
+    },
+    {
+      "scope": "coagulation.super_droplet.collection",
+      "work": "Shima2009SuperDroplet",
+      "category": "Process",
+      "priority": "P1",
+      "locator": "arXiv:physics/0701103 manuscript, Fig. 1 and Eqs. (12)–(14), (16)–(18)",
+      "evidence": "One accepted pair merges the smaller integer multiplicity of real droplet pairs, adding volumes and conserving any excess parents. Equal multiplicities split the products between the two slots using integer division and the remainder. This covers the collection rule only, excluding fractional weights, pairing, event probabilities and charge bookkeeping."
+    },
     {
       "scope": "coagulation.brownian.kernel",
       "work": "Fuchs1955Mechanics",

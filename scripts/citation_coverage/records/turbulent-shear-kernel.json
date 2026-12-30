@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/coagulation/turbulent_shear_kernel.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "coagulation/methods.json",
+  "imports": [
+    "from numpy.typing import NDArray",
+    "from particula._citation_guard import current_witness, seen_marks",
+    "from particula.execution._cpu_citations import run_shear_query",
+    "from particula.gas.properties.kinematic_viscosity import _unobserved_air as get_kinematic_viscosity_via_system_state",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "exports", "status": "no-independent-claim", "reason": "The dynamics namespace exports the system-state query. Neither imports nor saved helper identities evaluate a kernel."},
+        {"branch": "textbook", "status": "unresolved", "reason": "The earlier Seinfeld and Pandis (2016) Eq. 13A.2 locator is unverified. Use the original Saffman and Turner expression."}
+      ],
+      "calls": {}
+    },
+    "get_turbulent_shear_kernel_st1956": {
+      "decisions": [
+        {"branch": "supplied viscosity", "status": "mapped", "reason": "A direct explicit query with a positive floating-point radius vector and finite physical scalar inputs credits only the pair law. Zero dissipation evaluates its zero limit.", "scope": "coagulation.shear.kernel"},
+        {"branch": "invalid or empty", "status": "outside-scope", "reason": "Skip empty, nonfinite, opaque and unsupported inputs. A positive dissipation with a nonpositive direct result is unqualified."}
+      ],
+      "calls": {
+        "_pair": {"status": "reviewed", "reason": "Evaluate the diameter expression."},
+        "current_witness": {"status": "reviewed", "reason": "Check for an enclosing native calculation."},
+        "run_shear_query": {"status": "reviewed", "reason": "Isolate the direct query and require a nonempty finite return."},
+        "seen_marks": {"status": "reviewed", "reason": "Skip observation when capture is off."}
+      }
+    },
+    "_pair": {
+      "decisions": [
+        {"branch": "pair matrix", "status": "mapped", "reason": "Cube twice the sum of radii in metres and multiply by √(πε/(120ν)) in inverse seconds. This is the pair coefficient of Eq. (1), excluding number densities.", "scope": "coagulation.shear.kernel"}
+      ],
+      "calls": {}
+    },
+    "get_turbulent_shear_kernel_st1956_via_system_state": {
+      "decisions": [
+        {"branch": "computed viscosity", "status": "mapped", "reason": "A direct native result can credit the air calculation and shear together. A nested result awaits its strategy consumer.", "scope": "coagulation.shear.kernel"}
+      ],
+      "calls": {
+        "_system": {"status": "reviewed", "reason": "Calculate air viscosity and pass it to the pair function."},
+        "current_witness": {"status": "reviewed", "reason": "Check for an enclosing native calculation."},
+        "run_shear_query": {"status": "reviewed", "reason": "Isolate the direct query and require a nonempty finite return."},
+        "seen_marks": {"status": "reviewed", "reason": "Skip observation when capture is off."}
+      }
+    },
+    "_system": {
+      "decisions": [
+        {"branch": "air path", "status": "no-independent-claim", "reason": "The native air helper supplies ν in m²/s from temperature in K and density in kg/m³. Check the returned viscosity and pair matrix by identity."}
+      ],
+      "calls": {
+        "air": {"status": "reviewed", "reason": "Use the native kinematic air calculation with default references."},
+        "current_witness": {"status": "reviewed", "reason": "Check for an enclosing native calculation."},
+        "kernel": {"status": "reviewed", "reason": "Use the supplied-viscosity shear kernel."},
+        "witness.shear": {"status": "reviewed", "reason": "Stage both methods only for matching native callables and returns."}
+      }
+    }
+  }
+}

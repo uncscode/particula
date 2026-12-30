@@ -241,11 +241,13 @@ def test_sibling_and_composite():
     sim.step(0.1)
     record = sim.cite(mode="observed").snapshots()[0].data()
     assert set(record["observed"]) == _mixed_kernel("optimized") | {
+        "coagulation.shear.kernel",
+        "gas.viscosity.kinematic",
         "particula",
         "coagulation.discrete.gain.spline",
         "coagulation.discrete.loss.contraction",
     }
-    assert any(type(shear).__name__ in gap for gap in record["gaps"])
+    assert not any(type(shear).__name__ in gap for gap in record["gaps"])
 
 
 def test_integer_charge_uses_returned_arithmetic():

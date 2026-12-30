@@ -18,6 +18,7 @@ from particula.dynamics import (
     Dilution,
     MassCondensation,
     Nucleation,
+    TurbulentShearCoagulationStrategy,
     WallLoss,
 )
 from particula.dynamics.coagulation.coagulation_strategy import (
@@ -41,10 +42,12 @@ from particula.execution._cpu_citations import (
     _MISSING,
     _PROCESS_DISPATCH,
     _PROCESS_HOOKS,
+    _SHEAR,
     _STRATEGY_HOOKS,
     _fields,
     _native_charged_strategy,
     _native_dispatch,
+    _native_shear_strategy,
     _stored,
     native_brownian_transport,
 )
@@ -128,8 +131,13 @@ _SCOPES.update(
         }.items()
     }
 )
+_SCOPES[TurbulentShearCoagulationStrategy, "turbulent shear kernel"] = _SHEAR
 # (dependency name, basis) for candidates declared by later module enrollments.
-_DEPENDENCIES: dict[type, tuple[tuple[str, str], ...]] = {}
+_DEPENDENCIES: dict[type, tuple[tuple[str, str], ...]] = {
+    TurbulentShearCoagulationStrategy: (
+        ("turbulent shear kernel", "conditional"),
+    )
+}
 
 
 def _candidate(rows, path, cls, key="", basis="configured"):
@@ -371,6 +379,10 @@ def _visit(rows, obj, path, basis, ancestors, mode, *, native_process=False):
         distribution = _stored(obj, "distribution_type")
         _selector(rows, path, cls, "distribution_type", distribution, basis)
     dependencies = _DEPENDENCIES.get(cls, ())
+    if cls is TurbulentShearCoagulationStrategy and not _native_shear_strategy(
+        obj
+    ):
+        dependencies = ()
     if (
         _native_charged_strategy(obj)
         and type(mode) is str

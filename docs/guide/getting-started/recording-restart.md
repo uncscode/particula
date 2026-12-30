@@ -475,8 +475,9 @@ dry-air molar mass, particle Knudsen number,
 Cunningham slip correction, mechanical mobility, mean thermal speed and
 the Brownian collection length, pair kernel, discrete update, gain and loss.
 The [discrete charged kernel](#cite-a-discrete-charged-kernel) has its own
-conditional dependencies. Both fixed-bin updates lack verified contributor
-references.
+conditional dependencies. A native discrete shear strategy lists the
+Saffman–Turner kernel as a conditional choice. The fixed-bin updates
+lack verified contributor references.
 The population and the methods selected during a step determine which
 calculations run.
 The preview leaves the clock, scientific state and saved analysis untouched.
@@ -519,13 +520,14 @@ work, and unresolved entries include methods awaiting a verified source.
 | --- | --- | --- |
 | A, Brownian | Air viscosity and mean free path, particle Knudsen number, slip, mobility, mean thermal speed, collection length and pair kernel | The fixed-bin update and kernel implementation have pending references. |
 | B, Gopalakrishnan–Hogan | The same air, Knudsen and slip calculations, then friction, contact potential, enhancements, diffusive Knudsen number and dimensional conversion. These charges select both the hard-sphere fit and the attractive correction. | No Brownian kernel, mobility or mean thermal speed. Other charge patterns can select different terms. |
-| C, turbulent shear | Particula, dynamic air viscosity with its defaults, kinematic viscosity and discrete rates | The shear kernel remains unindexed. No shear paper follows from viscosity alone. |
+| C, turbulent shear | Saffman–Turner shear kernel, dynamic air viscosity with its defaults, kinematic viscosity and discrete rates | No Brownian kernel or molecular mean free path. The shear implementation lacks a verified contributor reference. |
 
-A Brownian plus shear composite retains Brownian evidence and a gap for
-the shear child. A custom child can remain unverified even when it calls
-a known helper. Standalone shear queries have no such coverage. The
-fixed-bin calculation holds composition fixed. These observations do
-not establish conservation for arbitrary compositions, accuracy at
+Combine A and C with `dynamics.CombineCoagulationStrategy([cases["A"], cases["C"]])`
+to credit both kernels when the accepted update uses their sum. The rates
+apply once to the sum. Vacant slots with no material skip both laws.
+Calling a known helper inside a custom child cannot establish that its
+result contributed. The fixed-bin calculation holds composition fixed.
+These observations do not establish conservation for arbitrary compositions, accuracy at
 extreme masses or coverage of statistical reuse, other processes or GPUs.
 Capture adds work, particularly in small, frequently repeated calculations.
 
@@ -710,11 +712,15 @@ values and check that they describe the same conditions.
 
 Only nonempty, positive, finite native calculations qualify. The report
 leaves the implementation publication pending. These gas credits exclude
-condensation preflights, standalone shear queries, wall strategies,
-parcel motion, unaudited inline formulas, cached values and device
-calculations. An [accepted native discrete CPU shear
-step](#save-the-evidence-for-each-accepted-run) can credit both dynamic
-and kinematic viscosity. It does not calculate a molecular mean free path.
+condensation preflights, wall strategies, parcel motion, unaudited inline
+formulas, cached values and device calculations. An
+[accepted native discrete CPU shear
+step](#save-the-evidence-for-each-accepted-run) and a direct
+`get_turbulent_shear_kernel_st1956_via_system_state` query can credit
+both viscosities. Supplying kinematic viscosity to the pair function in
+`particula.dynamics.coagulation.turbulent_shear_kernel` credits only the
+shear law. Use a nonempty vector of positive floating-point radii in
+metres. Neither route computes a molecular mean free path.
 
 ### Cite particle Knudsen and slip calculations
 
@@ -1218,9 +1224,9 @@ uses the same model. The report distinguishes the following cases.
 - For a standalone charged strategy, `net_rate` and `Coagulation.rate`
   add the discrete rates actually used. A positive `step` or
   `Coagulation.execute` adds the fixed-bin update after success.
-- A charged plus shear composite credits the charged child in a direct
-  kernel query and the rates on the sum in an accepted update. The shear
-  child remains unindexed. Direct composite `net_rate` and
+- A charged plus shear composite credits both native children in a direct
+  kernel query and adds the rates on the sum in an accepted update.
+  Direct composite `net_rate` and
   `Coagulation.rate` queries have no coverage in either mode.
 
 By default, `simulation.cite()` shows conditional choices without advancing
