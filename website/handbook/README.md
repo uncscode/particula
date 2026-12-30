@@ -117,22 +117,29 @@ build, even when the edition and sources match.
 
 ## Reuse font downloads
 
-The PR font check and edition builds use the same [setup action](setup-fonts/action.yml).
-It restores the two package archives using a key derived from `fonts.sh`,
-including both SHA-256 pins. A PR cache can be scoped to the PR, so the
-first main build may still need both downloads. A completed setup saves
-new or repaired packages before the site build. Each run verifies both
-archives before extraction and checks all 18 faces in a new Fontconfig
-tree. Extracted fonts and machine-specific caches stay local to the job.
+The [setup action](setup-fonts/action.yml) restores the two archives using
+a key derived from `fonts.sh`, including both SHA-256 pins. A pull request
+can read the default branch cache, but entries saved by a PR belong to its
+merge ref. Main cannot use those entries. Normal upstream main pushes warm
+the default branch cache even when the edition stays unchanged. Manual
+runs warm the cache for the selected ref. GitHub can evict entries under
+storage pressure, so a cache hit is never guaranteed.
+
+Warming is best effort. A build restores the cache again after selection,
+including any packages just saved by that run. On a miss or corruption it
+downloads, verifies and saves replacements before rendering. PR checks and
+edition builds require both verified archives and all 18 faces. Each setup
+uses a fresh Fontconfig tree. Extracted files stay local to the job.
 
 For local reuse, pass a persistent archive directory as the optional
 second argument to `fonts.sh`, for example
 `bash website/handbook/fonts.sh "$font_dir/fonts" "$HOME/.cache/particula/handbook-archives"`.
-Use a fresh first directory each time. Missing or corrupt packages get
-up to four download attempts each. Liberation alternates between the Arch
-archive and mirror, starting with the archive. DejaVu retries the same
-Debian URL. If no verified copy is available, the build stops. Keep the
-pins intact and retry when the source is reachable.
+Use a fresh first directory each time. Each setup tries the Arch archive
+up to four times for Liberation, with a mirror attempt after each of the
+first two failures. DejaVu gets up to four attempts at the Debian URL.
+Each request has a 10-second connection timeout and a 45-second total
+limit. If the build cannot verify both packages, it stops. Keep the pins
+intact and retry when the source is reachable.
 
 ## Stop a pending edition
 

@@ -9,7 +9,12 @@ mkdir -p -- "$archives"
 cd -- "$1"
 
 fetch_archive() {
-  local file=$1 digest=$2 primary=$3 mirror=${4:-$3} attempt url
+  local file=$1 digest=$2 primary=$3 attempt=0 url
+  local -a sources=("$primary" "$primary" "$primary" "$primary")
+  if [[ -n ${4:-} ]]; then
+    # Mirror attempts supplement the four attempts at the primary.
+    sources=("$primary" "$4" "$primary" "$4" "$primary" "$primary")
+  fi
   if [[ -f "$archives/$file" && ! -L "$archives/$file" ]] &&
     cp -- "$archives/$file" "$file" &&
     echo "$digest  $file" | sha256sum --check; then
@@ -17,11 +22,8 @@ fetch_archive() {
   fi
 
   # Retry connection failures as well as interrupted or corrupt transfers.
-  for attempt in 1 2 3 4; do
-    url=$primary
-    if (( attempt % 2 == 0 )); then
-      url=$mirror
-    fi
+  for url in "${sources[@]}"; do
+    ((++attempt))
     if curl -fsSL --connect-timeout 10 --max-time 45 -o "$file" "$url" &&
       echo "$digest  $file" | sha256sum --check; then
       local staged
@@ -31,11 +33,11 @@ fetch_archive() {
       touch refreshed
       return
     fi
-    if (( attempt < 4 )); then
+    if (( attempt < ${#sources[@]} )); then
       sleep "$attempt"
     fi
   done
-  echo "Could not verify $file after four attempts" >&2
+  echo "Could not verify $file after $attempt attempts" >&2
   return 1
 }
 
