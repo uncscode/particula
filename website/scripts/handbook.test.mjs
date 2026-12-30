@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import navigation from '../navigation.json' with { type: 'json' };
 import { downloadGroups, downloads, numberingNote } from '../src/components/handbook-downloads.mjs';
 import accessibleMath from './accessible-math.mjs';
 
@@ -23,9 +22,17 @@ test('v0.2.0 offers both formats for the complete Handbook and each named part',
   const suffixes = ['', '-part-i', '-part-ii', '-part-iii', '-part-iv', '-part-v', '-part-vi', '-part-vii'];
   assert.deepEqual(downloads().map(file => file.url),
     suffixes.flatMap(suffix => [base + suffix + '.pdf', base + suffix + '.epub']));
-  const handbook = navigation.find(item => item.label === 'Handbook');
-  const titles = handbook.items.map(item => item.label).filter(label => label.startsWith('Part '));
-  assert.deepEqual(downloadGroups().map(group => group.title), ['Complete Handbook', ...titles]);
+  // Match the issued titles even when the online outline changes.
+  assert.deepEqual(downloadGroups('v0.2.0').map(group => group.title), [
+    'Complete Handbook',
+    'Part I · Foundations of Aerosol Science',
+    'Part II · Aerosols, Weather and Climate',
+    'Part III · Aerosol Measurement and Characterization',
+    'Part IV · Aerosol Observations and Remote Sensing',
+    'Part V · Aerosols in Natural Systems',
+    'Part VI · Aerosols and Human Activity',
+    'Part VII · Planetary Aerosols and Cosmic Dust',
+  ]);
   assert.equal(new Set(downloads().map(file => file.label)).size, 16);
 });
 
