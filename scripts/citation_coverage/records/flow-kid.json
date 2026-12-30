@@ -222,7 +222,8 @@
         "np.arange": {"status": "reviewed", "reason": "Construct the regular grid."},
         "np.sin": {"status": "reviewed", "reason": "Evaluate the sine in radians."},
         "np.where": {"status": "reviewed", "reason": "Select the applicable piece of the profile or forcing."},
-        "seen_marks": {"status": "reviewed", "reason": "Check for an open collector."}
+        "seen_marks": {"status": "reviewed", "reason": "Check for an open collector."},
+        "type": {"status": "reviewed", "reason": "Language or container operation without source selection."}
       }
     }
   }

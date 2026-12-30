@@ -22,8 +22,8 @@
     },
     "_velocity": {
       "decisions": [
-        {"branch": "device calculation", "status": "mapped", "reason": "Steady sine-cosine mass flux with periodic negative eastings and zero lid velocity. The public host query owns the observation.", "scope": "flow.eddy"},
-        {"branch": "device calculation", "status": "mapped", "reason": "Device evaluation of dry density from the supplied lapse and pressure law. The public host query owns the observation.", "scope": "flow.vocals"}
+        {"branch": "device wind", "status": "mapped", "reason": "Steady sine-cosine mass flux with periodic negative eastings and zero lid velocity. The public host query owns the observation.", "scope": "flow.eddy"},
+        {"branch": "device hydrostatics", "status": "mapped", "reason": "Device evaluation of dry density from the supplied lapse and pressure law. The public host query owns the observation.", "scope": "flow.vocals"}
       ],
       "calls": {
         "F": {"status": "reviewed", "reason": "Convert to device float64."},

@@ -31,7 +31,7 @@
     },
     "cumulus": {
       "decisions": [
-        {"branch": "device calculation", "status": "mapped", "reason": "Core, flanks, shear and density conversion at the host-supplied controls. The public host query owns the observation.", "scope": "flow.kid.cumulus"}
+        {"branch": "device wind", "status": "mapped", "reason": "Core, flanks, shear and density conversion at the host-supplied controls. The public host query owns the observation.", "scope": "flow.kid.cumulus"}
       ],
       "calls": {
         "F": {"status": "reviewed", "reason": "Convert to device float64."},
@@ -45,7 +45,7 @@
     },
     "stratocumulus": {
       "decisions": [
-        {"branch": "device calculation", "status": "mapped", "reason": "Half-amplitude horizontal return and ramped vertical wind divided by density. The public host query owns the observation.", "scope": "flow.kid.stratocumulus"}
+        {"branch": "device wind", "status": "mapped", "reason": "Half-amplitude horizontal return and ramped vertical wind divided by density. The public host query owns the observation.", "scope": "flow.kid.stratocumulus"}
       ],
       "calls": {
         "F": {"status": "reviewed", "reason": "Convert to device float64."},

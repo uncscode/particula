@@ -25,7 +25,8 @@
     },
     "KidSquallLine.normalization": {
       "decisions": [
-        {"branch": "convective core", "status": "mapped", "reason": "Normalize density-weighted ascent on the original 48 levels before the second density factor. The scale retains its source even after a profile change. Reading the cached scale alone does not trigger capture.", "scope": "flow.kid.squall"}
+        {"branch": "convective core", "status": "mapped", "reason": "Normalize density-weighted ascent on the original 48 levels before the second density factor. The scale retains its source even after a profile change. Reading the cached scale alone does not trigger capture.", "scope": "flow.kid.squall"},
+        {"branch": "density source", "status": "mapped", "reason": "Retain the original dataset when it supplies the convective maximum. A supplied table has no verified KiD source.", "scope": "flow.kid.squall.profile"}
       ],
       "calls": {
         "kid_profile": {"status": "reviewed", "reason": "Identify the loaded profile."},

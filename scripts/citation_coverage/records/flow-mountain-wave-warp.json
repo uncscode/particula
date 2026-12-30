@@ -19,7 +19,7 @@
     },
     "_velocity": {
       "decisions": [
-        {"branch": "device calculation", "status": "mapped", "reason": "Applies the propagating, zero or decaying branch selected on the host. The public host query owns the observation.", "scope": "flow.mountain"}
+        {"branch": "device wind", "status": "mapped", "reason": "Applies the propagating, zero or decaying branch selected on the host. The public host query owns the observation.", "scope": "flow.mountain"}
       ],
       "calls": {
         "F": {"status": "reviewed", "reason": "Convert to device float64."},

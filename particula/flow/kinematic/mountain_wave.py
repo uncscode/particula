@@ -49,14 +49,14 @@ class MountainWave:
             )
 
     @property
-    @observe("flow.mountain")
+    @observe("flow.mountain", owner=lambda: MountainWave)
     def vertical_wavenumber_squared(self):
         """Squared vertical wavenumber (1/m²), negative for evanescence."""
         return (self.buoyancy_frequency / self.wind_speed) ** 2 - (
             2 * np.pi / self.wavelength
         ) ** 2
 
-    @observe("flow.mountain")
+    @observe("flow.mountain", owner=lambda: MountainWave)
     def velocity(self, xyz, time=0.0, *, device="cpu"):
         """Return total east, north, and up wind (m/s) at shape (n,3) xyz (m).
 
