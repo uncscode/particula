@@ -243509,10 +243509,10 @@ Particle inertia time calculation.
 def get_particle_inertia_time(particle_radius: Union[float, NDArray[np.float64]], particle_density: Union[float, NDArray[np.float64]], fluid_density: Union[float, NDArray[np.float64]], kinematic_viscosity: Union[float, NDArray[np.float64]]) -> Union[float, NDArray[np.float64]]
 ```
 
-Compute the particle inertia time (τ_p).
+Compute the no-slip Stokes response time of a sphere.
 
-The particle inertia time represents the response time of a particle to
-changes in fluid velocity, given by:
+At low particle Reynolds number, the time scale for a sphere to
+respond to changes in fluid velocity follows from Stokes drag.
 
 - τ_p = (2 / 9) × (ρ_p / ρ_f) × (r² / ν)
     - τ_p is the particle inertia time in seconds (s).
@@ -243520,6 +243520,15 @@ changes in fluid velocity, given by:
     - ρ_f is the surrounding fluid density (kg/m³).
     - r is the particle radius (m).
     - ν is the kinematic viscosity of the fluid (m²/s).
+
+To account for gas slip, multiply τ_p by the Cunningham factor C_c
+from `get_cunningham_slip_correction`. Slip becomes more important
+as the particle radius decreases relative to the gas mean free path.
+The corrected time τ_p × C_c equals the particle mass times
+`get_aerodynamic_mobility(r, C_c, μ)` for dynamic viscosity μ = ρ_f × ν.
+
+Pass τ_p unchanged to `get_particle_settling_velocity_via_inertia`.
+It applies the slip correction itself.
 
 **Parameters**
 
@@ -243530,7 +243539,7 @@ changes in fluid velocity, given by:
 
 **Returns**
 
-- (`Union[float, NDArray[np.float64]]`) — The particle inertia time in seconds (s). Returned as either a float or NDArray[np.float64].
+- (`Union[float, NDArray[np.float64]]`) — No-slip response time in seconds, with NumPy broadcasting.
 
 **Examples**
 
@@ -243542,7 +243551,7 @@ par.particles.get_particle_inertia_time(
     fluid_density=1.225,
     kinematic_viscosity=1.5e-5
 )
-# Output: ...
+# Approximately 1.21e-5 s before slip correction.
 ```
 
 > **References**
@@ -243552,7 +243561,7 @@ par.particles.get_particle_inertia_time(
 >   and parameterization." New Journal of Physics, 10.
 >   https://doi.org/10.1088/1367-2630/10/7/075016
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/inertia_time.py#L11-L69)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/inertia_time.py#L11-L77)
 
 ---
 
@@ -244914,7 +244923,7 @@ Return drag coefficient c_d given a Reynolds number Re.
 
 - (`float`) — Drag coefficient c_d [-].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L557-L578)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L574-L595)
 
 ## particula.particles.properties.settling_velocity._scale_stokes
 
@@ -244964,7 +244973,7 @@ Calculate the mismatch between predicted and actual velocities.
 
 - (`float`) — Squared difference between predicted and actual velocities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L582-L617)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L599-L634)
 
 ## particula.particles.properties.settling_velocity.get_particle_settling_velocity
 
@@ -245054,16 +245063,22 @@ The settling velocity (vₛ) is determined by:
 
 - vₛ = (g × τₚ × C_c) / (χ × f(Reₚ))
     - g is gravitational acceleration (m/s²).
-    - τₚ is particle inertia time (s).
+    - τₚ is the no-slip Stokes response time of a sphere (s).
     - C_c is the Cunningham slip correction factor (dimensionless).
+    - χ is the dynamic shape factor (dimensionless).
     - f(Reₚ) is the drag correction factor, 1 + 0.15 × Reₚ^0.687.
     - Reₚ is particle Reynolds number (dimensionless).
 
+As the relative speed approaches zero, f(Reₚ) approaches 1 and the
+speed approaches the result of `get_particle_settling_velocity`.
+Compare the same particle, viscosity, gravity, slip and shape factors,
+and neglect buoyancy (`fluid_density=0` in that function only).
+
 **Parameters**
 
-- `particle_inertia_time` (`Union[float, NDArray[np.float64]]`) — Sphere inertia time (s) before shape and slip corrections.
+- `particle_inertia_time` (`Union[float, NDArray[np.float64]]`) — No-slip sphere time (s) from `get_particle_inertia_time`, before any shape correction. This function multiplies by `slip_correction_factor`, so passing a slip-corrected time counts slip twice.
 - `particle_radius` (`Union[float, NDArray[np.float64]]`) — Particle radius in meters (m).
-- `relative_velocity` (`Union[float, NDArray[np.float64]]`) — Prescribed particle–fluid speed (m/s) for Re. This helper does not solve for the terminal speed.
+- `relative_velocity` (`Union[float, NDArray[np.float64]]`) — Prescribed positive particle–fluid speed (m/s) for the Reynolds number. This helper does not solve for the terminal speed.
 - `slip_correction_factor` (`Union[float, NDArray[np.float64]]`) — Cunningham slip correction factor (dimensionless).
 - `gravitational_acceleration` (`float`) — Gravitational acceleration (m/s²).
 - `kinematic_viscosity` (`float`) — Kinematic viscosity of the fluid (m²/s).
@@ -245077,15 +245092,23 @@ The settling velocity (vₛ) is determined by:
 
 ```py title="Example"
 import particula as par
-par.particles.get_particle_settling_velocity_via_inertia(
-    particle_inertia_time=0.002,
-    particle_radius=1.0e-6,
-    relative_velocity=0.1,
-    slip_correction_factor=1.05,
-    gravitational_acceleration=9.81,
-    kinematic_viscosity=1.5e-5
+# A 1 µm diameter sphere in air at 298.15 K and 101325 Pa.
+radius = 0.5e-6
+nu = par.gas.get_dynamic_viscosity(298.15) / 1.184
+tau = par.particles.get_particle_inertia_time(radius, 1000, 1.184, nu)
+path = par.gas.get_molecule_mean_free_path(temperature=298.15)
+slip = par.particles.get_cunningham_slip_correction(
+    par.particles.get_knudsen_number(path, radius)
 )
-# Output: ...
+speed = par.particles.get_particle_settling_velocity_via_inertia(
+    particle_inertia_time=tau,
+    particle_radius=radius,
+    relative_velocity=1e-4,
+    slip_correction_factor=slip,
+    gravitational_acceleration=9.80665,
+    kinematic_viscosity=nu,
+)
+# About 3.46e-5 m/s. Passing tau * slip gives 4.04e-5 m/s.
 ```
 
 > **References**
@@ -245096,7 +245119,7 @@ par.particles.get_particle_settling_velocity_via_inertia(
 >   simulation." New Journal of Physics, 10.
 >   https://doi.org/10.1088/1367-2630/10/7/075015
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L177-L256)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L177-L273)
 
 ## particula.particles.properties.settling_velocity.get_particle_settling_velocity_via_system_state
 
@@ -245146,7 +245169,7 @@ par.particles.get_particle_settling_velocity_via_system_state(
 >   Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric
 >   Chemistry and Physics. Wiley-Interscience.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L259-L332)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L276-L349)
 
 ## particula.particles.properties.settling_velocity.get_particle_settling_velocity_with_drag
 
@@ -245245,7 +245268,7 @@ par.particles.get_particle_settling_velocity_with_drag(
 > - Seinfeld, J. H., & Pandis, S. N. (2016). *Atmospheric Chemistry
 >   and Physics*, 3rd ed., John Wiley & Sons.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L335-L554)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L352-L571)
 
 ---
 
@@ -245493,18 +245516,12 @@ Stokes number calculation.
 def get_stokes_number(particle_inertia_time: Union[float, NDArray[np.float64]], kolmogorov_time: Union[float, NDArray[np.float64]]) -> Union[float, NDArray[np.float64]]
 ```
 
-Compute the Stokes number (St) to measure particle inertia relative to
-fluid flow.
+Compute the Stokes number based on the Kolmogorov timescale.
 
-The Stokes number is a dimensionless parameter reflecting how much a
-particle resists following changes in the fluid’s motion. If St >> 1,
-particle inertia dominates; if St << 1, the particle closely follows
-fluid flow. Mathematically:
-
-- St = τ_p / τ_k
-    - St : Stokes number (dimensionless),
-    - τ_p : Particle inertia time [s],
-    - τ_k : Kolmogorov timescale [s].
+St = τ_p / τ_k compares the particle response time τ_p with the
+Kolmogorov time τ_k of the smallest turbulent eddies. For St ≪ 1,
+the particle closely follows their motion. For St ≫ 1, the particle
+responds slowly compared with the eddy turnover time.
 
 **Parameters**
 
@@ -245525,11 +245542,13 @@ par.particles.get_stokes_number(1e-3, 2e-3)
 
 > **References**
 >
-> - [Stokes number, Wikipedia](https://en.wikipedia.org/wiki/Stokes_number)
-> - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric Chemistry and
->   Physics, 3rd ed., Wiley-Interscience.
+> - [Ayala et al. (2008)](https://doi.org/10.1088/1367-2630/10/7/075015),
+>   Part 1, New Journal of Physics 10, 075015. Equation (1) defines the
+>   Kolmogorov time τ_k = √(ν/ε), where ν is the kinematic viscosity
+>   and ε is the mean turbulent kinetic energy dissipation rate per
+>   unit mass. Equation (5) defines St = τ_p / τ_k.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/stokes_number.py#L11-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/stokes_number.py#L11-L49)
 
 ---
 
