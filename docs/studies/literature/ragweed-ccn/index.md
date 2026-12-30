@@ -34,6 +34,8 @@ No run identifier links the trace to a Table S5 sample. The flow, time weighting
 
 We filled a grain with the microscopy sizes and enough small fragments to give 170,000 particles in the nominal 10–1,000 nm counter range. The added particles occupy only 3.05% of the dry volume. Half the added number and half the added volume have a low capacity to take up water (κ = 0.08) and the rest a higher capacity (κ = 0.24). Both populations have an average κ of 0.16 by dry volume, based on a [birch pollen proxy](https://acp.copernicus.org/articles/25/183/2025/).
 
+At the assumed delivery of 100 grain equivalents/m³, the counter range alone contributes 170,000 × 100 = 17 million particles/m³, or **17 particles/cm³** at the start of ascent. The model also carries larger fragments outside that range. Dividing the final droplet gain by 17 would mix two air volumes and would include the change in droplets on background particles. To estimate the fraction that grew into droplets, track the same fragment sizes in both counts and express them per unit mass of dry air.
+
 We reassigned those materials across sizes while requiring equal counts of cloud condensation nuclei (CCN) at 0.20% and 0.50% supersaturation. Supersaturation tells us how much water vapor exceeds saturation. At 0.33%, near the maximum in the steady parcel, we chose the assignments giving the fewest (A) and most (B) CCN. B gave more than twice as many, 50% of the channel count compared with 24% for A. The CCN counts at all three settings are equilibrium predictions.
 
 ![A and B agree at 0.20% and 0.50% supersaturation. At 0.33% they yield 40,169 and 85,137 CCN per grain. Population B needs fewer delivered grains for a 5% droplet increase.](../../../images/ragweed-ccn/pair.webp)

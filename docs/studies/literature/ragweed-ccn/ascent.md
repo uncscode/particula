@@ -6,6 +6,8 @@ The timing of ascent can put the same [ragweed population](index.md) on either s
 
 We supplied 100 grain equivalents/m³ and counted droplets at least 2 µm in wet radius after 100 m of ascent. Each case had a control with the same motion and background but no fragments. We used mean speeds of 0.2, 0.4, 0.6, 1 and 2 m/s. We divided the time into thirds and multiplied the mean speed by the factors below. Each triplet has the same mean. The air kept its particles, water and temperature history through every change in speed.
 
+At a mean of 0.4 m/s, each third lasts about 83.3 s. The pause case rises at 0.6 m/s to 50 m, stays there for 83.3 s and then climbs to 100 m. The descent case reaches 66.7 m, drops to 33.3 m and climbs back through 66.7 m on the way to 100 m. Both parcels spend time near 50 m, but only the second passes through that height three times. Pair each with a fragment-free control that follows its entire path.
+
 In clean air, bringing the fast stage forward increased the droplet gain for A by nearly 5/cm³. Adding a brief descent to that early burst barely changed the final result. The table uses the CUDA sweep at 0.4 m/s and 170,000 fragments per grain.
 
 | Motion | Speed factors | A gain (cm⁻³) | B gain (cm⁻³) |

@@ -33,6 +33,14 @@ We kept all 147 microscopy sizes with one common weight per particle. Of these, 
 - The channel count equals 120 times the common weight plus the extra number.
 - The weighted sum of all microscopy diameters cubed plus the extra number times 100³ equals 17,700³ in nm³.
 
+You can solve the two constraints directly from `microscopy.csv` in the [source tables](data.md). Cube each diameter in micrometres and sum all 147 cubes to get about 589.055 µm³. For the volume calculation, start with 170,000 particles of diameter 100 nm. This gives the same mean cubed diameter as the fine distribution. Each copy of the microscopy sample replaces 120 of those particles in the counter range but adds the volume of all 147. The common factor π/6 cancels from the spherical volumes, giving a weight of
+
+$$
+w = \frac{17.7^3 - 170{,}000(0.1)^3}{589.055 - 120(0.1)^3} \approx 9.127.
+$$
+
+That leaves about 170,000 − 120 × 9.127 = **168,905 fine particles per grain**. Their share of the dry volume is 168,905 × 0.1³ / 17.7³.
+
 At the central yield the extra particles fill 3.05% of the grain. The microscopy sizes, including particles above the counter range, retain κ = 0.16. We use the [model value based on birch measurements](https://acp.copernicus.org/articles/25/183/2025/) as a proxy. The two fine values of κ are deliberate variations around it.
 
 We represented fine diameters by 81 lognormal modes with centres spaced uniformly in log diameter from 14 to 198 nm. Each mode has geometric standard deviation 1.15 and is truncated to 10–200 nm. A Gaussian weighting in log centre diameter with geometric spread 1.4 sets the common mixture. We shifted its centre to match the cubic moment.
