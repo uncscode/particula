@@ -55,6 +55,15 @@ The fractions are sensitivity tests. They preserve each history’s allocation a
 
 ## Read the three tables
 
+To check the [feedback bars](index.md#when-uptake-began-at-saturation-the-same-nitrate-reached-different-particles), select `w = 1.8` in `responses.csv` before choosing the `sulfate` row. The file also includes a sulfate ascent at 1 m/s. Subtract the matching sulfate count from `feedback` in each column, keeping the full precision until the final step.
+
+| Wet diameter above 2 µm | Sulfate (cm⁻³) | Feedback (cm⁻³) | Difference (cm⁻³) |
+| --- | ---: | ---: | ---: |
+| 100 m (`nd`) | 3,736.0155 | 3,319.0906 | −416.92 |
+| 200 m (`ndend`) | 3,463.7663 | 3,286.4970 | −177.27 |
+
+At 200 m the difference rounds to −177 cm⁻³. Subtracting the whole numbers in the report would give −178. Using `npk` instead would compare two different peak heights and answer a different question.
+
 - `cycle.csv` records the reference grid, updraft (m/s), temperature (K), timing (s), peak supersaturation (%), wet peak count (cm⁻³), maximum liquid water (g/kg), cooling (K), return humidity (%) and water error (kg/kg).
 - `responses.csv` has one row per case and second speed `w` (m/s). Compare `untreated`, `sulfate` and `entry` at 1 m/s. At 1.8 m/s compare `fixed` and `feedback` against `sulfate`. Both start uptake at saturation. The `slow` case quarters the feedback transfer rate and `refined` halves its 0.125 s exchange step.
 - `retention.csv` repeats the same fields for `fixed`, `feedback` and `slow` after partial retention. Select rows by case, speed and retained nitrate mass.

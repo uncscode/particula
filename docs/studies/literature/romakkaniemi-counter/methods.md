@@ -54,6 +54,10 @@ The [counter archive](../../../../website/public/study-data/romakkaniemi-counter
 - `wall`, `humidity1` and `humidity2` contain relative gas concentration and the two supersaturation profiles by distance.
 - `screen` gives frozen and low-vapor thresholds by case and setting. In `pairs`, `both` marks vapor in both streams, `trace` means 0.1 ppb and `dose` means 3 ppb per gas. Each case occurs once per route.
 
+To reconstruct one line in [Figure 1B](index.md#what-changes-when-the-sheath-carries-vapor), select both rows for case 31 in `pairs.csv`. Within each row subtract `dose_nm` from `trace_nm`. The gap is 0.4945 nm with a clean sheath (`both = false`) and 2.8729 nm when both streams change (`both = true`). Subtract the first gap from the second to get the 2.3784 nm increase for this case.
+
+The common offset cancels within each row. You can check each subtraction against `corrected_delta_nm` directly. To find the median increase, repeat the pairing by `case` before taking the median over all 35 lines.
+
 Use a checkout containing this study with Python 3.12, Particula with the data extra, NumPy, SciPy, Matplotlib and Pillow. The saved run used NumPy 2.3.4, SciPy 1.16.2, Polars 1.39.3 and Matplotlib 3.10.7. Run the commands below from the repository root.
 
 The [plot script](../../../../studies/romakkaniemi-counter/replot.py) reads the archive offline. The [simulation](../../../../studies/romakkaniemi-counter/simulate.py) refits the reference and transport, selects cases from saved thresholds and recalculates both routes on CPU. The paired replay took about four minutes on an AMD Ryzen AI 9 HX 370 using Particula revision `b4f5420da155837965083e2ed409dd3f8899fb8b`. The [detector check](../../../../studies/romakkaniemi-counter/detector.py) prints the twelve cutoff comparisons. For a longer run that recalculates all 2,064 screening thresholds first, add `--full` to the simulation command.

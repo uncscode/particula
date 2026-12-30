@@ -32,7 +32,11 @@ Three populations shared 1.86 µg of nitrate per m³, with 12.9% below 145 nm dr
 | Droplets after ascent | 1,196 | 1,344 | 1,445 |
 | Change from reference | **−147** | 0 | **+101** |
 
-Differences use unrounded counts. Halving the number of size classes around activation gave −151 and +101 cm⁻³. The counter at 0.10% supersaturation missed the shift because the affected particles needed more water vapor to activate. At 0.18%, closer to the parcel peak of about 0.20%, the counter separated the populations.
+Why does the smaller-particle column show a loss of 147 when the displayed counts differ by 148? In the [archived comparison](replay.md#what-the-readings-constrain) (`pair.csv`, `b = 320`), the count fell from 1,343.70 to 1,196.31 cm⁻³. The loss rounds to 147 cm⁻³. Halving the number of size classes around activation gave −151 and +101 cm⁻³.
+
+Splitting the simulated nitrate inventory at 110 nm reveals what changed. Particles below 110 nm carried **10.6%, 7.2% and 3.8%** of all nitrate, reading across the table. The rest of the 12.9% below 145 nm lay between 110 and 145 nm. As more nitrate reached that upper band, more particles formed droplets in the ascent.
+
+The counter at 0.10% supersaturation missed the shift because the affected particles needed more water vapor to activate. At 0.18%, closer to the parcel peak of about 0.20%, the counter separated the populations.
 
 ## Narrower intervals missed 65 more clouds
 

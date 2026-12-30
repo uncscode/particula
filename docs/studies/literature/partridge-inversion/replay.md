@@ -4,7 +4,11 @@ The [droplet study](index.md) asks when a narrower interval becomes less reliabl
 
 ## Check the intervals and redraw the figures
 
-Download the [seven CSV tables](../../../../website/public/study-data/partridge-inversion/figure-data.zip). In `intervals.csv`, match rows by model, channel and case. Compare `delta` with the inclusive limits `lo` and `hi`, all in droplets cm⁻³. The column `hit` records whether the most probable class was correct. In smooth bulk case 0, for example, the model correctly predicted a gain but the true gain of 80.7 cm⁻³ exceeded the upper limit of 62.7 cm⁻³. For the smooth model, switching from `bulk` to `size` loses 65 covered cases on balance. The [worked example](intervals.py) groups them by the magnitude of the true change.
+Download the [seven CSV tables](../../../../website/public/study-data/partridge-inversion/figure-data.zip). In `intervals.csv`, match rows by model, channel and case. Compare `delta` with the inclusive limits `lo` and `hi`, all in droplets cm⁻³. The column `hit` records whether the most probable class was correct. In smooth bulk case 0, for example, the model correctly predicted a gain but the true gain of 80.7 cm⁻³ exceeded the upper limit of 62.7 cm⁻³. The [worked example](intervals.py) groups cases by the magnitude of the true change.
+
+To reproduce the [coverage drop](index.md#narrower-intervals-missed-65-more-clouds), first restrict `model` to `smooth`. Split the rows by `channel` into `bulk` and `size`, then match on `case`. Check that all 192 pairs have the same `delta` on both sides. Case numbers alone are ambiguous across models. For instance, case 0 in the separate `variable` experiment has a change of −9.9 cm⁻³.
+
+Compare the two coverage decisions for each pair. Of the 144 changes inside the bulk intervals, 77 stayed inside and 67 fell outside. Of the 48 initially missed, 46 stayed outside and two moved inside. That leaves 79 covered changes (77 + 2), a net loss of 65.
 
 The archive SHA-256 is `d1febdd899869707bb9fa554f7cab46ca167e299e30df80fd2009871a1d3d238`.
 

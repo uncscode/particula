@@ -44,7 +44,9 @@ At 1.8 m/s in cloud two, the two histories produced almost the same peak supersa
 | Wet diameter >2 µm at 200 m | 3,464 | 3,916 | 3,286 |
 | Above critical diameter at 200 m | 3,462 | 3,750 | 3,148 |
 
-*Counts are per cm³ of initial air for equilibrium CCN and per cm³ of expanded air for droplet diagnostics. Differences use unrounded values. Both wet counts at 100 m fell below the untreated value of 4,617/cm³.* [Download the calculation tables](../../../../website/public/study-data/yao-activation/figure-data.zip)
+*Counts are per cm³ of initial air for equilibrium CCN and per cm³ of expanded air for droplet diagnostics. Differences use unrounded values.*
+
+The sign depends on which treatment you want to test. At 100 m, adding nitrate to the sulfate history gave 330 more particles per cm³ above 2 µm with fixed growth and 417 fewer with feedback. To ask about the combined effect of both salts, compare each result with **untreated air at the same 1.8 m/s**. Against its 4,617 particles per cm³, fixed growth gave 551 fewer and feedback gave 1,298 fewer. Both histories left fewer particles above the cutoff than untreated air did. [Download the calculation tables](../../../../website/public/study-data/yao-activation/figure-data.zip)
 
 ## The 2–3 µm band explains the opposite signs at 100 m
 

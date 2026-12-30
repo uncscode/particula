@@ -57,6 +57,16 @@ For the nitrate-maximizing fit, particles above the 72% gain threshold that star
 
 Read `fits.csv` by case, stage, nominal supersaturation, classifier width, scan step and window. Compare the two downwind histories at matching settings. At 0.5 nm spacing, test log widths of 0.030, 0.045 and 0.060. In addition to the main window, include all points from 25 to 300 nm with at least 1% of peak signal, first fixing the plateau and then fitting it between 0.65 and 1.15. With a free plateau the centre marks half the fitted plateau.
 
+For example, to recover [Table 2](index.md#the-same-sulfate-addition-can-hide-extra-nitrate) at 0.20%, filter `fits.csv` to `case = nominal`, `ss_pct = 0.2`, `width = 0.045`, `step_nm = 0.5` and `window = core`. Read `centre_nm` across the three stages.
+
+| Stage | Fitted midpoint (nm) | Measured target (nm) |
+| --- | ---: | ---: |
+| `incoming` | 122.84 | 122.89 |
+| `sulfate` | 101.82 | 101.46 |
+| `both` | 101.79 | 101.46 |
+
+The downwind fits differ by only 0.03 nm, yet both sit more than 0.3 nm above the measured mean. To check the gallery figure, change only the case filter to `low_tail_0.0000` and read the `sulfate` row. Its midpoint rounds to 101.5 nm at the precision of the figure.
+
 For the two nitrate-maximizing populations, the largest separation across these fits is 0.80 nm at nominal settings and 0.94 nm in the offset case. The largest miss from a measured mean is 1.00 and 1.88 nm, respectively. Reducing the main scan step from 0.5 to 0.125 nm changes every fitted centre by less than 0.001 nm. That checks the scan spacing for the selected populations. It leaves the choice of population unresolved.
 
 ## Verify the downloads

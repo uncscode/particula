@@ -12,6 +12,8 @@ A CCN counter exposes particles to humid air and counts those that grow into dro
 
 [Nakao et al. (2014), Figure 10](https://amt.copernicus.org/articles/7/2227/2014/amt-7-2227-2014.pdf#page=11) also found an ammonium nitrate D₅₀ about 15 nm above their equilibrium prediction at 0.4%. They discussed operating temperature as a reason different counters might disagree. Neither experiment measured the effect of switching the sheath gas.
 
+The two model curves at 0.404% sit **13.44 nm apart** (64.39 − 50.95 nm). That gap answers how much the predicted dry threshold changes when the model lets salt evaporate. For the vapor switch in panel B we kept evaporation enabled on both paths. The smaller gaps there measure how much the inlet gases change the threshold when particles can already lose salt.
+
 ## What changes when the sheath carries vapor?
 
 Romakkaniemi et al. assumed 0.1 ppb of each gas in both streams for their nitrate comparison. They also modeled a different experiment with variable nitric acid and nonvolatile ammonia. We varied both gases together and compared two sheath conditions. The high concentration of 3 ppb was our choice.

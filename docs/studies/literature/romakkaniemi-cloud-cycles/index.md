@@ -8,16 +8,20 @@ Can nitric acid leave a later cloud with fewer droplets? [Romakkaniemi and colle
 
 During ascent, water condenses on particles. Some grow into droplets large enough to sustain further growth. Dissolved sulfur dioxide can oxidize to sulfate, which stays on the particles after evaporation. With nitric acid, more droplets can share the sulfate. Particles near the next cloud’s activation threshold may then receive less sulfate and need higher humidity to activate.
 
-In [Table 3 and Figure 6](https://acp.copernicus.org/articles/6/1627/2006/acp-6-1627-2006.pdf#page=7), the authors placed the activation boundary one class higher with nitric acid. They also linked rising particle acidity to reduced nitric acid uptake. We repeated both updraft sequences with a closed parcel model that uses Particula’s water growth equations and adds gas exchange and aqueous chemistry. Compare the last two columns for the slowing sequence with sulfate production enabled.
+In [Table 3 and Figure 6](https://acp.copernicus.org/articles/6/1627/2006/acp-6-1627-2006.pdf#page=7), the authors placed the activation boundary one class higher with nitric acid. They also linked rising particle acidity to reduced nitric acid uptake. We repeated both updraft sequences with a closed parcel model that uses Particula’s water growth equations and adds gas exchange and aqueous chemistry. The table shows runs with sulfate production enabled. Each arrow leads to the next cloud in the same parcel.
 
-| Updrafts (m/s) | HNO₃ (ppb) | Published droplets (cm⁻³) | Replay (cm⁻³) |
+| Updrafts (m/s) | HNO₃ (ppb) | Published droplets (cm⁻³) | Interpolated replay (cm⁻³) |
 | --- | ---: | ---: | ---: |
 | 0.1 → 0.2 → 1 | 0 | 118 → 133 → 337 | 128 → 145 → 371 |
 | 0.1 → 0.2 → 1 | 1 | 149 → 184 → 436 | 164 → 184 → 413 |
 | 1 → 0.2 → 0.1 | 0 | 337 → 337 → 267 | 385 → 373 → 265 |
 | 1 → 0.2 → 0.1 | 1 | 436 → 387 → 245 | 469 → 429 → 269 |
 
-The replay made 144.5 and 278.3 parts per trillion of sulfate in the first two slowing cycles without nitric acid, close to the reported 150 and 280. The sulfate total does not tell us which particles received it. Even before the final ascent, the replay differed from the paper. Without sulfate production the second cloud formed 195 and 277 droplets per cm³ without and with nitric acid, compared with the published 166 and 245. In the third cloud, adding nitric acid raised the replay count by 37 per cm³ without sulfate production. With sulfate production, both runs gave 264.89 per cm³ when counted in whole classes. Only the interpolation changed the tie to a gain of 4.25.
+To see when the predictions diverge, compare the last two rows **one cloud at a time**. Subtract the count at 0 ppb from the count at 1 ppb. As the updraft slowed from 1 to 0.2 to 0.1 m/s, the published differences were +99, +50 and −22 droplets per cm³. The replay gave +84, +56 and +4. The gain shrank in both sequences, but only the published difference crossed below zero in the third cloud.
+
+The replay made 144.5 and 278.3 parts per trillion of sulfate in the first two slowing cycles without nitric acid, close to the reported 150 and 280. The sulfate total does not tell us which particles received it.
+
+Even before the final ascent, the replay differed from the paper. Without sulfate production the second cloud formed 195 and 277 droplets per cm³ without and with nitric acid, compared with the published 166 and 245. In the third cloud, adding nitric acid raised the replay count by 37 per cm³ without sulfate production. With sulfate production, the same size classes cleared the cutoff in both runs. Counting each of those classes in full gave 264.89 per cm³ in each run. [Interpolating across the 2 µm boundary](reproducibility.md#sulfate-production-agreed-more-closely-than-droplet-counts) resolved a gain of 4.25 per cm³.
 
 The replay did recover one part of the proposed mechanism. In the class starting at 97 nm, particles with nitric acid carried 12% less sulfate per particle after two cycles and were smaller when dry (172 versus 179 nm). Yet at the third cloud top they reached 7.17 µm wet diameter, compared with 3.06 µm without nitric acid. Both exceeded the 2 µm cutoff. The next smaller class fell below it in both runs. Smaller dry particles alone did not predict fewer droplets.
 
