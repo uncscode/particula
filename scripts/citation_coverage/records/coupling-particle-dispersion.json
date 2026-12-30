@@ -5,7 +5,8 @@
   "topic": "coupling/methods.json",
   "imports": [
     "from dataclasses import dataclass",
-    "from particula._citation_guard import seen_marks",
+    "from inspect import getattr_static",
+    "from particula._citation_guard import native_real, seen_marks",
     "from particula.citations._collection import mark",
     "from typing import ClassVar",
     "import hashlib",
@@ -20,15 +21,29 @@
     },
     "_coefficients": {
       "decisions": [
-        {"branch": "coefficients", "status": "no-independent-claim", "reason": "Only finite nonnegative arrays with at least one positive coefficient qualify. A direct result describes a law selected for a walk, including schedules with no currently airborne records."}
+        {"branch": "coefficients", "status": "no-independent-claim", "reason": "Only forward intervals and finite nonnegative arrays with at least one positive coefficient qualify. A direct result describes a law selected for a walk, including schedules with no currently airborne records."}
       ],
       "calls": {
+        "_eligible_walk": {"status": "reviewed", "reason": "Exclude unsupported selection logic and invalid interval direction."},
         "mark": {"status": "reviewed", "reason": "Publish a method ID to an active, unmasked collector."},
         "np.all": {"status": "reviewed", "reason": "Reduce an array of conditions."},
         "np.any": {"status": "reviewed", "reason": "Reduce an array of conditions."},
         "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
         "np.isfinite(values).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
         "seen_marks": {"status": "reviewed", "reason": "Check for a collection context without loading the catalog."},
+        "type": {"status": "reviewed", "reason": "Check the input type or native implementation."}
+      }
+    },
+    "_eligible_walk": {
+      "decisions": [
+        {"branch": "eligible walk", "status": "no-independent-claim", "reason": "Check for increasing finite scalar times on direct frame queries. A replaced uniformity selector cannot establish the reviewed volume path. The dry carrier uses its own check."}
+      ],
+      "calls": {
+        "all": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
+        "getattr_static": {"status": "reviewed", "reason": "Check a stored value or method without calling custom descriptors."},
+        "native_real": {"status": "reviewed", "reason": "Restrict extra observation checks to ordinary real data."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "np.ndim": {"status": "reviewed", "reason": "Check scalar time or axis rank."},
         "type": {"status": "reviewed", "reason": "Check the input type or native implementation."}
       }
     },

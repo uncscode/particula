@@ -220,11 +220,12 @@
     },
     "GridRun._apply_uptake": {
       "decisions": [
-        {"branch": "local sink", "status": "pending", "scope": "coupling.grid.uptake", "reason": "Apply 1 − exp(−rate Δt) only to occupied destination bins once per interval. The external basis of this simplified split operator remains unverified and capture is deferred."}
+        {"branch": "local sink", "status": "pending", "scope": "coupling.grid.uptake", "reason": "Apply 1 − exp(−rate Δt) only to occupied destination bins once per interval. The external basis of this simplified split operator remains unverified and appears as pending when the operator runs, regardless of how many bins are occupied."}
       ],
       "calls": {
         "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
         "np.expm1": {"status": "reviewed", "reason": "Retain accuracy for small first-order transfer fractions."},
+        "selected": {"status": "reviewed", "reason": "Stage evidence for this scientific branch inside an explicit collection."},
         "wp.launch": {"status": "reviewed", "reason": "Transfer to the occupied material lane."}
       }
     },

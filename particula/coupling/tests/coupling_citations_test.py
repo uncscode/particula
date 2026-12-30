@@ -14,9 +14,10 @@ from particula.coupling.flows import (
     UniformFlow,
 )
 from particula.coupling.grid import FlowGrid
-from particula.coupling.grid_inventory import InventoryLayout
+from particula.coupling.grid_inventory import InventoryLayout, Uptake
 from particula.coupling.grid_run import GridRun, HostTransport, Release
 from particula.coupling.particle_dispersion import ParticleDispersion
+from particula.coupling.prescribed import DuneFlow, Sounding
 from particula.coupling.surface_emission import (
     BedPatch,
     DustClass,
@@ -36,14 +37,23 @@ def _record(mixing=None):
     )
 
 
-def _source(forcing, patch=BED, mode="binned", capacity=None):
-    return SurfaceEmission(
+def _source(
+    forcing,
+    patch=BED,
+    mode="binned",
+    capacity=None,
+    *,
+    flow=WIND,
+    drag=1,
+    source=SurfaceEmission,
+):
+    return source(
         forcing,
-        WIND,
+        flow,
         [patch],
         [DustClass("dust", 1, 1, 1e-6, 2500, (1,))],
         LAYOUT.materials,
-        drag_coefficient=1,
+        drag_coefficient=drag,
         reference_height=0.5,
         ejection_height=0.25,
         representation=mode,
@@ -166,6 +176,9 @@ def test_reference_dispersion_and_mixing():
     mix = StabilityMixing("D", -200)
     with citations.collect() as skipped:
         mix.coefficient(WIND, GRID, GRID.coordinates, 0)
+        mix.coefficient(WIND, GRID, GRID.coordinates, 99)
+        mix.coefficient(WIND, GRID, np.array([[-200, 0, 0]]), 1)
+        mix.coefficient(WIND, GRID, np.array([[-201, 0, 0]]), 2)
         gaussian_plume(-1, 0, 1, rate=1, wind=2, height=1, stability="D")
     assert not _observed(skipped)
     with citations.collect() as width:
@@ -217,6 +230,22 @@ def test_rejected_recording_discards_widths():
     assert _observed(replay) == {"coupling.grid.exchange"}
 
 
+def test_rejected_interval_discards_widths():
+    """Direct interval construction can fail after transverse mixing."""
+
+    class RejectVertical(StabilityMixing):
+        def coefficient(self, flow, grid, ref, axis):
+            result = super().coefficient(flow, grid, ref, axis)
+            if axis == 2:
+                raise ValueError("invalid vertical closure")
+            return result
+
+    with citations.collect() as failed:
+        with pytest.raises(ValueError, match="vertical closure"):
+            WIND.interval(GRID, 0, 1, RejectVertical("D", -200))
+    assert not _observed(failed)
+
+
 def test_inherited_exchange_and_motion():
     """Inheriting a numerical method preserves its evidence."""
 
@@ -256,3 +285,88 @@ def test_live_exchange_requires_completed_interval():
     with citations.collect() as accepted:
         GridRun(live, LAYOUT, [[2, 1], [0, 0]]).advance_interval(frame)
     assert _observed(accepted) == {"coupling.grid.exchange"}
+
+
+def test_walk_selection_requires_forward_time_and_native_selector():
+    """Exclude invalid direct intervals and replaced walk selection."""
+
+    class ForcedJumps(ParticleDispersion):
+        @staticmethod
+        def _uniform_cartesian(grid, frame, k, active):
+            return False
+
+    frame = _record(DirectionalMixing((0.1, 0, 0))).frames[0]
+    dry = replace(frame, dry_air_mass=np.ones(2), transfer=np.zeros((2, 6)))
+    walk = ParticleDispersion(1, 1)
+    with citations.collect() as skipped:
+        walk.coefficients(GRID, replace(frame, end=frame.start))
+        walk.coefficients(GRID, replace(dry, end=-1))
+        ForcedJumps(1, 1).coefficients(GRID, frame)
+    assert not _observed(skipped)
+    with citations.collect() as accepted:
+        k, jumps = walk.coefficients(GRID, dry)
+    assert jumps is None and k[0] == 0.1
+    assert _observed(accepted) == {"coupling.walk.cartesian"}
+
+
+def test_pending_pulse_and_uptake_remain_visible():
+    """Neither unsourced calculation should select the finite-bed law."""
+    column = Sounding([0, 100], [290, 285], [1e5, 9e4], [0, 0], [5, 5], [0, 0])
+    dune = DuneFlow(column, 10, 10, 100)
+    state = np.array([[2.0, 2.0, 1.0], [0.0, 0.0, 0.0]])
+    zeros = np.zeros_like(state)
+    run = GridRun(
+        _record(),
+        InventoryLayout(("gas",), ("dust",), ("soil",)),
+        state,
+        uptake=Uptake("gas", "dust", "soil", 1),
+        owner="host",
+    )
+    with citations.collect() as pending:
+        dune.pickup(
+            0,
+            reference_height=1,
+            drag_coefficient=0.01,
+            threshold=0.52,
+            available_mass=0.001,
+            pulse_mass=0.5,
+        )
+        run.advance(HostTransport(0, 0.25, state, zeros, zeros))
+    expected = {"coupling.dune.pickup", "coupling.grid.uptake"}
+    assert _observed(pending) == expected
+    data = pending.cite().data()
+    assert expected <= {
+        gap["scope"] for gaps in data["unresolved"].values() for gap in gaps
+    }
+    assert "ParticulaSurfaceEmission" not in data["works"]
+
+
+def test_source_requires_complete_finite_schedule():
+    """Apply the same acceptance boundary to motion, flux and sampled wind."""
+
+    class Inherited(SurfaceEmission):
+        pass
+
+    class Rejected(SurfaceEmission):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            raise ValueError("rejected after integration")
+
+    forcing = _record()
+    patch = replace(BED, start_threshold=1.5)
+    with citations.collect() as accepted:
+        _source(forcing, patch, source=Inherited)
+    assert _observed(accepted) == {
+        "coupling.emission.excess",
+        "coupling.emission.hysteresis",
+    }
+    with citations.collect() as failed:
+        with pytest.raises(ValueError, match="after integration"):
+            _source(forcing, patch, source=Rejected)
+    assert not _observed(failed)
+    extreme = UniformFlow((1e155, 0, 0), 290, 1e5, 0.005)
+    with citations.collect() as nonfinite:
+        with np.errstate(over="ignore"):
+            schedule = _source(forcing, patch, flow=extreme, drag=1e-4)
+    assert np.isinf(schedule.friction_velocity).all()
+    assert not _observed(nonfinite)

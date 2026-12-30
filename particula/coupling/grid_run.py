@@ -442,6 +442,7 @@ class GridRun:
             amount = fraction * self.state[:, gas] * (self.state[:, num] > 0)
             self.state[:, gas] -= amount
             self.state[:, mat] += amount
+        selected("coupling.grid.uptake")
 
     def _validate_host(self, f, h):
         if (h.start, h.end) != (f.start, f.end):

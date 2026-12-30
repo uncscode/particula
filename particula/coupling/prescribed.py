@@ -10,6 +10,7 @@ from dataclasses import dataclass, replace
 import numpy as np
 from scipy.integrate import solve_ivp
 
+from particula.coupling._citations import observed
 from particula.dynamics.parcel import RD, RV, ParcelInitialState, _initial_radii
 from particula.dynamics.parcel_trace import ParcelTrace
 from particula.flow.kinematic.dune import DuneWind
@@ -139,7 +140,8 @@ class DuneFlow(DuneWind):
             )
         u, v, _ = self.velocity(x, self.ground(x) + reference_height)
         friction = np.sqrt(drag_coefficient) * np.hypot(u, v)
-        return min(available_mass, pulse_mass) if friction > threshold else 0.0
+        mass = min(available_mass, pulse_mass) if friction > threshold else 0.0
+        return observed(mass, "coupling.dune.pickup")
 
 
 def make_parcel_trace(
