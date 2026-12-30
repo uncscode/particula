@@ -6,11 +6,13 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.gas._citations import gas_query
 from particula.util.validate_inputs import validate_inputs
 
 logger = logging.getLogger("particula")  # get instance of logger
 
 
+@gas_query("gas.thermal_conductivity")
 @validate_inputs({"temperature": "nonnegative"})
 def get_thermal_conductivity(
     temperature: Union[float, NDArray[np.float64]],
@@ -36,10 +38,12 @@ def get_thermal_conductivity(
         ``` py title="Example Usage"
         import particula as par
         par.gas.get_thermal_conductivity(300)
-        # ~0.449 W/(m·K)
+        # 0.02569 W/(m·K)
         ```
 
-    References:
-    - Seinfeld and Pandis, "Atmospheric Chemistry and Physics", Equation 17.54.
+    The source of the exact linear coefficients remains unverified.
     """
     return 1e-3 * (4.39 + 0.071 * temperature)
+
+
+_unobserved_conductivity = get_thermal_conductivity.__wrapped__

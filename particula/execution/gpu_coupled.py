@@ -14,6 +14,7 @@ import numpy as np
 import warp as wp
 
 from particula import _cpu_batch
+from particula._citation_guard import unqualified
 from particula.dynamics import (
     Coagulation,
     Dilution,
@@ -408,6 +409,7 @@ class GPUCoupledSimulation:
         for _ in range(steps):
             self.step()
 
+    @unqualified
     def _saturation(self, gas, temperature):
         pressure = np.column_stack(
             [

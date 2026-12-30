@@ -519,7 +519,7 @@ work, and unresolved entries include methods awaiting a verified source.
 | --- | --- | --- |
 | A, Brownian | Air viscosity and mean free path, particle Knudsen number, slip, mobility, mean thermal speed, collection length and pair kernel | The fixed-bin update and kernel implementation have pending references. |
 | B, Gopalakrishnan–Hogan | The same air, Knudsen and slip calculations, then friction, contact potential, enhancements, diffusive Knudsen number and dimensional conversion. These charges select both the hard-sphere fit and the attractive correction. | No Brownian kernel, mobility or mean thermal speed. Other charge patterns can select different terms. |
-| C, turbulent shear | Particula, dynamic air viscosity with its defaults, and discrete rates | The shear kernel and kinematic viscosity are unindexed. No shear paper follows from viscosity alone. |
+| C, turbulent shear | Particula, dynamic air viscosity with its defaults, kinematic viscosity and discrete rates | The shear kernel remains unindexed. No shear paper follows from viscosity alone. |
 
 A Brownian plus shear composite retains Brownian evidence and a gap for
 the shear child. A custom child can remain unverified even when it calls
@@ -623,6 +623,53 @@ remain unverified.
 Only positive, finite results from nonempty native inputs qualify.
 The report keeps all P1, P2 and P3 references available for author selection.
 
+### Distinguish supplied and computed viscosity
+
+At 300 K and a density of 1.2 kg/m³, both routes below give about
+1.5383 × 10⁻⁵ m²/s. Compute the supplied value before opening either
+collector so that each report describes just one route.
+
+```python
+from particula import citations, gas
+
+mu = gas.get_dynamic_viscosity(300.0)
+with citations.collect() as supplied:
+    nu = gas.get_kinematic_viscosity(mu, 1.2)
+with citations.collect() as computed:
+    air_nu = gas.get_kinematic_viscosity_via_system_state(300.0, 1.2)
+
+assert nu == air_nu
+assert "Sutherland1893Viscosity" not in supplied.cite().data()["works"]
+assert "Sutherland1893Viscosity" in computed.cite().data()["works"]
+```
+
+Both reports credit the [definition of kinematic viscosity](https://doi.org/10.1351/goldbook.K03395)
+(P3). Only the second records the temperature law and its air parameters.
+Supplying the reference values explicitly removes their default credit.
+
+### Check the gas law behind a result
+
+Collect direct gas queries separately when comparing methods. A turbulence
+scale takes its inputs as given. For instance, calculating RMS velocity
+also computes the Kolmogorov velocity, while the integral time helper
+accepts an existing speed. Air thermal conductivity still lacks a verified
+source for the exact linear fit.
+
+For pure vapor pressure, Antoine, Clausius–Clapeyron and the two Buck
+surfaces have separate uses. Automatic Buck selection credits ice below
+273.15 K and liquid at and above it. A temperature array can select both.
+Prescribed values, tables, the liquid polynomial and its logistic blend
+remain pending. The blend can evaluate a component with zero weight.
+
+For specific latent heat in J/kg, a positive linear branch and a subcritical
+power law have separate references. A supplied constant and zero limits
+remain pending. The Clausius–Clapeyron pressure calculation takes a molar
+enthalpy in J/mol and implies no specific latent heat strategy.
+
+These observations cover direct calculations. They do not establish which
+laws contributed to condensation, parcel, turbulent DNS or device results.
+A saved report can refresh references only for scopes it already observed.
+
 ### Cite a molecular mean free path
 
 At 298.15 K and 101325 Pa, the default air calculation gives about 66.48 nm.
@@ -664,8 +711,8 @@ leaves the implementation publication pending. These gas credits exclude
 condensation preflights, settling, particle diffusion, standalone shear
 queries, wall loss, ion attachment, parcel motion, inline formulas, cached
 values and device calculations. An [accepted native discrete CPU shear
-step](#save-the-evidence-for-each-accepted-run) can credit dynamic air
-viscosity. It does not calculate a molecular mean free path.
+step](#save-the-evidence-for-each-accepted-run) can credit both dynamic
+and kinematic viscosity. It does not calculate a molecular mean free path.
 
 ### Cite particle Knudsen and slip calculations
 

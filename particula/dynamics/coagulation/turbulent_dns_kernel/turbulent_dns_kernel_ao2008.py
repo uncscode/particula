@@ -13,6 +13,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from particula import gas, particles
+from particula._citation_guard import unqualified
 from particula.gas.properties.dynamic_viscosity import _unqualified_law
 from particula.gas.properties.mean_free_path import _unqualified_path
 from particula.util.validate_inputs import validate_inputs
@@ -102,6 +103,7 @@ def get_turbulent_dns_kernel_ao2008(
     return 2 * np.pi * collision_radius**2 * wr * g12
 
 
+@unqualified
 def get_turbulent_dns_kernel_ao2008_via_system_state(
     particle_radius: Union[float, NDArray[np.float64]],
     particle_density: Union[float, NDArray[np.float64]],

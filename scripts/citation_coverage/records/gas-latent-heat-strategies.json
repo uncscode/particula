@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "module": "particula/gas/latent_heat_strategies.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "gas-transport/methods.json",
+  "imports": [
+    "from abc import ABC, abstractmethod",
+    "from numpy.typing import NDArray",
+    "from particula.gas._citations import _finite, gas_query",
+    "from particula.gas.properties.dynamic_viscosity import _positive_real",
+    "from particula.util.validate_inputs import validate_inputs",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module binding", "status": "no-independent-claim", "reason": "Imports and public exports select no calculation. Only completed direct queries qualify."}
+      ],
+      "calls": {}
+    },
+    "_heat_uses": {
+      "decisions": [
+        {"branch": "strategy selection", "status": "no-independent-claim", "reason": "Only a native direct law qualifies. Validation, condensation plans and inline device evaluations supply no direct evidence."}
+      ],
+      "calls": {
+        "_active_heat": {"status": "reviewed", "reason": "Keep a separate pending limit when only part of the array follows the fitted law."},
+        "_finite": {"status": "reviewed", "reason": "Check for nonempty finite native values."},
+        "_positive_real": {"status": "reviewed", "reason": "Check native positive finite operands without coercing opaque values."},
+        "all": {"status": "reviewed", "reason": "Require every supplied operand to qualify."},
+        "np.asarray": {"status": "reviewed", "reason": "Read scalar or array values for the branch or shape in use."},
+        "type": {"status": "reviewed", "reason": "Check the concrete input or strategy type."}
+      }
+    },
+    "_active_heat": {
+      "decisions": [
+        {"branch": "mixed temperatures", "status": "no-independent-claim", "reason": "Distinguish positive linear outputs and subcritical power evaluations from zero limits."}
+      ],
+      "calls": {
+        "np.all": {"status": "reviewed", "reason": "Check whether every element selects this branch."},
+        "np.any": {"status": "reviewed", "reason": "Check whether any element selects this branch."}
+      }
+    },
+    "LatentHeatStrategy": {
+      "decisions": [
+        {"branch": "interface", "status": "no-independent-claim", "reason": "Defining the strategy or abstract method selects no law."}
+      ],
+      "calls": {}
+    },
+    "LatentHeatStrategy.latent_heat": {
+      "decisions": [
+        {"branch": "interface", "status": "no-independent-claim", "reason": "Defining the strategy or abstract method selects no law."}
+      ],
+      "calls": {}
+    },
+    "ConstantLatentHeat": {
+      "decisions": [
+        {"branch": "interface", "status": "no-independent-claim", "reason": "Defining the strategy or abstract method selects no law."}
+      ],
+      "calls": {}
+    },
+    "ConstantLatentHeat.__init__": {
+      "decisions": [
+        {"branch": "configuration", "status": "no-independent-claim", "reason": "Prepare or inspect the strategy without evaluating its temperature law."}
+      ],
+      "calls": {
+        "validate_inputs": {"status": "reviewed", "reason": "Apply the original argument constraints before evaluating the formula."}
+      }
+    },
+    "ConstantLatentHeat.latent_heat": {
+      "decisions": [
+        {"branch": "direct query", "status": "pending", "reason": "A scalar or broadcast J/kg value is supplied by the caller. No temperature fit is evaluated.", "scope": "gas.latent_heat.constant"}
+      ],
+      "calls": {
+        "float": {"status": "reviewed", "reason": "Convert a scalar without changing units."},
+        "gas_query": {"status": "reviewed", "reason": "Enroll a successful explicit query and mask nested observations."},
+        "np.asarray": {"status": "reviewed", "reason": "Read scalar or array values for the branch or shape in use."},
+        "np.full_like": {"status": "reviewed", "reason": "Fill the temperature shape with a constant J/kg value."}
+      }
+    },
+    "LinearLatentHeat": {
+      "decisions": [
+        {"branch": "interface", "status": "no-independent-claim", "reason": "Defining the strategy or abstract method selects no law."}
+      ],
+      "calls": {}
+    },
+    "LinearLatentHeat.__init__": {
+      "decisions": [
+        {"branch": "configuration", "status": "no-independent-claim", "reason": "Prepare or inspect the strategy without evaluating its temperature law."}
+      ],
+      "calls": {
+        "validate_inputs": {"status": "reviewed", "reason": "Apply the original argument constraints before evaluating the formula."}
+      }
+    },
+    "LinearLatentHeat.latent_heat": {
+      "decisions": [
+        {"branch": "direct query", "status": "mapped", "reason": "Positive linear outputs use the specified slope in J/(kg·K) and reference in J/kg.", "scope": "gas.latent_heat.linear"},
+        {"branch": "floor", "status": "pending", "reason": "Zero outputs are kept separate from the positive branch.", "scope": "gas.latent_heat.zero_limit"}
+      ],
+      "calls": {
+        "float": {"status": "reviewed", "reason": "Convert a scalar without changing units."},
+        "gas_query": {"status": "reviewed", "reason": "Enroll a successful explicit query and mask nested observations."},
+        "np.asarray": {"status": "reviewed", "reason": "Read scalar or array values for the branch or shape in use."},
+        "np.maximum": {"status": "reviewed", "reason": "Apply the zero floor to the linear fit."}
+      }
+    },
+    "PowerLawLatentHeat": {
+      "decisions": [
+        {"branch": "interface", "status": "no-independent-claim", "reason": "Defining the strategy or abstract method selects no law."}
+      ],
+      "calls": {}
+    },
+    "PowerLawLatentHeat.__init__": {
+      "decisions": [
+        {"branch": "configuration", "status": "no-independent-claim", "reason": "Prepare or inspect the strategy without evaluating its temperature law."}
+      ],
+      "calls": {
+        "validate_inputs": {"status": "reviewed", "reason": "Apply the original argument constraints before evaluating the formula."}
+      }
+    },
+    "PowerLawLatentHeat.latent_heat": {
+      "decisions": [
+        {"branch": "direct query", "status": "mapped", "reason": "Only positive T below Tc uses the power law. The reference is a J/kg amplitude and beta is supplied.", "scope": "gas.latent_heat.power"},
+        {"branch": "critical limit", "status": "pending", "reason": "At or above Tc the result is zero even for beta = 0. Negative temperature clipping is outside observed coverage.", "scope": "gas.latent_heat.zero_limit"}
+      ],
+      "calls": {
+        "float": {"status": "reviewed", "reason": "Convert a scalar without changing units."},
+        "gas_query": {"status": "reviewed", "reason": "Enroll a successful explicit query and mask nested observations."},
+        "np.any": {"status": "reviewed", "reason": "Check whether any element selects this branch."},
+        "np.asarray": {"status": "reviewed", "reason": "Read scalar or array values for the branch or shape in use."},
+        "np.clip": {"status": "reviewed", "reason": "Limit reduced temperature to the unit interval."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Initialize the zero branch at and above critical temperature."}
+      }
+    }
+  }
+}

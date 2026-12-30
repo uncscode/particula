@@ -9,7 +9,32 @@
     {"id": "gas.viscosity.reference_temperature", "kind": "method", "parents": ["gas.transport"]},
     {"id": "gas.mean_free_path", "kind": "method", "parents": ["gas.transport"]},
     {"id": "gas.mean_free_path.numpy", "kind": "implementation", "parents": ["gas.mean_free_path"], "pending": "No contributor publication for the scalar and NumPy mean free path implementation has been verified."},
-    {"id": "gas.mean_free_path.air_molar_mass", "kind": "method", "parents": ["gas.transport"]}
+    {"id": "gas.mean_free_path.air_molar_mass", "kind": "method", "parents": ["gas.transport"]},
+    {"id": "gas.viscosity.kinematic", "kind": "method", "parents": ["gas.transport"]},
+    {"id": "gas.turbulence.kolmogorov_time", "kind": "method", "parents": ["gas.transport"]},
+    {"id": "gas.turbulence.kolmogorov_length", "kind": "method", "parents": ["gas.transport"]},
+    {"id": "gas.turbulence.kolmogorov_velocity", "kind": "method", "parents": ["gas.transport"]},
+    {"id": "gas.turbulence.rms_velocity", "kind": "method", "parents": ["gas.transport"]},
+    {"id": "gas.turbulence.lagrangian_time", "kind": "method", "parents": ["gas.transport"]},
+    {"id": "gas.turbulence.eulerian_length", "kind": "method", "parents": ["gas.transport"]},
+    {"id": "gas.turbulence.acceleration_variance", "kind": "method", "parents": ["gas.transport"]},
+    {"id": "gas.turbulence.lagrangian_taylor_time", "kind": "method", "parents": ["gas.transport"]},
+    {"id": "gas.turbulence.taylor_length", "kind": "method", "parents": ["gas.transport"]},
+    {"id": "gas.turbulence.taylor_reynolds", "kind": "method", "parents": ["gas.transport"]},
+    {"id": "gas.thermodynamics", "kind": "family", "parents": ["particula"], "pending": "No single work applies to all vapor pressure and latent heat laws."},
+    {"id": "gas.vapor_pressure.antoine", "kind": "method", "parents": ["gas.thermodynamics"]},
+    {"id": "gas.vapor_pressure.clausius_clapeyron", "kind": "method", "parents": ["gas.thermodynamics"]},
+    {"id": "gas.vapor_pressure.buck.ice", "kind": "method", "parents": ["gas.thermodynamics"]},
+    {"id": "gas.vapor_pressure.buck.liquid", "kind": "method", "parents": ["gas.thermodynamics"]},
+    {"id": "gas.latent_heat.linear", "kind": "method", "parents": ["gas.thermodynamics"]},
+    {"id": "gas.latent_heat.power", "kind": "method", "parents": ["gas.thermodynamics"]},
+    {"id": "gas.thermal_conductivity", "kind": "method", "parents": ["gas.transport"], "pending": "The exact air fit 0.001 (4.39 + 0.071 T) in W/(m·K) has no verified source."},
+    {"id": "gas.vapor_pressure.constant", "kind": "method", "parents": ["gas.thermodynamics"], "pending": "The prescribed pressure in Pa has no intrinsic data source."},
+    {"id": "gas.vapor_pressure.table", "kind": "method", "parents": ["gas.thermodynamics"], "pending": "Table provenance and a reference for linear interpolation with fixed endpoints are unverified."},
+    {"id": "gas.vapor_pressure.liquid_polynomial", "kind": "method", "parents": ["gas.thermodynamics"], "pending": "The attribution and coefficients of the five-term liquid log pressure polynomial are unverified."},
+    {"id": "gas.vapor_pressure.hybrid", "kind": "method", "parents": ["gas.thermodynamics"], "pending": "The logistic blend of the liquid polynomial and Clausius-Clapeyron has no verified source."},
+    {"id": "gas.latent_heat.constant", "kind": "method", "parents": ["gas.thermodynamics"], "pending": "The prescribed specific latent heat has no intrinsic data source."},
+    {"id": "gas.latent_heat.zero_limit", "kind": "method", "parents": ["gas.thermodynamics"], "pending": "No source has been verified for clipping or returning zero at and above the critical temperature."}
   ],
   "rules": [
     {
@@ -59,6 +84,142 @@
       "priority": "P3",
       "locator": "Part 1, §1.2.4, p. 9, Eq. (21) and following text, with Table 3 on p. 3",
       "evidence": "The adopted composition of dry air at sea level gives M₀ = 28.9644 kg/kmol = 0.0289644 kg/mol. Only the omitted molar mass selects this value. The calculation uses Particula’s gas constant."
+    },
+    {
+      "scope": "gas.viscosity.kinematic",
+      "work": "IUPAC2025KinematicViscosity",
+      "category": "Definition",
+      "priority": "P3",
+      "locator": "Gold Book, entry K03395",
+      "evidence": "Dividing dynamic viscosity in Pa·s by fluid density in kg/m³ gives kinematic viscosity in m²/s. This definition applies whether viscosity was supplied or calculated."
+    },
+    {
+      "scope": "gas.turbulence.kolmogorov_time",
+      "work": "Ayala2008Theory",
+      "category": "Definition",
+      "priority": "P3",
+      "locator": "p. 39, Table 2, τₖ",
+      "evidence": "The dissipation time in seconds is √(ν/ε) for kinematic viscosity ν and dissipation per unit mass ε."
+    },
+    {
+      "scope": "gas.turbulence.kolmogorov_length",
+      "work": "Ayala2008Theory",
+      "category": "Definition",
+      "priority": "P3",
+      "locator": "p. 39, Table 2, η",
+      "evidence": "The dissipative length in metres is (ν³/ε)^(1/4)."
+    },
+    {
+      "scope": "gas.turbulence.kolmogorov_velocity",
+      "work": "Ayala2008Theory",
+      "category": "Definition",
+      "priority": "P3",
+      "locator": "p. 39, Table 2, vₖ",
+      "evidence": "The dissipative speed in m/s is (νε)^(1/4)."
+    },
+    {
+      "scope": "gas.turbulence.rms_velocity",
+      "work": "Ayala2008Theory",
+      "category": "Definition",
+      "priority": "P3",
+      "locator": "p. 39, Table 2, u′",
+      "evidence": "The one-component RMS velocity is vₖ √Rλ / 15^(1/4) in isotropic turbulence."
+    },
+    {
+      "scope": "gas.turbulence.lagrangian_time",
+      "work": "Ayala2008Theory",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "p. 39, Table 2, T_L and p. 17 after Eq. (57)",
+      "evidence": "The modeled Lagrangian integral time is u′²/ε in seconds."
+    },
+    {
+      "scope": "gas.turbulence.eulerian_length",
+      "work": "Ayala2008Theory",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "p. 39, Table 2, Lₑ",
+      "evidence": "The model estimates the Eulerian integral length in metres as 0.5 u′³/ε."
+    },
+    {
+      "scope": "gas.turbulence.acceleration_variance",
+      "work": "Ayala2008Theory",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "p. 39, Table 2, a₀ and Eq. (26)",
+      "evidence": "The dimensionless fit is (11 + 7Rλ)/(205 + Rλ). Particula evaluates the fit at Rλ plus a numerical offset. The offset is outside the fit."
+    },
+    {
+      "scope": "gas.turbulence.lagrangian_taylor_time",
+      "work": "Ayala2008Theory",
+      "category": "Definition",
+      "priority": "P3",
+      "locator": "p. 39, Table 2, τ_T and Eq. (59)",
+      "evidence": "The Lagrangian Taylor time is τₖ √(2Rλ/(√15 a₀)) in seconds, using the supplied normalized acceleration variance."
+    },
+    {
+      "scope": "gas.turbulence.taylor_length",
+      "work": "Ayala2008Theory",
+      "category": "Definition",
+      "priority": "P3",
+      "locator": "p. 39, Table 2, λ",
+      "evidence": "The longitudinal Taylor length for isotropic turbulence is u′ √(15ν/ε) in metres."
+    },
+    {
+      "scope": "gas.turbulence.taylor_reynolds",
+      "work": "Ayala2008Theory",
+      "category": "Definition",
+      "priority": "P3",
+      "locator": "p. 39, Table 2, u′, vₖ and λ",
+      "evidence": "Eliminating ε between the three flow relations gives Rλ = u′λ/ν. This dimensionless definition uses the supplied Taylor length."
+    },
+    {
+      "scope": "gas.vapor_pressure.antoine",
+      "work": "NISTWaterAntoine",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "Antoine Equation Parameters, equation and units above the table",
+      "evidence": "The base-10 form uses T in K. For the displayed bar convention, c = −C, b = B and a = A + log10(100000/133.322387415) give the Particula mmHg convention with denominator T − c. Only the form applies. No water coefficients are inferred."
+    },
+    {
+      "scope": "gas.vapor_pressure.clausius_clapeyron",
+      "work": "Flowers2019Chemistry",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "Section 10.3, two-point Clausius-Clapeyron equation",
+      "evidence": "For ideal vapor, negligible liquid volume and constant molar enthalpy L, the reference pressure is scaled by exp[(L/R)(1/T₀ − 1/T)]. L is in J/mol. No mass-specific latent heat strategy is implied."
+    },
+    {
+      "scope": "gas.vapor_pressure.buck.ice",
+      "work": "Buck2012CR1A",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "Appendix 1, p. 21, Note 1, f1 over ice",
+      "evidence": "The ice fit uses a, b, c and d of 6.1115, 23.036, 279.82 and 333.7 with Celsius temperature. Particula sets the enhancement factor to unity and converts millibars to Pa. This supports the coefficients alone, including when used outside their fitted range."
+    },
+    {
+      "scope": "gas.vapor_pressure.buck.liquid",
+      "work": "Buck2012CR1A",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "Appendix 1, p. 21, Note 1, f1 over water",
+      "evidence": "The liquid fit uses a, b, c and d of 6.1121, 18.678, 257.14 and 234.5 with Celsius temperature. Particula sets the enhancement factor to unity and converts millibars to Pa. This supports the coefficients alone, including when used outside their fitted range."
+    },
+    {
+      "scope": "gas.latent_heat.linear",
+      "work": "Ambaum2010ThermalPhysics",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "p. 56, Eqs. (3.63)–(3.64)",
+      "evidence": "With constant heat capacities, L(T) = L₀ − slope (T − T₀) in J/kg when slope is the liquid minus vapor specific heat. The relation supports the linear form only. The chosen slope and zero floor are separate choices."
+    },
+    {
+      "scope": "gas.latent_heat.power",
+      "work": "NISTEnthalpyVaporization",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "Alternative 1, Yaws.VaporizationH",
+      "evidence": "Below the critical temperature the law has the form A (1 − T/Tc)^n. Particula uses a mass-specific amplitude A in J/kg and exponent beta. Neither parameter nor the clipping policy is prescribed here."
     }
   ]
 }

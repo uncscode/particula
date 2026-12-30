@@ -44,5 +44,79 @@
     ],
     "issued": {"date-parts": [[1976, 10]]},
     "URL": "https://ntrs.nasa.gov/citations/19770009539"
+  },
+  {
+    "id": "IUPAC2025KinematicViscosity",
+    "type": "document",
+    "title": "Kinematic viscosity",
+    "author": [{"literal": "International Union of Pure and Applied Chemistry"}],
+    "issued": {"date-parts": [[2025]]},
+    "container-title": "IUPAC Compendium of Chemical Terminology",
+    "edition": "5",
+    "DOI": "10.1351/goldbook.K03395",
+    "URL": "https://goldbook.iupac.org/terms/view/K03395"
+  },
+  {
+    "id": "Ayala2008Theory",
+    "type": "article-journal",
+    "title": "Effects of turbulence on the geometric collision rate of sedimenting droplets. Part 2. Theory and parameterization",
+    "author": [
+      {"family": "Ayala", "given": "Orlando"},
+      {"family": "Rosa", "given": "Bogdan"},
+      {"family": "Wang", "given": "Lian-Ping"}
+    ],
+    "issued": {"date-parts": [[2008, 7, 31]]},
+    "container-title": "New Journal of Physics",
+    "volume": "10",
+    "page": "075016",
+    "DOI": "10.1088/1367-2630/10/7/075016",
+    "URL": "https://research.me.udel.edu/lwang/reprints/njp8_7_075016.pdf"
+  },
+  {
+    "id": "NISTWaterAntoine",
+    "type": "document",
+    "title": "Water",
+    "author": [{"literal": "National Institute of Standards and Technology"}],
+    "container-title": "NIST Chemistry WebBook",
+    "URL": "https://webbook.nist.gov/cgi/cbook.cgi?ID=C7732185&Plot=&Type=ANTOINE"
+  },
+  {
+    "id": "Flowers2019Chemistry",
+    "type": "book",
+    "title": "Chemistry 2e",
+    "author": [
+      {"family": "Flowers", "given": "Paul"},
+      {"family": "Theopold", "given": "Klaus"},
+      {"family": "Langley", "given": "Richard"},
+      {"family": "Robinson", "given": "William R."}
+    ],
+    "issued": {"date-parts": [[2019, 2, 14]]},
+    "publisher": "OpenStax",
+    "URL": "https://openstax.org/books/chemistry-2e/pages/10-3-phase-transitions"
+  },
+  {
+    "id": "Buck2012CR1A",
+    "type": "document",
+    "title": "Model CR-1A Hygrometer with Autofill Operating Manual",
+    "author": [{"literal": "Buck Research Instruments, LLC"}],
+    "issued": {"date-parts": [[2012, 5]]},
+    "URL": "https://www.hygrometers.com/wp-content/uploads/CR-1A-users-manual-2009-12.pdf"
+  },
+  {
+    "id": "Ambaum2010ThermalPhysics",
+    "type": "book",
+    "title": "Thermal Physics of the Atmosphere",
+    "author": [{"family": "Ambaum", "given": "Maarten H. P."}],
+    "issued": {"date-parts": [[2010]]},
+    "publisher": "John Wiley & Sons",
+    "ISBN": "9780470745151"
+  },
+  {
+    "id": "NISTEnthalpyVaporization",
+    "type": "document",
+    "title": "Enthalpy of Vaporization (Liquid/Gas)",
+    "author": [{"literal": "National Institute of Standards and Technology"}],
+    "container-title": "ThermoData Engine",
+    "URL": "https://trc.nist.gov/TDE/TDE_Help/Eqns-Pure-Hvap.htm"
   }
 ]

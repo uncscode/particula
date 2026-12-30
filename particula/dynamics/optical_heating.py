@@ -6,6 +6,7 @@ from json import dumps
 import numpy as np
 from scipy.constants import Stefan_Boltzmann
 
+from particula._citation_guard import unqualified
 from particula.box_process import BoxProcess
 from particula.extension_fields import FieldSpec
 from particula.gas.vapor_pressure_strategies import WaterBuckStrategy
@@ -58,6 +59,7 @@ class HeatingPhysics:
             )
 
 
+@unqualified
 def heating_step(
     radius,
     water,

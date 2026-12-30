@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "module": "particula/gas/properties/thermal_conductivity.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "gas-transport/methods.json",
+  "imports": [
+    "from numpy.typing import NDArray",
+    "from particula.gas._citations import gas_query",
+    "from particula.util.validate_inputs import validate_inputs",
+    "from typing import Union",
+    "import logging",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module binding", "status": "no-independent-claim", "reason": "Imports and public exports select no calculation. Only completed direct queries qualify."}
+      ],
+      "calls": {
+        "logging.getLogger": {"status": "reviewed", "reason": "Bind the module logger."}
+      }
+    },
+    "get_thermal_conductivity": {
+      "decisions": [
+        {"branch": "direct query", "status": "pending", "reason": "For T in K the near-surface air fit gives 0.02569 W/(m·K) at 300 K. The exact coefficients need verification. Internal condensation and parcel calls remain outside direct observation.", "scope": "gas.thermal_conductivity"}
+      ],
+      "calls": {
+        "gas_query": {"status": "reviewed", "reason": "Enroll a successful explicit query and mask nested observations."},
+        "validate_inputs": {"status": "reviewed", "reason": "Apply the original argument constraints before evaluating the formula."}
+      }
+    }
+  }
+}

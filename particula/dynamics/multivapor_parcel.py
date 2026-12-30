@@ -14,7 +14,7 @@ from numpy.typing import NDArray
 from scipy.integrate import Radau
 
 from particula.gas.properties.thermal_conductivity import (
-    get_thermal_conductivity,
+    _unobserved_conductivity as get_thermal_conductivity,
 )
 from particula.particles.activity_strategies import ActivityStrategy
 from particula.util.constants import (

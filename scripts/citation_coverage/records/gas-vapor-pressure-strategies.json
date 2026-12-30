@@ -1,0 +1,253 @@
+{
+  "schema_version": 1,
+  "module": "particula/gas/vapor_pressure_strategies.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "gas-transport/methods.json",
+  "imports": [
+    "from abc import ABC, abstractmethod",
+    "from numpy.typing import NDArray",
+    "from particula._citation_guard import unqualified",
+    "from particula.gas._citations import gas_query",
+    "from particula.gas.properties.concentration_function import get_concentration_from_pressure",
+    "from particula.gas.properties.dynamic_viscosity import _positive_real",
+    "from particula.gas.properties.pressure_function import get_partial_pressure",
+    "from particula.gas.properties.vapor_pressure_module import _validate_buck_phase, get_antoine_vapor_pressure, get_buck_vapor_pressure, get_clausius_clapeyron_vapor_pressure",
+    "from typing import Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module binding", "status": "no-independent-claim", "reason": "Imports and public exports select no calculation. Only completed direct queries qualify."}
+      ],
+      "calls": {}
+    },
+    "_pending_pressure": {
+      "decisions": [
+        {"branch": "unverified pressure laws", "status": "no-independent-claim", "reason": "Identify the native strategy without assigning a data source to its parameters."}
+      ],
+      "calls": {
+        "_positive_real": {"status": "reviewed", "reason": "Check native positive finite operands without coercing opaque values."},
+        "type": {"status": "reviewed", "reason": "Check the concrete input or strategy type."}
+      }
+    },
+    "VaporPressureStrategy": {
+      "decisions": [
+        {"branch": "interface", "status": "no-independent-claim", "reason": "Defining the strategy or abstract method selects no law."}
+      ],
+      "calls": {}
+    },
+    "VaporPressureStrategy.partial_pressure": {
+      "decisions": [
+        {"branch": "derived quantity", "status": "outside-scope", "reason": "Ideal gas conversions and saturation ratios are separate from a direct pure pressure query. Nested pressure calls are masked."}
+      ],
+      "calls": {
+        "get_partial_pressure": {"status": "reviewed", "reason": "Delegate to the ideal gas conversion outside vapor pressure law coverage."}
+      }
+    },
+    "VaporPressureStrategy.concentration": {
+      "decisions": [
+        {"branch": "derived quantity", "status": "outside-scope", "reason": "Ideal gas conversions and saturation ratios are separate from a direct pure pressure query. Nested pressure calls are masked."}
+      ],
+      "calls": {
+        "get_concentration_from_pressure": {"status": "reviewed", "reason": "Delegate to the inverse ideal gas conversion."}
+      }
+    },
+    "VaporPressureStrategy.saturation_ratio": {
+      "decisions": [
+        {"branch": "derived quantity", "status": "outside-scope", "reason": "Ideal gas conversions and saturation ratios are separate from a direct pure pressure query. Nested pressure calls are masked."}
+      ],
+      "calls": {
+        "self.partial_pressure": {"status": "reviewed", "reason": "Compute ambient partial pressure outside the direct saturation law."},
+        "self.pure_vapor_pressure": {"status": "reviewed", "reason": "Dispatch within a masked composite query."}
+      }
+    },
+    "VaporPressureStrategy.saturation_concentration": {
+      "decisions": [
+        {"branch": "derived quantity", "status": "outside-scope", "reason": "Ideal gas conversions and saturation ratios are separate from a direct pure pressure query. Nested pressure calls are masked."}
+      ],
+      "calls": {
+        "self.concentration": {"status": "reviewed", "reason": "Convert the selected pressure to mass concentration."},
+        "self.pure_vapor_pressure": {"status": "reviewed", "reason": "Dispatch within a masked composite query."}
+      }
+    },
+    "VaporPressureStrategy.pure_vapor_pressure": {
+      "decisions": [
+        {"branch": "interface", "status": "no-independent-claim", "reason": "Defining the strategy or abstract method selects no law."}
+      ],
+      "calls": {}
+    },
+    "ConstantVaporPressureStrategy": {
+      "decisions": [
+        {"branch": "interface", "status": "no-independent-claim", "reason": "Defining the strategy or abstract method selects no law."}
+      ],
+      "calls": {}
+    },
+    "ConstantVaporPressureStrategy.__init__": {
+      "decisions": [
+        {"branch": "configuration", "status": "no-independent-claim", "reason": "Prepare or inspect the strategy without evaluating its temperature law."}
+      ],
+      "calls": {}
+    },
+    "ConstantVaporPressureStrategy.pure_vapor_pressure": {
+      "decisions": [
+        {"branch": "direct query", "status": "pending", "reason": "Broadcast supplied Pa values. The saturation concentration builder can also prescribe this constant through an ideal gas conversion.", "scope": "gas.vapor_pressure.constant"}
+      ],
+      "calls": {
+        "gas_query": {"status": "reviewed", "reason": "Enroll a successful explicit query and mask nested observations."},
+        "np.broadcast_shapes": {"status": "reviewed", "reason": "Determine the common result shape."},
+        "np.full": {"status": "reviewed", "reason": "Broadcast the supplied pressure in Pa."},
+        "np.shape": {"status": "reviewed", "reason": "Inspect the supplied shape."}
+      }
+    },
+    "AntoineVaporPressureStrategy": {
+      "decisions": [
+        {"branch": "interface", "status": "no-independent-claim", "reason": "Defining the strategy or abstract method selects no law."}
+      ],
+      "calls": {}
+    },
+    "AntoineVaporPressureStrategy.__init__": {
+      "decisions": [
+        {"branch": "configuration", "status": "no-independent-claim", "reason": "Prepare or inspect the strategy without evaluating its temperature law."}
+      ],
+      "calls": {}
+    },
+    "AntoineVaporPressureStrategy.pure_vapor_pressure": {
+      "decisions": [
+        {"branch": "delegation", "status": "no-independent-claim", "reason": "Only the selected pressure helper supplies method evidence."}
+      ],
+      "calls": {
+        "get_antoine_vapor_pressure": {"status": "reviewed", "reason": "Delegate to the reviewed Antoine helper with the supplied coefficients."}
+      }
+    },
+    "ClausiusClapeyronStrategy": {
+      "decisions": [
+        {"branch": "interface", "status": "no-independent-claim", "reason": "Defining the strategy or abstract method selects no law."}
+      ],
+      "calls": {}
+    },
+    "ClausiusClapeyronStrategy.__init__": {
+      "decisions": [
+        {"branch": "configuration", "status": "no-independent-claim", "reason": "Prepare or inspect the strategy without evaluating its temperature law."}
+      ],
+      "calls": {}
+    },
+    "ClausiusClapeyronStrategy.pure_vapor_pressure": {
+      "decisions": [
+        {"branch": "delegation", "status": "no-independent-claim", "reason": "Only the selected pressure helper supplies method evidence."}
+      ],
+      "calls": {
+        "get_clausius_clapeyron_vapor_pressure": {"status": "reviewed", "reason": "Delegate to the reviewed molar enthalpy helper."}
+      }
+    },
+    "WaterBuckStrategy": {
+      "decisions": [
+        {"branch": "interface", "status": "no-independent-claim", "reason": "Defining the strategy or abstract method selects no law."}
+      ],
+      "calls": {}
+    },
+    "WaterBuckStrategy.__init__": {
+      "decisions": [
+        {"branch": "configuration", "status": "no-independent-claim", "reason": "Prepare or inspect the strategy without evaluating its temperature law."}
+      ],
+      "calls": {}
+    },
+    "WaterBuckStrategy.phase": {
+      "decisions": [
+        {"branch": "configuration", "status": "no-independent-claim", "reason": "Prepare or inspect the strategy without evaluating its temperature law."}
+      ],
+      "calls": {}
+    },
+    "WaterBuckStrategy.phase[2]": {
+      "decisions": [
+        {"branch": "configuration", "status": "no-independent-claim", "reason": "Prepare or inspect the strategy without evaluating its temperature law."}
+      ],
+      "calls": {
+        "_validate_buck_phase": {"status": "reviewed", "reason": "Validate the explicit surface or automatic selection."}
+      }
+    },
+    "WaterBuckStrategy.pure_vapor_pressure": {
+      "decisions": [
+        {"branch": "delegation", "status": "no-independent-claim", "reason": "Only the selected pressure helper supplies method evidence."}
+      ],
+      "calls": {
+        "get_buck_vapor_pressure": {"status": "reviewed", "reason": "Delegate with the selected phase."}
+      }
+    },
+    "TableVaporPressureStrategy": {
+      "decisions": [
+        {"branch": "interface", "status": "no-independent-claim", "reason": "Defining the strategy or abstract method selects no law."}
+      ],
+      "calls": {}
+    },
+    "TableVaporPressureStrategy.__init__": {
+      "decisions": [
+        {"branch": "configuration", "status": "no-independent-claim", "reason": "Prepare or inspect the strategy without evaluating its temperature law."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs before returning a value."},
+        "np.argsort": {"status": "reviewed", "reason": "Order tabulated temperatures and pressures together."},
+        "np.asarray": {"status": "reviewed", "reason": "Read scalar or array values for the branch or shape in use."}
+      }
+    },
+    "TableVaporPressureStrategy.pure_vapor_pressure": {
+      "decisions": [
+        {"branch": "direct query", "status": "pending", "reason": "Interpolate Pa against K with fixed endpoints outside the table. The caller owns the table.", "scope": "gas.vapor_pressure.table"}
+      ],
+      "calls": {
+        "gas_query": {"status": "reviewed", "reason": "Enroll a successful explicit query and mask nested observations."},
+        "np.asarray": {"status": "reviewed", "reason": "Read scalar or array values for the branch or shape in use."},
+        "np.interp": {"status": "reviewed", "reason": "Interpolate linearly and extend the endpoints."}
+      }
+    },
+    "ArblasterLiquidVaporPressureStrategy": {
+      "decisions": [
+        {"branch": "interface", "status": "no-independent-claim", "reason": "Defining the strategy or abstract method selects no law."}
+      ],
+      "calls": {}
+    },
+    "ArblasterLiquidVaporPressureStrategy.__init__": {
+      "decisions": [
+        {"branch": "configuration", "status": "no-independent-claim", "reason": "Prepare or inspect the strategy without evaluating its temperature law."}
+      ],
+      "calls": {}
+    },
+    "ArblasterLiquidVaporPressureStrategy.pure_vapor_pressure": {
+      "decisions": [
+        {"branch": "direct query", "status": "pending", "reason": "The five coefficients define ln(P/bar) in powers of K, inverse K and log temperature. Multiply bar by 10⁵ to get Pa.", "scope": "gas.vapor_pressure.liquid_polynomial"}
+      ],
+      "calls": {
+        "gas_query": {"status": "reviewed", "reason": "Enroll a successful explicit query and mask nested observations."},
+        "np.exp": {"status": "reviewed", "reason": "Exponentiate the expression in natural units."},
+        "np.log": {"status": "reviewed", "reason": "Form the natural logarithm of temperature in kelvin."}
+      }
+    },
+    "LiquidClausiusHybridStrategy": {
+      "decisions": [
+        {"branch": "interface", "status": "no-independent-claim", "reason": "Defining the strategy or abstract method selects no law."}
+      ],
+      "calls": {}
+    },
+    "LiquidClausiusHybridStrategy.__init__": {
+      "decisions": [
+        {"branch": "configuration", "status": "no-independent-claim", "reason": "Prepare or inspect the strategy without evaluating its temperature law."}
+      ],
+      "calls": {
+        "ArblasterLiquidVaporPressureStrategy": {"status": "reviewed", "reason": "Configure the low-temperature polynomial."},
+        "ClausiusClapeyronStrategy": {"status": "reviewed", "reason": "Configure the high-temperature exponential."}
+      }
+    },
+    "LiquidClausiusHybridStrategy.pure_vapor_pressure": {
+      "decisions": [
+        {"branch": "direct query", "status": "pending", "reason": "The logistic blend in Pa masks both component calls. An evaluated exponential can have zero weight. Independent component attribution remains unresolved.", "scope": "gas.vapor_pressure.hybrid"}
+      ],
+      "calls": {
+        "gas_query": {"status": "reviewed", "reason": "Enroll a successful explicit query and mask nested observations."},
+        "np.array": {"status": "reviewed", "reason": "Form the temperature array for the calculation."},
+        "np.exp": {"status": "reviewed", "reason": "Exponentiate the expression in natural units."},
+        "self.clausius_strategy.pure_vapor_pressure": {"status": "reviewed", "reason": "Evaluate the exponential inside the blend, without independent credit."},
+        "self.liquid_strategy.pure_vapor_pressure": {"status": "reviewed", "reason": "Evaluate the liquid polynomial inside the blend, without independent credit."}
+      }
+    }
+  }
+}

@@ -15,7 +15,7 @@ from scipy.optimize import brentq, fminbound
 
 from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity
 from particula.gas.properties.kinematic_viscosity import (
-    get_kinematic_viscosity,
+    _unobserved_conversion as get_kinematic_viscosity,
 )
 from particula.gas.properties.mean_free_path import (
     _unobserved_path,

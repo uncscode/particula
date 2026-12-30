@@ -12,9 +12,11 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.gas._citations import gas_query
 from particula.util.validate_inputs import validate_inputs
 
 
+@gas_query("gas.turbulence.kolmogorov_time")
 @validate_inputs(
     {"kinematic_viscosity": "positive", "turbulent_dissipation": "positive"}
 )
@@ -45,7 +47,7 @@ def get_kolmogorov_time(
         ```py title="Kolmogorov time of a fluid"
         import particula as par
         par.gas.get_kolmogorov_time(1.5e-5, 0.1)
-        # Output: 0.3872983346207417
+        # Output: 0.01224744871391589
         ```
 
     References:
@@ -57,6 +59,7 @@ def get_kolmogorov_time(
     return np.sqrt(kinematic_viscosity / turbulent_dissipation)
 
 
+@gas_query("gas.turbulence.kolmogorov_length")
 @validate_inputs(
     {"kinematic_viscosity": "positive", "turbulent_dissipation": "positive"}
 )
@@ -91,7 +94,7 @@ def get_kolmogorov_length(
         ```py title="Kolmogorov length scale of a fluid"
         import particula as par
         par.gas.get_kolmogorov_length(1.5e-5, 0.1)
-        # Output: 0.0029154759474226504
+        # Output: 0.00042861606445481994
         ```
 
     References:
@@ -103,6 +106,7 @@ def get_kolmogorov_length(
     return np.sqrt(np.sqrt(kinematic_viscosity**3 / turbulent_dissipation))
 
 
+@gas_query("gas.turbulence.kolmogorov_velocity")
 @validate_inputs(
     {"kinematic_viscosity": "positive", "turbulent_dissipation": "positive"}
 )
@@ -132,7 +136,7 @@ def get_kolmogorov_velocity(
         ```py title="Kolmogorov velocity scale of a fluid"
         import particula as par
         par.gas.get_kolmogorov_velocity(1.5e-5, 0.1)
-        # Output: 0.3872983346207417
+        # Output: 0.03499635511580583
         ```
 
     References:

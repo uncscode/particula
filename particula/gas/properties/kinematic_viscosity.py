@@ -13,22 +13,46 @@ Where:
     - ρ : Fluid density [kg/m³].
 
 References:
-    - "Viscosity Conversion Formula," Wolfram Formula Repository,
-      https://resources.wolframcloud.com/FormulaRepository/resources/Viscosity-Conversion-Formula
-    - Wikipedia contributors, "Viscosity," Wikipedia,
-      https://en.wikipedia.org/wiki/Viscosity#Kinematic_viscosity
+    - IUPAC, Gold Book, "kinematic viscosity" (2025).
+      https://doi.org/10.1351/goldbook.K03395
 
 """
 
 from particula._citation_guard import current_witness
-from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity
+from particula.gas._citations import gas_query
+from particula.gas.properties import dynamic_viscosity as viscosity
+from particula.gas.properties.dynamic_viscosity import (
+    _positive_real,
+    _unobserved_viscosity,
+)
 from particula.util.constants import (
     REF_TEMPERATURE_STP,
     REF_VISCOSITY_AIR_STP,
 )
 from particula.util.validate_inputs import validate_inputs
 
+_KINEMATIC = "gas.viscosity.kinematic"
+_AIR_USES = viscosity._DEFAULT_USES | {_KINEMATIC}
 
+
+def _air_uses(supplied, result):
+    """Distinguish explicit reference values from the air defaults."""
+    if (
+        _unobserved_viscosity is not viscosity._unobserved_viscosity
+        or get_kinematic_viscosity is not _NATIVE_CONVERSION
+        or not _positive_real(result)
+        or not all(_positive_real(value) for value in supplied.values())
+    ):
+        return ()
+    uses = set(_AIR_USES)
+    if "reference_viscosity" in supplied:
+        uses.remove(viscosity._VISCOSITY)
+    if "reference_temperature" in supplied:
+        uses.remove(viscosity._TEMPERATURE)
+    return uses
+
+
+@gas_query(_KINEMATIC)
 @validate_inputs({"dynamic_viscosity": "positive", "fluid_density": "positive"})
 def get_kinematic_viscosity(
     dynamic_viscosity: float,
@@ -59,12 +83,13 @@ def get_kinematic_viscosity(
         ```
 
     References:
-        - "Viscosity Conversion Formula," Wolfram Formula Repository.
-          https://resources.wolframcloud.com/FormulaRepository/resources/Viscosity-Conversion-Formula
+        - IUPAC, Gold Book, entry K03395.
+          https://doi.org/10.1351/goldbook.K03395
     """
     return dynamic_viscosity / fluid_density
 
 
+@gas_query(select=_air_uses)
 @validate_inputs({"temperature": "positive", "fluid_density": "positive"})
 def get_kinematic_viscosity_via_system_state(
     temperature: float,
@@ -75,8 +100,8 @@ def get_kinematic_viscosity_via_system_state(
     """Calculate the kinematic viscosity of air by first computing its dynamic
     viscosity.
 
-    This function uses get_dynamic_viscosity(...) and divides by the given
-    fluid_density to get the kinematic viscosity.
+    The calculation divides the Sutherland dynamic viscosity by the
+    supplied density. Only omitted reference values earn default credit.
 
     - ν = μ / ρ
         - ν is Kinematic viscosity [m²/s].
@@ -105,8 +130,8 @@ def get_kinematic_viscosity_via_system_state(
         ```
 
     References:
-        - "Sutherland's Formula," Wolfram Formula Repository,
-          https://resources.wolframcloud.com/FormulaRepository/resources/Sutherlands-Formula
+        - W. Sutherland (1893), p. 513, Eq. (3).
+          https://doi.org/10.1080/14786449308620508
     """
     law = _unobserved_viscosity
     dynamic_viscosity = law(
@@ -115,7 +140,11 @@ def get_kinematic_viscosity_via_system_state(
         reference_temperature=reference_temperature,
     )
     convert = get_kinematic_viscosity
-    result = convert(
+    # Only the outer query or accepted shear step can publish this use.
+    calculate = (
+        _unobserved_conversion if convert is _NATIVE_CONVERSION else convert
+    )
+    result = calculate(
         dynamic_viscosity=dynamic_viscosity, fluid_density=fluid_density
     )
     if witness := current_witness():
@@ -124,4 +153,5 @@ def get_kinematic_viscosity_via_system_state(
 
 
 _NATIVE_CONVERSION = get_kinematic_viscosity
-_NATIVE_AIR = get_kinematic_viscosity_via_system_state
+_unobserved_conversion = get_kinematic_viscosity.__wrapped__
+_unobserved_air = get_kinematic_viscosity_via_system_state.__wrapped__

@@ -24,7 +24,7 @@ from numpy.typing import NDArray
 
 from particula._citation_guard import current_witness
 from particula.gas.properties.kinematic_viscosity import (
-    get_kinematic_viscosity_via_system_state,
+    _unobserved_air as get_kinematic_viscosity_via_system_state,
 )
 
 

@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "module": "particula/gas/properties/taylor_microscale_module.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "gas-transport/methods.json",
+  "imports": [
+    "from numpy.typing import NDArray",
+    "from particula.gas._citations import gas_query",
+    "from particula.util.validate_inputs import validate_inputs",
+    "from typing import Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module binding", "status": "no-independent-claim", "reason": "Imports and public exports select no calculation. Only completed direct queries qualify."}
+      ],
+      "calls": {}
+    },
+    "get_lagrangian_taylor_microscale_time": {
+      "decisions": [
+        {"branch": "direct query", "status": "mapped", "reason": "Taylor time in s with supplied Kolmogorov time and dimensionless acceleration variance. Supplied inputs imply no upstream law.", "scope": "gas.turbulence.lagrangian_taylor_time"}
+      ],
+      "calls": {
+        "gas_query": {"status": "reviewed", "reason": "Enroll a successful explicit query and mask nested observations."},
+        "np.sqrt": {"status": "reviewed", "reason": "Evaluate the principal real square root."},
+        "validate_inputs": {"status": "reviewed", "reason": "Apply the original argument constraints before evaluating the formula."}
+      }
+    },
+    "get_taylor_microscale": {
+      "decisions": [
+        {"branch": "direct query", "status": "mapped", "reason": "Longitudinal scale in m using the isotropic factor 15. Supplied inputs imply no upstream law.", "scope": "gas.turbulence.taylor_length"}
+      ],
+      "calls": {
+        "gas_query": {"status": "reviewed", "reason": "Enroll a successful explicit query and mask nested observations."},
+        "np.sqrt": {"status": "reviewed", "reason": "Evaluate the principal real square root."},
+        "validate_inputs": {"status": "reviewed", "reason": "Apply the original argument constraints before evaluating the formula."}
+      }
+    },
+    "get_taylor_microscale_reynolds_number": {
+      "decisions": [
+        {"branch": "direct query", "status": "mapped", "reason": "Dimensionless ratio with supplied speed, length and kinematic viscosity. Supplied inputs imply no upstream law.", "scope": "gas.turbulence.taylor_reynolds"}
+      ],
+      "calls": {
+        "gas_query": {"status": "reviewed", "reason": "Enroll a successful explicit query and mask nested observations."},
+        "validate_inputs": {"status": "reviewed", "reason": "Apply the original argument constraints before evaluating the formula."}
+      }
+    }
+  }
+}

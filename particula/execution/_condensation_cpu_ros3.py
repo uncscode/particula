@@ -19,6 +19,7 @@ from numpy.typing import NDArray
 from scipy.linalg import lu_solve
 from scipy.linalg.lapack import dgetrf
 
+from particula._citation_guard import unqualified
 from particula.dynamics.condensation._optimized_cpu import (
     _INV_SPHERE,
     _MAX_KELVIN,
@@ -92,6 +93,7 @@ def build_arrowhead_layouts(owner: Any) -> tuple[_BoxArrowheadLayout, ...]:
     return tuple(layouts)
 
 
+@unqualified
 def _analytic_box_blocks(  # noqa: C901
     plan: FastCPUPlan,
     box: int,
