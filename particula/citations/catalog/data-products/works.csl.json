@@ -1,0 +1,546 @@
+[
+  {
+    "id": "NASA.MCD19A2.061",
+    "type": "dataset",
+    "title": "MODIS/Terra+Aqua Land Aerosol Optical Depth Daily L2G Global 1km SIN Grid V061",
+    "author": [
+      {"family": "Lyapustin", "given": "Alexei"},
+      {"family": "Wang", "given": "Yujie"}
+    ],
+    "publisher": "NASA Land Processes Distributed Active Archive Center",
+    "version": "061",
+    "DOI": "10.5067/MODIS/MCD19A2.061",
+    "issued": {"date-parts": [[2022]]}
+  },
+  {
+    "id": "NASA.MOD04_L2.6.1",
+    "type": "dataset",
+    "title": "MODIS/Terra Aerosol 5-Min L2 Swath 10km",
+    "author": [{"literal": "MODIS Science Team"}],
+    "publisher": "L1 and Atmosphere Archive and Distribution System (LAADS)",
+    "version": "6.1",
+    "DOI": "10.5067/MODIS/MOD04_L2.061",
+    "issued": {"date-parts": [[2017]]}
+  },
+  {
+    "id": "NASA.MYD04_L2.6.1",
+    "type": "dataset",
+    "title": "MODIS/Aqua Aerosol 5-Min L2 Swath 10km",
+    "author": [{"literal": "MODIS Science Team"}],
+    "publisher": "L1 and Atmosphere Archive and Distribution System (LAADS)",
+    "version": "6.1",
+    "DOI": "10.5067/MODIS/MYD04_L2.061",
+    "issued": {"date-parts": [[2017]]}
+  },
+  {
+    "id": "NASA.MOD04_3K.6.1",
+    "type": "dataset",
+    "title": "MODIS/Terra Aerosol 5-Min L2 Swath 3km",
+    "author": [{"literal": "MODIS Science Team"}],
+    "publisher": "L1 and Atmosphere Archive and Distribution System (LAADS)",
+    "version": "6.1",
+    "DOI": "10.5067/MODIS/MOD04_3K.061",
+    "issued": {"date-parts": [[2017]]}
+  },
+  {
+    "id": "NASA.MIL2ASAE.003",
+    "type": "dataset",
+    "title": "MISR Level 2 Aerosol parameters V003",
+    "author": [{"family": "Diner", "given": "David"}],
+    "publisher": "NASA Langley Atmospheric Science Data Center Distributed Active Archive Center",
+    "version": "003",
+    "DOI": "10.5067/TERRA/MISR/MIL2ASAE_L2.003"
+  },
+  {
+    "id": "NASA.MIL3DAE.4",
+    "type": "dataset",
+    "title": "MISR Level 3 Component Global Aerosol Product covering a day V004",
+    "author": [{"family": "Diner", "given": "David"}],
+    "publisher": "NASA Langley Atmospheric Science Data Center Distributed Active Archive Center",
+    "version": "4",
+    "DOI": "10.5067/Terra/MISR/MIL3DAE_L3.004"
+  },
+  {
+    "id": "NASA.AERDB_L2_VIIRS_SNPP.2.1",
+    "type": "dataset",
+    "title": "SNPP VIIRS Deep Blue Aerosol Level 2 6-Min Swath 6 km",
+    "author": [{"literal": "NASA VIIRS Atmosphere SIPS"}],
+    "publisher": "L1 and Atmosphere Archive and Distribution System (LAADS)",
+    "version": "2.1",
+    "DOI": "10.5067/VIIRS/AERDB_L2_VIIRS_SNPP.021",
+    "issued": {"date-parts": [[2026]]}
+  },
+  {
+    "id": "NASA.AERDB_L2_AHI_H08.1",
+    "type": "dataset",
+    "title": "Himawari-08 AHI Deep Blue Aerosol L2 Full Disk",
+    "author": [{"literal": "NASA VIIRS Atmosphere SIPS"}],
+    "publisher": "L1 and Atmosphere Archive and Distribution System (LAADS)",
+    "version": "1",
+    "DOI": "10.5067/ESROGSS/AERDB_L2_AHI_H08.001",
+    "issued": {"date-parts": [[2024]]}
+  },
+  {
+    "id": "NASA.AERDB_D3_GEOLEO_Merged.1",
+    "type": "dataset",
+    "title": "GEO-LEO Merged Deep Blue Aerosol Daily 1 x 1 degree Gridded L3",
+    "author": [{"literal": "NASA VIIRS Atmosphere SIPS"}],
+    "publisher": "L1 and Atmosphere Archive and Distribution System (LAADS)",
+    "version": "1",
+    "DOI": "10.5067/ESROGSS/AERDB_D3_GEOLEO_Merged.001",
+    "issued": {"date-parts": [[2024]]}
+  },
+  {
+    "id": "NASA.OMAERUV.004",
+    "type": "dataset",
+    "title": "OMI/Aura Near UV Aerosol Optical Depth and Single Scattering Albedo 1-orbit L2 Swath 13x24 km V004",
+    "author": [{"family": "Torres", "given": "Omar O."}],
+    "publisher": "Goddard Earth Sciences Data and Information Services Center (GES DISC)",
+    "version": "004",
+    "DOI": "10.5067/AURA/OMI/DATA2404",
+    "issued": {"date-parts": [[2024]]}
+  },
+  {
+    "id": "NASA.OMAERO.004",
+    "type": "dataset",
+    "title": "OMI/Aura Absorbing Aerosol Index 1-orbit L2 Swath 13x24 km V004",
+    "author": [
+      {"family": "Stein-Zweers", "given": "Deborah"},
+      {"family": "Sneep", "given": "Martin"},
+      {"family": "Veefkind", "given": "Pepijn"}
+    ],
+    "publisher": "Goddard Earth Sciences Data and Information Services Center (GES DISC)",
+    "version": "004",
+    "DOI": "10.5067/AURA/OMI/DATA2401",
+    "issued": {"date-parts": [[2026]]}
+  },
+  {
+    "id": "NASA.PACE_OCI_L2_AER_UAA.3.1",
+    "type": "dataset",
+    "title": "PACE OCI Level-2 Regional Aerosol Optical Properties, Unified Aerosol Algorithm (UAA) Algorithm Data, version 3.1",
+    "author": [{"literal": "NASA Ocean Biology Processing Group"}],
+    "publisher": "NASA Ocean Biology Distributed Active Archive Center",
+    "version": "3.1",
+    "DOI": "10.5067/PACE/OCI/L2/AER_UAA/3.1",
+    "issued": {"date-parts": [[2025]]}
+  },
+  {
+    "id": "NASA.PACE_SPEXONE_L2_AER_RTAPLAND.4.0",
+    "type": "dataset",
+    "title": "PACE SPEXone Level-2 Regional Land Properties, RemoTAP Algorithm Data, version 4.0",
+    "author": [{"literal": "NASA Ocean Biology Processing Group"}],
+    "publisher": "NASA Ocean Biology Distributed Active Archive Center",
+    "version": "4.0",
+    "DOI": "10.5067/PACE/SPEXone/L2/AER_RTAPLAND/4.0",
+    "issued": {"date-parts": [[2026]]}
+  },
+  {
+    "id": "NASA.PACE_SPEXONE_L2_AER_RTAPOCEAN.4.0",
+    "type": "dataset",
+    "title": "PACE SPEXone Level-2 Regional Ocean Properties, RemoTAP Algorithm Data, version 4.0",
+    "author": [{"literal": "NASA Ocean Biology Processing Group"}],
+    "publisher": "NASA Ocean Biology Distributed Active Archive Center",
+    "version": "4.0",
+    "DOI": "10.5067/PACE/SPEXone/L2/AER_RTAPOCEAN/4.0",
+    "issued": {"date-parts": [[2026]]}
+  },
+  {
+    "id": "NASA.CAL_LID_L2_05kmAPro-Standard-V5-00.V5-00",
+    "type": "dataset",
+    "title": "CALIPSO Lidar Level 2 Aerosol Profile, V5-00",
+    "author": [{"literal": "CALIPSO Science Team"}],
+    "publisher": "NASA Langley Atmospheric Science Data Center Distributed Active Archive Center",
+    "version": "V5-00",
+    "DOI": "10.5067/CALIOP/CALIPSO/CAL_LID_L2_05kmAPro-Standard-V5-00",
+    "issued": {"date-parts": [[2025]]}
+  },
+  {
+    "id": "NASA.CAL_LID_L2_05kmALay-Standard-V5-00.V5-00",
+    "type": "dataset",
+    "title": "CALIPSO Lidar Level 2 5 km Aerosol Layer Data, V5-00",
+    "author": [{"literal": "CALIPSO Science Team"}],
+    "publisher": "NASA Langley Atmospheric Science Data Center Distributed Active Archive Center",
+    "version": "V5-00",
+    "DOI": "10.5067/CALIOP/CALIPSO/CAL_LID_L2_05kmALay-Standard-V5-00",
+    "issued": {"date-parts": [[2025]]}
+  },
+  {
+    "id": "NASA.CAL_LID_L3_Tropospheric_APro_AllSky-Standard-V5-00.V5-00",
+    "type": "dataset",
+    "title": "CALIPSO Lidar Level 3 Tropospheric Aerosol Profiles, All Sky Data, Standard V5-00",
+    "author": [{"family": "Winker", "given": "David"}],
+    "publisher": "NASA Langley Atmospheric Science Data Center Distributed Active Archive Center",
+    "version": "V5-00",
+    "DOI": "10.5067/CALIOP/CALIPSO/LID_L3_Tropospheric_APro_AllSky-Standard-V5-00"
+  },
+  {
+    "id": "NASA.CAL_LID_L3_Stratospheric_APro-Standard-V2-00.V2-00",
+    "type": "dataset",
+    "title": "CALIPSO Lidar Level 3 Stratospheric Aerosol Profiles Standard V2-00",
+    "author": [{"family": "Winker", "given": "David"}],
+    "publisher": "NASA Langley Atmospheric Science Data Center Distributed Active Archive Center",
+    "version": "V2-00",
+    "DOI": "10.5067/CALIOP/CALIPSO/LID_L3_STRATOSPHERIC_APRO-STANDARD-V2-00"
+  },
+  {
+    "id": "NASA.FIREXAQ_AerosolCloud_AircraftRemoteSensing_ER2_CPL_Data.1",
+    "type": "dataset",
+    "title": "FIREX-AQ ER-2 Cloud Physics Lidar Remotely Sensed Data",
+    "author": [{"family": "McGill", "given": "Matthew"}],
+    "publisher": "NASA Langley Atmospheric Science Data Center Distributed Active Archive Center",
+    "version": "1",
+    "DOI": "10.5067/ASDC/FIREXAQ_AerosolCloud_AircraftRemoteSensing_ER2_CPL_Data_1",
+    "issued": {"date-parts": [[2020]]}
+  },
+  {
+    "id": "NASA.AERONET_aerosol_706.1",
+    "type": "dataset",
+    "title": "SAFARI 2000 AERONET Ground-based Aerosol Data, Dry Season 2000",
+    "author": [
+      {"family": "Holben", "given": "B.N."},
+      {"family": "Eck", "given": "T.F."}
+    ],
+    "publisher": "ORNL DAAC",
+    "version": "1",
+    "DOI": "10.3334/ORNLDAAC/706",
+    "issued": {"date-parts": [[2000]]}
+  },
+  {
+    "id": "NASA.ATom_AMP_Instrument_Data_1671.1",
+    "type": "dataset",
+    "title": "ATom: L2 In Situ Measurements of Aerosol Microphysical Properties (AMP)",
+    "author": [
+      {"family": "Brock", "given": "C.A."},
+      {"family": "Kupc", "given": "A."},
+      {"family": "Williamson", "given": "C.J."},
+      {"family": "Froyd", "given": "K."},
+      {"family": "Erdesz", "given": "F."},
+      {"family": "Murphy", "given": "D.M."},
+      {"family": "Schill", "given": "G.P."},
+      {"family": "Gesler", "given": "D.W."},
+      {"family": "Mclaughlin", "given": "R.J."},
+      {"family": "Richardson", "given": "M."},
+      {"family": "Wagner", "given": "N.L."},
+      {"family": "Wilson", "given": "J.C."}
+    ],
+    "publisher": "ORNL DAAC",
+    "version": "1",
+    "DOI": "10.3334/ORNLDAAC/1671",
+    "issued": {"date-parts": [[2019]]}
+  },
+  {
+    "id": "NASA.ATom_SP2_Instrument_Data_1672.1",
+    "type": "dataset",
+    "title": "ATom: L2 In Situ Measurements from Single Particle Soot Photometer (SP2)",
+    "author": [
+      {"family": "Schwarz", "given": "J.P."},
+      {"family": "Katich", "given": "J.M."}
+    ],
+    "publisher": "ORNL DAAC",
+    "version": "1",
+    "DOI": "10.3334/ORNLDAAC/1672",
+    "issued": {"date-parts": [[2019]]}
+  },
+  {
+    "id": "NASA.ATom_PALMS_Instrument_Data_1733.1",
+    "type": "dataset",
+    "title": "ATom: Measurements from Particle Analysis By Laser Mass Spectrometry (PALMS)",
+    "author": [
+      {"family": "Froyd", "given": "K.D."},
+      {"family": "Murphy", "given": "D.M."},
+      {"family": "Schill", "given": "G.P."},
+      {"family": "Brock", "given": "C.A."}
+    ],
+    "publisher": "ORNL DAAC",
+    "version": "1",
+    "DOI": "10.3334/ORNLDAAC/1733",
+    "issued": {"date-parts": [[2021]]}
+  },
+  {
+    "id": "NASA.ATom_Aerosols_Meteorology_1684.1",
+    "type": "dataset",
+    "title": "ATom: In Situ Tropical Aerosol Properties and Comparable Global Model Outputs",
+    "author": [
+      {"family": "Williamson", "given": "C.J."},
+      {"family": "Kupc", "given": "A."},
+      {"family": "Bilsback", "given": "K.R."},
+      {"family": "Bui", "given": "T.P."},
+      {"family": "Jost", "given": "P.C."},
+      {"family": "Dollner", "given": "M."},
+      {"family": "Froyd", "given": "K.D."},
+      {"family": "Hodshire", "given": "A.L."},
+      {"family": "Jimenez", "given": "J.L."},
+      {"family": "Kodros", "given": "J.K."},
+      {"family": "Luo", "given": "G."},
+      {"family": "Murphy", "given": "D.M."},
+      {"family": "Nault", "given": "B.A."},
+      {"family": "Ray", "given": "E."},
+      {"family": "Weinzierl", "given": "B."},
+      {"family": "Yu", "given": "F."},
+      {"family": "Yu", "given": "P."},
+      {"family": "Pierce", "given": "J.R."},
+      {"family": "Brock", "given": "C.A."}
+    ],
+    "publisher": "ORNL DAAC",
+    "version": "1",
+    "DOI": "10.3334/ORNLDAAC/1684",
+    "issued": {"date-parts": [[2019]]}
+  },
+  {
+    "id": "NASA.ACTIVATE_Aerosol_AircraftInSitu_Falcon_Data.1",
+    "type": "dataset",
+    "title": "ACTIVATE Falcon In Situ Aerosol Data",
+    "author": [
+      {"family": "Crosbie", "given": "Ewan"},
+      {"family": "Kirschler", "given": "Simon"},
+      {"family": "Moore", "given": "Richard"},
+      {"family": "Robinson", "given": "Claire"},
+      {"family": "Shook", "given": "Michael"},
+      {"family": "Thornhill", "given": "K. Lee"},
+      {"family": "Winstead", "given": "Edward"},
+      {"family": "Ziemba", "given": "Luke"}
+    ],
+    "publisher": "NASA Langley Atmospheric Science Data Center Distributed Active Archive Center",
+    "version": "1",
+    "DOI": "10.5067/ASDC/ACTIVATE_Aerosol_AircraftInSitu_Falcon_Data_1",
+    "issued": {"date-parts": [[2021]]}
+  },
+  {
+    "id": "NASA.FIREXAQ_Aerosol_AircraftInSitu_DC8_Data.1",
+    "type": "dataset",
+    "title": "FIREX-AQ DC-8 In-Situ Aerosol Data",
+    "author": [
+      {"family": "Adachi", "given": "Kouji"},
+      {"family": "Ahern", "given": "Adam"},
+      {"family": "Brock", "given": "Charles"},
+      {"family": "Chen", "given": "Gao"},
+      {"family": "Dibb", "given": "Jack"},
+      {"family": "Dollner", "given": "Maximilian"},
+      {"family": "Guo", "given": "Hongyu"},
+      {"family": "Jimenez", "given": "Jose-Luis"},
+      {"family": "Katich", "given": "Joseph"},
+      {"family": "Lyu", "given": "Ming"},
+      {"family": "Moore", "given": "Richard"},
+      {"family": "Pagonis", "given": "Demetrios"},
+      {"family": "Robinson", "given": "Claire"},
+      {"family": "Sanchez", "given": "Kevin"},
+      {"family": "Scheuer", "given": "Eric"},
+      {"family": "Shoeberl", "given": "Manuel"},
+      {"family": "Schwarz", "given": "Joshua P."},
+      {"family": "Thornhill", "given": "K. Lee"},
+      {"family": "Wagner", "given": "Nicholas L."},
+      {"family": "Weber", "given": "Rodney"},
+      {"family": "Weinzierl", "given": "Bernadett"},
+      {"family": "Wiggins", "given": "Elizabeth"},
+      {"family": "Winstead", "given": "Edward"}
+    ],
+    "publisher": "NASA Langley Atmospheric Science Data Center Distributed Active Archive Center",
+    "version": "1",
+    "DOI": "10.5067/ASDC/FIREXAQ_Aerosol_AircraftInSitu_DC8_Data_1",
+    "issued": {"date-parts": [[2020]]}
+  },
+  {
+    "id": "NASA.ORACLES_Aerosol_AircraftInSitu_Data.1",
+    "type": "dataset",
+    "title": "ORACLES Aerosol Aircraft InSitu Data",
+    "author": [
+      {"family": "Dobracki", "given": "Amie"},
+      {"family": "Frietag", "given": "Steffen"},
+      {"family": "Howell", "given": "Steven"},
+      {"family": "Kacarab", "given": "Mary"},
+      {"family": "LeBlanc", "given": "Samuel"},
+      {"family": "Nenes", "given": "Athanasios"},
+      {"family": "Redemann", "given": "Jens"},
+      {"family": "Sedlacek", "given": "Arthur J."}
+    ],
+    "publisher": "NASA Langley Atmospheric Science Data Center Distributed Active Archive Center",
+    "version": "1",
+    "DOI": "10.5067/ASDC_DAAC/ORACLES_Aerosol_AircraftInSitu_Data_1",
+    "issued": {"date-parts": [[2020]]}
+  },
+  {
+    "id": "NASA.CAMP2Ex_Aerosol_AircraftInSitu_P3_Data.1",
+    "type": "dataset",
+    "title": "CAMP2Ex P-3 In-Situ Aerosol Data",
+    "author": [
+      {"family": "Battaglia", "given": "Michael"},
+      {"family": "Crosbie", "given": "Ewan"},
+      {"family": "Nenes", "given": "Athanasios"},
+      {"family": "Robinson", "given": "Claire"},
+      {"family": "Shook", "given": "Michael"},
+      {"family": "Wang", "given": "Jian"},
+      {"family": "Ziemba", "given": "Luke"}
+    ],
+    "publisher": "NASA Langley Atmospheric Science Data Center Distributed Active Archive Center",
+    "version": "1",
+    "DOI": "10.5067/Airborne/CAMP2Ex_Aerosol_AircraftInSitu_P3_Data_1",
+    "issued": {"date-parts": [[2020]]}
+  },
+  {
+    "id": "NASA.KORUSAQ_Aerosol_AircraftInSitu_DC8_Data.1",
+    "type": "dataset",
+    "title": "KORUS-AQ DC-8 Aircraft In Situ Aerosol Data",
+    "author": [
+      {"family": "Anderson", "given": "Bruce"},
+      {"family": "Dibb", "given": "Jack"},
+      {"family": "Hite", "given": "James"},
+      {"family": "Jimenez", "given": "Jose-Luis"},
+      {"family": "Lamb", "given": "Kara"},
+      {"family": "Lee", "given": "Taehyoung"},
+      {"family": "Nault", "given": "Benjamin"},
+      {"family": "Nenes", "given": "Athanasios"},
+      {"family": "Park", "given": "Minsu"},
+      {"family": "Park", "given": "Taehyun"},
+      {"family": "Perring", "given": "Anne"},
+      {"family": "Redemann", "given": "Jens"},
+      {"family": "Scheuer", "given": "Eric"},
+      {"family": "Schwarz", "given": "Joshua P."},
+      {"family": "Segal-Rozenhaimer", "given": "Michal"},
+      {"family": "Thornhill", "given": "K. Lee"},
+      {"family": "Yum", "given": "Seong"}
+    ],
+    "publisher": "NASA Langley Atmospheric Science Data Center Distributed Active Archive Center",
+    "version": "1",
+    "DOI": "10.5067/ASDC/SUBORBITAL/KORUSAQ_Aerosol_AircraftInSitu_DC8_Data_1",
+    "issued": {"date-parts": [[2022]]}
+  },
+  {
+    "id": "NASA.M2T1NXAER.5.12.4",
+    "type": "dataset",
+    "title": "MERRA-2 tavg1_2d_aer_Nx: 2d,1-Hourly,Time-averaged,Single-Level,Assimilation,Aerosol Diagnostics V5.12.4",
+    "author": [{"literal": "Global Modeling and Assimilation Office (GMAO)"}],
+    "publisher": "Goddard Earth Sciences Data and Information Services Center (GES DISC)",
+    "version": "5.12.4",
+    "DOI": "10.5067/KLICLTZ8EM9D",
+    "issued": {"date-parts": [[2015]]}
+  },
+  {
+    "id": "NASA.M2TMNXAER.5.12.4",
+    "type": "dataset",
+    "title": "MERRA-2 tavgM_2d_aer_Nx: 2d,Monthly mean,Time-averaged,Single-Level,Assimilation,Aerosol Diagnostics V5.12.4",
+    "author": [{"literal": "Global Modeling and Assimilation Office (GMAO)"}],
+    "publisher": "Goddard Earth Sciences Data and Information Services Center (GES DISC)",
+    "version": "5.12.4",
+    "DOI": "10.5067/FH9A0MLJPC7N",
+    "issued": {"date-parts": [[2015]]}
+  },
+  {
+    "id": "NASA.M2I3NVAER.5.12.4",
+    "type": "dataset",
+    "title": "MERRA-2 inst3_3d_aer_Nv: 3d,3-Hourly,Instantaneous,Model-Level,Assimilation,Aerosol Mixing Ratio V5.12.4",
+    "author": [{"literal": "Global Modeling and Assimilation Office (GMAO)"}],
+    "publisher": "Goddard Earth Sciences Data and Information Services Center (GES DISC)",
+    "version": "5.12.4",
+    "DOI": "10.5067/LTVB4GPCOTK2",
+    "issued": {"date-parts": [[2015]]}
+  },
+  {
+    "id": "NASA.M2T1NXADG.5.12.4",
+    "type": "dataset",
+    "title": "MERRA-2 tavg1_2d_adg_Nx: 2d,1-Hourly,Time-averaged,Single-Level,Assimilation,Aerosol Diagnostics (extended) V5.12.4",
+    "author": [{"literal": "Global Modeling and Assimilation Office (GMAO)"}],
+    "publisher": "Goddard Earth Sciences Data and Information Services Center (GES DISC)",
+    "version": "5.12.4",
+    "DOI": "10.5067/HM00OHQBHKTP",
+    "issued": {"date-parts": [[2015]]}
+  },
+  {
+    "id": "NASA.fire_emissions_v4_R1_1293.4.1",
+    "type": "dataset",
+    "title": "Global Fire Emissions Database, Version 4.1 (GFEDv4)",
+    "author": [
+      {"family": "Randerson", "given": "J.T."},
+      {"family": "van der Werf", "given": "G.R."},
+      {"family": "Giglio", "given": "L."},
+      {"family": "Collatz", "given": "G.J."},
+      {"family": "Kasibhatla", "given": "P.S."}
+    ],
+    "publisher": "ORNL DAAC",
+    "version": "4.1",
+    "DOI": "10.3334/ORNLDAAC/1293",
+    "issued": {"date-parts": [[2017]]}
+  },
+  {
+    "id": "NASA.CIESIN_SEDAC_SDEI_GWRPM25_MMSVAOD_5GL04.5.04",
+    "type": "dataset",
+    "title": "Global Annual PM2.5 Grids from MODIS, MISR, SeaWiFS and VIIRS Aerosol Optical Depth (AOD), 1998-2022, V5.GL.04",
+    "author": [
+      {"family": "van Donkelaar", "given": "A."},
+      {"family": "Hammer", "given": "M. S."},
+      {"family": "Bindle", "given": "L."},
+      {"family": "Brauer", "given": "M."},
+      {"family": "Brook", "given": "J. R."},
+      {"family": "Garay", "given": "M. J."},
+      {"family": "Hsu", "given": "N. C."},
+      {"family": "Kalashnikova", "given": "O. V."},
+      {"family": "Kahn", "given": "R. A."},
+      {"family": "Lee", "given": "C."},
+      {"family": "Levy", "given": "R. C."},
+      {"family": "Lyapustin", "given": "A."},
+      {"family": "Sayer", "given": "A. M."},
+      {"family": "Martin", "given": "R. V."}
+    ],
+    "publisher": "ESDIS",
+    "version": "5.04",
+    "DOI": "10.7927/as2r-9p42",
+    "issued": {"date-parts": [[2024]]}
+  },
+  {
+    "id": "NASA.CIESIN_SEDAC_AQDH_PM25COM_US_1KM.1.00",
+    "type": "dataset",
+    "title": "Annual Mean PM2.5 Components (EC, NH4, NO3, OC, SO4) 50m Urban and 1km Non-Urban Area Grids for Contiguous U.S., 2000-2019 v1",
+    "author": [
+      {"family": "Amini", "given": "H."},
+      {"family": "Danesh-Yazdi", "given": "M."},
+      {"family": "Di", "given": "Q."},
+      {"family": "Requia", "given": "W."},
+      {"family": "Wei", "given": "Y."},
+      {"family": "AbuAwad", "given": "Y."},
+      {"family": "Shi", "given": "L."},
+      {"family": "Franklin", "given": "M."},
+      {"family": "Kang", "given": "C.-M."},
+      {"family": "Wolfson", "given": "J. M."},
+      {"family": "James", "given": "P."},
+      {"family": "Habre", "given": "R."},
+      {"family": "Zhu", "given": "Q."},
+      {"family": "Apte", "given": "J. S."},
+      {"family": "Andersen", "given": "Z. J."},
+      {"family": "Xing", "given": "X."},
+      {"family": "Hultquist", "given": "C."},
+      {"family": "Kloog", "given": "I."},
+      {"family": "Dominici", "given": "F."},
+      {"family": "Koutrakis", "given": "P."},
+      {"family": "Schwartz", "given": "J."}
+    ],
+    "publisher": "ESDIS",
+    "version": "1.00",
+    "DOI": "10.7927/7wj3-en73",
+    "issued": {"date-parts": [[2023]]}
+  },
+  {
+    "id": "NASA.MCD43A1.061",
+    "type": "dataset",
+    "title": "MODIS/Terra+Aqua BRDF/Albedo Model Parameters Daily L3 Global - 500m V061",
+    "author": [
+      {"family": "Schaaf", "given": "Crystal"},
+      {"family": "Wang", "given": "Zhuosen"}
+    ],
+    "publisher": "NASA Land Processes Distributed Active Archive Center",
+    "version": "061",
+    "DOI": "10.5067/MODIS/MCD43A1.061",
+    "issued": {"date-parts": [[2021]]}
+  },
+  {
+    "id": "NASA.MCD43A2.061",
+    "type": "dataset",
+    "title": "MODIS/Terra+Aqua BRDF/Albedo Quality Daily L3 Global - 500m V061",
+    "author": [
+      {"family": "Schaaf", "given": "Crystal"},
+      {"family": "Wang", "given": "Zhuosen"}
+    ],
+    "publisher": "NASA Land Processes Distributed Active Archive Center",
+    "version": "061",
+    "DOI": "10.5067/MODIS/MCD43A2.061",
+    "issued": {"date-parts": [[2021]]}
+  }
+]

@@ -2,6 +2,7 @@
 
 import numpy as np
 import pytest
+from particula import citations
 from particula.data.mcd43 import _tile, read_mcd43_surface
 
 
@@ -27,12 +28,23 @@ def test_local_mcd43_tile(tmp_path):
             field[:] = np.array([[1, 0], [2, 255]], dtype=np.uint8)
             field.endaccess()
     options = dict(wavelength_m=[645e-9, 858e-9], band_ids=[1, 2])
-    surface = read_mcd43_surface(*paths, row=0, col=0, **options)
+    with citations.collect() as accepted:
+        surface = read_mcd43_surface(*paths, row=0, col=0, **options)
+    assert all(path.name in surface.source for path in paths)
+    assert {
+        item["work"]["DOI"]: item["priority"]
+        for item in accepted.cite().data()["works"].values()
+        if item["work"]["type"] == "dataset"
+    } == {"10.5067/MODIS/MCD43A1.061": "P1", "10.5067/MODIS/MCD43A2.061": "P2"}
     np.testing.assert_allclose(
         surface.coefficients, np.tile([0.05, 0.1], (3, 1))
     )
-    with pytest.raises(ValueError, match="full inversion unavailable"):
+    with (
+        citations.collect() as rejected,
+        pytest.raises(ValueError, match="full inversion unavailable"),
+    ):
         read_mcd43_surface(*paths, row=1, col=0, **options)
+    assert not rejected.cite().data()["works"]
     with pytest.raises(ValueError, match="matching tile"):
         read_mcd43_surface(
             paths[0],

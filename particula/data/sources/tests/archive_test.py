@@ -2,6 +2,7 @@
 
 import io
 import json
+from dataclasses import replace
 from email.message import Message
 from unittest.mock import Mock
 from urllib.error import HTTPError
@@ -9,9 +10,11 @@ from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request
 
 import pytest
+from particula import citations
 from particula.data import sources
 from particula.data.sources import _http, auth
 from particula.data.sources.__main__ import main
+from particula.data.sources.earthdata_catalog import aerosol_products
 
 
 @pytest.fixture
@@ -291,6 +294,101 @@ def test_cmr_pages_and_receipt(monkeypatch, exchange, tmp_path):
     path.write_bytes(b"corruption")
     with pytest.raises(ValueError, match="No receipt"):
         sources.verify_download(path)
+
+
+@pytest.mark.parametrize(
+    "name, collection, granule",
+    [
+        ("MOD04_L2", "C1443533440-LAADS", "G1462755586-LAADS"),
+        ("MYD04_L2", "C1443533683-LAADS", "G1465827299-LAADS"),
+    ],
+)
+def test_cmr_citations(
+    name, collection, granule, monkeypatch, exchange, tmp_path
+):
+    """Credit only the selected Terra or Aqua edition on both CMR paths."""
+    monkeypatch.setenv("PARTICULA_EARTHDATA_TOKEN", "private-token")
+    entry = {
+        "id": granule,
+        "collection_concept_id": collection,
+        "title": name,
+        "links": [
+            {
+                "href": "https://data.nasa.gov/file.hdf?signature=private",
+                "rel": "x/data#",
+            }
+        ],
+    }
+    page = {"feed": {"entry": [entry]}}
+    exchange.side_effect = [
+        reply(page),
+        reply(b"science"),
+        reply(page),
+        reply(b"science"),
+    ]
+    with citations.collect() as listing:
+        assert any(p.collection_id == collection for p in aerosol_products())
+        (asset,) = sources.search_earthdata(
+            short_name=name, version="6.1", start="2000", end="2020"
+        )
+    assert not listing.cite().data()["works"]
+
+    for selected in (asset, granule):
+        with citations.collect() as run:
+            path = sources.download_earthdata(selected, tmp_path / "private")
+        report = run.cite().data()
+        assert "private" not in json.dumps(report)
+        datasets = [
+            item["work"]
+            for item in report["works"].values()
+            if item["work"]["type"] == "dataset"
+        ]
+        assert [(d["DOI"], d["version"]) for d in datasets] == [
+            (f"10.5067/MODIS/{name}.061", "6.1")
+        ]
+        assert path.read_bytes() == b"science"
+        with citations.collect() as verification:
+            receipt = sources.verify_download(path)
+        assert not verification.cite().data()["works"]
+        assert receipt["product"] == collection
+        assert receipt["source_id"] == granule
+        assert receipt["selection"]["query"] == (
+            asset.query if selected == asset else {"concept_id": granule}
+        )
+
+
+def test_cmr_unconfirmed_selection(monkeypatch, exchange, tmp_path):
+    """Reject ambiguous attribution and never credit a failed transfer."""
+    monkeypatch.setenv("PARTICULA_EARTHDATA_TOKEN", "test")
+    asset = sources.EarthdataFile(
+        "https://data.nasa.gov/MCD19A2.061/file.hdf",
+        "G1-LPCLOUD",
+        "C2324689816-LPCLOUD",
+        "test",
+        None,
+        None,
+        "061",
+        "",
+        {},
+    )
+    exchange.side_effect = [
+        reply(b"one"),
+        reply(b"two"),
+        reply(b"three"),
+        reply(b"four"),
+        reply(b"incomplete", **{"Content-Length": "100"}),
+    ]
+    with citations.collect() as run:
+        for item in (
+            asset.url,
+            replace(asset, version="61"),
+            replace(asset, collection_id="C1-LPCLOUD"),
+            replace(asset, query={"short_name": "MCD43A1"}),
+        ):
+            sources.download_earthdata(item, tmp_path / "file")
+        with pytest.raises(sources.DownloadError, match="Incomplete"):
+            sources.download_earthdata(asset, tmp_path / "file")
+    assert not run.cite().data()["works"]
 
 
 def test_cmr_empty_and_missing_version(exchange):

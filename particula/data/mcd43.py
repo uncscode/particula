@@ -13,6 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
+from particula.citations._collection import successful
 from particula.optics._spectral import wavelengths
 from particula.optics.surface import ross_li_surface
 
@@ -49,6 +50,7 @@ def _pixel(dataset, field, row, col, with_parameters=False):
         sds.endaccess()
 
 
+@successful("data.modis.mcd43.surface")
 def read_mcd43_surface(
     parameters_path, quality_path, *, row, col, wavelength_m, band_ids
 ):

@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "module": "particula/data/product.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "data-products/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "from functools import cache",
+    "from particula.data._binding import _affine",
+    "from particula.data.measurement import Measurement",
+    "from particula.data.profile import describe_profile, digest",
+    "import polars as pl"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module bindings", "status": "no-independent-claim", "reason": "Contracts do not select data on import."},
+        {"branch": "local ingestion", "status": "outside-scope", "reason": "_exports and __init__ resolve names. Profile validation, migration, _binding, reader and storage decode user tables and preserve identities. A local path, schema or content digest alone cannot identify an archive edition."},
+        {"branch": "processing", "status": "outside-scope", "reason": "measurement, collection, clock and windows expose spectra, averages, filtering, matching, alignment and coverage. Deployment, history, snapshot, recipe and registry retain or replay local choices. These operations supply no reviewed provider DOI. Instrument-specific processing is a separate review."},
+        {"branch": "other readers", "status": "unresolved", "reason": "POWER records an API version, which alone cannot identify an input dataset edition. Local AERONET V3 tables and EBAS spectra need separate site, level and dataset evidence. The paired MCD43 reader has a separate record."}
+      ],
+      "calls": {}
+    },
+    "product_fields": {
+      "decisions": [
+        {"branch": "product_fields", "status": "no-independent-claim", "reason": "Describe scalar fields, arrays and spectra without reading observations."}
+      ],
+      "calls": {
+        "arrays.append": {"status": "reviewed", "reason": "Read profile fields and coordinate descriptions."},
+        "list": {"status": "reviewed", "reason": "Read profile fields and coordinate descriptions."},
+        "profile.get": {"status": "reviewed", "reason": "Read profile fields and coordinate descriptions."}
+      }
+    },
+    "_reference_units": {
+      "decisions": [
+        {"branch": "_reference_units", "status": "no-independent-claim", "reason": "Cache unit constraints from the local schema."}
+      ],
+      "calls": {
+        "describe_profile": {"status": "reviewed", "reason": "Check units against the installed schema."}
+      }
+    },
+    "FieldContract": {
+      "decisions": [
+        {"branch": "FieldContract", "status": "no-independent-claim", "reason": "Describe physical quantity, unit, axes and basis."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Declare a typed metadata record."}
+      }
+    },
+    "FieldContract.__post_init__": {
+      "decisions": [
+        {"branch": "FieldContract.__post_init__", "status": "no-independent-claim", "reason": "Check unit compatibility when a reference dimension exists."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input or inconsistent metadata."},
+        "_affine": {"status": "reviewed", "reason": "Check units against the installed schema."},
+        "_reference_units": {"status": "reviewed", "reason": "Check units against the installed schema."},
+        "_reference_units().get": {"status": "reviewed", "reason": "Check units against the installed schema."}
+      }
+    },
+    "FieldContract.resolve": {
+      "decisions": [
+        {"branch": "FieldContract.resolve", "status": "no-independent-claim", "reason": "Require one matching field and a single grid for array fields. A chosen column alone carries no edition."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input or inconsistent metadata."},
+        "field.get": {"status": "reviewed", "reason": "Read profile fields and coordinate descriptions."},
+        "field.get('axis', {}).get": {"status": "reviewed", "reason": "Read profile fields and coordinate descriptions."},
+        "len": {"status": "reviewed", "reason": "Check cardinality."},
+        "tuple": {"status": "reviewed", "reason": "Read profile fields and coordinate descriptions."}
+      }
+    },
+    "DerivedMeasurement": {
+      "decisions": [
+        {"branch": "DerivedMeasurement", "status": "no-independent-claim", "reason": "Represent a local result with calibration and scan provenance."}
+      ],
+      "calls": {}
+    },
+    "DerivedMeasurement.__init__": {
+      "decisions": [
+        {"branch": "DerivedMeasurement.__init__", "status": "no-independent-claim", "reason": "MeasurementProcess.execute records parent hashes, nested lineage, clock and deployment information. Verify the digest, output and per-role scan IDs on construction or reload. Preserve those links without attributing a provider dataset or published derived product to arbitrary local inputs."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input or inconsistent metadata."},
+        "any": {"status": "reviewed", "reason": "Compare the declared and materialized schemas."},
+        "digest": {"status": "reviewed", "reason": "Verify and attach the derived lineage digest."},
+        "manifest.get": {"status": "reviewed", "reason": "Compare the declared and materialized schemas."},
+        "pl.Datetime": {"status": "reviewed", "reason": "Compare the declared and materialized schemas."},
+        "pl.List": {"status": "reviewed", "reason": "Compare the declared and materialized schemas."},
+        "pl.lit": {"status": "reviewed", "reason": "Verify and attach the derived lineage digest."},
+        "pl.lit(manifest['source_sha256']).alias": {"status": "reviewed", "reason": "Verify and attach the derived lineage digest."},
+        "required.items": {"status": "reviewed", "reason": "Compare the declared and materialized schemas."},
+        "scans.collect_schema": {"status": "reviewed", "reason": "Compare the declared and materialized schemas."},
+        "scans.with_columns": {"status": "reviewed", "reason": "Verify and attach the derived lineage digest."},
+        "schema.get": {"status": "reviewed", "reason": "Compare the declared and materialized schemas."}
+      }
+    }
+  }
+}

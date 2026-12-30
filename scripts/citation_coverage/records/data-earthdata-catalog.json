@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "module": "particula/data/sources/earthdata_catalog.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "data-products/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "from functools import cache",
+    "from importlib.resources import files",
+    "import csv"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module bindings", "status": "no-independent-claim", "reason": "The catalog has no acquisition side effects."}
+      ],
+      "calls": {}
+    },
+    "EarthdataAerosolProduct": {
+      "decisions": [
+        {"branch": "EarthdataAerosolProduct", "status": "no-independent-claim", "reason": "One sample asset and granule document a collection. They do not imply selection."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Declare a typed metadata record."}
+      }
+    },
+    "aerosol_products": {
+      "decisions": [
+        {"branch": "aerosol_products", "status": "no-independent-claim", "reason": "Cold and cached listings expose pinned identifiers. Neither branch consumes a product."}
+      ],
+      "calls": {
+        "EarthdataAerosolProduct": {"status": "reviewed", "reason": "Read the packaged CSV without contacting CMR."},
+        "csv.DictReader": {"status": "reviewed", "reason": "Read the packaged CSV without contacting CMR."},
+        "files": {"status": "reviewed", "reason": "Read the packaged CSV without contacting CMR."},
+        "files(__package__).joinpath": {"status": "reviewed", "reason": "Read the packaged CSV without contacting CMR."},
+        "path.open": {"status": "reviewed", "reason": "Read the packaged CSV without contacting CMR."},
+        "tuple": {"status": "reviewed", "reason": "Read the packaged CSV without contacting CMR."}
+      }
+    }
+  }
+}

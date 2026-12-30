@@ -1,0 +1,211 @@
+{
+  "schema_version": 1,
+  "module": "particula/data/sources/providers.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "data-products/methods.json",
+  "imports": [
+    "from particula.citations._collection import _current, mark",
+    "from particula.data.sources import _http",
+    "from particula.data.sources.auth import _credential",
+    "from particula.data.sources.earthdata import EarthdataFile, granule_file",
+    "from pathlib import Path",
+    "from urllib.parse import urlencode, urljoin, urlsplit",
+    "import math",
+    "import re",
+    "import time"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module bindings", "status": "no-independent-claim", "reason": "The constants pin reviewed CMR editions. The sources package and CLI delegate archive access."},
+        {"branch": "per-file attribution", "status": "unresolved", "reason": "Zenodo version records, PANGAEA child datasets and EBAS files carry their own metadata. A concept, series or provider alone cannot select their individual DOI. No dynamic bibliography import."},
+        {"branch": "other archive selections", "status": "unresolved", "reason": "HRRR messages, NEXRAD volumes, USGS 3DEP tiles and collections, terrain readers and E3SM inputs need separate edition and applicability review. Retain archive receipts and native metadata."},
+        {"branch": "infrastructure", "status": "outside-scope", "reason": "Authentication, HTTP, object transport and provenance.verify_download do not establish scientific use. Other providers outside this review receive no automatic credit."}
+      ],
+      "calls": {}
+    },
+    "_identifier": {
+      "decisions": [
+        {"branch": "_identifier", "status": "no-independent-claim", "reason": "Validate provider names."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input or inconsistent metadata."},
+        "re.fullmatch": {"status": "reviewed", "reason": "Validate an identifier or parse public archive metadata."}
+      }
+    },
+    "_arm_url": {
+      "decisions": [
+        {"branch": "_arm_url", "status": "no-independent-claim", "reason": "Prepare authenticated requests."}
+      ],
+      "calls": {
+        "_credential": {"status": "reviewed", "reason": "Keep authentication local to the provider request."},
+        "urlencode": {"status": "reviewed", "reason": "Encode the archive query or locator."}
+      }
+    },
+    "list_arm_files": {
+      "decisions": [
+        {"branch": "list_arm_files", "status": "no-independent-claim", "reason": "Discovery only."}
+      ],
+      "calls": {
+        "_arm_url": {"status": "reviewed", "reason": "Encode the archive query or locator."},
+        "_http.DownloadError": {"status": "reviewed", "reason": "Reject bad provider responses."},
+        "_http.json_response": {"status": "reviewed", "reason": "Read status, request filters or result metadata."},
+        "_identifier": {"status": "reviewed", "reason": "Validate an identifier or parse public archive metadata."},
+        "isinstance": {"status": "reviewed", "reason": "Check the supplied value type or bounds."},
+        "record.get": {"status": "reviewed", "reason": "Read status, request filters or result metadata."}
+      }
+    },
+    "download_arm": {
+      "decisions": [
+        {"branch": "download_arm", "status": "no-independent-claim", "reason": "Preserve file, stream and level."},
+        {"branch": "ARM revisions", "status": "unresolved", "reason": "A datastream, process version or DOD version alone does not verify a dataset citation for the selected site and interval. ARM environment reading delegates to instruments."}
+      ],
+      "calls": {
+        "Path": {"status": "reviewed", "reason": "Build a local output path."},
+        "_arm_url": {"status": "reviewed", "reason": "Encode the archive query or locator."},
+        "_http.download": {"status": "reviewed", "reason": "Publish bytes and SHA-256 receipt before returning."},
+        "_identifier": {"status": "reviewed", "reason": "Validate an identifier or parse public archive metadata."},
+        "re.fullmatch": {"status": "reviewed", "reason": "Validate an identifier or parse public archive metadata."},
+        "stream.split": {"status": "reviewed", "reason": "Validate an identifier or parse public archive metadata."},
+        "time.strftime": {"status": "reviewed", "reason": "Retain the archive start time in UTC."},
+        "time.strptime": {"status": "reviewed", "reason": "Retain the archive start time in UTC."}
+      }
+    },
+    "_cite_collection": {
+      "decisions": [
+        {"branch": "_cite_collection", "status": "no-independent-claim", "reason": "Disabled capture, unreviewed concepts and conflicting version or query fields yield no mark. A matching collection ID pins the edition even without an explicit version. Only the allowlisted concept enters the scope."},
+        {"branch": "MCD19A2 061", "status": "mapped", "reason": "MODIS/Terra+Aqua Land Aerosol Optical Depth Daily L2G Global 1km SIN Grid V061 matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C2324689816-LPCLOUD"},
+        {"branch": "MOD04_L2 6.1", "status": "mapped", "reason": "MODIS/Terra Aerosol 5-Min L2 Swath 10km matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C1443533440-LAADS"},
+        {"branch": "MYD04_L2 6.1", "status": "mapped", "reason": "MODIS/Aqua Aerosol 5-Min L2 Swath 10km matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C1443533683-LAADS"},
+        {"branch": "MOD04_3K 6.1", "status": "mapped", "reason": "MODIS/Terra Aerosol 5-Min L2 Swath 3km matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C1443420430-LAADS"},
+        {"branch": "MIL2ASAE 003", "status": "mapped", "reason": "MISR Level 2 Aerosol parameters V003 matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C2854336973-LARC_CLOUD"},
+        {"branch": "MIL3DAE 4", "status": "mapped", "reason": "MISR Level 3 Component Global Aerosol Product covering a day V004 matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C3387017630-LARC_CLOUD"},
+        {"branch": "AERDB_L2_VIIRS_SNPP 2.1", "status": "mapped", "reason": "VIIRS/SNPP Deep Blue Aerosol L2 6-Min Swath 6 km - V2.1 matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C4217896394-LAADS"},
+        {"branch": "AERDB_L2_ABI_G16 1", "status": "pending", "reason": "CMR EntryTitle says Deep Blue but CollectionCitations names Dark Target for GOES-16. Verify the recommended reference.", "scope": "data.earthdata.C3352432008-LAADS"},
+        {"branch": "AERDB_L2_AHI_H08 1", "status": "mapped", "reason": "Himawari-08 AHI Deep Blue Aerosol L2 matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C3352415929-LAADS"},
+        {"branch": "AERDB_D3_GEOLEO_Merged 1", "status": "mapped", "reason": "GEO-LEO Merged Deep Blue Aerosol Daily 1 x 1 degree Gridded L3 matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C3348072630-LAADS"},
+        {"branch": "OMAERUV 004", "status": "mapped", "reason": "OMI/Aura Near UV Aerosol Optical Depth and Single Scattering Albedo 1-orbit L2 Swath 13x24 km V004 (OMAERUV) matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C3185856256-GES_DISC"},
+        {"branch": "OMAERO 004", "status": "mapped", "reason": "OMI/Aura Absorbing Aerosol Index 1-orbit L2 Swath 13x24 km V004 (OMAERO) matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C3454342619-GES_DISC"},
+        {"branch": "PACE_OCI_L2_AER_UAA 3.1", "status": "mapped", "reason": "PACE OCI Level-2 Regional  Aerosol Optical Properties, Unified Aerosol Algorithm (UAA) Algorithm Data, version 3.1 matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C3620139465-OB_CLOUD"},
+        {"branch": "PACE_SPEXONE_L2_AER_RTAPLAND 4.0", "status": "mapped", "reason": "PACE SPEXone Level-2 Regional  Land Properties, RemoTAP Algorithm Data, version 4.0 matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C4126554461-OB_CLOUD"},
+        {"branch": "PACE_SPEXONE_L2_AER_RTAPOCEAN 4.0", "status": "mapped", "reason": "PACE SPEXone Level-2 Regional  Ocean Properties, RemoTAP Algorithm Data, version 4.0 matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C4126554526-OB_CLOUD"},
+        {"branch": "CAL_LID_L2_05kmAPro-Standard-V5-00 V5-00", "status": "mapped", "reason": "CALIPSO Lidar Level 2 Aerosol Profile, V5-00 matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C3551627908-LARC_CLOUD"},
+        {"branch": "CAL_LID_L2_05kmALay-Standard-V5-00 V5-00", "status": "mapped", "reason": "CALIPSO Lidar Level 2 5 km Aerosol Layer Data, V5-00 matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C3463063987-LARC_CLOUD"},
+        {"branch": "CAL_LID_L3_Tropospheric_APro_AllSky-Standard-V5-00 V5-00", "status": "mapped", "reason": "CALIPSO Lidar Level 3 Tropospheric Aerosol Profiles, All Sky Data, Standard V5-00 matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C3964849274-LARC_CLOUD"},
+        {"branch": "CAL_LID_L3_Stratospheric_APro-Standard-V2-00 V2-00", "status": "mapped", "reason": "CALIPSO Lidar Level 3 Stratospheric Aerosol Profiles Standard V2-00 matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C3964849308-LARC_CLOUD"},
+        {"branch": "OMPS_NPP_LP_L2_AER_DAILY 2.5", "status": "pending", "reason": "CMR describes three slits but the DOI title describes the center slit. Verify the recommended OMPS 2.5 reference.", "scope": "data.earthdata.C3623516487-GES_DISC"},
+        {"branch": "FIREXAQ_AerosolCloud_AircraftRemoteSensing_ER2_CPL_Data 1", "status": "mapped", "reason": "FIREX-AQ ER-2 Cloud Physics Lidar Remotely Sensed Data matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C3880608138-LARC_CLOUD"},
+        {"branch": "AERONET_aerosol_706 1", "status": "mapped", "reason": "SAFARI 2000 AERONET Ground-based Aerosol Data, Dry Season 2000 matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C2788355135-ORNL_CLOUD"},
+        {"branch": "ATom_AMP_Instrument_Data_1671 1", "status": "mapped", "reason": "ATom: L2 In Situ Measurements of Aerosol Microphysical Properties (AMP) matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C3012767955-ORNL_CLOUD"},
+        {"branch": "ATom_SP2_Instrument_Data_1672 1", "status": "mapped", "reason": "ATom: L2 In Situ Measurements from Single Particle Soot Photometer (SP2) matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C2676881465-ORNL_CLOUD"},
+        {"branch": "ATom_PALMS_Instrument_Data_1733 1", "status": "mapped", "reason": "ATom: Measurements from Particle Analysis By Laser Mass Spectrometry (PALMS) matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C2704946432-ORNL_CLOUD"},
+        {"branch": "ATom_Aerosol_Properties_V2_2111 2.2", "status": "pending", "reason": "CMR lists 2.2 but the DOI registration lists 2.1. Confirm the exact ATom synthesis edition.", "scope": "data.earthdata.C2698465642-ORNL_CLOUD"},
+        {"branch": "ATom_Aerosols_Meteorology_1684 1", "status": "mapped", "reason": "ATom: In Situ Tropical Aerosol Properties and Comparable Global Model Outputs matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C2704953786-ORNL_CLOUD"},
+        {"branch": "ACTIVATE_Aerosol_AircraftInSitu_Falcon_Data 1", "status": "mapped", "reason": "ACTIVATE Falcon In Situ Aerosol Data matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C3880544188-LARC_CLOUD"},
+        {"branch": "FIREXAQ_Aerosol_AircraftInSitu_DC8_Data 1", "status": "mapped", "reason": "FIREX-AQ DC-8 In-Situ Aerosol Data matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C3880608070-LARC_CLOUD"},
+        {"branch": "ORACLES_Aerosol_AircraftInSitu_Data 1", "status": "mapped", "reason": "ORACLES Aerosol Aircraft InSitu Data matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C3880790404-LARC_CLOUD"},
+        {"branch": "CAMP2Ex_Aerosol_AircraftInSitu_P3_Data 1", "status": "mapped", "reason": "CAMP2Ex P-3 In-Situ Aerosol Data matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C3880547436-LARC_CLOUD"},
+        {"branch": "KORUSAQ_Aerosol_AircraftInSitu_DC8_Data 1", "status": "mapped", "reason": "KORUS-AQ DC-8 Aircraft In Situ Aerosol Data matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C3880705660-LARC_CLOUD"},
+        {"branch": "M2T1NXAER 5.12.4", "status": "mapped", "reason": "MERRA-2 tavg1_2d_aer_Nx: 2d,1-Hourly,Time-averaged,Single-Level,Assimilation,Aerosol Diagnostics 0.625 x 0.5 degree V5.12.4 (M2T1NXAER) matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C1276812830-GES_DISC"},
+        {"branch": "M2TMNXAER 5.12.4", "status": "mapped", "reason": "MERRA-2 tavgM_2d_aer_Nx: 2d,Monthly mean,Time-averaged,Single-Level,Assimilation,Aerosol Diagnostics 0.625 x 0.5 degree V5.12.4 (M2TMNXAER) matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C1276812866-GES_DISC"},
+        {"branch": "M2I3NVAER 5.12.4", "status": "mapped", "reason": "MERRA-2 inst3_3d_aer_Nv: 3d,3-Hourly,Instantaneous,Model-Level,Assimilation,Aerosol Mixing Ratio 0.625 x 0.5 degree V5.12.4 (M2I3NVAER) matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C1276812882-GES_DISC"},
+        {"branch": "M2T1NXADG 5.12.4", "status": "mapped", "reason": "MERRA-2 tavg1_2d_adg_Nx: 2d,1-Hourly,Time-averaged,Single-Level,Assimilation,Aerosol Diagnostics (extended) 0.625 x 0.5 degree V5.12.4 (M2T1NXADG) matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C1276812829-GES_DISC"},
+        {"branch": "fire_emissions_v4_R1_1293 4.1", "status": "mapped", "reason": "Global Fire Emissions Database, Version 4.1 (GFEDv4) matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C2763353619-ORNL_CLOUD"},
+        {"branch": "CIESIN_SEDAC_SDEI_GWRPM25_MMSVAOD_5GL04 5.04", "status": "mapped", "reason": "Global Annual PM2.5 Grids from MODIS, MISR, SeaWiFS and VIIRS Aerosol Optical Depth (AOD), 1998-2022, V5.GL.04 matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C3540908987-ESDIS"},
+        {"branch": "CIESIN_SEDAC_AQDH_PM25COM_US_1KM 1.00", "status": "mapped", "reason": "Annual Mean PM2.5 Components (EC, NH4, NO3, OC, SO4) 50m Urban and 1km Non-Urban Area Grids for Contiguous U.S., 2000-2019 v1 matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C3540908161-ESDIS"},
+        {"branch": "MCD43A1 061", "status": "mapped", "reason": "MODIS/Terra+Aqua BRDF/Albedo Model Parameters Daily L3 Global - 500m V061 matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C2343116130-LPCLOUD"},
+        {"branch": "MCD43A2 061", "status": "mapped", "reason": "MODIS/Terra+Aqua BRDF/Albedo Quality Daily L3 Global - 500m V061 matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C2343116525-LPCLOUD"}
+      ],
+      "calls": {
+        "_COLLECTIONS.get": {"status": "reviewed", "reason": "Check public identifiers against the reviewed edition."},
+        "_current": {"status": "reviewed", "reason": "Record a public scope only in an active collector."},
+        "asset.query.get": {"status": "reviewed", "reason": "Check public identifiers against the reviewed edition."},
+        "isinstance": {"status": "reviewed", "reason": "Check the supplied value type or bounds."},
+        "mark": {"status": "reviewed", "reason": "Record a public scope only in an active collector."},
+        "type": {"status": "reviewed", "reason": "Check the supplied value type or bounds."}
+      }
+    },
+    "download_earthdata": {
+      "decisions": [
+        {"branch": "download_earthdata", "status": "no-independent-claim", "reason": "Search assets and uniquely resolved granules pass through the same selection after receipt and file publication. Failures add no mark. No claim of downstream analysis."},
+        {"branch": "direct URL", "status": "unresolved", "reason": "An arbitrary NASA URL or filename lacks a verified CMR concept binding. Preserve the existing receipt without inferring an edition."}
+      ],
+      "calls": {
+        "Path": {"status": "reviewed", "reason": "Build a local output path."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input or inconsistent metadata."},
+        "_cite_collection": {"status": "reviewed", "reason": "Check public identifiers against the reviewed edition."},
+        "_credential": {"status": "reviewed", "reason": "Keep authentication local to the provider request."},
+        "_http.download": {"status": "reviewed", "reason": "Publish bytes and SHA-256 receipt before returning."},
+        "_http.https_host": {"status": "reviewed", "reason": "Check the archive host."},
+        "granule_file": {"status": "reviewed", "reason": "Resolve a single CMR science asset before transfer."},
+        "host.endswith": {"status": "reviewed", "reason": "Check the archive host."},
+        "isinstance": {"status": "reviewed", "reason": "Check the supplied value type or bounds."},
+        "path.rsplit": {"status": "reviewed", "reason": "Validate an identifier or parse public archive metadata."},
+        "re.fullmatch": {"status": "reviewed", "reason": "Validate an identifier or parse public archive metadata."},
+        "re.search": {"status": "reviewed", "reason": "Validate an identifier or parse public archive metadata."},
+        "urlencode": {"status": "reviewed", "reason": "Encode the archive query or locator."},
+        "urlsplit": {"status": "reviewed", "reason": "Encode the archive query or locator."}
+      }
+    },
+    "_ads_headers": {
+      "decisions": [
+        {"branch": "_ads_headers", "status": "no-independent-claim", "reason": "Resolve credentials."}
+      ],
+      "calls": {
+        "_credential": {"status": "reviewed", "reason": "Keep authentication local to the provider request."}
+      }
+    },
+    "submit_copernicus": {
+      "decisions": [
+        {"branch": "submit_copernicus", "status": "no-independent-claim", "reason": "A job identifier is not a completed product."}
+      ],
+      "calls": {
+        "_ads_headers": {"status": "reviewed", "reason": "Keep authentication local to the provider request."},
+        "_http.DownloadError": {"status": "reviewed", "reason": "Reject bad provider responses."},
+        "_http.json_response": {"status": "reviewed", "reason": "Read status, request filters or result metadata."},
+        "_identifier": {"status": "reviewed", "reason": "Validate an identifier or parse public archive metadata."},
+        "isinstance": {"status": "reviewed", "reason": "Check the supplied value type or bounds."},
+        "record.get": {"status": "reviewed", "reason": "Read status, request filters or result metadata."}
+      }
+    },
+    "download_copernicus": {
+      "decisions": [
+        {"branch": "download_copernicus", "status": "no-independent-claim", "reason": "Check job state and preserve receipt filters."},
+        {"branch": "ADS editions", "status": "unresolved", "reason": "A process ID and optional request version require collection-specific interpretation before assigning a dataset DOI."}
+      ],
+      "calls": {
+        "(job.get('metadata') or {}).get": {"status": "reviewed", "reason": "Read status, request filters or result metadata."},
+        "Path": {"status": "reviewed", "reason": "Build a local output path."},
+        "TimeoutError": {"status": "reviewed", "reason": "Track job deadlines and retries."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input or inconsistent metadata."},
+        "_ads_headers": {"status": "reviewed", "reason": "Keep authentication local to the provider request."},
+        "_ads_selection": {"status": "reviewed", "reason": "Read status, request filters or result metadata."},
+        "_http.DownloadError": {"status": "reviewed", "reason": "Reject bad provider responses."},
+        "_http.download": {"status": "reviewed", "reason": "Publish bytes and SHA-256 receipt before returning."},
+        "_http.https_host": {"status": "reviewed", "reason": "Check the archive host."},
+        "_http.json_response": {"status": "reviewed", "reason": "Read status, request filters or result metadata."},
+        "_identifier": {"status": "reviewed", "reason": "Validate an identifier or parse public archive metadata."},
+        "int": {"status": "reviewed", "reason": "Check the supplied value type or bounds."},
+        "job.get": {"status": "reviewed", "reason": "Read status, request filters or result metadata."},
+        "math.isfinite": {"status": "reviewed", "reason": "Check the supplied value type or bounds."},
+        "min": {"status": "reviewed", "reason": "Track job deadlines and retries."},
+        "request.get": {"status": "reviewed", "reason": "Read status, request filters or result metadata."},
+        "selection.get": {"status": "reviewed", "reason": "Read status, request filters or result metadata."},
+        "time.monotonic": {"status": "reviewed", "reason": "Track job deadlines and retries."},
+        "time.sleep": {"status": "reviewed", "reason": "Track job deadlines and retries."},
+        "urljoin": {"status": "reviewed", "reason": "Encode the archive query or locator."}
+      }
+    },
+    "_ads_selection": {
+      "decisions": [
+        {"branch": "_ads_selection", "status": "no-independent-claim", "reason": "Filter receipt metadata without assigning credit."}
+      ],
+      "calls": {
+        "all": {"status": "reviewed", "reason": "Check the supplied value type or bounds."},
+        "isinstance": {"status": "reviewed", "reason": "Check the supplied value type or bounds."},
+        "re.fullmatch": {"status": "reviewed", "reason": "Validate an identifier or parse public archive metadata."},
+        "str": {"status": "reviewed", "reason": "Check the supplied value type or bounds."}
+      }
+    }
+  }
+}

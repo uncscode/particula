@@ -6,6 +6,7 @@ import time
 from pathlib import Path
 from urllib.parse import urlencode, urljoin, urlsplit
 
+from particula.citations._collection import _current, mark
 from particula.data.sources import _http
 from particula.data.sources.auth import _credential
 from particula.data.sources.earthdata import EarthdataFile, granule_file
@@ -64,6 +65,83 @@ def download_arm(filename: str, target: str | Path) -> Path:
     return _http.download(url, Path(target), source=source)
 
 
+# CMR concept IDs pin an edition even for a granule lookup with no
+# version in its query. Only reviewed IDs can become public scope names.
+_COLLECTIONS = {
+    "C2324689816-LPCLOUD": ("MCD19A2", "061"),
+    "C1443533440-LAADS": ("MOD04_L2", "6.1"),
+    "C1443533683-LAADS": ("MYD04_L2", "6.1"),
+    "C1443420430-LAADS": ("MOD04_3K", "6.1"),
+    "C2854336973-LARC_CLOUD": ("MIL2ASAE", "003"),
+    "C3387017630-LARC_CLOUD": ("MIL3DAE", "4"),
+    "C4217896394-LAADS": ("AERDB_L2_VIIRS_SNPP", "2.1"),
+    "C3352432008-LAADS": ("AERDB_L2_ABI_G16", "1"),
+    "C3352415929-LAADS": ("AERDB_L2_AHI_H08", "1"),
+    "C3348072630-LAADS": ("AERDB_D3_GEOLEO_Merged", "1"),
+    "C3185856256-GES_DISC": ("OMAERUV", "004"),
+    "C3454342619-GES_DISC": ("OMAERO", "004"),
+    "C3620139465-OB_CLOUD": ("PACE_OCI_L2_AER_UAA", "3.1"),
+    "C4126554461-OB_CLOUD": ("PACE_SPEXONE_L2_AER_RTAPLAND", "4.0"),
+    "C4126554526-OB_CLOUD": ("PACE_SPEXONE_L2_AER_RTAPOCEAN", "4.0"),
+    "C3551627908-LARC_CLOUD": ("CAL_LID_L2_05kmAPro-Standard-V5-00", "V5-00"),
+    "C3463063987-LARC_CLOUD": ("CAL_LID_L2_05kmALay-Standard-V5-00", "V5-00"),
+    "C3964849274-LARC_CLOUD": (
+        "CAL_LID_L3_Tropospheric_APro_AllSky-Standard-V5-00",
+        "V5-00",
+    ),
+    "C3964849308-LARC_CLOUD": (
+        "CAL_LID_L3_Stratospheric_APro-Standard-V2-00",
+        "V2-00",
+    ),
+    "C3623516487-GES_DISC": ("OMPS_NPP_LP_L2_AER_DAILY", "2.5"),
+    "C3880608138-LARC_CLOUD": (
+        "FIREXAQ_AerosolCloud_AircraftRemoteSensing_ER2_CPL_Data",
+        "1",
+    ),
+    "C2788355135-ORNL_CLOUD": ("AERONET_aerosol_706", "1"),
+    "C3012767955-ORNL_CLOUD": ("ATom_AMP_Instrument_Data_1671", "1"),
+    "C2676881465-ORNL_CLOUD": ("ATom_SP2_Instrument_Data_1672", "1"),
+    "C2704946432-ORNL_CLOUD": ("ATom_PALMS_Instrument_Data_1733", "1"),
+    "C2698465642-ORNL_CLOUD": ("ATom_Aerosol_Properties_V2_2111", "2.2"),
+    "C2704953786-ORNL_CLOUD": ("ATom_Aerosols_Meteorology_1684", "1"),
+    "C3880544188-LARC_CLOUD": (
+        "ACTIVATE_Aerosol_AircraftInSitu_Falcon_Data",
+        "1",
+    ),
+    "C3880608070-LARC_CLOUD": ("FIREXAQ_Aerosol_AircraftInSitu_DC8_Data", "1"),
+    "C3880790404-LARC_CLOUD": ("ORACLES_Aerosol_AircraftInSitu_Data", "1"),
+    "C3880547436-LARC_CLOUD": ("CAMP2Ex_Aerosol_AircraftInSitu_P3_Data", "1"),
+    "C3880705660-LARC_CLOUD": ("KORUSAQ_Aerosol_AircraftInSitu_DC8_Data", "1"),
+    "C1276812830-GES_DISC": ("M2T1NXAER", "5.12.4"),
+    "C1276812866-GES_DISC": ("M2TMNXAER", "5.12.4"),
+    "C1276812882-GES_DISC": ("M2I3NVAER", "5.12.4"),
+    "C1276812829-GES_DISC": ("M2T1NXADG", "5.12.4"),
+    "C2763353619-ORNL_CLOUD": ("fire_emissions_v4_R1_1293", "4.1"),
+    "C3540908987-ESDIS": ("CIESIN_SEDAC_SDEI_GWRPM25_MMSVAOD_5GL04", "5.04"),
+    "C3540908161-ESDIS": ("CIESIN_SEDAC_AQDH_PM25COM_US_1KM", "1.00"),
+    "C2343116130-LPCLOUD": ("MCD43A1", "061"),
+    "C2343116525-LPCLOUD": ("MCD43A2", "061"),
+}
+
+
+def _cite_collection(asset: EarthdataFile) -> None:
+    """Credit a selected CMR edition only when its identifiers agree."""
+    if _current() is None or type(asset.collection_id) is not str:
+        return
+    edition = _COLLECTIONS.get(asset.collection_id)
+    if edition is None or not isinstance(asset.query, dict):
+        return
+    name, version = edition
+    if (
+        asset.version in (None, version)
+        and asset.query.get("short_name", name) == name
+        and asset.query.get("version", version) == version
+        and asset.query.get("collection_concept_id", asset.collection_id)
+        == asset.collection_id
+    ):
+        mark(f"data.earthdata.{asset.collection_id}")
+
+
 def download_earthdata(url: str | EarthdataFile, target: str | Path) -> Path:
     """Download by NASA URL, CMR search asset or single-asset granule ID."""
     if isinstance(url, str) and re.fullmatch(r"G[0-9]+-[A-Za-z0-9_]+", url):
@@ -98,12 +176,15 @@ def download_earthdata(url: str | EarthdataFile, target: str | Path) -> Path:
         + urlencode({"q": filename}),
     }
     token = _credential("earthdata").token
-    return _http.download(
+    result = _http.download(
         location,
         Path(target),
         source=source,
         headers={"Authorization": f"Bearer {token}"},
     )
+    if asset is not None:
+        _cite_collection(asset)
+    return result
 
 
 def _ads_headers() -> dict[str, str]:
