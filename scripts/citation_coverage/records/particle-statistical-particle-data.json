@@ -20,7 +20,8 @@
   "symbols": {
     "<module>": {
       "decisions": [
-        {"branch": "role", "reason": "Distribution labels, builders, archive constructors and data validation have no fitting credit. Capture is limited to accepted direct CPU operations.", "status": "no-independent-claim"}
+        {"branch": "role", "reason": "Distribution labels, builders, archive constructors and data validation have no fitting credit. Capture is limited to accepted direct CPU operations.", "status": "no-independent-claim"},
+        {"branch": "observations", "reason": "statistical_observations.py reads deterministic quadrature nodes and integrates counter responses. Those measurements do not fit or randomly redraw the population. Instrument-specific sources belong with the measurement model.", "status": "outside-scope"}
       ],
       "calls": {}
     },
