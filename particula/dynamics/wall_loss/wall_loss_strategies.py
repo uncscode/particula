@@ -504,11 +504,16 @@ class SphericalWallLossStrategy(WallLossStrategy):
 class ChargedWallLossStrategy(WallLossStrategy):
     """Wall loss strategy with electrostatic effects.
 
-    Extends neutral wall loss with image-charge enhancement, optional
-    electric-field drift, and diffusion modification for charged particles.
-    Behaves as the neutral strategy when both charge and field terms are zero
-    while still applying the image-charge-only enhancement when charge is
-    non-zero and ``wall_potential`` is zero.
+    Like Warp ``mode="charged"``, this adds signed no-slip Stokes drift to
+    the image-enhanced neutral coefficient. At fixed temperature the drift
+    is independent of pressure. Diffusion and settling still depend on
+    pressure, so the total loss can change. Zero charge gives neutral loss.
+
+    Omitting the Cunningham factor underestimates drift speed for a 100 nm
+    diameter particle in air at 298.15 K by a factor of 2.90 at 101325 Pa
+    and 22.6 at 10132.5 Pa. For slip-corrected drift, the coupled wall loss
+    strategies use a uniform horizontal field and perfectly absorbing films.
+    They exclude image forces and wall potential.
 
     References:
         McMurry, P. H., & Rader, D. J. (1985). Aerosol wall losses in
@@ -556,8 +561,9 @@ class ChargedWallLossStrategy(WallLossStrategy):
             chamber_dimensions: Dimensions (length, width, height) for
                 rectangular chambers [m].
             wall_potential: Wall potential [V]; zero keeps image-charge term.
-            wall_electric_field: Electric field magnitude [V/m] (scalar) or
-                3-vector for rectangular chambers. Zero disables drift term.
+            wall_electric_field: Scalar field [V/m] or three-vector whose
+                magnitude is added to the potential-derived field. A scalar
+                retains its sign.
             shape_factor: Settling drag ratio ≥ 1 at the volume-equivalent
                 diameter. Use a scalar for resolved particles or a scalar
                 or one value per bin for fixed grids.
@@ -804,9 +810,9 @@ class ChargedWallLossStrategy(WallLossStrategy):
         """Compute charged wall loss coefficient from particle properties.
 
         Applies image-charge enhancement even when ``wall_potential`` is zero
-        and adds drift when ``wall_electric_field`` is non-zero.
-        Reduces to the neutral coefficient when charge and field are zero and
-        supports particle-resolved active subsets.
+        and computes drift from the applied and potential-derived fields.
+        Zero charge gives the neutral coefficient. Particle-resolved active
+        subsets are supported.
 
         Args:
             particle: Native particle data providing radius, density, and

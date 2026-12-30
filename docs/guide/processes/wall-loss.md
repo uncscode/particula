@@ -237,6 +237,34 @@ charged_wall_loss = par.dynamics.ChargedWallLossStrategy(
 )
 ```
 
+This strategy and Warp `mode="charged"` use **no-slip Stokes drift**.
+The signed velocity is $v_E = z e E/(3\pi\mu D)$, where $z$ is the signed
+charge number, $e$ the elementary charge, $E$ the resolved field, $\mu$
+the gas viscosity and $D$ the particle diameter. The field includes the
+wall potential divided by the chamber radius or shortest box dimension.
+The model divides $v_E$ by that same length and adds it to the
+image-enhanced neutral coefficient, with a lower bound of zero on the sum.
+At fixed temperature the drift is independent of pressure. Diffusion and
+settling still depend on pressure, so the total loss can change.
+
+Omitting the [Cunningham slip correction](../../theory/properties/electrical-mobility.md#theory-3.6.3-eq1)
+underestimates the drift speed by a factor of $C$. Consider a 100 nm
+diameter particle with charge $+e$ in air at 298.15 K and 3000 V/m.
+In a 1 m cube at zero wall potential, subtract the zero-field coefficient
+at each pressure from the corresponding field-on coefficient and multiply
+by 1 m to isolate the drift.
+
+| Pressure (Pa) | No-slip speed (µm/s) | $C$ | Slip-corrected speed (µm/s) |
+| ---: | ---: | ---: | ---: |
+| 101325 | 27.76 | 2.90 | 80.61 |
+| 10132.5 | 27.76 | 22.6 | 627.6 |
+
+The factor applies only to drift speed. For slip-corrected drift, use the
+[coupled strategies](#choosing-a-strategy-and-backend) when their assumptions
+fit the chamber. They combine drift and diffusion in perfectly absorbing
+wall films under a uniform horizontal field and exclude image forces and
+wall potential.
+
 ### Wall loss in an upright cylindrical chamber
 
 Use `CylindricalWallLossStrategy` or select `"cylindrical"` with
