@@ -302,9 +302,9 @@ row in one series corresponds to the fourth row in the other at 4 s.
 
 With the RK23 settings above and `build_case()` from the
 [finite-reservoir example](../../studies/validation/condensation/adaptive/adaptive_reservoir_depletion.py),
-the extra stops change the 2 s radius by about 0.0000036 nm
-(130.468322 versus 130.468325 nm, rounded). At 4 s the difference is
-about 0.0000012 nm. If the changes exceed your measurement tolerance,
+the extra stops change the 2 s radius by about 0.000107 nm
+(125.684383 versus 125.684491 nm, rounded). At 4 s the difference is
+about 0.000029 nm. If the changes exceed your measurement tolerance,
 repeat both schedules with tighter solver tolerances. Agreement between
 schedules checks sensitivity to output timing alone.
 
@@ -395,18 +395,18 @@ for h in (0.5, 0.25, 0.125):
 print("Tighter condensation solve:", final_radius_nm(0.125, tolerance_scale=0.1))
 ```
 
-At 2 s, the final radii are 129.132644, 129.130486 and 129.129946 nm.
+At 2 s, the final radii are 124.219326, 124.217002 and 124.216421 nm.
 Halving the outer step reduces the difference between successive predictions
-from 0.002158 to 0.000540 nm, close to the factor of four expected for Strang
+from 0.002324 to 0.000581 nm, close to the factor of four expected for Strang
 splitting in this smooth case. At the finest outer step, tightening the
-condensation tolerances tenfold changes the radius by only 0.00000023 nm.
+condensation tolerances tenfold changes the radius by only 0.00000010 nm.
 The last pair agrees within 0.001 nm. To estimate how far the finest
 prediction might still be from the limiting radius, assume the leading
 error scales with the square of the outer step. Doubling that step then
 multiplies the error by four, so the gap between the two predictions
 represents three times the finer error. Here the estimate is
-0.000540 / 3 ≈ 0.000180 nm. As a check, `final_radius_nm(0.0625)` gives
-129.129811 nm. The new gap is about 0.000135 nm, a quarter of the last one.
+0.000581 / 3 ≈ 0.000194 nm. As a check, `final_radius_nm(0.0625)` gives
+124.216276 nm. The new gap is about 0.000145 nm, a quarter of the last one.
 
 This estimate depends on the observed factor of four persisting. If the
 ratios change substantially, halve the interval again and check the
