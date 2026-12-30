@@ -2,7 +2,7 @@
 
 ![At 0.20% supersaturation the measured midpoint fell from 122.9 to 101.5 nm. The sulfate-only fit also gave 101.5 nm to this precision.](../../../images/henning-sulfate/toc.svg)
 
-After air crossed a hill cloud in Germany, smaller dry particles could form droplets. Adding only ammonium sulfate in a Particula simulation reproduced all three downwind activation diameters within 0.35 nm. In that fit, 8.5% of particles gained more than 72% of their starting sulfate. Another fit put 40.1% above that threshold and could accommodate a large nitrate addition. **The activation measurements alone cannot tell us how unevenly particles gained sulfate or how much nitrate they retained.**
+After air crossed a hill cloud in Germany, smaller dry particles could form droplets. In a Particula simulation we added only ammonium sulfate and minimized the number of particles with large sulfate gains. The simulated downwind activation diameters came within 0.35 nm of all three measurements. In that fit, 8.5% of particles gained more than 72% of their starting sulfate. Maximizing the nitrate addition instead put 40.1% above that threshold. **The activation measurements alone cannot tell us how unevenly particles gained sulfate or how much nitrate they retained.**
 
 ## Smaller particles activated at all three settings
 
@@ -33,6 +33,8 @@ The two predictions differ by less than 0.5 nm at every setting. Extra nitrate e
 | 0.20% | 122.84 | 101.46 | 101.82 | 101.79 |
 
 *Table 2. Dry midpoints in nm. We used all six measured means to select the population. A 2 nm tolerance defined a close fit. It does not quantify measurement uncertainty.*
+
+Why does the sulfate column miss the 0.20% measurement by 0.36 nm when the opening fit came closer? Table 2 holds the population fixed so we can isolate what happens when we add nitrate. Its sulfate-only midpoint is 101.82 nm. The [search for the fewest large sulfate gains](#how-many-particles-need-a-large-sulfate-gain) chose a different population and gave 101.47 nm. To estimate the effect of adding nitrate for a given population, compare the last two columns of Table 2.
 
 ## One sulfur measurement leaves room for very uneven uptake
 

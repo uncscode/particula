@@ -14,6 +14,10 @@ The replay uses 60 central classes from 35 to 260 nm with 14 more on either side
 
 We start at 285 K, 900 hPa and 90% relative humidity. After an hour at rest, the parcel rises and descends three times, to about 100 m above saturation for increasing speeds and 150 m for decreasing speeds. Initial particles contain equal masses of insoluble material and ammonium sulfate. We compare 0 and 1 ppb HNO₃, with and without 2 ppb SO₂ and 0.5 ppb H₂O₂. These runs exclude collisions and ozone. Across all 24 table entries the largest relative count error is about 17%.
 
+To reproduce the [slowing sequence](index.md#the-published-third-cloud-lost-about-one-size-class-of-droplets), open `anchor.csv` in the [figure archive](../../../../website/public/study-data/romakkaniemi-cloud-cycles/figure-data.zip). Select `order = falling` and `so2 = 2`. Within each `cycle`, pair the two `hno3` values. For cycle 3, the interpolated count `n` rises from 264.957 to 269.202 cm⁻³ as nitric acid rises from 0 to 1 ppb. The `whole` column reads 264.894 cm⁻³ for both. Switching columns changes how we count the same trajectories.
+
+To check sulfate production, follow **one** nitric acid level across cycles. In the 0 ppb run, `made_ppt` rises from 144.47 to 422.78 ppt. Subtract the first total from the second to get the 278.3 ppt produced during cycle 2.
+
 The study solver exchanges water, nitric acid and ammonia with a finite gas supply. It uses κ of 0.61 for sulfate and 0.67 for nitrate. Peroxide and ozone oxidize dissolved sulfur dioxide between exchange steps. Ozone stays fixed where enabled. Collisions transfer material to the larger class at its mean composition. The parcel excludes mixing, drizzle and metal-catalyzed oxidation. Against Particula’s water-only CPU reference, maximum relative wet diameter errors were 0.101% at 0.2 m/s and 0.049% at 1 m/s. That check covers water growth only.
 
 ## The 49 parcels passed a separate first-cloud screen
