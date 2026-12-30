@@ -24,7 +24,7 @@
     },
     "_native_polynomial": {
       "decisions": [
-        {"branch": "coefficient check", "status": "no-independent-claim", "reason": "Limit polynomial form credit to a native law and finite coefficients."}
+        {"branch": "coefficient check", "status": "no-independent-claim", "reason": "Direct and hybrid liquid fits require the documented tuple of finite native coefficients for capture. Lists and arrays as coefficient containers remain unqualified."}
       ],
       "calls": {
         "type": {"status": "reviewed", "reason": "Check the concrete strategy and coefficient container."},

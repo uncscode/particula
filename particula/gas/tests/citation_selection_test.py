@@ -118,10 +118,6 @@ def test_unverified_pressure_calls_keep_results_without_credit():
     class CustomFloat(float):
         pass
 
-    hybrid = gas.LiquidClausiusHybridStrategy(
-        (1, 0, -1000, 0, 0), 40000, 300, 1000, 300
-    )
-    hybrid.liquid_strategy = gas.ConstantVaporPressureStrategy(500.0)
     laws = [
         gas.ConstantVaporPressureStrategy(-100),
         gas.TableVaporPressureStrategy(
@@ -129,13 +125,32 @@ def test_unverified_pressure_calls_keep_results_without_credit():
         ),
         gas.ArblasterLiquidVaporPressureStrategy((-1000, 0, 0, 0, 0)),
         gas.ArblasterLiquidVaporPressureStrategy((CustomFloat(1), 0, 0, 0, 0)),
-        hybrid,
     ]
     with np.errstate(under="ignore"):
-        expected = [law.pure_vapor_pressure(300.0) for law in laws]
-        with citations.collect() as run:
-            actual = [law.pure_vapor_pressure(300.0) for law in laws]
-    np.testing.assert_array_equal(actual, expected)
+        for law in laws:
+            expected = law.pure_vapor_pressure(300.0)
+            with citations.collect() as run:
+                actual = law.pure_vapor_pressure(300.0)
+            np.testing.assert_array_equal(actual, expected)
+            assert not run.cite().snapshots(), vars(law)
+
+
+@pytest.mark.parametrize("child", ["liquid_strategy", "clausius_strategy"])
+@pytest.mark.parametrize("override", [False, True])
+def test_hybrid_requires_native_components(child, override):
+    """Substituting a child or its pressure method invalidates the blend."""
+    hybrid = gas.LiquidClausiusHybridStrategy(
+        (1, 0, -1000, 0, 0), 40000, 300, 1000, 300
+    )
+    replacement = gas.ConstantVaporPressureStrategy(500.0)
+    if override:
+        component = getattr(hybrid, child)
+        component.pure_vapor_pressure = replacement.pure_vapor_pressure
+    else:
+        setattr(hybrid, child, replacement)
+    expected = hybrid.pure_vapor_pressure(300.0)
+    with citations.collect() as run:
+        assert hybrid.pure_vapor_pressure(300.0) == expected
     assert not run.cite().snapshots()
 
 

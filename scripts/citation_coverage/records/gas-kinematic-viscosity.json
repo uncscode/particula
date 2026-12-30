@@ -43,6 +43,7 @@
     "get_kinematic_viscosity_via_system_state": {
       "decisions": [
         {"branch": "direct query", "status": "mapped", "reason": "Compute μ from T in K with the reviewed gas-viscosity law, then divide by the supplied density. Direct collection and accepted native discrete CPU shear steps qualify.", "scope": "gas.viscosity.kinematic"},
+        {"branch": "nested shear kernel", "status": "unresolved", "reason": "A diagnostic callback that runs a complete system-state shear kernel during the enclosing viscosity conversion can displace the accepted step's evidence. Direct public gas queries isolate their calculations."},
         {"branch": "other consumers", "status": "outside-scope", "reason": "Standalone shear, substitutions, preflight, rejected steps, empty matrices and device paths cannot establish both native calculations."}
       ],
       "calls": {
