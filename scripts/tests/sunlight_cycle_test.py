@@ -231,3 +231,77 @@ def test_equal_extent_fault(monkeypatch):
     monkeypatch.setattr(GasChemistry, "report", changed)
     with pytest.raises(ValueError, match="unresolved channel"):
         trajectory(pulse())
+
+
+@pytest.mark.parametrize("rate", [0.0, K / 2])
+def test_dark_rate(rate):
+    """Use the requested titration rate in the analytic dark check."""
+    history = pulse()
+    history["series"]["values"] = [0.0] * 4
+    result = trajectory(history, "dark", step=60, k=rate)
+    ratio = 5 / 40 * np.exp(-35 * PPB * rate * np.array(result["times_s"]))
+    no = 35 * ratio / (1 - ratio)
+    expected = np.column_stack((no, 25 - no, 35 + no))
+    assert_allclose(result["trace_ppb"], expected, rtol=0, atol=2e-5)
+    if not rate:
+        assert_allclose(
+            result["trace_ppb"], [[5, 20, 40]] * 4, rtol=0, atol=1e-13
+        )
+        assert not np.any(result["extents_mol"])
+
+
+@pytest.mark.parametrize(
+    ("mode", "splits"),
+    [
+        ("previous", (10, 20)),
+        ("linear", ()),
+        ("linear", (10,)),
+        ("linear", (10, 20, 120)),
+        ("linear", (20, 120)),
+        ("linear", (10, 21)),
+        ("linear", (130, 180)),
+        ("linear", (True, 20)),
+    ],
+)
+def test_invalid_splits(tmp_path, mode, splits):
+    """Require exactly one interior linear ramp and a later interior knot."""
+    with pytest.raises(ValueError, match="ramp and a knot"):
+        trajectory(pulse(mode), checkpoints=tmp_path, restart_times=splits)
+    assert not list(tmp_path.iterdir())
+
+
+def test_fractional_splits(tmp_path):
+    """Two checkpoints in the same second must survive independently."""
+    history = pulse()
+    history["times_s"][1] = 20.5
+    splits = (20.25, 20.5)
+    trajectory(history, step=60, checkpoints=tmp_path, restart_times=splits)
+    paths = list(tmp_path.glob("split-*.zip"))
+    assert sorted(load_cpu_checkpoint(path).time for path in paths) == list(
+        splits
+    )
+
+
+def test_flat_linear_segment(tmp_path):
+    """Linear interpolation alone cannot turn a plateau into a ramp."""
+    history = pulse()
+    history["series"]["values"][0] = history["series"]["values"][1]
+    with pytest.raises(ValueError, match="ramp and a knot"):
+        trajectory(history, checkpoints=tmp_path, restart_times=(10, 20))
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize(
+    ("step", "expected"),
+    [
+        (60, [0, 60, 120, 180, 180.25]),
+        (37.5, [0, 37.5, 75, 112.5, 150, 180.25]),
+    ],
+)
+def test_fractional_end(step, expected):
+    """Preserve all outer boundaries before a partial final interval."""
+    history = pulse()
+    history["times_s"][-1] = 180.25
+    result = trajectory(history, step=step)
+    assert result["times_s"] == expected
+    assert np.all(np.diff(result["times_s"]) <= step)
