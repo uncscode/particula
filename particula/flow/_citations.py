@@ -149,13 +149,26 @@ def _kid_scopes(field, query, *, warp=False):
     return (scope, *sources)
 
 
+def _kid_time(field, time):
+    """Only a native scalar clock can establish the forcing interval."""
+    return (
+        native_real(time) and not np.ndim(time) and 0 <= time <= field.duration
+    )
+
+
+def kid_controls(field, time):
+    """Select only the original Hawaiian forcing clock."""
+    if "_controls" in vars(field) or not _kid_time(field, time):
+        return ()
+    return ("flow.kid.cumulus.controls",)
+
+
 def kid_section(field, x, z, time):
     """A raw section can return finite results outside the forcing record."""
-    if not all(native_real(value) for value in (x, z, time)):
+    if not all(native_real(value) for value in (x, z)):
         return ()
     if (
-        np.ndim(time)
-        or not 0 <= time <= field.duration
+        not _kid_time(field, time)
         or (type(x) is not int and not np.isfinite(x).all())
         or not np.all((0 <= np.asarray(z)) & (np.asarray(z) <= field.depth))
     ):
@@ -163,15 +176,17 @@ def kid_section(field, x, z, time):
     return _kid_scopes(field, "section")
 
 
-def kid_streamfunction(field, *args, **kwargs):
+def kid_streamfunction(field, x, z, time):
     """The validated scalar primitive discards both section derivatives."""
-    if "section" in vars(field):
+    if "section" in vars(field) or not _kid_time(field, time):
         return ()
     return _kid_scopes(field, "streamfunction")
 
 
-def kid_velocity(field, *args, device="cpu", **kwargs):
+def kid_velocity(field, xyz, time, *, device="cpu"):
     """All native wind conversions divide by the selected density."""
+    if not _kid_time(field, time):
+        return ()
     warp = not (isinstance(device, str) and device == "cpu")
     return _kid_scopes(field, "velocity", warp=warp)
 

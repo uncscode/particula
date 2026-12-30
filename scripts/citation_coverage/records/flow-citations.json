@@ -136,19 +136,37 @@
         "vars": {"status": "reviewed", "reason": "Identify instance replacements of case methods."}
       }
     },
+    "_kid_time": {
+      "decisions": [
+        {"branch": "forcing record", "status": "no-independent-claim", "reason": "Require a native real scalar in the selected case time range. Overloaded comparisons cannot establish the clock."}
+      ],
+      "calls": {
+        "native_real": {"status": "reviewed", "reason": "Restrict output checks to native real values."},
+        "np.ndim": {"status": "reviewed", "reason": "Check scalar or array rank."}
+      }
+    },
+    "kid_controls": {
+      "decisions": [
+        {"branch": "Hawaiian clock", "status": "no-independent-claim", "reason": "Only a native clock and original controls identify a direct clock query."}
+      ],
+      "calls": {
+        "_kid_time": {"status": "reviewed", "reason": "Check the native scalar clock against the case duration."},
+        "vars": {"status": "reviewed", "reason": "Identify instance replacements of case methods."}
+      }
+    },
     "kid_section": {
       "decisions": [
         {"branch": "direct primitive", "status": "no-independent-claim", "reason": "Require native numeric coordinates and a valid case clock and vertical domain even when the raw section returns a finite extrapolation. As in the public wind queries, finite eastings may extend beyond the nominal width."}
       ],
       "calls": {
         "_kid_scopes": {"status": "reviewed", "reason": "Select the actual section, density and normalization inputs."},
+        "_kid_time": {"status": "reviewed", "reason": "Check the native scalar clock against the case duration."},
         "all": {"status": "reviewed", "reason": "Language or container operation without source selection."},
         "native_real": {"status": "reviewed", "reason": "Restrict output checks to native real values."},
         "np.all": {"status": "reviewed", "reason": "Require every height within the active column."},
         "np.asarray": {"status": "reviewed", "reason": "Normalize array inputs."},
         "np.isfinite": {"status": "reviewed", "reason": "Check finite inputs or results."},
         "np.isfinite(x).all": {"status": "reviewed", "reason": "Require finite values throughout."},
-        "np.ndim": {"status": "reviewed", "reason": "Check scalar or array rank."},
         "type": {"status": "reviewed", "reason": "Language or container operation without source selection."}
       }
     },
@@ -158,6 +176,7 @@
       ],
       "calls": {
         "_kid_scopes": {"status": "reviewed", "reason": "Select the actual section, density and normalization inputs."},
+        "_kid_time": {"status": "reviewed", "reason": "Check the native scalar clock against the case duration."},
         "vars": {"status": "reviewed", "reason": "Identify instance replacements of case methods."}
       }
     },
@@ -167,6 +186,7 @@
       ],
       "calls": {
         "_kid_scopes": {"status": "reviewed", "reason": "Select the actual section, density and normalization inputs."},
+        "_kid_time": {"status": "reviewed", "reason": "Check the native scalar clock against the case duration."},
         "isinstance": {"status": "reviewed", "reason": "Language or container operation without source selection."}
       }
     },

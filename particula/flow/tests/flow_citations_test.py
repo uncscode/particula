@@ -449,3 +449,25 @@ def test_squall_composes_hydrostatic_density_and_packaged_gradient():
         "flow.kid.squall.profile",
         "flow.vocals",
     }
+
+
+def test_overloaded_clock_cannot_establish_a_kid_case():
+    """Custom comparisons can admit values outside the forcing record."""
+
+    class Clock(float):
+        def __le__(self, other):
+            return True
+
+        def __ge__(self, other):
+            return True
+
+    field = HawaiianCumulus()
+    time = Clock(5000)
+    point = [[1000, 0, 500]]
+    expected = field.velocity(point, time)
+    with citations.collect() as run:
+        field.controls(time)
+        field.section(1000, 500, time)
+        field.streamfunction(1000, 500, time=time)
+        np.testing.assert_array_equal(field.velocity(point, time), expected)
+    assert not observed(run)

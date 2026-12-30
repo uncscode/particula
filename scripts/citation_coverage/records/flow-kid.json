@@ -9,7 +9,7 @@
     "from numpy.typing import ArrayLike, NDArray",
     "from particula._citation_guard import seen_marks",
     "from particula.citations._collection import mark",
-    "from particula.flow._citations import kid_section, kid_streamfunction, kid_velocity, observe",
+    "from particula.flow._citations import kid_controls, kid_section, kid_streamfunction, kid_velocity, observe",
     "from particula.flow.fields import _points",
     "from particula.flow.kinematic._kid_warp import cumulus",
     "from particula.flow.kinematic._kid_warp import sample",

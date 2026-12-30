@@ -14,6 +14,7 @@ from numpy.typing import ArrayLike, NDArray
 
 from particula._citation_guard import seen_marks
 from particula.flow._citations import (
+    kid_controls,
     kid_section,
     kid_streamfunction,
     kid_velocity,
@@ -131,7 +132,7 @@ class HawaiianCumulus(KidField):
         )
         return strength, shear
 
-    @observe("flow.kid.cumulus.controls", owner=lambda: HawaiianCumulus)
+    @observe(kid_controls, owner=lambda: HawaiianCumulus)
     def controls(self, time):
         """Interpolate crest and shear parameters on 100-second source knots."""
         self._check_time(time)
