@@ -763,13 +763,15 @@ Use an `"open"` floor and prescribe a positive outward volume in each
 `GridInterval`. For deposition velocity $v$ (m/s), floor area $A$ (m²)
 and interval $\Delta t$ (s), set the bottom-face `transfer` to
 $v A \Delta t$ (m³). The sign is positive even though the flow is downward.
-Opening the floor alone gives no loss in still air.
+Gridded mixing cannot cross an open floor. Without outward transfer,
+the grid loses nothing through it.
 
 This example represents one well-mixed layer of depth $h$ (m) with a
-single aerosol bin. The imposed outflow removes the same fraction
-$v \Delta t / h$ of every gridded amount, including any gas present.
-Use short intervals to keep this fraction small. Check both the remaining
-mass and the budget for particle count and mass.
+single aerosol bin. Use short intervals so each removes only a small
+fraction of the inventory. Here each interval takes one transport step
+and removes a fraction $v \Delta t / h$. The same velocity applies to
+all bins and gases in the cell. Check both the remaining mass and the
+budget for particle count and mass.
 
 ```python
 import numpy as np
