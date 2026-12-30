@@ -206,6 +206,7 @@ active-device `wp.float64` vector of shape `(n_gas,)` in full gas order.
 Entries in (0, 1] multiply bulk heat conductance. In the thermal term
 alone, replace `D_i` by `D_i * f_v / f_h`. Each substep updates the vapor
 factor with radius and keeps the prescribed heat factor fixed.
+A nonpositive or nonfinite independent thermal resistance raises an error.
 See [Equation 5](../../../theory/dynamics/condensation-equations.md).
 
 Optional keyword-only `energy_transfer` is a caller-owned active-device
