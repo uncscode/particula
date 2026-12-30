@@ -111,11 +111,12 @@ Use the fitted $K$ directly after unit conversion. The kinetic builder
 multiplies values in cm³/s by $10^{-6}$ to obtain m³/s.
 
 Both studies concern sulfuric acid. Check the precursor, formation size,
-coefficient and domain for your application. For nonzero inputs, the
-concentration and temperature bounds are inclusive. If a saturation
-interval is configured, values below it skip the law and values above it
-raise an error. Neither path selects a paper. Zero precursor, coefficient
-or survival also skips the law after input validation.
+coefficient and domain for your application. After input validation, zero
+precursor, coefficient or survival skips the law. Otherwise, the strategy
+first rejects concentrations or temperatures outside their inclusive
+intervals. It then checks the optional saturation interval. Values below
+that interval skip the law and values above it raise an error. Skipped
+and rejected calls select no paper.
 
 The citation covers the potential rate before gas limitation. A supplied
 survival factor gives no evidence of how it was obtained. Internal rate calls
