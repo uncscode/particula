@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "module": "particula/util/convert_dtypes.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "util/methods.json",
+  "imports": [
+    "from collections.abc import Sequence",
+    "from typing import Any, Dict, List",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module setup", "status": "no-independent-claim", "reason": "Declare conversion tools."}
+      ],
+      "calls": {}
+    },
+    "get_coerced_type": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "Coerce a container or scalar to the requested type or fail."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject incompatible inputs."},
+        "dtype": {"status": "unindexed", "reason": "The caller selects the conversion target."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect or convert the data layout."},
+        "np.array": {"status": "reviewed", "reason": "Build an array from the supplied values."}
+      }
+    },
+    "get_dict_from_list": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "Check names and assign positions."}
+      ],
+      "calls": {
+        "TypeError": {"status": "reviewed", "reason": "Inspect or convert the data layout."},
+        "any": {"status": "reviewed", "reason": "Inspect or convert the data layout."},
+        "enumerate": {"status": "reviewed", "reason": "Inspect or convert the data layout."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect or convert the data layout."}
+      }
+    },
+    "get_values_of_dict": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "Read requested keys in order or raise for an absent key."}
+      ],
+      "calls": {
+        "KeyError": {"status": "reviewed", "reason": "Inspect or convert the data layout."},
+        "dict_to_check.keys": {"status": "reviewed", "reason": "Inspect or convert the data layout."},
+        "list": {"status": "reviewed", "reason": "Inspect or convert the data layout."},
+        "values.append": {"status": "reviewed", "reason": "Inspect or convert the data layout."}
+      }
+    },
+    "get_shape_check": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "Align dimensions with the time axis and reject incompatible shapes."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject incompatible inputs."},
+        "indices[0].item": {"status": "reviewed", "reason": "Inspect or convert the data layout."},
+        "int": {"status": "reviewed", "reason": "Inspect or convert the data layout."},
+        "len": {"status": "reviewed", "reason": "Check size or argument count."},
+        "np.argwhere": {"status": "reviewed", "reason": "Find candidate non-time axes."},
+        "np.argwhere(np.array(data.shape) != len(time)).flatten": {"status": "reviewed", "reason": "Inspect or convert the data layout."},
+        "np.array": {"status": "reviewed", "reason": "Build an array from the supplied values."},
+        "np.expand_dims": {"status": "reviewed", "reason": "Add the singleton column dimension."},
+        "np.moveaxis": {"status": "reviewed", "reason": "Reorder axes for the required layout."},
+        "print": {"status": "reviewed", "reason": "Inspect or convert the data layout."}
+      }
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "module": "particula/util/reduced_quantity.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "util/methods.json",
+  "imports": [
+    "from numpy.typing import NDArray",
+    "from typing import Union",
+    "import logging",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module setup", "status": "no-independent-claim", "reason": "Create a logger only."}
+      ],
+      "calls": {
+        "logging.getLogger": {"status": "reviewed", "reason": "Obtain the library logger."}
+      }
+    },
+    "get_reduced_value": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "Elementwise product over sum with zero for a vanishing denominator. Shape checks and broadcasting establish no physical meaning for the operands. The caller owns any reduced mass or friction model."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject incompatible inputs."},
+        "isinstance": {"status": "reviewed", "reason": "Manage the lazy registry or output shape."},
+        "logger.error": {"status": "reviewed", "reason": "Report incompatible shapes."},
+        "np.errstate": {"status": "reviewed", "reason": "Set local arithmetic warning behavior."},
+        "np.where": {"status": "reviewed", "reason": "Select values by a boolean mask."}
+      }
+    },
+    "get_reduced_self_broadcast": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "Pair the input with its transpose using the same guarded reduction. A matrix of such values alone provides no evidence of a particular collision law."}
+      ],
+      "calls": {
+        "np.errstate": {"status": "reviewed", "reason": "Set local arithmetic warning behavior."},
+        "np.where": {"status": "reviewed", "reason": "Select values by a boolean mask."}
+      }
+    }
+  }
+}

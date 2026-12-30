@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "module": "particula/util/validate_inputs.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "util/methods.json",
+  "imports": [
+    "from functools import wraps",
+    "import inspect",
+    "import math",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module setup", "status": "no-independent-claim", "reason": "Cache boolean reductions."}
+      ],
+      "calls": {}
+    },
+    "_reduce_mask": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "Combine boolean masks by scalar, count or logical reduction."}
+      ],
+      "calls": {
+        "bool": {"status": "reviewed", "reason": "Bind or check arguments before delegation."},
+        "np.count_nonzero": {"status": "reviewed", "reason": "Count true entries in a short mask."},
+        "reduce": {"status": "reviewed", "reason": "Reduce a long mask with a logical ufunc."},
+        "reduction": {"status": "reviewed", "reason": "Reduce the mask using the requested NumPy operation."},
+        "type": {"status": "reviewed", "reason": "Check the native representation."}
+      }
+    },
+    "validate_positive": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "Reject values at or below zero."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject incompatible inputs."},
+        "_reduce_mask": {"status": "reviewed", "reason": "Combine elementwise rejections."}
+      }
+    },
+    "validate_negative": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "Reject values at or above zero."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject incompatible inputs."},
+        "_reduce_mask": {"status": "reviewed", "reason": "Combine elementwise rejections."}
+      }
+    },
+    "validate_nonpositive": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "Reject positive values."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject incompatible inputs."},
+        "_reduce_mask": {"status": "reviewed", "reason": "Combine elementwise rejections."}
+      }
+    },
+    "validate_nonnegative": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "Reject negative values."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject incompatible inputs."},
+        "_reduce_mask": {"status": "reviewed", "reason": "Combine elementwise rejections."}
+      }
+    },
+    "validate_nonzero": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "Reject zeros."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject incompatible inputs."},
+        "_reduce_mask": {"status": "reviewed", "reason": "Combine elementwise rejections."}
+      }
+    },
+    "validate_finite": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "Check finite scalars or arrays."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject incompatible inputs."},
+        "_reduce_mask": {"status": "reviewed", "reason": "Combine elementwise rejections."},
+        "math.isfinite": {"status": "reviewed", "reason": "Bind or check arguments before delegation."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "type": {"status": "reviewed", "reason": "Check the native representation."}
+      }
+    },
+    "_validation_value": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "Normalize scalar and singleton representations for validation."}
+      ],
+      "calls": {
+        "array.item": {"status": "reviewed", "reason": "Bind or check arguments before delegation."},
+        "float": {"status": "reviewed", "reason": "Bind or check arguments before delegation."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize array representation."},
+        "type": {"status": "reviewed", "reason": "Check the native representation."}
+      }
+    },
+    "validate_inputs": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "Configure argument checks independently of the wrapped model."}
+      ],
+      "calls": {}
+    },
+    "validate_inputs.decorator": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "Inspect argument names and binding rules."}
+      ],
+      "calls": {
+        "all": {"status": "reviewed", "reason": "Require all conditions."},
+        "inspect.signature": {"status": "reviewed", "reason": "Read the wrapped function parameters."},
+        "sig.parameters.values": {"status": "reviewed", "reason": "Bind or check arguments before delegation."},
+        "tuple": {"status": "reviewed", "reason": "Bind or check arguments before delegation."}
+      }
+    },
+    "validate_inputs.decorator.arguments_for": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "Bind positional or keyword arguments and apply defaults."}
+      ],
+      "calls": {
+        "bound.apply_defaults": {"status": "reviewed", "reason": "Include defaulted values in argument checks."},
+        "dict": {"status": "reviewed", "reason": "Bind or check arguments before delegation."},
+        "kwargs.keys": {"status": "reviewed", "reason": "Bind or check arguments before delegation."},
+        "len": {"status": "reviewed", "reason": "Check size or argument count."},
+        "sig.bind": {"status": "reviewed", "reason": "Bind general calls and preserve signature errors."},
+        "sig.parameters.keys": {"status": "reviewed", "reason": "Bind or check arguments before delegation."},
+        "zip": {"status": "reviewed", "reason": "Bind or check arguments before delegation."}
+      }
+    },
+    "validate_inputs.decorator.wrapper": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "Skip absent optional values, enforce requested comparisons and finiteness, then delegate. The target owns any scientific claim."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject incompatible inputs."},
+        "_validation_value": {"status": "reviewed", "reason": "Normalize singleton arrays for the predicate."},
+        "arguments_for": {"status": "reviewed", "reason": "Resolve parameter names and defaults."},
+        "dict_args.items": {"status": "reviewed", "reason": "Bind or check arguments before delegation."},
+        "func": {"status": "unindexed", "reason": "The decorated function depends on the caller and owns its own claim."},
+        "validate_finite": {"status": "reviewed", "reason": "Bind or check arguments before delegation."},
+        "validate_negative": {"status": "reviewed", "reason": "Bind or check arguments before delegation."},
+        "validate_nonnegative": {"status": "reviewed", "reason": "Bind or check arguments before delegation."},
+        "validate_nonpositive": {"status": "reviewed", "reason": "Bind or check arguments before delegation."},
+        "validate_nonzero": {"status": "reviewed", "reason": "Bind or check arguments before delegation."},
+        "validate_positive": {"status": "reviewed", "reason": "Bind or check arguments before delegation."},
+        "wraps": {"status": "reviewed", "reason": "Preserve the public function metadata."}
+      }
+    }
+  }
+}

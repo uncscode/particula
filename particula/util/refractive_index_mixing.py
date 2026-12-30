@@ -5,6 +5,10 @@ To be removed, likely particula_beta only. -kyle
 
 from typing import Union
 
+import numpy as np
+
+from particula._citation_guard import native_real, seen_marks, unqualified
+
 
 def get_effective_refractive_index(
     m_zero: Union[float, complex],
@@ -51,12 +55,43 @@ def get_effective_refractive_index(
           DOI: 10.1016/j.jaerosci.2008.06.006
         - Wikipedia contributors, "Refractive index," Wikipedia.
     """
+    result, total = _mix(m_zero, m_one, volume_zero, volume_one)
+    if seen_marks() is not None and (
+        all(_finite_index(m) for m in (m_zero, m_one, result))
+        and all(
+            native_real(v)
+            and type(v) is not np.ndarray
+            and (type(v) is int or np.isfinite(v))
+            and v > 0
+            for v in (volume_zero, volume_one, total)
+        )
+    ):
+        from particula.citations._collection import mark
+
+        mark("util.mixing.direct_index")
+    return result
+
+
+def _finite_index(value):
+    """Restrict evidence to ordinary real and complex scalars."""
+    if type(value) is int:
+        return True
+    return (
+        (native_real(value) and type(value) is not np.ndarray)
+        or type(value) is complex
+        or type(value) is np.complex64
+        or type(value) is np.complex128
+        or type(value) is np.clongdouble
+    ) and np.isfinite(value)
+
+
+@unqualified
+def _mix(m_zero, m_one, volume_zero, volume_one):
+    """Keep arithmetic callbacks out of the caller's citation report."""
     volume_total = volume_zero + volume_one
     r_effective = volume_zero / volume_total * (m_zero - 1) / (
         m_zero + 2
-    ) + volume_one / volume_total * (m_one - 1) / (
-        m_one + 2
-    )  # molar refraction mixing
+    ) + volume_one / volume_total * (m_one - 1) / (m_one + 2)
 
     # convert to refractive index
-    return (2 * r_effective + 1) / (1 - r_effective)
+    return (2 * r_effective + 1) / (1 - r_effective), volume_total

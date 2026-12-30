@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "module": "particula/util/chemical/chemical_search.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "util/methods.json",
+  "imports": [
+    "from difflib import SequenceMatcher, get_close_matches",
+    "from particula._citation_guard import seen_marks, unqualified",
+    "from particula.citations._collection import mark",
+    "from particula.util.chemical import thermo_import",
+    "from particula.util.chemical.thermo_import import CHEMICALS_AVAILABLE, CAS_from_any, get_pubchem_db",
+    "from threading import Lock"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module setup", "status": "no-independent-claim", "reason": "Serialize lazy loading of the local metadata index."}
+      ],
+      "calls": {
+        "Lock": {"status": "reviewed", "reason": "Protect the first database load."}
+      }
+    },
+    "get_chemical_search": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "Only a resolved input or a suggested name can select a scope. A missing backend raises and a miss returns No Match."}
+      ],
+      "calls": {
+        "_resolve": {"status": "reviewed", "reason": "Run the masked exact and fallback paths."},
+        "mark": {"status": "reviewed", "reason": "Publish the selected scope to the active owner."},
+        "seen_marks": {"status": "reviewed", "reason": "Check for a collection before doing evidence work."},
+        "type": {"status": "reviewed", "reason": "Check the native representation."}
+      }
+    },
+    "_resolve": {
+      "decisions": [
+        {"branch": "recognized identifier", "status": "mapped", "scope": "util.chemical.exact", "reason": "A truthy CAS result preserves the original spelling. Loading the index alone supplies no evidence of fuzzy matching."},
+        {"branch": "suggested spelling", "status": "mapped", "scope": "util.chemical.fuzzy", "reason": "When direct resolution fails or is absent, compare names from the loaded local index. A winning spelling supports a suggestion only."},
+        {"branch": "unsuccessful or substituted lookup", "status": "no-independent-claim", "reason": "The unqualified decorator isolates nested calls. Missing imports, no database after a failed search, no winning candidate or a replaced provider for the selected branch supply no credit."},
+        {"branch": "entry provenance", "status": "unresolved", "reason": "Individual database records and their upstream sources have not been verified."}
+      ],
+      "calls": {
+        "CAS_from_any": {"status": "reviewed", "reason": "Check for a recognized identifier via chemicals."},
+        "ImportError": {"status": "reviewed", "reason": "Report a missing optional dependency."},
+        "_closest_name": {"status": "reviewed", "reason": "Apply the candidate bounds before ranking."},
+        "database.finish_loading": {"status": "reviewed", "reason": "Populate its name index."},
+        "get_pubchem_db": {"status": "reviewed", "reason": "Obtain the local chemicals metadata database."},
+        "len": {"status": "reviewed", "reason": "Check size or argument count."}
+      }
+    },
+    "_closest_name": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "Length bounds apply to all names. For ASCII input an optional first-word seed and character-count bound prune candidates. Retain ties and use difflib with a minimum ratio of 0.6, including for non-ASCII candidates."}
+      ],
+      "calls": {
+        "SequenceMatcher": {"status": "reviewed", "reason": "Compare the seed to the query."},
+        "SequenceMatcher(None, seed[0], identifier).ratio": {"status": "reviewed", "reason": "Tighten the cutoff using a known match."},
+        "get_close_matches": {"status": "reviewed", "reason": "Find a seed or rank surviving spellings."},
+        "identifier.encode": {"status": "reviewed", "reason": "Convert the ASCII query for the deletion bound."},
+        "identifier.isascii": {"status": "reviewed", "reason": "Restrict the byte bound to ASCII queries."},
+        "identifier.partition": {"status": "reviewed", "reason": "Identify a possible first-word seed."},
+        "len": {"status": "reviewed", "reason": "Check size or argument count."},
+        "name.encode": {"status": "reviewed", "reason": "Encode a candidate only for the ASCII bound."},
+        "name.encode('ascii').translate": {"status": "reviewed", "reason": "Remove all query bytes to bound possible matches."},
+        "name.isascii": {"status": "reviewed", "reason": "Keep non-ASCII candidates for full scoring."},
+        "name.startswith": {"status": "reviewed", "reason": "Find possible seed matches only."}
+      }
+    }
+  }
+}

@@ -5,6 +5,9 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula._citation_guard import unqualified
+
+from ._capture import record_grid
 from .thermo_import import Chemical
 
 
@@ -30,28 +33,32 @@ def get_chemical_surface_tension(
             A scalar input returns a 0-d ``numpy.ndarray`` for consistency.
 
     Examples:
-        ``` py title="Scalar temperature"
-        from particula.util.chemical.chemical_surface_tension import \
-            get_chemical_surface_tension
-        get_chemical_surface_tension("water", 298.15)
-        # Output: 0.072 (≈ N/m)
-        ```
-
-        ``` py title="Array temperature"
+        ``` py title="Surface tension of water"
         import numpy as np
-        from particula.util.chemical.chemical_surface_tension import \
-            get_chemical_surface_tension
+        from particula.util import get_chemical_surface_tension
+
+        sigma = get_chemical_surface_tension("water", 298.15)
         temps = np.array([280.0, 298.15, 320.0])
-        get_chemical_surface_tension("water", temps)
-        # Output: array([0.075, 0.072, 0.068])
+        values = get_chemical_surface_tension("water", temps)
         ```
 
     References:
-        - "Surface tension",
-          [Wikipedia](https://en.wikipedia.org/wiki/Surface_tension)
-        - D. R. Lide, *CRC Handbook of Chemistry and Physics*, 90th ed.,
-          CRC Press, 2009.
+        - [Thermo Chemical](https://thermo.readthedocs.io/thermo.chemical.html)
     """
+    result, temps = _evaluate(chemical_identifier, temperature)
+    record_grid(
+        "util.chemical.surface_tension",
+        Chemical,
+        chemical_identifier,
+        temps,
+        result,
+    )
+    return result
+
+
+@unqualified
+def _evaluate(chemical_identifier, temperature):
+    """Isolate conversion and backend calls until the whole grid succeeds."""
     if Chemical is None:
         raise ImportError(
             "The 'thermo' package is required for vapor pressure calculations."
@@ -61,7 +68,8 @@ def get_chemical_surface_tension(
     temps = np.asarray(temperature, dtype=np.float64)
     chem = Chemical(chemical_identifier)
 
-    return np.vectorize(
+    result = np.vectorize(
         lambda T: chem.SurfaceTension(T=T),  # noqa: N803
         otypes=[np.float64],
     )(temps)
+    return result, temps

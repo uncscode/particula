@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "module": "particula/util/colors.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "util/methods.json",
+  "imports": [],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module setup", "status": "no-independent-claim", "reason": "Color names and display values are presentation data."}
+      ],
+      "calls": {}
+    }
+  }
+}

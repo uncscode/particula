@@ -1,0 +1,49 @@
+[
+  {
+    "id": "ThermoChemical",
+    "type": "software",
+    "title": "Thermo: Chemical properties component of Chemical Engineering Design Library (ChEDL)",
+    "author": [{"family": "Bell", "given": "Caleb"}, {"literal": "Contributors"}],
+    "URL": "https://thermo.readthedocs.io/thermo.chemical.html"
+  },
+  {
+    "id": "ChemicalsIdentifiers",
+    "type": "software",
+    "title": "Chemicals: Chemical properties component of Chemical Engineering Design Library (ChEDL)",
+    "author": [
+      {"family": "Bell", "given": "Caleb"},
+      {"family": "Cortes-Pena", "given": "Yoel Rene"},
+      {"literal": "Contributors"}
+    ],
+    "URL": "https://chemicals.readthedocs.io/chemicals.identifiers.html"
+  },
+  {
+    "id": "PythonDifflib",
+    "type": "document",
+    "title": "difflib: Helpers for computing deltas",
+    "author": [{"literal": "Python Software Foundation"}],
+    "URL": "https://docs.python.org/3/library/difflib.html"
+  },
+  {
+    "id": "SciPyConstants",
+    "type": "document",
+    "title": "Constants (scipy.constants)",
+    "author": [{"literal": "The SciPy community"}],
+    "URL": "https://docs.scipy.org/doc/scipy/reference/constants.html"
+  },
+  {
+    "id": "HectorSchultz1936Air",
+    "type": "article-journal",
+    "title": "The Dielectric Constant of Air at Radiofrequencies",
+    "author": [
+      {"family": "Hector", "given": "L. G."},
+      {"family": "Schultz", "given": "H. L."}
+    ],
+    "issued": {"date-parts": [[1936, 4]]},
+    "container-title": "Physics",
+    "volume": "7",
+    "issue": "4",
+    "page": "133-136",
+    "DOI": "10.1063/1.1745374"
+  }
+]

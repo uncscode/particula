@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "module": "particula/util/arbitrary_round.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "util/methods.json",
+  "imports": [
+    "from numpy.typing import NDArray",
+    "from particula.util.convert_dtypes import get_coerced_type",
+    "from typing import Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module setup", "status": "no-independent-claim", "reason": "Publish the rounding helper."}
+      ],
+      "calls": {}
+    },
+    "get_arbitrary_round": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "Offset on the selected grid and round, optionally retaining values rounded to zero. No physical model sets the grid."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject incompatible inputs."},
+        "float": {"status": "reviewed", "reason": "Select the mode and round to the grid."},
+        "get_coerced_type": {"status": "reviewed", "reason": "Normalize values and the grid spacing."},
+        "isinstance": {"status": "reviewed", "reason": "Select the mode and round to the grid."},
+        "np.array": {"status": "reviewed", "reason": "Build an array from the supplied values."},
+        "np.array(['floor', 'round', 'ceil']).tolist": {"status": "reviewed", "reason": "Select the mode and round to the grid."},
+        "np.array(['floor', 'round', 'ceil']).tolist().index": {"status": "reviewed", "reason": "Select the mode and round to the grid."},
+        "np.round": {"status": "reviewed", "reason": "Round the shifted array on the scaled grid."},
+        "np.where": {"status": "reviewed", "reason": "Select values by a boolean mask."}
+      }
+    }
+  }
+}

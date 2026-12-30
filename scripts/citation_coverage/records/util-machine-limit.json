@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "module": "particula/util/machine_limit.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "util/methods.json",
+  "imports": [
+    "from numpy.typing import ArrayLike",
+    "from particula.util.validate_inputs import validate_inputs",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module setup", "status": "no-independent-claim", "reason": "Derive representable bounds for float64."}
+      ],
+      "calls": {
+        "np.finfo": {"status": "reviewed", "reason": "Read representable float limits."},
+        "np.nextafter": {"status": "reviewed", "reason": "Obtain the smallest positive representable value."}
+      }
+    },
+    "get_safe_exp": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "Clip to avoid positive exponential overflow."}
+      ],
+      "calls": {
+        "np.asarray": {"status": "reviewed", "reason": "Normalize array representation."},
+        "np.clip": {"status": "reviewed", "reason": "Bound the argument before evaluating the elementary function."},
+        "np.exp": {"status": "reviewed", "reason": "Evaluate the bounded exponential."},
+        "np.finfo": {"status": "reviewed", "reason": "Read representable float limits."},
+        "np.log": {"status": "reviewed", "reason": "Compute the natural logarithm."}
+      }
+    },
+    "get_safe_log": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "Floor the argument before the natural logarithm."}
+      ],
+      "calls": {
+        "np.asarray": {"status": "reviewed", "reason": "Normalize array representation."},
+        "np.clip": {"status": "reviewed", "reason": "Bound the argument before evaluating the elementary function."},
+        "np.log": {"status": "reviewed", "reason": "Compute the natural logarithm."},
+        "np.nextafter": {"status": "reviewed", "reason": "Obtain the smallest positive representable value."}
+      }
+    },
+    "get_safe_log10": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "Floor the argument before the base-ten logarithm."}
+      ],
+      "calls": {
+        "np.asarray": {"status": "reviewed", "reason": "Normalize array representation."},
+        "np.clip": {"status": "reviewed", "reason": "Bound the argument before evaluating the elementary function."},
+        "np.log10": {"status": "reviewed", "reason": "Compute the base-ten logarithm."},
+        "np.nextafter": {"status": "reviewed", "reason": "Obtain the smallest positive representable value."}
+      }
+    },
+    "get_safe_power": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "Evaluate powers through clipped log and exponential arithmetic."}
+      ],
+      "calls": {
+        "np.asarray": {"status": "reviewed", "reason": "Normalize array representation."},
+        "np.clip": {"status": "reviewed", "reason": "Bound the argument before evaluating the elementary function."},
+        "np.exp": {"status": "reviewed", "reason": "Evaluate the bounded exponential."},
+        "np.log": {"status": "reviewed", "reason": "Compute the natural logarithm."},
+        "validate_inputs": {"status": "reviewed", "reason": "Enforce the declared input domain."}
+      }
+    }
+  }
+}

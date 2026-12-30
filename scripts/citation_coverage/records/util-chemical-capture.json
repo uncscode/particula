@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "module": "particula/util/chemical/_capture.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "util/methods.json",
+  "imports": [
+    "from .thermo_import import Chemical",
+    "from particula._citation_guard import seen_marks",
+    "from particula.citations._collection import mark",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module setup", "status": "no-independent-claim", "reason": "Bind the optional backend identity without loading any property."}
+      ],
+      "calls": {}
+    },
+    "record_grid": {
+      "decisions": [
+        {"branch": "common path", "status": "no-independent-claim", "reason": "Credit a nonempty finite grid at positive finite temperatures in K only for the imported backend and an ordinary identifier. An exception or missing result cannot earn a partial grid citation."}
+      ],
+      "calls": {
+        "mark": {"status": "reviewed", "reason": "Publish the selected scope to the active owner."},
+        "np.all": {"status": "reviewed", "reason": "Require every element to pass."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "seen_marks": {"status": "reviewed", "reason": "Check for a collection before doing evidence work."},
+        "type": {"status": "reviewed", "reason": "Check the native representation."}
+      }
+    }
+  }
+}

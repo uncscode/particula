@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "module": "particula/util/constants.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "util/methods.json",
+  "imports": [
+    "import scipy"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "SciPy bindings", "status": "mapped", "scope": "util.constants.scipy", "reason": "Catalog the installed SI constants and k times Avogadro at their declaration. Reading a module attribute leaves no execution evidence. Do not infer a CODATA edition."},
+        {"branch": "alternative air factor", "status": "mapped", "scope": "util.constants.air_stp", "reason": "The stored dimensionless 1.00058986 matches the 900 kHz result in Hector and Schultz. It is inactive in ELECTRIC_PERMITTIVITY."},
+        {"branch": "room air", "status": "no-independent-claim", "reason": "RELATIVE_PERMITTIVITY_AIR selects 1.000530569 at 296.15 K, 101325 Pa and 40% RH. The Cular2014AirCapacitors rule on particle.coulomb.potential owns the use with vacuum permittivity."},
+        {"branch": "air transport defaults", "status": "no-independent-claim", "reason": "The three gas.viscosity scopes air_constant, reference_viscosity and reference_temperature own 110.4 K, 1.716e-5 Pa s and 273.15 K. The gas.mean_free_path.air_molar_mass rule owns 0.0289644 kg/mol. Retain the existing conditional selection at those methods."},
+        {"branch": "inlined or imported values", "status": "outside-scope", "reason": "Direct reads, derived products, inlined values and downstream consumers without their own observation remain untracked."}
+      ],
+      "calls": {}
+    }
+  }
+}
