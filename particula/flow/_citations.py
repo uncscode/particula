@@ -109,8 +109,8 @@ def _squall_sources(field, sources, *, gradient):
     return tuple(dict.fromkeys(sources))
 
 
-def _kid_scopes(field, query, *, warp=False):
-    """Match the actual wind path separately from the density conversion."""
+def _kid_case(field, time):
+    """Check the concrete case before reading its published clock."""
     from particula.flow.kinematic.kid import HawaiianCumulus, KidStratocumulus
     from particula.flow.kinematic.kid_squall import KidSquallLine
 
@@ -121,7 +121,21 @@ def _kid_scopes(field, query, *, warp=False):
     elif type(field) is KidSquallLine:
         scope = "flow.kid.squall"
     else:
-        return ()
+        return None
+
+    if (
+        native_real(time)
+        and not np.ndim(time)
+        and 0 <= time <= type(field).duration
+    ):
+        return scope
+    return None
+
+
+def _kid_scopes(field, scope, query, *, warp=False):
+    """Match the actual wind path separately from the density conversion."""
+    from particula.flow.kinematic.kid import HawaiianCumulus
+    from particula.flow.kinematic.kid_squall import KidSquallLine
 
     wind = query == "velocity"
     if warp and "_warp_parameters" in vars(field):
@@ -149,46 +163,40 @@ def _kid_scopes(field, query, *, warp=False):
     return (scope, *sources)
 
 
-def _kid_time(field, time):
-    """Only a native scalar clock can establish the forcing interval."""
-    return (
-        native_real(time) and not np.ndim(time) and 0 <= time <= field.duration
-    )
-
-
 def kid_controls(field, time):
     """Select only the original Hawaiian forcing clock."""
-    if "_controls" in vars(field) or not _kid_time(field, time):
+    if not _kid_case(field, time) or "_controls" in vars(field):
         return ()
     return ("flow.kid.cumulus.controls",)
 
 
 def kid_section(field, x, z, time):
     """A raw section can return finite results outside the forcing record."""
-    if not all(native_real(value) for value in (x, z)):
+    scope = _kid_case(field, time)
+    if not scope or not all(native_real(value) for value in (x, z)):
         return ()
-    if (
-        not _kid_time(field, time)
-        or (type(x) is not int and not np.isfinite(x).all())
-        or not np.all((0 <= np.asarray(z)) & (np.asarray(z) <= field.depth))
+    if (type(x) is not int and not np.isfinite(x).all()) or not np.all(
+        (0 <= np.asarray(z)) & (np.asarray(z) <= type(field).depth)
     ):
         return ()
-    return _kid_scopes(field, "section")
+    return _kid_scopes(field, scope, "section")
 
 
 def kid_streamfunction(field, x, z, time):
     """The validated scalar primitive discards both section derivatives."""
-    if "section" in vars(field) or not _kid_time(field, time):
+    scope = _kid_case(field, time)
+    if not scope or "section" in vars(field):
         return ()
-    return _kid_scopes(field, "streamfunction")
+    return _kid_scopes(field, scope, "streamfunction")
 
 
 def kid_velocity(field, xyz, time, *, device="cpu"):
     """All native wind conversions divide by the selected density."""
-    if not _kid_time(field, time):
+    scope = _kid_case(field, time)
+    if not scope:
         return ()
     warp = not (isinstance(device, str) and device == "cpu")
-    return _kid_scopes(field, "velocity", warp=warp)
+    return _kid_scopes(field, scope, "velocity", warp=warp)
 
 
 def _vocals(profile, *methods):

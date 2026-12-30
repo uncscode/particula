@@ -471,3 +471,36 @@ def test_overloaded_clock_cannot_establish_a_kid_case():
         field.streamfunction(1000, 500, time=time)
         np.testing.assert_array_equal(field.velocity(point, time), expected)
     assert not observed(run)
+
+
+def test_custom_steady_field_needs_no_benchmark_duration():
+    """Capture must not impose the KiD clock on another implementation."""
+
+    class Steady(KidField):
+        depth = 3000.0
+        name = "cumulus"
+
+        def _check_time(self, time):
+            pass
+
+        def section(self, x, z, time):
+            return x * 0, x * 0, z * 0
+
+    field = Steady()
+    with citations.collect() as run:
+        assert field.streamfunction(1000, 500, 0) == 0
+        wind = field.velocity([[1000, 0, 500]], 0)
+    np.testing.assert_array_equal(wind, np.zeros((1, 3)))
+    assert not observed(run)
+
+
+def test_extending_an_instance_clock_does_not_extend_the_source():
+    """An altered duration cannot expand the published forcing interval."""
+    field = HawaiianCumulus()
+    field.duration = 5000.0
+    with citations.collect() as run:
+        field.controls(5000)
+        field.section(1000, 500, 5000)
+        field.streamfunction(1000, 500, 5000)
+        field.velocity([[1000, 0, 500]], 5000)
+    assert not observed(run)
