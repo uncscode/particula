@@ -32,10 +32,19 @@
         {"branch": "temperature operands", "status": "no-independent-claim", "reason": "Accept native real scalars, numeric arrays and lists or tuples of those values. Boolean, text or opaque inputs can convert to valid temperatures but provide no evidence."}
       ],
       "calls": {
-        "_numeric": {"status": "reviewed", "reason": "Inspect nested sequences without invoking conversion hooks."},
+        "_numeric": {"status": "reviewed", "reason": "Inspect nested sequences up to 64 axes to bound cyclic inputs, without invoking conversion hooks."},
         "all": {"status": "reviewed", "reason": "Require every item to qualify."},
         "native_real": {"status": "reviewed", "reason": "Recognize supported scalar types."},
         "type": {"status": "reviewed", "reason": "Exclude custom containers and array subclasses."}
+      }
+    },
+    "grid_eligible": {
+      "decisions": [
+        {"branch": "before conversion", "status": "no-independent-claim", "reason": "Compare the provider with the original import and inspect the input before a conversion hook can mutate a sequence."}
+      ],
+      "calls": {
+        "_numeric": {"status": "reviewed", "reason": "Check the original temperature operands."},
+        "observing": {"status": "reviewed", "reason": "Check the collection and identifier."}
       }
     },
     "record_grid": {
@@ -45,9 +54,7 @@
       "calls": {
         "mark": {"status": "reviewed", "reason": "Publish the selected scope to the active owner."},
         "np.all": {"status": "reviewed", "reason": "Require every element to pass."},
-        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
-        "_numeric": {"status": "reviewed", "reason": "Check the original temperature operands."},
-        "observing": {"status": "reviewed", "reason": "Check the collection and identifier."}
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."}
       }
     }
   }
