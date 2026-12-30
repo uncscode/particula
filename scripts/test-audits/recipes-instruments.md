@@ -5,9 +5,9 @@ recipe and eight instrument files. Each family counts once before parameter
 expansion. All definitions collected with the optional readers installed.
 No file moved. Every node on the base remains selected.
 
-| Scope | 4279f669 families / nodes | dbe525e | Revised | Base → revised lines | Branch outcomes |
+| Scope | 4279f669 families / nodes | 656293e | Revised | Base → revised lines | Branch outcomes |
 | --- | --- | --- | --- | --- | --- |
-| Recipes | 60 / 227 | 63 / 233 | 66 / 240 | 685 → 685 | 202 → 202 |
+| Recipes | 60 / 227 | 64 / 234 | 67 / 241 | 687 → 687 | 202 → 202 |
 | Instruments | 50 / 133 | 73 / 178 | 74 / 179 | 1231 → 1232 | 374 → 375 |
 
 Between pin and base, water depletion moved to later steps with the revised
@@ -28,7 +28,7 @@ python -m coverage run --branch --source=particula/recipes,particula/instruments
 python -m coverage json --omit='*/tests/*'
 ```
 
-The pin was collected only. On the CPU, 352 passed on the base and 360 on
+The pin was collected only. On the CPU, 353 passed on the base and 361 on
 the revision including the slow Brownian refinement. All 59 cases in
 `earthdata_archive_test.py` skipped in both runs because the original NASA
 files were absent. Their decisions below describe the checks, without
@@ -41,8 +41,8 @@ factory used the tutorial diffusivity, accommodation or surface tension
 instead of the supplied value. Supplying a silent surface tension unit
 also failed, as did assuming full accommodation or retaining either base
 schedule control in a sweep. Reversing the AMP response, broadcasting the
-first gain and
-using the HDF4 offset rule for NetCDF each failed the corresponding check.
+first gain and using the HDF4 offset rule for NetCDF each failed the
+corresponding check.
 Direct stepping independently checks configuration and recording while
 sharing the native physics. Synthetic calibration tests verify decoding
 and integration only.
@@ -161,6 +161,14 @@ layouts. Missing paths must still raise a filesystem error.
 ```
 
 ### `particula/recipes/tests/analysis_test.py`
+
+Keep the histogram citation added by #2629. The requested run must credit
+analysis.size_histogram exactly once. Parent verification and invalid rows
+must contribute no observed scopes.
+
+```text
++ test_histogram_evidence_excludes_parent_and_verification
+```
 
 Keep analysis.run_analysis and discovery against the v1 schema, original bin
 counts and explicit edge assignments. Vary the range, row and parent fields to
