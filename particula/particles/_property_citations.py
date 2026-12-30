@@ -89,7 +89,7 @@ def _completed(inputs, result, uses, spectrum):
     outputs = result if type(result) is tuple else (result,)
     if not all(_finite(v) for v in outputs):
         return ()
-    shape = inputs.get("shape_factor")
+    shape = inputs.get("shape_factor", inputs.get("aerodynamic_shape_factor"))
     if shape is not None and np.any(np.asarray(shape) != 1):
         uses = uses | {"particle.transport.shape"}
     return uses

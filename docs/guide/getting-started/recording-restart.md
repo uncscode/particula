@@ -850,23 +850,31 @@ air viscosity, mean free path, Knudsen number and slip calculations.
 distinguish the response time from the drag factor.
 
 The standard drag solver records the Stokes estimate and, when it searches,
-the force balance and drag regime at the returned speed. Trial speeds do
-not select extra fits. The interpolation between Reynolds numbers 0.2 and 1
-and the dense solver implementation remain pending. A citation report
-does not certify convergence.
+the force balance and drag regime at the returned speed. The slip-corrected
+estimate bounds the search. The force balance itself omits slip. Trial
+speeds do not select extra fits. The interpolation between Reynolds
+numbers 0.2 and 1 and the dense solver implementation remain pending.
+A citation report does not certify convergence.
 
 Direct system-state diffusion also records the air path and slip, then
 mechanical mobility and the Einstein relation. Passing mobility directly
 records only the Einstein relation. Aerodynamic length takes both slip
-factors as inputs. The shape lookup credits the tabulated ratios.
+factors as inputs. A nonunity shape factor records the drag ratio used in
+settling or aerodynamic sizing. Only the lookup credits tabulated ratios.
+
+Some direct queries allow zero as a limit. Zero radius in the inertia
+calculation, zero mobility in diffusion, zero physical length in aerodynamic
+sizing and zero gyration radius in the identity model still record the
+evaluated method. The two verified aggregate fits require positive radii.
+
 The [large-aggregate fit](https://doi.org/10.1006/jcis.2002.8634) assumes
 equal aggregates at fractal dimension 1.8. The
 [Smoluchowski fit](https://doi.org/10.1080/02786826.2012.701353) returns
 half the predicted pair radius for identical aggregates. The pair study
 tested fractal dimensions from 1.50 to 2.60 and up to 50 equal-sized
-monomers per aggregate. A positive extrapolation
-still credits the coefficients. Check that the fit applies to your
-aggregates. The remaining collision-radius fits are pending.
+monomers per aggregate. A positive extrapolation still credits the
+coefficients. Check that the fit applies to your aggregates. The remaining
+collision-radius fits are pending.
 
 For equilibrium CCN, direct snapshot and history queries distinguish a
 supplied Kelvin length from one calculated at box temperature. Only material

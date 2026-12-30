@@ -171,15 +171,15 @@
       "category": "Theory",
       "priority": "P3",
       "locator": "Section 2.6.1, Eq. (2-31)",
-      "evidence": "The low-Re sphere speed includes one multiplicative slip factor in the negligible-buoyancy limit. A supplied factor identifies no particular slip law."
+      "evidence": "The low-Re sphere speed includes one multiplicative slip factor in the negligible-buoyancy limit. A supplied factor identifies no particular slip law. When the standard drag solver searches, slip enters the Stokes estimate that bounds the search. The force balance it minimizes contains no slip factor."
     },
     {
       "scope": "particle.transport.shape",
       "work": "DeCarlo2004Morphology",
       "category": "Definition",
       "priority": "P3",
-      "locator": "Eqs. (15)–(16) and (26)",
-      "evidence": "At equal volume and speed, χ scales sphere drag and divides the creeping-flow speed. This use identifies a nonunity supplied ratio. Holding χ fixed at finite Reynolds number is a modeling assumption."
+      "locator": "Eqs. (15)–(16) and (26)–(29)",
+      "evidence": "At equal volume and speed, χ scales sphere drag. A nonunity supplied ratio divides the creeping-flow speed by χ or the aerodynamic length by √χ. Holding χ fixed at finite Reynolds number is a modeling assumption."
     },
     {
       "scope": "particle.transport.drag_balance",

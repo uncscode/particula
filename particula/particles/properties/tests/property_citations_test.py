@@ -130,10 +130,32 @@ def test_supplied_mobility_and_size_factors():
     with citations.collect() as size:
         particles.get_aerodynamic_length(1e-7, 1.4, 1.3, 1500.0)
     assert _uses(size) == {"particle.transport.aerodynamic_length"}
+    with citations.collect() as shaped:
+        particles.get_aerodynamic_length(
+            1e-7, 1.4, 1.3, 1500.0, aerodynamic_shape_factor=1.1
+        )
+    assert _uses(shaped) == _uses(size) | {"particle.transport.shape"}
     with citations.collect() as collision:
         particles.get_collision_radius_wq2022_rg(10e-9, 1e-9)
     assert _uses(collision) == {"particle.collision.wq2022_rg"}
     assert set(collision.cite().data()["works"]) == {"Particula"}
+
+
+def test_zero_limits_preserve_the_evaluated_method():
+    """Zero is an allowed input for these direct calculations."""
+    with citations.collect() as run:
+        assert (
+            particles.get_particle_inertia_time(0.0, 1000.0, 1.2, 1.5e-5) == 0
+        )
+        assert particles.get_diffusion_coefficient(298.0, 0.0) == 0
+        assert particles.get_aerodynamic_length(0.0, 1.0, 1.0, 1500.0) == 0
+        assert particles.get_collision_radius_mg1988(0.0) == 0
+    assert _uses(run) == {
+        "particle.transport.inertia",
+        "particle.transport.diffusion",
+        "particle.transport.aerodynamic_length",
+        "particle.collision.mg1988",
+    }
 
 
 def test_large_aggregate_fit_requires_representable_radii():
