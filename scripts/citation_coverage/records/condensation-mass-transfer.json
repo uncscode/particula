@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/condensation/mass_transfer.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "condensation/methods.json",
+  "imports": [
+    "from numpy.typing import NDArray",
+    "from particula.dynamics.condensation._citations import transfer_query",
+    "from particula.dynamics.condensation.mass_transfer_utils import apply_condensation_limit, apply_evaporation_limit, apply_per_bin_limit, calc_mass_to_change",
+    "from particula.util.constants import GAS_CONSTANT",
+    "from particula.util.validate_inputs import validate_inputs",
+    "from typing import Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "imports", "reason": "Bind implementation dependencies. Importing the module observes no calculation.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "get_first_order_mass_transport_k": {
+      "decisions": [
+        {"branch": "conductance", "reason": "Form 4πrDβ in m³/s for one sphere. A supplied β alone gives no evidence for a transition model.", "scope": "condensation.transport", "status": "mapped"}
+      ],
+      "calls": {
+        "isinstance": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "transfer_query": {"status": "reviewed", "reason": "Stage, select or suppress evidence within the owning call."},
+        "validate_inputs": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."}
+      }
+    },
+    "get_mass_transfer_rate": {
+      "decisions": [
+        {"branch": "signed mass flux", "reason": "Convert the gas minus equilibrium pressure in Pa to a vapor density gap and multiply by the per-particle conductance for kg/s. A rate query alone advances no clock.", "scope": "condensation.flux", "status": "mapped"}
+      ],
+      "calls": {
+        "np.array": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "transfer_query": {"status": "reviewed", "reason": "Stage, select or suppress evidence within the owning call."},
+        "validate_inputs": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."}
+      }
+    },
+    "get_thermal_resistance_factor": {
+      "decisions": [
+        {"branch": "thermal resistance", "reason": "Positive mapped L in J/kg selects the linearized vapor-density feedback with air conductivity. Absent or zero heat gives no thermal credit.", "scope": "condensation.latent_heat", "status": "mapped"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "_thermal_excess": {"status": "reviewed", "reason": "Delegate to _thermal_excess within the enclosing branch. No additional independent selection."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "transfer_query": {"status": "reviewed", "reason": "Stage, select or suppress evidence within the owning call."},
+        "validate_inputs": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."}
+      }
+    },
+    "_thermal_excess": {
+      "decisions": [
+        {"branch": "thermal resistance", "reason": "Positive mapped L in J/kg selects the linearized vapor-density feedback with air conductivity. Absent or zero heat gives no thermal credit.", "scope": "condensation.latent_heat", "status": "mapped"}
+      ],
+      "calls": {}
+    },
+    "_independent_heat_rate": {
+      "decisions": [
+        {"branch": "thermal resistance", "reason": "Positive mapped L in J/kg selects the linearized vapor-density feedback with air conductivity. Absent or zero heat gives no thermal credit.", "scope": "condensation.latent_heat", "status": "mapped"},
+        {"branch": "independent conductances", "reason": "A prescribed molecular heat factor sets the denominator of the transition ratio. The shared factor cancels.", "scope": "condensation.heat_transition", "status": "pending"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "np.all": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.maximum": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."}
+      }
+    },
+    "_ventilated_heat_rate": {
+      "decisions": [
+        {"branch": "vapor airflow", "reason": "Only factors above one on occupied slots enhance the numerator. The vapor factor can also apply without latent heat.", "scope": "condensation.ventilation.vapor", "status": "mapped"},
+        {"branch": "heat airflow", "reason": "Enhancements above one on represented slots reduce heat resistance for positive latent heat. The implementation accepts supplied factors.", "scope": "condensation.ventilation.heat", "status": "mapped"},
+        {"branch": "numerical scaling", "reason": "Binary exponent scaling avoids overflow in intermediate resistances. No source for this implementation has been verified.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "np.all": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.frexp": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.ldexp": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.maximum": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.where": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."}
+      }
+    },
+    "_transition_factor": {
+      "decisions": [
+        {"branch": "configuration", "reason": "Validate the supplied controls or store the strategy. Construction and admission alone establish no observed transfer.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "np.all": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."}
+      }
+    },
+    "_ventilation_factor": {
+      "decisions": [
+        {"branch": "configuration", "reason": "Validate the supplied controls or store the strategy. Construction and admission alone establish no observed transfer.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "float": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "np.all": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."}
+      }
+    },
+    "get_mass_transfer_rate_latent_heat": {
+      "decisions": [
+        {"branch": "signed mass flux", "reason": "Convert the gas minus equilibrium pressure in Pa to a vapor density gap and multiply by the per-particle conductance for kg/s. A rate query alone advances no clock.", "scope": "condensation.flux", "status": "mapped"},
+        {"branch": "thermal resistance", "reason": "Positive mapped L in J/kg selects the linearized vapor-density feedback with air conductivity. Absent or zero heat gives no thermal credit.", "scope": "condensation.latent_heat", "status": "mapped"},
+        {"branch": "independent conductances", "reason": "A prescribed molecular heat factor sets the denominator of the transition ratio. The shared factor cancels.", "scope": "condensation.heat_transition", "status": "pending"},
+        {"branch": "vapor airflow", "reason": "Only factors above one on occupied slots enhance the numerator. The vapor factor can also apply without latent heat.", "scope": "condensation.ventilation.vapor", "status": "mapped"},
+        {"branch": "heat airflow", "reason": "Enhancements above one on represented slots reduce heat resistance for positive latent heat. The implementation accepts supplied factors.", "scope": "condensation.ventilation.heat", "status": "mapped"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "_independent_heat_rate": {"status": "reviewed", "reason": "Delegate to _independent_heat_rate within the enclosing branch. No additional independent selection."},
+        "_thermal_excess": {"status": "reviewed", "reason": "Delegate to _thermal_excess within the enclosing branch. No additional independent selection."},
+        "_transition_factor": {"status": "reviewed", "reason": "Delegate to _transition_factor within the enclosing branch. No additional independent selection."},
+        "_ventilated_heat_rate": {"status": "reviewed", "reason": "Delegate to _ventilated_heat_rate within the enclosing branch. No additional independent selection."},
+        "_ventilation_factor": {"status": "reviewed", "reason": "Delegate to _ventilation_factor within the enclosing branch. No additional independent selection."},
+        "get_mass_transfer_rate": {"status": "reviewed", "reason": "Delegate to get_mass_transfer_rate within the enclosing branch. No additional independent selection."},
+        "get_thermal_resistance_factor": {"status": "reviewed", "reason": "Delegate to get_thermal_resistance_factor within the enclosing branch. No additional independent selection."},
+        "np.all": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "transfer_query": {"status": "reviewed", "reason": "Stage, select or suppress evidence within the owning call."},
+        "validate_inputs": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."}
+      }
+    },
+    "get_latent_heat_energy_released": {
+      "decisions": [
+        {"branch": "diagnostic", "reason": "Multiply supplied kg by J/kg for signed energy. This arithmetic does not establish thermal feedback.", "status": "outside-scope"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "np.all": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "validate_inputs": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."}
+      }
+    },
+    "get_radius_transfer_rate": {
+      "decisions": [
+        {"branch": "geometry", "reason": "At fixed density divide kg/s by sphere area and density for m/s. The supplied rate establishes no flux model.", "status": "outside-scope"}
+      ],
+      "calls": {
+        "isinstance": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "validate_inputs": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."}
+      }
+    },
+    "get_mass_transfer": {
+      "decisions": [
+        {"branch": "standalone budget", "reason": "Bound a supplied proposal by aggregate and per-bin inventories before limiting uptake. This separate utility supplies no evidence of the native step or its rate model.", "status": "outside-scope"}
+      ],
+      "calls": {
+        "get_mass_transfer_of_multiple_species": {"status": "reviewed", "reason": "Delegate to get_mass_transfer_of_multiple_species within the enclosing branch. No additional independent selection."},
+        "get_mass_transfer_of_single_species": {"status": "reviewed", "reason": "Delegate to get_mass_transfer_of_single_species within the enclosing branch. No additional independent selection."},
+        "validate_inputs": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."}
+      }
+    },
+    "get_mass_transfer_of_single_species": {
+      "decisions": [
+        {"branch": "standalone budget", "reason": "Bound a supplied proposal by aggregate and per-bin inventories before limiting uptake. This separate utility supplies no evidence of the native step or its rate model.", "status": "outside-scope"}
+      ],
+      "calls": {
+        "_limited_mass_transfer": {"status": "reviewed", "reason": "Delegate to _limited_mass_transfer within the enclosing branch. No additional independent selection."},
+        "validate_inputs": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."}
+      }
+    },
+    "get_mass_transfer_of_multiple_species": {
+      "decisions": [
+        {"branch": "standalone budget", "reason": "Bound a supplied proposal by aggregate and per-bin inventories before limiting uptake. This separate utility supplies no evidence of the native step or its rate model.", "status": "outside-scope"}
+      ],
+      "calls": {
+        "_limited_mass_transfer": {"status": "reviewed", "reason": "Delegate to _limited_mass_transfer within the enclosing branch. No additional independent selection."},
+        "validate_inputs": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."}
+      }
+    },
+    "_limited_mass_transfer": {
+      "decisions": [
+        {"branch": "standalone budget", "reason": "Bound a supplied proposal by aggregate and per-bin inventories before limiting uptake. This separate utility supplies no evidence of the native step or its rate model.", "status": "outside-scope"}
+      ],
+      "calls": {
+        "apply_condensation_limit": {"status": "reviewed", "reason": "Delegate to apply_condensation_limit within the enclosing branch. No additional independent selection."},
+        "apply_evaporation_limit": {"status": "reviewed", "reason": "Delegate to apply_evaporation_limit within the enclosing branch. No additional independent selection."},
+        "apply_per_bin_limit": {"status": "reviewed", "reason": "Delegate to apply_per_bin_limit within the enclosing branch. No additional independent selection."},
+        "calc_mass_to_change": {"status": "reviewed", "reason": "Delegate to calc_mass_to_change within the enclosing branch. No additional independent selection."},
+        "np.where": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.where(donors, requested, 0.0).sum": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."}
+      }
+    }
+  }
+}

@@ -315,7 +315,20 @@ print(json.dumps(citations.combine(r, r).data()))
     data = json.loads(result.stdout)
     assert set(data["runs"]) == {selected[1]} and selected[0] != selected[1]
     snap = data["snapshots"][data["runs"][selected[1]]]
-    assert snap["observed"] == ["particula"]
+    assert set(snap["observed"]) == {
+        "particula",
+        "activity.ideal.mass",
+        "condensation.euler",
+        "condensation.flux",
+        "condensation.inventory",
+        "condensation.kelvin",
+        "condensation.transition",
+        "condensation.transport",
+        "condensation.vapor_path",
+        "gas.vapor_pressure.buck.liquid",
+        "particle.transport.knudsen",
+        "particle.transport.mean_thermal_speed",
+    }
     assert snap["coverage"] == "partial" and any(
         "condensation.isothermal" in gap for gap in snap["gaps"]
     )

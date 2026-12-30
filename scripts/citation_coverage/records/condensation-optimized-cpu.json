@@ -1,0 +1,547 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/condensation/_optimized_cpu.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "condensation/methods.json",
+  "imports": [
+    "from __future__ import annotations",
+    "from dataclasses import dataclass",
+    "from numpy.typing import NDArray",
+    "from particula import _cpu_batch",
+    "from particula._citation_guard import unqualified",
+    "from particula.activity.bat_blending import get_bat_blending_weights",
+    "from particula.activity.bat_coefficients import G19_FIT_HIGH, G19_FIT_LOW, G19_FIT_MID, get_bat_fit_coefficient",
+    "from particula.activity.convert_functional_group import get_bat_hydroxyl_equivalent_descriptors",
+    "from particula.activity.ratio import get_molar_mass_ratio",
+    "from particula.aerosol import Aerosol",
+    "from particula.box_process import validate_time",
+    "from particula.dynamics.condensation._citations import record_fast",
+    "from particula.dynamics.condensation._native_step import retire_evaporated_slots",
+    "from particula.dynamics.condensation._native_step import validate_native_step_storage, validate_native_time_step",
+    "from particula.dynamics.condensation.condensation_strategies import MIN_PARTICLE_RADIUS_M, CondensationIsothermal, CondensationIsothermalStaggered, CondensationLatentHeat, _native_gas_pressures, _native_neutral_activities, _vapor_path",
+    "from particula.dynamics.condensation.mass_transfer import _independent_heat_rate",
+    "from particula.dynamics.condensation.species_mapping import condensation_population_weights",
+    "from particula.execution import CPUExecutionContext",
+    "from particula.gas.properties.thermal_conductivity import _unobserved_conductivity as get_thermal_conductivity",
+    "from particula.gas.vapor_pressure_strategies import VaporPressureStrategy",
+    "from particula.particles.activity_strategies import ActivityBAT, ActivityIdealMass, ActivityIdealMolar, ActivityIdealVolume, ActivityKappaParameter",
+    "from particula.particles.surface_strategies import SurfaceStrategyMass, SurfaceStrategyMolar, SurfaceStrategyVolume",
+    "from particula.util.constants import GAS_CONSTANT",
+    "from particula.util.machine_limit import get_safe_exp",
+    "from typing import Any, cast",
+    "import math",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "imports", "reason": "Bind implementation dependencies. Importing the module observes no calculation.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "globals": {"status": "reviewed", "reason": "Delegate to globals within the enclosing branch. No additional independent selection."},
+        "np.float32": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."}
+      }
+    },
+    "_BoxFastPlan": {
+      "decisions": [
+        {"branch": "configuration", "reason": "Validate the supplied controls or store the strategy. Construction and admission alone establish no observed transfer.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."}
+      }
+    },
+    "FastCPUPlan": {
+      "decisions": [
+        {"branch": "configuration", "reason": "Validate the supplied controls or store the strategy. Construction and admission alone establish no observed transfer.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."}
+      }
+    },
+    "_supports_fast_physics": {
+      "decisions": [
+        {"branch": "configuration", "reason": "Validate the supplied controls or store the strategy. Construction and admission alone establish no observed transfer.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "getattr": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "isinstance": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "np.ndim": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "surface.get_density": {"status": "reviewed", "reason": "Delegate to surface.get_density within the enclosing branch. No additional independent selection."},
+        "type": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "vars": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."}
+      }
+    },
+    "supports_fast_cpu_staggered": {
+      "decisions": [
+        {"branch": "configuration", "reason": "Validate the supplied controls or store the strategy. Construction and admission alone establish no observed transfer.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_supports_fast_physics": {"status": "reviewed", "reason": "Delegate to _supports_fast_physics within the enclosing branch. No additional independent selection."},
+        "type": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."}
+      }
+    },
+    "_compute_frozen_transport_and_equilibrium": {
+      "decisions": [
+        {"branch": "default path", "reason": "Compute 3D divided by the vapor mean molecular speed in m. The explicit viscosity override uses gas.mean_free_path without default air viscosity or molar mass.", "scope": "condensation.vapor_path", "status": "mapped"},
+        {"branch": "transition", "reason": "Use accommodation and the path to radius ratio in the Fuchs–Sutugin function. The coefficient 0.283 is shared across CPU modes.", "scope": "condensation.transition", "status": "mapped"},
+        {"branch": "conductance", "reason": "Form 4πrDβ in m³/s for one sphere. A supplied β alone gives no evidence for a transition model.", "scope": "condensation.transport", "status": "mapped"},
+        {"branch": "curvature", "reason": "The exponential uses 2σM/(RTρr), with species density and effective tension. The exponent cap and radius floor have no independent source.", "scope": "condensation.kelvin", "status": "mapped"},
+        {"branch": "material order", "reason": "Map full composition to requested neutral activities. Reuse ideal, κ or BAT scopes for native providers. Prepared tables, hybrid refinement and individual BAT regions are outside this enrollment.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "(2.0 * sigma * bp.vol_molar[None, :] * inv_rt / surf_rho).astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "(_FOUR_PI * bp.vol_diff).astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "(r32[:, None] * tr32 * (_FOUR_PI * bp.vol_diff).astype(np.float32)[None, :]).astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "(total_vol * _MASS_SCALE_UP).astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "_compute_activities": {"status": "reviewed", "reason": "Delegate to _compute_activities within the enclosing branch. No additional independent selection."},
+        "_compute_surface_tension": {"status": "reviewed", "reason": "Delegate to _compute_surface_tension within the enclosing branch. No additional independent selection."},
+        "bp.a_lin.astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "bp.a_num.astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "bp.vapor_paths.astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "kr_ratio32.astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.cbrt": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.exp": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.exp(kr_ratio32).astype": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.float32": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.maximum": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.minimum": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.zeros": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."}
+      }
+    },
+    "execute_staggered_box_cpu": {
+      "decisions": [
+        {"branch": "batch sweeps", "reason": "Use complementary fractions of one duration, frozen particle geometry and composition, and the latest gas inventory when coupled. The batch-only mode uses one nonzero pass.", "scope": "condensation.staggered", "status": "pending"},
+        {"branch": "inventory", "reason": "Clip losses to the donor, share available vapor, then debit representable gains using physical weights. A fixed reservoir retains its vapor concentration.", "scope": "condensation.inventory", "status": "pending"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "_compute_frozen_transport_and_equilibrium": {"status": "reviewed", "reason": "Delegate to _compute_frozen_transport_and_equilibrium within the enclosing branch. No additional independent selection."},
+        "_finalize_species_fast": {"status": "reviewed", "reason": "Delegate to _finalize_species_fast within the enclosing branch. No additional independent selection."},
+        "bp.weights.copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "build_fast_cpu_plan": {"status": "reviewed", "reason": "Delegate to build_fast_cpu_plan within the enclosing branch. No additional independent selection."},
+        "float": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "gas.concentration[0].copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "int": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "np.all": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.copyto": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.errstate": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.nan_to_num": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "particles.masses[0].copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "range": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "record_fast": {"status": "reviewed", "reason": "Stage, select or suppress evidence within the owning call."},
+        "retire_evaporated_slots": {"status": "reviewed", "reason": "Delegate to retire_evaporated_slots within the enclosing branch. No additional independent selection."},
+        "strategy._get_theta_values": {"status": "reviewed", "reason": "Delegate to strategy._get_theta_values within the enclosing branch. No additional independent selection."},
+        "strategy._make_batches": {"status": "reviewed", "reason": "Delegate to strategy._make_batches within the enclosing branch. No additional independent selection."},
+        "strategy._validate_native_staggered_controls": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "validate_native_step_storage": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "validate_native_time_step": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."}
+      }
+    },
+    "supports_fast_cpu_condensation": {
+      "decisions": [
+        {"branch": "configuration", "reason": "Validate the supplied controls or store the strategy. Construction and admission alone establish no observed transfer.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_supports_fast_physics": {"status": "reviewed", "reason": "Delegate to _supports_fast_physics within the enclosing branch. No additional independent selection."},
+        "aerosol.fields.particle_names": {"status": "reviewed", "reason": "Delegate to aerosol.fields.particle_names within the enclosing branch. No additional independent selection."},
+        "isinstance": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "type": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."}
+      }
+    },
+    "_broadcast_species": {
+      "decisions": [
+        {"branch": "configuration", "reason": "Validate the supplied controls or store the strategy. Construction and admission alone establish no observed transfer.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "arr.astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "float": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "np.all": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.full": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."}
+      }
+    },
+    "_batched_vapor_paths": {
+      "decisions": [
+        {"branch": "default path", "reason": "Compute 3D divided by the vapor mean molecular speed in m. The explicit viscosity override uses gas.mean_free_path without default air viscosity or molar mass.", "scope": "condensation.vapor_path", "status": "mapped"}
+      ],
+      "calls": {
+        "_vapor_path": {"status": "reviewed", "reason": "Delegate to _vapor_path within the enclosing branch. No additional independent selection."},
+        "np.stack": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "zip": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."}
+      }
+    },
+    "build_fast_cpu_plan": {
+      "decisions": [
+        {"branch": "preparation", "reason": "Precompute per-box transport and gas laws. A plan alone is never a calculation result. Fixed-step consumers use the selected sources, targets and temperature.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "FastCPUPlan": {"status": "reviewed", "reason": "Delegate to FastCPUPlan within the enclosing branch. No additional independent selection."},
+        "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "_BoxFastPlan": {"status": "reviewed", "reason": "Delegate to _BoxFastPlan within the enclosing branch. No additional independent selection."},
+        "_batched_vapor_paths": {"status": "reviewed", "reason": "Delegate to _batched_vapor_paths within the enclosing branch. No additional independent selection."},
+        "_broadcast_species": {"status": "reviewed", "reason": "Delegate to _broadcast_species within the enclosing branch. No additional independent selection."},
+        "_cpu_batch.box_view": {"status": "reviewed", "reason": "Delegate to _cpu_batch.box_view within the enclosing branch. No additional independent selection."},
+        "_native_gas_pressures": {"status": "reviewed", "reason": "Delegate to _native_gas_pressures within the enclosing branch. No additional independent selection."},
+        "_region_tuple": {"status": "reviewed", "reason": "Delegate to _region_tuple within the enclosing branch. No additional independent selection."},
+        "_vapor_path": {"status": "reviewed", "reason": "Delegate to _vapor_path within the enclosing branch. No additional independent selection."},
+        "acc0[sources].astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "accommodation[sources].astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "all": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "blending": {"status": "reviewed", "reason": "Delegate to blending within the enclosing branch. No additional independent selection."},
+        "bool": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "box_plans.append": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "condensation_population_weights": {"status": "reviewed", "reason": "Delegate to condensation_population_weights within the enclosing branch. No additional independent selection."},
+        "condensation_population_weights(view.particles).copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "descriptors": {"status": "reviewed", "reason": "Delegate to descriptors within the enclosing branch. No additional independent selection."},
+        "diff0[sources].astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "diffusion[sources].astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "float": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "get_molar_mass_ratio": {"status": "reviewed", "reason": "Delegate to get_molar_mass_ratio within the enclosing branch. No additional independent selection."},
+        "get_thermal_conductivity": {"status": "reviewed", "reason": "Use the reviewed transport or curvature equation for the selected rate."},
+        "heat_full[sources].copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "int": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "isinstance": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "molar0[sources].astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "molar[sources].astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "np.all": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.asarray(activity.density).item": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.asarray(mmr_oh).item": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.asarray(o2c_oh).item": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.ones": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.size": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "pure_vp_full[sources].astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "range": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "sources.astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "sources0.astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "strategy._native_heat_factors": {"status": "reviewed", "reason": "Delegate to strategy._native_heat_factors within the enclosing branch. No additional independent selection."},
+        "strategy._native_latent_heat_values": {"status": "reviewed", "reason": "Delegate to strategy._native_latent_heat_values within the enclosing branch. No additional independent selection."},
+        "strategy._native_parameters": {"status": "reviewed", "reason": "Delegate to strategy._native_parameters within the enclosing branch. No additional independent selection."},
+        "strategy._resolve_strategies": {"status": "reviewed", "reason": "Delegate to strategy._resolve_strategies within the enclosing branch. No additional independent selection."},
+        "surface.get_density": {"status": "reviewed", "reason": "Delegate to surface.get_density within the enclosing branch. No additional independent selection."},
+        "targets.astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "targets0.astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "temp_cache.get": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "tuple": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "type": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "unqualified": {"status": "reviewed", "reason": "Stage, select or suppress evidence within the owning call."}
+      }
+    },
+    "build_fast_cpu_plan._region_tuple": {
+      "decisions": [
+        {"branch": "material order", "reason": "Map full composition to requested neutral activities. Reuse ideal, κ or BAT scopes for native providers. Prepared tables, hybrid refinement and individual BAT regions are outside this enrollment.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "float": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "get_bat_fit_coefficient": {"status": "reviewed", "reason": "Delegate to get_bat_fit_coefficient within the enclosing branch. No additional independent selection."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.asarray(get_bat_fit_coefficient(mmr_f, o2c_f, fit.a1)).item": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.asarray(get_bat_fit_coefficient(mmr_f, o2c_f, fit.a2)).item": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."}
+      }
+    },
+    "_compute_activities": {
+      "decisions": [
+        {"branch": "material order", "reason": "Map full composition to requested neutral activities. Reuse ideal, κ or BAT scopes for native providers. Prepared tables, hybrid refinement and individual BAT regions are outside this enrollment.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_native_neutral_activities": {"status": "reviewed", "reason": "Delegate to _native_neutral_activities within the enclosing branch. No additional independent selection."},
+        "enumerate": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "get_safe_exp": {"status": "reviewed", "reason": "Delegate to get_safe_exp within the enclosing branch. No additional independent selection."},
+        "int": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "np.add.reduce": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.arange": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.array_equal": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.divide": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.where": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.zeros": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "plan.strategy.activity_strategy._activity_pair": {"status": "reviewed", "reason": "Evaluate material activities. Custom callbacks and speculative validation have no model credit."},
+        "plan.strategy.activity_strategy.activity": {"status": "reviewed", "reason": "Evaluate material activities. Custom callbacks and speculative validation have no model credit."}
+      }
+    },
+    "_compute_surface_tension": {
+      "decisions": [
+        {"branch": "surface model", "reason": "Use a prescribed tension or mix material tensions by phase. The Kelvin law supplies no provenance for density or tension inputs.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "enumerate": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "float": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "int": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "np.add.reduce": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.divide": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.empty": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.full": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.mean": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."}
+      }
+    },
+    "_evaluate_box_rates_blocked": {
+      "decisions": [
+        {"branch": "signed mass flux", "reason": "Convert the gas minus equilibrium pressure in Pa to a vapor density gap and multiply by the per-particle conductance for kg/s. A rate query alone advances no clock.", "scope": "condensation.flux", "status": "mapped"},
+        {"branch": "conductance", "reason": "Form 4πrDβ in m³/s for one sphere. A supplied β alone gives no evidence for a transition model.", "scope": "condensation.transport", "status": "mapped"},
+        {"branch": "transition", "reason": "Use accommodation and the path to radius ratio in the Fuchs–Sutugin function. The coefficient 0.283 is shared across CPU modes.", "scope": "condensation.transition", "status": "mapped"},
+        {"branch": "curvature", "reason": "The exponential uses 2σM/(RTρr), with species density and effective tension. The exponent cap and radius floor have no independent source.", "scope": "condensation.kelvin", "status": "mapped"},
+        {"branch": "thermal resistance", "reason": "Positive mapped L in J/kg selects the linearized vapor-density feedback with air conductivity. Absent or zero heat gives no thermal credit.", "scope": "condensation.latent_heat", "status": "mapped"},
+        {"branch": "independent conductances", "reason": "A prescribed molecular heat factor sets the denominator of the transition ratio. The shared factor cancels.", "scope": "condensation.heat_transition", "status": "pending"},
+        {"branch": "precision", "reason": "Fixed-step plans can use FP64 or mixed geometry. No optimized ventilation path. Adaptive right-hand sides supply no independent observations.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "(tv * _MASS_SCALE_UP).astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "_compute_activities": {"status": "reviewed", "reason": "Delegate to _compute_activities within the enclosing branch. No additional independent selection."},
+        "_independent_heat_rate": {"status": "reviewed", "reason": "Delegate to _independent_heat_rate within the enclosing branch. No additional independent selection."},
+        "a_lin.astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "a_num.astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "bool": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "k_scale.astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "kr_base.astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "mfp_s.astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "min": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.add": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.all": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.arange": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.array_equal": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.cbrt": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.copyto": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.divide": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.empty": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.exp": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.float32": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.maximum": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.minimum": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.multiply": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.nan_to_num": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.reciprocal": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.subtract": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "range": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."}
+      }
+    },
+    "evaluate_fast_box_rates": {
+      "decisions": [
+        {"branch": "signed mass flux", "reason": "Convert the gas minus equilibrium pressure in Pa to a vapor density gap and multiply by the per-particle conductance for kg/s. A rate query alone advances no clock.", "scope": "condensation.flux", "status": "mapped"},
+        {"branch": "conductance", "reason": "Form 4πrDβ in m³/s for one sphere. A supplied β alone gives no evidence for a transition model.", "scope": "condensation.transport", "status": "mapped"},
+        {"branch": "transition", "reason": "Use accommodation and the path to radius ratio in the Fuchs–Sutugin function. The coefficient 0.283 is shared across CPU modes.", "scope": "condensation.transition", "status": "mapped"},
+        {"branch": "curvature", "reason": "The exponential uses 2σM/(RTρr), with species density and effective tension. The exponent cap and radius floor have no independent source.", "scope": "condensation.kelvin", "status": "mapped"},
+        {"branch": "thermal resistance", "reason": "Positive mapped L in J/kg selects the linearized vapor-density feedback with air conductivity. Absent or zero heat gives no thermal credit.", "scope": "condensation.latent_heat", "status": "mapped"},
+        {"branch": "independent conductances", "reason": "A prescribed molecular heat factor sets the denominator of the transition ratio. The shared factor cancels.", "scope": "condensation.heat_transition", "status": "pending"},
+        {"branch": "precision", "reason": "Fixed-step plans can use FP64 or mixed geometry. No optimized ventilation path. Adaptive right-hand sides supply no independent observations.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "(2.0 * sigma * bp.vol_molar[None, :] * inv_rt / surf_rho).astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "(_FOUR_PI * bp.vol_diff).astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "(r32[:, None] * tr32 * (_FOUR_PI * bp.vol_diff).astype(np.float32)[None, :]).astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "(total_vol * _MASS_SCALE_UP).astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "_compute_activities": {"status": "reviewed", "reason": "Delegate to _compute_activities within the enclosing branch. No additional independent selection."},
+        "_compute_surface_tension": {"status": "reviewed", "reason": "Delegate to _compute_surface_tension within the enclosing branch. No additional independent selection."},
+        "_evaluate_box_rates_blocked": {"status": "reviewed", "reason": "Delegate to _evaluate_box_rates_blocked within the enclosing branch. No additional independent selection."},
+        "_independent_heat_rate": {"status": "reviewed", "reason": "Delegate to _independent_heat_rate within the enclosing branch. No additional independent selection."},
+        "_vapor_path": {"status": "reviewed", "reason": "Delegate to _vapor_path within the enclosing branch. No additional independent selection."},
+        "bp.a_lin.astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "bp.a_num.astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "float": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "get_thermal_conductivity": {"status": "reviewed", "reason": "Use the reviewed transport or curvature equation for the selected rate."},
+        "getattr": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "heat_strat.latent_heat": {"status": "reviewed", "reason": "Evaluate the configured gas law. Only reviewed native dispatch on participating lanes qualifies."},
+        "int": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "isinstance": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "kr_ratio32.astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "np.all": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.array": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.cbrt": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.exp": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.exp(kr_ratio32).astype": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.float32": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.full": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.maximum": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.minimum": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.nan_to_num": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.zeros": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "vapor_paths.astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "vp_strat.pure_vapor_pressure": {"status": "reviewed", "reason": "Evaluate the configured gas law. Only reviewed native dispatch on participating lanes qualifies."},
+        "vp_strat[int(s)].pure_vapor_pressure": {"status": "reviewed", "reason": "Evaluate the configured gas law. Only reviewed native dispatch on participating lanes qualifies."}
+      }
+    },
+    "_fast_weighted_sum": {
+      "decisions": [
+        {"branch": "storage", "reason": "Check native layout or stage and move arrays without selecting a new physical law.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "float": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "math.fsum": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "math.isfinite": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.dot": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.errstate": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."}
+      }
+    },
+    "_finalize_species_fast": {
+      "decisions": [
+        {"branch": "inventory", "reason": "Clip losses to the donor, share available vapor, then debit representable gains using physical weights. A fixed reservoir retains its vapor concentration.", "scope": "condensation.inventory", "status": "pending"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "_fast_weighted_sum": {"status": "reviewed", "reason": "Delegate to _fast_weighted_sum within the enclosing branch. No additional independent selection."},
+        "bool": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "float": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "math.isfinite": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "max": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.all": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.maximum": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.min": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.nextafter": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.where": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "range": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."}
+      }
+    },
+    "rate_mass_condensation_cpu": {
+      "decisions": [
+        {"branch": "rate dispatch", "reason": "Delegate to the common mapped flux. Population rates use count per volume or whole-grid PDF quadrature. No batch schedule is selected by a query.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_cpu_batch.validate": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "build_fast_cpu_plan": {"status": "reviewed", "reason": "Delegate to build_fast_cpu_plan within the enclosing branch. No additional independent selection."},
+        "enumerate": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "evaluate_fast_box_rates": {"status": "reviewed", "reason": "Delegate to evaluate_fast_box_rates within the enclosing branch. No additional independent selection."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "process._validate_batch": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "record_fast": {"status": "reviewed", "reason": "Stage, select or suppress evidence within the owning call."}
+      }
+    },
+    "_can_batch_multibox_cpu": {
+      "decisions": [
+        {"branch": "configuration", "reason": "Validate the supplied controls or store the strategy. Construction and admission alone establish no observed transfer.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "np.array_equal": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."}
+      }
+    },
+    "_batched_box_thermo": {
+      "decisions": [
+        {"branch": "adaptive forcing", "reason": "Forcing and pressure cache refresh for adaptive callbacks do not establish accepted physics.", "status": "outside-scope"}
+      ],
+      "calls": {
+        "_batched_vapor_paths": {"status": "reviewed", "reason": "Delegate to _batched_vapor_paths within the enclosing branch. No additional independent selection."},
+        "enumerate": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "float": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "int": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "isinstance": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.empty": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "range": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "strat_s.pure_vapor_pressure": {"status": "reviewed", "reason": "Evaluate the configured gas law. Only reviewed native dispatch on participating lanes qualifies."},
+        "vp_strat.pure_vapor_pressure": {"status": "reviewed", "reason": "Evaluate the configured gas law. Only reviewed native dispatch on participating lanes qualifies."}
+      }
+    },
+    "_evaluate_batched_3d_rates": {
+      "decisions": [
+        {"branch": "signed mass flux", "reason": "Convert the gas minus equilibrium pressure in Pa to a vapor density gap and multiply by the per-particle conductance for kg/s. A rate query alone advances no clock.", "scope": "condensation.flux", "status": "mapped"},
+        {"branch": "conductance", "reason": "Form 4πrDβ in m³/s for one sphere. A supplied β alone gives no evidence for a transition model.", "scope": "condensation.transport", "status": "mapped"},
+        {"branch": "transition", "reason": "Use accommodation and the path to radius ratio in the Fuchs–Sutugin function. The coefficient 0.283 is shared across CPU modes.", "scope": "condensation.transition", "status": "mapped"},
+        {"branch": "curvature", "reason": "The exponential uses 2σM/(RTρr), with species density and effective tension. The exponent cap and radius floor have no independent source.", "scope": "condensation.kelvin", "status": "mapped"},
+        {"branch": "thermal resistance", "reason": "Positive mapped L in J/kg selects the linearized vapor-density feedback with air conductivity. Absent or zero heat gives no thermal credit.", "scope": "condensation.latent_heat", "status": "mapped"},
+        {"branch": "independent conductances", "reason": "A prescribed molecular heat factor sets the denominator of the transition ratio. The shared factor cancels.", "scope": "condensation.heat_transition", "status": "pending"},
+        {"branch": "precision", "reason": "Fixed-step plans can use FP64 or mixed geometry. No optimized ventilation path. Adaptive right-hand sides supply no independent observations.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "(2.0 * sigma * bp0.vol_molar[None, None, :] * inv_rts[:, None, None] / surf_rho).astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "(_FOUR_PI * bp0.vol_diff).astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "(r32[:, :, None] * tr32 * (_FOUR_PI * bp0.vol_diff).astype(np.float32)[None, None, :]).astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "(total_vol * _MASS_SCALE_UP).astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "_independent_heat_rate": {"status": "reviewed", "reason": "Delegate to _independent_heat_rate within the enclosing branch. No additional independent selection."},
+        "bp0.a_lin.astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "bp0.a_num.astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "kr32.astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "mfps.astype": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "np.add.reduce": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.all": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.cbrt": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.divide": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.exp": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.exp(kr32).astype": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.float32": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.maximum": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.minimum": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.nan_to_num": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."}
+      }
+    },
+    "execute_mass_condensation_cpu": {
+      "decisions": [
+        {"branch": "simultaneous proposal", "reason": "Multiply the initial per-particle rate in kg/s by the duration in s before applying caps. Only a positive-duration accepted update contributes.", "scope": "condensation.euler", "status": "mapped"},
+        {"branch": "inventory", "reason": "Clip losses to the donor, share available vapor, then debit representable gains using physical weights. A fixed reservoir retains its vapor concentration.", "scope": "condensation.inventory", "status": "pending"},
+        {"branch": "batch paths", "reason": "Select eligible 3-D arrays or per-box rates. Vectorized sufficient-vapor uptake skips the limiting fallback. Both paths enforce representable inventories.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "TypeError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "_can_batch_multibox_cpu": {"status": "reviewed", "reason": "Delegate to _can_batch_multibox_cpu within the enclosing branch. No additional independent selection."},
+        "_cpu_batch.duration": {"status": "reviewed", "reason": "Delegate to _cpu_batch.duration within the enclosing branch. No additional independent selection."},
+        "_cpu_batch.validate": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "_evaluate_batched_3d_rates": {"status": "reviewed", "reason": "Delegate to _evaluate_batched_3d_rates within the enclosing branch. No additional independent selection."},
+        "_fast_weighted_sum": {"status": "reviewed", "reason": "Delegate to _fast_weighted_sum within the enclosing branch. No additional independent selection."},
+        "_finalize_species_fast": {"status": "reviewed", "reason": "Delegate to _finalize_species_fast within the enclosing branch. No additional independent selection."},
+        "aerosol.gas.concentration.copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "aerosol.particles.charge.copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "aerosol.particles.masses.copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "aerosol.particles.population.copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "all": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "bool": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "build_fast_cpu_plan": {"status": "reviewed", "reason": "Delegate to build_fast_cpu_plan within the enclosing branch. No additional independent selection."},
+        "cast": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "context._begin": {"status": "reviewed", "reason": "Delegate to context._begin within the enclosing branch. No additional independent selection."},
+        "energies.copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "energies.fill": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "evaluate_fast_box_rates": {"status": "reviewed", "reason": "Delegate to evaluate_fast_box_rates within the enclosing branch. No additional independent selection."},
+        "float": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "int": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "isinstance": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "math.isfinite": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.all": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.arange": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.array": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.array_equal": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.copyto": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.dot": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.einsum": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.empty": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.errstate": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.min": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.stack": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.sum": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "process._validate_batch": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "process._writer_fields": {"status": "reviewed", "reason": "Delegate to process._writer_fields within the enclosing branch. No additional independent selection."},
+        "range": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
+        "record_fast": {"status": "reviewed", "reason": "Stage, select or suppress evidence within the owning call."},
+        "validate_native_step_storage": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "validate_native_time_step": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
+        "validate_time": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."}
+      }
+    }
+  }
+}

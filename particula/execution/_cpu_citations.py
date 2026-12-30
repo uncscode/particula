@@ -27,6 +27,7 @@ from particula.dynamics import (
     ChargedCoagulationStrategy,
     Coagulation,
     CombineCoagulationStrategy,
+    MassCondensation,
     TurbulentShearCoagulationStrategy,
 )
 from particula.dynamics.coagulation import brownian_kernel, coagulation_rate
@@ -1158,6 +1159,22 @@ def _record_coagulation(process, strategy, gaps, previous):
     return None
 
 
+_CONDENSATION_EXECUTE = MassCondensation.execute
+
+
+class _CondensationScope(_collection._Boundary):
+    """Keep process marks private until the owner accepts the entire cycle."""
+
+    gaps: frozenset[str] = frozenset()
+    uses: frozenset[str] = frozenset()
+
+    def __enter__(self):
+        self._enter()
+
+    def _commit(self, frame):
+        self.uses = frame.uses
+
+
 class AcceptedEvidence:
     """Retain only distinct observations and gaps across successful cycles."""
 
@@ -1199,6 +1216,11 @@ class AcceptedEvidence:
             if observed is not None:
                 uses.add(observed)
         gaps.add(f"Incomplete method coverage for process: {_name(process)}")
+        if (
+            type(process) is MassCondensation
+            and execute is _CONDENSATION_EXECUTE
+        ):
+            return _CondensationScope()
         if type(process) is Coagulation:
             if (
                 type(strategy) is TurbulentShearCoagulationStrategy

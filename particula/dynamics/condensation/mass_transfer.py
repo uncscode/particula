@@ -27,6 +27,7 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.dynamics.condensation._citations import transfer_query
 from particula.dynamics.condensation.mass_transfer_utils import (
     apply_condensation_limit,
     apply_evaporation_limit,
@@ -39,6 +40,7 @@ from particula.util.constants import GAS_CONSTANT  # type: ignore
 from particula.util.validate_inputs import validate_inputs
 
 
+@transfer_query("condensation.transport")
 @validate_inputs(
     {
         "particle_radius": "nonnegative",
@@ -107,6 +109,7 @@ def get_first_order_mass_transport_k(
     )
 
 
+@transfer_query("condensation.flux")
 @validate_inputs(
     {
         "pressure_delta": "finite",
@@ -184,6 +187,7 @@ def get_mass_transfer_rate(
     )
 
 
+@transfer_query(None)
 @validate_inputs(
     {
         "diffusion_coefficient": "nonnegative",
@@ -356,6 +360,7 @@ def _ventilation_factor(
     return factor if factor.ndim else float(factor)
 
 
+@transfer_query("condensation.flux")
 @validate_inputs(
     {
         "pressure_delta": "finite",

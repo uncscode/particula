@@ -1,0 +1,289 @@
+"""Distinguish evaluated rates, thermal feedback and accepted updates."""
+
+from copy import deepcopy
+
+import numpy as np
+import pytest
+from particula import citations, dynamics, gas
+from particula.dynamics.condensation import mass_transfer
+from particula.dynamics.condensation.tests.condensation_cpu_modes_test import (
+    _multivapor_fixture,
+)
+from particula.dynamics.condensation.tests.statistical_condensation_test import (
+    _make_case,
+)
+from particula.dynamics.condensation.tests.ventilation_test import (
+    HEAT,
+    VAPOR,
+    L,
+    P,
+    T,
+    _case,
+    _expected,
+)
+from particula.execution.cpu_simulation import CPUSimulation
+
+
+def _observed(run):
+    (snapshot,) = run.cite().snapshots()
+    return set(snapshot.data()["observed"])
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+def test_rates_and_updates(mode):
+    """Thermal feedback slows uptake without changing the integration rule."""
+    gains = []
+    for latent in (False, True):
+        state, strategy = _multivapor_fixture(latent=latent, boxes=4, slots=8)
+        process = dynamics.MassCondensation(strategy, algorithm_mode=mode)
+        before = state.particles.masses.copy()
+        control = deepcopy(state)
+        process.execute(control, 1e-5)
+        with citations.collect() as query:
+            rates = process.rate(state)
+        with citations.collect() as update:
+            process.execute(state, 1e-5)
+        np.testing.assert_array_equal(
+            control.particles.masses, state.particles.masses
+        )
+        np.testing.assert_array_equal(
+            control.gas.concentration, state.gas.concentration
+        )
+        gains.append(state.particles.masses - before)
+        assert np.all(rates > 0)
+        used = _observed(query)
+        assert {
+            "condensation.flux",
+            "condensation.transition",
+            "condensation.kelvin",
+            "activity.ideal.molar",
+        } <= used
+        assert "condensation.euler" not in used
+        assert _observed(update) == used | {
+            "condensation.euler",
+            "condensation.inventory",
+        }
+        for scope in (
+            "condensation.latent_heat",
+            "gas.thermal_conductivity",
+            "gas.latent_heat.constant",
+        ):
+            assert (scope in used) == latent
+        assert not any("ventilation" in scope for scope in used)
+    assert np.all((gains[1] > 0) & (gains[1] < gains[0]))
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+@pytest.mark.parametrize(
+    "kind",
+    [
+        dynamics.CondensationIsothermal,
+        dynamics.CondensationLatentHeat,
+        dynamics.CondensationIsothermalStaggered,
+    ],
+)
+def test_statistical_and_zero_duration(kind, mode):
+    """Node work belongs to a successful rate or step, never to setup."""
+    process, statistical, ordinary = _make_case(kind, compressed=True)
+    process.algorithm_mode = mode
+    strategy = process.condensation_strategy
+    with citations.collect() as setup:
+        strategy.step(ordinary.particles, ordinary.gas, 298.0, P, 0)
+        process.execute(ordinary, 0)
+        process.execute(statistical, 0)
+    assert not setup.cite().snapshots()
+    with citations.collect() as query:
+        process.rate(statistical)
+    with citations.collect() as update:
+        process.execute(statistical, 1e-6)
+    assert "condensation.statistical" in _observed(query)
+    assert "condensation.staggered" not in _observed(query)
+    schedule = (
+        "condensation.staggered"
+        if kind is dynamics.CondensationIsothermalStaggered
+        else "condensation.euler"
+    )
+    assert _observed(update) == _observed(query) | {
+        schedule,
+        "condensation.inventory",
+    }
+
+
+@pytest.mark.parametrize(
+    "vapor,heat", [(1, 1), (VAPOR, 1), (1, HEAT), (VAPOR, HEAT)]
+)
+def test_ventilation(vapor, heat):
+    """Compare signed evaporation to the independent two-resistance balance."""
+    state, law = _case(
+        vapor_ventilation_factor=vapor,
+        heat_ventilation_factor=heat,
+        heat_transition_factor=0.65,
+    )
+    with citations.collect() as run:
+        actual = law.mass_transfer_rate(state.particles, state.gas, T, P)
+    np.testing.assert_allclose(
+        actual[:, 0], _expected(0.7, vapor, heat, 0.65), rtol=2e-14, atol=0
+    )
+    used = _observed(run)
+    assert {
+        "condensation.heat_transition",
+        "gas.vapor_pressure.buck.liquid",
+    } <= used
+    assert ("condensation.ventilation.vapor" in used) == np.any(
+        np.asarray(vapor) > 1
+    )
+    assert ("condensation.ventilation.heat" in used) == np.any(
+        np.asarray(heat) > 1
+    )
+    assert "condensation.euler" not in used
+
+
+def test_fallback_and_viscosity_override():
+    """No heat, no air viscosity parameterization and no inactive airflow."""
+    state, law = _case(latent=0, vapor_ventilation_factor=np.array([1, 3]))
+    state.particles.population[0, 1] = 0
+    state.particles.masses[0, 1] = 0
+    with citations.collect() as run:
+        law.mass_transfer_rate(state.particles, state.gas, T, P, 1.8e-5)
+    assert _observed(run) == {
+        "condensation.flux",
+        "condensation.transport",
+        "condensation.transition",
+        "gas.mean_free_path",
+        "particle.transport.knudsen",
+        "activity.ideal.mass",
+        "condensation.kelvin",
+        "gas.vapor_pressure.buck.liquid",
+    }
+
+
+def test_empty_mapping():
+    """A valid empty map cannot select any growth model."""
+    process, _, state = _make_case()
+    law = process.condensation_strategy
+    law.skip_partitioning_indices = [1, 2]
+    with citations.collect() as empty:
+        process.execute(state, 1e-5)
+        assert not np.any(process.rate(state))
+    assert not empty.cite().snapshots()
+
+
+def test_failed_statistical_publication(monkeypatch):
+    """A failure after the node updates discards their provisional uses."""
+    from particula.dynamics.condensation.statistical_condensation import (
+        StatisticalCondensationLayout,
+    )
+
+    process, state, _ = _make_case()
+
+    def reject(*args):
+        raise ValueError("reconstruction")
+
+    monkeypatch.setattr(StatisticalCondensationLayout, "restore", reject)
+    with citations.collect() as run:
+        with pytest.raises(ValueError, match="reconstruction"):
+            process.execute(state, 1e-5)
+    assert not run.cite().snapshots()
+
+
+def test_supplied_transport():
+    """Standalone flux has no implicit path, pressure, surface or solver."""
+    with citations.collect() as plain:
+        rate = mass_transfer.get_mass_transfer_rate(-2.0, 1e-10, T, 0.018)
+    with citations.collect() as warm:
+        limited = mass_transfer.get_mass_transfer_rate_latent_heat(
+            -2.0, 1e-10, T, 0.018, L, 0.025, 1200.0, 2.5e-5
+        )
+    assert rate < limited < 0
+    assert _observed(plain) == {"condensation.flux"}
+    assert _observed(warm) == {"condensation.flux", "condensation.latent_heat"}
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+def test_mapped_laws_only(mode):
+    """Skip pressure and activity for the unused lane, even in a full plan."""
+    state, law = _multivapor_fixture(
+        boxes=4, slots=4, n_mat=2, n_vol=2, activity_kind="kappa", phased=True
+    )
+    law.vapor_pressure_strategy = [
+        gas.WaterBuckStrategy(phase="ice"),
+        gas.ConstantVaporPressureStrategy(1.0),
+    ]
+    law.skip_partitioning_indices = [0]
+    process = dynamics.MassCondensation(law, algorithm_mode=mode)
+    with citations.collect() as solute:
+        process.rate(state)
+    uses = _observed(solute)
+    assert {
+        "activity.kappa.solute",
+        "condensation.tension.volume",
+        "gas.vapor_pressure.constant",
+    } <= uses
+    assert "gas.vapor_pressure.buck.ice" not in uses
+    assert "activity.kappa" not in uses
+    law.skip_partitioning_indices = [1]
+    with citations.collect() as water:
+        process.rate(state)
+    assert {"activity.kappa", "gas.vapor_pressure.buck.ice"} <= _observed(water)
+    assert "activity.kappa.solute" not in _observed(water)
+    assert "gas.vapor_pressure.constant" not in _observed(water)
+
+
+def test_owner_acceptance_and_visibility():
+    """Private native evidence survives only on the opted-in owner."""
+    state, law = _case(heat_ventilation_factor=HEAT)
+    process = dynamics.MassCondensation(law)
+    tracked = CPUSimulation(
+        state, process, time_step=0.01, capture_citations=True
+    )
+    tracked.step(0)
+    assert not tracked.cite(mode="observed").snapshots()
+    with citations.collect() as outer:
+        tracked.step(0.01)
+    assert _observed(outer) == {"particula"}
+    (snapshot,) = tracked.cite(mode="observed").snapshots()
+    assert "condensation.ventilation.heat" in snapshot.data()["observed"]
+    assert "condensation.ventilation.vapor" not in snapshot.data()["observed"]
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+def test_replaced_flux_is_not_native(mode, monkeypatch):
+    """A substituted calculation cannot claim the built-in transport."""
+    from particula.dynamics.condensation import (
+        _optimized_cpu,
+        condensation_strategies,
+    )
+
+    state, strategy = _case(latent=0)
+    process = dynamics.MassCondensation(strategy, algorithm_mode=mode)
+    zero = np.zeros((2, 1))
+    if mode == "reference":
+        monkeypatch.setattr(
+            condensation_strategies,
+            "get_mass_transfer_rate",
+            lambda *args: zero[:, 0],
+        )
+    else:
+        monkeypatch.setattr(
+            _optimized_cpu,
+            "evaluate_fast_box_rates",
+            lambda *args, **kwargs: zero,
+        )
+    with citations.collect() as run:
+        np.testing.assert_array_equal(process.rate(state), 0)
+    assert not run.cite().snapshots()
+
+
+def test_replaced_activity_does_not_leak_nested_uses(monkeypatch):
+    """A callback can probe another strategy without using it."""
+    state, law = _case()
+    _, probe = _case(heat_ventilation_factor=HEAT)
+
+    def custom(*args):
+        probe.rate(state.particles, state.gas, T, P)
+        return np.ones((2, 1))
+
+    monkeypatch.setattr(law.activity_strategy, "neutral_activities", custom)
+    with citations.collect() as run:
+        law.rate(state.particles, state.gas, T, P)
+    assert not run.cite().snapshots()

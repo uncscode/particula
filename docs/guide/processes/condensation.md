@@ -77,6 +77,34 @@ Every finite-difference sample for the Jacobian uses direct AIOMFAC on the
 simulation device. This keeps derivatives consistent when a perturbation crosses
 a table face or flux-sign threshold. See the [domain limits, timing sweeps and activation ascent](../../studies/validation/condensation/aiomfac-sparse/index.md).
 
+## Identify the methods behind a growth result
+
+To see which equations contributed to a fixed-step CPU run, create
+`CPUSimulation` with `capture_citations=True`. After advancing, call
+`simulation.cite(mode="observed")`. For a direct comparison, wrap each
+strategy call or `MassCondensation` call in its own
+`with particula.citations.collect() as run:` block and inspect
+`run.cite()` after leaving the block.
+
+- A rate query records signed vapor flux and the transport, activity,
+  surface and pressure models identified on occupied, mapped lanes.
+  A supplied transport coefficient in `get_mass_transfer_rate` establishes
+  only the flux equation. A negative rate means evaporation.
+- A positive step also identifies the simultaneous Euler proposal or
+  staggered batch updates. Statistical particles add the node calculation.
+  The inventory limits, staggered schedule and statistical reconstruction
+  still need implementation references.
+- With positive latent heat, look for the linearized thermal resistance
+  and air conductivity. The isothermal fallback omits both. Vapor and
+  heat ventilation have separate entries for enhancements above one on
+  represented slots. Supplying factors leaves their empirical source to you.
+
+A zero-duration setup check adds no growth evidence. Failed calls discard
+their staged citations, even when earlier substeps remain in the state.
+Capture covers the built-in fixed-step paths. Custom providers, adaptive
+trial rates and device calculations can leave gaps. To include methods
+missing from a saved report, repeat the calculation with capture enabled.
+
 ## Vapor diffusivity and the collision limit
 
 Supply a gas-phase diffusion coefficient $D_i$ in m²/s for each vapor
