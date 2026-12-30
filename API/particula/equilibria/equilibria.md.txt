@@ -52,7 +52,7 @@ Execute an equilibria strategy within the runnable interface.
 
 - `strategy` (`EquilibriaStrategy`) — Concrete ``EquilibriaStrategy`` used to solve equilibrium.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L51-L278)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L65-L288)
 
 ### particula.equilibria.equilibria.Equilibria.species_layout
 
@@ -62,7 +62,7 @@ Execute an equilibria strategy within the runnable interface.
 species_layout = species_layout
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L77-L77)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L91-L91)
 
 ### particula.equilibria.equilibria.Equilibria.species_options
 
@@ -72,7 +72,7 @@ species_layout = species_layout
 species_options = dict(species_options or {})
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L78-L78)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L92-L92)
 
 ### particula.equilibria.equilibria.Equilibria.strategy
 
@@ -82,7 +82,7 @@ species_options = dict(species_options or {})
 strategy = strategy
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L76-L76)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L90-L90)
 
 ### particula.equilibria.equilibria.Equilibria.__init__
 
@@ -100,7 +100,7 @@ Initialize with the provided equilibria strategy.
 - `species_layout` (default: `None`) — Optional mapping of physical species to native particle lanes for one equilibrating population per box.
 - `species_options` (default: `None`) — Gas reactions, solids, surface parameters and execution settings for the closed physical species solver.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L58-L78)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L72-L92)
 
 ### particula.equilibria.equilibria.Equilibria._apply_attribute_result
 
@@ -110,7 +110,7 @@ Initialize with the provided equilibria strategy.
 def _apply_attribute_result(aerosol: Aerosol, result: Any) -> Aerosol
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L263-L270)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L273-L280)
 
 ### particula.equilibria.equilibria.Equilibria._apply_equilibrium_result
 
@@ -125,7 +125,7 @@ Apply strategy results to the aerosol or attach for downstream use.
 Accepts either an updated ``Aerosol`` instance, a mapping/struct with
 recognizable concentration fields, or raises when ``None`` is returned.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L204-L243)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L214-L253)
 
 ### particula.equilibria.equilibria.Equilibria._apply_mapping_result
 
@@ -135,7 +135,7 @@ recognizable concentration fields, or raises when ``None`` is returned.
 def _apply_mapping_result(aerosol: Aerosol, result: Mapping[str, Any]) -> Aerosol
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L252-L261)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L262-L271)
 
 ### particula.equilibria.equilibria.Equilibria._attach_equilibrium_result_dataclass
 
@@ -145,7 +145,7 @@ def _apply_mapping_result(aerosol: Aerosol, result: Mapping[str, Any]) -> Aeroso
 def _attach_equilibrium_result_dataclass(aerosol: Aerosol, result: EquilibriumResult) -> Aerosol
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L245-L250)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L255-L260)
 
 ### particula.equilibria.equilibria.Equilibria._attach_phase_concentrations
 
@@ -155,7 +155,7 @@ def _attach_equilibrium_result_dataclass(aerosol: Aerosol, result: EquilibriumRe
 def _attach_phase_concentrations(aerosol: Aerosol, result: PhaseConcentrations) -> Aerosol
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L272-L278)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L282-L288)
 
 ### particula.equilibria.equilibria.Equilibria._extract_partitioning_inputs
 
@@ -172,7 +172,7 @@ absent, falls back to attributes of the aerosol itself. Raises with a
 clear message when a required field is unavailable to keep failures
 explicit during testing.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L154-L202)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L164-L212)
 
 ### particula.equilibria.equilibria.Equilibria.execute
 
@@ -202,7 +202,7 @@ Run equilibria over the provided time step.
 - `AttributeError` — When required partitioning inputs are missing.
 - `TypeError` — If the strategy returns ``None``.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L84-L152)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L98-L162)
 
 ### particula.equilibria.equilibria.Equilibria.rate
 
@@ -214,7 +214,7 @@ def rate(aerosol: Aerosol) -> Any
 
 Return the strategy identifier for non-rate processes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L80-L82)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L94-L96)
 
 ### particula.equilibria.equilibria.Equilibria.__or__
 
@@ -432,3 +432,15 @@ current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L283-L321)
+
+## particula.equilibria.equilibria._apply_species
+
+*function*
+
+```python
+def _apply_species(strategy, aerosol, layout, options)
+```
+
+Keep an opaque provider's internal probes out of the caller's report.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L52-L62)

@@ -25,7 +25,7 @@ existing liquid-vapor partitioning helpers.
 partitioning = partitioning_module
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L36-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L38-L38)
 
 ## particula.equilibria.equilibria_strategies.EquilibriaStrategy
 
@@ -55,7 +55,7 @@ solid-liquid, or other phase equilibria problems.
 'CustomEquilibria'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L94-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L96-L119)
 
 ### particula.equilibria.equilibria_strategies.EquilibriaStrategy.get_name
 
@@ -67,7 +67,7 @@ def get_name() -> str
 
 Return a stable strategy identifier.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L115-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L117-L119)
 
 ### particula.equilibria.equilibria_strategies.EquilibriaStrategy.solve
 
@@ -79,7 +79,7 @@ def solve(*args, **kwargs) -> Any
 
 Solve for equilibrium with the inputs of the configured model.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L111-L113)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L113-L115)
 
 ## particula.equilibria.equilibria_strategies.EquilibriumResult
 
@@ -99,7 +99,7 @@ Result of an equilibria calculation.
 - `water_content` (`tuple[float, float]`) — Water content for (alpha, beta) phases [µg/m³].
 - `error` (`float`) — Squared residual of a partition coefficient update.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L55-L72)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L57-L74)
 
 ### particula.equilibria.equilibria_strategies.EquilibriumResult.alpha_phase
 
@@ -109,7 +109,7 @@ Result of an equilibria calculation.
 alpha_phase: PhaseConcentrations
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L68-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L70-L70)
 
 ### particula.equilibria.equilibria_strategies.EquilibriumResult.beta_phase
 
@@ -119,7 +119,7 @@ alpha_phase: PhaseConcentrations
 beta_phase: Optional[PhaseConcentrations]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L69-L69)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L71-L71)
 
 ### particula.equilibria.equilibria_strategies.EquilibriumResult.error
 
@@ -129,7 +129,7 @@ beta_phase: Optional[PhaseConcentrations]
 error: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L72-L72)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L74-L74)
 
 ### particula.equilibria.equilibria_strategies.EquilibriumResult.partition_coefficients
 
@@ -139,7 +139,7 @@ error: float
 partition_coefficients: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L70-L70)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L72-L72)
 
 ### particula.equilibria.equilibria_strategies.EquilibriumResult.water_content
 
@@ -149,7 +149,7 @@ partition_coefficients: NDArray[np.float64]
 water_content: tuple[float, float]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L71-L71)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L73-L73)
 
 ### particula.equilibria.equilibria_strategies.EquilibriumResult.__init__
 
@@ -211,7 +211,7 @@ water activity, O:C and condensed organic mass excluding water
 0.3 0.335292 4.1277
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L126-L447)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L128-L460)
 
 ### particula.equilibria.equilibria_strategies.LiquidVaporPartitioningStrategy.activity_model
 
@@ -221,7 +221,7 @@ water activity, O:C and condensed organic mass excluding water
 activity_model = activity_model
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L181-L181)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L184-L184)
 
 ### particula.equilibria.equilibria_strategies.LiquidVaporPartitioningStrategy.mixture_water_activity
 
@@ -231,7 +231,7 @@ activity_model = activity_model
 mixture_water_activity = water_activity
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L169-L169)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L172-L172)
 
 ### particula.equilibria.equilibria_strategies.LiquidVaporPartitioningStrategy.water_activity
 
@@ -241,7 +241,7 @@ mixture_water_activity = water_activity
 water_activity = float(water_activity)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L176-L176)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L179-L179)
 
 ### particula.equilibria.equilibria_strategies.LiquidVaporPartitioningStrategy.__init__
 
@@ -253,7 +253,7 @@ def __init__(water_activity: float | None = None, *, activity_model=None) -> Non
 
 Initialize the strategy with the requested water activity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L165-L181)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L167-L184)
 
 ### particula.equilibria.equilibria_strategies.LiquidVaporPartitioningStrategy._convert_to_result
 
@@ -263,7 +263,7 @@ Initialize the strategy with the requested water activity.
 def _convert_to_result(alpha: PhaseOutput, beta: Optional[PhaseOutput], system: SystemOutput, error_value: float) -> EquilibriumResult
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L330-L371)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L343-L384)
 
 ### particula.equilibria.equilibria_strategies.LiquidVaporPartitioningStrategy._extract_error
 
@@ -273,7 +273,7 @@ def _convert_to_result(alpha: PhaseOutput, beta: Optional[PhaseOutput], system: 
 def _extract_error(system: SystemOutput, fit_result: OptimizeResult) -> float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L438-L447)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L451-L460)
 
 ### particula.equilibria.equilibria_strategies.LiquidVaporPartitioningStrategy._is_valid_phase_output
 
@@ -283,7 +283,7 @@ def _extract_error(system: SystemOutput, fit_result: OptimizeResult) -> float
 def _is_valid_phase_output(phase: Sequence[object]) -> bool
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L434-L436)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L447-L449)
 
 ### particula.equilibria.equilibria_strategies.LiquidVaporPartitioningStrategy._mixture_result
 
@@ -293,7 +293,7 @@ def _is_valid_phase_output(phase: Sequence[object]) -> bool
 def _mixture_result(bulk, inventories) -> MixtureEquilibriumResult
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L389-L432)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L402-L445)
 
 ### particula.equilibria.equilibria_strategies.LiquidVaporPartitioningStrategy._to_phase
 
@@ -303,7 +303,7 @@ def _mixture_result(bulk, inventories) -> MixtureEquilibriumResult
 def _to_phase(phase: PhaseOutput) -> PhaseConcentrations
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L373-L387)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L386-L400)
 
 ### particula.equilibria.equilibria_strategies.LiquidVaporPartitioningStrategy.solve
 
@@ -319,6 +319,14 @@ For the built-in BAT model, supply nonempty arrays of shape (n,)
 in the same order for all n organic species. Multiply each species'
 total organic mass concentration by its returned partition coefficient
 to obtain its particle-phase organic mass concentration.
+
+With ``citations.collect()``, a successful built-in solve records
+the mass balance for positive organic inventory. An absent volatile
+species can still have a BAT-dependent partition coefficient. Its
+BAT fits are excluded from balance citations because its mass is
+zero. Collect a separate phase property query to credit every row.
+Configured providers use their own equilibrium methods and are
+outside this attribution.
 
 **Parameters**
 
@@ -340,7 +348,7 @@ validation, or water activity is prescribed with
 `species_inventory`.
 - `RuntimeError` — If a BAT balance fails.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L213-L328)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L216-L341)
 
 ### particula.equilibria.equilibria_strategies.LiquidVaporPartitioningStrategy.get_name
 
@@ -354,7 +362,7 @@ Inherited from: `particula.equilibria.equilibria_strategies.EquilibriaStrategy`
 
 Return a stable strategy identifier.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L115-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L117-L119)
 
 ## particula.equilibria.equilibria_strategies.MixtureEquilibriumResult
 
@@ -373,7 +381,7 @@ The liquids record holds the phase-resolved AIOMFAC chemistry, or None
 when the condensed state is dry or the entire inventory is gaseous.
 Inspect solid_liquid for crystal and residual ion masses.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L75-L91)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L77-L93)
 
 ### particula.equilibria.equilibria_strategies.MixtureEquilibriumResult.gas_concentrations
 
@@ -383,7 +391,7 @@ Inspect solid_liquid for crystal and residual ion masses.
 gas_concentrations: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L86-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L88-L88)
 
 ### particula.equilibria.equilibria_strategies.MixtureEquilibriumResult.liquids
 
@@ -393,7 +401,7 @@ gas_concentrations: NDArray[np.float64]
 liquids: object | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L85-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L87-L87)
 
 ### particula.equilibria.equilibria_strategies.MixtureEquilibriumResult.phase_component_names
 
@@ -403,7 +411,7 @@ liquids: object | None
 phase_component_names: tuple[str, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L91-L91)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L93-L93)
 
 ### particula.equilibria.equilibria_strategies.MixtureEquilibriumResult.relative_humidity
 
@@ -413,7 +421,7 @@ phase_component_names: tuple[str, ...]
 relative_humidity: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L87-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L89-L89)
 
 ### particula.equilibria.equilibria_strategies.MixtureEquilibriumResult.solid_liquid
 
@@ -423,7 +431,7 @@ relative_humidity: float
 solid_liquid: object | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L90-L90)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L92-L92)
 
 ### particula.equilibria.equilibria_strategies.MixtureEquilibriumResult.vapor_residual
 
@@ -433,7 +441,7 @@ solid_liquid: object | None
 vapor_residual: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L89-L89)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L91-L91)
 
 ### particula.equilibria.equilibria_strategies.MixtureEquilibriumResult.water_exchanged
 
@@ -443,7 +451,7 @@ vapor_residual: float
 water_exchanged: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L88-L88)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L90-L90)
 
 ### particula.equilibria.equilibria_strategies.MixtureEquilibriumResult.alpha_phase
 
@@ -455,7 +463,7 @@ alpha_phase: PhaseConcentrations
 
 Inherited from: `particula.equilibria.equilibria_strategies.EquilibriumResult`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L68-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L70-L70)
 
 ### particula.equilibria.equilibria_strategies.MixtureEquilibriumResult.beta_phase
 
@@ -467,7 +475,7 @@ beta_phase: Optional[PhaseConcentrations]
 
 Inherited from: `particula.equilibria.equilibria_strategies.EquilibriumResult`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L69-L69)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L71-L71)
 
 ### particula.equilibria.equilibria_strategies.MixtureEquilibriumResult.error
 
@@ -479,7 +487,7 @@ error: float
 
 Inherited from: `particula.equilibria.equilibria_strategies.EquilibriumResult`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L72-L72)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L74-L74)
 
 ### particula.equilibria.equilibria_strategies.MixtureEquilibriumResult.partition_coefficients
 
@@ -491,7 +499,7 @@ partition_coefficients: NDArray[np.float64]
 
 Inherited from: `particula.equilibria.equilibria_strategies.EquilibriumResult`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L70-L70)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L72-L72)
 
 ### particula.equilibria.equilibria_strategies.MixtureEquilibriumResult.water_content
 
@@ -503,7 +511,7 @@ water_content: tuple[float, float]
 
 Inherited from: `particula.equilibria.equilibria_strategies.EquilibriumResult`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L71-L71)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L73-L73)
 
 ### particula.equilibria.equilibria_strategies.MixtureEquilibriumResult.__init__
 
@@ -531,7 +539,7 @@ Concentrations in a single phase.
 - `water_concentration` (`float`) — Total aqueous concentration in the phase [µg/m³].
 - `total_concentration` (`float`) — Total concentration (organic + water) [µg/m³].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L39-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L41-L54)
 
 ### particula.equilibria.equilibria_strategies.PhaseConcentrations.species_concentrations
 
@@ -541,7 +549,7 @@ Concentrations in a single phase.
 species_concentrations: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L50-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L52-L52)
 
 ### particula.equilibria.equilibria_strategies.PhaseConcentrations.total_concentration
 
@@ -551,7 +559,7 @@ species_concentrations: NDArray[np.float64]
 total_concentration: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L52-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L54-L54)
 
 ### particula.equilibria.equilibria_strategies.PhaseConcentrations.water_concentration
 
@@ -561,7 +569,7 @@ total_concentration: float
 water_concentration: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L51-L51)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L53-L53)
 
 ### particula.equilibria.equilibria_strategies.PhaseConcentrations.__init__
 
@@ -583,4 +591,4 @@ def _validate_closed_species_reservoir(strategy: EquilibriaStrategy) -> None
 
 Physical species inventories close the gas and condensed water budget.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L120-L123)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L122-L125)
