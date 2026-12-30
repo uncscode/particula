@@ -415,6 +415,19 @@ def test_shear_underflows_only_in_native_kernel_conversion():
         for _ in range(2)
     ]
     assert not any(np.any(child.kernel(*args)) for child in children)
+    # Masking removes the only term that rounds up for this dissipation.
+    diagonal = dynamics.TurbulentShearCoagulationStrategy(
+        "discrete", epsilon * 4, 1.2
+    )
+    assert np.count_nonzero(diagonal.kernel(*args)) == 1
+    brownian = dynamics.BrownianCoagulationStrategy("discrete")
+    masked = dynamics.CombineCoagulationStrategy([brownian, diagonal])
+    with citations.collect() as masked_query:
+        masked.kernel(*args, exclude_self_pairs=True)
+    observed = masked_query.cite().snapshots()[0].data()["observed"]
+    assert "coagulation.brownian.kernel.optimized" in observed
+    assert "coagulation.shear.kernel" not in observed
+    assert "gas.viscosity.kinematic" not in observed
     combined = dynamics.CombineCoagulationStrategy(children)
     with citations.collect() as pair:
         actual = combined.kernel(*args)
@@ -423,6 +436,31 @@ def test_shear_underflows_only_in_native_kernel_conversion():
         "coagulation.shear.kernel"
         in pair.cite().snapshots()[0].data()["observed"]
     )
+
+    # A nonzero settling term cannot establish a shear contribution.
+    settling = dynamics.SedimentationCoagulationStrategy("discrete")
+    expected = settling.kernel(*args)
+    assert expected.any()
+    with citations.collect() as unequal:
+        mixed = dynamics.CombineCoagulationStrategy([children[0], settling])
+        np.testing.assert_array_equal(mixed.kernel(*args), expected)
+    assert not unequal.cite().snapshots()
+
+    # Equal radii give equal settling speeds. Adding that zero sibling
+    # leaves the shear-only sum and its evidence unchanged.
+    args[0].masses[:] = args[0].masses[:, -1:, :]
+    assert not settling.kernel(*args).any()
+    nested = dynamics.CombineCoagulationStrategy([children[0], settling])
+    for terms in ([*children, settling], [nested, children[1]]):
+        mixed = dynamics.CombineCoagulationStrategy(terms)
+        with citations.collect() as mixed_query:
+            actual = mixed.kernel(*args)
+        np.testing.assert_array_equal(
+            actual, combined.kernel(*args), strict=True
+        )
+        assert actual.max() == smallest
+        observed = mixed_query.cite().snapshots()[0].data()["observed"]
+        assert "coagulation.shear.kernel" in observed
 
 
 def test_substituted_shear_pair_cannot_claim_native_credit(monkeypatch):
@@ -541,6 +579,15 @@ def test_replaced_shear_net_rate_is_unqualified(monkeypatch, entry):
         [dynamics.BrownianCoagulationStrategy("discrete"), strategy]
     )
     args = aerosol.particles, 298.15, 101325.0
+    charged = dynamics.ChargedCoagulationStrategy(
+        "discrete", dynamics.CoulombGopalakrishnan2012KernelStrategy()
+    )
+    with citations.collect() as charged_query:
+        dynamics.CombineCoagulationStrategy([charged, strategy]).kernel(*args)
+    assert (
+        "coagulation.charged.gopalakrishnan.optimized"
+        in (charged_query.cite().snapshots()[0].data()["observed"])
+    )
     for child in (strategy, combined):
         kernel = child.kernel
         expected = kernel(*args)

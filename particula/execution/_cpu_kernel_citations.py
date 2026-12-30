@@ -32,7 +32,7 @@ from particula.dynamics.coagulation.coagulation_strategy import (
 
 _RULES: dict[tuple[type, object], str] = {}
 # Each Context owns its accumulated evidence. No mutable log is exposed to
-# a child task or a copied Context. Each native sum uses a stack-local set.
+# a child task or a copied Context. Each sum owns its child results.
 _results: ContextVar[frozenset] = ContextVar("native_composite_results")
 
 
@@ -44,6 +44,64 @@ class _PendingRates(NamedTuple):
     loss_scope: str | None = None
     empty_gain: bool = False
     vacant: bool = False
+    shear_peaks: tuple | None = None
+
+
+def _shear_peaks(matrix):
+    """Return the largest diagonal and off-diagonal shear entries."""
+    # Each native shear term increases with the sum of the radii. The
+    # largest radius therefore occurs in both maximizing pairs, even
+    # with ties. Keep only two scalars per child, never another matrix.
+    i = matrix.diagonal().argmax()
+    row = matrix[i]
+    return row[i], max(row[:i].max(initial=0), row[i + 1 :].max(initial=0))
+
+
+class _ChildResults:
+    """Keep child evidence local to one material sum."""
+
+    def __init__(self):
+        self.entries = set()
+        self.peaks = []
+
+    def record(self, cls, uses, matrix):
+        if type(matrix) is not np.ndarray or matrix.dtype.kind != "f":
+            _unqualified.set(True)
+        elif cls is TurbulentShearCoagulationStrategy and uses is not None:
+            self.peaks.append(_shear_peaks(matrix))
+            return
+        self.entries.add((cls, uses))
+
+    def include(self, nested):
+        if nested.shear_peaks is not None:
+            self.peaks.append(nested.shear_peaks)
+        self.entries.update(
+            (cls, target)
+            for cls, target in nested.results
+            if cls is not TurbulentShearCoagulationStrategy
+            or type(target) is not frozenset
+        )
+
+    def pending(self, result, exclude_self_pairs):
+        """Apply the material mask before restoring vacant slots."""
+        peaks = None
+        if result.shape == (1, 1) and exclude_self_pairs:
+            self.entries.clear()
+        elif self.peaks and result.dtype.kind == "f":
+            from particula.execution._cpu_citations import _SHEAR_KERNEL_USES
+
+            # Match the sum's order and in-place dtype. Other kernels
+            # cannot establish whether shear survives float64 conversion.
+            total = np.zeros(2, dtype=result.dtype)
+            with np.errstate(all="ignore"):
+                for pair in self.peaks:
+                    total += pair
+            peaks = (0 if exclude_self_pairs else total[0], total[1])
+            uses = _SHEAR_KERNEL_USES if float(max(peaks)) > 0 else frozenset()
+            self.entries.add((TurbulentShearCoagulationStrategy, uses))
+        return _PendingRates(
+            ref(result), frozenset(self.entries), shear_peaks=peaks
+        )
 
 
 _pending: ContextVar[_PendingRates | None] = ContextVar(
@@ -100,6 +158,7 @@ class KernelScope:
         _custom_net_rate.reset(self._custom_token)
         pending = _pending.get()
         self.witness = pending.kernel if self.nested and pending else None
+        self.shear_peaks = pending.shear_peaks if pending else None
         results = self.results = (
             pending.results if self.nested and pending else _results.get()
         )
@@ -158,7 +217,7 @@ class KernelScope:
         exclude_self_pairs,
         mode,
     ):
-        results = set()
+        results = _ChildResults()
         # No opaque child or descriptor can see the enclosing observer.
         token = composite._sum_observer.set(None)
         try:
@@ -176,28 +235,7 @@ class KernelScope:
         if _pending.get() is not None:
             _unqualified.set(True)
         if type(result) is np.ndarray:
-            # Check the material matrix before vacant slots are restored.
-            # A masked one-bin sum retains no entries from any child.
-            if result.shape == (1, 1) and exclude_self_pairs:
-                results.clear()
-            elif results and all(
-                cls is TurbulentShearCoagulationStrategy
-                and type(uses) is frozenset
-                for cls, uses in results
-            ):
-                # Native shear terms can survive float64 conversion only
-                # together. A mixed sum cannot establish that by itself.
-                from particula.execution._cpu_citations import (
-                    _shear_matrix_uses,
-                )
-
-                results = {
-                    (
-                        TurbulentShearCoagulationStrategy,
-                        _shear_matrix_uses(result),
-                    )
-                }
-            _pending.set(_PendingRates(ref(result), frozenset(results)))
+            _pending.set(results.pending(result, exclude_self_pairs))
         else:
             _pending.set(None)
             _unqualified.set(True)
@@ -333,7 +371,7 @@ def _execute_child(
             or result.dtype.kind != "f"
         ):
             _unqualified.set(True)
-        results.update(nested.results)
+        results.include(nested)
         return result
     if (
         (
@@ -367,11 +405,7 @@ def _execute_child(
                 pressure,
                 **options,
             )
-            if type(result) is not np.ndarray or result.dtype.kind != "f":
-                _unqualified.set(True)
-            # Empty uses can certify an evaluated zero shear matrix.
-            # None means the result was never witnessed.
-            results.add((type(strategy), uses))
+            results.record(type(strategy), uses, result)
             return result
     if law is None:
         result = method(
@@ -396,7 +430,7 @@ def _execute_child(
         )
     ):
         _unqualified.set(True)
-    results.add(
+    results.entries.add(
         (type(strategy), target if type(target) is FunctionType else None)
     )
     return result
