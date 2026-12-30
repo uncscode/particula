@@ -14,7 +14,7 @@ Registered number histograms from immutable discrete simulation archives.
 _MAX_BYTES = 128 * 1024 ** 2
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L28-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L29-L29)
 
 ## particula.recipes.analysis._REQUIRED
 
@@ -24,7 +24,7 @@ _MAX_BYTES = 128 * 1024 ** 2
 _REQUIRED = ('particle_population', 'particle_masses', 'volume')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L27-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L28-L28)
 
 ## particula.recipes.analysis.SizeHistogram
 
@@ -45,7 +45,7 @@ Integrated number density per radius interval for one box and time.
 - `radius_edges_m` (`tuple[float, ...]`) — Increasing edges in metres, length N + 1.
 - `number_density_m3` (`tuple[float, ...]`) — N bin totals in m⁻³ of air. Intervals include their left edge. Only the last includes its right edge.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L31-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L32-L51)
 
 ### particula.recipes.analysis.SizeHistogram.number_density_m3
 
@@ -55,7 +55,7 @@ Integrated number density per radius interval for one box and time.
 number_density_m3: tuple[float, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L50-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L51-L51)
 
 ### particula.recipes.analysis.SizeHistogram.parent_sha256
 
@@ -65,7 +65,7 @@ number_density_m3: tuple[float, ...]
 parent_sha256: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L46-L46)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L47-L47)
 
 ### particula.recipes.analysis.SizeHistogram.radius_edges_m
 
@@ -75,7 +75,7 @@ parent_sha256: str
 radius_edges_m: tuple[float, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L49-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L50-L50)
 
 ### particula.recipes.analysis.SizeHistogram.sha256
 
@@ -85,7 +85,7 @@ radius_edges_m: tuple[float, ...]
 sha256: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L45-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L46-L46)
 
 ### particula.recipes.analysis.SizeHistogram.time_row
 
@@ -95,7 +95,7 @@ sha256: str
 time_row: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L47-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L48-L48)
 
 ### particula.recipes.analysis.SizeHistogram.time_s
 
@@ -105,7 +105,7 @@ time_row: int
 time_s: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L48-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L49-L49)
 
 ### particula.recipes.analysis.SizeHistogram.__init__
 
@@ -125,7 +125,7 @@ def __init__(sha256: str, parent_sha256: str, time_row: int, time_s: float, radi
 def _check_parent(result: AnalysisResult)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L137-L180)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L138-L181)
 
 ## particula.recipes.analysis._check_provenance
 
@@ -137,7 +137,7 @@ def _check_provenance(metadata, arrays)
 
 Reconcile the resolved simulation, its schedule and solver metadata.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L183-L246)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L184-L247)
 
 ## particula.recipes.analysis._check_totals
 
@@ -149,7 +149,7 @@ def _check_totals(arrays, row, weights)
 
 Reject conflicting totals when the selected row also records them.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L249-L264)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L250-L265)
 
 ## particula.recipes.analysis._histogram_inputs
 
@@ -161,7 +161,7 @@ def _histogram_inputs(request, parent)
 
 Validate the pinned archive and selected row before binning.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L267-L284)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L268-L285)
 
 ## particula.recipes.analysis._parent
 
@@ -171,7 +171,7 @@ Validate the pinned archive and selected row before binning.
 def _parent(path, digest)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L103-L122)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L104-L123)
 
 ## particula.recipes.analysis._positive_radii
 
@@ -183,7 +183,7 @@ def _positive_radii(masses, density)
 
 Require representable single-material radii using ParticleData order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L125-L134)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L126-L135)
 
 ## particula.recipes.analysis._request
 
@@ -193,7 +193,7 @@ Require representable single-material radii using ParticleData order.
 def _request(recipe)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L80-L100)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L81-L101)
 
 ## particula.recipes.analysis.analysis_catalog
 
@@ -205,7 +205,7 @@ def analysis_catalog() -> list[dict]
 
 Describe offline analysis operations and required parent measurements.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L58-L77)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L59-L78)
 
 ## particula.recipes.analysis.analysis_schema
 
@@ -217,7 +217,7 @@ def analysis_schema() -> dict
 
 Return a detached JSON Schema for registered v1 analysis requests.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L53-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L54-L56)
 
 ## particula.recipes.analysis.run_analysis
 
@@ -244,4 +244,4 @@ Bin raw counts divided by air volume without running a simulation.
 missing histories or nonrepresentable radii or densities.
 - `OSError` — If the parent cannot be read.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L287-L330)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L288-L332)
