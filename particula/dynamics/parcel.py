@@ -19,7 +19,9 @@ from numpy.typing import NDArray
 from scipy.integrate import solve_ivp
 from scipy.optimize import brentq
 
+from particula._citation_guard import seen_marks, unqualified
 from particula.aerosol import Aerosol
+from particula.dynamics import _parcel_citations as evidence
 from particula.dynamics.multivapor_parcel import (
     MultiVaporParcelInitialState,
     MultiVaporParcelTrajectory,
@@ -385,6 +387,28 @@ def _water_growth(
     )
 
 
+_GROWTH = _water_growth
+_TRANSPORT = _water_transport
+_CONDUCTIVITY = get_thermal_conductivity
+_FACTORS = _equilibrium_factors
+_EQUILIBRIUM = _equilibrium
+_INITIAL = _initial_radii
+_ROOT = brentq
+
+
+def _record_initial(initial):
+    if (
+        seen_marks() is not None
+        and initial.vapor > 0
+        and _initial_radii is _INITIAL
+        and _equilibrium is _EQUILIBRIUM
+        and _equilibrium_factors is _FACTORS
+        and brentq is _ROOT
+    ):
+        evidence.record("parcel.equilibrium")
+
+
+@evidence.accepted("solve_ivp", "_saturation_pressure")
 def _cpu_reference(
     initial,
     wet,
@@ -406,6 +430,7 @@ def _cpu_reference(
     ql_initial = weights @ (wet**3 - dry**3)
     loading = 1 + initial.vapor + ql_initial
 
+    @unqualified
     def tendency(now, state):
         pressure, temperature, qv = state[:3]
         # Normalize squared radii to their initial values for the stiff solver.
@@ -476,7 +501,7 @@ def _cpu_reference(
     liquid = (radius**3 - dry**3) @ weights
     volume = initial.dry_air_mass * (RD + qv * RV) * temp / p
     supersaturation = p * qv / (RD / RV + qv) / _saturation_pressure(temp) - 1
-    return ParcelTrajectory(
+    result = ParcelTrajectory(
         time,
         initial.height
         + (updraft.displacement(time) if history else updraft * time),
@@ -490,6 +515,19 @@ def _cpu_reference(
         None,
         initial,
     )
+    evidence.water(
+        initial,
+        phase_exchange,
+        mass_accommodation,
+        thermal_accommodation,
+        native_growth=(
+            _water_growth is _GROWTH
+            and _water_transport is _TRANSPORT
+            and get_thermal_conductivity is _CONDUCTIVITY
+            and _equilibrium_factors is _FACTORS
+        ),
+    )
+    return result
 
 
 def _parcel_output_times(steps, timestep, updraft):
@@ -600,6 +638,7 @@ def _accommodation(value, name):
     return float(value)
 
 
+@evidence.accepted()
 def run_parcel(
     initial: ParcelInitialState | MultiVaporParcelInitialState,
     *,
@@ -709,6 +748,7 @@ def run_parcel(
     initial.dry_radius.setflags(write=False)
     initial.number.setflags(write=False)
     wet = _initial_radii(initial)
+    _record_initial(initial)
     if adaptive is not None and not isinstance(
         adaptive, (ParcelRK23, ParcelROS3)
     ):
@@ -758,6 +798,7 @@ def run_parcel(
                 phase_exchange,
                 adaptive,
             )
+        evidence.water(initial, phase_exchange, None, None)
     else:
         raise ValueError(f"unsupported parcel device {device!r}")
     if (

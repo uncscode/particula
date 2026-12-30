@@ -1,0 +1,47 @@
+[
+  {
+    "id": "Rothenberg2016Activation",
+    "type": "article-journal",
+    "title": "Metamodeling of Droplet Activation for Global Climate Models",
+    "author": [
+      {"family": "Rothenberg", "given": "Daniel"},
+      {"family": "Wang", "given": "Chien"}
+    ],
+    "issued": {"date-parts": [[2016]]},
+    "container-title": "Journal of the Atmospheric Sciences",
+    "volume": "73",
+    "issue": "3",
+    "page": "1255-1272",
+    "DOI": "10.1175/JAS-D-15-0223.1"
+  },
+  {
+    "id": "Sageev1984LaserHeating",
+    "type": "article-journal",
+    "title": "Laser heating of an aqueous aerosol particle",
+    "author": [
+      {"family": "Sageev", "given": "Gideon"},
+      {"family": "Seinfeld", "given": "John H."}
+    ],
+    "issued": {"date-parts": [[1984, 12, 1]]},
+    "container-title": "Applied Optics",
+    "volume": "23",
+    "issue": "23",
+    "page": "4368-4374",
+    "DOI": "10.1364/AO.23.004368"
+  },
+  {
+    "id": "Crnivec2019HeatingRates",
+    "type": "article-journal",
+    "title": "Quantifying the bias of radiative heating rates in numerical weather prediction models for shallow cumulus clouds",
+    "author": [
+      {"family": "Črnivec", "given": "Nina"},
+      {"family": "Mayer", "given": "Bernhard"}
+    ],
+    "issued": {"date-parts": [[2019, 6, 20]]},
+    "container-title": "Atmospheric Chemistry and Physics",
+    "volume": "19",
+    "issue": "12",
+    "page": "8083-8100",
+    "DOI": "10.5194/acp-19-8083-2019"
+  }
+]

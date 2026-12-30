@@ -6,6 +6,7 @@ from dataclasses import dataclass
 import numpy as np
 import warp as wp
 
+from particula.dynamics import _parcel_citations as evidence
 from particula.dynamics.parcel import RV, WATER_FACTOR, _saturation_pressure
 from particula.dynamics.parcel_replay import ReplayCheckpoint, ReplayResult
 from particula.gpu.kernels import parcel_replay as kernels
@@ -507,6 +508,7 @@ def integrate(
         )
     }
     totals["number"] = sum(p.number.sum(axis=1) for p in parcels.values())
+    evidence.replay(history, kernels.FIRST_BIN)
     return ClusterResult(
         steps[obs], parcels, transfers, detailed, totals, steps, flow_gradient
     )

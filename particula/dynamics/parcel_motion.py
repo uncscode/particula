@@ -386,6 +386,41 @@ def _retained_contacts(retained, live, velocity, mesh, speed):
     return blocked
 
 
+_SETTLING = get_particle_settling_velocity_via_system_state
+_INITIAL_MOTION = _initial_motion
+_RELATIVE_VELOCITY = _relative_velocity
+
+
+def _record_motion(speed, start, finish):
+    """Only credit terminal slip once the entire migration succeeds."""
+    from particula._citation_guard import seen_marks
+
+    if (
+        seen_marks() is None
+        or not speed
+        or not np.isfinite(finish)
+        or finish <= start
+        or _initial_motion is not _INITIAL_MOTION
+        or _relative_velocity is not _RELATIVE_VELOCITY
+        or get_particle_settling_velocity_via_system_state is not _SETTLING
+        or not all(0 < value < float("inf") for value in speed.values())
+    ):
+        return
+    from particula.dynamics._parcel_citations import record
+    from particula.gas.properties.dynamic_viscosity import (
+        _DEFAULT_USES as VISCOSITY,
+    )
+    from particula.gas.properties.mean_free_path import _DEFAULT_USES as PATH
+
+    record(
+        "parcel.motion",
+        "particle.transport.knudsen.numpy",
+        "particle.transport.slip.numpy",
+        *VISCOSITY,
+        *PATH,
+    )
+
+
 def advance_motion(
     cluster,
     state,
@@ -480,7 +515,7 @@ def advance_motion(
             velocity,
             speed,
         )
-    return MotionState(
+    result = MotionState(
         finish,
         tuple(
             replace(p, position=tuple(positions[k] + mesh * finish))
@@ -494,3 +529,5 @@ def advance_motion(
             if k in live
         ),
     )
+    _record_motion(speed, state.time, finish)
+    return result

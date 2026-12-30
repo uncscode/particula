@@ -1,0 +1,342 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/parcel.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "parcel/methods.json",
+  "imports": [
+    "from dataclasses import dataclass, replace",
+    "from numpy.typing import NDArray",
+    "from particula._citation_guard import seen_marks, unqualified",
+    "from particula.aerosol import Aerosol",
+    "from particula.dynamics import _parcel_citations as evidence",
+    "from particula.dynamics.multivapor_parcel import MultiVaporParcelInitialState, MultiVaporParcelTrajectory, cpu_multivapor_reference",
+    "from particula.execution.multivapor_parcel import run_multivapor_cuda",
+    "from particula.flow.kinematic.parcel_wind import CirrusWave, TabulatedUpdraft",
+    "from particula.gas.environment_data import EnvironmentData",
+    "from particula.gas.gas_data import GasData",
+    "from particula.gas.properties.thermal_conductivity import _unobserved_conductivity as get_thermal_conductivity",
+    "from particula.gpu.kernels.parcel import run_warp_parcel",
+    "from particula.gpu.kernels.parcel_rk23 import run_adaptive_parcel",
+    "from particula.particles.particle_data import ParticleData",
+    "from particula.util.constants import GAS_CONSTANT, MOLECULAR_WEIGHT_AIR, STANDARD_GRAVITY",
+    "from scipy.integrate import solve_ivp",
+    "from scipy.optimize import brentq",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module", "status": "no-independent-claim", "reason": "Imports and constants do not run a parcel or heating calculation."}
+      ],
+      "calls": {}
+    },
+    "ParcelInitialState": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "The type declaration alone selects no physical method."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."}
+      }
+    },
+    "_ParcelAdaptiveControls": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "The type declaration alone selects no physical method."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."}
+      }
+    },
+    "_ParcelAdaptiveControls.__post_init__": {
+      "decisions": [
+        {"branch": "input checks", "status": "no-independent-claim", "reason": "Check domain and layout without advancing physical state."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "isinstance": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."}
+      }
+    },
+    "ParcelRK23": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "The type declaration alone selects no physical method."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."}
+      }
+    },
+    "ParcelROS3": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "The type declaration alone selects no physical method."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."}
+      }
+    },
+    "ParcelStepStatistics": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "The type declaration alone selects no physical method."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."}
+      }
+    },
+    "ParcelTrajectory": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "The type declaration alone selects no physical method."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."}
+      }
+    },
+    "ParcelTrajectory.aerosol_at": {
+      "decisions": [
+        {"branch": "snapshot", "status": "no-independent-claim", "reason": "Repackage one accepted sample at the documented volume normalization without repeating growth or heating."}
+      ],
+      "calls": {
+        "Aerosol": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "EnvironmentData": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "GasData": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "ParticleData": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "len": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.array": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.column_stack": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.zeros": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "self.initial.number[None, :].copy": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "_saturation_pressure": {
+      "decisions": [
+        {"branch": "constant latent heat", "status": "no-independent-claim", "reason": "Two-point Clausius–Clapeyron pressure in Pa. The accepted trajectory reuses gas.vapor_pressure.clausius_clapeyron."}
+      ],
+      "calls": {
+        "np.exp": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."}
+      }
+    },
+    "_equilibrium_factors": {
+      "decisions": [
+        {"branch": "wet surface", "status": "mapped", "reason": "Water volume from wet minus dry cubes or carried film volume sets activity. Kelvin curvature multiplies activity for the dimensionless equilibrium ratio.", "scope": "parcel.equilibrium"}
+      ],
+      "calls": {
+        "np.exp": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."}
+      }
+    },
+    "_equilibrium": {
+      "decisions": [
+        {"branch": "wet surface", "status": "mapped", "reason": "Water volume from wet minus dry cubes or carried film volume sets activity. Kelvin curvature multiplies activity for the dimensionless equilibrium ratio.", "scope": "parcel.equilibrium"}
+      ],
+      "calls": {
+        "_equilibrium_factors": {"status": "reviewed", "reason": "Delegate to _equilibrium_factors under the enclosing branch decision."}
+      }
+    },
+    "_initial_radii": {
+      "decisions": [
+        {"branch": "positive subsaturated vapor", "status": "mapped", "reason": "Invert the κ-Köhler ratio for each wet radius in metres, including a subsequent frozen ascent. The bracketing procedure is separate.", "scope": "parcel.equilibrium"},
+        {"branch": "zero relative humidity", "status": "no-independent-claim", "reason": "Copy dry radii without a root solve."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "_equilibrium": {"status": "reviewed", "reason": "Delegate to _equilibrium under the enclosing branch decision."},
+        "_saturation_pressure": {"status": "reviewed", "reason": "Delegate to _saturation_pressure under the enclosing branch decision."},
+        "brentq": {"status": "reviewed", "reason": "Invert the equilibrium residual. Root algorithm attribution is outside this review."},
+        "dry.copy": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "max": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.array": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.cbrt": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.finfo": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite(dry).all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite(number).all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."}
+      }
+    },
+    "_WaterGrowth": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "The type declaration alone selects no physical method."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."}
+      }
+    },
+    "_water_transport": {
+      "decisions": [
+        {"branch": "exchange", "status": "mapped", "reason": "Combine vapor and heat resistances in s/m² for the signed change of r². Unit ventilation, no phase switching here. The diffusivity fit remains unverified.", "scope": "parcel.growth"},
+        {"branch": "finite mass accommodation", "status": "mapped", "reason": "Reduce vapor diffusivity in m²/s only with an explicit coefficient.", "scope": "parcel.mass_accommodation"},
+        {"branch": "finite heat accommodation", "status": "mapped", "reason": "Reduce conductivity in W/(m K) independently using the dilute density.", "scope": "parcel.thermal_accommodation"}
+      ],
+      "calls": {
+        "get_thermal_conductivity": {"status": "reviewed", "reason": "Private air conductivity fit in W/(m K). Attribute with accepted transport."},
+        "np.sqrt": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."}
+      }
+    },
+    "_water_growth": {
+      "decisions": [
+        {"branch": "exchange", "status": "mapped", "reason": "Combine vapor and heat resistances in s/m² for the signed change of r². Unit ventilation, no phase switching here. The diffusivity fit remains unverified.", "scope": "parcel.growth"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "_WaterGrowth": {"status": "reviewed", "reason": "Delegate to _WaterGrowth under the enclosing branch decision."},
+        "_equilibrium_factors": {"status": "reviewed", "reason": "Delegate to _equilibrium_factors under the enclosing branch decision."},
+        "_water_transport": {"status": "reviewed", "reason": "Delegate to _water_transport under the enclosing branch decision."},
+        "np.errstate": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."}
+      }
+    },
+    "_record_initial": {
+      "decisions": [
+        {"branch": "native initial root", "status": "mapped", "reason": "Only the public water parcel selects the subsaturated initial solve. A supplied wet radius is not evidence for a root.", "scope": "parcel.equilibrium"}
+      ],
+      "calls": {
+        "evidence.record": {"status": "reviewed", "reason": "Stage, filter or publish observations within the owning result."},
+        "seen_marks": {"status": "reviewed", "reason": "Stage, filter or publish observations within the owning result."}
+      }
+    },
+    "_cpu_reference": {
+      "decisions": [
+        {"branch": "closed water", "status": "mapped", "reason": "Retain dry-air specific volume and total water loading for pressure work. Condensed mass per kg dry air supplies latent heat when exchange is active. Disabled exchange freezes radii.", "scope": "parcel.thermodynamics"},
+        {"branch": "external power", "status": "no-independent-claim", "reason": "Prescribed W/kg dry air, including signed changes at output knots. No optical provenance can be recovered from this value."}
+      ],
+      "calls": {
+        "ParcelTrajectory": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "_saturation_pressure": {"status": "reviewed", "reason": "Delegate to _saturation_pressure under the enclosing branch decision."},
+        "evidence.accepted": {"status": "reviewed", "reason": "Stage, filter or publish observations within the owning result."},
+        "evidence.water": {"status": "reviewed", "reason": "Stage, filter or publish observations within the owning result."},
+        "isinstance": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "len": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.empty": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.full": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.ones_like": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.searchsorted": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.sqrt": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.union1d": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "slice": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "solve_ivp": {"status": "unindexed", "reason": "solve_ivp has no separately verified provider or numerical implementation evidence at this boundary."},
+        "updraft.breakpoints": {"status": "reviewed", "reason": "Split at wind knots without inferring a wind model."},
+        "updraft.displacement": {"status": "reviewed", "reason": "Integrate prescribed knots or evaluate the analytic wave displacement in metres."}
+      }
+    },
+    "_cpu_reference.tendency": {
+      "decisions": [
+        {"branch": "exchange", "status": "mapped", "reason": "Combine vapor and heat resistances in s/m² for the signed change of r². Unit ventilation, no phase switching here. The diffusivity fit remains unverified.", "scope": "parcel.growth"},
+        {"branch": "closed water", "status": "mapped", "reason": "Retain dry-air specific volume and total water loading for pressure work. Condensed mass per kg dry air supplies latent heat when exchange is active. Disabled exchange freezes radii.", "scope": "parcel.thermodynamics"}
+      ],
+      "calls": {
+        "_saturation_pressure": {"status": "reviewed", "reason": "Delegate to _saturation_pressure under the enclosing branch decision."},
+        "_water_growth": {"status": "reviewed", "reason": "Delegate to _water_growth under the enclosing branch decision."},
+        "np.sqrt": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "updraft.velocity": {"status": "reviewed", "reason": "Evaluate supplied or wave speed in m/s."}
+      }
+    },
+    "_parcel_output_times": {
+      "decisions": [
+        {"branch": "forcing", "status": "no-independent-claim", "reason": "Check time coverage. The outer attempt discards failed queries and preserves successful CirrusWave evaluation. Tabulated velocities have no model identity."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "isinstance": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.arange": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."}
+      }
+    },
+    "_run_multivapor": {
+      "decisions": [
+        {"branch": "CPU", "status": "pending", "reason": "Delegate the wet initial inventories to coupled Radau evolution.", "scope": "parcel.multivapor"},
+        {"branch": "CUDA", "status": "outside-scope", "reason": "Separate adaptive device solver. No CPU rate evidence is transferred."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "cpu_multivapor_reference": {"status": "reviewed", "reason": "Delegate to cpu_multivapor_reference under the enclosing branch decision."},
+        "device.startswith": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "isinstance": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "run_multivapor_cuda": {"status": "unindexed", "reason": "run_multivapor_cuda has no separately verified provider or numerical implementation evidence at this boundary."}
+      }
+    },
+    "_check_history": {
+      "decisions": [
+        {"branch": "forcing", "status": "no-independent-claim", "reason": "Check time coverage. The outer attempt discards failed queries and preserves successful CirrusWave evaluation. Tabulated velocities have no model identity."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "isinstance": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "updraft.displacement": {"status": "reviewed", "reason": "Integrate prescribed knots or evaluate the analytic wave displacement in metres."}
+      }
+    },
+    "_radau_rtol": {
+      "decisions": [
+        {"branch": "controls", "status": "no-independent-claim", "reason": "Validate caller controls. No coefficient source or integration method follows from admission."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "float": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "isinstance": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "_parcel_heating_rate": {
+      "decisions": [
+        {"branch": "external power", "status": "no-independent-claim", "reason": "Prescribed W/kg dry air, including signed changes at output knots. No optical provenance can be recovered from this value."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "isinstance": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.errstate": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite(values).all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "rates.astype": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."}
+      }
+    },
+    "_accommodation": {
+      "decisions": [
+        {"branch": "controls", "status": "no-independent-claim", "reason": "Validate caller controls. No coefficient source or integration method follows from admission."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "float": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isscalar": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."}
+      }
+    },
+    "run_parcel": {
+      "decisions": [
+        {"branch": "closed water", "status": "mapped", "reason": "Retain dry-air specific volume and total water loading for pressure work. Condensed mass per kg dry air supplies latent heat when exchange is active. Disabled exchange freezes radii.", "scope": "parcel.thermodynamics"},
+        {"branch": "fixed Warp, RK23 or ROS3", "status": "mapped", "reason": "The shared series resistance and κ-Köhler driving force apply only to active growth. Host trajectory checks precede acceptance. No integrator or gradient reference is inferred.", "scope": "parcel.growth"},
+        {"branch": "external power", "status": "no-independent-claim", "reason": "Prescribed W/kg dry air, including signed changes at output knots. No optical provenance can be recovered from this value."},
+        {"branch": "other parcel models", "status": "outside-scope", "reason": "equilibrium_parcel.py integrates separate warm reversible or pseudoadiabatic limits. forced_parcel.py and its _forced_parcel, _parcel_exchange, _parcel_forcing, _parcel_events, _parcel_warp, _parcel_cuda and _parcel_device helpers produce carrier-driven interval trials. Neither route uses this accepted trajectory boundary. Their method and acceptance evidence remains open."}
+      ],
+      "calls": {
+        "TypeError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "_accommodation": {"status": "reviewed", "reason": "Delegate to _accommodation under the enclosing branch decision."},
+        "_check_history": {"status": "reviewed", "reason": "Delegate to _check_history under the enclosing branch decision."},
+        "_cpu_reference": {"status": "reviewed", "reason": "Delegate to _cpu_reference under the enclosing branch decision."},
+        "_initial_radii": {"status": "reviewed", "reason": "Delegate to _initial_radii under the enclosing branch decision."},
+        "_parcel_heating_rate": {"status": "reviewed", "reason": "Delegate to _parcel_heating_rate under the enclosing branch decision."},
+        "_parcel_output_times": {"status": "reviewed", "reason": "Delegate to _parcel_output_times under the enclosing branch decision."},
+        "_radau_rtol": {"status": "reviewed", "reason": "Delegate to _radau_rtol under the enclosing branch decision."},
+        "_record_initial": {"status": "reviewed", "reason": "Delegate to _record_initial under the enclosing branch decision."},
+        "_run_multivapor": {"status": "reviewed", "reason": "Delegate to _run_multivapor under the enclosing branch decision."},
+        "all": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "device.startswith": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "evidence.accepted": {"status": "reviewed", "reason": "Stage, filter or publish observations within the owning result."},
+        "evidence.water": {"status": "reviewed", "reason": "Stage, filter or publish observations within the owning result."},
+        "initial.dry_radius.setflags": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "initial.number.setflags": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "isinstance": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.array": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite(a).all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "replace": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "run_adaptive_parcel": {"status": "unindexed", "reason": "run_adaptive_parcel has no separately verified provider or numerical implementation evidence at this boundary."},
+        "run_warp_parcel": {"status": "unindexed", "reason": "run_warp_parcel has no separately verified provider or numerical implementation evidence at this boundary."},
+        "type": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/statistical_heating.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "parcel/methods.json",
+  "imports": [
+    "from particula.dynamics import _parcel_citations as evidence",
+    "from particula.optics.column import SpectralColumn",
+    "from particula.optics.radiative_transfer import ShortwaveFlux, solve_shortwave",
+    "from particula.optics.state import population_optics",
+    "from particula.particles.statistical_particle_data import StatisticalParticleData",
+    "from typing import NamedTuple",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module", "status": "no-independent-claim", "reason": "Imports and constants do not run a parcel or heating calculation."}
+      ],
+      "calls": {}
+    },
+    "StatisticalHeating": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "The type declaration alone selects no physical method."}
+      ],
+      "calls": {}
+    },
+    "get_statistical_heating": {
+      "decisions": [
+        {"branch": "shortwave flux convergence", "status": "mapped", "reason": "Convert absorbed flux to W/m³ by layer depth and divide by supplied volumetric heat capacity for K/s in storage order. Retain nested native population and transport methods after finite output checks.", "scope": "heating.layer"},
+        {"branch": "rank or subgroup", "status": "unresolved", "reason": "Quadrature provenance remains separate from the column balance. No individual droplet temperature or mass exchange is solved."}
+      ],
+      "calls": {
+        "FloatingPointError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "SpectralColumn.from_population": {"status": "reviewed", "reason": "Order spectral layers from the supplied geometry."},
+        "StatisticalHeating": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "TypeError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "any": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "enumerate": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "evidence.accepted": {"status": "reviewed", "reason": "Stage, filter or publish observations within the owning result."},
+        "evidence.record": {"status": "reviewed", "reason": "Stage, filter or publish observations within the owning result."},
+        "flux.integrate": {"status": "reviewed", "reason": "Integrate spectral layer absorption in W/m²."},
+        "isinstance": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "len": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.array": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.diff": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.empty_like": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.iscomplexobj": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "population_optics": {"status": "reviewed", "reason": "Use configured homogeneous or coated statistical integration and existing optics scopes."},
+        "set": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "solve_shortwave": {"status": "reviewed", "reason": "Stage the existing column solver evidence until the heating result is finite."},
+        "tuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    }
+  }
+}

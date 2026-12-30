@@ -1,0 +1,255 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/_parcel_experiment.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "parcel/methods.json",
+  "imports": [
+    "from contextlib import nullcontext",
+    "from dataclasses import dataclass",
+    "from particula.dynamics import _parcel_citations as evidence",
+    "from particula.dynamics.parcel import RV, WATER_FACTOR, _saturation_pressure",
+    "from particula.dynamics.parcel_replay import ReplayCheckpoint, ReplayResult",
+    "from particula.gpu.kernels import parcel_replay as kernels",
+    "import numpy as np",
+    "import warp as wp"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module", "status": "no-independent-claim", "reason": "Imports and constants do not run a parcel or heating calculation."}
+      ],
+      "calls": {}
+    },
+    "ClusterResult": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "The type declaration alone selects no physical method."}
+      ],
+      "calls": {}
+    },
+    "_schedule": {
+      "decisions": [
+        {"branch": "recorded forcing", "status": "no-independent-claim", "reason": "Construct the SI integration schedule and midpoint data. Supplied vapor, pressure, volume and temperature do not identify their producer."}
+      ],
+      "calls": {
+        "abs": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.ceil": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.concatenate": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.cumsum": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.diff": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.finfo": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.linspace": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.maximum": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.maximum(1, np.ceil(ratios - 32 * np.finfo(float).eps * np.maximum(1, np.maximum(abs(records[:-1]), abs(records[1:])) / max_step))).astype": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.unique": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "zip": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "_forcing": {
+      "decisions": [
+        {"branch": "recorded forcing", "status": "no-independent-claim", "reason": "Construct the SI integration schedule and midpoint data. Supplied vapor, pressure, volume and temperature do not identify their producer."}
+      ],
+      "calls": {
+        "interp": {"status": "reviewed", "reason": "Delegate to interp under the enclosing branch decision."},
+        "len": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "midpoint": {"status": "reviewed", "reason": "Delegate to midpoint under the enclosing branch decision."},
+        "np.array": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.column_stack": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.searchsorted": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.where": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.zeros": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."}
+      }
+    },
+    "_forcing.interp": {
+      "decisions": [
+        {"branch": "recorded forcing", "status": "no-independent-claim", "reason": "Construct the SI integration schedule and midpoint data. Supplied vapor, pressure, volume and temperature do not identify their producer."}
+      ],
+      "calls": {
+        "np.interp": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."}
+      }
+    },
+    "_forcing.midpoint": {
+      "decisions": [
+        {"branch": "recorded forcing", "status": "no-independent-claim", "reason": "Construct the SI integration schedule and midpoint data. Supplied vapor, pressure, volume and temperature do not identify their producer."}
+      ],
+      "calls": {
+        "np.interp": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."}
+      }
+    },
+    "_initial": {
+      "decisions": [
+        {"branch": "array layout", "status": "no-independent-claim", "reason": "Pack or unpack the numerical state and output lanes without a new physical method."}
+      ],
+      "calls": {
+        "enumerate": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "len": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.ones": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.zeros": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."}
+      }
+    },
+    "_restore": {
+      "decisions": [
+        {"branch": "serialization", "status": "no-independent-claim", "reason": "Checkpoint identity and inventory continuity carry no method observations."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "len": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "trace.identity": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "type": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "_exchange_schedule": {
+      "decisions": [
+        {"branch": "cluster", "status": "pending", "reason": "Stage all schedule groups. Transfer inventories by directed volume fractions when connected. No separate transport law is inferred for supplied connections.", "scope": "parcel.replay"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "enumerate": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "ids.index": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "len": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.diff": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.logical_or.reduce": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.ones": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "range": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "sum": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "zip": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "_observation": {
+      "decisions": [
+        {"branch": "array layout", "status": "no-independent-claim", "reason": "Pack or unpack the numerical state and output lanes without a new physical method."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "ids.index": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "len": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "tuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "_face_ledgers": {
+      "decisions": [
+        {"branch": "cluster", "status": "pending", "reason": "Stage all schedule groups. Transfer inventories by directed volume fractions when connected. No separate transport law is inferred for supplied connections.", "scope": "parcel.replay"}
+      ],
+      "calls": {
+        "dict": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "enumerate": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "len": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.concatenate": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.cumsum": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.zeros": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."}
+      }
+    },
+    "_parcel_result": {
+      "decisions": [
+        {"branch": "elapsed forcing", "status": "pending", "reason": "Interpolate prescribed fields, restore the vapor budget in kg and apply organic uptake with interval sources and endpoint impulses. A zero-length restart supplies no new observation.", "scope": "parcel.replay"}
+      ],
+      "calls": {
+        "ReplayCheckpoint": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "ReplayResult": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "_saturation_pressure": {"status": "reviewed", "reason": "Delegate to _saturation_pressure under the enclosing branch decision."},
+        "float": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "len": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.cbrt": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.column_stack": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.divide": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.interp": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "organic.sum": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "s[-1].tolist": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "t.identity": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "tuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "water.sum": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."}
+      }
+    },
+    "_experiment_times": {
+      "decisions": [
+        {"branch": "recorded forcing", "status": "no-independent-claim", "reason": "Construct the SI integration schedule and midpoint data. Supplied vapor, pressure, volume and temperature do not identify their producer."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "_restore": {"status": "reviewed", "reason": "Delegate to _restore under the enclosing branch decision."},
+        "_schedule": {"status": "reviewed", "reason": "Delegate to _schedule under the enclosing branch decision."},
+        "any": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "len": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "type": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "_restore_inventory": {
+      "decisions": [
+        {"branch": "serialization", "status": "no-independent-claim", "reason": "Checkpoint identity and inventory continuity carry no method observations."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite(v).all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."}
+      }
+    },
+    "integrate": {
+      "decisions": [
+        {"branch": "elapsed forcing", "status": "pending", "reason": "Interpolate prescribed fields, restore the vapor budget in kg and apply organic uptake with interval sources and endpoint impulses. A zero-length restart supplies no new observation.", "scope": "parcel.replay"},
+        {"branch": "occupied growth", "status": "mapped", "reason": "Warp local calls _grown_radius for positive counts after exchange. Reuse the driving force and resistance only. The relaxation and dry floor are separate. No pressure work or optical calculation follows from input records.", "scope": "parcel.growth"}
+      ],
+      "calls": {
+        "ClusterResult": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "_exchange_schedule": {"status": "reviewed", "reason": "Delegate to _exchange_schedule under the enclosing branch decision."},
+        "_experiment_times": {"status": "reviewed", "reason": "Delegate to _experiment_times under the enclosing branch decision."},
+        "_face_ledgers": {"status": "reviewed", "reason": "Delegate to _face_ledgers under the enclosing branch decision."},
+        "_forcing": {"status": "reviewed", "reason": "Delegate to _forcing under the enclosing branch decision."},
+        "_initial": {"status": "reviewed", "reason": "Delegate to _initial under the enclosing branch decision."},
+        "_observation": {"status": "reviewed", "reason": "Delegate to _observation under the enclosing branch decision."},
+        "_parcel_result": {"status": "reviewed", "reason": "Delegate to _parcel_result under the enclosing branch decision."},
+        "_restore_inventory": {"status": "reviewed", "reason": "Delegate to _restore_inventory under the enclosing branch decision."},
+        "amplitude_dev.grad.numpy": {"status": "reviewed", "reason": "Warp storage, readback or tape setup."},
+        "amplitude_dev.grad.numpy().sum": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "arr": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "dict": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "enumerate": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "evidence.replay": {"status": "reviewed", "reason": "Stage, filter or publish observations within the owning result."},
+        "float": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "flux.numpy": {"status": "reviewed", "reason": "Warp storage, readback or tape setup."},
+        "getattr": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "len": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "list": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "max": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.diff": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.full": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite(history).all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.stack": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "nullcontext": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "p.number.sum": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "pairs.index": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "parcels.values": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "rates.grad.numpy": {"status": "reviewed", "reason": "Warp storage, readback or tape setup."},
+        "state.numpy": {"status": "reviewed", "reason": "Warp storage, readback or tape setup."},
+        "state[0].assign": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "sum": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "tape.backward": {"status": "unindexed", "reason": "tape.backward has no separately verified provider or numerical implementation evidence at this boundary."},
+        "trace_map.values": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "tuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "wp.Tape": {"status": "reviewed", "reason": "Warp storage, readback or tape setup."},
+        "wp.array": {"status": "reviewed", "reason": "Warp storage, readback or tape setup."},
+        "wp.empty": {"status": "reviewed", "reason": "Warp storage, readback or tape setup."},
+        "wp.get_device": {"status": "reviewed", "reason": "Warp storage, readback or tape setup."},
+        "wp.launch": {"status": "reviewed", "reason": "Dispatch the local Warp kernels reviewed in this branch. No kernel implementation paper is assigned."},
+        "zip": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "integrate.arr": {
+      "decisions": [
+        {"branch": "array layout", "status": "no-independent-claim", "reason": "Pack or unpack the numerical state and output lanes without a new physical method."}
+      ],
+      "calls": {
+        "np.ascontiguousarray": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "wp.array": {"status": "reviewed", "reason": "Warp storage, readback or tape setup."}
+      }
+    }
+  }
+}

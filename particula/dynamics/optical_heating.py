@@ -6,8 +6,10 @@ from json import dumps
 import numpy as np
 from scipy.constants import Stefan_Boltzmann
 
-from particula._citation_guard import unqualified
+from particula._citation_guard import seen_marks, unqualified
 from particula.box_process import BoxProcess
+from particula.citations._collection import attempt, suppress
+from particula.dynamics import _parcel_citations as evidence
 from particula.extension_fields import FieldSpec
 from particula.gas.vapor_pressure_strategies import WaterBuckStrategy
 from particula.optics.state import OpticalConfig, particle_optics
@@ -286,14 +288,50 @@ class OpticalHeating(BoxProcess):
                 "Each heated active slot needs the nonvolatile solute"
             )
 
+    def execute(
+        self,
+        aerosol,
+        time_step,
+        sub_steps=1,
+        *,
+        context=None,
+        time=0.0,
+        _end_time=None,
+    ):
+        """Stage observations through publication of the entire batch."""
+        execute = super().execute
+        options = dict(context=context, time=time, _end_time=_end_time)
+        if seen_marks() is None:
+            return execute(aerosol, time_step, sub_steps, **options)
+        if not _native(self):
+            with suppress():
+                return execute(aerosol, time_step, sub_steps, **options)
+        with attempt() as accept:
+            result = execute(aerosol, time_step, sub_steps, **options)
+            if _native(self):
+                accept()
+            return result
+
+    @evidence.accepted("particle_optics", "heating_step")
     def advance(self, aerosol, *, time, time_step, context):
         """Advance one box and add represented water and energy inventories."""
         particles = aerosol.particles
         active = particles.population[0] > 0
         if not np.any(active):
             return
-        _, cross = particle_optics(particles, self.optics)
-        absorbed = np.asarray(self.irradiance) @ cross.absorption[0][:, active]
+        # A dark or lossless control still evaluates the transfer balance.
+        # Only retain the optical calculation if it supplies energy.
+        with attempt() as illuminated:
+            _, cross = particle_optics(particles, self.optics)
+            absorbed = (
+                np.asarray(self.irradiance) @ cross.absorption[0][:, active]
+            )
+            if (
+                seen_marks() is not None
+                and time_step > 0
+                and np.any(absorbed > 0)
+            ):
+                illuminated()
         water_index = self.water_material
         gas_index = aerosol.gas.name.index(self.gas_water)
         water = particles.masses[0, active, water_index]
@@ -334,3 +372,32 @@ class OpticalHeating(BoxProcess):
         aerosol.fields[self.power_field][0, active] = absorbed
         for key, values in zip(self.energy_fields, energy, strict=True):
             aerosol.fields[key][0] += weight @ values
+        if seen_marks() is not None and time_step > 0 and _native(self):
+            if np.any(energy[0] > 0):
+                evidence.record("heating.droplet.implicit")
+            if np.any(loss > 0):
+                evidence.record(
+                    "activity.kappa", "gas.vapor_pressure.buck.liquid"
+                )
+
+
+_EXECUTE = OpticalHeating.execute
+_ADVANCE = OpticalHeating.advance
+_VALIDATE = OpticalHeating.validate
+_BUCK = WaterBuckStrategy.pure_vapor_pressure
+
+
+def _native(process):
+    """Do not attribute a substituted thermal or vapor calculation."""
+    return (
+        type(process) is OpticalHeating
+        and type(process.physics) is HeatingPhysics
+        and type(process.optics) is OpticalConfig
+        and OpticalHeating.advance is _ADVANCE
+        and OpticalHeating.validate is _VALIDATE
+        and not {"advance", "validate", "execute"}.intersection(vars(process))
+        and type(_WATER) is WaterBuckStrategy
+        and WaterBuckStrategy.pure_vapor_pressure is _BUCK
+        and "pure_vapor_pressure" not in vars(_WATER)
+        and _WATER.phase == "auto"
+    )

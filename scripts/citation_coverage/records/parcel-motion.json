@@ -1,0 +1,316 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/parcel_motion.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "parcel/methods.json",
+  "imports": [
+    "from __future__ import annotations",
+    "from collections import Counter",
+    "from dataclasses import asdict, dataclass, replace",
+    "from particula._citation_guard import seen_marks",
+    "from particula._citation_guard import unqualified",
+    "from particula.dynamics._parcel_citations import record",
+    "from particula.dynamics.parcel import RD",
+    "from particula.gas.properties.dynamic_viscosity import _DEFAULT_USES as VISCOSITY",
+    "from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity",
+    "from particula.gas.properties.mean_free_path import _DEFAULT_USES as PATH",
+    "from particula.gpu.kernels.parcel_motion import arrivals, displace",
+    "from particula.particles.properties.settling_velocity import get_particle_settling_velocity_via_system_state",
+    "from pathlib import Path",
+    "import hashlib",
+    "import json",
+    "import numpy as np",
+    "import warp as wp"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module", "status": "no-independent-claim", "reason": "Imports and constants do not run a parcel or heating calculation."}
+      ],
+      "calls": {}
+    },
+    "Particle": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "The type declaration alone selects no physical method."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."}
+      }
+    },
+    "Particle.__post_init__": {
+      "decisions": [
+        {"branch": "input checks", "status": "no-independent-claim", "reason": "Check domain and layout without advancing physical state."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "len": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "min": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite([*self.position, self.radius, self.density, self.count, *self.masses, self.charge]).all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "object.__setattr__": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "sum": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "tuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "Crossing": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "The type declaration alone selects no physical method."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."}
+      }
+    },
+    "MotionState": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "The type declaration alone selects no physical method."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."}
+      }
+    },
+    "MotionState.save": {
+      "decisions": [
+        {"branch": "checkpoint", "status": "no-independent-claim", "reason": "Stored positions, contacts and crossing records are data, not a new slip calculation."}
+      ],
+      "calls": {
+        "Path": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "Path(path).write_text": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "asdict": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "json.dumps": {"status": "reviewed", "reason": "Read, write or identify stored input and output."}
+      }
+    },
+    "MotionState.load": {
+      "decisions": [
+        {"branch": "checkpoint", "status": "no-independent-claim", "reason": "Stored positions, contacts and crossing records are data, not a new slip calculation."}
+      ],
+      "calls": {
+        "Crossing": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "Particle": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "Path": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "Path(path).read_text": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "cls": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "fields.get": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "json.loads": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "map": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "tuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "MotionState.rebind_geometry": {
+      "decisions": [
+        {"branch": "checkpoint", "status": "no-independent-claim", "reason": "Stored positions, contacts and crossing records are data, not a new slip calculation."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "_boundary_rules": {"status": "reviewed", "reason": "Delegate to _boundary_rules under the enclosing branch decision."},
+        "_vector": {"status": "reviewed", "reason": "Delegate to _vector under the enclosing branch decision."},
+        "cluster.bounds.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "replace": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."}
+      }
+    },
+    "_vector": {
+      "decisions": [
+        {"branch": "input conversion", "status": "no-independent-claim", "reason": "Validate and normalize caller-supplied vectors."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite(v).all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."}
+      }
+    },
+    "_destination": {
+      "decisions": [
+        {"branch": "event handling", "status": "unresolved", "reason": "Prescribed cell and mesh velocities, first arrival, capacity, deterministic ties and open, depositing, periodic or retaining faces need separate event algorithm evidence."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "boxes.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "boxes.values": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "candidates.append": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "int": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "max": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "min": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.arange": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."}
+      }
+    },
+    "_initial_motion": {
+      "decisions": [
+        {"branch": "terminal slip", "status": "mapped", "reason": "Use the Stokes speed with Cunningham slip in m/s and negligible buoyancy. Require creeping flow. Mask setup and release the method only after a successful nonempty migration.", "scope": "parcel.motion"}
+      ],
+      "calls": {
+        "Counter": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "_unobserved_viscosity": {"status": "reviewed", "reason": "Air viscosity for the creeping-flow check."},
+        "_vector": {"status": "reviewed", "reason": "Delegate to _vector under the enclosing branch decision."},
+        "any": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "float": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "get_particle_settling_velocity_via_system_state": {"status": "reviewed", "reason": "Compute the slip-corrected Stokes speed, pending final migration acceptance."},
+        "isinstance": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "len": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "limits.values": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "live.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "live.values": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.abs": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.clip": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.finfo": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.max": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.maximum": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "occupancy.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "positions.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "type": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "_advance_to_face": {
+      "decisions": [
+        {"branch": "event handling", "status": "unresolved", "reason": "Prescribed cell and mesh velocities, first arrival, capacity, deterministic ties and open, depositing, periodic or retaining faces need separate event algorithm evidence."}
+      ],
+      "calls": {
+        "abs": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "arrivals_host.min": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "float": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "max": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "min": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.argwhere": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.argwhere(arrivals_host <= first + tol).tolist": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.spacing": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.stack": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "out.numpy": {"status": "reviewed", "reason": "Warp storage, readback or tape setup."},
+        "positions.update": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "times.numpy": {"status": "reviewed", "reason": "Warp storage, readback or tape setup."},
+        "wp.array": {"status": "reviewed", "reason": "Warp storage, readback or tape setup."},
+        "wp.empty": {"status": "reviewed", "reason": "Warp storage, readback or tape setup."},
+        "wp.launch": {"status": "reviewed", "reason": "Dispatch the local Warp kernels reviewed in this branch. No kernel implementation paper is assigned."},
+        "zip": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "_face_rule": {
+      "decisions": [
+        {"branch": "event handling", "status": "unresolved", "reason": "Prescribed cell and mesh velocities, first arrival, capacity, deterministic ties and open, depositing, periodic or retaining faces need separate event algorithm evidence."}
+      ],
+      "calls": {
+        "_destination": {"status": "reviewed", "reason": "Delegate to _destination under the enclosing branch decision."},
+        "policies.get": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "_update_wall_contacts": {
+      "decisions": [
+        {"branch": "event handling", "status": "unresolved", "reason": "Prescribed cell and mesh velocities, first arrival, capacity, deterministic ties and open, depositing, periodic or retaining faces need separate event algorithm evidence."}
+      ],
+      "calls": {
+        "_face_rule": {"status": "reviewed", "reason": "Delegate to _face_rule under the enclosing branch decision."},
+        "blocked.get": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "int": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "range": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "_cross_faces": {
+      "decisions": [
+        {"branch": "event handling", "status": "unresolved", "reason": "Prescribed cell and mesh velocities, first arrival, capacity, deterministic ties and open, depositing, periodic or retaining faces need separate event algorithm evidence."}
+      ],
+      "calls": {
+        "Crossing": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "_face_rule": {"status": "reviewed", "reason": "Delegate to _face_rule under the enclosing branch decision."},
+        "_relative_velocity": {"status": "reviewed", "reason": "Delegate to _relative_velocity under the enclosing branch decision."},
+        "_update_wall_contacts": {"status": "reviewed", "reason": "Delegate to _update_wall_contacts under the enclosing branch decision."},
+        "any": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "events.append": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "int": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "min": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "next_occupancy.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "occupancy.copy": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "pending.append": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "replace": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "tuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "_boundary_rules": {
+      "decisions": [
+        {"branch": "event handling", "status": "unresolved", "reason": "Prescribed cell and mesh velocities, first arrival, capacity, deterministic ties and open, depositing, periodic or retaining faces need separate event algorithm evidence."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "b.tolist": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "boxes.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "config.encode": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "dict": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "hashlib.sha256": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "hashlib.sha256(config.encode()).hexdigest": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "json.dumps": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "list": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "mesh.tolist": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "policies.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "range": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "sorted": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "_relative_velocity": {
+      "decisions": [
+        {"branch": "terminal slip", "status": "mapped", "reason": "Use the Stokes speed with Cunningham slip in m/s and negligible buoyancy. Require creeping flow. Mask setup and release the method only after a successful nonempty migration.", "scope": "parcel.motion"}
+      ],
+      "calls": {}
+    },
+    "_retained_contacts": {
+      "decisions": [
+        {"branch": "event handling", "status": "unresolved", "reason": "Prescribed cell and mesh velocities, first arrival, capacity, deterministic ties and open, depositing, periodic or retaining faces need separate event algorithm evidence."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "_relative_velocity": {"status": "reviewed", "reason": "Delegate to _relative_velocity under the enclosing branch decision."},
+        "range": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "_record_motion": {
+      "decisions": [
+        {"branch": "terminal slip", "status": "mapped", "reason": "Use the Stokes speed with Cunningham slip in m/s and negligible buoyancy. Require creeping flow. Mask setup and release the method only after a successful nonempty migration.", "scope": "parcel.motion"}
+      ],
+      "calls": {
+        "all": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "float": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "record": {"status": "reviewed", "reason": "Stage, filter or publish observations within the owning result."},
+        "seen_marks": {"status": "reviewed", "reason": "Stage, filter or publish observations within the owning result."},
+        "speed.values": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "advance_motion": {
+      "decisions": [
+        {"branch": "terminal slip", "status": "mapped", "reason": "Use the Stokes speed with Cunningham slip in m/s and negligible buoyancy. Require creeping flow. Mask setup and release the method only after a successful nonempty migration.", "scope": "parcel.motion"},
+        {"branch": "event handling", "status": "unresolved", "reason": "Prescribed cell and mesh velocities, first arrival, capacity, deterministic ties and open, depositing, periodic or retaining faces need separate event algorithm evidence."}
+      ],
+      "calls": {
+        "MotionState": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "_advance_to_face": {"status": "reviewed", "reason": "Delegate to _advance_to_face under the enclosing branch decision."},
+        "_boundary_rules": {"status": "reviewed", "reason": "Delegate to _boundary_rules under the enclosing branch decision."},
+        "_cross_faces": {"status": "reviewed", "reason": "Delegate to _cross_faces under the enclosing branch decision."},
+        "_initial_motion": {"status": "reviewed", "reason": "Delegate to _initial_motion under the enclosing branch decision."},
+        "_record_motion": {"status": "reviewed", "reason": "Delegate to _record_motion under the enclosing branch decision."},
+        "_relative_velocity": {"status": "reviewed", "reason": "Delegate to _relative_velocity under the enclosing branch decision."},
+        "_retained_contacts": {"status": "reviewed", "reason": "Delegate to _retained_contacts under the enclosing branch decision."},
+        "_vector": {"status": "reviewed", "reason": "Delegate to _vector under the enclosing branch decision."},
+        "blocked.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "cluster.bounds.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "dict": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "enumerate": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "list": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "live.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "min": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite([state.time, duration, temperature, pressure]).all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.stack": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "range": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "replace": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "sorted": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "tuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    }
+  }
+}

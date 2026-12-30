@@ -1,0 +1,176 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/parcel_cluster.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "parcel/methods.json",
+  "imports": [
+    "from __future__ import annotations",
+    "from dataclasses import dataclass",
+    "from particula.dynamics import _parcel_citations as evidence",
+    "from particula.dynamics._parcel_experiment import ClusterResult, integrate",
+    "from particula.dynamics._parcel_experiment import integrate",
+    "from particula.dynamics.parcel_trace import ParcelTrace",
+    "from types import MappingProxyType",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module", "status": "no-independent-claim", "reason": "Imports and constants do not run a parcel or heating calculation."}
+      ],
+      "calls": {}
+    },
+    "Connection": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "The type declaration alone selects no physical method."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."}
+      }
+    },
+    "Connection.__post_init__": {
+      "decisions": [
+        {"branch": "input checks", "status": "no-independent-claim", "reason": "Check domain and layout without advancing physical state."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite((a, b)).all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "object.__setattr__": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "tuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "ParcelCluster": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "The type declaration alone selects no physical method."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."}
+      }
+    },
+    "ParcelCluster.geometric_volumes": {
+      "decisions": [
+        {"branch": "geometry", "status": "no-independent-claim", "reason": "Cell bounds, volumes and adjacency are prescribed geometry without evaluated transport."}
+      ],
+      "calls": {
+        "float": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.prod": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.subtract": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "self.bounds.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "ParcelCluster.custom": {
+      "decisions": [
+        {"branch": "geometry", "status": "no-independent-claim", "reason": "Cell bounds, volumes and adjacency are prescribed geometry without evaluated transport."}
+      ],
+      "calls": {
+        "MappingProxyType": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "_connections": {"status": "reviewed", "reason": "Delegate to _connections under the enclosing branch decision."},
+        "_geometry": {"status": "reviewed", "reason": "Delegate to _geometry under the enclosing branch decision."},
+        "any": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "cls": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "dict": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "len": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "map": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite(v).all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "set": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "tuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "xyz.values": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "ParcelCluster.regular": {
+      "decisions": [
+        {"branch": "geometry", "status": "no-independent-claim", "reason": "Cell bounds, volumes and adjacency are prescribed geometry without evaluated transport."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "any": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "cls.custom": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "len": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite(widths).all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.ndindex": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.prod": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "type": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "zip": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "_connections": {
+      "decisions": [
+        {"branch": "geometry", "status": "no-independent-claim", "reason": "Cell bounds, volumes and adjacency are prescribed geometry without evaluated transport."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "any": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.array_equal": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "pairs.add": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "set": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "tuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "_geometry": {
+      "decisions": [
+        {"branch": "geometry", "status": "no-independent-claim", "reason": "Cell bounds, volumes and adjacency are prescribed geometry without evaluated transport."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "enumerate": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "faces.append": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "map": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.delete": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite(box).all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.maximum": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.minimum": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "range": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "set": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "tuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "run_cluster": {
+      "decisions": [
+        {"branch": "cluster", "status": "pending", "reason": "Stage all schedule groups. Transfer inventories by directed volume fractions when connected. No separate transport law is inferred for supplied connections.", "scope": "parcel.replay"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "_independent_groups": {"status": "reviewed", "reason": "Delegate to _independent_groups under the enclosing branch decision."},
+        "any": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "evidence.accepted": {"status": "reviewed", "reason": "Stage, filter or publish observations within the owning result."},
+        "integrate": {"status": "reviewed", "reason": "Delegate to integrate under the enclosing branch decision."},
+        "isinstance": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "len": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "_independent_groups": {
+      "decisions": [
+        {"branch": "cluster", "status": "pending", "reason": "Stage all schedule groups. Transfer inventories by directed volume fractions when connected. No separate transport law is inferred for supplied connections.", "scope": "parcel.replay"}
+      ],
+      "calls": {
+        "ClusterResult": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "any": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "cluster.traces.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "groups.setdefault": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "groups.values": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "integrate": {"status": "reviewed", "reason": "Delegate to integrate under the enclosing branch decision."},
+        "len": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.concatenate": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.intersect1d": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.searchsorted": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.unique": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "r.parcels.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "results.append": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "sum": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "trace.time.tobytes": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    }
+  }
+}

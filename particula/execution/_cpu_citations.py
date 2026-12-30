@@ -1016,6 +1016,31 @@ def _strategy_gaps(strategy, gaps, seen):
         _strategy_gaps(kernel, gaps, seen)
 
 
+def _heating_scope(process, execute, gaps):
+    from particula.dynamics import optical_heating
+
+    if type(process) is optical_heating.OpticalHeating:
+        if execute is optical_heating._EXECUTE and optical_heating._native(
+            process
+        ):
+            return _HeatingScope()
+        gaps.add("Unqualified optical heating dispatch")
+    return None
+
+
+class _HeatingScope(_collection._Boundary):
+    """Keep optical and thermal observations private until cycle acceptance."""
+
+    gaps: frozenset[str] = frozenset()
+    uses: frozenset[str] = frozenset()
+
+    def __enter__(self):
+        self._enter()
+
+    def _commit(self, frame):
+        self.uses = frame.uses
+
+
 class _DensityScope:
     """Stage the set of rates consumed by successful positive writes."""
 
@@ -1244,7 +1269,7 @@ class AcceptedEvidence:
             return _record_coagulation(
                 process, strategy, gaps, uses if previous is None else previous
             )
-        return None
+        return _heating_scope(process, execute, gaps)
 
     def accept(self, stage):
         """Publish evidence once the complete native state has advanced."""

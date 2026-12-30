@@ -1,0 +1,289 @@
+"""Only calculations contributing to accepted parcel and energy results count."""
+
+from dataclasses import replace
+
+import numpy as np
+import pytest
+from particula import Aerosol, citations
+from particula.citations._collection import attempt
+from particula.dynamics import optical_heating
+from particula.dynamics.parcel import CP, run_parcel
+from particula.dynamics.statistical_heating import get_statistical_heating
+from particula.dynamics.tests.multibox_runnable_test import batch
+from particula.dynamics.tests.optical_heating_test import DT, illuminated_state
+from particula.dynamics.tests.parcel_fixtures import (
+    parcel_trace_fixture,  # noqa: F401
+)
+from particula.dynamics.tests.statistical_parcel_test import (
+    _bind,
+    _make_cloud_parcel,
+)
+from particula.execution.cpu_simulation import CPUSimulation
+from particula.flow.kinematic.parcel_wind import CirrusWave, TabulatedUpdraft
+from particula.optics import OpticalConfig
+from particula.optics.solar import SolarInput
+from particula.optics.surface import lambertian_surface
+
+
+def _uses(report):
+    return {
+        scope
+        for snapshot in report.snapshots()
+        for scope in snapshot.data()["observed"]
+    }
+
+
+def _layer():
+    state, _ = _make_cloud_parcel(wet_seed=True)
+    wave = np.array([450e-9, 650e-9])
+    return (
+        state.particles,
+        OpticalConfig(wave, particle_index=1.5 + 0.08j),
+        SolarInput(wave, 0.7, 2e9, 0.0),
+        lambertian_surface(wave, 0.1),
+    )
+
+
+def test_calculated_and_prescribed_parcel_heat(trace):
+    """An equal temperature history cannot identify the source of W/kg."""
+    args = _layer()
+    options = dict(updraft=0.0, timestep=1.0, steps=2, phase_exchange=False)
+    with citations.collect() as computed:
+        layer = get_statistical_heating(
+            *args,
+            interface_height=[1000, 0],
+            layer_box_ids=(0,),
+            heat_capacity=1200,
+        )
+        # Match the K/s tendency using this parcel's constant dry cp.
+        power = CP * layer.temperature_rate[0]
+        heated = run_parcel(trace.initial, heating_rate=power, **options)
+    with citations.collect() as prescribed:
+        supplied = run_parcel(trace.initial, heating_rate=power, **options)
+    with citations.collect() as control:
+        dark = run_parcel(trace.initial, **options)
+    assert heated.temperature[-1] > dark.temperature[-1]
+    np.testing.assert_array_equal(heated.temperature, supplied.temperature)
+    np.testing.assert_allclose(
+        heated.temperature - dark.temperature,
+        heated.time * layer.temperature_rate[0],
+        rtol=0,
+        atol=2e-13,
+    )
+    assert {"heating.layer", "optics.shortwave", "optics.population"} <= _uses(
+        computed.cite()
+    )
+    assert "Crnivec2019HeatingRates" in computed.cite().data()["works"]
+    assert "Sageev1984LaserHeating" not in computed.cite().data()["works"]
+    for run in (control, prescribed):
+        assert _uses(run.cite()) == {
+            "parcel.thermodynamics",
+            "parcel.equilibrium",
+            "gas.vapor_pressure.clausius_clapeyron",
+        }
+        assert "Crnivec2019HeatingRates" not in run.cite().data()["works"]
+
+
+def test_failed_column_discards_population_optics():
+    """A bad interface order fails after optical integration."""
+    args = _layer()
+    with citations.collect() as run, pytest.raises(ValueError):
+        get_statistical_heating(
+            *args,
+            interface_height=[0, 1000],
+            layer_box_ids=(0,),
+            heat_capacity=1200,
+        )
+    assert not _uses(run.cite())
+
+
+@pytest.mark.parametrize("irradiance", [0, 9e4])
+def test_droplet_capture(irradiance):
+    """A dark equilibrium gives no optical energy to the droplets."""
+    state, process = illuminated_state(irradiance=irradiance)
+    owner = CPUSimulation(state, process, time_step=DT, capture_citations=True)
+    owner.step(0)
+    assert not _uses(owner.cite(mode="observed"))
+    owner.step(DT)
+    observed = owner.cite(mode="observed")
+    with citations.collect() as direct:
+        process.execute(state, DT)
+    np.testing.assert_array_equal(
+        owner.snapshot().particles.masses, state.particles.masses
+    )
+    expected = (
+        {
+            "heating.droplet.implicit",
+            "optics.homogeneous",
+            "optics.efficiencies",
+            "optics.area",
+            "activity.kappa",
+            "gas.vapor_pressure.buck.liquid",
+        }
+        if irradiance
+        else set()
+    )
+    assert _uses(observed) == expected | {"particula"}
+    assert _uses(direct.cite()) == expected
+    assert ("Sageev1984LaserHeating" in observed.data()["works"]) == bool(
+        irradiance
+    )
+
+
+def test_failed_and_discarded_heating():
+    """Roll back earlier boxes and successful but unselected trials."""
+    single, light = illuminated_state()
+    expanded = batch(single)
+    state = Aerosol(
+        particles=expanded.particles,
+        gas=expanded.gas,
+        environment=expanded.environment,
+    )
+    light.attach_fields(state)
+    state.environment.temperature[1] = 373.15
+    state.gas.concentration[1, 1] = 1.0
+    before = state.particles.masses.copy()
+    with citations.collect() as run:
+        with pytest.raises(ValueError, match="temperature left"):
+            light.execute(state, DT)
+        with attempt():
+            light.execute(single, DT)
+    np.testing.assert_array_equal(before, state.particles.masses)
+    assert not _uses(run.cite())
+
+
+def test_rejected_cycle_discards_earlier_heating():
+    """Two native processes share the cycle acceptance boundary."""
+    state, light = illuminated_state()
+    hot = optical_heating.OpticalHeating(
+        light.optics, [1e12], gas_water="water", name="second"
+    )
+    hot.attach_fields(state)
+    owner = CPUSimulation(
+        state, light | hot, time_step=DT, capture_citations=True
+    )
+    with pytest.raises(ValueError, match="temperature left"):
+        owner.step(DT)
+    assert owner.time == 0
+    assert not _uses(owner.cite(mode="observed"))
+
+
+def test_replaced_heating_step(monkeypatch):
+    """A substituted thermal result cannot establish the native model."""
+    state, light = illuminated_state()
+    original = optical_heating.heating_step
+    monkeypatch.setattr(
+        optical_heating, "heating_step", lambda *a: original(*a)
+    )
+    with citations.collect() as run:
+        light.execute(state, DT)
+    assert not _uses(run.cite())
+
+
+@pytest.mark.parametrize("kind", ["mass", "thermal"])
+def test_parcel_growth(trace, kind):
+    """Resolve optional accommodation laws separately from continuum growth."""
+    key = kind + "_accommodation"
+    options = dict(updraft=0.1, timestep=0.05, steps=2)
+    expected = run_parcel(trace.initial, **options, **{key: 0.3})
+    with citations.collect() as run:
+        actual = run_parcel(trace.initial, **options, **{key: 0.3})
+    np.testing.assert_array_equal(actual.wet_radius, expected.wet_radius)
+    assert _uses(run.cite()) == {
+        "parcel.thermodynamics",
+        "parcel.equilibrium",
+        "parcel.growth",
+        "parcel." + key,
+        "gas.thermal_conductivity",
+        "gas.vapor_pressure.clausius_clapeyron",
+    }
+
+
+def test_updraft_and_failed_ascent(trace):
+    """Keep wave calculations with their returned trajectory only."""
+    initial = replace(trace.initial, vapor=0.0)
+    options = dict(steps=1, timestep=1.0, phase_exchange=False)
+    with citations.collect() as rejected, pytest.raises(ValueError):
+        run_parcel(
+            initial, updraft=CirrusWave(), heating_rate=np.nan, **options
+        )
+    assert not _uses(rejected.cite())
+    with citations.collect() as wave:
+        run_parcel(initial, updraft=CirrusWave(), **options)
+    with citations.collect() as table:
+        run_parcel(initial, updraft=TabulatedUpdraft([0, 1], [1, 1]), **options)
+    assert _uses(table.cite()) == {
+        "parcel.thermodynamics",
+        "gas.vapor_pressure.clausius_clapeyron",
+    }
+    assert _uses(wave.cite()) == _uses(table.cite()) | {"flow.cirrus"}
+
+
+@pytest.mark.parametrize("exchange", [False, True])
+def test_statistical_handoff(exchange):
+    """Only the integration consumes an active vapor surface calculation."""
+    state, reference = _make_cloud_parcel(wet_seed=True)
+    with citations.collect() as setup:
+        handoff = _bind(state, reference)
+    with citations.collect() as evolution:
+        trajectory = run_parcel(
+            handoff.initial,
+            updraft=1,
+            timestep=1e-4,
+            steps=1,
+            phase_exchange=exchange,
+        )
+    with citations.collect() as read:
+        handoff.aerosol_at(trajectory, -1)
+    for run in (setup, read):
+        assert "parcel.multivapor" not in _uses(run.cite())
+    expected = {"parcel.multivapor", "gas.vapor_pressure.clausius_clapeyron"}
+    if exchange:
+        expected |= {"parcel.surface_balance", "gas.thermal_conductivity"}
+    assert _uses(evolution.cite()) == expected
+    assert "Rothenberg2016Activation" in evolution.cite().data()["works"]
+
+
+def test_replay_uses_only_new_growth(trace):
+    """Trace provenance and stored wet radii confer no ascent credit."""
+    pytest.importorskip("warp")
+    from particula.dynamics.parcel_replay import replay
+
+    with citations.collect() as run:
+        result = replay(trace, max_step=0.125)
+    with citations.collect() as restored:
+        replay(trace, checkpoint=result.checkpoint, max_step=0.125)
+    assert not _uses(restored.cite())
+    assert _uses(run.cite()) == {
+        "parcel.replay",
+        "parcel.growth",
+        "parcel.equilibrium",
+        "gas.vapor_pressure.clausius_clapeyron",
+        "gas.thermal_conductivity",
+    }
+
+
+def test_accepted_motion_only(trace):
+    """A capacity failure discards the terminal-speed calculation."""
+    pytest.importorskip("warp")
+    from particula.dynamics.tests.parcel_motion_test import (
+        MotionState,
+        advance_motion,
+        column,
+        tracer,
+    )
+
+    cells = column(trace, (2, 1, 1))
+    start = MotionState(0.0, (tracer("A", "0", (0.5, 0.5, 0.5)),))
+    options = dict(air_velocity=(1, 0, 0), duration=0.75)
+    with (
+        citations.collect() as rejected,
+        pytest.raises(ValueError, match="capacity"),
+    ):
+        advance_motion(cells, start, capacity={"0": 1, "1": 0}, **options)
+    assert not _uses(rejected.cite())
+    with citations.collect() as accepted:
+        end = advance_motion(cells, start, capacity=1, **options)
+    assert end.particles[0].position[2] < 0.5
+    assert "parcel.motion" in _uses(accepted.cite())
+    assert "Mailler2023AerSett" in accepted.cite().data()["works"]

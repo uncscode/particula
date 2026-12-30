@@ -1,0 +1,227 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/parcel_trace.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "parcel/methods.json",
+  "imports": [
+    "from __future__ import annotations",
+    "from dataclasses import asdict, dataclass, replace",
+    "from io import StringIO",
+    "from particula.dynamics.parcel import ParcelInitialState",
+    "from pathlib import Path",
+    "from tempfile import TemporaryDirectory",
+    "import csv",
+    "import hashlib",
+    "import json",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module", "status": "no-independent-claim", "reason": "Imports and constants do not run a parcel or heating calculation."}
+      ],
+      "calls": {
+        "list": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "_vector": {
+      "decisions": [
+        {"branch": "input conversion", "status": "no-independent-claim", "reason": "Validate and normalize caller-supplied vectors."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "array.setflags": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.array": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite(array).all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."}
+      }
+    },
+    "OrganicForcing": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "The type declaration alone selects no physical method."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."}
+      }
+    },
+    "OrganicForcing.__post_init__": {
+      "decisions": [
+        {"branch": "input checks", "status": "no-independent-claim", "reason": "Check domain and layout without advancing physical state."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "_vector": {"status": "reviewed", "reason": "Delegate to _vector under the enclosing branch decision."},
+        "getattr": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "isinstance": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "object.__setattr__": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "tuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "ParcelTrace": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "The type declaration alone selects no physical method."}
+      ],
+      "calls": {
+        "OrganicForcing": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "dataclass": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."}
+      }
+    },
+    "ParcelTrace.__post_init__": {
+      "decisions": [
+        {"branch": "input checks", "status": "no-independent-claim", "reason": "Check domain and layout without advancing physical state."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "_vector": {"status": "reviewed", "reason": "Delegate to _vector under the enclosing branch decision."},
+        "all": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "any": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "getattr": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "isinstance": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "len": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.diff": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "object.__setattr__": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "s.strip": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "self._validate_initial_state": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "self._validate_reference_outputs": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "ParcelTrace._validate_reference_outputs": {
+      "decisions": [
+        {"branch": "trace data", "status": "no-independent-claim", "reason": "Store, sample or validate prescribed SI records and optional comparison arrays without recomputing the trajectory."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "a.setflags": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "getattr": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "len": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.array": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite(a).all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "object.__setattr__": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "ParcelTrace._validate_initial_state": {
+      "decisions": [
+        {"branch": "trace data", "status": "no-independent-claim", "reason": "Store, sample or validate prescribed SI records and optional comparison arrays without recomputing the trajectory."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "_vector": {"status": "reviewed", "reason": "Delegate to _vector under the enclosing branch decision."},
+        "min": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.allclose": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite([initial.dry_air_mass, initial.kappa]).all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "object.__setattr__": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "replace": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."}
+      }
+    },
+    "ParcelTrace.record": {
+      "decisions": [
+        {"branch": "trace data", "status": "no-independent-claim", "reason": "Store, sample or validate prescribed SI records and optional comparison arrays without recomputing the trajectory."}
+      ],
+      "calls": {
+        "cls": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."}
+      }
+    },
+    "ParcelTrace.sample_every": {
+      "decisions": [
+        {"branch": "trace data", "status": "no-independent-claim", "reason": "Store, sample or validate prescribed SI records and optional comparison arrays without recomputing the trajectory."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "getattr": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "len": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.arange": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.unique": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "replace": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "type": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "ParcelTrace._metadata": {
+      "decisions": [
+        {"branch": "serialization", "status": "no-independent-claim", "reason": "Checkpoint identity and inventory continuity carry no method observations."}
+      ],
+      "calls": {
+        "asdict": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "initial[k].tolist": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "self.initial_wet.tolist": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "ParcelTrace.identity": {
+      "decisions": [
+        {"branch": "serialization", "status": "no-independent-claim", "reason": "Checkpoint identity and inventory continuity carry no method observations."}
+      ],
+      "calls": {
+        "h.hexdigest": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "h.update": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "hashlib.sha256": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "json.dumps": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "json.dumps(self._metadata(), sort_keys=True).encode": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "self._metadata": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "v.astype": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "v.astype('<f8', copy=False).tobytes": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "ParcelTrace.save": {
+      "decisions": [
+        {"branch": "trace data", "status": "no-independent-claim", "reason": "Store, sample or validate prescribed SI records and optional comparison arrays without recomputing the trajectory."}
+      ],
+      "calls": {
+        "Path": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "TemporaryDirectory": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "csv.writer": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "getattr": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "hashlib.sha256": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "hashlib.sha256(table.read_bytes()).hexdigest": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "json.dumps": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "path.suffix.lower": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "path.with_suffix": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "self._metadata": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "sidecar.replace": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "sidecar.write_text": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "table.open": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "table.read_bytes": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "table.replace": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "table.with_suffix": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "v.tolist": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "w.writerow": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "zip": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "ParcelTrace.load": {
+      "decisions": [
+        {"branch": "trace data", "status": "no-independent-claim", "reason": "Store, sample or validate prescribed SI records and optional comparison arrays without recomputing the trajectory."}
+      ],
+      "calls": {
+        "CONVENTIONS.items": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "OrganicForcing": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "ParcelInitialState": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "Path": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "StringIO": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "any": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "cls": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "csv.DictReader": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "float": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "hashlib.sha256": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "hashlib.sha256(table).hexdigest": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "json.loads": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "len": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "meta.get": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.array": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "path.read_bytes": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "path.with_suffix": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "path.with_suffix('.json').read_text": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "table.decode": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "tuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "values.append": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    }
+  }
+}
