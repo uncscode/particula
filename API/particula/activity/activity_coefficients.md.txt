@@ -27,7 +27,7 @@ translating them into activity coefficients.
 bat_activity_coefficients = _deprecated_alias('bat_activity_coefficients', get_bat_activity_coefficients)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/activity_coefficients.py#L135-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/activity_coefficients.py#L137-L139)
 
 ## particula.activity.activity_coefficients.get_bat_activity_coefficients
 
@@ -73,4 +73,4 @@ with the BAT parameterization.
 > Gorkowski et al. (2019), Equations 1-6 and SI S1-S2.
 > https://doi.org/10.5194/acp-19-13383-2019
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/activity_coefficients.py#L32-L131)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/activity_coefficients.py#L33-L133)

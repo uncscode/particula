@@ -20,7 +20,7 @@ https://doi.org/10.5194/acp-19-13383-2019
 bat_blending_weights = _deprecated_alias('bat_blending_weights', get_bat_blending_weights)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_blending.py#L120-L122)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_blending.py#L124-L126)
 
 ## particula.activity.bat_blending._calculate_blending_weights
 
@@ -54,7 +54,7 @@ Helper to compute blending weights for a single oxygen value.
 array([0.00000000e+00, 9.11531178e-05, 9.99908847e-01])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_blending.py#L66-L116)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_blending.py#L68-L120)
 
 ## particula.activity.bat_blending.get_bat_blending_weights
 
@@ -83,4 +83,4 @@ Estimate BAT blending weights for oxygen-rich regimes.
 array([0.00000000e+00, 9.11531178e-05, 9.99908847e-01])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_blending.py#L20-L63)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_blending.py#L21-L65)

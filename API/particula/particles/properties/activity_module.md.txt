@@ -43,7 +43,7 @@ par.particles.get_ideal_activity_mass(np.array([1.0, 2.0]))
 > - Raoult's Law, "Raoult's law," Wikipedia,
 >   https://en.wikipedia.org/wiki/Raoult%27s_law.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/activity_module.py#L110-L147)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/activity_module.py#L113-L151)
 
 ## particula.particles.properties.activity_module.get_ideal_activity_molar
 
@@ -86,7 +86,7 @@ par.particles.get_ideal_activity_molar(
 > - Raoult's Law, "Raoult's law," Wikipedia,
 >   https://en.wikipedia.org/wiki/Raoult%27s_law.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/activity_module.py#L16-L60)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/activity_module.py#L17-L62)
 
 ## particula.particles.properties.activity_module.get_ideal_activity_volume
 
@@ -129,7 +129,7 @@ par.particles.get_ideal_activity_volume(
 > - Raoult's Law, "Raoult's law," Wikipedia,
 >   https://en.wikipedia.org/wiki/Raoult%27s_law.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/activity_module.py#L63-L107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/activity_module.py#L65-L110)
 
 ## particula.particles.properties.activity_module.get_kappa_activity
 
@@ -183,7 +183,7 @@ par.particles.get_kappa_activity(
 >   activity," Atmospheric Chemistry and Physics, 7(8), 1961-1971.
 >   DOI: https://doi.org/10.5194/acp-7-1961-2007.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/activity_module.py#L150-L258)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/activity_module.py#L154-L278)
 
 ## particula.particles.properties.activity_module.get_surface_partial_pressure
 
@@ -217,4 +217,4 @@ par.particles.get_surface_partial_pressure(1000.0, 0.95)
 # Output: 950.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/activity_module.py#L261-L292)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/activity_module.py#L281-L312)

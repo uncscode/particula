@@ -65,7 +65,7 @@ MIN_SPREAD_IN_AW: float = 10 ** -6
 
 Re-exported from: `particula.activity.phase_separation`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L32-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L33-L33)
 
 ## particula.activity.Q_ALPHA_AT_1PHASE_AW
 
@@ -77,7 +77,7 @@ Q_ALPHA_AT_1PHASE_AW: float = 0.99
 
 Re-exported from: `particula.activity.phase_separation`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L33-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L34-L34)
 
 ## particula.activity.bat_activity_coefficients
 
@@ -89,7 +89,7 @@ bat_activity_coefficients = _deprecated_alias('bat_activity_coefficients', get_b
 
 Re-exported from: `particula.activity.activity_coefficients`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/activity_coefficients.py#L135-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/activity_coefficients.py#L137-L139)
 
 ## particula.activity.bat_blending_weights
 
@@ -101,7 +101,7 @@ bat_blending_weights = _deprecated_alias('bat_blending_weights', get_bat_blendin
 
 Re-exported from: `particula.activity.bat_blending`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_blending.py#L120-L122)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_blending.py#L124-L126)
 
 ## particula.activity.coefficients_c
 
@@ -125,7 +125,7 @@ convert_to_oh_equivalent = _deprecated_alias('convert_to_oh_equivalent', get_bat
 
 Re-exported from: `particula.activity.convert_functional_group`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/convert_functional_group.py#L103-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/convert_functional_group.py#L107-L109)
 
 ## particula.activity.find_phase_sep_index
 
@@ -137,7 +137,7 @@ find_phase_sep_index = _deprecated_alias('find_phase_sep_index', get_activity_ph
 
 Re-exported from: `particula.activity.phase_separation`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L280-L282)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L284-L286)
 
 ## particula.activity.find_phase_separation
 
@@ -149,7 +149,7 @@ find_phase_separation = _deprecated_alias('find_phase_separation', get_binary_ph
 
 Re-exported from: `particula.activity.phase_separation`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L283-L285)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L287-L289)
 
 ## particula.activity.from_molar_mass_ratio
 
@@ -173,7 +173,7 @@ gibbs_free_energy = _deprecated_alias('gibbs_free_energy', get_gibbs_free_energy
 
 Re-exported from: `particula.activity.gibbs`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs.py#L53-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs.py#L55-L57)
 
 ## particula.activity.gibbs_mix_weight
 
@@ -185,7 +185,7 @@ gibbs_mix_weight = _deprecated_alias('gibbs_mix_weight', get_blended_bat_excess_
 
 Re-exported from: `particula.activity.gibbs_mixing`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L296-L298)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L303-L305)
 
 ## particula.activity.gibbs_of_mixing
 
@@ -197,7 +197,7 @@ gibbs_of_mixing = _deprecated_alias('gibbs_of_mixing', get_bat_excess_gibbs_ener
 
 Re-exported from: `particula.activity.gibbs_mixing`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L293-L295)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L300-L302)
 
 ## particula.activity.organic_water_single_phase
 
@@ -209,7 +209,7 @@ organic_water_single_phase = _deprecated_alias('organic_water_single_phase', get
 
 Re-exported from: `particula.activity.phase_separation`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L277-L279)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L281-L283)
 
 ## particula.activity.to_molar_mass_ratio
 
@@ -300,7 +300,7 @@ counts as a sign change. The flags alone do not establish coexistence.
 - `ValueError` — If the input is not a one-dimensional curve with at least
 four samples.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L67-L121)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L69-L124)
 
 ## particula.activity.get_bat_activity_coefficients
 
@@ -348,7 +348,7 @@ with the BAT parameterization.
 > Gorkowski et al. (2019), Equations 1-6 and SI S1-S2.
 > https://doi.org/10.5194/acp-19-13383-2019
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/activity_coefficients.py#L32-L131)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/activity_coefficients.py#L33-L133)
 
 ## particula.activity.get_bat_alpha_phase_fraction
 
@@ -387,7 +387,7 @@ and sigmoid. A zero separation activity denotes complete miscibility.
 array(...)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L231-L273)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L235-L277)
 
 ## particula.activity.get_bat_blending_weights
 
@@ -418,7 +418,7 @@ Estimate BAT blending weights for oxygen-rich regimes.
 array([0.00000000e+00, 9.11531178e-05, 9.99908847e-01])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_blending.py#L20-L63)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_blending.py#L21-L65)
 
 ## particula.activity.get_bat_excess_gibbs_energy_and_derivative
 
@@ -469,7 +469,7 @@ by :math:`RT` to remain dimensionless.
 > Gorkowski, K., Preston, T. C., & Zuend, A. (2019), Equations 1-6 and
 > Supplementary Information S1-S2. https://doi.org/10.5194/acp-19-13383-2019
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L30-L122)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L31-L123)
 
 ## particula.activity.get_bat_fit_coefficient
 
@@ -552,7 +552,7 @@ Convert oxygen and molar mass ratios for BAT functional groups.
 (2.3, 45.1)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/convert_functional_group.py#L52-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/convert_functional_group.py#L53-L103)
 
 ## particula.activity.get_binary_phase_separation
 
@@ -586,7 +586,7 @@ water sample. Only interpret these fields as boundaries when
 - `ValueError` — If either curve is not one-dimensional, has fewer than
 four samples, or the curves differ in length.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L124-L228)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L127-L232)
 
 ## particula.activity.get_blended_bat_excess_gibbs_energy_and_derivative
 
@@ -638,7 +638,7 @@ vectorized batches.
 > Gorkowski et al. (2019), Section 2.2 and SI S2.
 > https://doi.org/10.5194/acp-19-13383-2019
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L126-L208)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L127-L210)
 
 ## particula.activity.get_gibbs_free_energy_of_mixing
 
@@ -684,7 +684,7 @@ mixture, with R in J/(mol K) and T in kelvin.
 ((3,), (3,))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs.py#L12-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs.py#L13-L51)
 
 ## particula.activity.get_molar_mass_from_ratio
 
@@ -799,7 +799,7 @@ array(...)
 > Gorkowski et al. (2019).
 > https://doi.org/10.5194/acp-19-13383-2019
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L36-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L37-L66)
 
 ## particula.activity.q_alpha
 
@@ -813,10 +813,11 @@ Re-exported from: `particula.activity.phase_separation`
 
 Deprecated alias accepting the original misspelled keyword.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L288-L294)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L292-L298)
 
 **Modules**
 
+- `particula.activity._capture`
 - `particula.activity._compat`
 - `particula.activity.activity_coefficients`
 - `particula.activity.bat_blending`

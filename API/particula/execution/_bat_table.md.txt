@@ -16,4 +16,4 @@ def _binary_activity_table(activity)
 
 Tabulate both activities on a uniform organic mole-fraction grid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_bat_table.py#L6-L23)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_bat_table.py#L8-L26)

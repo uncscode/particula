@@ -20,7 +20,7 @@ https://doi.org/10.5194/acp-19-13383-2019
 gibbs_mix_weight = _deprecated_alias('gibbs_mix_weight', get_blended_bat_excess_gibbs_energy_and_derivative)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L296-L298)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L303-L305)
 
 ## particula.activity.gibbs_mixing.gibbs_of_mixing
 
@@ -30,7 +30,7 @@ gibbs_mix_weight = _deprecated_alias('gibbs_mix_weight', get_blended_bat_excess_
 gibbs_of_mixing = _deprecated_alias('gibbs_of_mixing', get_bat_excess_gibbs_energy_and_derivative)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L293-L295)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L300-L302)
 
 ## particula.activity.gibbs_mixing._calculate_gibbs_mix_single
 
@@ -58,7 +58,7 @@ combinations (low/mid or mid/high O:C) from Gorkowski et al. (2019).
 - `gibbs_mix` (`Union[float, NDArray[np.float64]]`) — Gibbs energy of mixing normalized by :math:`RT`.
 - `derivative_gibbs` (`Union[float, NDArray[np.float64]]`) — Derivative of Gibbs energy with respect to the organic mole fraction, normalized by :math:`RT`.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L211-L289)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L213-L296)
 
 ## particula.activity.gibbs_mixing.get_bat_excess_gibbs_energy_and_derivative
 
@@ -107,7 +107,7 @@ by :math:`RT` to remain dimensionless.
 > Gorkowski, K., Preston, T. C., & Zuend, A. (2019), Equations 1-6 and
 > Supplementary Information S1-S2. https://doi.org/10.5194/acp-19-13383-2019
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L30-L122)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L31-L123)
 
 ## particula.activity.gibbs_mixing.get_blended_bat_excess_gibbs_energy_and_derivative
 
@@ -157,4 +157,4 @@ vectorized batches.
 > Gorkowski et al. (2019), Section 2.2 and SI S2.
 > https://doi.org/10.5194/acp-19-13383-2019
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L126-L208)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L127-L210)

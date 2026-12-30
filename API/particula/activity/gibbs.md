@@ -14,7 +14,7 @@ Calculates the Gibbs free energy of mixing for a binary solution.
 gibbs_free_energy = _deprecated_alias('gibbs_free_energy', get_gibbs_free_energy_of_mixing)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs.py#L53-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs.py#L55-L57)
 
 ## particula.activity.gibbs.gibbs_free_engery
 
@@ -24,7 +24,7 @@ gibbs_free_energy = _deprecated_alias('gibbs_free_energy', get_gibbs_free_energy
 gibbs_free_engery = _deprecated_alias('gibbs_free_engery', get_gibbs_free_energy_of_mixing)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs.py#L56-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs.py#L58-L60)
 
 ## particula.activity.gibbs.get_gibbs_free_energy_of_mixing
 
@@ -68,4 +68,4 @@ mixture, with R in J/(mol K) and T in kelvin.
 ((3,), (3,))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs.py#L12-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs.py#L13-L51)

@@ -23,7 +23,7 @@ https://doi.org/10.5194/acp-19-13383-2019
 _PhaseProperties = tuple[float | NDArray[np.float64], ...] | NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L103-L103)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L106-L106)
 
 ## particula.activity.water_activity.biphasic_water_activity_point
 
@@ -33,7 +33,7 @@ _PhaseProperties = tuple[float | NDArray[np.float64], ...] | NDArray[np.float64]
 biphasic_water_activity_point = _deprecated_alias('biphasic_water_activity_point', get_bat_biphasic_water_activity)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L347-L349)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L353-L355)
 
 ## particula.activity.water_activity.fixed_water_activity
 
@@ -43,7 +43,7 @@ biphasic_water_activity_point = _deprecated_alias('biphasic_water_activity_point
 fixed_water_activity = _deprecated_alias('fixed_water_activity', get_bat_phases_at_water_activity)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L350-L352)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L356-L358)
 
 ## particula.activity.water_activity.FixedWaterActivityResult
 
@@ -61,7 +61,7 @@ Each phase contains water and organic activities, water and organic mass
 fractions, then water and organic activity coefficients, in that order.
 The last axis of a sweep follows the requested water activities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L106-L116)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L109-L119)
 
 ### particula.activity.water_activity.FixedWaterActivityResult.alpha
 
@@ -71,7 +71,7 @@ The last axis of a sweep follows the requested water activities.
 alpha: _PhaseProperties
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L114-L114)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L117-L117)
 
 ### particula.activity.water_activity.FixedWaterActivityResult.beta
 
@@ -81,7 +81,7 @@ alpha: _PhaseProperties
 beta: _PhaseProperties | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L115-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L118-L118)
 
 ### particula.activity.water_activity.FixedWaterActivityResult.q_alpha
 
@@ -91,7 +91,7 @@ beta: _PhaseProperties | None
 q_alpha: float | NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L116-L116)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L119-L119)
 
 ## particula.activity.water_activity._resolve_beta_boundary
 
@@ -107,7 +107,7 @@ Water activity decreases with organic mole fraction here. For strongly
 hydrophobic species even the first wet grid sample can exceed unit
 activity, making linear interpolation across this cell inaccurate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L119-L162)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L122-L165)
 
 ## particula.activity.water_activity.get_bat_biphasic_water_activity
 
@@ -131,7 +131,7 @@ Return the water activity where the two-phase region ends.
 - (`np.ndarray`) — Dimensionless crossover activities in [0, 1], with zero for a
 - (`np.ndarray`) — fully miscible organic compound.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L32-L100)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L34-L103)
 
 ## particula.activity.water_activity.get_bat_phases_at_water_activity
 
@@ -167,4 +167,4 @@ Evaluate binary BAT liquid branches at prescribed water activities.
 - `ValueError` — If a target lies outside [0, 1] or cannot be bracketed
 and resolved between the selected BAT interpolation ranges.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L165-L343)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L168-L349)

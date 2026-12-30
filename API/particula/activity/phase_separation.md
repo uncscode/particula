@@ -36,7 +36,7 @@ compute transfer functions.
 MIN_SPREAD_IN_AW: float = 10 ** -6
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L32-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L33-L33)
 
 ## particula.activity.phase_separation.Q_ALPHA_AT_1PHASE_AW
 
@@ -46,7 +46,7 @@ MIN_SPREAD_IN_AW: float = 10 ** -6
 Q_ALPHA_AT_1PHASE_AW: float = 0.99
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L33-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L34-L34)
 
 ## particula.activity.phase_separation.find_phase_sep_index
 
@@ -56,7 +56,7 @@ Q_ALPHA_AT_1PHASE_AW: float = 0.99
 find_phase_sep_index = _deprecated_alias('find_phase_sep_index', get_activity_phase_separation_indices)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L280-L282)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L284-L286)
 
 ## particula.activity.phase_separation.find_phase_separation
 
@@ -66,7 +66,7 @@ find_phase_sep_index = _deprecated_alias('find_phase_sep_index', get_activity_ph
 find_phase_separation = _deprecated_alias('find_phase_separation', get_binary_phase_separation)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L283-L285)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L287-L289)
 
 ## particula.activity.phase_separation.organic_water_single_phase
 
@@ -76,7 +76,7 @@ find_phase_separation = _deprecated_alias('find_phase_separation', get_binary_ph
 organic_water_single_phase = _deprecated_alias('organic_water_single_phase', get_organic_water_miscibility_threshold)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L277-L279)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L281-L283)
 
 ## particula.activity.phase_separation.get_activity_phase_separation_indices
 
@@ -107,7 +107,7 @@ counts as a sign change. The flags alone do not establish coexistence.
 - `ValueError` — If the input is not a one-dimensional curve with at least
 four samples.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L67-L121)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L69-L124)
 
 ## particula.activity.phase_separation.get_bat_alpha_phase_fraction
 
@@ -144,7 +144,7 @@ and sigmoid. A zero separation activity denotes complete miscibility.
 array(...)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L231-L273)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L235-L277)
 
 ## particula.activity.phase_separation.get_binary_phase_separation
 
@@ -176,7 +176,7 @@ water sample. Only interpret these fields as boundaries when
 - `ValueError` — If either curve is not one-dimensional, has fewer than
 four samples, or the curves differ in length.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L124-L228)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L127-L232)
 
 ## particula.activity.phase_separation.get_organic_water_miscibility_threshold
 
@@ -212,7 +212,7 @@ array(...)
 > Gorkowski et al. (2019).
 > https://doi.org/10.5194/acp-19-13383-2019
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L36-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L37-L66)
 
 ## particula.activity.phase_separation.q_alpha
 
@@ -224,4 +224,4 @@ def q_alpha(seperation_activity: Union[float, NDArray[np.float64]], activities: 
 
 Deprecated alias accepting the original misspelled keyword.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L288-L294)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L292-L298)
