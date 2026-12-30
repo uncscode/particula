@@ -246,7 +246,8 @@ class LiquidVaporPartitioningStrategy(EquilibriaStrategy):
         Raises:
             TypeError: If required BAT inputs are missing or the two input
                 interfaces are mixed.
-            ValueError: If BAT input arrays are empty or lengths disagree.
+            ValueError: If BAT inputs are empty, have incompatible shapes
+                or contain invalid species or phase properties.
             RuntimeError: If a BAT balance fails.
         """
         legacy = (
