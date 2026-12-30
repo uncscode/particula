@@ -9,6 +9,7 @@ from particula._citation_guard import native_real
 from particula.particles._property_citations import (
     activation_uses,
     checked,
+    counts_fit_sum,
     legacy_counts_supported,
     observing,
     positive_intermediates,
@@ -217,6 +218,7 @@ def _evaluate(
             "CCN number concentration outside float64 range"
         )
     if observing():
+        require_native(counts_fit_sum(population, eligible))
         _spectrum_uses(seed, common, config, kappa)
     return CCNResult(number, np.asarray(critical))
 

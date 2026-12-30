@@ -375,7 +375,7 @@ def get_particle_settling_velocity_via_system_state(
         slip_correction_factor,
     )
     # Step 5: Calculate the particle settling velocity
-    return _stokes_method()(
+    return checked(_stokes_method, _STOKES_METHOD)()(
         particle_radius=particle_radius,
         particle_density=particle_density,
         slip_correction_factor=slip_correction_factor,
@@ -539,7 +539,7 @@ def get_particle_settling_velocity_with_drag(
             raise ValueError("dense particles must be denser than the fluid")
 
         # Step 2: Compute the Stokes velocity guess (with slip correction).
-        v_stokes = _stokes_method()(
+        v_stokes = checked(_stokes_method, _STOKES_METHOD)()(
             particle_radius=radius,
             particle_density=rho_p,
             slip_correction_factor=ccf,
@@ -712,6 +712,7 @@ _PATH = _unobserved_path
 _KNUDSEN = get_knudsen_number
 _SLIP = get_cunningham_slip_correction
 _STOKES = get_particle_settling_velocity
+_STOKES_METHOD = _stokes_method
 _KINEMATIC = get_kinematic_viscosity
 _REYNOLDS = get_particle_reynolds_number
 _BRENT = brentq

@@ -259,7 +259,7 @@ def test_sedimentation_does_not_claim_a_direct_settling_query():
     "binding", ["_scale_stokes", "_bin_factor", "_shape_factor"]
 )
 def test_replaced_scale_disqualifies_nested_settling(monkeypatch, binding):
-    """The two composed queries must use the native Stokes scaling."""
+    """Direct and composed queries must use the native Stokes scaling."""
     from particula.dynamics.properties import wall_loss_coefficient as wall
     from particula.particles.properties import settling_velocity as settling
 
@@ -276,6 +276,21 @@ def test_replaced_scale_disqualifies_nested_settling(monkeypatch, binding):
         )
         wall.get_spherical_wall_loss_coefficient_via_system_state(
             0.1, 1e-6, 1000.0, 298.15, 101325.0, 0.5, shape_factor=1.5
+        )
+    assert not run.cite().snapshots()
+
+
+def test_replaced_stokes_dispatch_is_not_observed(monkeypatch):
+    """Replacing the entire Stokes call also bypasses shape scaling."""
+    from particula.particles.properties import settling_velocity as settling
+
+    monkeypatch.setattr(settling, "_stokes_method", lambda: lambda **kw: 1e-4)
+    with citations.collect() as run:
+        settling.get_particle_settling_velocity_via_system_state(
+            1e-6, 1000.0, 298.15, 101325.0
+        )
+        settling.get_particle_settling_velocity_with_drag(
+            1e-6, 1000.0, 1.2, 1.8e-5, 1.0
         )
     assert not run.cite().snapshots()
 
@@ -301,9 +316,17 @@ def test_out_of_domain_transport_is_not_observed():
         particles.get_particle_settling_velocity_with_drag(
             50e-6, 1000.0, 1.2, 1.8e-5, 1.0, tol=0.0
         )
-        particles.get_particle_settling_velocity_with_drag(
-            1e-6, 1000.0, 1.2, 1.8e-5, 1.0, tol=np.array([1e-6, 1e-6])
-        )
+        for controls in (
+            {"tol": np.array([1e-6, 1e-6])},
+            {"tol": np.array(True)},
+            {"max_iter": np.array([100])},
+            {"re_threshold": np.array([0.1])},
+            {"re_threshold": np.array(False)},
+            {"re_threshold": [], "drag_model": "schiller_naumann_dense"},
+        ):
+            particles.get_particle_settling_velocity_with_drag(
+                1e-6, 1000.0, 1.2, 1.8e-5, 1.0, **controls
+            )
     assert not run.cite().snapshots()
 
 
@@ -407,6 +430,48 @@ def test_ccn_selects_material_mixing_and_computed_kelvin_length():
     with citations.collect() as threshold_only:
         ccn.evaluate_ccn(state, common)
     assert _uses(threshold_only) == {"particle.activation.kohler"}
+
+
+@pytest.mark.parametrize("dtype", [np.int64, np.uint64])
+def test_ccn_count_overflow_preserves_legacy_output(dtype):
+    """A valid per-slot count can still overflow a sum of activated slots."""
+    from types import SimpleNamespace
+
+    config = ccn.CCNConfig(
+        saturation_ratios=[1.002],
+        kappa=0.3,
+        water_index=0,
+        kelvin_diameter=2e-9,
+    )
+    data = SimpleNamespace(
+        arrays={
+            "particle_concentration": np.full((1, 1, 5), 2**62, dtype=dtype),
+            "particle_masses": np.tile([0.0, 1e-15], (1, 1, 5, 1)),
+            "volume": np.ones((1, 1), dtype=dtype),
+        },
+        metadata={
+            "science": {
+                "distribution_type": "discrete",
+                "material_density_kg_m3": [1000.0, 1500.0],
+            }
+        },
+    )
+    expected = ccn.evaluate_ccn_history(data, config)
+    with citations.collect() as wrapped:
+        actual = ccn.evaluate_ccn_history(data, config)
+    np.testing.assert_array_equal(
+        actual.equilibrium_ccn_number_concentration,
+        expected.equilibrium_ccn_number_concentration,
+    )
+    assert not wrapped.cite().snapshots()
+    data.arrays["particle_concentration"][..., 1:] = 0
+    with citations.collect() as single:
+        ccn.evaluate_ccn_history(data, config)
+    assert "particle.activation.ccn" in _uses(single)
+    data.arrays["volume"] = 10**30
+    with citations.collect() as invalid, pytest.raises(TypeError):
+        ccn.evaluate_ccn_history(data, config)
+    assert not invalid.cite().snapshots()
 
 
 def test_ccn_history_stages_all_rows():
