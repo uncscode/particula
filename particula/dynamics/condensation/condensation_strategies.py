@@ -528,6 +528,9 @@ class CondensationStrategy(ABC):
         heat = self._native_latent_heat_values(gas, temperature)
         factors = self._native_heat_factors(gas)
         if factors is not None:
+            # Configuration is valid, but no slots need a vapor factor.
+            if radius.size == 0:
+                return result
             # Retained masses in unrepresented slots have no heat balance.
             equilibrium[particle_data.population[0] == 0] = 0.0
         for source, target in zip(sources, targets, strict=True):
