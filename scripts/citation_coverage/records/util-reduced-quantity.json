@@ -20,7 +20,10 @@
     },
     "get_reduced_value": {
       "decisions": [
-        {"branch": "common path", "status": "no-independent-claim", "reason": "Elementwise product over sum with zero for a vanishing denominator. Shape checks and broadcasting establish no physical meaning for the operands. The caller owns any reduced mass or friction model."}
+        {"branch": "common path", "status": "no-independent-claim", "reason": "Elementwise product over sum. The caller owns any reduced mass or friction model."},
+        {"branch": "zero sum with NumPy inputs", "status": "no-independent-claim", "reason": "For numeric arrays or NumPy scalars, np.where selects zero at a vanishing denominator."},
+        {"branch": "zero sum with Python scalars", "status": "no-independent-claim", "reason": "Python divides before np.where can select zero. Two Python floats or integers with zero sum raise ZeroDivisionError."},
+        {"branch": "incompatible arrays", "status": "no-independent-claim", "reason": "Two arrays with different shapes raise ValueError before reduction."}
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject incompatible inputs."},

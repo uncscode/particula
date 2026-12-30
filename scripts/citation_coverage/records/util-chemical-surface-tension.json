@@ -20,7 +20,7 @@
     },
     "get_chemical_surface_tension": {
       "decisions": [
-        {"branch": "temperature query", "status": "mapped", "scope": "util.chemical.surface_tension", "reason": "Use Chemical.SurfaceTension at each requested temperature in K for surface tension in N/m. Credit the provider on successful evaluation."},
+        {"branch": "temperature query", "status": "mapped", "scope": "util.chemical.surface_tension", "reason": "Use Chemical.SurfaceTension at each requested temperature in K for surface tension in N/m. Credit the software for a complete finite grid at positive finite temperatures. Extrapolation and physical validity are unchecked."},
         {"branch": "underlying data", "status": "unresolved", "reason": "Backend choices can vary. Neither the exact correlation nor a handbook source for its parameters has been established by this wrapper."}
       ],
       "calls": {
