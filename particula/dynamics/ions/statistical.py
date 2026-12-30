@@ -294,16 +294,29 @@ def _apply_event(stage, box, event, columns):
         count[daughter] = amount
 
 
-def _record_race(uses, prefix, fitted):
-    """Count only channels with nonzero width in the sampled distribution."""
+def _record_race(uses, rates, prefix, fitted, ticket=None):
+    """Check the sampled total and any realized selection without new draws."""
+    if uses is None:
+        return
     uses.add("ion.population.direct")
     if prefix[0] > 0:
         uses.add("ion.population.production")
     if prefix[1] > prefix[0]:
         uses.add("ion.population.recombination")
-    # A positive rate can disappear when added to a much larger total.
-    if np.any(fitted.ravel() & (prefix[2:] > prefix[1:-1])):
-        uses.add("ion.attachment.lf2013.centered")
+    scope = "ion.attachment.lf2013.centered"
+    if scope in uses or not np.any(fitted):
+        return
+    # Later bound lanes can erase an earlier fit by rounding. Compare
+    # the same summation order and, for equal totals, the same ticket.
+    without = rates.copy()
+    without[2:][fitted.ravel()] = 0
+    other = np.cumsum(without)
+    if other[-1] != prefix[-1] or (
+        ticket is not None
+        and np.searchsorted(other, ticket, side="right")
+        != np.searchsorted(prefix, ticket, side="right")
+    ):
+        uses.add(scope)
 
 
 def _advance_numpy(
@@ -332,11 +345,10 @@ def _advance_numpy(
                 raise ValueError("invalid ion frequency")
             if total == 0:
                 break
-            if uses is not None:
-                _record_race(uses, prefix, fitted)
             wait = -np.log1p(-get_statistical_ticket(key, counter)) / total
             counter += 1
             if wait > duration - elapsed:
+                _record_race(uses, rates, prefix, fitted)
                 break
             if elapsed + wait <= elapsed:
                 raise ValueError("ion event clock cannot advance")
@@ -345,9 +357,9 @@ def _advance_numpy(
             elapsed += wait
             draw = get_statistical_ticket(key, counter) * total
             counter += 1
-            event = np.searchsorted(
-                prefix, min(draw, np.nextafter(total, 0)), side="right"
-            )
+            ticket = min(draw, np.nextafter(total, 0))
+            event = np.searchsorted(prefix, ticket, side="right")
+            _record_race(uses, rates, prefix, fitted, ticket)
             _apply_event(stage, box, event, columns)
         stage.counters[box] = counter
 
