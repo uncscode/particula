@@ -1731,6 +1731,8 @@ class CondensationLatentHeat(CondensationStrategy):
                 and substeps. A value of 1 selects continuum heat transfer.
                 None shares each radius-dependent vapor transition factor.
                 Thermal accommodation alone does not specify this factor.
+                Without latent heat the factor is retained for restart but
+                leaves the rate unchanged.
         """
         super().__init__(
             molar_mass=molar_mass,

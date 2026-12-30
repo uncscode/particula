@@ -976,14 +976,46 @@ class WarpCondensationExecutionAdapter:
         """
         binding = self.prepare(cast(WarpCondensationExecutionState, state))
         value = binding.execute()
-        provider = getattr(binding.prepared, "provider", None)
-        if provider is not None and int(binding.prepared.failure.numpy()[0]):
-            raise ValueError(provider.failure_message())
+        if getattr(binding.prepared, "failure", None) is not None:
+            from particula.gpu.kernels.condensation import (
+                _check_condensation_failure,
+            )
+
+            _check_condensation_failure(binding.prepared)
         return ExecutionResult(
             state,
             (),
             MutationDeclaration(frozenset({MutationScope.STATE})),
             BackendResult(value),
+        )
+
+
+def _validate_warp_heat_sidecars(
+    state: WarpCondensationState,
+    configuration: CondensationConfiguration,
+    device: Any,
+) -> None:
+    """Check full-gas heat inputs before resolving the native kernel."""
+    import warp as wp
+
+    if configuration.latent_heat:
+        if state.latent_heat is None:
+            raise ValueError("latent_heat is required by the selected profile.")
+        _validate_array(
+            "latent_heat",
+            state.latent_heat,
+            wp.float64,
+            (cast(Any, state.gas).concentration.shape[1],),
+            device,
+        )
+
+    if state.heat_transition_factor is not None:
+        _validate_array(
+            "heat_transition_factor",
+            state.heat_transition_factor,
+            wp.float64,
+            (cast(Any, state.gas).concentration.shape[1],),
+            device,
         )
 
 
@@ -1006,16 +1038,7 @@ def _validate_selected_warp_sidecars(
 
     species = cast(Any, state.particles).masses.shape[2]
     device = cast(Any, state.particles).masses.device
-    if configuration.latent_heat:
-        if state.latent_heat is None:
-            raise ValueError("latent_heat is required by the selected profile.")
-        _validate_array(
-            "latent_heat",
-            state.latent_heat,
-            wp.float64,
-            (cast(Any, state.gas).concentration.shape[1],),
-            device,
-        )
+    _validate_warp_heat_sidecars(state, configuration, device)
 
     requires_activity_surface = (
         configuration.activity_mode.value in ("kappa", "bat", "prepared")

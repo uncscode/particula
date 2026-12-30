@@ -444,8 +444,13 @@ def test_graph_lifetime_ends_on_uncapture_and_close():
 
 @pytest.mark.parametrize("mode", ["serial", "chunked"])
 @pytest.mark.parametrize("factor", [None, 0.35])
-def test_fixed_condensation_policy_resume(device, mode, factor):
+def test_fixed_condensation_policy_resume(device, mode, factor, tmp_path):
     """Captured and resumed calls retain the selected summation order."""
+    from particula.execution.checkpoint_io import (
+        load_checkpoint,
+        save_checkpoint,
+    )
+
     initial, process, dt = scenario("condensation")
     process.condensation_strategy.heat_transition_factor = factor
     with process.prepare(
@@ -454,7 +459,9 @@ def test_fixed_condensation_policy_resume(device, mode, factor):
         if device != "cpu":
             original.capture()
         original.run(2)
-        saved = original.checkpoint()
+        path = tmp_path / "condensation.npz"
+        save_checkpoint(original.checkpoint(), path)
+        saved = load_checkpoint(path)
         assert saved.processes[0].values["reduction"] == mode
         if factor is not None:
             assert (

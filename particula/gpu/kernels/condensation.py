@@ -41,9 +41,8 @@ except ImportError as exc:  # pragma: no cover - handled via import guards
     ) from exc
 
 from particula.gpu.dynamics.condensation_funcs import (
-    _mass_transfer_rate_latent_heat_wp,
     _thermal_conductivity_wp,
-    _thermal_diffusion_term_wp,
+    _transition_rate_wp,
     effective_surface_tension_wp,
     first_order_mass_transport_k_wp,
     mass_transfer_rate_wp,
@@ -698,7 +697,7 @@ def _condensation_mass_transfer_impl(  # noqa: C901
                 gas_constant,
             )
         else:
-            mass_rate = _mass_transfer_rate_latent_heat_wp(
+            mass_rate = _transition_rate_wp(
                 pressure_delta,
                 mass_transport,
                 temperature_value,
@@ -706,14 +705,12 @@ def _condensation_mass_transfer_impl(  # noqa: C901
                 species_latent_heat,
                 thermal_conductivity,
                 surface_vapor_pressure,
-                _thermal_diffusion_term_wp(
-                    diffusion_value,
-                    transition,
-                    heat_transition_factor,
-                    independent_heat,
-                    gas_idx,
-                ),
+                diffusion_value,
                 gas_constant,
+                transition,
+                heat_transition_factor,
+                independent_heat,
+                gas_idx,
             )
         mass_transfer[box_idx, particle_idx, 0] = mass_rate * time_step
         return
@@ -860,7 +857,7 @@ def _condensation_mass_transfer_impl(  # noqa: C901
                 gas_constant,
             )
         else:
-            mass_rate = _mass_transfer_rate_latent_heat_wp(
+            mass_rate = _transition_rate_wp(
                 pressure_delta,
                 mass_transport,
                 temperature_value,
@@ -868,14 +865,12 @@ def _condensation_mass_transfer_impl(  # noqa: C901
                 species_latent_heat,
                 thermal_conductivity,
                 surface_vapor_pressure,
-                _thermal_diffusion_term_wp(
-                    diffusion_value,
-                    transition,
-                    heat_transition_factor,
-                    independent_heat,
-                    gas_idx,
-                ),
+                diffusion_value,
                 gas_constant,
+                transition,
+                heat_transition_factor,
+                independent_heat,
+                gas_idx,
             )
         mass_transfer[box_idx, particle_idx, species_idx] = (
             mass_rate * time_step
@@ -1019,6 +1014,8 @@ def _mapped_condensation_mass_transfer_kernel(  # noqa: C901
     kelvin_density: wp.float64,
     heat_transition_factor: Any,
     independent_heat: wp.int32,
+    partitioning: Any,
+    failure: wp.array(dtype=wp.int32),  # type: ignore[valid-type]
 ) -> None:
     """Compute particle-ordered proposals from full-gas mapped sources."""
     box_idx, particle_idx = wp.tid()  # type: ignore[misc]
@@ -1056,6 +1053,17 @@ def _mapped_condensation_mass_transfer_kernel(  # noqa: C901
         box_idx,
         particle_idx,
     )
+    if independent_heat != 0:
+        for material in range(masses.shape[2]):
+            source = particle_to_gas[material]
+            if source >= 0 and partitioning[box_idx, source] == 1:
+                if not wp.isfinite(
+                    mass_transfer[box_idx, particle_idx, material]
+                ):
+                    wp.atomic_cas(failure, 0, 0, 15)
+                    mass_transfer[box_idx, particle_idx, material] = wp.float64(
+                        0.0
+                    )
 
 
 @wp.kernel  # pragma: no cover - device kernels execute outside Python coverage
@@ -3060,6 +3068,8 @@ def _prepare_condensation_step_gpu(  # noqa: C901
     )
 
     if activity_surface is None or activity_surface.provider is None:
+        if heat_transition_factor is not None:
+            return replace(call, failure=wp.zeros(1, dtype=int, device=device))
         return call
     from particula.gpu.kernels.activity_guard import BoxFluxGuard
 
@@ -3113,6 +3123,18 @@ def _commit_provider_step(
     i = wp.tid()
     if failure[0] == 0:
         live[i] = staged[i]
+
+
+def _check_condensation_failure(call):
+    """Read the direct step status only at a synchronous API boundary."""
+    if call.failure is not None:
+        code = int(call.failure.numpy()[0])
+        if code == 15:
+            raise ValueError(
+                "Thermal resistance factor must be positive and finite"
+            )
+        if code and call.provider is not None:
+            raise ValueError(call.provider.failure_message())
 
 
 def _enqueue_prepared_condensation_call(p):
@@ -3182,6 +3204,8 @@ def _get_mapped_proposal_inputs(
         wp.float64(p.kelvin_density),
         p.heat_transition_factor,
         p.independent_heat,
+        p.gas_partitioning,
+        p.failure,
     ]
 
 
@@ -3475,8 +3499,10 @@ def condensation_step_gpu(
 
     Each of four equal substeps updates particles and gas together, so later
     proposals use the remaining vapor. Preparation validates caller-owned
-    buffers before mutation. Use the transfer and energy outputs only after
-    successful completion.
+    buffers before mutation. With independent heat factors, the direct call
+    reads a device status after execution. A nonpositive or nonfinite
+    resistance raises ValueError. Earlier substeps may have committed.
+    Use the transfer and energy outputs only after successful completion.
 
     Args:
         particles: GPU-resident particle data container.
@@ -3548,6 +3574,5 @@ def condensation_step_gpu(
         algorithm_mode=algorithm_mode,
     )
     result = _enqueue_prepared_condensation_call(call)
-    if call.provider is not None and int(call.failure.numpy()[0]):
-        raise ValueError(call.provider.failure_message())
+    _check_condensation_failure(call)
     return result

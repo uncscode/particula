@@ -1082,3 +1082,31 @@ def test_invalid_kappa_plan_preserves_multibox_inventory(field, value, message):
     np.testing.assert_array_equal(
         state.gas.concentration, before.gas.concentration
     )
+
+
+@pytest.mark.parametrize("mode", ["optimized", "mixed_precision"])
+def test_blocked_independent_heat_preserves_small_finite_rates(mode):
+    """Small heat factors must not overflow the blocked intermediate."""
+    state, strategy = _multivapor_fixture(
+        # Keep per-particle rates above the subnormal rounding floor.
+        boxes=1,
+        slots=25_000,
+        n_vol=4,
+        n_mat=4,
+        latent=True,
+        ratio=1e6,
+    )
+    strategy.heat_transition_factor = 1e-306
+    expected = par.dynamics.MassCondensation(
+        strategy, algorithm_mode="reference"
+    ).rate(state)
+    actual = par.dynamics.MassCondensation(strategy, algorithm_mode=mode).rate(
+        state
+    )
+    assert np.all(expected > 0)
+    np.testing.assert_allclose(
+        actual,
+        expected,
+        atol=0,
+        rtol=2e-5 if mode == "mixed_precision" else 1e-12,
+    )

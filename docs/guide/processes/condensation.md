@@ -503,7 +503,8 @@ energy_released = latent.last_latent_heat_energy  # total energy [J]
 
 To vary mass accommodation while holding heat conductance fixed, set
 `heat_transition_factor` on the strategy or in the factory parameters.
-The builder exposes `set_heat_transition_factor`. Supply a dimensionless factor in (0, 1] for all gases
+The builder exposes `set_heat_transition_factor`. Supply one dimensionless
+factor in (0, 1] for all gases
 or a vector in full gas order. A value of 1 gives continuum heat transfer.
 The factor stays fixed across radii and substeps. Omitting it shares the
 vapor factor, which changes with radius and mass accommodation.
@@ -521,9 +522,16 @@ with broadcastable `vapor_transition_factor` and `heat_transition_factor`
 arrays. Use the same vapor factor already included in
 `first_order_mass_transport`, with bulk diffusivity and conductivity.
 [Equation 5](../../theory/dynamics/condensation-equations.md) shows why the
-ratio only enters the heat correction. Changing the factor changes the
-rate and requires a fresh simulation. Default checkpoints retain their
-existing identity.
+ratio only enters the heat correction. A prescribed heat factor is part
+of the checkpoint configuration even if latent heat is disabled. It has
+no effect on isothermal rates. Start a new simulation to change the
+factor. Default checkpoints retain their existing identity.
+
+The linearized resistance must stay positive and finite. For example,
+if `L < R T / M`, a very small heat factor can make the resistance
+nonpositive. Independent heat transfer then raises an error on CPU and
+in direct Warp calls. Prepared Warp runs report it on synchronization.
+Earlier substeps may already have run.
 
 When neither a `latent_heat_strategy` nor a positive scalar `latent_heat`
 fallback is configured, the step follows the isothermal path and reports

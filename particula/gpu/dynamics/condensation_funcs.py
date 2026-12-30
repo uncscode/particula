@@ -136,20 +136,6 @@ def _thermal_resistance_factor_wp(
 
 
 @wp.func
-def _thermal_diffusion_term_wp(
-    diffusion: wp.float64,
-    vapor_factor: wp.float64,
-    heat_factors: wp.array(dtype=wp.float64),  # type: ignore[valid-type]
-    independent: wp.int32,
-    source: int,
-) -> wp.float64:
-    """Scale D in the thermal term only. Transport already includes f_v."""
-    if independent != 0:
-        return diffusion * (vapor_factor / heat_factors[source])
-    return diffusion
-
-
-@wp.func
 def _mass_transfer_rate_latent_heat_wp(
     pressure_delta: wp.float64,
     first_order_mass_transport: wp.float64,
@@ -224,6 +210,51 @@ def _mass_transfer_rate_latent_heat_wp(
     if not wp.isfinite(corrected_rate):
         return isothermal_rate
     return corrected_rate
+
+
+@wp.func
+def _transition_rate_wp(
+    delta: wp.float64,
+    transport: wp.float64,
+    temperature: wp.float64,
+    molar: wp.float64,
+    latent: wp.float64,
+    conductivity: wp.float64,
+    surface: wp.float64,
+    diffusion: wp.float64,
+    gas_constant: wp.float64,
+    vapor: wp.float64,
+    heat_factors: wp.array(dtype=wp.float64),  # type: ignore[valid-type]
+    independent: wp.int32,
+    source: int,
+) -> wp.float64:
+    """Return kg/s or flag an invalid independent balance for the caller."""
+    if independent == 0:
+        return _mass_transfer_rate_latent_heat_wp(
+            delta,
+            transport,
+            temperature,
+            molar,
+            latent,
+            conductivity,
+            surface,
+            diffusion,
+            gas_constant,
+        )
+    heat = heat_factors[source]
+    scale = wp.max(vapor, heat)
+    specific = gas_constant / molar
+    sensible = specific * temperature * (heat / scale)
+    excess = (diffusion * latent * surface / temperature / conductivity) * (
+        latent / temperature / specific - wp.float64(1.0)
+    )
+    resistance = sensible + excess * (vapor / scale)
+    if not wp.isfinite(resistance) or resistance <= wp.float64(0.0):
+        return wp.float64(wp.nan)
+    iso = mass_transfer_rate_wp(
+        delta, transport, temperature, molar, gas_constant
+    )
+    return iso * (sensible / resistance)
 
 
 @wp.func
