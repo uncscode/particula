@@ -96,22 +96,37 @@ def test_air_query_checks_the_conversion_used_after_a_callback(
     assert not run.cite().snapshots()
 
 
-def test_failed_or_indirect_gas_queries_do_not_publish():
-    """A rejected conversion and incidental shear work leave no uses."""
-    from particula.dynamics.coagulation.turbulent_shear_kernel import (
-        get_turbulent_shear_kernel_st1956_via_system_state,
-    )
-
+def test_failed_or_empty_gas_queries_do_not_publish():
+    """Rejected and empty queries leave no uses."""
     with citations.collect() as run:
         with pytest.raises(ValueError):
             gas.get_kinematic_viscosity_via_system_state(300, 1.2, -1)
         with pytest.raises(ValueError):
             gas.get_buck_vapor_pressure(300, phase="unknown")
         gas.get_buck_vapor_pressure(np.array([]))
+    assert not run.cite().snapshots()
+
+
+def test_shear_query_publishes_air_uses_only_on_success():
+    """A pair-law failure discards the already computed air viscosity."""
+    from particula.dynamics.coagulation.turbulent_shear_kernel import (
+        get_turbulent_shear_kernel_st1956_via_system_state,
+    )
+
+    with citations.collect() as failed, np.errstate(over="raise"):
+        with pytest.raises(FloatingPointError):
+            get_turbulent_shear_kernel_st1956_via_system_state(
+                np.array([1e200]), 0.01, 300.0, 1.2
+            )
+    assert not failed.cite().snapshots()
+
+    with citations.collect() as air:
+        gas.get_kinematic_viscosity_via_system_state(300.0, 1.2)
+    with citations.collect() as run:
         get_turbulent_shear_kernel_st1956_via_system_state(
             np.array([1e-6]), 0.01, 300.0, 1.2
         )
-    assert not run.cite().snapshots()
+    assert _observed(run) == _observed(air) | {"coagulation.shear.kernel"}
 
 
 @pytest.mark.parametrize(
