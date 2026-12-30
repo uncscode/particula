@@ -25,6 +25,7 @@ from typing import Tuple, Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.dynamics._loss_citations import loss_query
 from particula.particles import (
     get_debye_function,
     get_diffusion_coefficient_via_system_state,
@@ -33,6 +34,7 @@ from particula.particles import (
 from particula.particles.properties.settling_velocity import ShapeFactor
 
 
+@loss_query("wall.spherical", dependencies=("get_debye_function",))
 def get_spherical_wall_loss_coefficient(
     wall_eddy_diffusivity: Union[float, NDArray[np.float64]],
     diffusion_coefficient: Union[float, NDArray[np.float64]],
@@ -199,6 +201,7 @@ def _absorbing_face_velocities(
     )
 
 
+@loss_query("wall.rectangular")
 def get_rectangle_wall_loss_coefficient(
     wall_eddy_diffusivity: Union[float, NDArray[np.float64]],
     diffusion_coefficient: Union[float, NDArray[np.float64]],
@@ -271,6 +274,16 @@ def get_rectangle_wall_loss_coefficient(
 
 
 # pylint: disable=too-many-positional-arguments, too-many-arguments
+@loss_query(
+    "wall.spherical",
+    transport=True,
+    dependencies=(
+        "get_diffusion_coefficient_via_system_state",
+        "get_particle_settling_velocity_via_system_state",
+        "get_spherical_wall_loss_coefficient",
+        "get_debye_function",
+    ),
+)
 def get_spherical_wall_loss_coefficient_via_system_state(
     wall_eddy_diffusivity: float,
     particle_radius: Union[float, NDArray[np.float64]],
@@ -357,6 +370,15 @@ def get_spherical_wall_loss_coefficient_via_system_state(
 
 
 # pylint: disable=too-many-positional-arguments, too-many-arguments
+@loss_query(
+    "wall.rectangular",
+    transport=True,
+    dependencies=(
+        "get_diffusion_coefficient_via_system_state",
+        "get_particle_settling_velocity_via_system_state",
+        "get_rectangle_wall_loss_coefficient",
+    ),
+)
 def get_rectangle_wall_loss_coefficient_via_system_state(
     wall_eddy_diffusivity: float,
     particle_radius: Union[float, NDArray[np.float64]],
@@ -423,6 +445,7 @@ def get_rectangle_wall_loss_coefficient_via_system_state(
     )
 
 
+@loss_query("wall.cylindrical")
 def get_cylindrical_wall_loss_coefficient(
     wall_eddy_diffusivity: float,
     diffusion_coefficient: Union[float, NDArray[np.float64]],

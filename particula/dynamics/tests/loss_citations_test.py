@@ -1,0 +1,147 @@
+"""Separate direct deposition and dilution evidence from unobserved updates."""
+
+import numpy as np
+import pytest
+from particula import citations, dynamics
+from particula.dynamics import dilution
+from particula.dynamics.properties import wall_loss_coefficient as wall
+from particula.dynamics.tests.dilution_test import _make_aerosol
+from particula.dynamics.wall_loss import CoupledRectangularWallLossStrategy
+
+
+def _observed(run):
+    return set(run.cite().snapshots()[0].data()["observed"])
+
+
+def test_same_loss_rate_selects_only_the_evaluated_model():
+    """Use projected area over volume to match three first-order rates."""
+    number = 1e6
+    speed = 1e-4
+    with citations.collect() as sphere:
+        spherical = dynamics.get_spherical_wall_loss_coefficient(
+            0.0, 5e-6, speed, 0.75
+        )
+    with citations.collect() as box:
+        rectangular = dynamics.get_rectangle_wall_loss_coefficient(
+            0.0, 5e-6, speed, (1.5, 2.0, 1.0)
+        )
+    with citations.collect() as air:
+        frequency = dynamics.get_volume_dilution_coefficient(3.0, 3e-4)
+        rate = dynamics.get_dilution_rate(frequency, number)
+    np.testing.assert_allclose(
+        [-spherical * number, -rectangular * number, rate], -100.0, rtol=1e-14
+    )
+    assert _observed(sphere) == {"wall.spherical"}
+    assert _observed(box) == {"wall.rectangular"}
+    assert _observed(air) == {"dilution.exchange", "dilution.rate"}
+    for run in (sphere, box):
+        assert "Crump1981Deposition" in run.cite().data()["works"]
+        assert "Persily1988AirExchange" not in run.cite().data()["works"]
+    assert "Crump1982Vessels" in sphere.cite().data()["works"]
+    assert "Crump1982Vessels" not in box.cite().data()["works"]
+    assert "Persily1988AirExchange" in air.cite().data()["works"]
+    assert "Crump1981Deposition" not in air.cite().data()["works"]
+
+
+def test_supplied_constants_do_not_identify_their_source():
+    """The cylinder accepts transport and decay accepts a frequency."""
+    with citations.collect() as cylinder:
+        wall.get_cylindrical_wall_loss_coefficient(0.1, 2e-9, 0.0, 1.0, 2.0)
+    with citations.collect() as decay:
+        result = dilution.get_dilution_step(0.1, np.array([2.0, 3.0]), 10.0)
+    np.testing.assert_array_equal(result, np.array([2.0, 3.0]) * np.exp(-1.0))
+    assert _observed(cylinder) == {"wall.cylindrical"}
+    assert _observed(decay) == {"dilution.decay"}
+
+
+@pytest.mark.parametrize(
+    "query, geometry, scope",
+    [
+        (dynamics.get_spherical_wall_loss_rate, 0.5, "wall.spherical"),
+        (
+            dynamics.get_rectangle_wall_loss_rate,
+            (1.0, 2.0, 3.0),
+            "wall.rectangular",
+        ),
+    ],
+)
+def test_system_rate_reuses_contributing_transport(query, geometry, scope):
+    """Both terms use gas and slip, only diffusion uses computed mobility."""
+    args = (np.array([1e-7, 3e-7]), 1000.0, 1e6, 298.0, 101325.0, geometry)
+    expected = query(0.01, *args)
+    with citations.collect() as mixed:
+        actual = query(0.01, *args)
+    np.testing.assert_array_equal(actual, expected)
+    assert {
+        scope,
+        "gas.viscosity.sutherland.numpy",
+        "gas.mean_free_path.numpy",
+        "particle.transport.slip.numpy",
+        "particle.transport.knudsen.numpy",
+        "particle.transport.mobility.numpy",
+    } <= _observed(mixed)
+    assert "Davies1945Resistance" in mixed.cite().data()["works"]
+    with citations.collect() as settling:
+        query(0.0, *args)
+    assert scope in _observed(settling)
+    assert "particle.transport.mobility.numpy" not in _observed(settling)
+
+
+def test_failed_or_opaque_calls_cannot_publish_intermediate_credit(monkeypatch):
+    """Discard an evaluated coefficient if multiplication fails downstream."""
+    with citations.collect() as run:
+        with pytest.raises(ValueError):
+            dynamics.get_spherical_wall_loss_rate(
+                0.1,
+                np.array([1e-7, 2e-7]),
+                1000.0,
+                np.ones(3),
+                298.0,
+                101325.0,
+                0.5,
+            )
+        with pytest.raises(ValueError):
+            dilution.get_dilution_step(0.1, 2.0, -1.0)
+        dilution.get_dilution_rate(0.1, np.empty(0))
+        wall.get_spherical_wall_loss_coefficient(0.0, 1.0, np.nan, 1.0)
+        wall.get_rectangle_wall_loss_coefficient(
+            0.1, 1.0, 0.0, (-1.0, 1.0, 1.0)
+        )
+        monkeypatch.setattr(
+            wall,
+            "get_diffusion_coefficient_via_system_state",
+            lambda **kwargs: 2e-9,
+        )
+        wall.get_spherical_wall_loss_coefficient_via_system_state(
+            0.01, 1e-7, 1000.0, 298.0, 101325.0, 0.5
+        )
+    assert not run.cite().snapshots()
+
+
+def test_preflight_and_electric_models_do_not_claim_standalone_queries():
+    """Avoid incidental credit from staged decay or a neutral baseline."""
+    coupled = CoupledRectangularWallLossStrategy(
+        0.1, (1.0, 2.0, 3.0), field_axis="x", wall_electric_field=100.0
+    )
+    aerosol = _make_aerosol()
+    with citations.collect() as run:
+        dynamics.DilutionStrategy(0.1).rate(aerosol)
+        coupled.compute_coefficient_from_arrays(
+            np.array([1e-7]),
+            np.array([1000.0]),
+            np.array([1.0]),
+            298.0,
+            101325.0,
+        )
+        dynamics.get_charged_wall_loss_rate(
+            0.1,
+            np.array([1e-7]),
+            np.array([1000.0]),
+            1e6,
+            np.array([1.0]),
+            298.0,
+            101325.0,
+            "spherical",
+            chamber_radius=0.5,
+        )
+    assert not run.cite().snapshots()

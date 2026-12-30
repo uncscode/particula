@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/wall_loss/rate.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "chamber-loss/methods.json",
+  "imports": [
+    "from numpy.typing import NDArray",
+    "from particula.dynamics._loss_citations import wall_rate",
+    "from particula.dynamics.properties.wall_loss_coefficient import get_rectangle_wall_loss_coefficient_via_system_state, get_spherical_wall_loss_coefficient_via_system_state",
+    "from particula.dynamics.wall_loss.wall_loss_strategies import ChargedWallLossStrategy",
+    "from particula.particles.properties.settling_velocity import ShapeFactor",
+    "from typing import Tuple, Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "<module>", "status": "no-independent-claim", "reason": "Neutral standalone queries stage coefficient evidence until multiplication succeeds. Strategy execution is separate."}
+      ],
+      "calls": {}
+    },
+    "get_spherical_wall_loss_rate": {
+      "decisions": [
+        {"branch": "signed particle loss", "status": "mapped", "reason": "Multiply spherical system-state k in s⁻¹ by negative particle concentration in m⁻³. Inherit the computed transport only on success.", "scope": "wall.spherical"}
+      ],
+      "calls": {
+        "get_spherical_wall_loss_coefficient_via_system_state": {"status": "reviewed", "reason": "Spherical Debye coefficient including projected-area settling."},
+        "wall_rate": {"status": "reviewed", "reason": "Stage direct query evidence separately from numerical work."}
+      }
+    },
+    "get_rectangle_wall_loss_rate": {
+      "decisions": [
+        {"branch": "signed particle loss", "status": "mapped", "reason": "Multiply box system-state k in s⁻¹ by negative particle concentration in m⁻³. Do not infer a spherical geometry.", "scope": "wall.rectangular"}
+      ],
+      "calls": {
+        "get_rectangle_wall_loss_coefficient_via_system_state": {"status": "reviewed", "reason": "Rectangular opposing-face coefficient including floor and ceiling."},
+        "wall_rate": {"status": "reviewed", "reason": "Stage direct query evidence separately from numerical work."}
+      }
+    },
+    "get_charged_wall_loss_rate": {
+      "decisions": [
+        {"branch": "charged rate", "status": "pending", "reason": "Construct the charged strategy with explicit geometry and charge and multiply by negative concentration. No coupled film or automatic charged attribution. Nonzero scalar charge with scalar radius can reach a zero-dimensional array length error in the pair helper.", "scope": "wall.charged"}
+      ],
+      "calls": {
+        "ChargedWallLossStrategy": {"status": "reviewed", "reason": "Configure the named strategy or builder without evaluating a loss law."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy asarray for local array arithmetic or validation."},
+        "strategy.compute_coefficient_from_arrays": {"status": "reviewed", "reason": "Dispatch the explicit charge vector to the strategy. Selection alone cannot verify the full model."}
+      }
+    }
+  }
+}

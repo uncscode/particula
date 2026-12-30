@@ -9,6 +9,7 @@ from typing import Tuple, Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.dynamics._loss_citations import wall_rate
 from particula.dynamics.properties.wall_loss_coefficient import (
     get_rectangle_wall_loss_coefficient_via_system_state,
     get_spherical_wall_loss_coefficient_via_system_state,
@@ -20,6 +21,7 @@ from particula.particles.properties.settling_velocity import ShapeFactor
 
 
 # pylint: disable=too-many-positional-arguments, too-many-arguments
+@wall_rate("get_spherical_wall_loss_coefficient_via_system_state")
 def get_spherical_wall_loss_rate(
     wall_eddy_diffusivity: float,
     particle_radius: Union[float, NDArray[np.float64]],
@@ -86,6 +88,7 @@ def get_spherical_wall_loss_rate(
 
 
 # pylint: disable=too-many-positional-arguments, too-many-arguments
+@wall_rate("get_rectangle_wall_loss_coefficient_via_system_state")
 def get_rectangle_wall_loss_rate(
     wall_eddy_diffusivity: float,
     particle_radius: Union[float, NDArray[np.float64]],

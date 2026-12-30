@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/wall_loss/_native.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "chamber-loss/methods.json",
+  "imports": [
+    "from .wall_loss_strategies import get_particle_resolved_wall_loss_step",
+    "from numbers import Real",
+    "from numpy.typing import NDArray",
+    "from particula.particles._population import slot_density",
+    "from particula.particles.particle_data import ParticleData",
+    "from typing import Any",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "<module>", "status": "no-independent-claim", "reason": "Single-box CPU strategy execution is outside direct query capture. Custom strategies and device kernels remain unqualified."}
+      ],
+      "calls": {}
+    },
+    "_scalar": {
+      "decisions": [
+        {"branch": "scalar", "status": "no-independent-claim", "reason": "Validate scalar environmental and time controls."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "float": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy isfinite for local array arithmetic or validation."}
+      }
+    },
+    "validate": {
+      "decisions": [
+        {"branch": "validate", "status": "no-independent-claim", "reason": "Check native distribution, storage and derived material quantities for one box."}
+      ],
+      "calls": {
+        "(particle.masses / particle.density).sum": {"status": "reviewed", "reason": "Sum species volumes for the physical particle."},
+        "TypeError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "_scalar": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
+        "all": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "np.all": {"status": "reviewed", "reason": "NumPy all for local array arithmetic or validation."},
+        "np.any": {"status": "reviewed", "reason": "NumPy any for local array arithmetic or validation."},
+        "np.errstate": {"status": "reviewed", "reason": "NumPy errstate for local array arithmetic or validation."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy isfinite for local array arithmetic or validation."},
+        "particle.masses.sum": {"status": "reviewed", "reason": "Sum particle species masses to derive effective density."},
+        "particle.validate_representation": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
+        "slot_density": {"status": "reviewed", "reason": "Convert represented population to density per air volume."},
+        "strategy._validate_configuration": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
+      }
+    },
+    "coefficient": {
+      "decisions": [
+        {"branch": "coefficient", "status": "no-independent-claim", "reason": "Select positive radii and filter inactive resolved slots unless explicitly included. Dispatch charge-aware or neutral arrays, check shape and finite nonnegative values, then scatter. Empty selections return zeros."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "hasattr": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "np.all": {"status": "reviewed", "reason": "NumPy all for local array arithmetic or validation."},
+        "np.any": {"status": "reviewed", "reason": "NumPy any for local array arithmetic or validation."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy asarray for local array arithmetic or validation."},
+        "np.iscomplexobj": {"status": "reviewed", "reason": "NumPy iscomplexobj for local array arithmetic or validation."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy isfinite for local array arithmetic or validation."},
+        "np.issubdtype": {"status": "reviewed", "reason": "NumPy issubdtype for local array arithmetic or validation."},
+        "np.zeros": {"status": "reviewed", "reason": "NumPy zeros for local array arithmetic or validation."},
+        "strategy._select_bins": {"status": "reviewed", "reason": "Match per-bin settings to the selected slots."},
+        "strategy.compute_coefficient_from_arrays": {"status": "reviewed", "reason": "Dispatch the explicit charge vector to the strategy. Selection alone cannot verify the full model."},
+        "strategy.loss_coefficient_for_particles": {"status": "reviewed", "reason": "Evaluate a neutral strategy on selected radii and densities."},
+        "validate": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
+      }
+    },
+    "rate": {
+      "decisions": [
+        {"branch": "rate", "status": "no-independent-claim", "reason": "Multiply the slot density or radius PDF density by the negative coefficient in s⁻¹."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "coefficient": {"status": "reviewed", "reason": "Validate and scatter active particle coefficients in s⁻¹."},
+        "np.all": {"status": "reviewed", "reason": "NumPy all for local array arithmetic or validation."},
+        "np.errstate": {"status": "reviewed", "reason": "NumPy errstate for local array arithmetic or validation."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy isfinite for local array arithmetic or validation."},
+        "slot_density": {"status": "reviewed", "reason": "Convert represented population to density per air volume."}
+      }
+    },
+    "_storage": {
+      "decisions": [
+        {"branch": "storage", "status": "no-independent-claim", "reason": "Check writable destinations and reject aliases."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "any": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "enumerate": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "fields.append": {"status": "reviewed", "reason": "Stage local storage without changing the physical law."},
+        "getattr": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "np.shares_memory": {"status": "reviewed", "reason": "NumPy shares_memory for local array arithmetic or validation."}
+      }
+    },
+    "step": {
+      "decisions": [
+        {"branch": "fixed grid", "status": "no-independent-claim", "reason": "Discrete counts and continuous dN/dr take a forward Euler step. Reject a negative or nonfinite candidate before copying. A zero interval or empty population does not advance."},
+        {"branch": "whole resolved slots", "status": "pending", "reason": "Neutral draws include positive-radius carriers. Charge-aware draws require occupied slots. Clear masses and charge on removal. The whole-slot survival rule is distinct from statistical member thinning.", "scope": "wall.resolved"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "_scalar": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
+        "_storage": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
+        "callable": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "coefficient": {"status": "reviewed", "reason": "Validate and scatter active particle coefficients in s⁻¹."},
+        "get_particle_resolved_wall_loss_step": {"status": "reviewed", "reason": "One Bernoulli survival draw per selected slot."},
+        "getattr": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "hasattr": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "np.all": {"status": "reviewed", "reason": "NumPy all for local array arithmetic or validation."},
+        "np.any": {"status": "reviewed", "reason": "NumPy any for local array arithmetic or validation."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy asarray for local array arithmetic or validation."},
+        "np.copyto": {"status": "reviewed", "reason": "NumPy copyto for local array arithmetic or validation."},
+        "np.errstate": {"status": "reviewed", "reason": "NumPy errstate for local array arithmetic or validation."},
+        "np.exp": {"status": "reviewed", "reason": "NumPy exp for local array arithmetic or validation."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy isfinite for local array arithmetic or validation."},
+        "np.zeros": {"status": "reviewed", "reason": "NumPy zeros for local array arithmetic or validation."},
+        "particle.charge.copy": {"status": "reviewed", "reason": "Stage local storage without changing the physical law."},
+        "particle.masses.copy": {"status": "reviewed", "reason": "Stage local storage without changing the physical law."},
+        "slot_density": {"status": "reviewed", "reason": "Convert represented population to density per air volume."},
+        "strategy.random_generator.binomial": {"status": "reviewed", "reason": "One Bernoulli survival draw per selected slot."},
+        "validate": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
+      }
+    }
+  }
+}

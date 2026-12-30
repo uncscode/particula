@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/properties/wall_loss_coefficient.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "chamber-loss/methods.json",
+  "imports": [
+    "from numpy.typing import NDArray",
+    "from particula.dynamics._loss_citations import loss_query",
+    "from particula.particles import get_debye_function, get_diffusion_coefficient_via_system_state, get_particle_settling_velocity_via_system_state",
+    "from particula.particles.properties.settling_velocity import ShapeFactor",
+    "from typing import Tuple, Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "<module>", "status": "no-independent-claim", "reason": "Precompute 32 Gauss–Legendre nodes for curved films. A cited title alone provides no evidence."}
+      ],
+      "calls": {
+        "np.polynomial.legendre.leggauss": {"status": "reviewed", "reason": "NumPy polynomial.legendre.leggauss for local array arithmetic or validation."}
+      }
+    },
+    "get_spherical_wall_loss_coefficient": {
+      "decisions": [
+        {"branch": "sphere", "status": "mapped", "reason": "Crump and Seinfeld Eqs. (13)–(17). The Debye argument is πv/(2√(kₑD)). At v = 0 use D₁(0) = 1. At zero transport use 3v/(4R). Units are s⁻¹. Supplied D and v earn no transport credit.", "scope": "wall.spherical"}
+      ],
+      "calls": {
+        "get_debye_function": {"status": "reviewed", "reason": "First-order Debye integral at nonzero diffusion and settling. Numerical quadrature has no separate credit."},
+        "loss_query": {"status": "reviewed", "reason": "Stage direct query evidence separately from numerical work."},
+        "np.any": {"status": "reviewed", "reason": "NumPy any for local array arithmetic or validation."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "NumPy broadcast_arrays for local array arithmetic or validation."},
+        "np.ones_like": {"status": "reviewed", "reason": "NumPy ones_like for local array arithmetic or validation."},
+        "np.sqrt": {"status": "reviewed", "reason": "NumPy sqrt for local array arithmetic or validation."}
+      }
+    },
+    "_curved_film_speed": {
+      "decisions": [
+        {"branch": "surface normals", "status": "pending", "reason": "Average the residual after separating projected drift. Use direction cosine for a sphere and azimuth for a cylinder, truncate the negligible tail and recover neutral speed at zero drift. Quadrature and electric extension remain pending.", "scope": "wall.coupled"}
+      ],
+      "calls": {
+        "np.abs": {"status": "reviewed", "reason": "NumPy abs for local array arithmetic or validation."},
+        "np.arcsin": {"status": "reviewed", "reason": "NumPy arcsin for local array arithmetic or validation."},
+        "np.divide": {"status": "reviewed", "reason": "NumPy divide for local array arithmetic or validation."},
+        "np.expm1": {"status": "reviewed", "reason": "NumPy expm1 for local array arithmetic or validation."},
+        "np.minimum": {"status": "reviewed", "reason": "NumPy minimum for local array arithmetic or validation."},
+        "np.ones_like": {"status": "reviewed", "reason": "NumPy ones_like for local array arithmetic or validation."},
+        "np.sin": {"status": "reviewed", "reason": "NumPy sin for local array arithmetic or validation."},
+        "np.where": {"status": "reviewed", "reason": "NumPy where for local array arithmetic or validation."},
+        "np.zeros_like": {"status": "reviewed", "reason": "NumPy zeros_like for local array arithmetic or validation."},
+        "zip": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."}
+      }
+    },
+    "_absorbing_face_velocities": {
+      "decisions": [
+        {"branch": "opposing absorbing faces", "status": "pending", "reason": "Combine collecting and opposing speeds from the normal flux in Eq. (31). Switch faces with drift sign and retain a small-Péclet expansion. The horizontal electric application and numerical treatment remain pending.", "scope": "wall.coupled"}
+      ],
+      "calls": {
+        "diffusion_speed.copy": {"status": "reviewed", "reason": "Stage local storage without changing the physical law."},
+        "np.abs": {"status": "reviewed", "reason": "NumPy abs for local array arithmetic or validation."},
+        "np.any": {"status": "reviewed", "reason": "NumPy any for local array arithmetic or validation."},
+        "np.divide": {"status": "reviewed", "reason": "NumPy divide for local array arithmetic or validation."},
+        "np.errstate": {"status": "reviewed", "reason": "NumPy errstate for local array arithmetic or validation."},
+        "np.exp": {"status": "reviewed", "reason": "NumPy exp for local array arithmetic or validation."},
+        "np.expm1": {"status": "reviewed", "reason": "NumPy expm1 for local array arithmetic or validation."},
+        "np.where": {"status": "reviewed", "reason": "NumPy where for local array arithmetic or validation."}
+      }
+    },
+    "get_rectangle_wall_loss_coefficient": {
+      "decisions": [
+        {"branch": "six faces", "status": "mapped", "reason": "Weight two vertical pairs by inverse length and width. Add the combined horizontal pair per height, using its diffusive limit at zero settling and floor-only limit at zero mixing. Eq. (31) yields s⁻¹.", "scope": "wall.rectangular"}
+      ],
+      "calls": {
+        "loss_query": {"status": "reviewed", "reason": "Stage direct query evidence separately from numerical work."},
+        "np.abs": {"status": "reviewed", "reason": "NumPy abs for local array arithmetic or validation."},
+        "np.array": {"status": "reviewed", "reason": "NumPy array for local array arithmetic or validation."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "NumPy broadcast_arrays for local array arithmetic or validation."},
+        "np.divide": {"status": "reviewed", "reason": "NumPy divide for local array arithmetic or validation."},
+        "np.full_like": {"status": "reviewed", "reason": "NumPy full_like for local array arithmetic or validation."},
+        "np.sqrt": {"status": "reviewed", "reason": "NumPy sqrt for local array arithmetic or validation."},
+        "np.tanh": {"status": "reviewed", "reason": "NumPy tanh for local array arithmetic or validation."}
+      }
+    },
+    "get_spherical_wall_loss_coefficient_via_system_state": {
+      "decisions": [
+        {"branch": "system state", "status": "mapped", "reason": "Compute D in m²/s and v in m/s with a settling-only shape correction. Use default air viscosity, mean free path, Knudsen and slip. Positive eddy mixing also uses mechanical mobility through D. Only intact native paths qualify.", "scope": "wall.spherical"},
+        {"branch": "transport sources", "status": "outside-scope", "reason": "Reuse the gas and particle transport catalogs. Independent diffusion, settling and shape-factor publications remain with the transport reviews."}
+      ],
+      "calls": {
+        "get_diffusion_coefficient_via_system_state": {"status": "reviewed", "reason": "Brownian diffusion in m²/s from kBT times slip-corrected mobility. Direct system-state queries reuse default air, Knudsen, slip and contributing mobility scopes."},
+        "get_particle_settling_velocity_via_system_state": {"status": "reviewed", "reason": "Settling speed in m/s from slip-corrected Stokes drag with the supplied shape factor. Shares gas and slip inputs. Settling-specific attribution belongs to particle transport."},
+        "get_spherical_wall_loss_coefficient": {"status": "reviewed", "reason": "Spherical Debye coefficient including projected-area settling."},
+        "loss_query": {"status": "reviewed", "reason": "Stage direct query evidence separately from numerical work."}
+      }
+    },
+    "get_rectangle_wall_loss_coefficient_via_system_state": {
+      "decisions": [
+        {"branch": "system state", "status": "mapped", "reason": "Compute D in m²/s and v in m/s with a settling-only shape correction. Use default air viscosity, mean free path, Knudsen and slip. Positive eddy mixing also uses mechanical mobility through D. Only intact native paths qualify.", "scope": "wall.rectangular"},
+        {"branch": "transport sources", "status": "outside-scope", "reason": "Reuse the gas and particle transport catalogs. Independent diffusion, settling and shape-factor publications remain with the transport reviews."}
+      ],
+      "calls": {
+        "get_diffusion_coefficient_via_system_state": {"status": "reviewed", "reason": "Brownian diffusion in m²/s from kBT times slip-corrected mobility. Direct system-state queries reuse default air, Knudsen, slip and contributing mobility scopes."},
+        "get_particle_settling_velocity_via_system_state": {"status": "reviewed", "reason": "Settling speed in m/s from slip-corrected Stokes drag with the supplied shape factor. Shares gas and slip inputs. Settling-specific attribution belongs to particle transport."},
+        "get_rectangle_wall_loss_coefficient": {"status": "reviewed", "reason": "Rectangular opposing-face coefficient including floor and ceiling."},
+        "loss_query": {"status": "reviewed", "reason": "Stage direct query evidence separately from numerical work."}
+      }
+    },
+    "get_cylindrical_wall_loss_coefficient": {
+      "decisions": [
+        {"branch": "closed vertical cylinder", "status": "mapped", "reason": "Eq. (31) gives diffusive side loss proportional to 2/R and the same floor and ceiling law as a box of height H. Use the cap diffusion limit at zero settling.", "scope": "wall.cylindrical"}
+      ],
+      "calls": {
+        "loss_query": {"status": "reviewed", "reason": "Stage direct query evidence separately from numerical work."},
+        "np.abs": {"status": "reviewed", "reason": "NumPy abs for local array arithmetic or validation."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "NumPy broadcast_arrays for local array arithmetic or validation."},
+        "np.divide": {"status": "reviewed", "reason": "NumPy divide for local array arithmetic or validation."},
+        "np.full_like": {"status": "reviewed", "reason": "NumPy full_like for local array arithmetic or validation."},
+        "np.sqrt": {"status": "reviewed", "reason": "NumPy sqrt for local array arithmetic or validation."},
+        "np.tanh": {"status": "reviewed", "reason": "NumPy tanh for local array arithmetic or validation."},
+        "speed.copy": {"status": "reviewed", "reason": "Stage local storage without changing the physical law."}
+      }
+    }
+  }
+}

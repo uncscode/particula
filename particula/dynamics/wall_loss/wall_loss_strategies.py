@@ -29,6 +29,7 @@ from typing import Callable, Tuple, Union, cast
 import numpy as np
 from numpy.typing import NDArray
 
+from particula._citation_guard import unqualified
 from particula.dynamics._settling import SettlingShape
 from particula.dynamics.mass_mobility import MassMobility, MobilityStrategy
 from particula.dynamics.properties.wall_loss_coefficient import (
@@ -465,6 +466,7 @@ class SphericalWallLossStrategy(WallLossStrategy):
         """
         return _native.coefficient(self, particle, temperature, pressure)
 
+    @unqualified
     def loss_coefficient_for_particles(
         self,
         particle_radius: NDArray[np.float64],
@@ -641,6 +643,7 @@ class ChargedWallLossStrategy(WallLossStrategy):
             return float(np.min(self.chamber_dimensions))
         return 1.0
 
+    @unqualified
     def _neutral_coefficient(
         self,
         particle_radius: NDArray[np.float64],
@@ -1062,6 +1065,7 @@ class RectangularWallLossStrategy(WallLossStrategy):
         """
         return _native.coefficient(self, particle, temperature, pressure)
 
+    @unqualified
     def loss_coefficient_for_particles(
         self,
         particle_radius: NDArray[np.float64],
@@ -1118,6 +1122,7 @@ class _CoupledFilm(WallLossStrategy):
             raise ValueError("field_axis must be 'x' or 'y'")
         _native._scalar(self.wall_electric_field, "wall_electric_field")
 
+    @unqualified
     def compute_coefficient_from_arrays(
         self,
         particle_radius: NDArray[np.float64],
@@ -1315,6 +1320,7 @@ class CylindricalWallLossStrategy(WallLossStrategy):
         """
         return _native.coefficient(self, particle, temperature, pressure)
 
+    @unqualified
     def loss_coefficient_for_particles(
         self,
         particle_radius: NDArray[np.float64],
