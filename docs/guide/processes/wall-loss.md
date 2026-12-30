@@ -50,9 +50,10 @@ The upright cylinder coefficient is available from
 `particula.dynamics.properties.wall_loss_coefficient`. The exact dilution
 step in `particula.dynamics.dilution` takes a frequency as given.
 
-Collection covers finite, nonempty native queries. Strategy execution,
-charged corrections, coupled films, statistical survival and device
-kernels remain outside this coverage. The reports do not certify that
+This CPU coverage applies to finite, nonempty native queries. Strategy
+execution, charged corrections, coupled films and CPU statistical survival
+remain outside it. [Warp statistical loss](../gpu/support.md#cite-a-statistical-loss-step)
+has separate evidence for accepted steps. The reports do not certify that
 a well-mixed chamber model applies to a particular experiment.
 
 ## Complete direct-process context

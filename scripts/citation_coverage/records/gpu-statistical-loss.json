@@ -1,0 +1,327 @@
+{
+  "schema_version": 1,
+  "module": "particula/gpu/statistical_loss.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "chamber-loss/methods.json",
+  "imports": [
+    "from particula import _cpu_batch",
+    "from particula._citation_guard import seen_marks",
+    "from particula.citations._collection import mark",
+    "from particula.dynamics.statistical_loss import _restore_loss_box, empty_sink, get_loss_layout, get_stream_keys, validate_process",
+    "from particula.execution.prepared_processes import _wall_loss_plan",
+    "from particula.gpu.kernels import _statistical_loss as kernels",
+    "from particula.gpu.kernels import _statistical_loss_opt as opt_kernels",
+    "from particula.particles._statistical.packet_ops import MIN_POSITIVE_COUNT",
+    "from particula.particles.statistical_archive import pack, unpack",
+    "import json",
+    "import numpy as np",
+    "import warp as wp"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Only the direct Warp loss owner and its prepared single-process caller publish accepted steps. The coupled statistical pipeline shares kernels but bypasses this boundary."}
+      ],
+      "calls": {}
+    },
+    "_validate_algorithm_mode": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Admit reference and optimized implementations without selecting a citation."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid configuration, state or device status."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect or convert controls and state metadata."}
+      }
+    },
+    "_chamber": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "The coupled pipeline and standalone kernel callers consume the configuration alone."}
+      ],
+      "calls": {
+        "_loss_configuration": {"status": "reviewed", "reason": "Translate the admitted strategy into fixed chamber fields."}
+      }
+    },
+    "_loss_configuration": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Keep the input shape for neutral walls. The cylinder uses two horizontal dimensions of 2R. Charged and coupled configurations do not prove an active correction on a live slot."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid configuration, state or device status."},
+        "_wall_loss_plan": {"status": "reviewed", "reason": "Translate the admitted strategy into fixed chamber fields."},
+        "kernels.Chamber": {"status": "reviewed", "reason": "Translate the admitted strategy into fixed chamber fields."},
+        "np.isfinite": {"status": "reviewed", "reason": "Inspect finite values and physical inventory."},
+        "strategy._resolve_electric_field": {"status": "reviewed", "reason": "Resolve the configured field for charged walls without assuming a charged particle."}
+      }
+    },
+    "_record_loss": {
+      "decisions": [
+        {"branch": "dilution.decay", "status": "mapped", "reason": "Positive supplied frequency in s⁻¹ times duration in s. Gas columns decay even for binomial particles. With no gas, require live expected weights. No flow inference.", "scope": "dilution.decay"},
+        {"branch": "wall.spherical", "status": "mapped", "reason": "Live neutral walls only. Thin-layer diffusion plus settling in the sphere. The reference and optimized Debye evaluations differ.", "scope": "wall.spherical"},
+        {"branch": "wall.rectangular", "status": "mapped", "reason": "Live neutral walls only. Area-weighted sides and vertical settling in an upright box.", "scope": "wall.rectangular"},
+        {"branch": "wall.cylindrical", "status": "mapped", "reason": "Live neutral walls only. The equivalent square has side 2R, so 1/L + 1/W = 1/R and the cap term retains the actual height.", "scope": "wall.cylindrical"},
+        {"branch": "loss.statistical.expected", "status": "pending", "reason": "Expected wet weights, including complete removal. No inference about actual draws.", "scope": "loss.statistical.expected"},
+        {"branch": "loss.statistical.binomial", "status": "pending", "reason": "Integral thinning, including deterministic limits. This selects the scheme without asserting ticket consumption.", "scope": "loss.statistical.binomial"},
+        {"branch": "loss.statistical.sink.tiled.cpu", "status": "mapped", "reason": "Warp CPU optimized kernels reduce removed number, masses in kg and signed elementary charges by tile. The gas matrix must share the launch device.", "scope": "loss.statistical.sink.tiled.cpu"},
+        {"branch": "loss.statistical.sink.serial.cpu", "status": "pending", "reason": "Warp CPU reference reduce_sink uses a separate slot loop per field, without the tiled primitives.", "scope": "loss.statistical.sink.serial.cpu"},
+        {"branch": "loss.statistical.sink.tiled.cuda", "status": "mapped", "reason": "CUDA optimized kernels reduce removed number, masses in kg and signed elementary charges by tile. The gas matrix must share the launch device.", "scope": "loss.statistical.sink.tiled.cuda"},
+        {"branch": "loss.statistical.sink.serial.cuda", "status": "pending", "reason": "CUDA reference reduce_sink uses a separate slot loop per field, without the tiled primitives.", "scope": "loss.statistical.sink.serial.cuda"}
+      ],
+      "calls": {
+        "mark": {"status": "reviewed", "reason": "Observe only inside an explicit citation scope."},
+        "np.any": {"status": "reviewed", "reason": "Inspect finite values and physical inventory."},
+        "np.isfinite": {"status": "reviewed", "reason": "Inspect finite values and physical inventory."},
+        "np.isfinite(values[:, :-1]).all": {"status": "reviewed", "reason": "Require finite inventory values."},
+        "seen_marks": {"status": "reviewed", "reason": "Observe only inside an explicit citation scope."}
+      }
+    },
+    "_check_status": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Reject failed device work before carrying forward counts, sampling counters or citations."}
+      ],
+      "calls": {
+        "OverflowError": {"status": "reviewed", "reason": "Reject invalid configuration, state or device status."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid configuration, state or device status."},
+        "len": {"status": "reviewed", "reason": "Traverse fields or bound workspace dimensions."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Locate bad boxes or at-risk survivors."}
+      }
+    },
+    "_read_state": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Check checkpoint geometry, clocks, counts, streams and saved sinks. Validation does not execute a new loss."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid configuration, state or device status."},
+        "_restore_loss_box": {"status": "reviewed", "reason": "Reconstruct wet flanks and check representability of small survivors."},
+        "empty_sink": {"status": "reviewed", "reason": "Allocate extensive budgets per box."},
+        "enumerate": {"status": "reviewed", "reason": "Traverse fields or bound workspace dimensions."},
+        "float": {"status": "reviewed", "reason": "Inspect or convert controls and state metadata."},
+        "get_loss_layout": {"status": "reviewed", "reason": "Read the fixed wet cohort geometry and inventories."},
+        "get_stream_keys": {"status": "reviewed", "reason": "Resolve the logical parcel sampling streams."},
+        "header.tobytes": {"status": "reviewed", "reason": "Encode or read the checkpoint header."},
+        "header.tobytes().decode": {"status": "reviewed", "reason": "Encode or read the checkpoint header."},
+        "int": {"status": "reviewed", "reason": "Inspect or convert controls and state metadata."},
+        "json.loads": {"status": "reviewed", "reason": "Encode or read the checkpoint header."},
+        "k.startswith": {"status": "reviewed", "reason": "Identify checkpoint keys or mode."},
+        "layout.box_arrays": {"status": "reviewed", "reason": "Read the fixed wet cohort geometry and inventories."},
+        "len": {"status": "reviewed", "reason": "Traverse fields or bound workspace dimensions."},
+        "map": {"status": "reviewed", "reason": "Traverse fields or bound workspace dimensions."},
+        "max": {"status": "reviewed", "reason": "Traverse fields or bound workspace dimensions."},
+        "mode_arr.item": {"status": "reviewed", "reason": "Identify checkpoint keys or mode."},
+        "np.any": {"status": "reviewed", "reason": "Inspect finite values and physical inventory."},
+        "np.array_equal": {"status": "reviewed", "reason": "Prepare or compare the host array representation."},
+        "np.isfinite": {"status": "reviewed", "reason": "Inspect finite values and physical inventory."},
+        "np.isfinite(count).all": {"status": "reviewed", "reason": "Require finite inventory values."},
+        "np.isfinite(observed).all": {"status": "reviewed", "reason": "Require finite inventory values."},
+        "range": {"status": "reviewed", "reason": "Traverse fields or bound workspace dimensions."},
+        "set": {"status": "reviewed", "reason": "Inspect or convert controls and state metadata."},
+        "sink.items": {"status": "reviewed", "reason": "Read or assemble sink and state fields."},
+        "state.items": {"status": "reviewed", "reason": "Read or assemble sink and state fields."},
+        "unpack": {"status": "reviewed", "reason": "Validate or reconstruct the checkpoint carrier."}
+      }
+    },
+    "WarpStatisticalLoss": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Own wet cohort counts, shape data and the saved sink."}
+      ],
+      "calls": {}
+    },
+    "WarpStatisticalLoss.__init__": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Upload wet flank mass in kg, density in kg/m³, equivalent radius in m and count and charge arrays. Padding is inactive."}
+      ],
+      "calls": {
+        "(wet / density).sum": {"status": "reviewed", "reason": "Reduce cohort mass, volume or occupied fractions for geometry and resolution checks."},
+        "_validate_algorithm_mode": {"status": "reviewed", "reason": "Validate controls or bind the requested forcing."},
+        "empty_sink": {"status": "reviewed", "reason": "Allocate extensive budgets per box."},
+        "endpoints.sum": {"status": "reviewed", "reason": "Reduce cohort mass, volume or occupied fractions for geometry and resolution checks."},
+        "enumerate": {"status": "reviewed", "reason": "Traverse fields or bound workspace dimensions."},
+        "get_loss_layout": {"status": "reviewed", "reason": "Read the fixed wet cohort geometry and inventories."},
+        "get_stream_keys": {"status": "reviewed", "reason": "Resolve the logical parcel sampling streams."},
+        "get_stream_keys(particles, stream_keys).copy": {"status": "reviewed", "reason": "Detach an input, snapshot or result array."},
+        "len": {"status": "reviewed", "reason": "Traverse fields or bound workspace dimensions."},
+        "max": {"status": "reviewed", "reason": "Traverse fields or bound workspace dimensions."},
+        "members.max": {"status": "reviewed", "reason": "Reduce cohort mass, volume or occupied fractions for geometry and resolution checks."},
+        "np.array": {"status": "reviewed", "reason": "Prepare or compare the host array representation."},
+        "np.cbrt": {"status": "reviewed", "reason": "Recover the spherical wet radius from volume."},
+        "np.errstate": {"status": "reviewed", "reason": "Prepare or compare the host array representation."},
+        "np.zeros": {"status": "reviewed", "reason": "Prepare or compare the host array representation."},
+        "particles.volume.copy": {"status": "reviewed", "reason": "Detach an input, snapshot or result array."},
+        "range": {"status": "reviewed", "reason": "Traverse fields or bound workspace dimensions."},
+        "self._layout.box_arrays": {"status": "reviewed", "reason": "Read the fixed wet cohort geometry and inventories."},
+        "shares[endpoints > 0].min": {"status": "reviewed", "reason": "Reduce cohort mass, volume or occupied fractions for geometry and resolution checks."},
+        "slice": {"status": "reviewed", "reason": "Traverse fields or bound workspace dimensions."},
+        "str": {"status": "reviewed", "reason": "Inspect or convert controls and state metadata."},
+        "wet.sum": {"status": "reviewed", "reason": "Reduce cohort mass, volume or occupied fractions for geometry and resolution checks."},
+        "wp.array": {"status": "reviewed", "reason": "Allocate or reuse device buffers."},
+        "wp.get_device": {"status": "reviewed", "reason": "Resolve the explicit Warp device."}
+      }
+    },
+    "WarpStatisticalLoss._get_opt_scratch": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Reuse device fields with the requested gas shape."}
+      ],
+      "calls": {
+        "wp.empty": {"status": "reviewed", "reason": "Allocate or reuse device buffers."},
+        "wp.empty_like": {"status": "reviewed", "reason": "Allocate or reuse device buffers."},
+        "wp.zeros": {"status": "reviewed", "reason": "Allocate or reuse device buffers."}
+      }
+    },
+    "WarpStatisticalLoss._field_into": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Bind a device field or stage a scalar or vector in scratch."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid configuration, state or device status."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect or convert controls and state metadata."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare or compare the host array representation."},
+        "np.ascontiguousarray": {"status": "reviewed", "reason": "Prepare or compare the host array representation."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "Prepare or compare the host array representation."},
+        "str": {"status": "reviewed", "reason": "Inspect or convert controls and state metadata."},
+        "target.assign": {"status": "reviewed", "reason": "Initialize work arrays or commit gas or stream data."}
+      }
+    },
+    "WarpStatisticalLoss._field": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Validate or upload temperature in K or pressure in Pa."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid configuration, state or device status."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect or convert controls and state metadata."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare or compare the host array representation."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "Prepare or compare the host array representation."},
+        "np.broadcast_to(raw, (self.n_boxes,)).astype": {"status": "reviewed", "reason": "Prepare or compare the host array representation."},
+        "str": {"status": "reviewed", "reason": "Inspect or convert controls and state metadata."},
+        "wp.array": {"status": "reviewed", "reason": "Allocate or reuse device buffers."}
+      }
+    },
+    "WarpStatisticalLoss._forcing": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Admit compatible forcing and a contiguous gas destination in kg/m³ before loss."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid configuration, state or device status."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect or convert controls and state metadata."},
+        "self._field": {"status": "reviewed", "reason": "Validate controls or bind the requested forcing."},
+        "self._field_into": {"status": "reviewed", "reason": "Validate controls or bind the requested forcing."},
+        "str": {"status": "reviewed", "reason": "Inspect or convert controls and state metadata."}
+      }
+    },
+    "WarpStatisticalLoss.step": {
+      "decisions": [
+        {"branch": "admission", "status": "no-independent-claim", "reason": "No step at zero duration. Suppress zero dilution and rejected trials. Require a positive removal or a finite positive surviving minimum for particle evidence, excluding zero and infinity sentinels."},
+        {"branch": "dispatch", "status": "no-independent-claim", "reason": "Both paths read status and totals before committing. Reference uses integrated_loss, apply_survival and reduce_sink. Optimized expected dilution and neutral sphere can fuse survival and reduction. Other optimized paths use reduce_sink_tiled. Binomial paths reserve tickets first."},
+        {"branch": "internal branches", "status": "outside-scope", "reason": "No execution claim for a specific transport, Debye, RNG or electric correction branch inside the device program. A host chamber or a nonzero field alone cannot establish per-member use."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid configuration, state or device status."},
+        "_check_status": {"status": "reviewed", "reason": "Inspect the status before committing any step."},
+        "_cpu_batch.duration": {"status": "reviewed", "reason": "Validate controls or bind the requested forcing."},
+        "_loss_configuration": {"status": "reviewed", "reason": "Translate the admitted strategy into fixed chamber fields."},
+        "_record_loss": {"status": "reviewed", "reason": "Observe only inside an explicit citation scope."},
+        "_restore_loss_box": {"status": "reviewed", "reason": "Reconstruct wet flanks and check representability of small survivors."},
+        "_validate_algorithm_mode": {"status": "reviewed", "reason": "Validate controls or bind the requested forcing."},
+        "any": {"status": "reviewed", "reason": "Traverse fields or bound workspace dimensions."},
+        "empty_sink": {"status": "reviewed", "reason": "Allocate extensive budgets per box."},
+        "float": {"status": "reviewed", "reason": "Inspect or convert controls and state metadata."},
+        "gas_removed.numpy": {"status": "reviewed", "reason": "Read resident state at an explicit host boundary."},
+        "gas_removed.numpy().copy": {"status": "reviewed", "reason": "Detach an input, snapshot or result array."},
+        "getattr": {"status": "reviewed", "reason": "Inspect or convert controls and state metadata."},
+        "int": {"status": "reviewed", "reason": "Inspect or convert controls and state metadata."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect or convert controls and state metadata."},
+        "len": {"status": "reviewed", "reason": "Traverse fields or bound workspace dimensions."},
+        "max": {"status": "reviewed", "reason": "Traverse fields or bound workspace dimensions."},
+        "min": {"status": "reviewed", "reason": "Traverse fields or bound workspace dimensions."},
+        "np.exp": {"status": "reviewed", "reason": "Compute the common expected survival factor for moderate dilution depth."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Locate bad boxes or at-risk survivors."},
+        "np.isfinite": {"status": "reviewed", "reason": "Inspect finite values and physical inventory."},
+        "result[int(box)].numpy": {"status": "reviewed", "reason": "Read resident state at an explicit host boundary."},
+        "self._forcing": {"status": "reviewed", "reason": "Validate controls or bind the requested forcing."},
+        "self._get_opt_scratch": {"status": "reviewed", "reason": "Allocate or reuse device buffers."},
+        "self._layout.box_arrays": {"status": "reviewed", "reason": "Read the fixed wet cohort geometry and inventories."},
+        "sink.items": {"status": "reviewed", "reason": "Read or assemble sink and state fields."},
+        "sink.update": {"status": "reviewed", "reason": "Read or assemble sink and state fields."},
+        "status.numpy": {"status": "reviewed", "reason": "Inspect the status before committing any step."},
+        "status.zero_": {"status": "reviewed", "reason": "Initialize work arrays or commit gas or stream data."},
+        "totals.numpy": {"status": "reviewed", "reason": "Read per-box sinks and the minimum positive survivor count."},
+        "v.copy": {"status": "reviewed", "reason": "Detach an input, snapshot or result array."},
+        "validate_process": {"status": "reviewed", "reason": "Validate controls or bind the requested forcing."},
+        "values[:, -2].copy": {"status": "reviewed", "reason": "Detach an input, snapshot or result array."},
+        "values[:, -3].copy": {"status": "reviewed", "reason": "Detach an input, snapshot or result array."},
+        "values[:, 0].copy": {"status": "reviewed", "reason": "Detach an input, snapshot or result array."},
+        "values[:, 1:-3].copy": {"status": "reviewed", "reason": "Detach an input, snapshot or result array."},
+        "wp.clone": {"status": "reviewed", "reason": "Initialize work arrays or commit gas or stream data."},
+        "wp.copy": {"status": "reviewed", "reason": "Initialize work arrays or commit gas or stream data."},
+        "wp.empty": {"status": "reviewed", "reason": "Allocate or reuse device buffers."},
+        "wp.empty_like": {"status": "reviewed", "reason": "Allocate or reuse device buffers."},
+        "wp.int32": {"status": "reviewed", "reason": "Inspect or convert controls and state metadata."},
+        "wp.launch": {"status": "reviewed", "reason": "Dispatch the selected validation, survival or budget kernel on the bound device."},
+        "wp.launch_tiled": {"status": "reviewed", "reason": "Dispatch fused or separate cooperative particle sink reduction."},
+        "wp.zeros": {"status": "reviewed", "reason": "Allocate or reuse device buffers."}
+      }
+    },
+    "WarpStatisticalLoss.to_cpu": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Rebuild CPU packets from current counts and counters. No new step."}
+      ],
+      "calls": {
+        "_restore_loss_box": {"status": "reviewed", "reason": "Reconstruct wet flanks and check representability of small survivors."},
+        "boxes.append": {"status": "reviewed", "reason": "Read or assemble sink and state fields."},
+        "len": {"status": "reviewed", "reason": "Traverse fields or bound workspace dimensions."},
+        "range": {"status": "reviewed", "reason": "Traverse fields or bound workspace dimensions."},
+        "result.validate_representation": {"status": "reviewed", "reason": "Validate reconstructed CPU packets."},
+        "self._count.numpy": {"status": "reviewed", "reason": "Read resident state at an explicit host boundary."},
+        "self._counter.numpy": {"status": "reviewed", "reason": "Read resident state at an explicit host boundary."},
+        "self._layout.box_arrays": {"status": "reviewed", "reason": "Read the fixed wet cohort geometry and inventories."},
+        "self._layout.template.copy": {"status": "reviewed", "reason": "Detach an input, snapshot or result array."},
+        "tuple": {"status": "reviewed", "reason": "Inspect or convert controls and state metadata."}
+      }
+    },
+    "WarpStatisticalLoss.checkpoint_state": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Freeze geometry, live counts, stream position and diagnostics."}
+      ],
+      "calls": {
+        "arrays.items": {"status": "reviewed", "reason": "Read or assemble sink and state fields."},
+        "json.dumps": {"status": "reviewed", "reason": "Encode or read the checkpoint header."},
+        "json.dumps(header).encode": {"status": "reviewed", "reason": "Encode or read the checkpoint header."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare or compare the host array representation."},
+        "np.frombuffer": {"status": "reviewed", "reason": "Prepare or compare the host array representation."},
+        "np.frombuffer(json.dumps(header).encode(), np.uint8).copy": {"status": "reviewed", "reason": "Detach an input, snapshot or result array."},
+        "pack": {"status": "reviewed", "reason": "Validate or reconstruct the checkpoint carrier."},
+        "self._count.numpy": {"status": "reviewed", "reason": "Read resident state at an explicit host boundary."},
+        "self._count.numpy().copy": {"status": "reviewed", "reason": "Detach an input, snapshot or result array."},
+        "self._counter.numpy": {"status": "reviewed", "reason": "Read resident state at an explicit host boundary."},
+        "self._counter.numpy().copy": {"status": "reviewed", "reason": "Detach an input, snapshot or result array."},
+        "self._key.numpy": {"status": "reviewed", "reason": "Read resident state at an explicit host boundary."},
+        "self._key.numpy().copy": {"status": "reviewed", "reason": "Detach an input, snapshot or result array."},
+        "self.last_sink.items": {"status": "reviewed", "reason": "Read or assemble sink and state fields."},
+        "state.update": {"status": "reviewed", "reason": "Read or assemble sink and state fields."},
+        "value.copy": {"status": "reviewed", "reason": "Detach an input, snapshot or result array."}
+      }
+    },
+    "WarpStatisticalLoss.validate_checkpoint_state": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Validate a saved ledger without selecting a fresh model."}
+      ],
+      "calls": {
+        "_read_state": {"status": "reviewed", "reason": "Validate or reconstruct the checkpoint carrier."}
+      }
+    },
+    "WarpStatisticalLoss.from_checkpoint_state": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Allocate a session and restore the saved arrays. Only a later step can add evidence."}
+      ],
+      "calls": {
+        "_read_state": {"status": "reviewed", "reason": "Validate or reconstruct the checkpoint carrier."},
+        "cls": {"status": "reviewed", "reason": "Validate or reconstruct the checkpoint carrier."},
+        "float": {"status": "reviewed", "reason": "Inspect or convert controls and state metadata."},
+        "name.startswith": {"status": "reviewed", "reason": "Identify checkpoint keys or mode."},
+        "state.items": {"status": "reviewed", "reason": "Read or assemble sink and state fields."},
+        "state['count'].copy": {"status": "reviewed", "reason": "Detach an input, snapshot or result array."},
+        "state['counter'].copy": {"status": "reviewed", "reason": "Detach an input, snapshot or result array."},
+        "value.copy": {"status": "reviewed", "reason": "Detach an input, snapshot or result array."},
+        "wp.array": {"status": "reviewed", "reason": "Allocate or reuse device buffers."}
+      }
+    }
+  }
+}

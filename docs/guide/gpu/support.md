@@ -389,6 +389,29 @@ between statistical source, growth, collision and loss owners, take a native
 snapshot and pass it to the next process. That handoff transfers fitted slots.
 [Particle sources](../processes/nucleation.md#birth-and-emission-into-statistical-particles) · [Wall deposition](../processes/wall-loss.md#wall-deposition-of-statistical-particles) · [Dilution](../processes/dilution.md#dilution-of-a-statistical-parcel)
 
+### Cite a statistical loss step
+
+Import `citations` from `particula`. Wrap a direct `WarpStatisticalLoss.step()`
+or a prepared single-process loss step in `with citations.collect() as run:`.
+Read `run.cite()` after leaving the block. Preparation, snapshots and checkpoint
+restores supply no new loss evidence. Keep device and version information
+with the report.
+
+A positive dilution frequency selects the same exponential decay reference
+as the [CPU calculation](../processes/wall-loss.md#distinguish-deposition-from-dilution)
+for gas or expected particle counts. Binomial particle survival alone
+does not select that reference. For neutral deposition, the report follows
+the chamber shape, including a cylinder evaluated with equivalent box
+widths. Charged and coupled walls receive no geometry credit here.
+
+With live particles, the optimized step credits Warp for the tile reductions
+that sum losses and find the smallest surviving count. The reference step
+loops over slots per field. Its implementation source remains pending, as do
+the wet reconstruction and binomial sampler. The scope suffix distinguishes
+Warp CPU (`.cpu`) from CUDA (`.cuda`). Explicit fallback to a native CPU
+adapter earns only the methods observed in that adapter. Other direct
+kernels and the coupled statistical pipeline remain outside this coverage.
+
 ## Statistical GPU algorithm modes and edge behavior
 
 Statistical GPU runnables, direct carriers, and adaptive condensation owners

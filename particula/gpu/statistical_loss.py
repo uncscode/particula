@@ -6,6 +6,7 @@ import numpy as np
 import warp as wp
 
 from particula import _cpu_batch
+from particula._citation_guard import seen_marks
 from particula.dynamics.statistical_loss import (
     _restore_loss_box,
     empty_sink,
@@ -31,10 +32,15 @@ def _validate_algorithm_mode(algorithm_mode):
 
 def _chamber(process, dilution):
     """Copy validated physical chamber constants, preserving signed fields."""
+    return _loss_configuration(process, dilution)[0]
+
+
+def _loss_configuration(process, dilution):
+    """Retain the neutral geometry before a cylinder maps to a box."""
     chamber = kernels.Chamber()
     if dilution is not None:
         chamber.coefficient = dilution
-        return chamber
+        return chamber, None
     from particula.execution.prepared_processes import _wall_loss_plan
 
     strategy = process.wall_loss_strategy
@@ -64,7 +70,37 @@ def _chamber(process, dilution):
         chamber.scale = strategy._geometry_scale
         if not np.isfinite(chamber.field):
             raise ValueError("wall electric field must be finite")
-    return chamber
+    return chamber, geometry if values["mode"] == "neutral" else None
+
+
+def _record_loss(values, gas, dilution, geometry, stochastic, *, tiled):
+    """Use the accepted host ledger without reading any more device state."""
+    if seen_marks() is None or dilution == 0.0:
+        return
+    from particula.citations._collection import mark
+
+    # Empty slots contribute nothing. The minimum surviving count is zero
+    # or +inf for an empty box, depending on the reduction. A complete
+    # removal still has a positive sink even though no members survive.
+    smallest = values[:, -1]
+    live = np.isfinite(values[:, :-1]).all() and (
+        np.any(values[:, 0] > 0)
+        or np.any(np.isfinite(smallest) & (smallest > 0))
+    )
+    if dilution is not None and (gas.size or (live and not stochastic)):
+        mark("dilution.decay")
+    if not live:
+        return
+    if geometry is not None:
+        mark(f"wall.{geometry}")
+    mark(
+        "loss.statistical.binomial"
+        if stochastic
+        else "loss.statistical.expected"
+    )
+    reduction = "tiled" if tiled else "serial"
+    backend = "cuda" if gas.device.is_cuda else "cpu"
+    mark(f"loss.statistical.sink.{reduction}.{backend}")
 
 
 def _check_status(codes):
@@ -412,7 +448,7 @@ class WarpStatisticalLoss:
             raise ValueError(
                 "process.algorithm_mode must match carrier algorithm_mode"
             )
-        chamber = _chamber(process, dilution)
+        chamber, geometry = _loss_configuration(process, dilution)
         gas = gas_concentration
         cache = (
             self._get_opt_scratch(gas.shape)
@@ -663,7 +699,11 @@ class WarpStatisticalLoss:
                 self._counter = counter
             self._elapsed = elapsed
             self.last_sink = sink
-            return {k: v.copy() for k, v in sink.items()}
+            output = {k: v.copy() for k, v in sink.items()}
+            _record_loss(
+                values, gas, dilution, geometry, stochastic, tiled=True
+            )
+            return output
         status = wp.zeros(self.n_boxes, dtype=wp.int32, device=self.device)
         depth = wp.empty_like(self._count)
         result = wp.empty_like(self._count)
@@ -771,7 +811,9 @@ class WarpStatisticalLoss:
                 wp.copy(gas, gas_result)
         self._count, self._counter, self._elapsed = result, counter, elapsed
         self.last_sink = sink
-        return {k: v.copy() for k, v in sink.items()}
+        output = {k: v.copy() for k, v in sink.items()}
+        _record_loss(values, gas, dilution, geometry, stochastic, tiled=False)
+        return output
 
     def to_cpu(self):
         """Return a native population with its clocks, RNG and live flanks."""
