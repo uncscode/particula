@@ -33,7 +33,7 @@
     },
     "_in_domain": {
       "decisions": [
-        {"branch": "physical composition", "reason": "Require the entire organic mole fraction array in [0, 1]. For masses require nonnegative values with at least one positive entry, including scalar shortcuts. Discard all nested observations on failure without changing returned values.", "status": "no-independent-claim"}
+        {"branch": "physical composition", "reason": "Require positive water-to-organic molar mass ratios and the entire organic mole fraction array in [0, 1]. For masses require nonnegative values with at least one positive entry, including scalar shortcuts. Discard all nested observations on failure without changing returned values.", "status": "no-independent-claim"}
       ],
       "calls": {
         "np.all": {"status": "reviewed", "reason": "Require the physical interval throughout the query."},
