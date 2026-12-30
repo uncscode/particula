@@ -349,7 +349,7 @@ def test_guarded_sphere_omits_geometry(device, survival):
 @pytest.mark.warp
 @pytest.mark.parametrize("with_gas", [False, True])
 def test_zero_integrated_depth(device, with_gas):
-    """At zero depth only gas evaluates the exponential in this update."""
+    """At zero depth only gas applies the exponential in this update."""
     import warp as wp
 
     from particula.gpu.statistical_loss import WarpStatisticalLoss
