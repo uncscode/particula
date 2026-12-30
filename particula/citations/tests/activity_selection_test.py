@@ -65,11 +65,28 @@ def test_kappa_water_and_dry_control():
     with citations.collect() as wet:
         result = strategy.activity(np.array([1.0, 2.0, 2.0]))
     assert result[1] == pytest.approx(1 / (1 + (0.1 + 0.4) / 2))
+    assert _scopes(wet) == {"activity.kappa", "activity.kappa.solute"}
     assert "Petters2007Kappa" in wet.cite().data()["works"]
     assert "Gorkowski2019BAT" not in wet.cite().data()["works"]
     with citations.collect() as dry:
         strategy.activity(np.array([1.0, 0.0, 2.0]))
+    assert _scopes(dry) == {"activity.kappa.dry", "activity.kappa.solute"}
     assert "Petters2007Kappa" not in dry.cite().data()["works"]
+
+
+def test_empty_slots_do_not_add_dry_or_solute_uses():
+    """Only the occupied pure water row contributes."""
+    strategy = ActivityKappaParameter(
+        kappa=np.array([0.0, 0.4]),
+        density=np.array([1000.0, 1300.0]),
+        molar_mass=np.array([0.018, 0.2]),
+    )
+    with citations.collect() as run:
+        strategy.activity(np.array([[0.0, 0.0], [1.0, 0.0]]))
+    assert _scopes(run) == {"activity.kappa"}
+    with citations.collect() as empty:
+        strategy.activity(np.zeros(2))
+    assert not empty.cite().data()["works"]
 
 
 def test_supplied_curves_and_energy_do_not_select_fits():

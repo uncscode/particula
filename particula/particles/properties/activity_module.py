@@ -258,7 +258,10 @@ def get_kappa_activity(
     if seen_marks() is not None:
         if np.any(water_volume_fraction > 0):
             selected("activity.kappa")
-        if np.any(water_volume_fraction == 0):
+        has_solute = np.any(solute_volume_fractions > 0, axis=1)
+        if np.any(has_solute):
+            selected("activity.kappa.solute")
+        if np.any(has_solute & (water_volume_fraction == 0)):
             selected("activity.kappa.dry")
 
     # Replace water activity with kappa activity
