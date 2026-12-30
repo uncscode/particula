@@ -1,0 +1,247 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/statistical_loss.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "chamber-loss/methods.json",
+  "imports": [
+    "from copy import deepcopy",
+    "from numbers import Integral",
+    "from particula import _cpu_batch",
+    "from particula.aerosol_validation import validate_aerosol_structure",
+    "from particula.dynamics.coagulation.statistical_coagulation import StatisticalCoagulationLayout, get_statistical_ticket",
+    "from particula.dynamics.dilution import DilutionStrategy",
+    "from particula.dynamics.wall_loss.wall_loss_strategies import WallLossStrategy",
+    "from particula.execution import CPUExecutionContext",
+    "from particula.particles._statistical.condensation_shape import _get_initial_cloud_allocation, _get_shape_packet",
+    "from particula.particles._statistical.packet_ops import MIN_POSITIVE_COUNT",
+    "from particula.particles.statistical_exchange import _get_rebuilt_origins",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "<module>", "status": "no-independent-claim", "reason": "Shared member loss machinery carries no automatic geometry credit. Statistical updates and random streams are outside direct helper capture."}
+      ],
+      "calls": {}
+    },
+    "_attenuate": {
+      "decisions": [
+        {"branch": "mean survival", "status": "pending", "reason": "Multiply by exp(−depth), switching to log amounts above depth 700. Dilution also applies this to gas even during binomial particle survival.", "scope": "loss.statistical.expected"}
+      ],
+      "calls": {
+        "np.errstate": {"status": "reviewed", "reason": "NumPy errstate for local array arithmetic or validation."},
+        "np.exp": {"status": "reviewed", "reason": "NumPy exp for local array arithmetic or validation."},
+        "np.log": {"status": "reviewed", "reason": "NumPy log for local array arithmetic or validation."},
+        "np.where": {"status": "reviewed", "reason": "NumPy where for local array arithmetic or validation."}
+      }
+    },
+    "validate_survival": {
+      "decisions": [
+        {"branch": "validate survival", "status": "no-independent-claim", "reason": "Admit expected or binomial survival."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."}
+      }
+    },
+    "validate_process": {
+      "decisions": [
+        {"branch": "validate process", "status": "no-independent-claim", "reason": "Native dilution supplies one frequency. Otherwise validate a particle-resolved wall strategy. Validation supplies no model evidence."}
+      ],
+      "calls": {
+        "NotImplementedError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "float": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "hasattr": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy isfinite for local array arithmetic or validation."},
+        "strategy._validate_configuration": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
+        "type": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "validate_survival": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
+      }
+    },
+    "get_loss_layout": {
+      "decisions": [
+        {"branch": "get loss layout", "status": "no-independent-claim", "reason": "Bind wet material at the integral mean of each occupied flank."}
+      ],
+      "calls": {
+        "StatisticalCoagulationLayout.from_particles": {"status": "reviewed", "reason": "Read integral mean wet cohorts from statistical storage."},
+        "np.iinfo": {"status": "reviewed", "reason": "NumPy iinfo for local array arithmetic or validation."}
+      }
+    },
+    "get_stream_keys": {
+      "decisions": [
+        {"branch": "get stream keys", "status": "no-independent-claim", "reason": "Derive or validate distinct per-box stream keys."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "any": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "int": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "len": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy asarray for local array arithmetic or validation."},
+        "np.random.SeedSequence": {"status": "reviewed", "reason": "NumPy random.SeedSequence for local array arithmetic or validation."},
+        "np.random.SeedSequence((int(box.rng[0]), box_id, 4181)).generate_state": {"status": "reviewed", "reason": "NumPy random.SeedSequence((int(box.rng[0]), box_id, 4181)).generate_state for local array arithmetic or validation."},
+        "set": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "zip": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."}
+      }
+    },
+    "empty_sink": {
+      "decisions": [
+        {"branch": "empty sink", "status": "no-independent-claim", "reason": "Allocate number, dry mass, water, signed charge and gas sinks."}
+      ],
+      "calls": {
+        "dict": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "np.zeros": {"status": "reviewed", "reason": "NumPy zeros for local array arithmetic or validation."}
+      }
+    },
+    "_coefficients": {
+      "decisions": [
+        {"branch": "dilution or empty", "status": "no-independent-claim", "reason": "Fill with the supplied dilution rate or return an empty result without wall dispatch."},
+        {"branch": "deposition", "status": "no-independent-claim", "reason": "Derive wet radius and density using water density 1000 kg/m³. Dispatch neutral or chunked explicit-charge laws. Require finite nonnegative coefficients for all members."}
+      ],
+      "calls": {
+        "(mass / density).sum": {"status": "reviewed", "reason": "Sum material and water volumes for the wet member radius."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "hasattr": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "len": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "mass.sum": {"status": "reviewed", "reason": "Sum wet material masses to obtain effective density."},
+        "np.any": {"status": "reviewed", "reason": "NumPy any for local array arithmetic or validation."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy asarray for local array arithmetic or validation."},
+        "np.cbrt": {"status": "reviewed", "reason": "NumPy cbrt for local array arithmetic or validation."},
+        "np.concatenate": {"status": "reviewed", "reason": "NumPy concatenate for local array arithmetic or validation."},
+        "np.full": {"status": "reviewed", "reason": "NumPy full for local array arithmetic or validation."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy isfinite for local array arithmetic or validation."},
+        "np.isfinite(result).all": {"status": "reviewed", "reason": "Require finite numerical data."},
+        "range": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "strategy.compute_coefficient_from_arrays": {"status": "reviewed", "reason": "Dispatch the explicit charge vector to the strategy. Selection alone cannot verify the full model."},
+        "strategy.loss_coefficient_for_particles": {"status": "reviewed", "reason": "Evaluate a neutral strategy on selected radii and densities."}
+      }
+    },
+    "_binomial_survivors": {
+      "decisions": [
+        {"branch": "member thinning", "status": "pending", "reason": "Use integral counts through 2⁵³. Skip draws for deterministic limits. Sample geometric gaps between losses or survivors, whichever is rare, guarding work and counter capacity.", "scope": "loss.statistical.binomial"}
+      ],
+      "calls": {
+        "OverflowError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "float": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "get_statistical_ticket": {"status": "reviewed", "reason": "Manage per-box random state and reserve tickets for integral members."},
+        "int": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "np.exp": {"status": "reviewed", "reason": "NumPy exp for local array arithmetic or validation."},
+        "np.expm1": {"status": "reviewed", "reason": "NumPy expm1 for local array arithmetic or validation."},
+        "np.floor": {"status": "reviewed", "reason": "NumPy floor for local array arithmetic or validation."},
+        "np.log": {"status": "reviewed", "reason": "NumPy log for local array arithmetic or validation."},
+        "np.log1p": {"status": "reviewed", "reason": "NumPy log1p for local array arithmetic or validation."}
+      }
+    },
+    "_validate_aerosol": {
+      "decisions": [
+        {"branch": "validate aerosol", "status": "no-independent-claim", "reason": "Validate storage and gas destinations before any box update."}
+      ],
+      "calls": {
+        "NotImplementedError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "any": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "box.packet.values": {"status": "reviewed", "reason": "Inspect packet data or accumulate removed physical inventory."},
+        "np.any": {"status": "reviewed", "reason": "NumPy any for local array arithmetic or validation."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy isfinite for local array arithmetic or validation."},
+        "np.isfinite(gas).all": {"status": "reviewed", "reason": "Require finite numerical data."},
+        "np.isfinite(value).all": {"status": "reviewed", "reason": "Require finite numerical data."},
+        "np.shares_memory": {"status": "reviewed", "reason": "NumPy shares_memory for local array arithmetic or validation."},
+        "protected.extend": {"status": "reviewed", "reason": "Stage local storage without changing the physical law."},
+        "validate_aerosol_structure": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
+      }
+    },
+    "_restore_loss_box": {
+      "decisions": [
+        {"branch": "restore loss box", "status": "no-independent-claim", "reason": "Restore unchanged or extinct cohorts directly. Otherwise rebuild surviving flanks with binary row weights, preserving profile proportions and row identity."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "_get_initial_cloud_allocation": {"status": "reviewed", "reason": "Rebuild and validate survivor profiles, allocation and origin metadata."},
+        "_get_rebuilt_origins": {"status": "reviewed", "reason": "Rebuild and validate survivor profiles, allocation and origin metadata."},
+        "_get_shape_packet": {"status": "reviewed", "reason": "Rebuild and validate survivor profiles, allocation and origin metadata."},
+        "deepcopy": {"status": "reviewed", "reason": "Stage local storage without changing the physical law."},
+        "fraction.argmin": {"status": "reviewed", "reason": "Reconstruct the smaller endpoint first to preserve small flanks."},
+        "fraction.sum": {"status": "reviewed", "reason": "Reconstruct the smaller endpoint first to preserve small flanks."},
+        "layout.box_arrays": {"status": "reviewed", "reason": "Read integral mean wet cohorts from statistical storage."},
+        "layout.restore_box": {"status": "reviewed", "reason": "Rebuild and validate survivor profiles, allocation and origin metadata."},
+        "len": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "np.any": {"status": "reviewed", "reason": "NumPy any for local array arithmetic or validation."},
+        "np.arange": {"status": "reviewed", "reason": "NumPy arange for local array arithmetic or validation."},
+        "np.array_equal": {"status": "reviewed", "reason": "NumPy array_equal for local array arithmetic or validation."},
+        "np.empty_like": {"status": "reviewed", "reason": "NumPy empty_like for local array arithmetic or validation."},
+        "np.frexp": {"status": "reviewed", "reason": "NumPy frexp for local array arithmetic or validation."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy isfinite for local array arithmetic or validation."},
+        "np.ldexp": {"status": "reviewed", "reason": "NumPy ldexp for local array arithmetic or validation."},
+        "np.maximum.at": {"status": "reviewed", "reason": "NumPy maximum.at for local array arithmetic or validation."},
+        "np.ones_like": {"status": "reviewed", "reason": "NumPy ones_like for local array arithmetic or validation."},
+        "np.unique": {"status": "reviewed", "reason": "NumPy unique for local array arithmetic or validation."},
+        "np.zeros": {"status": "reviewed", "reason": "NumPy zeros for local array arithmetic or validation."},
+        "restored.validate": {"status": "reviewed", "reason": "Rebuild and validate survivor profiles, allocation and origin metadata."}
+      }
+    },
+    "_step": {
+      "decisions": [
+        {"branch": "step", "status": "no-independent-claim", "reason": "Stage all boxes. Accumulate removed counts, dry and water mass and signed charge. Only dilution attenuates gas and multiplies concentration loss by air volume."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "_attenuate": {"status": "reviewed", "reason": "Apply exponential survival with a log-domain branch for large depth."},
+        "_binomial_survivors": {"status": "reviewed", "reason": "Sample integral member survival using rare-event gaps."},
+        "_coefficients": {"status": "reviewed", "reason": "Use the supplied dilution frequency or the selected wet-particle wall law."},
+        "_restore_loss_box": {"status": "reviewed", "reason": "Rebuild and validate survivor profiles, allocation and origin metadata."},
+        "all": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "boxes.append": {"status": "reviewed", "reason": "Stage local storage without changing the physical law."},
+        "charge.astype": {"status": "reviewed", "reason": "Convert checked vectors to double precision."},
+        "empty_sink": {"status": "reviewed", "reason": "Prepare or accumulate balanced sinks over equal intervals."},
+        "enumerate": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "get_loss_layout": {"status": "reviewed", "reason": "Read integral mean wet cohorts from statistical storage."},
+        "get_stream_keys": {"status": "reviewed", "reason": "Manage per-box random state and reserve tickets for integral members."},
+        "int": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "layout.box_arrays": {"status": "reviewed", "reason": "Read integral mean wet cohorts from statistical storage."},
+        "np.copyto": {"status": "reviewed", "reason": "NumPy copyto for local array arithmetic or validation."},
+        "np.errstate": {"status": "reviewed", "reason": "NumPy errstate for local array arithmetic or validation."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy isfinite for local array arithmetic or validation."},
+        "np.isfinite(values).all": {"status": "reviewed", "reason": "Require finite numerical data."},
+        "removed.sum": {"status": "reviewed", "reason": "Inspect packet data or accumulate removed physical inventory."},
+        "sink.values": {"status": "reviewed", "reason": "Inspect packet data or accumulate removed physical inventory."},
+        "tuple": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."}
+      }
+    },
+    "execute_statistical_loss": {
+      "decisions": [
+        {"branch": "execute statistical loss", "status": "no-independent-claim", "reason": "Accumulate sinks across equal completed substeps. A zero duration skips updates."}
+      ],
+      "calls": {
+        "TypeError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "_cpu_batch.duration": {"status": "reviewed", "reason": "Prepare or accumulate balanced sinks over equal intervals."},
+        "_step": {"status": "reviewed", "reason": "Prepare or accumulate balanced sinks over equal intervals."},
+        "_validate_aerosol": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
+        "context._begin": {"status": "reviewed", "reason": "Manage per-box random state and reserve tickets for integral members."},
+        "empty_sink": {"status": "reviewed", "reason": "Prepare or accumulate balanced sinks over equal intervals."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "range": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "validate_process": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
+      }
+    },
+    "get_statistical_loss_rate": {
+      "decisions": [
+        {"branch": "get statistical loss rate", "status": "no-independent-claim", "reason": "Sum negative frequency times physical number density in m⁻³ s⁻¹, independent of the subsequent sampling law."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "_coefficients": {"status": "reviewed", "reason": "Use the supplied dilution frequency or the selected wet-particle wall law."},
+        "_validate_aerosol": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
+        "enumerate": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "get_loss_layout": {"status": "reviewed", "reason": "Read integral mean wet cohorts from statistical storage."},
+        "layout.box_arrays": {"status": "reviewed", "reason": "Read integral mean wet cohorts from statistical storage."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy isfinite for local array arithmetic or validation."},
+        "np.isfinite(result).all": {"status": "reviewed", "reason": "Require finite numerical data."},
+        "np.sum": {"status": "reviewed", "reason": "NumPy sum for local array arithmetic or validation."},
+        "np.zeros": {"status": "reviewed", "reason": "NumPy zeros for local array arithmetic or validation."},
+        "validate_process": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
+      }
+    }
+  }
+}

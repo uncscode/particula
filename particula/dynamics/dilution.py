@@ -25,12 +25,15 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from particula._citation_guard import unqualified
 from particula.aerosol import Aerosol
 from particula.aerosol_validation import validate_aerosol_structure
+from particula.dynamics._loss_citations import loss_query
 from particula.particles._population import slot_density
 from particula.util.validate_inputs import validate_inputs
 
 
+@unqualified
 def _preflight_native_dilution(
     aerosol: Aerosol,
     coefficient: np.float64,
@@ -179,6 +182,7 @@ def _require_finite_result(
     return result
 
 
+@loss_query("dilution.exchange")
 @validate_inputs({"volume": "positive", "input_flow_rate": "nonnegative"})
 def get_volume_dilution_coefficient(
     volume: float | NDArray[np.float64],
@@ -223,6 +227,7 @@ def get_volume_dilution_coefficient(
     return _return_scalar_if_appropriate(result, volume, input_flow_rate)
 
 
+@loss_query("dilution.rate")
 @validate_inputs({"coefficient": "nonnegative", "concentration": "nonnegative"})
 def get_dilution_rate(
     coefficient: float | NDArray[np.float64],
@@ -267,6 +272,7 @@ def get_dilution_rate(
     return _return_scalar_if_appropriate(result, coefficient, concentration)
 
 
+@loss_query("dilution.decay")
 @validate_inputs(
     {
         "coefficient": "nonnegative",
@@ -489,6 +495,7 @@ class DilutionStrategy:
             coefficient, "coefficient"
         )
 
+    @unqualified
     def rate(self, aerosol: "Aerosol") -> float | NDArray[np.float64]:
         """Calculate the particle-number dilution rate.
 

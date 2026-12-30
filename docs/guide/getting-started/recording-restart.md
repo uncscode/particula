@@ -662,7 +662,7 @@ values and check that they describe the same conditions.
 Only nonempty, positive, finite native calculations qualify. The report
 leaves the implementation publication pending. These gas credits exclude
 condensation preflights, settling, particle diffusion, standalone shear
-queries, wall loss, ion attachment, parcel motion, inline formulas, cached
+queries, wall strategies, ion attachment, parcel motion, inline formulas, cached
 values and device calculations. An [accepted native discrete CPU shear
 step](#save-the-evidence-for-each-accepted-run) can credit dynamic air
 viscosity. It does not calculate a molecular mean free path.
@@ -754,8 +754,10 @@ The example records only the mobility calculation and inherits Particula
 P1. Supply $C$ and $\mu$ directly to omit credit for computing them.
 Calling their helpers inside the collection records their own successful
 calculations. An empty, nonfinite, rejected or overloaded result supplies
-no mobility credit. System-state diffusion and wall loss, statistical
-reuse and device kernels remain outside this mobility coverage.
+no mobility credit. Standalone system-state diffusion, wall strategies,
+statistical reuse and device kernels remain outside this mobility coverage.
+[Direct wall queries](../processes/wall-loss.md#distinguish-deposition-from-dilution)
+can record mobility and air properties when they compute transport.
 
 ### Cite particle friction with supplied inputs
 

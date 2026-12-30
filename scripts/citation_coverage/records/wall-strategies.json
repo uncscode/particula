@@ -1,0 +1,556 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/wall_loss/wall_loss_strategies.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "chamber-loss/methods.json",
+  "imports": [
+    "from . import _native",
+    "from abc import ABC, abstractmethod",
+    "from numpy.typing import NDArray",
+    "from particula._citation_guard import unqualified",
+    "from particula.dynamics._settling import SettlingShape",
+    "from particula.dynamics.mass_mobility import MassMobility, MobilityStrategy",
+    "from particula.dynamics.properties.wall_loss_coefficient import _absorbing_face_velocities, _curved_film_speed, get_cylindrical_wall_loss_coefficient, get_rectangle_wall_loss_coefficient, get_rectangle_wall_loss_coefficient_via_system_state, get_spherical_wall_loss_coefficient_via_system_state",
+    "from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity",
+    "from particula.particles.particle_data import ParticleData",
+    "from particula.particles.properties.coulomb_enhancement import _unobserved_potential",
+    "from particula.particles.properties.diffusion_coefficient import get_diffusion_coefficient_via_system_state",
+    "from particula.particles.properties.settling_velocity import ShapeFactor, get_particle_settling_velocity_via_system_state",
+    "from particula.util.constants import BOLTZMANN_CONSTANT, ELEMENTARY_CHARGE_VALUE",
+    "from particula.util.validate_inputs import validate_inputs",
+    "from typing import Callable, Tuple, Union, cast",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "<module>", "status": "no-independent-claim", "reason": "Strategy internals are excluded from direct coefficient capture. Constructor references, simulations, cached inputs and Warp kernels provide no proof of an accepted direct calculation."}
+      ],
+      "calls": {}
+    },
+    "_validate_chamber_dimensions": {
+      "decisions": [
+        {"branch": "validate chamber dimensions", "status": "no-independent-claim", "reason": "Require three finite positive lengths in metres."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "_native._scalar": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "len": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "np.ndim": {"status": "reviewed", "reason": "NumPy ndim for local array arithmetic or validation."}
+      }
+    },
+    "get_particle_resolved_wall_loss_step": {
+      "decisions": [
+        {"branch": "whole-slot survival", "status": "pending", "reason": "Evaluate a supplied coefficient only at positive radii. Draw Bernoulli survival with exp(−kΔt) clipped to [0,1]. With no active radii return zeros without sampling.", "scope": "wall.resolved"}
+      ],
+      "calls": {
+        "loss_coefficient_func": {"status": "unindexed", "reason": "The caller can provide any coefficient callback. Its physics cannot be inferred."},
+        "np.any": {"status": "reviewed", "reason": "NumPy any for local array arithmetic or validation."},
+        "np.clip": {"status": "reviewed", "reason": "NumPy clip for local array arithmetic or validation."},
+        "np.exp": {"status": "reviewed", "reason": "NumPy exp for local array arithmetic or validation."},
+        "np.zeros_like": {"status": "reviewed", "reason": "NumPy zeros_like for local array arithmetic or validation."},
+        "random_generator.binomial": {"status": "reviewed", "reason": "One Bernoulli survival draw per selected slot."}
+      }
+    },
+    "WallLossStrategy": {
+      "decisions": [
+        {"branch": "WallLossStrategy", "status": "no-independent-claim", "reason": "Defines the WallLossStrategy interface. Construction alone supplies no execution evidence."}
+      ],
+      "calls": {}
+    },
+    "WallLossStrategy.__init__": {
+      "decisions": [
+        {"branch": "init", "status": "no-independent-claim", "reason": "Store geometry, transport, representation and applicable charge or sampling controls. Initialization selects no coefficient."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "np.random.default_rng": {"status": "reviewed", "reason": "NumPy random.default_rng for local array arithmetic or validation."},
+        "validate_inputs": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
+      }
+    },
+    "WallLossStrategy._validate_configuration": {
+      "decisions": [
+        {"branch": "validate configuration", "status": "no-independent-claim", "reason": "Validate current transport, geometry and applicable field settings before dispatch."}
+      ],
+      "calls": {
+        "_native._scalar": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
+        "self._validate_shape_mode": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
+      }
+    },
+    "WallLossStrategy._transport_sphere": {
+      "decisions": [
+        {"branch": "material radius", "status": "no-independent-claim", "reason": "Use input radius and density in the absence of a mobility relation."},
+        {"branch": "aggregate", "status": "outside-scope", "reason": "Preserve mass while replacing radius and density with those of a mobility-matched sphere for diffusion and buoyancy-free settling. The supplied mass relation has separate provenance."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "np.all": {"status": "reviewed", "reason": "NumPy all for local array arithmetic or validation."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy asarray for local array arithmetic or validation."},
+        "np.errstate": {"status": "reviewed", "reason": "NumPy errstate for local array arithmetic or validation."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy isfinite for local array arithmetic or validation."},
+        "np.ma.is_masked": {"status": "reviewed", "reason": "NumPy ma.is_masked for local array arithmetic or validation."},
+        "relation.radius": {"status": "unindexed", "reason": "The chosen mass–mobility relation requires its own transport review."}
+      }
+    },
+    "WallLossStrategy.loss_coefficient": {
+      "decisions": [
+        {"branch": "loss coefficient", "status": "no-independent-claim", "reason": "Define or delegate the native single-box coefficient interface in s⁻¹. No independent equation."}
+      ],
+      "calls": {}
+    },
+    "WallLossStrategy.loss_coefficient_for_particles": {
+      "decisions": [
+        {"branch": "loss coefficient for particles", "status": "no-independent-claim", "reason": "Define the radius and density interface for neutral coefficients."}
+      ],
+      "calls": {}
+    },
+    "WallLossStrategy.loss_rate": {
+      "decisions": [
+        {"branch": "loss rate", "status": "no-independent-claim", "reason": "Delegate the native density rate in the current representation."}
+      ],
+      "calls": {
+        "_native.rate": {"status": "reviewed", "reason": "Delegate the signed loss rate to the native strategy."}
+      }
+    },
+    "WallLossStrategy.rate": {
+      "decisions": [
+        {"branch": "rate", "status": "no-independent-claim", "reason": "Forward to loss_rate without introducing another model."}
+      ],
+      "calls": {
+        "np.asarray": {"status": "reviewed", "reason": "NumPy asarray for local array arithmetic or validation."},
+        "self.loss_rate": {"status": "reviewed", "reason": "Delegate the signed loss rate to the native strategy."}
+      }
+    },
+    "WallLossStrategy.step": {
+      "decisions": [
+        {"branch": "step", "status": "no-independent-claim", "reason": "Delegate fixed-grid or resolved removal to the native update."}
+      ],
+      "calls": {
+        "_native.step": {"status": "reviewed", "reason": "Delegate the staged native particle update."}
+      }
+    },
+    "SphericalWallLossStrategy": {
+      "decisions": [
+        {"branch": "SphericalWallLossStrategy", "status": "no-independent-claim", "reason": "Defines the SphericalWallLossStrategy interface. Construction alone supplies no execution evidence."}
+      ],
+      "calls": {}
+    },
+    "SphericalWallLossStrategy.__init__": {
+      "decisions": [
+        {"branch": "init", "status": "no-independent-claim", "reason": "Store geometry, transport, representation and applicable charge or sampling controls. Initialization selects no coefficient."}
+      ],
+      "calls": {
+        "self._set_mobility": {"status": "reviewed", "reason": "Select material or mass-matched mobility sphere for neutral transport."},
+        "super": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "super().__init__": {"status": "reviewed", "reason": "Validate or assemble settings and SI geometry without evaluating deposition."},
+        "validate_inputs": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
+      }
+    },
+    "SphericalWallLossStrategy._validate_configuration": {
+      "decisions": [
+        {"branch": "validate configuration", "status": "no-independent-claim", "reason": "Validate current transport, geometry and applicable field settings before dispatch."}
+      ],
+      "calls": {
+        "_native._scalar": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
+        "super": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "super()._validate_configuration": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
+      }
+    },
+    "SphericalWallLossStrategy.loss_coefficient": {
+      "decisions": [
+        {"branch": "loss coefficient", "status": "no-independent-claim", "reason": "Define or delegate the native single-box coefficient interface in s⁻¹. No independent equation."}
+      ],
+      "calls": {
+        "_native.coefficient": {"status": "reviewed", "reason": "Validate and scatter active particle coefficients in s⁻¹."}
+      }
+    },
+    "SphericalWallLossStrategy.loss_coefficient_for_particles": {
+      "decisions": [
+        {"branch": "neutral transport", "status": "mapped", "reason": "Apply the optional mobility transformation before diffusion and shape-adjusted settling. Return the neutral spherical coefficient in s⁻¹. The strategy call is outside direct capture.", "scope": "wall.spherical"}
+      ],
+      "calls": {
+        "get_spherical_wall_loss_coefficient_via_system_state": {"status": "reviewed", "reason": "Spherical Debye coefficient including projected-area settling."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy asarray for local array arithmetic or validation."},
+        "self._transport_sphere": {"status": "reviewed", "reason": "Select material or mass-matched mobility sphere for neutral transport."}
+      }
+    },
+    "ChargedWallLossStrategy": {
+      "decisions": [
+        {"branch": "ChargedWallLossStrategy", "status": "no-independent-claim", "reason": "Defines the ChargedWallLossStrategy interface. Construction alone supplies no execution evidence."}
+      ],
+      "calls": {}
+    },
+    "ChargedWallLossStrategy.__init__": {
+      "decisions": [
+        {"branch": "init", "status": "no-independent-claim", "reason": "Store geometry, transport, representation and applicable charge or sampling controls. Initialization selects no coefficient."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "any": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "chamber_geometry.lower": {"status": "reviewed", "reason": "Normalize a configured name for lookup."},
+        "float": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "len": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "super": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "super().__init__": {"status": "reviewed", "reason": "Validate or assemble settings and SI geometry without evaluating deposition."},
+        "validate_inputs": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
+      }
+    },
+    "ChargedWallLossStrategy._validate_configuration": {
+      "decisions": [
+        {"branch": "validate configuration", "status": "no-independent-claim", "reason": "Validate current transport, geometry and applicable field settings before dispatch."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "_native._scalar": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
+        "_validate_chamber_dimensions": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "len": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "np.ndim": {"status": "reviewed", "reason": "NumPy ndim for local array arithmetic or validation."},
+        "super": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "super()._validate_configuration": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
+      }
+    },
+    "ChargedWallLossStrategy._geometry_scale": {
+      "decisions": [
+        {"branch": "geometry scale", "status": "no-independent-claim", "reason": "Choose sphere radius or the shortest box edge to convert potential into a field and drift into a frequency."}
+      ],
+      "calls": {
+        "float": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "np.min": {"status": "reviewed", "reason": "NumPy min for local array arithmetic or validation."}
+      }
+    },
+    "ChargedWallLossStrategy._neutral_coefficient": {
+      "decisions": [
+        {"branch": "sphere", "status": "mapped", "reason": "Compute the neutral spherical baseline before electric terms.", "scope": "wall.spherical"},
+        {"branch": "box", "status": "mapped", "reason": "Compute the neutral rectangular baseline before electric terms.", "scope": "wall.rectangular"}
+      ],
+      "calls": {
+        "cast": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "float": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "get_rectangle_wall_loss_coefficient_via_system_state": {"status": "reviewed", "reason": "Rectangular opposing-face coefficient including floor and ceiling."},
+        "get_spherical_wall_loss_coefficient_via_system_state": {"status": "reviewed", "reason": "Spherical Debye coefficient including projected-area settling."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy asarray for local array arithmetic or validation."}
+      }
+    },
+    "ChargedWallLossStrategy._electrostatic_factor": {
+      "decisions": [
+        {"branch": "image enhancement", "status": "pending", "reason": "Use unity for zero charge. Otherwise exponentiate the capped absolute diagonal of the pair potential, even with zero wall potential. The pair energy alone does not justify this image model.", "scope": "wall.charged"}
+      ],
+      "calls": {
+        "_unobserved_potential": {"status": "reviewed", "reason": "Extract self-pair energy for the empirical image enhancement. No automatic pair-collision credit."},
+        "np.abs": {"status": "reviewed", "reason": "NumPy abs for local array arithmetic or validation."},
+        "np.any": {"status": "reviewed", "reason": "NumPy any for local array arithmetic or validation."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy asarray for local array arithmetic or validation."},
+        "np.clip": {"status": "reviewed", "reason": "NumPy clip for local array arithmetic or validation."},
+        "np.exp": {"status": "reviewed", "reason": "NumPy exp for local array arithmetic or validation."},
+        "np.ones_like": {"status": "reviewed", "reason": "NumPy ones_like for local array arithmetic or validation."},
+        "np.where": {"status": "reviewed", "reason": "NumPy where for local array arithmetic or validation."},
+        "phi_raw.diagonal": {"status": "reviewed", "reason": "Extract self-pair energy for the empirical image enhancement. No automatic pair-collision credit."}
+      }
+    },
+    "ChargedWallLossStrategy._resolve_electric_field": {
+      "decisions": [
+        {"branch": "effective field", "status": "pending", "reason": "Add potential divided by geometry length to a signed scalar field or the norm of a vector in V/m.", "scope": "wall.charged"}
+      ],
+      "calls": {
+        "float": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "np.linalg.norm": {"status": "reviewed", "reason": "NumPy linalg.norm for local array arithmetic or validation."}
+      }
+    },
+    "ChargedWallLossStrategy._drift_term": {
+      "decisions": [
+        {"branch": "signed drift", "status": "pending", "reason": "Zero charge or field bypasses drift. Otherwise divide signed qE/(3πμd) by the geometry scale. This no-slip term uses viscosity and omits the pressure-dependent Cunningham factor.", "scope": "wall.charged"}
+      ],
+      "calls": {
+        "_unobserved_viscosity": {"status": "reviewed", "reason": "Evaluate signed no-slip drift when both particle charge and effective field contribute."},
+        "max": {"status": "reviewed", "reason": "Bound the drift length away from zero."},
+        "np.abs": {"status": "reviewed", "reason": "NumPy abs for local array arithmetic or validation."},
+        "np.any": {"status": "reviewed", "reason": "NumPy any for local array arithmetic or validation."},
+        "np.clip": {"status": "reviewed", "reason": "NumPy clip for local array arithmetic or validation."},
+        "np.nan_to_num": {"status": "reviewed", "reason": "NumPy nan_to_num for local array arithmetic or validation."},
+        "np.sign": {"status": "reviewed", "reason": "NumPy sign for local array arithmetic or validation."},
+        "np.zeros_like": {"status": "reviewed", "reason": "NumPy zeros_like for local array arithmetic or validation."},
+        "self._resolve_electric_field": {"status": "reviewed", "reason": "Evaluate signed no-slip drift when both particle charge and effective field contribute."}
+      }
+    },
+    "ChargedWallLossStrategy._combine_coefficients": {
+      "decisions": [
+        {"branch": "empirical sum", "status": "pending", "reason": "Multiply the neutral coefficient by the image factor, add drift, replace nonfinite values and clip to nonnegative finite rates. McMurry and Rader (1985) discuss charged spheres but do not establish this specific combination in both geometries.", "scope": "wall.charged"}
+      ],
+      "calls": {
+        "np.clip": {"status": "reviewed", "reason": "NumPy clip for local array arithmetic or validation."},
+        "np.finfo": {"status": "reviewed", "reason": "NumPy finfo for local array arithmetic or validation."},
+        "np.nan_to_num": {"status": "reviewed", "reason": "NumPy nan_to_num for local array arithmetic or validation."}
+      }
+    },
+    "ChargedWallLossStrategy.loss_coefficient": {
+      "decisions": [
+        {"branch": "loss coefficient", "status": "no-independent-claim", "reason": "Define or delegate the native single-box coefficient interface in s⁻¹. No independent equation."}
+      ],
+      "calls": {
+        "_native.coefficient": {"status": "reviewed", "reason": "Validate and scatter active particle coefficients in s⁻¹."}
+      }
+    },
+    "ChargedWallLossStrategy.loss_coefficient_for_particles": {
+      "decisions": [
+        {"branch": "loss coefficient for particles", "status": "no-independent-claim", "reason": "Set charge to zero and recover the neutral baseline without reading prior charge."}
+      ],
+      "calls": {
+        "np.zeros_like": {"status": "reviewed", "reason": "NumPy zeros_like for local array arithmetic or validation."},
+        "self._combine_coefficients": {"status": "reviewed", "reason": "Clip the sum of enhanced neutral loss and signed drift."},
+        "self._drift_term": {"status": "reviewed", "reason": "Evaluate signed no-slip drift when both particle charge and effective field contribute."},
+        "self._electrostatic_factor": {"status": "reviewed", "reason": "Extract self-pair energy for the empirical image enhancement. No automatic pair-collision credit."},
+        "self._neutral_coefficient": {"status": "reviewed", "reason": "Dispatch to the spherical or rectangular baseline."}
+      }
+    },
+    "ChargedWallLossStrategy.compute_coefficient_from_arrays": {
+      "decisions": [
+        {"branch": "explicit charge", "status": "pending", "reason": "Combine the neutral geometry with image enhancement and signed drift. The charge-free limit recovers the baseline.", "scope": "wall.charged"}
+      ],
+      "calls": {
+        "self._combine_coefficients": {"status": "reviewed", "reason": "Clip the sum of enhanced neutral loss and signed drift."},
+        "self._drift_term": {"status": "reviewed", "reason": "Evaluate signed no-slip drift when both particle charge and effective field contribute."},
+        "self._electrostatic_factor": {"status": "reviewed", "reason": "Extract self-pair energy for the empirical image enhancement. No automatic pair-collision credit."},
+        "self._neutral_coefficient": {"status": "reviewed", "reason": "Dispatch to the spherical or rectangular baseline."}
+      }
+    },
+    "ChargedWallLossStrategy.step": {
+      "decisions": [
+        {"branch": "step", "status": "no-independent-claim", "reason": "Delegate fixed-grid or resolved removal to the native update."}
+      ],
+      "calls": {
+        "_native.step": {"status": "reviewed", "reason": "Delegate the staged native particle update."}
+      }
+    },
+    "RectangularWallLossStrategy": {
+      "decisions": [
+        {"branch": "RectangularWallLossStrategy", "status": "no-independent-claim", "reason": "Defines the RectangularWallLossStrategy interface. Construction alone supplies no execution evidence."}
+      ],
+      "calls": {}
+    },
+    "RectangularWallLossStrategy.__init__": {
+      "decisions": [
+        {"branch": "init", "status": "no-independent-claim", "reason": "Store geometry, transport, representation and applicable charge or sampling controls. Initialization selects no coefficient."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "any": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "float": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "len": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "self._set_mobility": {"status": "reviewed", "reason": "Select material or mass-matched mobility sphere for neutral transport."},
+        "super": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "super().__init__": {"status": "reviewed", "reason": "Validate or assemble settings and SI geometry without evaluating deposition."},
+        "validate_inputs": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
+      }
+    },
+    "RectangularWallLossStrategy._validate_configuration": {
+      "decisions": [
+        {"branch": "validate configuration", "status": "no-independent-claim", "reason": "Validate current transport, geometry and applicable field settings before dispatch."}
+      ],
+      "calls": {
+        "_validate_chamber_dimensions": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
+        "super": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "super()._validate_configuration": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
+      }
+    },
+    "RectangularWallLossStrategy.loss_coefficient": {
+      "decisions": [
+        {"branch": "loss coefficient", "status": "no-independent-claim", "reason": "Define or delegate the native single-box coefficient interface in s⁻¹. No independent equation."}
+      ],
+      "calls": {
+        "_native.coefficient": {"status": "reviewed", "reason": "Validate and scatter active particle coefficients in s⁻¹."}
+      }
+    },
+    "RectangularWallLossStrategy.loss_coefficient_for_particles": {
+      "decisions": [
+        {"branch": "neutral transport", "status": "mapped", "reason": "Apply the optional mobility transformation before diffusion and shape-adjusted settling. Return the neutral rectangular coefficient in s⁻¹. The strategy call is outside direct capture.", "scope": "wall.rectangular"}
+      ],
+      "calls": {
+        "get_rectangle_wall_loss_coefficient_via_system_state": {"status": "reviewed", "reason": "Rectangular opposing-face coefficient including floor and ceiling."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy asarray for local array arithmetic or validation."},
+        "self._transport_sphere": {"status": "reviewed", "reason": "Select material or mass-matched mobility sphere for neutral transport."}
+      }
+    },
+    "_CoupledFilm": {
+      "decisions": [
+        {"branch": "CoupledFilm", "status": "no-independent-claim", "reason": "Defines the _CoupledFilm interface. Construction alone supplies no execution evidence."}
+      ],
+      "calls": {}
+    },
+    "_CoupledFilm._integrate_films": {
+      "decisions": [
+        {"branch": "integrate films", "status": "no-independent-claim", "reason": "Define the geometry-specific integration interface."}
+      ],
+      "calls": {}
+    },
+    "_CoupledFilm._validate_configuration": {
+      "decisions": [
+        {"branch": "validate configuration", "status": "no-independent-claim", "reason": "Validate current transport, geometry and applicable field settings before dispatch."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "_native._scalar": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "super": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "super()._validate_configuration": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
+      }
+    },
+    "_CoupledFilm.compute_coefficient_from_arrays": {
+      "decisions": [
+        {"branch": "horizontal drift", "status": "pending", "reason": "Use mobility D/(kBT) for qBE and one-face speed 2√(kₑD)/π. Retain settling shape correction. Neither image forces nor wall potential enter this branch.", "scope": "wall.coupled"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "_native._scalar": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
+        "charge.astype": {"status": "reviewed", "reason": "Convert checked vectors to double precision."},
+        "density.astype": {"status": "reviewed", "reason": "Convert checked vectors to double precision."},
+        "get_diffusion_coefficient_via_system_state": {"status": "reviewed", "reason": "Brownian diffusion in m²/s from kBT times slip-corrected mobility. Direct system-state queries reuse default air, Knudsen, slip and contributing mobility scopes."},
+        "get_particle_settling_velocity_via_system_state": {"status": "reviewed", "reason": "Settling speed in m/s from slip-corrected Stokes drag with the supplied shape factor. Shares gas and slip inputs. Settling-specific attribution belongs to particle transport."},
+        "np.all": {"status": "reviewed", "reason": "NumPy all for local array arithmetic or validation."},
+        "np.any": {"status": "reviewed", "reason": "NumPy any for local array arithmetic or validation."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy asarray for local array arithmetic or validation."},
+        "np.errstate": {"status": "reviewed", "reason": "NumPy errstate for local array arithmetic or validation."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy isfinite for local array arithmetic or validation."},
+        "np.isfinite(coefficient).all": {"status": "reviewed", "reason": "Require finite numerical data."},
+        "np.isfinite(values).all": {"status": "reviewed", "reason": "Require finite numerical data."},
+        "np.sqrt": {"status": "reviewed", "reason": "NumPy sqrt for local array arithmetic or validation."},
+        "radius.astype": {"status": "reviewed", "reason": "Convert checked vectors to double precision."},
+        "self._integrate_films": {"status": "reviewed", "reason": "Dispatch the absorbing film integral by chamber geometry."},
+        "self._validate_configuration": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
+      }
+    },
+    "CoupledRectangularWallLossStrategy": {
+      "decisions": [
+        {"branch": "CoupledRectangularWallLossStrategy", "status": "no-independent-claim", "reason": "Defines the CoupledRectangularWallLossStrategy interface. Construction alone supplies no execution evidence."}
+      ],
+      "calls": {}
+    },
+    "CoupledRectangularWallLossStrategy.__init__": {
+      "decisions": [
+        {"branch": "init", "status": "no-independent-claim", "reason": "Store geometry, transport, representation and applicable charge or sampling controls. Initialization selects no coefficient."}
+      ],
+      "calls": {
+        "_validate_chamber_dimensions": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
+        "self._validate_configuration": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
+        "super": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "super().__init__": {"status": "reviewed", "reason": "Validate or assemble settings and SI geometry without evaluating deposition."}
+      }
+    },
+    "CoupledRectangularWallLossStrategy._integrate_films": {
+      "decisions": [
+        {"branch": "one opposing pair", "status": "pending", "reason": "Replace the neutral pair normal to x or y by the two absorbing face speeds divided by spacing. At zero drift the correction vanishes.", "scope": "wall.coupled"}
+      ],
+      "calls": {
+        "_absorbing_face_velocities": {"status": "reviewed", "reason": "Low and high face speeds from the signed steady film law."},
+        "get_rectangle_wall_loss_coefficient": {"status": "reviewed", "reason": "Rectangular opposing-face coefficient including floor and ceiling."}
+      }
+    },
+    "CylindricalWallLossStrategy": {
+      "decisions": [
+        {"branch": "CylindricalWallLossStrategy", "status": "no-independent-claim", "reason": "Defines the CylindricalWallLossStrategy interface. Construction alone supplies no execution evidence."}
+      ],
+      "calls": {}
+    },
+    "CylindricalWallLossStrategy.__init__": {
+      "decisions": [
+        {"branch": "init", "status": "no-independent-claim", "reason": "Store geometry, transport, representation and applicable charge or sampling controls. Initialization selects no coefficient."}
+      ],
+      "calls": {
+        "self._set_mobility": {"status": "reviewed", "reason": "Select material or mass-matched mobility sphere for neutral transport."},
+        "self._validate_configuration": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
+        "super": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "super().__init__": {"status": "reviewed", "reason": "Validate or assemble settings and SI geometry without evaluating deposition."}
+      }
+    },
+    "CylindricalWallLossStrategy._validate_configuration": {
+      "decisions": [
+        {"branch": "validate configuration", "status": "no-independent-claim", "reason": "Validate current transport, geometry and applicable field settings before dispatch."}
+      ],
+      "calls": {
+        "_native._scalar": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
+        "super": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "super()._validate_configuration": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
+      }
+    },
+    "CylindricalWallLossStrategy.loss_coefficient": {
+      "decisions": [
+        {"branch": "loss coefficient", "status": "no-independent-claim", "reason": "Define or delegate the native single-box coefficient interface in s⁻¹. No independent equation."}
+      ],
+      "calls": {
+        "_native.coefficient": {"status": "reviewed", "reason": "Validate and scatter active particle coefficients in s⁻¹."}
+      }
+    },
+    "CylindricalWallLossStrategy.loss_coefficient_for_particles": {
+      "decisions": [
+        {"branch": "neutral transport", "status": "mapped", "reason": "Apply the optional mobility transformation before diffusion and shape-adjusted settling. Return the neutral cylindrical coefficient in s⁻¹. The strategy call is outside direct capture.", "scope": "wall.cylindrical"}
+      ],
+      "calls": {
+        "get_cylindrical_wall_loss_coefficient": {"status": "reviewed", "reason": "Upright cylinder side and cap fluxes."},
+        "get_diffusion_coefficient_via_system_state": {"status": "reviewed", "reason": "Brownian diffusion in m²/s from kBT times slip-corrected mobility. Direct system-state queries reuse default air, Knudsen, slip and contributing mobility scopes."},
+        "get_particle_settling_velocity_via_system_state": {"status": "reviewed", "reason": "Settling speed in m/s from slip-corrected Stokes drag with the supplied shape factor. Shares gas and slip inputs. Settling-specific attribution belongs to particle transport."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy asarray for local array arithmetic or validation."},
+        "self._transport_sphere": {"status": "reviewed", "reason": "Select material or mass-matched mobility sphere for neutral transport."}
+      }
+    },
+    "CoupledSphericalWallLossStrategy": {
+      "decisions": [
+        {"branch": "CoupledSphericalWallLossStrategy", "status": "no-independent-claim", "reason": "Defines the CoupledSphericalWallLossStrategy interface. Construction alone supplies no execution evidence."}
+      ],
+      "calls": {}
+    },
+    "CoupledSphericalWallLossStrategy.__init__": {
+      "decisions": [
+        {"branch": "init", "status": "no-independent-claim", "reason": "Store geometry, transport, representation and applicable charge or sampling controls. Initialization selects no coefficient."}
+      ],
+      "calls": {
+        "self._validate_configuration": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
+        "super": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "super().__init__": {"status": "reviewed", "reason": "Validate or assemble settings and SI geometry without evaluating deposition."}
+      }
+    },
+    "CoupledSphericalWallLossStrategy._integrate_films": {
+      "decisions": [
+        {"branch": "sphere", "status": "pending", "reason": "Integrate normals against the resultant of vertical settling and horizontal drift. Multiply mean speed by 3/R. This is a separate integration from the direct Debye evaluation.", "scope": "wall.coupled"}
+      ],
+      "calls": {
+        "_curved_film_speed": {"status": "reviewed", "reason": "Average normal drift over a sphere or cylinder side."},
+        "np.hypot": {"status": "reviewed", "reason": "NumPy hypot for local array arithmetic or validation."}
+      }
+    },
+    "CoupledSphericalWallLossStrategy.loss_coefficient_for_particles": {
+      "decisions": [
+        {"branch": "loss coefficient for particles", "status": "no-independent-claim", "reason": "Use zero charge in the curved-film integral."}
+      ],
+      "calls": {
+        "np.zeros_like": {"status": "reviewed", "reason": "NumPy zeros_like for local array arithmetic or validation."},
+        "self.compute_coefficient_from_arrays": {"status": "reviewed", "reason": "Dispatch the explicit charge vector to the strategy. Selection alone cannot verify the full model."}
+      }
+    },
+    "CoupledCylindricalWallLossStrategy": {
+      "decisions": [
+        {"branch": "CoupledCylindricalWallLossStrategy", "status": "no-independent-claim", "reason": "Defines the CoupledCylindricalWallLossStrategy interface. Construction alone supplies no execution evidence."}
+      ],
+      "calls": {}
+    },
+    "CoupledCylindricalWallLossStrategy.__init__": {
+      "decisions": [
+        {"branch": "init", "status": "no-independent-claim", "reason": "Store geometry, transport, representation and applicable charge or sampling controls. Initialization selects no coefficient."}
+      ],
+      "calls": {
+        "super": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "super().__init__": {"status": "reviewed", "reason": "Validate or assemble settings and SI geometry without evaluating deposition."}
+      }
+    },
+    "CoupledCylindricalWallLossStrategy._integrate_films": {
+      "decisions": [
+        {"branch": "cylinder", "status": "pending", "reason": "Retain neutral cap loss. Replace only the side speed by its angular average with horizontal drift, scaled by 2/R.", "scope": "wall.coupled"}
+      ],
+      "calls": {
+        "_curved_film_speed": {"status": "reviewed", "reason": "Average normal drift over a sphere or cylinder side."},
+        "get_cylindrical_wall_loss_coefficient": {"status": "reviewed", "reason": "Upright cylinder side and cap fluxes."}
+      }
+    }
+  }
+}

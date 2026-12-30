@@ -6,6 +6,52 @@ Wall loss can shift the size distribution even when each surviving particle
 keeps its mass. The [spherical chamber example](../../studies/examples/particle-processes/wall-loss/spherical_wall_loss_strategy.py)
 shows the total number and remaining spectrum together.
 
+## Distinguish deposition from dilution
+
+Three calculations can give the same initial rate of −100 particles per
+cubic metre per second. For a settling speed of 10⁻⁴ m/s and zero mixing,
+choose a sphere of radius 0.75 m and a box of height 1 m. Their horizontal projections have
+area per volume of 1 m⁻¹. Compare these settling limits with
+[clean-air dilution](dilution.md) at the same frequency. Collect each
+query separately to see why the references differ.
+
+```python
+from particula import citations, dynamics
+
+number = 1e6  # particles/m³
+with citations.collect() as sphere:
+    ks = dynamics.get_spherical_wall_loss_coefficient(0.0, 5e-6, 1e-4, 0.75)
+with citations.collect() as box:
+    kb = dynamics.get_rectangle_wall_loss_coefficient(
+        0.0, 5e-6, 1e-4, (1.5, 2.0, 1.0)
+    )
+with citations.collect() as air:
+    frequency = dynamics.get_volume_dilution_coefficient(3.0, 3e-4)
+    rate = dynamics.get_dilution_rate(frequency, number)
+
+print(-ks * number, -kb * number, rate)
+for run in (sphere, box, air):
+    print(run.cite())
+```
+
+Both wall reports cite [Crump and Seinfeld](https://doi.org/10.1016/0021-8502(81)90036-7)
+with different equation locators. Only the sphere includes the stirred
+reactor comparison. The dilution report cites Persily’s tracer balance
+and carries no wall credit.
+
+These direct coefficient calls take diffusivity and settling speed as
+inputs. The spherical and rectangular `_via_system_state` helpers and
+their neutral rate queries also credit the default air and particle slip
+calculations. Positive eddy mixing adds mobility through Brownian diffusion.
+The upright cylinder coefficient is available from
+`particula.dynamics.properties.wall_loss_coefficient`. The exact dilution
+step in `particula.dynamics.dilution` takes a frequency as given.
+
+Collection covers finite, nonempty native queries. Strategy execution,
+charged corrections, coupled films, statistical survival and device
+kernels remain outside this coverage. The reports do not certify that
+a well-mixed chamber model applies to a particular experiment.
+
 ## Complete direct-process context
 
 For a Warp calculation, [choose the direct wall-loss inputs](../gpu/direct/dilution-and-wall-loss.md#direct-gpu-wall-loss)

@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "scopes": [
+    {"id": "wall", "kind": "family", "parents": ["particula"], "pending": "No single source covers all wall geometries and electric-field models."},
+    {"id": "wall.spherical", "kind": "method", "parents": ["wall"]},
+    {"id": "wall.rectangular", "kind": "method", "parents": ["wall"]},
+    {"id": "wall.cylindrical", "kind": "method", "parents": ["wall"]},
+    {"id": "wall.charged", "kind": "method", "parents": ["wall"], "pending": "The capped image multiplier, signed no-slip drift divided by a chamber length and clipping of the sum have no verified joint source."},
+    {"id": "wall.coupled", "kind": "method", "parents": ["wall"], "pending": "The uniform horizontal electric-field extension of the absorbing boundary layer and its curved-wall quadrature await verification."},
+    {"id": "wall.resolved", "kind": "method", "parents": ["wall"], "pending": "No implementation reference verified for whole-slot Bernoulli removal."},
+    {"id": "dilution", "kind": "family", "parents": ["particula"], "pending": "The exchange balance does not establish how each population representation is updated."},
+    {"id": "dilution.exchange", "kind": "method", "parents": ["dilution"]},
+    {"id": "dilution.rate", "kind": "method", "parents": ["dilution"]},
+    {"id": "dilution.decay", "kind": "method", "parents": ["dilution"]},
+    {"id": "loss.statistical", "kind": "family", "parents": ["particula"], "pending": "Statistical survival can follow either dilution or deposition."},
+    {"id": "loss.statistical.expected", "kind": "method", "parents": ["loss.statistical"], "pending": "No verified work for mean survival with wet cohort reconstruction."},
+    {"id": "loss.statistical.binomial", "kind": "method", "parents": ["loss.statistical"], "pending": "No verified work for integral member survival with the bounded rare-event sampler."}
+  ],
+  "rules": [
+    {
+      "scope": "wall.spherical",
+      "work": "Crump1981Deposition",
+      "category": "Theory",
+      "priority": "P1",
+      "locator": "p. 408, Eqs. (13)–(17)",
+      "evidence": "A well-mixed sphere with a thin absorbing layer and quadratic eddy diffusivity gives 6a D₁(πv/(2a))/(πR) + 3v/(4R), where a = √(kₑD) and v is settling speed. D₁(0) = 1. At zero diffusive transport only projected-area settling remains. The result excludes inertia."
+    },
+    {
+      "scope": "wall.spherical",
+      "work": "Crump1982Vessels",
+      "category": "Validation",
+      "priority": "P3",
+      "locator": "p. 303, abstract",
+      "evidence": "The authors compared particle size and mixing dependence with the spherical prediction in a stirred reactor. This comparison concerns the model. It supplies neither a universal flow calibration nor a test of Particula's quadrature."
+    },
+    {
+      "scope": "wall.rectangular",
+      "work": "Crump1981Deposition",
+      "category": "Theory",
+      "priority": "P1",
+      "locator": "Eqs. (19) and (31), cube example following Eq. (31)",
+      "evidence": "For uniform bulk concentration and thin absorbing layers, weight each face by area over volume. With b = 4√(kₑD)/π the vertical pairs give b(1/L + 1/W). The floor and ceiling give v coth(v/b)/H, tending to b/H at zero settling. The unequal lengths follow from the surface integral."
+    },
+    {
+      "scope": "wall.cylindrical",
+      "work": "Crump1981Deposition",
+      "category": "Theory",
+      "priority": "P1",
+      "locator": "Eq. (31), surface integral and vertical-wall limit",
+      "evidence": "Specializing the thin-layer integral to an upright closed cylinder gives side area per volume 2/R times 2√(kₑD)/π. Each cap has area per volume 1/H, so together they contribute v coth(πv/(4√(kₑD)))/H. This geometric reduction assumes a well-mixed bulk and vertical settling alone as drift."
+    },
+    {
+      "scope": "dilution.exchange",
+      "work": "Persily1988AirExchange",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "Section 3, p. 4, Eq. (2)",
+      "evidence": "At constant volume the inlet flow matches the exhaust flow. Q in m³/s divided by V in m³ gives the exchange frequency in s⁻¹."
+    },
+    {
+      "scope": "dilution.rate",
+      "work": "Persily1988AirExchange",
+      "category": "Process",
+      "priority": "P1",
+      "locator": "Section 3, p. 4, Eqs. (1) and (2)",
+      "evidence": "With perfect mixing, tracer-free inflow and no source, the balance reduces to dc/dt = −αc. The supplied frequency acts on gas mass or suspended particle number per air volume treated as a passive tracer."
+    },
+    {
+      "scope": "dilution.decay",
+      "work": "Persily1988AirExchange",
+      "category": "Theory",
+      "priority": "P1",
+      "locator": "Section 3.1, p. 4, Eq. (5)",
+      "evidence": "For constant exchange frequency and clean replacement air, a well-mixed passive concentration evolves as c₀ exp(−αΔt). The finite step takes α as given and includes no deposition term."
+    }
+  ]
+}

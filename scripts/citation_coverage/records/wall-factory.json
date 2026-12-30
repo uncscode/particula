@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/wall_loss/wall_loss_factories.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "chamber-loss/methods.json",
+  "imports": [
+    "from particula.abc_factory import StrategyFactoryABC",
+    "from particula.dynamics.wall_loss.wall_loss_builders import ChargedWallLossBuilder, CoupledCylindricalWallLossBuilder, CoupledRectangularWallLossBuilder, CoupledSphericalWallLossBuilder, CylindricalWallLossBuilder, RectangularWallLossBuilder, SphericalWallLossBuilder",
+    "from typing import Any, Dict, Optional, Union"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "<module>", "status": "no-independent-claim", "reason": "Expose configuration dispatch only."}
+      ],
+      "calls": {}
+    },
+    "WallLossFactory": {
+      "decisions": [
+        {"branch": "WallLossFactory", "status": "no-independent-claim", "reason": "Defines the WallLossFactory interface. Construction alone supplies no execution evidence."}
+      ],
+      "calls": {}
+    },
+    "WallLossFactory.get_builders": {
+      "decisions": [
+        {"branch": "get builders", "status": "no-independent-claim", "reason": "Register neutral and coupled spherical, rectangular and cylindrical builders plus the separate charged builder."}
+      ],
+      "calls": {
+        "ChargedWallLossBuilder": {"status": "reviewed", "reason": "Configure the named strategy or builder without evaluating a loss law."},
+        "CoupledCylindricalWallLossBuilder": {"status": "reviewed", "reason": "Configure the named strategy or builder without evaluating a loss law."},
+        "CoupledRectangularWallLossBuilder": {"status": "reviewed", "reason": "Configure the named strategy or builder without evaluating a loss law."},
+        "CoupledSphericalWallLossBuilder": {"status": "reviewed", "reason": "Configure the named strategy or builder without evaluating a loss law."},
+        "CylindricalWallLossBuilder": {"status": "reviewed", "reason": "Configure the named strategy or builder without evaluating a loss law."},
+        "RectangularWallLossBuilder": {"status": "reviewed", "reason": "Configure the named strategy or builder without evaluating a loss law."},
+        "SphericalWallLossBuilder": {"status": "reviewed", "reason": "Configure the named strategy or builder without evaluating a loss law."}
+      }
+    },
+    "WallLossFactory.get_strategy": {
+      "decisions": [
+        {"branch": "get strategy", "status": "no-independent-claim", "reason": "Normalize the name and pass a copied parameter mapping and optional distribution to the selected builder. Unknown names fail."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "builder.build": {"status": "reviewed", "reason": "Validate or assemble settings and SI geometry without evaluating deposition."},
+        "builder.set_distribution_type": {"status": "reviewed", "reason": "Validate or assemble settings and SI geometry without evaluating deposition."},
+        "builder.set_parameters": {"status": "reviewed", "reason": "Validate or assemble settings and SI geometry without evaluating deposition."},
+        "builder_map.get": {"status": "reviewed", "reason": "Validate or assemble settings and SI geometry without evaluating deposition."},
+        "dict": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "parameter_copy.pop": {"status": "reviewed", "reason": "Validate or assemble settings and SI geometry without evaluating deposition."},
+        "self.get_builders": {"status": "reviewed", "reason": "Validate or assemble settings and SI geometry without evaluating deposition."},
+        "strategy_type.lower": {"status": "reviewed", "reason": "Normalize a configured name for lookup."}
+      }
+    }
+  }
+}

@@ -1,0 +1,43 @@
+[
+  {
+    "id": "Crump1981Deposition",
+    "type": "article-journal",
+    "title": "Turbulent deposition and gravitational sedimentation of an aerosol in a vessel of arbitrary shape",
+    "author": [
+      {"family": "Crump", "given": "James G."},
+      {"family": "Seinfeld", "given": "John H."}
+    ],
+    "issued": {"date-parts": [[1981, 9]]},
+    "container-title": "Journal of Aerosol Science",
+    "volume": "12",
+    "issue": "5",
+    "page": "405-415",
+    "DOI": "10.1016/0021-8502(81)90036-7"
+  },
+  {
+    "id": "Crump1982Vessels",
+    "type": "article-journal",
+    "title": "Particle Wall Loss Rates in Vessels",
+    "author": [
+      {"family": "Crump", "given": "J. G."},
+      {"family": "Flagan", "given": "R. C."},
+      {"family": "Seinfeld", "given": "J. H."}
+    ],
+    "issued": {"date-parts": [[1982]]},
+    "container-title": "Aerosol Science and Technology",
+    "volume": "2",
+    "issue": "3",
+    "page": "303-309",
+    "DOI": "10.1080/02786828308958636"
+  },
+  {
+    "id": "Persily1988AirExchange",
+    "type": "document",
+    "title": "Tracer Gas Techniques for Studying Building Air Exchange",
+    "author": [{"family": "Persily", "given": "Andrew K."}],
+    "issued": {"date-parts": [[1988, 2]]},
+    "publisher": "National Bureau of Standards",
+    "note": "NBSIR 88-3708",
+    "URL": "https://www.govinfo.gov/content/pkg/GOVPUB-C13-57559f5109827545165a12a9e8d13414/pdf/GOVPUB-C13-57559f5109827545165a12a9e8d13414.pdf"
+  }
+]

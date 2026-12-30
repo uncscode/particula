@@ -1,0 +1,207 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/dilution.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "chamber-loss/methods.json",
+  "imports": [
+    "from numbers import Number",
+    "from numpy.typing import NDArray",
+    "from particula._citation_guard import unqualified",
+    "from particula.aerosol import Aerosol",
+    "from particula.aerosol_validation import validate_aerosol_structure",
+    "from particula.dynamics._loss_citations import loss_query",
+    "from particula.particles._population import slot_density",
+    "from particula.particles.statistical_particle_data import _reject_statistical_dynamics",
+    "from particula.util.validate_inputs import validate_inputs",
+    "from typing import Any",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "<module>", "status": "no-independent-claim", "reason": "Direct helper queries are distinct from preflight, mutation, statistical storage and device execution."}
+      ],
+      "calls": {}
+    },
+    "_preflight_native_dilution": {
+      "decisions": [
+        {"branch": "preflight native dilution", "status": "no-independent-claim", "reason": "Stage particle population and gas concentrations in one box, with shape, alias and write checks. Incidental finite-step calls are masked."}
+      ],
+      "calls": {
+        "TypeError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "_preflight_concentration": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
+        "_reject_statistical_dynamics": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
+        "_validate_nonnegative_scalar": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
+        "any": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "candidates.append": {"status": "reviewed", "reason": "Stage local storage without changing the physical law."},
+        "enumerate": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "get_dilution_step": {"status": "reviewed", "reason": "Evaluate source-free decay or its instantaneous derivative with supplied frequency."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "np.shares_memory": {"status": "reviewed", "reason": "NumPy shares_memory for local array arithmetic or validation."},
+        "particles.validate_representation": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
+        "target.copy": {"status": "reviewed", "reason": "Stage local storage without changing the physical law."},
+        "tuple": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "validate_aerosol_structure": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
+      }
+    },
+    "_commit_native_dilution": {
+      "decisions": [
+        {"branch": "commit native dilution", "status": "no-independent-claim", "reason": "Publish validated candidates or restore previous storage if a later write fails."}
+      ],
+      "calls": {
+        "np.copyto": {"status": "reviewed", "reason": "NumPy copyto for local array arithmetic or validation."},
+        "reversed": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
+        "written.append": {"status": "reviewed", "reason": "Stage local storage without changing the physical law."},
+        "zip": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."}
+      }
+    },
+    "_return_scalar_if_appropriate": {
+      "decisions": [
+        {"branch": "return scalar if appropriate", "status": "no-independent-claim", "reason": "Retain array shape when any input is an array."}
+      ],
+      "calls": {
+        "all": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "np.isscalar": {"status": "reviewed", "reason": "NumPy isscalar for local array arithmetic or validation."},
+        "result.item": {"status": "reviewed", "reason": "Preserve scalar versus array return shape."}
+      }
+    },
+    "_require_finite_result": {
+      "decisions": [
+        {"branch": "require finite result", "status": "no-independent-claim", "reason": "Reject nonfinite calculated values."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "np.all": {"status": "reviewed", "reason": "NumPy all for local array arithmetic or validation."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy isfinite for local array arithmetic or validation."}
+      }
+    },
+    "get_volume_dilution_coefficient": {
+      "decisions": [
+        {"branch": "equal inlet and outlet", "status": "mapped", "reason": "Compute Q/V in s⁻¹ from m³/s and m³ at constant volume. Zero flow gives zero exchange.", "scope": "dilution.exchange"}
+      ],
+      "calls": {
+        "TypeError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "_require_finite_result": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
+        "_return_scalar_if_appropriate": {"status": "reviewed", "reason": "Preserve scalar versus array return shape."},
+        "loss_query": {"status": "reviewed", "reason": "Stage direct query evidence separately from numerical work."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy asarray for local array arithmetic or validation."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "NumPy broadcast_arrays for local array arithmetic or validation."},
+        "np.errstate": {"status": "reviewed", "reason": "NumPy errstate for local array arithmetic or validation."},
+        "validate_inputs": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
+      }
+    },
+    "get_dilution_rate": {
+      "decisions": [
+        {"branch": "instantaneous sink", "status": "mapped", "reason": "Apply −αc per second for a well-mixed concentration with clean inflow and no source. Supplying α gives no evidence of a flow calculation.", "scope": "dilution.rate"}
+      ],
+      "calls": {
+        "TypeError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "_require_finite_result": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
+        "_return_scalar_if_appropriate": {"status": "reviewed", "reason": "Preserve scalar versus array return shape."},
+        "loss_query": {"status": "reviewed", "reason": "Stage direct query evidence separately from numerical work."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy asarray for local array arithmetic or validation."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "NumPy broadcast_arrays for local array arithmetic or validation."},
+        "np.errstate": {"status": "reviewed", "reason": "NumPy errstate for local array arithmetic or validation."},
+        "validate_inputs": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
+      }
+    },
+    "get_dilution_step": {
+      "decisions": [
+        {"branch": "finite interval", "status": "mapped", "reason": "Return c exp(−αΔt) for constant α. Zero duration or frequency leaves c unchanged. Underflow can give complete removal.", "scope": "dilution.decay"}
+      ],
+      "calls": {
+        "TypeError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "_require_finite_result": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
+        "_return_scalar_if_appropriate": {"status": "reviewed", "reason": "Preserve scalar versus array return shape."},
+        "loss_query": {"status": "reviewed", "reason": "Stage direct query evidence separately from numerical work."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy asarray for local array arithmetic or validation."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "NumPy broadcast_arrays for local array arithmetic or validation."},
+        "np.errstate": {"status": "reviewed", "reason": "NumPy errstate for local array arithmetic or validation."},
+        "np.exp": {"status": "reviewed", "reason": "NumPy exp for local array arithmetic or validation."},
+        "validate_inputs": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
+      }
+    },
+    "_validate_nonnegative_scalar": {
+      "decisions": [
+        {"branch": "validate nonnegative scalar", "status": "no-independent-claim", "reason": "Admit finite nonnegative time or frequency."}
+      ],
+      "calls": {
+        "TypeError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy asarray for local array arithmetic or validation."},
+        "np.float64": {"status": "reviewed", "reason": "NumPy float64 for local array arithmetic or validation."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy isfinite for local array arithmetic or validation."},
+        "np.issubdtype": {"status": "reviewed", "reason": "NumPy issubdtype for local array arithmetic or validation."}
+      }
+    },
+    "_preflight_concentration": {
+      "decisions": [
+        {"branch": "preflight concentration", "status": "no-independent-claim", "reason": "Check staged storage compatibility and physical concentration."}
+      ],
+      "calls": {
+        "TypeError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "np.all": {"status": "reviewed", "reason": "NumPy all for local array arithmetic or validation."},
+        "np.any": {"status": "reviewed", "reason": "NumPy any for local array arithmetic or validation."},
+        "np.asarray": {"status": "reviewed", "reason": "NumPy asarray for local array arithmetic or validation."},
+        "np.isfinite": {"status": "reviewed", "reason": "NumPy isfinite for local array arithmetic or validation."}
+      }
+    },
+    "dilute_aerosol": {
+      "decisions": [
+        {"branch": "dilute aerosol", "status": "no-independent-claim", "reason": "Apply staged decay to particles and gas. No wall flux is implied."}
+      ],
+      "calls": {
+        "_commit_native_dilution": {"status": "reviewed", "reason": "Stage or commit updates of particle and gas storage."},
+        "_preflight_native_dilution": {"status": "reviewed", "reason": "Stage or commit updates of particle and gas storage."},
+        "_validate_nonnegative_scalar": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
+      }
+    },
+    "DilutionStrategy": {
+      "decisions": [
+        {"branch": "DilutionStrategy", "status": "no-independent-claim", "reason": "Defines the DilutionStrategy interface. Construction alone supplies no execution evidence."}
+      ],
+      "calls": {}
+    },
+    "DilutionStrategy.__init__": {
+      "decisions": [
+        {"branch": "init", "status": "no-independent-claim", "reason": "Store a validated frequency in s⁻¹."}
+      ],
+      "calls": {
+        "_validate_nonnegative_scalar": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
+      }
+    },
+    "DilutionStrategy.rate": {
+      "decisions": [
+        {"branch": "rate", "status": "no-independent-claim", "reason": "Preflight state and delegate particle concentration rate without publishing standalone query evidence."}
+      ],
+      "calls": {
+        "_preflight_native_dilution": {"status": "reviewed", "reason": "Stage or commit updates of particle and gas storage."},
+        "get_dilution_rate": {"status": "reviewed", "reason": "Evaluate source-free decay or its instantaneous derivative with supplied frequency."},
+        "np.errstate": {"status": "reviewed", "reason": "NumPy errstate for local array arithmetic or validation."},
+        "np.float64": {"status": "reviewed", "reason": "NumPy float64 for local array arithmetic or validation."},
+        "slot_density": {"status": "reviewed", "reason": "Convert represented population to density per air volume."}
+      }
+    },
+    "DilutionStrategy._preflight": {
+      "decisions": [
+        {"branch": "preflight", "status": "no-independent-claim", "reason": "Check a candidate step before mutation."}
+      ],
+      "calls": {
+        "_preflight_native_dilution": {"status": "reviewed", "reason": "Stage or commit updates of particle and gas storage."}
+      }
+    },
+    "DilutionStrategy.step": {
+      "decisions": [
+        {"branch": "step", "status": "no-independent-claim", "reason": "Delegate in-place dilution of native particles and gas."}
+      ],
+      "calls": {
+        "dilute_aerosol": {"status": "reviewed", "reason": "Stage or commit updates of particle and gas storage."}
+      }
+    }
+  }
+}
