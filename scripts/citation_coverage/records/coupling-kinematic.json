@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "module": "particula/coupling/kinematic.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "coupling/methods.json",
+  "imports": [
+    "from dataclasses import dataclass, field",
+    "from particula.abc_builder import BuilderABC",
+    "from particula.coupling.flows import DirectionalMixing, GridInterval, SpatialFlow",
+    "from particula.flow.kinematic.stratocumulus import StratocumulusEddy",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module bindings", "status": "no-independent-claim", "reason": "Converts mass streamfunctions independently of which model produced them."}
+      ],
+      "calls": {}
+    },
+    "streamfunction_transfers": {
+      "decisions": [
+        {"branch": "corner differences", "status": "unresolved", "reason": "Eastward is minus the vertical difference and upward the horizontal difference. Multiply by slice thickness and time for kg or m³. No dedicated implementation reference verified."}
+      ],
+      "calls": {
+        "np.diff": {"status": "reviewed", "reason": "Compute adjacent differences."},
+        "np.zeros": {"status": "reviewed", "reason": "Allocate the required array shape."},
+        "q.reshape": {"status": "reviewed", "reason": "Copy, index or reshape array values."}
+      }
+    },
+    "StratocumulusFlow": {
+      "decisions": [
+        {"branch": "StratocumulusFlow", "status": "no-independent-claim", "reason": "Binds a default or supplied steady eddy."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define the record and initialization contract."},
+        "field": {"status": "reviewed", "reason": "Specify the default dataclass provider."}
+      }
+    },
+    "StratocumulusFlow.sample": {
+      "decisions": [
+        {"branch": "sample", "status": "no-independent-claim", "reason": "Combine wind and atmospheric profile outputs. Neither supplies evidence for particle dispersion."}
+      ],
+      "calls": {
+        "np.asarray": {"status": "reviewed", "reason": "Prepare numeric array storage."},
+        "np.column_stack": {"status": "reviewed", "reason": "Assemble arrays along the required axis."},
+        "self.eddy.profile.sample": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."},
+        "self.eddy.velocity": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."}
+      }
+    },
+    "StratocumulusFlow.interval": {
+      "decisions": [
+        {"branch": "dry carrier", "status": "unresolved", "reason": "Integrate periodic mass transfers, column dry masses and optional density-weighted symmetric mixing. The flow query owns its equations. The face-density approximation lacks separate verified attribution."}
+      ],
+      "calls": {
+        "DirectionalMixing": {"status": "reviewed", "reason": "Build the DirectionalMixing record or provider."},
+        "GridInterval": {"status": "reviewed", "reason": "Build the GridInterval record or provider."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "grid.face_geometry": {"status": "reviewed", "reason": "Read the mapped geometry in SI units."},
+        "isinstance": {"status": "reviewed", "reason": "Check the input type or native implementation."},
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "np.abs": {"status": "reviewed", "reason": "Take magnitudes independently of orientation."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "Align values on common array axes."},
+        "np.broadcast_to(mass, grid.shape).ravel": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "np.isfinite([start, end]).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Allocate the required array shape."},
+        "range": {"status": "reviewed", "reason": "Iterate through ordered elements."},
+        "self.eddy.profile.column_mass": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."},
+        "self.eddy.profile.density": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."},
+        "self.eddy.streamfunction": {"status": "reviewed", "reason": "The steady eddy owns the streamfunction."},
+        "self.sample": {"status": "unindexed", "reason": "Delegate air sampling to the selected spatial model."},
+        "streamfunction_transfers": {"status": "reviewed", "reason": "Difference corners, orient faces and scale by slice thickness and time."}
+      }
+    },
+    "StratocumulusBuilder": {
+      "decisions": [
+        {"branch": "StratocumulusBuilder", "status": "no-independent-claim", "reason": "Configuration of the steady adapter."}
+      ],
+      "calls": {}
+    },
+    "StratocumulusBuilder.build": {
+      "decisions": [
+        {"branch": "build", "status": "no-independent-claim", "reason": "Return a provider without evaluating a field."}
+      ],
+      "calls": {
+        "StratocumulusFlow": {"status": "reviewed", "reason": "Build the StratocumulusFlow record or provider."}
+      }
+    }
+  }
+}

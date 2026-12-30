@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "module": "particula/coupling/grid.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "coupling/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "from functools import cached_property",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module bindings", "status": "no-independent-claim", "reason": "Geometry is shared by prescribed forcing and the inventory update."}
+      ],
+      "calls": {}
+    },
+    "FlowGrid": {
+      "decisions": [
+        {"branch": "FlowGrid", "status": "no-independent-claim", "reason": "Defines a fixed three-axis reference box, optional bed heights and six boundary modes."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define the record and initialization contract."}
+      }
+    },
+    "FlowGrid.__post_init__": {
+      "decisions": [
+        {"branch": "post init", "status": "no-independent-claim", "reason": "Checks bounds, boundary pairs, dimensions and validity of the terrain map."}
+      ],
+      "calls": {
+        "(bounds[:, 1] <= bounds[:, 0]).any": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "any": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "map": {"status": "reviewed", "reason": "Iterate through ordered elements."},
+        "np.any": {"status": "reviewed", "reason": "Reduce an array of conditions."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare numeric array storage."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "np.isfinite(bed).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
+        "np.isfinite(bounds).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
+        "object.__setattr__": {"status": "reviewed", "reason": "Read or bind a named attribute."},
+        "pair.count": {"status": "reviewed", "reason": "Check boundary pairing."},
+        "range": {"status": "reviewed", "reason": "Iterate through ordered elements."},
+        "tuple": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."},
+        "type": {"status": "reviewed", "reason": "Check the input type or native implementation."}
+      }
+    },
+    "FlowGrid.edges": {
+      "decisions": [
+        {"branch": "edges", "status": "no-independent-claim", "reason": "Uniform reference edges in metres along each axis."}
+      ],
+      "calls": {
+        "np.linspace": {"status": "reviewed", "reason": "Construct ordered samples."},
+        "tuple": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."},
+        "zip": {"status": "reviewed", "reason": "Iterate through ordered elements."}
+      }
+    },
+    "FlowGrid.spacing": {
+      "decisions": [
+        {"branch": "spacing", "status": "no-independent-claim", "reason": "Reference length divided by cell count, before mapping."}
+      ],
+      "calls": {
+        "np.array": {"status": "reviewed", "reason": "Prepare numeric array storage."},
+        "zip": {"status": "reviewed", "reason": "Iterate through ordered elements."}
+      }
+    },
+    "FlowGrid.coordinates": {
+      "decisions": [
+        {"branch": "coordinates", "status": "no-independent-claim", "reason": "Cartesian product of reference midpoints in cell order."}
+      ],
+      "calls": {
+        "np.meshgrid": {"status": "reviewed", "reason": "Form Cartesian product coordinates."},
+        "np.stack": {"status": "reviewed", "reason": "Assemble arrays along the required axis."},
+        "np.stack(np.meshgrid(*[(e[1:] + e[:-1]) / 2 for e in self.edges], indexing='ij'), axis=-1).reshape": {"status": "reviewed", "reason": "Copy, index or reshape array values."}
+      }
+    },
+    "FlowGrid.ground": {
+      "decisions": [
+        {"branch": "ground", "status": "no-independent-claim", "reason": "Interpolate bed elevations linearly, or use the flat lower boundary."}
+      ],
+      "calls": {
+        "np.interp": {"status": "reviewed", "reason": "Interpolate linearly between samples."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Allocate the required array shape."}
+      }
+    },
+    "FlowGrid.jacobian": {
+      "decisions": [
+        {"branch": "jacobian", "status": "no-independent-claim", "reason": "Physical thickness over reference thickness sets the vertical scale."}
+      ],
+      "calls": {
+        "self.ground": {"status": "reviewed", "reason": "Evaluate the bed or coordinate map."}
+      }
+    },
+    "FlowGrid.world": {
+      "decisions": [
+        {"branch": "world", "status": "no-independent-claim", "reason": "Apply the local bed offset and thickness ratio to reference height."}
+      ],
+      "calls": {
+        "np.array": {"status": "reviewed", "reason": "Prepare numeric array storage."},
+        "self.ground": {"status": "reviewed", "reason": "Evaluate the bed or coordinate map."},
+        "self.jacobian": {"status": "reviewed", "reason": "Evaluate the bed or coordinate map."}
+      }
+    },
+    "FlowGrid.centers": {
+      "decisions": [
+        {"branch": "centers", "status": "no-independent-claim", "reason": "Evaluate the world map at reference midpoints."}
+      ],
+      "calls": {
+        "self.world": {"status": "reviewed", "reason": "Evaluate the bed or coordinate map."}
+      }
+    },
+    "FlowGrid.volume": {
+      "decisions": [
+        {"branch": "volume", "status": "no-independent-claim", "reason": "Physical m³ follow from the reference volume and midpoint Jacobian, exact for a linear bed segment."}
+      ],
+      "calls": {
+        "np.prod": {"status": "reviewed", "reason": "Form products of scaled quantities."},
+        "self.jacobian": {"status": "reviewed", "reason": "Evaluate the bed or coordinate map."}
+      }
+    },
+    "FlowGrid.neighbors": {
+      "decisions": [
+        {"branch": "neighbors", "status": "no-independent-claim", "reason": "Build six directed indices, wrapping periodic faces and flagging exteriors with −1."}
+      ],
+      "calls": {
+        "enumerate": {"status": "reviewed", "reason": "Iterate through ordered elements."},
+        "neighbor.ravel": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
+        "np.arange": {"status": "reviewed", "reason": "Construct ordered samples."},
+        "np.arange(np.prod(self.shape), dtype=np.int32).reshape": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
+        "np.prod": {"status": "reviewed", "reason": "Form products of scaled quantities."},
+        "np.roll": {"status": "reviewed", "reason": "Shift neighbor IDs with periodic wrapping."},
+        "np.stack": {"status": "reviewed", "reason": "Assemble arrays along the required axis."},
+        "result.append": {"status": "reviewed", "reason": "Maintain the arrays and records for this operation."},
+        "slice": {"status": "reviewed", "reason": "Select boundary entries."},
+        "tuple": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."}
+      }
+    },
+    "FlowGrid.face_geometry": {
+      "decisions": [
+        {"branch": "face geometry", "status": "no-independent-claim", "reason": "Projected areas in m² include local compression and the slope component of layer normals. Geometry alone supplies no diffusivity."}
+      ],
+      "calls": {
+        "np.diff": {"status": "reviewed", "reason": "Compute adjacent differences."},
+        "np.repeat": {"status": "reviewed", "reason": "Extend each slope to its cell rows."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Allocate the required array shape."},
+        "self.coordinates.copy": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
+        "self.jacobian": {"status": "reviewed", "reason": "Evaluate the bed or coordinate map."}
+      }
+    }
+  }
+}

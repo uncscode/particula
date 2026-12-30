@@ -1,0 +1,265 @@
+{
+  "schema_version": 1,
+  "module": "particula/coupling/flow_replay.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "coupling/methods.json",
+  "imports": [
+    "from dataclasses import asdict, dataclass",
+    "from numpy.typing import NDArray",
+    "from particula.coupling.flows import FlowStrategy, GridInterval",
+    "from particula.coupling.grid import FlowGrid",
+    "from particula.dynamics.parcel_trace import ParcelTrace",
+    "from pathlib import Path",
+    "from tempfile import NamedTemporaryFile",
+    "import hashlib",
+    "import json",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module bindings", "status": "no-independent-claim", "reason": "Units distinguish signed volume and dry-air transfers. Saving a field gives no evidence of a particular wind model."}
+      ],
+      "calls": {}
+    },
+    "same_carrier": {
+      "decisions": [
+        {"branch": "same carrier", "status": "no-independent-claim", "reason": "Require matching dry mass arrays or two volume frames."}
+      ],
+      "calls": {
+        "np.array_equal": {"status": "reviewed", "reason": "Check exact array agreement."}
+      }
+    },
+    "save_archive": {
+      "decisions": [
+        {"branch": "save archive", "status": "no-independent-claim", "reason": "Write metadata and arrays with atomic replacement. No numerical scheme is rerun."}
+      ],
+      "calls": {
+        "NamedTemporaryFile": {"status": "reviewed", "reason": "Manage local recording files."},
+        "Path": {"status": "reviewed", "reason": "Manage local recording files."},
+        "json.dumps": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "np.savez_compressed": {"status": "reviewed", "reason": "Read or write recorded array data."},
+        "tmp.replace": {"status": "reviewed", "reason": "Manage local recording files."},
+        "tmp.unlink": {"status": "reviewed", "reason": "Manage local recording files."}
+      }
+    },
+    "frozen_array": {
+      "decisions": [
+        {"branch": "frozen array", "status": "no-independent-claim", "reason": "Copy finite arrays of the required shape as immutable fp64 data."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "a.setflags": {"status": "reviewed", "reason": "Maintain the arrays and records for this operation."},
+        "np.array": {"status": "reviewed", "reason": "Prepare numeric array storage."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "np.isfinite(a).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."}
+      }
+    },
+    "TrajectoryReplay": {
+      "decisions": [
+        {"branch": "TrajectoryReplay", "status": "no-independent-claim", "reason": "Holds a previously evaluated parcel trace."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define the record and initialization contract."}
+      }
+    },
+    "TrajectoryReplay.trajectory": {
+      "decisions": [
+        {"branch": "trajectory", "status": "no-independent-claim", "reason": "Look up the trace by stable ID without evaluating parcel motion."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."}
+      }
+    },
+    "_dry_mass": {
+      "decisions": [
+        {"branch": "dry mass", "status": "no-independent-claim", "reason": "Require positive cell masses and balanced signed face kg for a fixed dry carrier. Volume transfer has no such restriction."}
+      ],
+      "calls": {
+        "(mass <= 0).any": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "frozen_array": {"status": "reviewed", "reason": "Validate array shape and finiteness and freeze a copy."},
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "np.abs": {"status": "reviewed", "reason": "Take magnitudes independently of orientation."},
+        "np.abs(transfer).sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},
+        "np.any": {"status": "reviewed", "reason": "Reduce an array of conditions."},
+        "np.finfo": {"status": "reviewed", "reason": "Resolve floating-point comparison limits."},
+        "transfer.sum": {"status": "reviewed", "reason": "Sum over the selected array axes."}
+      }
+    },
+    "validated_interval": {
+      "decisions": [
+        {"branch": "validated interval", "status": "no-independent-claim", "reason": "Check finite times, air and speed, nonnegative diffusivity, antisymmetric shared transfers and symmetric mixing. No exchange is applied."}
+      ],
+      "calls": {
+        "(air[:, 3:5] <= 0).any": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
+        "(air[:, 5] < 0).any": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
+        "(mix < 0).any": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
+        "GridInterval": {"status": "reviewed", "reason": "Build the GridInterval record or provider."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "_dry_mass": {"status": "reviewed", "reason": "Check positivity and fixed dry carrier balance."},
+        "frozen_array": {"status": "reviewed", "reason": "Validate array shape and finiteness and freeze a copy."},
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "np.any": {"status": "reviewed", "reason": "Reduce an array of conditions."},
+        "np.array_equal": {"status": "reviewed", "reason": "Check exact array agreement."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "np.isfinite([f.start, f.end]).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
+        "range": {"status": "reviewed", "reason": "Iterate through ordered elements."}
+      }
+    },
+    "GridReplay": {
+      "decisions": [
+        {"branch": "GridReplay", "status": "no-independent-claim", "reason": "The immutable sequence does not recover upstream references from labels."}
+      ],
+      "calls": {}
+    },
+    "GridReplay.__init__": {
+      "decisions": [
+        {"branch": "init", "status": "no-independent-claim", "reason": "Check contiguous times, fixed carrier and provenance. Bind geometry and all interval data to the recording identity."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "any": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
+        "asdict": {"status": "reviewed", "reason": "Read or copy dataclass fields."},
+        "digest.hexdigest": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "digest.update": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "getattr": {"status": "reviewed", "reason": "Read or bind a named attribute."},
+        "getattr(frame, key).tobytes": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "hashlib.sha256": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "isinstance": {"status": "reviewed", "reason": "Check the input type or native implementation."},
+        "json.dumps": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "json.dumps(asdict(grid), sort_keys=True).encode": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "mass.tobytes": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "np.array": {"status": "reviewed", "reason": "Prepare numeric array storage."},
+        "provenance.strip": {"status": "reviewed", "reason": "Check for a nonblank label."},
+        "same_carrier": {"status": "reviewed", "reason": "Verify unchanged carrier measure."},
+        "self.times.setflags": {"status": "reviewed", "reason": "Maintain the arrays and records for this operation."},
+        "self.times.tobytes": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "tuple": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."},
+        "validated_interval": {"status": "reviewed", "reason": "Check frame times, arrays, reciprocal faces and carrier balance."},
+        "zip": {"status": "reviewed", "reason": "Iterate through ordered elements."}
+      }
+    },
+    "GridReplay.record": {
+      "decisions": [
+        {"branch": "record", "status": "no-independent-claim", "reason": "Request provider segments up to each endpoint. An enrolled upstream computation can report its own result independently."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "accepted": {"status": "reviewed", "reason": "Iterate through actual accepted intervals."},
+        "cls": {"status": "reviewed", "reason": "Construct the recording from checked frames."},
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "np.any": {"status": "reviewed", "reason": "Reduce an array of conditions."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare numeric array storage."},
+        "np.diff": {"status": "reviewed", "reason": "Compute adjacent differences."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "np.isfinite(times).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."}
+      }
+    },
+    "GridReplay.record.accepted": {
+      "decisions": [
+        {"branch": "accepted", "status": "no-independent-claim", "reason": "Allow short advances while enforcing exact starts, progress and no overshoot. The provider owns winds and integrated faces."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "provider.interval": {"status": "unindexed", "reason": "Dynamic provider owns wind sampling, time partition and face quadrature."}
+      }
+    },
+    "GridReplay.interval": {
+      "decisions": [
+        {"branch": "interval", "status": "no-independent-claim", "reason": "Return an existing frame with matching grid, clock and mixing convention."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "np.isfinite([start, end]).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
+        "np.searchsorted": {"status": "reviewed", "reason": "Locate a time or position in an ordered grid."}
+      }
+    },
+    "GridReplay.net_volume_gain_fraction": {
+      "decisions": [
+        {"branch": "net volume gain fraction", "status": "no-independent-claim", "reason": "Sum signed swept m³ with the incoming sign and divide by cell m³. A volume diagnostic cannot identify the source solver."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "enumerate": {"status": "reviewed", "reason": "Iterate through ordered elements."},
+        "frame.transfer.sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "np.empty": {"status": "reviewed", "reason": "Allocate the required array shape."}
+      }
+    },
+    "GridReplay.save": {
+      "decisions": [
+        {"branch": "save", "status": "no-independent-claim", "reason": "Serialize complete frames and carrier metadata without running the model."}
+      ],
+      "calls": {
+        "asdict": {"status": "reviewed", "reason": "Read or copy dataclass fields."},
+        "dict": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."},
+        "getattr": {"status": "reviewed", "reason": "Read or bind a named attribute."},
+        "np.stack": {"status": "reviewed", "reason": "Assemble arrays along the required axis."},
+        "save_archive": {"status": "reviewed", "reason": "Write recorded fields and metadata atomically."}
+      }
+    },
+    "GridReplay.load": {
+      "decisions": [
+        {"branch": "load", "status": "no-independent-claim", "reason": "Rebuild and validate stored grid and frame arrays. No upstream or emission selection on load."}
+      ],
+      "calls": {
+        "FlowGrid": {"status": "reviewed", "reason": "Build the FlowGrid record or provider."},
+        "GridInterval": {"status": "reviewed", "reason": "Build the GridInterval record or provider."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "any": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
+        "cls": {"status": "reviewed", "reason": "Construct the recording from checked frames."},
+        "json.loads": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "np.load": {"status": "reviewed", "reason": "Read or write recorded array data."},
+        "range": {"status": "reviewed", "reason": "Iterate through ordered elements."},
+        "str": {"status": "reviewed", "reason": "Convert a scalar or identifier."}
+      }
+    },
+    "LiveGrid": {
+      "decisions": [
+        {"branch": "LiveGrid", "status": "no-independent-claim", "reason": "Mutable history records the host time contract."}
+      ],
+      "calls": {}
+    },
+    "LiveGrid.__init__": {
+      "decisions": [
+        {"branch": "init", "status": "no-independent-claim", "reason": "Bind the source and grid or resume a compatible history."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "asdict": {"status": "reviewed", "reason": "Read or copy dataclass fields."},
+        "digest.hexdigest": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "digest.update": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "float": {"status": "reviewed", "reason": "Convert a scalar or identifier."},
+        "hashlib.sha256": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "isinstance": {"status": "reviewed", "reason": "Check the input type or native implementation."},
+        "json.dumps": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "json.dumps((self.start, source_id)).encode": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "json.dumps(asdict(grid), sort_keys=True).encode": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "list": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "source_id.strip": {"status": "reviewed", "reason": "Check for a nonblank label."}
+      }
+    },
+    "LiveGrid.recording": {
+      "decisions": [
+        {"branch": "recording", "status": "no-independent-claim", "reason": "Freeze accepted intervals into a GridReplay."}
+      ],
+      "calls": {
+        "GridReplay": {"status": "reviewed", "reason": "Build the GridReplay record or provider."}
+      }
+    },
+    "LiveGrid.commit": {
+      "decisions": [
+        {"branch": "commit", "status": "no-independent-claim", "reason": "Append frame and boundary time only."}
+      ],
+      "calls": {
+        "self.frames.append": {"status": "reviewed", "reason": "Maintain the arrays and records for this operation."},
+        "self.times.append": {"status": "reviewed", "reason": "Maintain the arrays and records for this operation."}
+      }
+    }
+  }
+}

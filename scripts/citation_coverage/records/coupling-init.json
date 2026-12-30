@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "module": "particula/coupling/__init__.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "coupling/methods.json",
+  "imports": [
+    "from particula.coupling.flow_factory import FlowFactory",
+    "from particula.coupling.flows import FlowStrategy",
+    "from particula.coupling.grid import FlowGrid"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module bindings", "status": "no-independent-claim", "reason": "Public factory, strategy and geometry imports perform no calculation."}
+      ],
+      "calls": {}
+    }
+  }
+}

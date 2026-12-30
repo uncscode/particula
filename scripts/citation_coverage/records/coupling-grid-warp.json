@@ -1,0 +1,149 @@
+{
+  "schema_version": 1,
+  "module": "particula/coupling/grid_warp.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "coupling/methods.json",
+  "imports": [
+    "from particula.execution._condensation_ode_kernels import FloatMatrix, FloatTensor, FloatVector, IntVector",
+    "from particula.flow._sampling_warp import profile_sample as profile_sample",
+    "from particula.flow._sampling_warp import uniform_sample as uniform_sample",
+    "from typing import TYPE_CHECKING, Any",
+    "import numpy as np",
+    "import warp as wp"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module bindings", "status": "no-independent-claim", "reason": "Declare Warp types and kernel constants. All coupling observations stay at host call boundaries."}
+      ],
+      "calls": {
+        "wp.array": {"status": "reviewed", "reason": "Declare or allocate typed Warp arrays."},
+        "wp.array2d": {"status": "reviewed", "reason": "Declare or allocate typed Warp arrays."},
+        "wp.constant": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."},
+        "wp.float64": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."},
+        "wp.uint64": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."}
+      }
+    },
+    "_array": {
+      "decisions": [
+        {"branch": "array", "status": "no-independent-claim", "reason": "Upload contiguous arrays with the specified dtype."}
+      ],
+      "calls": {
+        "np.ascontiguousarray": {"status": "reviewed", "reason": "Prepare numeric array storage."},
+        "wp.array": {"status": "reviewed", "reason": "Declare or allocate typed Warp arrays."}
+      }
+    },
+    "transport": {
+      "decisions": [
+        {"branch": "field gather", "status": "mapped", "scope": "coupling.grid.exchange", "reason": "Subtract each outgoing carrier fraction from unity, gather neighbor or inlet values and update import/export ledgers. The volume argument can contain dry kg."}
+      ],
+      "calls": {
+        "F": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."},
+        "range": {"status": "reviewed", "reason": "Iterate through ordered elements."},
+        "wp.tid": {"status": "reviewed", "reason": "Select the current device work item."}
+      }
+    },
+    "uptake": {
+      "decisions": [
+        {"branch": "occupied bin", "status": "pending", "scope": "coupling.grid.uptake", "reason": "Apply the supplied fraction only for positive number. Move equal kg from gas to the selected material. No source established for this splitting choice."}
+      ],
+      "calls": {
+        "F": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."},
+        "wp.tid": {"status": "reviewed", "reason": "Select the current device work item."}
+      }
+    },
+    "_mix64": {
+      "decisions": [
+        {"branch": "random stream", "status": "unresolved", "reason": "The SplitMix64 finalizer alone does not identify a publication for the composed counter, key and lane generator."}
+      ],
+      "calls": {
+        "wp.bit_xor": {"status": "reviewed", "reason": "Combine unsigned stream bits."},
+        "wp.rshift": {"status": "reviewed", "reason": "Combine unsigned stream bits."},
+        "wp.uint64": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."}
+      }
+    },
+    "_uniform_draw": {
+      "decisions": [
+        {"branch": "uniform draw", "status": "no-independent-claim", "reason": "Pack interval and substep then use a keyed lane and the midpoints of 52-bit bins strictly inside (0,1)."}
+      ],
+      "calls": {
+        "F": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."},
+        "_mix64": {"status": "reviewed", "reason": "Mix counter bits using unsigned operations."},
+        "wp.bit_or": {"status": "reviewed", "reason": "Combine unsigned stream bits."},
+        "wp.bit_xor": {"status": "reviewed", "reason": "Combine unsigned stream bits."},
+        "wp.lshift": {"status": "reviewed", "reason": "Combine unsigned stream bits."},
+        "wp.rshift": {"status": "reviewed", "reason": "Combine unsigned stream bits."},
+        "wp.uint64": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."}
+      }
+    },
+    "_normal_draw": {
+      "decisions": [
+        {"branch": "normal transform", "status": "unresolved", "reason": "A Box–Muller cosine transform uses two keyed uniforms. A host coefficient query cannot establish a device draw, so separate RNG credit remains open."}
+      ],
+      "calls": {
+        "F": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."},
+        "_uniform_draw": {"status": "reviewed", "reason": "Generate an open-unit variate for the selected lane."},
+        "wp.cos": {"status": "reviewed", "reason": "Use device arithmetic for the indicated expression."},
+        "wp.log": {"status": "reviewed", "reason": "Use device arithmetic for the indicated expression."},
+        "wp.sqrt": {"status": "reviewed", "reason": "Use device arithmetic for the indicated expression."}
+      }
+    },
+    "move_particles": {
+      "decisions": [
+        {"branch": "deterministic motion", "status": "no-independent-claim", "reason": "Activate scheduled records, freeze cell velocity with vertical slip divided by J and traverse every crossed face. Periodic, reflecting, depositing and open faces have distinct fates."},
+        {"branch": "positive active diffusivity", "status": "mapped", "scope": "coupling.walk.cartesian", "reason": "For K > 0 add √(2K/h) times a unit normal to velocity, giving free displacement variance 2Kh. Chord contact is approximate. The host credits coefficient selection alone."}
+      ],
+      "calls": {
+        "F": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."},
+        "Index3": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."},
+        "Position3": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."},
+        "_normal_draw": {"status": "reviewed", "reason": "Map a pair of uniforms to a standard normal for one active axis."},
+        "int": {"status": "reviewed", "reason": "Convert a scalar or identifier."},
+        "range": {"status": "reviewed", "reason": "Iterate through ordered elements."},
+        "wp.max": {"status": "reviewed", "reason": "Bound a device scalar."},
+        "wp.sqrt": {"status": "reviewed", "reason": "Use device arithmetic for the indicated expression."},
+        "wp.tid": {"status": "reviewed", "reason": "Select the current device work item."}
+      }
+    },
+    "diffuse_cells": {
+      "decisions": [
+        {"branch": "mapped or variable exchange", "status": "mapped", "scope": "coupling.walk.faces", "reason": "For each still-active particle sample at most one face. Carry horizontal volume quantile through changing Jacobians or record exterior contact at substep end. Host coefficients cannot prove a jump occurred."}
+      ],
+      "calls": {
+        "F": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."},
+        "_uniform_draw": {"status": "reviewed", "reason": "Generate an open-unit variate for the selected lane."},
+        "int": {"status": "reviewed", "reason": "Convert a scalar or identifier."},
+        "range": {"status": "reviewed", "reason": "Iterate through ordered elements."},
+        "wp.clamp": {"status": "reviewed", "reason": "Bound a device scalar."},
+        "wp.sqrt": {"status": "reviewed", "reason": "Use device arithmetic for the indicated expression."},
+        "wp.tid": {"status": "reviewed", "reason": "Select the current device work item."}
+      }
+    },
+    "field_totals": {
+      "decisions": [
+        {"branch": "field totals", "status": "no-independent-claim", "reason": "Atomic sums of each inventory lane for diagnostics."}
+      ],
+      "calls": {
+        "wp.atomic_add": {"status": "reviewed", "reason": "Sum diagnostic lanes across work items."},
+        "wp.tid": {"status": "reviewed", "reason": "Select the current device work item."}
+      }
+    },
+    "particle_totals": {
+      "decisions": [
+        {"branch": "particle totals", "status": "no-independent-claim", "reason": "Accumulate represented count, charge and material by record status."}
+      ],
+      "calls": {
+        "wp.atomic_add": {"status": "reviewed", "reason": "Sum diagnostic lanes across work items."},
+        "wp.tid": {"status": "reviewed", "reason": "Select the current device work item."}
+      }
+    },
+    "accumulate": {
+      "decisions": [
+        {"branch": "accumulate", "status": "no-independent-claim", "reason": "Accumulate supplied increments by cell and lane."}
+      ],
+      "calls": {
+        "wp.tid": {"status": "reviewed", "reason": "Select the current device work item."}
+      }
+    }
+  }
+}

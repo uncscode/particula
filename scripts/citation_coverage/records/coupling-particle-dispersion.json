@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "module": "particula/coupling/particle_dispersion.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "coupling/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "from particula._citation_guard import seen_marks",
+    "from particula.citations._collection import mark",
+    "from typing import ClassVar",
+    "import hashlib",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module bindings", "status": "no-independent-claim", "reason": "Resolved transport uses the supplied grid and frame. No wind model follows from the seed."}
+      ],
+      "calls": {}
+    },
+    "_coefficients": {
+      "decisions": [
+        {"branch": "coefficients", "status": "no-independent-claim", "reason": "Only finite nonnegative arrays with at least one positive coefficient qualify. A direct result describes a law selected for a walk, including schedules with no currently airborne records."}
+      ],
+      "calls": {
+        "mark": {"status": "reviewed", "reason": "Publish a method ID to an active, unmasked collector."},
+        "np.all": {"status": "reviewed", "reason": "Reduce an array of conditions."},
+        "np.any": {"status": "reviewed", "reason": "Reduce an array of conditions."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "np.isfinite(values).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
+        "seen_marks": {"status": "reviewed", "reason": "Check for a collection context without loading the catalog."},
+        "type": {"status": "reviewed", "reason": "Check the input type or native implementation."}
+      }
+    },
+    "ParticleDispersion": {
+      "decisions": [
+        {"branch": "ParticleDispersion", "status": "no-independent-claim", "reason": "Stores independent seed and maximum substep in seconds. Construction does not choose a walk."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define the record and initialization contract."}
+      }
+    },
+    "ParticleDispersion.__post_init__": {
+      "decisions": [
+        {"branch": "post init", "status": "no-independent-claim", "reason": "Checks unsigned seed range and positive finite timestep."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "type": {"status": "reviewed", "reason": "Check the input type or native implementation."}
+      }
+    },
+    "ParticleDispersion.configuration": {
+      "decisions": [
+        {"branch": "configuration", "status": "no-independent-claim", "reason": "Return immutable algorithm settings for restart."}
+      ],
+      "calls": {
+        "dict": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."}
+      }
+    },
+    "ParticleDispersion.keys": {
+      "decisions": [
+        {"branch": "keys", "status": "no-independent-claim", "reason": "Derive stable per-ID random stream keys from the seed. This is independent of physical transport."}
+      ],
+      "calls": {
+        "hashlib.blake2b": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "hashlib.blake2b(name.encode('utf-8'), digest_size=8, key=seed).digest": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "int.from_bytes": {"status": "reviewed", "reason": "Convert stream key and seed representations."},
+        "name.encode": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "np.fromiter": {"status": "reviewed", "reason": "Assemble the key vector in record order."},
+        "self.seed.to_bytes": {"status": "reviewed", "reason": "Convert stream key and seed representations."}
+      }
+    },
+    "ParticleDispersion.coefficients": {
+      "decisions": [
+        {"branch": "cartesian", "status": "mapped", "scope": "coupling.walk.cartesian", "reason": "Flat constant active-axis K in m²/s requires matching interior conductances for volume forcing. Fixed dry mass uses K directly and rejects terrain or heterogeneous active axes."},
+        {"branch": "face probabilities", "status": "mapped", "scope": "coupling.walk.faces", "reason": "For terrain, variable K or inconsistent interior conductances, divide exchanged m³ by source m³. Singleton axes are suppressed. Open and depositing faces use twice the cell conductance for a half-width path."},
+        {"branch": "zero diffusivity", "status": "no-independent-claim", "reason": "All-zero coefficients do not select a stochastic contribution."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "_coefficients": {"status": "reviewed", "reason": "Report the selected nonzero coefficient array before device conversion."},
+        "abs": {"status": "reviewed", "reason": "Take magnitudes independently of orientation."},
+        "enumerate": {"status": "reviewed", "reason": "Iterate through ordered elements."},
+        "frame.mixing.copy": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
+        "grid.face_geometry": {"status": "reviewed", "reason": "Read the mapped geometry in SI units."},
+        "grid.jacobian": {"status": "reviewed", "reason": "Read the mapped geometry in SI units."},
+        "np.all": {"status": "reviewed", "reason": "Reduce an array of conditions."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare numeric array storage."},
+        "np.zeros": {"status": "reviewed", "reason": "Allocate the required array shape."},
+        "self._uniform_cartesian": {"status": "reviewed", "reason": "Check constant active K against face exchange volumes."}
+      }
+    },
+    "ParticleDispersion._uniform_cartesian": {
+      "decisions": [
+        {"branch": "uniform cartesian", "status": "no-independent-claim", "reason": "Test every positive interior face against Δt K V/Δx² with fp64 tolerance after checking active axes and flatness."}
+      ],
+      "calls": {
+        "np.all": {"status": "reviewed", "reason": "Reduce an array of conditions."},
+        "np.allclose": {"status": "reviewed", "reason": "Compare numerical values with the specified tolerances."},
+        "np.finfo": {"status": "reviewed", "reason": "Resolve floating-point comparison limits."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Locate selected array entries."}
+      }
+    }
+  }
+}

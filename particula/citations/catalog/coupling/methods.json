@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "scopes": [
+    {"id": "coupling", "kind": "section", "parents": ["particula"], "pending": "No single reference covers all coupling methods or identifies the provider of a recorded wind."},
+    {"id": "coupling.grid.exchange", "kind": "method", "parents": ["coupling"]},
+    {"id": "coupling.walk.cartesian", "kind": "method", "parents": ["coupling"]},
+    {"id": "coupling.walk.faces", "kind": "method", "parents": ["coupling"]},
+    {"id": "coupling.emission.excess", "kind": "method", "parents": ["coupling"]},
+    {"id": "coupling.emission.hysteresis", "kind": "method", "parents": ["coupling"]},
+    {"id": "coupling.briggs", "kind": "method", "parents": ["coupling"]},
+    {"id": "coupling.plume", "kind": "method", "parents": ["coupling"]},
+    {"id": "coupling.puff.gaussian", "kind": "method", "parents": ["coupling"]},
+    {"id": "coupling.puff.top_hat", "kind": "method", "parents": ["coupling"], "pending": "No verified source for the uniform ellipsoid with axes √5 times the Gaussian widths and an additive ground image. Briggs uses a rectangular plume."},
+    {"id": "coupling.grid.uptake", "kind": "method", "parents": ["coupling"], "pending": "The rate is supplied. No verified reference for applying first-order uptake to an occupied bin once after the grid substeps."},
+    {"id": "coupling.dune.pickup", "kind": "method", "parents": ["coupling"], "pending": "The isolated threshold pulse has no verified source. Its prescribed kg per event differ from integrating an areal flux."}
+  ],
+  "rules": [
+    {
+      "scope": "coupling.grid.exchange",
+      "work": "ParticulaPrescribedTransport",
+      "category": "Implementation",
+      "priority": "P2",
+      "locator": "Conservative forcing and independent CFD replay, shared-face inventory equation and boundary paragraph",
+      "evidence": "GridRun uses the donor inventory per carrier unit for each signed face transfer and a symmetric exchange times the difference between neighbors. The documented volume form extends algebraically to fixed dry-air mass by replacing m³ throughout with kg dry air. This credit covers the Particula update only, including zero transfers."
+    },
+    {
+      "scope": "coupling.walk.cartesian",
+      "work": "ParticulaPrescribedTransport",
+      "category": "Implementation",
+      "priority": "P2",
+      "locator": "Gaussian puff in uniform air, resolved displacement equation and following paragraph",
+      "evidence": "ParticleDispersion selects nonzero constant K in m²/s on active Cartesian axes for steps with frozen velocity, prescribed slip and Gaussian increments. The coefficient query establishes the walk parameters, without counting active records or random draws."
+    },
+    {
+      "scope": "coupling.walk.cartesian",
+      "work": "Visser1997RandomWalk",
+      "category": "Theory",
+      "priority": "P3",
+      "locator": "p. 275, Eqs. (1)–(2)",
+      "evidence": "For spatially constant diffusivity, the one-dimensional random increment has variance 2 K Δt. Each active axis uses the unit-variance specialization. The result applies to the free increment before contact with a boundary."
+    },
+    {
+      "scope": "coupling.walk.faces",
+      "work": "ParticulaPrescribedTransport",
+      "category": "Implementation",
+      "priority": "P2",
+      "locator": "Well-mixed concentration over terrain, Pij = Mij/Vi and absorbing faces",
+      "evidence": "ParticleDispersion forms nonzero jump probabilities from exchanged volume divided by physical cell volume. Interior exchanges are reciprocal and absorbing exteriors use half-cell distances. GridRun divides the probabilities among substeps. A coefficient calculation alone establishes no actual crossing."
+    },
+    {
+      "scope": "coupling.emission.excess",
+      "work": "ParticulaSurfaceEmission",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "From wind at a reference height to vertical mass flux, Fi equation, and Integrating a gust and depleting the bed, ΔM equation",
+      "evidence": "SurfaceEmission integrates the positive excess of squared friction speed relative to the squared class threshold, with an optional motion gate. The prescribed coefficient in kg m⁻² s⁻¹, area and remaining kg set the release. This illustrative law can yield zero. Reusing the schedule does not evaluate it."
+    },
+    {
+      "scope": "coupling.emission.hysteresis",
+      "work": "ParticulaSurfaceEmission",
+      "category": "Implementation",
+      "priority": "P2",
+      "locator": "Dust from hopping sand, last two paragraphs, and Integrating a gust and depleting the bed",
+      "evidence": "A patch with a higher start than stop retains its motion state between thresholds. Contact with the stop ends motion, and all classes share the motion gate and stop speed."
+    },
+    {
+      "scope": "coupling.emission.hysteresis",
+      "work": "MartinKok2018Thresholds",
+      "category": "Process",
+      "priority": "P3",
+      "locator": "Abstract and §1, fluid and impact thresholds (author manuscript arXiv:1610.10059)",
+      "evidence": "Field evidence motivates separating initiation and cessation of sand saltation. The rule covers that physical distinction only. The user supplies the threshold values, and Particula specifies the equality convention and the vertical dust flux."
+    },
+    {
+      "scope": "coupling.briggs",
+      "work": "Briggs1973Diffusion",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "p. 51, Diffusion Coefficients and Stability Classes, rural curves",
+      "evidence": "Source of the rural spreading approximations underlying the plume widths and the transverse StabilityMixing derivative. Briggs discusses 100 m to 10 km and the limited agreement of A and B vertical widths with Pasquill curves. Selecting this method can include extrapolation."
+    },
+    {
+      "scope": "coupling.briggs",
+      "work": "Hanna1982Diffusion",
+      "category": "Parameterization",
+      "priority": "P3",
+      "locator": "p. 30, Table 4.5, Open-Country Conditions, rows A–F",
+      "evidence": "The table gives both Gaussian widths in metres at fetch x in metres. StabilityMixing differentiates the squared transverse widths and multiplies by half the wind speed. Its longitudinal zero bypasses these formulas."
+    },
+    {
+      "scope": "coupling.plume",
+      "work": "Hanna1982Diffusion",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "p. 25, §4-2, Eq. (4.1) and image source explanation",
+      "evidence": "For positive fetch, the continuous source rate divided by wind speed multiplies normalized lateral and vertical Gaussian factors, adding the image below flat ground. The width fit and averaging convention are separate choices."
+    },
+    {
+      "scope": "coupling.puff.gaussian",
+      "work": "Hanna1982Diffusion",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "p. 51, §8-2.2, instantaneous point source with constant directional diffusivities",
+      "evidence": "Free-space diffusion from a point mass gives a Gaussian with variance 2 Ki t along each axis. Particula translates the center by wind times age and adds a reflected ground image. The source supports the free-space kernel."
+    }
+  ]
+}

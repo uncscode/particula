@@ -1,0 +1,427 @@
+{
+  "schema_version": 1,
+  "module": "particula/coupling/grid_run.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "coupling/methods.json",
+  "imports": [
+    "from dataclasses import asdict, dataclass",
+    "from particula._citation_guard import seen_marks",
+    "from particula.citations._collection import attempt, mark",
+    "from particula.coupling import grid_warp as kernels",
+    "from particula.coupling.flow_replay import GridReplay",
+    "from particula.coupling.flow_replay import LiveGrid, same_carrier, save_archive, validated_interval",
+    "from particula.dynamics.parcel_motion import Particle",
+    "import hashlib",
+    "import json",
+    "import numpy as np",
+    "import warp as wp"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module bindings", "status": "no-independent-claim", "reason": "Imports Warp kernels, forcing validation and weighted records. Importing the runner supplies no method evidence."}
+      ],
+      "calls": {}
+    },
+    "Release": {
+      "decisions": [
+        {"branch": "Release", "status": "no-independent-claim", "reason": "A negative-one interval starts airborne. A scheduled particle reserves material until launch. Slip in m/s is prescribed."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define the record and initialization contract."}
+      }
+    },
+    "HostTransport": {
+      "decisions": [
+        {"branch": "HostTransport", "status": "no-independent-claim", "reason": "Input inventories and import/export totals already include host field transport."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define the record and initialization contract."}
+      }
+    },
+    "GridRun": {
+      "decisions": [
+        {"branch": "GridRun", "status": "no-independent-claim", "reason": "An execution owner may combine host fields, local uptake, Particula field transport and resolved trajectories."}
+      ],
+      "calls": {}
+    },
+    "GridRun.__init__": {
+      "decisions": [
+        {"branch": "init", "status": "no-independent-claim", "reason": "Validate the initial carrier, layout, ownership, releases and optional schedule. Binding cached surface kg and reserving slots do not rerun their source."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "a.copy": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
+        "arr.tobytes": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "asdict": {"status": "reviewed", "reason": "Read or copy dataclass fields."},
+        "cfg.update": {"status": "reviewed", "reason": "Maintain the arrays and records for this operation."},
+        "dict": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."},
+        "digest.hexdigest": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "digest.update": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "dispersion.configuration": {"status": "reviewed", "reason": "Read the restart contract without sampling."},
+        "getattr": {"status": "reviewed", "reason": "Read or bind a named attribute."},
+        "hashlib.sha256": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "json.dumps": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "json.dumps(cfg, sort_keys=True, allow_nan=False).encode": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "layout.validate": {"status": "reviewed", "reason": "Validate extensive quantities and bin occupancy."},
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Allocate the required array shape."},
+        "self._device_array": {"status": "reviewed", "reason": "Copy to the selected Warp device."},
+        "self._init_particles": {"status": "reviewed", "reason": "Bind initial and scheduled particle records."},
+        "self._prepare_inlet": {"status": "reviewed", "reason": "Validate and broadcast incoming carrier values."},
+        "setattr": {"status": "reviewed", "reason": "Read or bind a named attribute."},
+        "surface.bind": {"status": "reviewed", "reason": "Resolve previously computed schedule records."},
+        "tuple": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."},
+        "uptake.bind": {"status": "reviewed", "reason": "Select destination lanes without evaluating the sink."},
+        "wp.empty_like": {"status": "reviewed", "reason": "Declare or allocate typed Warp arrays."},
+        "wp.get_device": {"status": "reviewed", "reason": "Warp primitive in init."}
+      }
+    },
+    "GridRun._prepare_inlet": {
+      "decisions": [
+        {"branch": "prepare inlet", "status": "no-independent-claim", "reason": "Check mutually exclusive volume concentrations and dry mixing ratios. Broadcast and validate the inlet without applying it."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "layout.validate": {"status": "reviewed", "reason": "Validate extensive quantities and bin occupancy."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "Align values on common array axes."},
+        "np.broadcast_to(values, (n, 6, layout.width)).copy": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
+        "table.reshape": {"status": "reviewed", "reason": "Copy, index or reshape array values."}
+      }
+    },
+    "GridRun._device_array": {
+      "decisions": [
+        {"branch": "device array", "status": "no-independent-claim", "reason": "Copy contiguous values to the selected Warp device."}
+      ],
+      "calls": {
+        "np.ascontiguousarray": {"status": "reviewed", "reason": "Prepare numeric array storage."},
+        "wp.array": {"status": "reviewed", "reason": "Declare or allocate typed Warp arrays."}
+      }
+    },
+    "GridRun._init_particles": {
+      "decisions": [
+        {"branch": "init particles", "status": "no-independent-claim", "reason": "Check release identity, geometry, material width and reserves, allocate fixed arrays and key random streams. No trajectory evaluated."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "cells.append": {"status": "reviewed", "reason": "Maintain the arrays and records for this operation."},
+        "enumerate": {"status": "reviewed", "reason": "Iterate through ordered elements."},
+        "grid.ground": {"status": "reviewed", "reason": "Read the mapped geometry in SI units."},
+        "grid.jacobian": {"status": "reviewed", "reason": "Read the mapped geometry in SI units."},
+        "int": {"status": "reviewed", "reason": "Convert a scalar or identifier."},
+        "isinstance": {"status": "reviewed", "reason": "Check the input type or native implementation."},
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "max": {"status": "reviewed", "reason": "Select a bound or limiting value."},
+        "np.any": {"status": "reviewed", "reason": "Reduce an array of conditions."},
+        "np.array": {"status": "reviewed", "reason": "Prepare numeric array storage."},
+        "np.clip": {"status": "reviewed", "reason": "Apply elementwise bounds."},
+        "np.full": {"status": "reviewed", "reason": "Allocate the required array shape."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "np.isfinite(bed).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
+        "np.multiply": {"status": "reviewed", "reason": "Form products of scaled quantities."},
+        "np.unravel_index": {"status": "reviewed", "reason": "Convert between flat and Cartesian cell indices."},
+        "np.zeros": {"status": "reviewed", "reason": "Allocate the required array shape."},
+        "positions.append": {"status": "reviewed", "reason": "Maintain the arrays and records for this operation."},
+        "self._device_array": {"status": "reviewed", "reason": "Copy to the selected Warp device."},
+        "self.dispersion.keys": {"status": "reviewed", "reason": "Initialize stream identities without evaluating the walk."},
+        "self.payload[:self.manual_records, 2:][status[:self.manual_records] == 0].sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},
+        "set": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."},
+        "type": {"status": "reviewed", "reason": "Check the input type or native implementation."}
+      }
+    },
+    "GridRun.advance": {
+      "decisions": [
+        {"branch": "advance", "status": "no-independent-claim", "reason": "Reject exhausted recordings, then use the next accepted frame."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "self._advance_frame": {"status": "reviewed", "reason": "Select the common live and replay update."}
+      }
+    },
+    "GridRun.advance_interval": {
+      "decisions": [
+        {"branch": "advance interval", "status": "no-independent-claim", "reason": "Validate live clock, frame and carrier before advancing. Append the interval to live history after completing the numerical step."}
+      ],
+      "calls": {
+        "TypeError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "isinstance": {"status": "reviewed", "reason": "Check the input type or native implementation."},
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "same_carrier": {"status": "reviewed", "reason": "Verify unchanged carrier measure."},
+        "self._advance_frame": {"status": "reviewed", "reason": "Select the common live and replay update."},
+        "self.forcing.commit": {"status": "reviewed", "reason": "Append the accepted interval."},
+        "validated_interval": {"status": "reviewed", "reason": "Check frame times, arrays, reciprocal faces and carrier balance."}
+      }
+    },
+    "GridRun._advance_frame": {
+      "decisions": [
+        {"branch": "Particula-owned fields", "status": "mapped", "scope": "coupling.grid.exchange", "reason": "Accept method observations after successful frame execution including any synchronization. Failed host validation drops provisional coefficient evidence."},
+        {"branch": "host supplied", "status": "no-independent-claim", "reason": "Do not infer transport from supplied inventories. Independent particle coefficients may still be evaluated."}
+      ],
+      "calls": {
+        "accept": {"status": "reviewed", "reason": "Commit provisional uses to the enclosing collection."},
+        "attempt": {"status": "reviewed", "reason": "Stage nested observations until the field and particle update completes."},
+        "mark": {"status": "reviewed", "reason": "Publish a method ID to an active, unmasked collector."},
+        "seen_marks": {"status": "reviewed", "reason": "Check for a collection context without loading the catalog."},
+        "self._run_frame": {"status": "reviewed", "reason": "Perform the same numerical update with or without a collector."},
+        "type": {"status": "reviewed", "reason": "Check the input type or native implementation."}
+      }
+    },
+    "GridRun._run_frame": {
+      "decisions": [
+        {"branch": "volume or dry carrier", "status": "mapped", "scope": "coupling.grid.exchange", "reason": "Q⁺ + M leaves each cell and Q⁻ + M enters from its neighbor. Apply equal substeps to extensive kg and counts per volume or fixed dry kg. Emit before transport and perform local uptake once afterwards."},
+        {"branch": "external transport", "status": "no-independent-claim", "reason": "Validate and install the host state without running the field stencil. Resolved particles advance independently."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "np.max": {"status": "reviewed", "reason": "Select a bound or limiting value."},
+        "np.maximum": {"status": "reviewed", "reason": "Apply elementwise bounds."},
+        "outgoing.sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},
+        "range": {"status": "reviewed", "reason": "Iterate through ordered elements."},
+        "self._advance_particles": {"status": "reviewed", "reason": "Launch frozen-velocity motion and optional face jumps."},
+        "self._apply_uptake": {"status": "reviewed", "reason": "Apply the occupied-bin sink once after all substeps."},
+        "self._device_array": {"status": "reviewed", "reason": "Copy to the selected Warp device."},
+        "self._emit_binned": {"status": "reviewed", "reason": "Install cached kg and counts at interval start."},
+        "self._install_host": {"status": "reviewed", "reason": "Install already transported inventories and boundary ledgers."},
+        "self._require_consistent": {"status": "reviewed", "reason": "Guard against partial numerical state."},
+        "self._step_schedule": {"status": "reviewed", "reason": "Combine carrier, slip and stochastic step constraints."},
+        "self._transport": {"status": "reviewed", "reason": "Dispatch the conservative gather to NumPy or Warp."},
+        "self._validate_host": {"status": "reviewed", "reason": "Check host clock and budgets before particle advancement."},
+        "wp.synchronize_device": {"status": "reviewed", "reason": "Finish outstanding kernels before accepting a frame."}
+      }
+    },
+    "GridRun._step_schedule": {
+      "decisions": [
+        {"branch": "step schedule", "status": "no-independent-claim", "reason": "Limit outgoing carrier fraction and particle motion to a Courant bound of 0.8. Only request walk coefficients when releases exist. K or jump probabilities can be prepared before a release or after a particle exits."}
+      ],
+      "calls": {
+        "int": {"status": "reviewed", "reason": "Convert a scalar or identifier."},
+        "jumps.sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},
+        "max": {"status": "reviewed", "reason": "Select a bound or limiting value."},
+        "min": {"status": "reviewed", "reason": "Select a bound or limiting value."},
+        "np.abs": {"status": "reviewed", "reason": "Take magnitudes independently of orientation."},
+        "np.any": {"status": "reviewed", "reason": "Reduce an array of conditions."},
+        "np.ceil": {"status": "reviewed", "reason": "Round to cell indices or integer step counts."},
+        "np.max": {"status": "reviewed", "reason": "Select a bound or limiting value."},
+        "np.zeros": {"status": "reviewed", "reason": "Allocate the required array shape."},
+        "self._device_array": {"status": "reviewed", "reason": "Copy to the selected Warp device."},
+        "self.dispersion.coefficients": {"status": "unindexed", "reason": "Select Cartesian or face coefficients on the native path. A custom provider establishes no built-in law by configuration alone."},
+        "self.grid.jacobian": {"status": "reviewed", "reason": "Read the mapped geometry in SI units."}
+      }
+    },
+    "GridRun._advance_particles": {
+      "decisions": [
+        {"branch": "advance particles", "status": "no-independent-claim", "reason": "Move particles along chords then optionally sample face jumps. The coefficient observation applies to the host calculation only. No device readback certifies an active particle or draw."}
+      ],
+      "calls": {
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare numeric array storage."},
+        "wp.launch": {"status": "reviewed", "reason": "Launch move_particles and optional diffuse_cells."},
+        "wp.vec3d": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."},
+        "wp.vec3i": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."}
+      }
+    },
+    "GridRun._emit_binned": {
+      "decisions": [
+        {"branch": "emit binned", "status": "no-independent-claim", "reason": "Add scheduled count and material kg at the left endpoint. A saved surface schedule is data here."}
+      ],
+      "calls": {
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "self._device_array": {"status": "reviewed", "reason": "Copy to the selected Warp device."},
+        "self.surface.field_increment": {"status": "reviewed", "reason": "Read cached emitted kg and convert to lanes without integration."},
+        "wp.launch": {"status": "reviewed", "reason": "Accumulate source lanes."}
+      }
+    },
+    "GridRun._apply_uptake": {
+      "decisions": [
+        {"branch": "local sink", "status": "pending", "scope": "coupling.grid.uptake", "reason": "Apply 1 − exp(−rate Δt) only to occupied destination bins once per interval. The external basis of this simplified split operator remains unverified and capture is deferred."}
+      ],
+      "calls": {
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "np.expm1": {"status": "reviewed", "reason": "Retain accuracy for small first-order transfer fractions."},
+        "wp.launch": {"status": "reviewed", "reason": "Transfer to the occupied material lane."}
+      }
+    },
+    "GridRun._validate_host": {
+      "decisions": [
+        {"branch": "validate host", "status": "no-independent-claim", "reason": "Check times, shape, nonnegative values and lane-wise budgets including boundary totals. No inference about the solver."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "a.sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},
+        "any": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
+        "exp.sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},
+        "imp.sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "np.allclose": {"status": "reviewed", "reason": "Compare numerical values with the specified tolerances."},
+        "np.any": {"status": "reviewed", "reason": "Reduce an array of conditions."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare numeric array storage."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "np.isfinite(v).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
+        "self._field_total": {"status": "reviewed", "reason": "Reduce extensive lanes for budget checks."},
+        "self.layout.validate": {"status": "reviewed", "reason": "Validate extensive quantities and bin occupancy."}
+      }
+    },
+    "GridRun._install_host": {
+      "decisions": [
+        {"branch": "install host", "status": "no-independent-claim", "reason": "Copy transported inventories and accumulate host import/export totals."}
+      ],
+      "calls": {
+        "self._device_array": {"status": "reviewed", "reason": "Copy to the selected Warp device."},
+        "self.state.assign": {"status": "reviewed", "reason": "Maintain the arrays and records for this operation."},
+        "wp.launch": {"status": "reviewed", "reason": "Accumulate host boundary ledgers."}
+      }
+    },
+    "GridRun._transport": {
+      "decisions": [
+        {"branch": "NumPy and Warp", "status": "mapped", "scope": "coupling.grid.exchange", "reason": "Retain one minus the sum of outgoing fractions and gather old donor concentrations weighted by incoming transfers. Boundary imports use prescribed concentrations or mixing ratios. Exported amounts use the owner concentration."}
+      ],
+      "calls": {
+        "outgoing.sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},
+        "range": {"status": "reviewed", "reason": "Iterate through ordered elements."},
+        "wp.launch": {"status": "reviewed", "reason": "Launch the per-cell gather."}
+      }
+    },
+    "GridRun._require_consistent": {
+      "decisions": [
+        {"branch": "require consistent", "status": "no-independent-claim", "reason": "Reject operations after an incomplete update."}
+      ],
+      "calls": {
+        "RuntimeError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."}
+      }
+    },
+    "GridRun._history_id": {
+      "decisions": [
+        {"branch": "history id", "status": "no-independent-claim", "reason": "Bind the recording identity to the accepted prefix."}
+      ],
+      "calls": {
+        "GridReplay": {"status": "reviewed", "reason": "Build the GridReplay record or provider."},
+        "isinstance": {"status": "reviewed", "reason": "Check the input type or native implementation."}
+      }
+    },
+    "GridRun._read": {
+      "decisions": [
+        {"branch": "read", "status": "no-independent-claim", "reason": "Detach NumPy or Warp arrays for explicit inspection."}
+      ],
+      "calls": {
+        "a.copy": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
+        "a.numpy": {"status": "reviewed", "reason": "Maintain the arrays and records for this operation."}
+      }
+    },
+    "GridRun._field_total": {
+      "decisions": [
+        {"branch": "field total", "status": "no-independent-claim", "reason": "Sum extensive quantities by lane for budget diagnostics."}
+      ],
+      "calls": {
+        "a.sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},
+        "total.numpy": {"status": "reviewed", "reason": "Maintain the arrays and records for this operation."},
+        "wp.launch": {"status": "reviewed", "reason": "Reduce inventory lanes."},
+        "wp.zeros": {"status": "reviewed", "reason": "Declare or allocate typed Warp arrays."}
+      }
+    },
+    "GridRun.budget": {
+      "decisions": [
+        {"branch": "budget", "status": "no-independent-claim", "reason": "Separate airborne, deposited, escaped and pending records. Avoid counting reserved future surface mass twice."}
+      ],
+      "calls": {
+        "device_total.numpy": {"status": "reviewed", "reason": "Maintain the arrays and records for this operation."},
+        "free.sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},
+        "getattr": {"status": "reviewed", "reason": "Read or bind a named attribute."},
+        "np.array": {"status": "reviewed", "reason": "Prepare numeric array storage."},
+        "np.zeros": {"status": "reviewed", "reason": "Allocate the required array shape."},
+        "remaining.copy": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
+        "self._device_array": {"status": "reviewed", "reason": "Copy to the selected Warp device."},
+        "self._field_total": {"status": "reviewed", "reason": "Reduce extensive lanes for budget checks."},
+        "self._require_consistent": {"status": "reviewed", "reason": "Guard against partial numerical state."},
+        "self.surface.emitted[:self.index].sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},
+        "wp.launch": {"status": "reviewed", "reason": "Reduce payload by particle status."},
+        "zip": {"status": "reviewed", "reason": "Iterate through ordered elements."}
+      }
+    },
+    "GridRun.snapshot": {
+      "decisions": [
+        {"branch": "snapshot", "status": "no-independent-claim", "reason": "Return detached inventory arrays, particle events and world coordinates."}
+      ],
+      "calls": {
+        "data.update": {"status": "reviewed", "reason": "Maintain the arrays and records for this operation."},
+        "getattr": {"status": "reviewed", "reason": "Read or bind a named attribute."},
+        "getattr(self, k).numpy": {"status": "reviewed", "reason": "Maintain the arrays and records for this operation."},
+        "getattr(self, k).numpy().copy": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
+        "np.array": {"status": "reviewed", "reason": "Prepare numeric array storage."},
+        "self._read": {"status": "reviewed", "reason": "Detach arrays for inspection."},
+        "self._require_consistent": {"status": "reviewed", "reason": "Guard against partial numerical state."},
+        "self.grid.world": {"status": "reviewed", "reason": "Read the mapped geometry in SI units."}
+      }
+    },
+    "GridRun.checkpoint": {
+      "decisions": [
+        {"branch": "checkpoint", "status": "no-independent-claim", "reason": "Save accepted state, particle identities, budgets and source phase. No method is reevaluated."}
+      ],
+      "calls": {
+        "data.pop": {"status": "reviewed", "reason": "Maintain the arrays and records for this operation."},
+        "dict": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."},
+        "save_archive": {"status": "reviewed", "reason": "Write recorded fields and metadata atomically."},
+        "self._history_id": {"status": "reviewed", "reason": "Identify the accepted forcing history."},
+        "self.bed_residual.copy": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
+        "self.dispersion.configuration": {"status": "reviewed", "reason": "Read the restart contract without sampling."},
+        "self.payload[data['status'] == 0, 2:].sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},
+        "self.snapshot": {"status": "reviewed", "reason": "Detach arrays for inspection."}
+      }
+    },
+    "GridRun.restore": {
+      "decisions": [
+        {"branch": "restore", "status": "no-independent-claim", "reason": "Check history, layouts, settings and arrays before restoring an accepted state. Stored values convey no citation observations."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "a.assign": {"status": "reviewed", "reason": "Maintain the arrays and records for this operation."},
+        "archive['ids'].tolist": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
+        "getattr": {"status": "reviewed", "reason": "Read or bind a named attribute."},
+        "isinstance": {"status": "reviewed", "reason": "Check the input type or native implementation."},
+        "json.loads": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "meta.get": {"status": "reviewed", "reason": "Maintain the arrays and records for this operation."},
+        "np.any": {"status": "reviewed", "reason": "Reduce an array of conditions."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "np.isfinite(v).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
+        "np.load": {"status": "reviewed", "reason": "Read or write recorded array data."},
+        "self._check_checkpoint_particles": {"status": "reviewed", "reason": "Check the saved phase and inventory before restore."},
+        "self._check_checkpoint_surface": {"status": "reviewed", "reason": "Check the saved phase and inventory before restore."},
+        "self._history_id": {"status": "reviewed", "reason": "Identify the accepted forcing history."},
+        "self.dispersion.configuration": {"status": "reviewed", "reason": "Read the restart contract without sampling."},
+        "self.layout.validate": {"status": "reviewed", "reason": "Validate extensive quantities and bin occupancy."},
+        "str": {"status": "reviewed", "reason": "Convert a scalar or identifier."},
+        "type": {"status": "reviewed", "reason": "Check the input type or native implementation."},
+        "values.items": {"status": "reviewed", "reason": "Maintain the arrays and records for this operation."}
+      }
+    },
+    "GridRun._check_checkpoint_surface": {
+      "decisions": [
+        {"branch": "check checkpoint surface", "status": "no-independent-claim", "reason": "Verify remaining mass and optional patch motion against the precomputed schedule."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "archive.get": {"status": "reviewed", "reason": "Maintain the arrays and records for this operation."},
+        "np.array_equal": {"status": "reviewed", "reason": "Check exact array agreement."}
+      }
+    },
+    "GridRun._check_checkpoint_particles": {
+      "decisions": [
+        {"branch": "check checkpoint particles", "status": "no-independent-claim", "reason": "Check record states, cell containment, event times and remaining reserves against the launch phase."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "np.any": {"status": "reviewed", "reason": "Reduce an array of conditions."},
+        "np.array": {"status": "reviewed", "reason": "Prepare numeric array storage."},
+        "np.array_equal": {"status": "reviewed", "reason": "Check exact array agreement."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare numeric array storage."},
+        "np.stack": {"status": "reviewed", "reason": "Assemble arrays along the required axis."},
+        "np.unravel_index": {"status": "reviewed", "reason": "Convert between flat and Cartesian cell indices."},
+        "self.bed_residual.copy": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
+        "self.payload[pending, 2:].sum": {"status": "reviewed", "reason": "Sum over the selected array axes."}
+      }
+    }
+  }
+}

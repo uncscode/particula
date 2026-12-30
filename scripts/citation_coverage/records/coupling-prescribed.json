@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "module": "particula/coupling/prescribed.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "coupling/methods.json",
+  "imports": [
+    "from dataclasses import dataclass, replace",
+    "from particula.dynamics.parcel import RD, RV, ParcelInitialState, _initial_radii",
+    "from particula.dynamics.parcel_trace import ParcelTrace",
+    "from particula.flow.kinematic.dune import DuneWind",
+    "from particula.flow.sounding import SOUNDING_COLUMNS as SOUNDING_COLUMNS",
+    "from particula.flow.sounding import Sounding as Sounding",
+    "from scipy.integrate import solve_ivp",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module bindings", "status": "no-independent-claim", "reason": "DuneWind supplies the wind model. Parcel state and replay have separate owners."}
+      ],
+      "calls": {}
+    },
+    "Track": {
+      "decisions": [
+        {"branch": "Track", "status": "no-independent-claim", "reason": "Record sample times, positions and optional bed contact."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define the record and initialization contract."}
+      }
+    },
+    "DuneFlow": {
+      "decisions": [
+        {"branch": "DuneFlow", "status": "no-independent-claim", "reason": "Extend a kinematic field with tracking and a prescribed one-shot pickup."}
+      ],
+      "calls": {}
+    },
+    "DuneFlow.track": {
+      "decisions": [
+        {"branch": "center trajectory", "status": "outside-scope", "reason": "Integrate reference height with slip −v/J and optional bed event using solve_ivp. Hold the impact point after deposition. Distinct from the stochastic grid walk."}
+      ],
+      "calls": {
+        "RuntimeError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "Track": {"status": "reviewed", "reason": "Build the Track record or provider."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "float": {"status": "reviewed", "reason": "Convert a scalar or identifier."},
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "np.abs": {"status": "reviewed", "reason": "Take magnitudes independently of orientation."},
+        "np.any": {"status": "reviewed", "reason": "Reduce an array of conditions."},
+        "np.array": {"status": "reviewed", "reason": "Prepare numeric array storage."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare numeric array storage."},
+        "np.column_stack": {"status": "reviewed", "reason": "Assemble arrays along the required axis."},
+        "np.diff": {"status": "reviewed", "reason": "Compute adjacent differences."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "np.isfinite(t).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
+        "np.isfinite(xyz).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
+        "np.max": {"status": "reviewed", "reason": "Select a bound or limiting value."},
+        "np.minimum": {"status": "reviewed", "reason": "Apply elementwise bounds."},
+        "self.ground": {"status": "reviewed", "reason": "Evaluate the bed or coordinate map."},
+        "self.velocity": {"status": "reviewed", "reason": "Sample the prescribed dune wind."},
+        "sol.sol": {"status": "reviewed", "reason": "Evaluate dense trajectory output at requested times."},
+        "solve_ivp": {"status": "reviewed", "reason": "SciPy integrates the trajectory with the supplied derivative and tolerances."}
+      }
+    },
+    "DuneFlow.track.tendency": {
+      "decisions": [
+        {"branch": "tendency", "status": "no-independent-claim", "reason": "Evaluate terrain velocity and convert slip from m/s to reference speed."}
+      ],
+      "calls": {
+        "self._wind": {"status": "reviewed", "reason": "The upstream dune supplies wind and mapping factor."}
+      }
+    },
+    "DuneFlow.track.hit_bed": {
+      "decisions": [
+        {"branch": "hit bed", "status": "no-independent-claim", "reason": "Use zero reference height for a terminal impact event."}
+      ],
+      "calls": {}
+    },
+    "DuneFlow.parcel_trace": {
+      "decisions": [
+        {"branch": "parcel trace", "status": "no-independent-claim", "reason": "Sample thermodynamics along a zero-slip track for parcel replay."}
+      ],
+      "calls": {
+        "make_parcel_trace": {"status": "reviewed", "reason": "Bind recorded thermodynamics to parcel initial state."},
+        "self.sounding.thermodynamics": {"status": "reviewed", "reason": "Read air properties along the trajectory."},
+        "self.track": {"status": "reviewed", "reason": "Integrate the prescribed trajectory."}
+      }
+    },
+    "DuneFlow.pickup": {
+      "decisions": [
+        {"branch": "prescribed pulse", "status": "pending", "scope": "coupling.dune.pickup", "reason": "Compare friction speed strictly to a threshold and cap a prescribed pulse by available kg. This is outside the integrated surface law and has no observed hook."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "min": {"status": "reviewed", "reason": "Select a bound or limiting value."},
+        "np.hypot": {"status": "reviewed", "reason": "Compute Euclidean magnitudes."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "np.isfinite(params).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
+        "np.sqrt": {"status": "reviewed", "reason": "Take the square root of the scalar or array expression."},
+        "self.ground": {"status": "reviewed", "reason": "Evaluate the bed or coordinate map."},
+        "self.velocity": {"status": "reviewed", "reason": "Sample the prescribed dune wind."}
+      }
+    },
+    "make_parcel_trace": {
+      "decisions": [
+        {"branch": "parcel initialization", "status": "outside-scope", "reason": "Prepare initial radii and thermodynamics for a trace with prescribed dry mass and sample volume. Parcel physics have separate ownership."}
+      ],
+      "calls": {
+        "ParcelTrace": {"status": "reviewed", "reason": "Build the ParcelTrace record or provider."},
+        "_initial_radii": {"status": "reviewed", "reason": "Parcel initialization owns wet radii."},
+        "replace": {"status": "reviewed", "reason": "Read or copy dataclass fields."}
+      }
+    }
+  }
+}

@@ -6,6 +6,29 @@ from typing import ClassVar
 
 import numpy as np
 
+from particula._citation_guard import seen_marks
+
+
+def _coefficients(k, jumps=None):
+    """Observe nonzero walk coefficients before any device transfer."""
+    if seen_marks() is not None:
+        from particula.citations._collection import mark
+
+        values = k if jumps is None else jumps
+        if (
+            type(values) is np.ndarray
+            and values.dtype.kind in "fiu"
+            and np.isfinite(values).all()
+            and np.all(values >= 0)
+            and np.any(values)
+        ):
+            mark(
+                "coupling.walk.cartesian"
+                if jumps is None
+                else "coupling.walk.faces"
+            )
+    return k, jumps
+
 
 @dataclass(frozen=True)
 class ParticleDispersion:
@@ -58,6 +81,10 @@ class ParticleDispersion:
         Each shared face moves an equal fraction of the same physical volume
         in either direction. An absorbing exterior uses the distance from
         the cell center to the face; reflecting faces transfer zero mass.
+
+        Inside `citations.collect()`, nonzero coefficients identify the
+        selected walk. A grid run can calculate these before any particle
+        launches, so this observation alone cannot establish a random draw.
         """
         active = np.asarray(grid.shape) > 1
         k = frame.diffusivity * active
@@ -68,9 +95,9 @@ class ParticleDispersion:
                 raise ValueError(
                     "dry-mass particle walks require flat grid and constant K"
                 )
-            return k[0], None
+            return _coefficients(k[0])
         if self._uniform_cartesian(grid, frame, k, active):
-            return k[0], None
+            return _coefficients(k[0])
         exchange = frame.mixing.copy()
         for side, mode in enumerate(grid.boundaries):
             axis = side // 2
@@ -86,7 +113,7 @@ class ParticleDispersion:
                 exchange[exterior, side] = (
                     frame.end - frame.start
                 ) * conductance[exterior]
-        return np.zeros(3), exchange / grid.volume[:, None]
+        return _coefficients(np.zeros(3), exchange / grid.volume[:, None])
 
     @staticmethod
     def _uniform_cartesian(grid, frame, k, active):

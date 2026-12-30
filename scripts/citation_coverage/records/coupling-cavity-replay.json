@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "module": "particula/coupling/cavity_replay.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "coupling/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "from particula.coupling.flow_replay import GridReplay",
+    "from particula.coupling.flows import GridInterval",
+    "from particula.coupling.grid import FlowGrid",
+    "from pathlib import Path",
+    "import hashlib",
+    "import json",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module bindings", "status": "no-independent-claim", "reason": "Input schema fixes SI units for independent stationary cavity histories."}
+      ],
+      "calls": {}
+    },
+    "CavityReference": {
+      "decisions": [
+        {"branch": "CavityReference", "status": "no-independent-claim", "reason": "Keeps replay, comparison fields and cell mapping separate."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define the record and initialization contract."}
+      }
+    },
+    "read_cavity": {
+      "decisions": [
+        {"branch": "read cavity", "status": "no-independent-claim", "reason": "Read a local manifest, verify archive integrity and map recorded data."}
+      ],
+      "calls": {
+        "(directory / 'cavity.json').read_text": {"status": "reviewed", "reason": "Manage local recording files."},
+        "Path": {"status": "reviewed", "reason": "Manage local recording files."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "archive.read_bytes": {"status": "reviewed", "reason": "Manage local recording files."},
+        "dict": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."},
+        "hashlib.sha256": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "hashlib.sha256(archive.read_bytes()).hexdigest": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "json.loads": {"status": "reviewed", "reason": "Serialize or identify inputs and state."},
+        "map_cavity": {"status": "reviewed", "reason": "Validate and map the independent cavity history."},
+        "np.load": {"status": "reviewed", "reason": "Read or write recorded array data."}
+      }
+    },
+    "_array": {
+      "decisions": [
+        {"branch": "array", "status": "no-independent-claim", "reason": "Require expected shape, finite entries and integer IDs where applicable."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare numeric array storage."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "np.isfinite(value).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
+        "np.issubdtype": {"status": "reviewed", "reason": "Check numeric storage type."}
+      }
+    },
+    "_cell_mapping": {
+      "decisions": [
+        {"branch": "cell mapping", "status": "no-independent-claim", "reason": "Map unique native IDs to Cartesian indices and verify physical centres and volumes."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "_array": {"status": "reviewed", "reason": "Read a cavity array with shape and type checks."},
+        "dict": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."},
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "np.allclose": {"status": "reviewed", "reason": "Compare numerical values with the specified tolerances."},
+        "np.any": {"status": "reviewed", "reason": "Reduce an array of conditions."},
+        "np.argsort": {"status": "reviewed", "reason": "Order or distinguish native identifiers."},
+        "np.array": {"status": "reviewed", "reason": "Prepare numeric array storage."},
+        "np.floor": {"status": "reviewed", "reason": "Round to cell indices or integer step counts."},
+        "np.floor((centres - np.array(grid.bounds)[:, 0]) / grid.spacing).astype": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
+        "np.ravel_multi_index": {"status": "reviewed", "reason": "Convert between flat and Cartesian cell indices."},
+        "np.unique": {"status": "reviewed", "reason": "Order or distinguish native identifiers."},
+        "zip": {"status": "reviewed", "reason": "Iterate through ordered elements."}
+      }
+    },
+    "_face_rates": {
+      "decisions": [
+        {"branch": "face mapping", "status": "unresolved", "reason": "Match owner normals, neighbors and patches. Use native signed m³/s once per shared face and symmetric K area/spacing. No independent CFD solver or discretization publication is inferred."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "_array": {"status": "reviewed", "reason": "Read a cavity array with shape and type checks."},
+        "abs": {"status": "reviewed", "reason": "Take magnitudes independently of orientation."},
+        "abs(area).argmax": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "np.allclose": {"status": "reviewed", "reason": "Compare numerical values with the specified tolerances."},
+        "np.any": {"status": "reviewed", "reason": "Reduce an array of conditions."},
+        "np.arange": {"status": "reviewed", "reason": "Construct ordered samples."},
+        "np.array": {"status": "reviewed", "reason": "Prepare numeric array storage."},
+        "np.array_equal": {"status": "reviewed", "reason": "Check exact array agreement."},
+        "np.eye": {"status": "reviewed", "reason": "Allocate the required array shape."},
+        "np.max": {"status": "reviewed", "reason": "Select a bound or limiting value."},
+        "np.sign": {"status": "reviewed", "reason": "Resolve the sign of the oriented component."},
+        "np.sort": {"status": "reviewed", "reason": "Order or distinguish native identifiers."},
+        "np.where": {"status": "reviewed", "reason": "Apply elementwise bounds."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Allocate the required array shape."},
+        "rates.sum": {"status": "reviewed", "reason": "Sum over the selected array axes."}
+      }
+    },
+    "map_cavity": {
+      "decisions": [
+        {"branch": "map cavity", "status": "no-independent-claim", "reason": "Validate stationary cavity metadata, step sequence and times. Build volume frames from the recorded rates. Loading comparison values never advances the Particula field."}
+      ],
+      "calls": {
+        "CavityReference": {"status": "reviewed", "reason": "Build the CavityReference record or provider."},
+        "FlowGrid": {"status": "reviewed", "reason": "Build the FlowGrid record or provider."},
+        "GridInterval": {"status": "reviewed", "reason": "Build the GridInterval record or provider."},
+        "GridReplay": {"status": "reviewed", "reason": "Build the GridReplay record or provider."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "_array": {"status": "reviewed", "reason": "Read a cavity array with shape and type checks."},
+        "_cell_mapping": {"status": "reviewed", "reason": "Associate native identifiers with grid row order."},
+        "_face_rates": {"status": "reviewed", "reason": "Build signed rates and diffusive exchange from owner faces."},
+        "any": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
+        "enumerate": {"status": "reviewed", "reason": "Iterate through ordered elements."},
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "np.allclose": {"status": "reviewed", "reason": "Compare numerical values with the specified tolerances."},
+        "np.any": {"status": "reviewed", "reason": "Reduce an array of conditions."},
+        "np.arange": {"status": "reviewed", "reason": "Construct ordered samples."},
+        "np.array_equal": {"status": "reviewed", "reason": "Check exact array agreement."},
+        "np.diff": {"status": "reviewed", "reason": "Compute adjacent differences."},
+        "np.empty": {"status": "reviewed", "reason": "Allocate the required array shape."},
+        "np.full_like": {"status": "reviewed", "reason": "Allocate the required array shape."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "tuple": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."}
+      }
+    }
+  }
+}

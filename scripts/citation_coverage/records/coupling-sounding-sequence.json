@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "module": "particula/coupling/sounding_sequence.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "coupling/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "from particula.coupling.flows import DuneFlowStrategy, SoundingFlow, SpatialFlow",
+    "from particula.coupling.prescribed import DuneFlow",
+    "from particula.coupling.prescribed import Track, make_parcel_trace",
+    "from particula.flow.sounding import SOUNDING_COLUMNS as SOUNDING_COLUMNS",
+    "from particula.flow.sounding import Sounding as Sounding",
+    "from particula.flow.sounding import SoundingSequence as SoundingSequence",
+    "from scipy.optimize import brentq",
+    "from scipy.special import erf",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module bindings", "status": "no-independent-claim", "reason": "Prescribed knots control integration. Their data provenance is independent of transport."}
+      ],
+      "calls": {}
+    },
+    "ChangingSoundingFlow": {
+      "decisions": [
+        {"branch": "ChangingSoundingFlow", "status": "no-independent-claim", "reason": "Combine a sounding sequence and optional dune geometry."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define the record and initialization contract."}
+      }
+    },
+    "ChangingSoundingFlow.__post_init__": {
+      "decisions": [
+        {"branch": "post init", "status": "no-independent-claim", "reason": "Check sequence and terrain arguments before sampling."}
+      ],
+      "calls": {
+        "TypeError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "isinstance": {"status": "reviewed", "reason": "Check the input type or native implementation."},
+        "self._provider": {"status": "reviewed", "reason": "Choose a flat or terrain-following provider."}
+      }
+    },
+    "ChangingSoundingFlow._provider": {
+      "decisions": [
+        {"branch": "provider", "status": "no-independent-claim", "reason": "Choose the flat or mapped provider for a supplied profile."}
+      ],
+      "calls": {
+        "DuneFlow": {"status": "reviewed", "reason": "Build the DuneFlow record or provider."},
+        "DuneFlowStrategy": {"status": "reviewed", "reason": "Build the DuneFlowStrategy record or provider."},
+        "SoundingFlow": {"status": "reviewed", "reason": "Build the SoundingFlow record or provider."}
+      }
+    },
+    "ChangingSoundingFlow.sample": {
+      "decisions": [
+        {"branch": "sample", "status": "no-independent-claim", "reason": "Interpolate the profile at time and call the upstream point sampler."}
+      ],
+      "calls": {
+        "self._provider": {"status": "reviewed", "reason": "Choose a flat or terrain-following provider."},
+        "self._provider(self.sequence.at(time)).sample": {"status": "reviewed", "reason": "Sample the time-interpolated spatial provider."},
+        "self.sequence.at": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."}
+      }
+    },
+    "ChangingSoundingFlow.reference_air": {
+      "decisions": [
+        {"branch": "reference air", "status": "no-independent-claim", "reason": "Interpolate the profile and delegate reference sampling, including calls from emission."}
+      ],
+      "calls": {
+        "self._provider": {"status": "reviewed", "reason": "Choose a flat or terrain-following provider."},
+        "self._provider(self.sequence.at(time)).reference_air": {"status": "reviewed", "reason": "Sample the time-interpolated spatial provider."},
+        "self.sequence.at": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."}
+      }
+    },
+    "ChangingSoundingFlow.parcel_trace": {
+      "decisions": [
+        {"branch": "trajectory", "status": "outside-scope", "reason": "Use piecewise linear velocity at fixed streamline height. Integrate by trapezoids, optionally invert the terrain primitive with brentq and sample thermodynamics. Separate from grid exchange."}
+      ],
+      "calls": {
+        "'; '.join": {"status": "reviewed", "reason": "Combine the supplied provenance labels."},
+        "Track": {"status": "reviewed", "reason": "Build the Track record or provider."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "brentq": {"status": "reviewed", "reason": "SciPy inverts the monotone terrain primitive."},
+        "dune.ground": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."},
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "make_parcel_trace": {"status": "reviewed", "reason": "Bind recorded thermodynamics to parcel initial state."},
+        "np.any": {"status": "reviewed", "reason": "Reduce an array of conditions."},
+        "np.array": {"status": "reviewed", "reason": "Prepare numeric array storage."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare numeric array storage."},
+        "np.column_stack": {"status": "reviewed", "reason": "Assemble arrays along the required axis."},
+        "np.cumsum": {"status": "reviewed", "reason": "Accumulate terms along the selected axis."},
+        "np.diff": {"status": "reviewed", "reason": "Compute adjacent differences."},
+        "np.full": {"status": "reviewed", "reason": "Allocate the required array shape."},
+        "np.interp": {"status": "reviewed", "reason": "Interpolate linearly between samples."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "np.isfinite(initial).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
+        "np.isfinite(time).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
+        "np.nextafter": {"status": "reviewed", "reason": "Resolve floating-point comparison limits."},
+        "np.sqrt": {"status": "reviewed", "reason": "Take the square root of the scalar or array expression."},
+        "np.union1d": {"status": "reviewed", "reason": "Merge ordered knot sets without duplicates."},
+        "np.vstack": {"status": "reviewed", "reason": "Assemble arrays along the required axis."},
+        "np.zeros": {"status": "reviewed", "reason": "Allocate the required array shape."},
+        "primitive": {"status": "reviewed", "reason": "Evaluate the integrated terrain Jacobian."},
+        "self._provider": {"status": "reviewed", "reason": "Choose a flat or terrain-following provider."},
+        "self.sequence.at": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."},
+        "self.sequence.at(t).thermodynamics": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."},
+        "self.sequence.bracket": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."},
+        "self.sequence.profiles[0].thermodynamics": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."},
+        "zip": {"status": "reviewed", "reason": "Iterate through ordered elements."}
+      }
+    },
+    "ChangingSoundingFlow.parcel_trace.primitive": {
+      "decisions": [
+        {"branch": "primitive", "status": "no-independent-claim", "reason": "Integrate the Jacobian of a Gaussian bed using the error function."}
+      ],
+      "calls": {
+        "erf": {"status": "reviewed", "reason": "Evaluate the analytic integral of the Gaussian ridge."}
+      }
+    },
+    "ChangingSoundingFlow.interval": {
+      "decisions": [
+        {"branch": "time splitting", "status": "unresolved", "reason": "Limit to the next sounding or velocity reversal at a layer center before midpoint integration. No independent reference verified for this segmentation."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "all": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
+        "enumerate": {"status": "reviewed", "reason": "Iterate through ordered elements."},
+        "float": {"status": "reviewed", "reason": "Convert a scalar or identifier."},
+        "getattr": {"status": "reviewed", "reason": "Read or bind a named attribute."},
+        "min": {"status": "reviewed", "reason": "Select a bound or limiting value."},
+        "np.interp": {"status": "reviewed", "reason": "Interpolate linearly between samples."},
+        "np.min": {"status": "reviewed", "reason": "Select a bound or limiting value."},
+        "provider.interval": {"status": "unindexed", "reason": "Dynamic provider owns wind sampling, time partition and face quadrature."},
+        "self._provider": {"status": "reviewed", "reason": "Choose a flat or terrain-following provider."},
+        "self.sequence.at": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."},
+        "self.sequence.bracket": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."}
+      }
+    }
+  }
+}

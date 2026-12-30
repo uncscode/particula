@@ -1,0 +1,231 @@
+{
+  "schema_version": 1,
+  "module": "particula/coupling/flows.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "coupling/methods.json",
+  "imports": [
+    "from abc import ABC, abstractmethod",
+    "from dataclasses import dataclass",
+    "from particula.coupling.dispersion import _BRIGGS, _observed",
+    "from particula.coupling.prescribed import DuneFlow",
+    "from particula.coupling.prescribed import Track, make_parcel_trace",
+    "from particula.flow.fields import SoundingAir, UniformAir, _points, _profile",
+    "from particula.flow.sounding import Sounding as Sounding",
+    "from scipy.integrate import solve_ivp",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module bindings", "status": "no-independent-claim", "reason": "Adapters consume spatial providers. The flow catalog owns upstream model evidence."}
+      ],
+      "calls": {}
+    },
+    "GridInterval": {
+      "decisions": [
+        {"branch": "GridInterval", "status": "no-independent-claim", "reason": "Stores a time span, sampled air, reference speeds, diffusivities and integrated signed and symmetric faces in a common carrier unit."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define the record and initialization contract."}
+      }
+    },
+    "FlowStrategy": {
+      "decisions": [
+        {"branch": "FlowStrategy", "status": "no-independent-claim", "reason": "Base interface for providers and recordings."}
+      ],
+      "calls": {}
+    },
+    "FlowStrategy.interval": {
+      "decisions": [
+        {"branch": "interval", "status": "no-independent-claim", "reason": "Reject unsupported grid queries."}
+      ],
+      "calls": {
+        "TypeError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."}
+      }
+    },
+    "FlowStrategy.trajectory": {
+      "decisions": [
+        {"branch": "trajectory", "status": "no-independent-claim", "reason": "Reject unsupported trajectory queries."}
+      ],
+      "calls": {
+        "TypeError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."}
+      }
+    },
+    "SpatialFlow": {
+      "decisions": [
+        {"branch": "SpatialFlow", "status": "no-independent-claim", "reason": "Protocol for point observations and face quadrature."}
+      ],
+      "calls": {}
+    },
+    "SpatialFlow.sample": {
+      "decisions": [
+        {"branch": "sample", "status": "no-independent-claim", "reason": "Abstract six-component air sampler with no physical equation."}
+      ],
+      "calls": {}
+    },
+    "SpatialFlow.parcel_trace": {
+      "decisions": [
+        {"branch": "trajectory integration", "status": "outside-scope", "reason": "Adaptive integration with SciPy solve_ivp samples the provider, then assembles thermodynamic history. Solver and parcel attribution are separate from fixed-grid dispersion."}
+      ],
+      "calls": {
+        "RuntimeError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "Track": {"status": "reviewed", "reason": "Build the Track record or provider."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "_points": {"status": "reviewed", "reason": "Validate the spatial query."},
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "make_parcel_trace": {"status": "reviewed", "reason": "Bind recorded thermodynamics to parcel initial state."},
+        "np.any": {"status": "reviewed", "reason": "Reduce an array of conditions."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare numeric array storage."},
+        "np.diff": {"status": "reviewed", "reason": "Compute adjacent differences."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "np.isfinite(t).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
+        "np.stack": {"status": "reviewed", "reason": "Assemble arrays along the required axis."},
+        "self.sample": {"status": "unindexed", "reason": "Delegate air sampling to the selected spatial model."},
+        "solve_ivp": {"status": "reviewed", "reason": "SciPy integrates the trajectory with the supplied derivative and tolerances."},
+        "zip": {"status": "reviewed", "reason": "Iterate through ordered elements."}
+      }
+    },
+    "SpatialFlow.parcel_trace.wind": {
+      "decisions": [
+        {"branch": "wind", "status": "no-independent-claim", "reason": "Return the velocity columns from the selected provider."}
+      ],
+      "calls": {
+        "self.sample": {"status": "unindexed", "reason": "Delegate air sampling to the selected spatial model."}
+      }
+    },
+    "SpatialFlow.reference_air": {
+      "decisions": [
+        {"branch": "reference air", "status": "no-independent-claim", "reason": "Map flat coordinates and delegate to the point sampler."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "grid.world": {"status": "reviewed", "reason": "Read the mapped geometry in SI units."},
+        "self.sample": {"status": "unindexed", "reason": "Delegate air sampling to the selected spatial model."}
+      }
+    },
+    "SpatialFlow.interval": {
+      "decisions": [
+        {"branch": "face quadrature", "status": "unresolved", "reason": "Project midpoint wind onto physical area for swept m³ and multiply K by projected area, duration and inverse center spacing. Enforce paired faces. No separate verified source for this directional terrain discretization."}
+      ],
+      "calls": {
+        "DirectionalMixing": {"status": "reviewed", "reason": "Build the DirectionalMixing record or provider."},
+        "GridInterval": {"status": "reviewed", "reason": "Build the GridInterval record or provider."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "air[:, :3].copy": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
+        "grid.face_geometry": {"status": "reviewed", "reason": "Read the mapped geometry in SI units."},
+        "grid.jacobian": {"status": "reviewed", "reason": "Read the mapped geometry in SI units."},
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "mixing.coefficient": {"status": "unindexed", "reason": "May supply constant K, evaluate stability widths or dispatch to an external closure."},
+        "np.abs": {"status": "reviewed", "reason": "Take magnitudes independently of orientation."},
+        "np.einsum": {"status": "reviewed", "reason": "Dot face wind with oriented physical area."},
+        "np.empty": {"status": "reviewed", "reason": "Allocate the required array shape."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "np.isfinite([start, end]).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Allocate the required array shape."},
+        "range": {"status": "reviewed", "reason": "Iterate through ordered elements."},
+        "self.reference_air": {"status": "unindexed", "reason": "The provider owns conversion to physical winds at the requested reference point."}
+      }
+    },
+    "UniformFlow": {
+      "decisions": [
+        {"branch": "UniformFlow", "status": "no-independent-claim", "reason": "Adapt supplied constant fields. No benchmark source follows from uniformity."}
+      ],
+      "calls": {}
+    },
+    "SoundingFlow": {
+      "decisions": [
+        {"branch": "SoundingFlow", "status": "no-independent-claim", "reason": "Adapt supplied profiles without inferring an archive."}
+      ],
+      "calls": {}
+    },
+    "DuneFlowStrategy": {
+      "decisions": [
+        {"branch": "DuneFlowStrategy", "status": "no-independent-claim", "reason": "Wrap a terrain provider without selecting a dust source."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define the record and initialization contract."}
+      }
+    },
+    "DuneFlowStrategy.parcel_trace": {
+      "decisions": [
+        {"branch": "parcel trace", "status": "no-independent-claim", "reason": "Delegate to the dune parcel track."}
+      ],
+      "calls": {
+        "self.dune.parcel_trace": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."}
+      }
+    },
+    "DuneFlowStrategy.sample": {
+      "decisions": [
+        {"branch": "sample", "status": "no-independent-claim", "reason": "Delegate world sampling to the dune provider."}
+      ],
+      "calls": {
+        "self.dune.sample": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."}
+      }
+    },
+    "DuneFlowStrategy.reference_air": {
+      "decisions": [
+        {"branch": "mapped wind", "status": "outside-scope", "reason": "Check bed correspondence, evaluate profiles in reference coordinates and account for terrain slope. Upstream kinematics are outside grid exchange."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "_profile": {"status": "reviewed", "reason": "Sample the supplied vertical profile."},
+        "grid.jacobian": {"status": "reviewed", "reason": "Read the mapped geometry in SI units."},
+        "grid.world": {"status": "reviewed", "reason": "Read the mapped geometry in SI units."},
+        "np.allclose": {"status": "reviewed", "reason": "Compare numerical values with the specified tolerances."},
+        "np.clip": {"status": "reviewed", "reason": "Apply elementwise bounds."},
+        "np.diff": {"status": "reviewed", "reason": "Compute adjacent differences."},
+        "np.searchsorted": {"status": "reviewed", "reason": "Locate a time or position in an ordered grid."},
+        "self.dune.ground": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."}
+      }
+    },
+    "DirectionalMixing": {
+      "decisions": [
+        {"branch": "DirectionalMixing", "status": "no-independent-claim", "reason": "Holds a prescribed m²/s triplet, with no inferred turbulence closure."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define the record and initialization contract."}
+      }
+    },
+    "DirectionalMixing.__post_init__": {
+      "decisions": [
+        {"branch": "post init", "status": "no-independent-claim", "reason": "Validate nonnegative finite diffusivities on all three axes."}
+      ],
+      "calls": {
+        "(k < 0).any": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "np.array": {"status": "reviewed", "reason": "Prepare numeric array storage."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "np.isfinite(k).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
+        "object.__setattr__": {"status": "reviewed", "reason": "Read or bind a named attribute."},
+        "tuple": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."}
+      }
+    },
+    "DirectionalMixing.coefficient": {
+      "decisions": [
+        {"branch": "coefficient", "status": "no-independent-claim", "reason": "Read a supplied directional K without evaluating empirical widths."}
+      ],
+      "calls": {}
+    },
+    "StabilityMixing": {
+      "decisions": [
+        {"branch": "StabilityMixing", "status": "no-independent-claim", "reason": "Stores source location and stability. Construction needs no curves."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define the record and initialization contract."}
+      }
+    },
+    "StabilityMixing.coefficient": {
+      "decisions": [
+        {"branch": "longitudinal", "status": "no-independent-claim", "reason": "Return zero after wind and fetch configuration checks, without using a width."},
+        {"branch": "transverse", "status": "mapped", "scope": "coupling.briggs", "reason": "With σ = ax(1+bx)^p, U/2 times dσ²/dx gives the implemented m²/s. Only the underlying rural width parameters receive credit, independently of plume evaluation."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "_observed": {"status": "reviewed", "reason": "Return the original value and report the finite branch."},
+        "any": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
+        "isinstance": {"status": "reviewed", "reason": "Check the input type or native implementation."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."}
+      }
+    }
+  }
+}
