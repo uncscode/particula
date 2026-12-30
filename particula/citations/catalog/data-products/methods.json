@@ -9,7 +9,7 @@
     {"id": "data.earthdata.C2854336973-LARC_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
     {"id": "data.earthdata.C3387017630-LARC_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
     {"id": "data.earthdata.C4217896394-LAADS", "kind": "method", "parents": ["data.earthdata"]},
-    {"id": "data.earthdata.C3352432008-LAADS", "kind": "method", "parents": ["data.earthdata"], "pending": "CMR EntryTitle says Deep Blue but CollectionCitations names Dark Target for GOES-16. Verify the recommended reference."},
+    {"id": "data.earthdata.C3352432008-LAADS", "kind": "method", "parents": ["data.earthdata"]},
     {"id": "data.earthdata.C3352415929-LAADS", "kind": "method", "parents": ["data.earthdata"]},
     {"id": "data.earthdata.C3348072630-LAADS", "kind": "method", "parents": ["data.earthdata"]},
     {"id": "data.earthdata.C3185856256-GES_DISC", "kind": "method", "parents": ["data.earthdata"]},
@@ -21,13 +21,13 @@
     {"id": "data.earthdata.C3463063987-LARC_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
     {"id": "data.earthdata.C3964849274-LARC_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
     {"id": "data.earthdata.C3964849308-LARC_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
-    {"id": "data.earthdata.C3623516487-GES_DISC", "kind": "method", "parents": ["data.earthdata"], "pending": "CMR describes three slits but the DOI title describes the center slit. Verify the recommended OMPS 2.5 reference."},
+    {"id": "data.earthdata.C3623516487-GES_DISC", "kind": "method", "parents": ["data.earthdata"]},
     {"id": "data.earthdata.C3880608138-LARC_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
     {"id": "data.earthdata.C2788355135-ORNL_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
     {"id": "data.earthdata.C3012767955-ORNL_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
     {"id": "data.earthdata.C2676881465-ORNL_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
     {"id": "data.earthdata.C2704946432-ORNL_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
-    {"id": "data.earthdata.C2698465642-ORNL_CLOUD", "kind": "method", "parents": ["data.earthdata"], "pending": "CMR lists 2.2 but the DOI registration lists 2.1. Confirm the exact ATom synthesis edition."},
+    {"id": "data.earthdata.C2698465642-ORNL_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
     {"id": "data.earthdata.C2704953786-ORNL_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
     {"id": "data.earthdata.C3880544188-LARC_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
     {"id": "data.earthdata.C3880608070-LARC_CLOUD", "kind": "method", "parents": ["data.earthdata"]},
@@ -101,6 +101,14 @@
       "priority": "P1",
       "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C4217896394-LAADS.umm_json — ShortName, Version, DOI and CollectionCitations[0]",
       "evidence": "CMR identifies the downloaded AERDB_L2_VIIRS_SNPP granule as version 2.1 of this collection."
+    },
+    {
+      "scope": "data.earthdata.C3352432008-LAADS",
+      "work": "NASA.AERDB_L2_ABI_G16.1",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C3352432008-LAADS.umm_json — ShortName, Version, EntryTitle, Abstract and DOI. https://api.datacite.org/dois/10.5067/ESROGSS/AERDB_L2_ABI_G16.001 — titles and creators",
+      "evidence": "The GOES-16 ABI Deep Blue Level 2 collection and the DOI registration agree on the product. Use the registered Deep Blue citation because the CMR citation title names a different Dark Target product."
     },
     {
       "scope": "data.earthdata.C3352415929-LAADS",
@@ -191,6 +199,14 @@
       "evidence": "CMR identifies the downloaded CAL_LID_L3_Stratospheric_APro-Standard-V2-00 granule as version V2-00 of this collection."
     },
     {
+      "scope": "data.earthdata.C3623516487-GES_DISC",
+      "work": "NASA.OMPS_NPP_LP_L2_AER_DAILY.2.5",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://omps.gesdisc.eosdis.nasa.gov/data/SNPP_OMPS_Level2/OMPS_NPP_LP_L2_AER_DAILY.2.5/doc/README.OMPS_NPP_LP_L2_AER_DAILY_v2.5.pdf — §7.0 Acknowledgements",
+      "evidence": "The provider specifies this DOI for OMPS-NPP version 2.5 with all three slits, despite the center-slit title in the DOI registry. Supply the access date from the download receipt."
+    },
+    {
       "scope": "data.earthdata.C3880608138-LARC_CLOUD",
       "work": "NASA.FIREXAQ_AerosolCloud_AircraftRemoteSensing_ER2_CPL_Data.1",
       "category": "Dataset",
@@ -229,6 +245,14 @@
       "priority": "P1",
       "locator": "https://cmr.earthdata.nasa.gov/search/concepts/C2704946432-ORNL_CLOUD.umm_json — ShortName, Version, DOI and CollectionCitations[0].OtherCitationDetails",
       "evidence": "CMR identifies the downloaded ATom_PALMS_Instrument_Data_1733 granule as version 1 of this collection."
+    },
+    {
+      "scope": "data.earthdata.C2698465642-ORNL_CLOUD",
+      "work": "NASA.ATom_Aerosol_Properties_V2_2111.2.2",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "https://data.ornldaac.earthdata.nasa.gov/public/atom/ATom_Aerosol_Properties_V2/comp/ATom_Aerosol_Properties_V2.pdf — Dataset Version, Citation and §8 Dataset Revisions (2026-09-22)",
+      "evidence": "The ORNL DAAC guide identifies the revised ATom synthesis files as version 2.2 and retains the Version 2 DOI. The registry still lists 2.1. Credit the synthesis without inferring use of the separate instrument datasets."
     },
     {
       "scope": "data.earthdata.C2704953786-ORNL_CLOUD",

@@ -71,6 +71,16 @@
     "issued": {"date-parts": [[2026]]}
   },
   {
+    "id": "NASA.AERDB_L2_ABI_G16.1",
+    "type": "dataset",
+    "title": "GOES16 ABI Deep Blue Aerosol L2",
+    "author": [{"literal": "Deep Blue Aerosol Atmosphere Science Team"}],
+    "publisher": "NASA Level 1 and Atmosphere Archive and Distribution System Distributed Active Archive Center",
+    "version": "1",
+    "DOI": "10.5067/ESROGSS/AERDB_L2_ABI_G16.001",
+    "issued": {"date-parts": [[2024]]}
+  },
+  {
     "id": "NASA.AERDB_L2_AHI_H08.1",
     "type": "dataset",
     "title": "Himawari-08 AHI Deep Blue Aerosol L2 Full Disk",
@@ -183,6 +193,17 @@
     "DOI": "10.5067/CALIOP/CALIPSO/LID_L3_STRATOSPHERIC_APRO-STANDARD-V2-00"
   },
   {
+    "id": "NASA.OMPS_NPP_LP_L2_AER_DAILY.2.5",
+    "type": "dataset",
+    "title": "OMPS-NPP LP L2 Aerosol Extinction Vertical Profile swath multi-wavelength daily 3slit Collection 2.0 V2.5",
+    "author": [{"family": "Taha", "given": "Ghassan"}],
+    "publisher": "Goddard Earth Sciences Data and Information Services Center (GES DISC)",
+    "version": "2.5",
+    "DOI": "10.5067/6X1B487WO4W1",
+    "issued": {"date-parts": [[2025]]},
+    "publisher-place": "Greenbelt, MD, USA"
+  },
+  {
     "id": "NASA.FIREXAQ_AerosolCloud_AircraftRemoteSensing_ER2_CPL_Data.1",
     "type": "dataset",
     "title": "FIREX-AQ ER-2 Cloud Physics Lidar Remotely Sensed Data",
@@ -255,6 +276,51 @@
     "version": "1",
     "DOI": "10.3334/ORNLDAAC/1733",
     "issued": {"date-parts": [[2021]]}
+  },
+  {
+    "id": "NASA.ATom_Aerosol_Properties_V2_2111.2.2",
+    "type": "dataset",
+    "title": "ATom: Comprehensive Aerosol Properties, 2016-2018, Version 2",
+    "author": [
+      {"family": "Brock", "given": "C.A."},
+      {"family": "Froyd", "given": "K.D."},
+      {"family": "Dollner", "given": "M."},
+      {"family": "Williamson", "given": "C.J."},
+      {"family": "Schill", "given": "G.P."},
+      {"family": "Murphy", "given": "D.M."},
+      {"family": "Wagner", "given": "N.L."},
+      {"family": "Kupc", "given": "A."},
+      {"family": "Jimenez", "given": "J.L."},
+      {"family": "Campuzano-Jost", "given": "P."},
+      {"family": "Nault", "given": "B.A."},
+      {"family": "Schroder", "given": "J.C."},
+      {"family": "Day", "given": "D.A."},
+      {"family": "Price", "given": "D.J."},
+      {"family": "Weinzierl", "given": "B.B."},
+      {"family": "Schwarz", "given": "J.P."},
+      {"family": "Katich", "given": "J.M."},
+      {"family": "Wang", "given": "S."},
+      {"family": "Zeng", "given": "L.H."},
+      {"family": "Webb", "given": "R."},
+      {"family": "Dibb", "given": "J.E."},
+      {"family": "Scheuer", "given": "E."},
+      {"family": "Diskin", "given": "G.S."},
+      {"family": "DiGangi", "given": "J.P."},
+      {"family": "Bui", "given": "T.P."},
+      {"family": "Dean-Day", "given": "J.M."},
+      {"family": "Thompson", "given": "C.R."},
+      {"family": "Peischl", "given": "J."},
+      {"family": "Ryerson", "given": "T.B."},
+      {"family": "Bourgeois", "given": "I."},
+      {"family": "Daube", "given": "B.C."},
+      {"family": "Commane", "given": "R."},
+      {"family": "Wofsy", "given": "S.C."}
+    ],
+    "publisher": "ORNL DAAC",
+    "version": "2.2",
+    "DOI": "10.3334/ORNLDAAC/2111",
+    "issued": {"date-parts": [[2022]]},
+    "publisher-place": "Oak Ridge, Tennessee, USA"
   },
   {
     "id": "NASA.ATom_Aerosols_Meteorology_1684.1",

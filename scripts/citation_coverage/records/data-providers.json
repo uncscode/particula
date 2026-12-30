@@ -20,6 +20,7 @@
         {"branch": "module bindings", "status": "no-independent-claim", "reason": "The constants pin reviewed CMR editions. The sources package and CLI delegate archive access."},
         {"branch": "per-file attribution", "status": "unresolved", "reason": "Zenodo version records, PANGAEA child datasets and EBAS files carry their own metadata. A concept, series or provider alone cannot select their individual DOI. No dynamic bibliography import."},
         {"branch": "other archive selections", "status": "unresolved", "reason": "HRRR messages, NEXRAD volumes, USGS 3DEP tiles and collections, terrain readers and E3SM inputs need separate edition and applicability review. Retain archive receipts and native metadata."},
+        {"branch": "deferred archives", "status": "outside-scope", "reason": "EarthCARE search, paired downloads, profile reading and MAAP authentication, WorldCover tiles and Sentinel-5P C4392195663-GES_DISC remain outside this review. No automatic credit is assigned."},
         {"branch": "infrastructure", "status": "outside-scope", "reason": "Authentication, HTTP, object transport and provenance.verify_download do not establish scientific use. Other providers outside this review receive no automatic credit."}
       ],
       "calls": {}
@@ -81,7 +82,7 @@
         {"branch": "MIL2ASAE 003", "status": "mapped", "reason": "MISR Level 2 Aerosol parameters V003 matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C2854336973-LARC_CLOUD"},
         {"branch": "MIL3DAE 4", "status": "mapped", "reason": "MISR Level 3 Component Global Aerosol Product covering a day V004 matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C3387017630-LARC_CLOUD"},
         {"branch": "AERDB_L2_VIIRS_SNPP 2.1", "status": "mapped", "reason": "VIIRS/SNPP Deep Blue Aerosol L2 6-Min Swath 6 km - V2.1 matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C4217896394-LAADS"},
-        {"branch": "AERDB_L2_ABI_G16 1", "status": "pending", "reason": "CMR EntryTitle says Deep Blue but CollectionCitations names Dark Target for GOES-16. Verify the recommended reference.", "scope": "data.earthdata.C3352432008-LAADS"},
+        {"branch": "AERDB_L2_ABI_G16 1", "status": "mapped", "reason": "The GOES-16 ABI Deep Blue Level 2 collection and the DOI registration agree on the product. Use the registered Deep Blue citation because the CMR citation title names a different Dark Target product.", "scope": "data.earthdata.C3352432008-LAADS"},
         {"branch": "AERDB_L2_AHI_H08 1", "status": "mapped", "reason": "Himawari-08 AHI Deep Blue Aerosol L2 matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C3352415929-LAADS"},
         {"branch": "AERDB_D3_GEOLEO_Merged 1", "status": "mapped", "reason": "GEO-LEO Merged Deep Blue Aerosol Daily 1 x 1 degree Gridded L3 matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C3348072630-LAADS"},
         {"branch": "OMAERUV 004", "status": "mapped", "reason": "OMI/Aura Near UV Aerosol Optical Depth and Single Scattering Albedo 1-orbit L2 Swath 13x24 km V004 (OMAERUV) matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C3185856256-GES_DISC"},
@@ -93,13 +94,13 @@
         {"branch": "CAL_LID_L2_05kmALay-Standard-V5-00 V5-00", "status": "mapped", "reason": "CALIPSO Lidar Level 2 5 km Aerosol Layer Data, V5-00 matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C3463063987-LARC_CLOUD"},
         {"branch": "CAL_LID_L3_Tropospheric_APro_AllSky-Standard-V5-00 V5-00", "status": "mapped", "reason": "CALIPSO Lidar Level 3 Tropospheric Aerosol Profiles, All Sky Data, Standard V5-00 matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C3964849274-LARC_CLOUD"},
         {"branch": "CAL_LID_L3_Stratospheric_APro-Standard-V2-00 V2-00", "status": "mapped", "reason": "CALIPSO Lidar Level 3 Stratospheric Aerosol Profiles Standard V2-00 matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C3964849308-LARC_CLOUD"},
-        {"branch": "OMPS_NPP_LP_L2_AER_DAILY 2.5", "status": "pending", "reason": "CMR describes three slits but the DOI title describes the center slit. Verify the recommended OMPS 2.5 reference.", "scope": "data.earthdata.C3623516487-GES_DISC"},
+        {"branch": "OMPS_NPP_LP_L2_AER_DAILY 2.5", "status": "mapped", "reason": "The provider specifies this DOI for OMPS-NPP version 2.5 with all three slits, despite the center-slit title in the DOI registry. Supply the access date from the download receipt.", "scope": "data.earthdata.C3623516487-GES_DISC"},
         {"branch": "FIREXAQ_AerosolCloud_AircraftRemoteSensing_ER2_CPL_Data 1", "status": "mapped", "reason": "FIREX-AQ ER-2 Cloud Physics Lidar Remotely Sensed Data matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C3880608138-LARC_CLOUD"},
         {"branch": "AERONET_aerosol_706 1", "status": "mapped", "reason": "SAFARI 2000 AERONET Ground-based Aerosol Data, Dry Season 2000 matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C2788355135-ORNL_CLOUD"},
         {"branch": "ATom_AMP_Instrument_Data_1671 1", "status": "mapped", "reason": "ATom: L2 In Situ Measurements of Aerosol Microphysical Properties (AMP) matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C3012767955-ORNL_CLOUD"},
         {"branch": "ATom_SP2_Instrument_Data_1672 1", "status": "mapped", "reason": "ATom: L2 In Situ Measurements from Single Particle Soot Photometer (SP2) matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C2676881465-ORNL_CLOUD"},
         {"branch": "ATom_PALMS_Instrument_Data_1733 1", "status": "mapped", "reason": "ATom: Measurements from Particle Analysis By Laser Mass Spectrometry (PALMS) matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C2704946432-ORNL_CLOUD"},
-        {"branch": "ATom_Aerosol_Properties_V2_2111 2.2", "status": "pending", "reason": "CMR lists 2.2 but the DOI registration lists 2.1. Confirm the exact ATom synthesis edition.", "scope": "data.earthdata.C2698465642-ORNL_CLOUD"},
+        {"branch": "ATom_Aerosol_Properties_V2_2111 2.2", "status": "mapped", "reason": "The ORNL DAAC guide identifies the revised ATom synthesis files as version 2.2 and retains the Version 2 DOI. The registry still lists 2.1. Credit the synthesis without inferring use of the separate instrument datasets.", "scope": "data.earthdata.C2698465642-ORNL_CLOUD"},
         {"branch": "ATom_Aerosols_Meteorology_1684 1", "status": "mapped", "reason": "ATom: In Situ Tropical Aerosol Properties and Comparable Global Model Outputs matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C2704953786-ORNL_CLOUD"},
         {"branch": "ACTIVATE_Aerosol_AircraftInSitu_Falcon_Data 1", "status": "mapped", "reason": "ACTIVATE Falcon In Situ Aerosol Data matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C3880544188-LARC_CLOUD"},
         {"branch": "FIREXAQ_Aerosol_AircraftInSitu_DC8_Data 1", "status": "mapped", "reason": "FIREX-AQ DC-8 In-Situ Aerosol Data matches the version-specific CMR collection and dataset DOI.", "scope": "data.earthdata.C3880608070-LARC_CLOUD"},
@@ -124,6 +125,7 @@
         "asset.query.get": {"status": "reviewed", "reason": "Check public identifiers against the reviewed edition."},
         "isinstance": {"status": "reviewed", "reason": "Check the supplied value type or bounds."},
         "mark": {"status": "reviewed", "reason": "Record a public scope only in an active collector."},
+        "re.search": {"status": "reviewed", "reason": "Veto conflicting versioned directories, prod-lads names and MODIS-style granule filenames. Opaque URLs supply no separate identity check."},
         "type": {"status": "reviewed", "reason": "Check the supplied value type or bounds."}
       }
     },

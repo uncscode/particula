@@ -297,16 +297,26 @@ def test_cmr_pages_and_receipt(monkeypatch, exchange, tmp_path):
 
 
 @pytest.mark.parametrize(
-    "name, collection, granule",
+    "name, collection, granule, filename",
     [
-        ("MOD04_L2", "C1443533440-LAADS", "G1462755586-LAADS"),
-        ("MYD04_L2", "C1443533683-LAADS", "G1465827299-LAADS"),
+        (
+            "MOD04_L2",
+            "C1443533440-LAADS",
+            "G1462755586-LAADS",
+            "MOD04_L2.A2000055.0005.061.2017205182825.hdf",
+        ),
+        (
+            "MYD04_L2",
+            "C1443533683-LAADS",
+            "G1465827299-LAADS",
+            "MYD04_L2.A2002185.0045.061.2018003214507.hdf",
+        ),
     ],
 )
 def test_cmr_citations(
-    name, collection, granule, monkeypatch, exchange, tmp_path
+    name, collection, granule, filename, monkeypatch, exchange, tmp_path
 ):
-    """Credit only the selected Terra or Aqua edition on both CMR paths."""
+    """Credit only the selected Terra or Aqua edition on all CMR paths."""
     monkeypatch.setenv("PARTICULA_EARTHDATA_TOKEN", "private-token")
     entry = {
         "id": granule,
@@ -314,8 +324,8 @@ def test_cmr_citations(
         "title": name,
         "links": [
             {
-                "href": f"https://data.nasa.gov/{name}.061/"
-                "file.hdf?signature=private",
+                "href": "https://data.laadsdaac.earthdatacloud.nasa.gov/"
+                f"prod-lads/{name}/{filename}?signature=private",
                 "rel": "x/data#",
             }
         ],
@@ -323,18 +333,25 @@ def test_cmr_citations(
     page = {"feed": {"entry": [entry]}}
     exchange.side_effect = [
         reply(page),
+        reply(page),
+        reply(b"science"),
         reply(b"science"),
         reply(page),
         reply(b"science"),
+        reply(b"other platform"),
+        reply(b"other edition"),
     ]
     with citations.collect() as listing:
         assert any(p.collection_id == collection for p in aerosol_products())
         (asset,) = sources.search_earthdata(
             short_name=name, version="6.1", start="2000", end="2020"
         )
+        (by_id,) = sources.search_earthdata(
+            collection_id=collection, start="2000", end="2020"
+        )
     assert not listing.cite().data()["works"]
 
-    for selected in (asset, granule):
+    for selected in (asset, by_id, granule):
         with citations.collect() as run:
             path = sources.download_earthdata(selected, tmp_path / "private")
         report = run.cite().data()
@@ -354,8 +371,21 @@ def test_cmr_citations(
         assert receipt["product"] == collection
         assert receipt["source_id"] == granule
         assert receipt["selection"]["query"] == (
-            asset.query if selected == asset else {"concept_id": granule}
+            selected.query
+            if isinstance(selected, sources.EarthdataFile)
+            else {"concept_id": granule}
         )
+
+    other = "MYD04_L2" if name == "MOD04_L2" else "MOD04_L2"
+    with citations.collect() as mismatched:
+        for url in (
+            asset.url.replace(name, other),
+            asset.url.replace(".061.", ".006."),
+        ):
+            sources.download_earthdata(
+                replace(asset, url=url), tmp_path / "other"
+            )
+    assert not mismatched.cite().data()["works"]
 
 
 def test_cmr_unconfirmed_selection(monkeypatch, exchange, tmp_path):
@@ -377,6 +407,7 @@ def test_cmr_unconfirmed_selection(monkeypatch, exchange, tmp_path):
         replace(asset, version="61"),
         replace(asset, collection_id="C1-LPCLOUD"),
         replace(asset, query={"short_name": "MCD43A1"}),
+        replace(asset, query={"collection_concept_id": "C1-LPCLOUD"}),
         replace(asset, url=asset.url.replace(".061", ".006"), version=None),
         replace(asset, url=asset.url.replace("MCD19A2", "MCD43A1")),
     )
