@@ -67,6 +67,7 @@ def download_arm(filename: str, target: str | Path) -> Path:
 
 # CMR concept IDs pin an edition even for a granule lookup with no
 # version in its query. Only reviewed IDs can become public scope names.
+_LAADS_CODES = {"6.1": "061", "2.1": "021", "1": "001"}
 _COLLECTIONS = {
     "C2324689816-LPCLOUD": ("MCD19A2", "061"),
     "C1443533440-LAADS": ("MOD04_L2", "6.1"),
@@ -124,7 +125,9 @@ _COLLECTIONS = {
 }
 
 
-def _cite_collection(asset: EarthdataFile) -> None:
+def _cite_collection(
+    asset: EarthdataFile, product: re.Match[str] | None
+) -> None:
     """Credit a selected CMR edition only when its identifiers agree."""
     if _current() is None or type(asset.collection_id) is not str:
         return
@@ -132,6 +135,14 @@ def _cite_collection(asset: EarthdataFile) -> None:
     if edition is None or not isinstance(asset.query, dict):
         return
     name, version = edition
+    if product is not None:
+        # Use the receipt's product path only to veto conflicting evidence.
+        # LAADS uses three-digit archive codes for these CMR versions.
+        code = version
+        if asset.collection_id.endswith("-LAADS"):
+            code = _LAADS_CODES.get(version, version)
+        if product[1] != name or product[2] != code:
+            return
     if (
         asset.version in (None, version)
         and asset.query.get("short_name", name) == name
@@ -183,7 +194,7 @@ def download_earthdata(url: str | EarthdataFile, target: str | Path) -> Path:
         headers={"Authorization": f"Bearer {token}"},
     )
     if asset is not None:
-        _cite_collection(asset)
+        _cite_collection(asset, product)
     return result
 
 
