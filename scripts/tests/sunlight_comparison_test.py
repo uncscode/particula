@@ -336,3 +336,29 @@ def test_suffix_dose(tmp_path, monkeypatch):
     monkeypatch.setattr(restart, "_march", corrupt)
     with pytest.raises(ValueError, match="dose"):
         restart.resume(path, digest, CASE, 21600)
+
+
+@pytest.mark.parametrize("stress", ["slow", "fast"])
+def test_dark_stress(stress):
+    """The analytic dark solution must use the imposed titration rate."""
+    _, row = comparison.evaluate(Case("all", "dark", 0, stress=stress))
+    assert row["dark_error"] <= 2e-5
+
+
+@pytest.mark.parametrize("mode", ["all", "association"])
+@pytest.mark.parametrize("dark", [True, False])
+def test_dark_nitrate(mode, dark):
+    """Without thermal chemistry no nitrate can form before first light."""
+    case = Case(mode, "dark", 0) if dark else replace(CASE, mode=mode)
+    state = case.initial
+    state[5] = 1e-10
+    with pytest.raises(ValueError, match="dark production"):
+        audit(case, state[None], seconds=[86400 if dark else 21600])
+
+
+def test_boolean_clock():
+    """False and True cannot stand in for elapsed seconds."""
+    with pytest.raises(ValueError, match="clock"):
+        audit(
+            CASE, np.stack([CASE.initial] * 2), seconds=np.array([False, True])
+        )
