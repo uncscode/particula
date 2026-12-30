@@ -46,7 +46,8 @@
         {"branch": "support", "status": "no-independent-claim", "reason": "Match the final bin axis or extract the single scalar factor."}
       ],
       "calls": {
-        "_shape_factor": {"status": "reviewed", "reason": "Delegate to the reviewed _shape_factor branch in this module."},
+        "checked": {"status": "reviewed", "reason": "Verify dispatch of the native shape calculation."},
+        "checked(_shape_factor, _SHAPE)": {"status": "reviewed", "reason": "Delegate to the reviewed _shape_factor branch in this module."},
         "float": {"status": "reviewed", "reason": "Return a scalar or normalize a configuration value."},
         "isinstance": {"status": "reviewed", "reason": "Distinguish supported input representations."}
       }
@@ -57,7 +58,8 @@
         {"branch": "shape", "status": "mapped", "scope": "particle.transport.shape", "reason": "A supplied nonunity ratio divides the creeping speed. Keeping that multiplier at finite Re is an assumption."}
       ],
       "calls": {
-        "_bin_factor": {"status": "reviewed", "reason": "Delegate to the reviewed _bin_factor branch in this module."},
+        "checked": {"status": "reviewed", "reason": "Verify dispatch of the native shape calculation."},
+        "checked(_bin_factor, _BIN)": {"status": "reviewed", "reason": "Delegate to the reviewed _bin_factor branch in this module."},
         "np.all": {"status": "reviewed", "reason": "Require the condition across the array."},
         "np.shape": {"status": "reviewed", "reason": "Check the final bin axis of the Stokes result."},
         "type": {"status": "reviewed", "reason": "Require an exact native type."}
@@ -129,7 +131,7 @@
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject invalid input before publishing a use."},
-        "_bin_factor": {"status": "reviewed", "reason": "Delegate to the reviewed _bin_factor branch in this module."},
+        "checked(_bin_factor, _BIN)": {"status": "reviewed", "reason": "Delegate to the reviewed _bin_factor branch in this module."},
         "_select_standard_drag": {"status": "reviewed", "reason": "Delegate to the reviewed _select_standard_drag branch in this module."},
         "_stokes_method": {"status": "reviewed", "reason": "Delegate to the reviewed _stokes_method branch in this module."},
         "_stokes_method()": {"status": "reviewed", "reason": "Evaluate the native Stokes balance with its supplied drag ratio."},

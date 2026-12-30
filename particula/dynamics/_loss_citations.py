@@ -47,6 +47,8 @@ _TRANSPORT = tuple(
                 "get_particle_settling_velocity",
                 "_stokes_method",
                 "_scale_stokes",
+                "_bin_factor",
+                "_shape_factor",
             ),
         ),
     )
