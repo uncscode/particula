@@ -65,7 +65,10 @@ def _valid(name, value, scope=None):
         "wall.rectangular",
         "wall.cylindrical",
     }:
-        return True
+        # abs(dtype.min) overflows back to a negative signed integer.
+        return array.dtype.kind != "i" or not np.any(
+            array == np.iinfo(array.dtype).min
+        )
     if name in {
         "wall_eddy_diffusivity",
         "diffusion_coefficient",
