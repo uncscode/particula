@@ -4,6 +4,8 @@ import { unified } from '@astrojs/markdown-remark';
 import starlightPydocs, { pydocsSidebarGroup } from 'starlight-pydocs';
 import { pluginCollapsibleSections } from '@expressive-code/plugin-collapsible-sections';
 import remarkMath from 'remark-math';
+import remarkHandbook from './scripts/remark-handbook.mjs';
+import handbookNumbers from './.cache/handbook-numbers.json';
 import remarkMkdocs from './scripts/remark-mkdocs.mjs';
 import remarkDocLinks from './scripts/remark-doc-links.mjs';
 import rehypeMathjax from './scripts/accessible-math.mjs';
@@ -26,7 +28,7 @@ export default defineConfig({
   vite: { plugins: [watchSources()] },
   markdown: {
     processor: unified({
-      remarkPlugins: [remarkMath, remarkMkdocs, remarkDocLinks, remarkMermaid],
+      remarkPlugins: [remarkMath, remarkMkdocs, remarkDocLinks, [remarkHandbook, handbookNumbers], remarkMermaid],
       rehypePlugins: [rehypeMathjax],
     }),
   },

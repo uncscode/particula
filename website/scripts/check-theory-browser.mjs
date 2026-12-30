@@ -195,7 +195,8 @@ async function checkLayout(article) {
     for (const math of displays) {
       const row = math.parentElement;
       const tag = row.querySelector(':scope > a');
-      const number = row.id.replace(/^theory-/, '').replace('-eq', '.');
+      const section = document.querySelector('main h1').textContent.trim().split(' ')[0];
+      const number = row.id.replace(/^theory-\d+\.\d+/, section).replace('-eq', '.');
       if (!tag || tag.hash !== '#' + row.id || tag.textContent !== '(' + number + ')' ||
           tag.getAttribute('aria-label') !== 'Equation ' + number) {
         errors.push('Missing linked equation number ' + number);

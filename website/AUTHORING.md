@@ -10,6 +10,15 @@ Use the [scientific style and notation registry](https://particula.science/contr
 Follow the [writing guide](https://particula.science/contribute/Feature_Workflow/Details/Add_Theory/)
 and compare your page with [§3.1](https://particula.science/theory/properties/size-distributions/).
 
+Keep the permanent key in the Markdown heading and in every `theory-*`
+anchor. For example, the Köhler article uses key `6.1`. The website and
+books display `II.1.1` from the January column of `website/handbook/sections.csv`.
+The same prefix applies to subsections, equations and figures. Link to
+the permanent target, for example `[Section 6.1](../clouds/kohler-activation.md)`
+from a sibling subject directory. Keep external locators inside source
+entries or citation titles. Use descriptive labels in diagrams and code
+comments so they survive a change in reading order.
+
 Keep `theorySection: true` in the YAML header. Preparation preserves this flag
 for Starlight. In `website/src/components/`, `TheorySection.astro` handles
 derivation links, printing and citation previews. `TheoryShowcase.astro`

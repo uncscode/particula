@@ -9,9 +9,7 @@ description: Look up natural aerosol sources, measurements and worked examples i
 [Return to Aerosols in Natural Systems](index.md) · [Symbols](index.md#symbols)
 
 Choose **Main** for the explanation, **Worked example** for a case to
-follow and **Application** for another use of the idea. The links use
-handbook numbers. Chapters V.1 through V.6 correspond to chapters
-11 through 16 on the individual pages.
+follow and **Application** for another use of the idea.
 
 [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#g) · [H](#h) · [I](#i) · [J](#j) · [L](#l) · [M](#m) · [N](#n) · [O](#o) · [P](#p) · [R](#r) · [S](#s) · [T](#t) · [V](#v) · [W](#w)
 

@@ -131,7 +131,7 @@
 <polyline points="46.0,829.0 32.0,849.0" fill="none" stroke="#f0a92b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
 <circle cx="52.0" cy="821.0" r="7" fill="#f0a92b" stroke="#18364f" stroke-width="1.2"/>
 <g transform="translate(33 848) rotate(125)"><rect x="0" y="-5" width="20" height="10" fill="#18364f"/><rect x="17" y="-8" width="9" height="16" rx="2" fill="#18364f"/></g>
-<text x="76" y="817.0" font-size="15" fill="#0b6360" text-anchor="start" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">Sun photometer (10.26)</text>
+<text x="76" y="817.0" font-size="15" fill="#0b6360" text-anchor="start" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">Sun photometer</text>
 <text x="76" y="834.5" font-size="13.5" fill="#18364f" text-anchor="start" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">clean reference, constant S</text>
 <text x="76" y="852.0" font-size="14.5" fill="#18364f" text-anchor="start" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">depth 0.200 ± 0.010</text>
 <text x="76" y="870.0" font-size="14.5" fill="#0b6360" text-anchor="start" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">effective S = 50 ± 3.5 sr</text>

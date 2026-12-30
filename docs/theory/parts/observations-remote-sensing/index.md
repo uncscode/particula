@@ -2,7 +2,9 @@
 description: Compare light measured beside a sampler with paths through the atmosphere and test what each observation represents.
 ---
 
-# IV · Aerosol Observations and Remote Sensing
+# Part IV · Aerosol Observations and Remote Sensing
+
+<a id="iv--aerosol-observations-and-remote-sensing"></a>
 
 *From a Beam to a Column*
 

@@ -2,7 +2,9 @@
 description: Follow particle size from a number distribution through growth, transport and capture. Look up symbols, units and worked examples in Part I.
 ---
 
-# I · Foundations of Aerosol Science
+# Part I · Foundations of Aerosol Science
+
+<a id="i--foundations-of-aerosol-science"></a>
 
 *The Life of a Particle*
 

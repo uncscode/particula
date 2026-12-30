@@ -141,7 +141,7 @@ def rendered_targets(book):
     """Describe the public routes, titles and links expected after Astro."""
     articles = {
         section.route: {
-            "title": f"{section.key} {section.title}",
+            "title": f"{section.january} {section.title}",
             "ids": [f"theory-{section.key}"],
         }
         for section in book.sections

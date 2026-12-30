@@ -335,7 +335,7 @@ import numpy as np
 from particula import optics
 from particula.optics.humidity import hydrate_index, subsaturated_growth
 
-# Fine mode of Section 10.23 and the standard deviation of each input.
+# Nephelometer fine mode and the standard deviation of each input.
 names = ("number", "median", "spread", "index", "kappa", "humidity")
 truth = dict(zip(names, (1000, 0.20, 1.6, 1.53, 0.53, 0.85)))
 error = dict(zip(names, (50, 0.006, 0.016, 0.02, 0.05, 0.02)))
