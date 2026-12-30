@@ -51,14 +51,14 @@ original nonzero values if rounding returns zero.
 import numpy as np
 import particula as par
 
-arr = np.array([1.2, 2.5, 3.7, 4.0])
-print(par.get_arbitrary_round(arr, base=1.0, mode='round'))
-# Output: [1.  2.  4.  4.]
+arr = np.array([1.2, 2.4, 3.7, 4.1])
+print(par.util.get_arbitrary_round(arr, base=1.0, mode='round'))
+# Output: [1. 2. 4. 4.]
 
-print(par.get_arbitrary_round(arr, base=0.5, mode='floor'))
+print(par.util.get_arbitrary_round(arr, base=0.5, mode='floor'))
 # Output: [1.  2.  3.5 4. ]
 
-print(par.get_arbitrary_round(2.5, base=1.0, mode='round'))
+print(par.util.get_arbitrary_round(2.5, base=1.0, mode='round'))
 # Output: 2.0
 ```
 
@@ -285,17 +285,17 @@ type.
 
 ``` py title="Coerce integer to float"
 import particula as par
-x = par.get_coerced_type(1, float)
+x = par.util.get_coerced_type(1, float)
 print(x)
-# 1.0
+# Output: 1.0
 ```
 
 ``` py title="Coerce list to numpy array"
 import numpy as np
 import particula as par
-arr = par.get_coerced_type([1, 2, 3], np.ndarray)
+arr = par.util.get_coerced_type([1, 2, 3], np.ndarray)
 print(arr)
-# [1 2 3]
+# Output: [1 2 3]
 ```
 
 > **References**
@@ -335,9 +335,9 @@ index.
 import particula as par
 
 str_list = ["alpha", "beta", "gamma"]
-mapping = par.get_dict_from_list(str_list)
+mapping = par.util.get_dict_from_list(str_list)
 print(mapping)
-# {'alpha': 0, 'beta': 1, 'gamma': 2}
+# Output: {'alpha': 0, 'beta': 1, 'gamma': 2}
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/util/convert_dtypes.py#L58-L93)
@@ -354,10 +354,11 @@ Re-exported from: `particula.util.refractive_index_mixing`
 
 Calculate the effective refractive index of a two-solute mixture.
 
-The calculation uses volume-weighted molar refraction, described by:
+This helper averages (m - 1) / (m + 2) by volume, using the refractive
+index m directly.
 - r_eff = (v0 / (v0 + v1)) * ((m0 - 1) / (m0 + 2)) +
           (v1 / (v0 + v1)) * ((m1 - 1) / (m1 + 2))
-    - r_eff is the effective molar refraction,
+    - r_eff is the volume-weighted average of the transformed indices,
     - m0, m1 are the refractive indices of each solute,
     - v0, v1 are the volumes of each solute.
 
@@ -377,23 +378,24 @@ Then the resulting refractive index is:
 
 **Examples**
 
-``` py title="Example"
+``` py title="Mix components in a 2:1 volume ratio"
 import particula as par
-n_mix = par.get_effective_refractive_index(1.33, 1.50, 2.0, 1.0)
-print(n_mix)
-# Output: ~1.382
+n_mix = par.util.get_effective_refractive_index(1.33, 1.50, 2.0, 1.0)
+print(f"{n_mix:.5f}")
+# Output: 1.38480
 ```
 
 > **References**
 >
-> - Y. Liu & P. H. Daum, "Relationship of refractive index to mass
+> - For background on refractive index and density, see Y. Liu &
+>   P. H. Daum, "Relationship of refractive index to mass
 >   density and self-consistency mixing rules for multicomponent
 >   mixtures like ambient aerosols," Journal of Aerosol Science,
 >   vol. 39(11), pp. 974–986, 2008.
 >   DOI: 10.1016/j.jaerosci.2008.06.006
 > - Wikipedia contributors, "Refractive index," Wikipedia.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/refractive_index_mixing.py#L10-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/refractive_index_mixing.py#L9-L62)
 
 ## particula.util.get_reduced_self_broadcast
 
@@ -521,7 +523,7 @@ import numpy as np
 import particula as par
 
 arr = np.array([0, 10, 1000])
-print(par.get_safe_exp(arr))
+print(par.util.get_safe_exp(arr))
 # Output: [1.00000000e+000 2.20264658e+004 1.79769313e+308]
 ```
 
@@ -605,8 +607,8 @@ import numpy as np
 import particula as par
 
 arr = np.array([1e-320, 1.0, 1000.0])
-print(par.get_safe_log10(arr))
-# Output: [-320.           0.           3.        ]
+print(par.util.get_safe_log10(arr))
+# Output: [-320.00000483    0.            3.        ]
 ```
 
 > **References**
@@ -652,11 +654,11 @@ or if data is 1D but header has more than one entry.
 import numpy as np
 import particula as par
 time_array = np.arange(0, 10)
-data_2d = np.random.rand(10, 5)
+data_2d = np.zeros((10, 5))
 headers = ['sensor1', 'sensor2', 'sensor3', 'sensor4', 'sensor5']
-reshaped_data = par.get_shape_check(time_array, data_2d, headers)
+reshaped_data = par.util.get_shape_check(time_array, data_2d, headers)
 print(reshaped_data.shape)
-# Should be (10, 5)
+# Output: (10, 5)
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/util/convert_dtypes.py#L132-L201)
@@ -698,16 +700,16 @@ numeric value is returned instead.
 
 ``` py title="Example Multi-Unit Conversion"
 import particula as par
-factor = par.get_unit_conversion("ug/m^3", "kg/m^3")
+factor = par.util.get_unit_conversion("ug/m^3", "kg/m^3")
 print(factor)
-# 1e-9
+# Output: 1e-09
 ```
 
 ``` py title="Example Temperature Conversion"
 import particula as par
-degF = par.get_unit_conversion("degC", "degF", value=25)
-print(degF)
-# ~77.0
+degF = par.util.get_unit_conversion("degC", "degF", value=25)
+print(f"{degF:.1f}")
+# Output: 77.0
 ```
 
 > **References**
@@ -746,9 +748,9 @@ Retrieve a list of index values from a dictionary for the specified keys.
 ``` py
 import particula as par
 my_dict = {'a': 1, 'b': 2, 'c': 3}
-vals = par.get_values_of_dict(['a', 'c'], my_dict)
+vals = par.util.get_values_of_dict(['a', 'c'], my_dict)
 print(vals)
-# [1, 3]
+# Output: [1, 3]
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/util/convert_dtypes.py#L96-L129)

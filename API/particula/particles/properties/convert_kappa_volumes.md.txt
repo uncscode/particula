@@ -42,11 +42,11 @@ Rearranging κ-Köhler-based relationships, we have:
 
 **Examples**
 
-``` py
+``` py title="Estimate κ from solute and water volumes"
 import particula as par
-kappa_val = par.get_kappa_from_volumes(1e-19, 4e-19, 0.95)
-print(kappa_val)
-# ~indicative value for the solute's hygroscopicity
+kappa_val = par.particles.get_kappa_from_volumes(1e-19, 4e-19, 0.95)
+print(f"{kappa_val:.5f}")
+# Output: 0.21053
 ```
 
 > **References**
@@ -87,9 +87,9 @@ The relation for κ-Köhler can be written as:
 
 ``` py  title="Example Usage"
 import particula as par
-v_sol = par.get_solute_from_kappa_volume(1e-18, 0.8, 0.9)
-print(v_sol)
-# ~some fraction of the total volume
+v_sol = par.particles.get_solute_volume_from_kappa(1e-18, 0.8, 0.9)
+print(f"{v_sol:.4e} m³")
+# Output: 1.2195e-19 m³
 ```
 
 > **References**
@@ -129,9 +129,9 @@ This uses κ-Köhler-type relations where:
 
 ``` py title="Example Usage"
 import particula as par
-v_water = par.get_water_volume_from_kappa(1e-19, 0.5, 0.95)
-print(v_water)
-# ~some fraction of the solute volume
+v_water = par.particles.get_water_volume_from_kappa(1e-19, 0.5, 0.95)
+print(f"{v_water:.4e} m³")
+# Output: 9.5000e-19 m³
 ```
 
 > **References**
@@ -170,9 +170,9 @@ The relationship is:
 
 ``` py title="Example Usage"
 import particula as par
-v_water = par.get_water_volume_in_mixture(100.0, 0.8)
-print(v_water)
-# 400.0
+v_water = par.particles.get_water_volume_in_mixture(100.0, 0.8)
+print(f"{v_water:.1f}")
+# Output: 400.0
 ```
 
 > **References**

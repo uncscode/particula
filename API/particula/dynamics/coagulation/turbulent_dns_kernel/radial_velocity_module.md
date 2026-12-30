@@ -39,15 +39,18 @@ acceleration. The conceptual form is:
 
 ```py
 import numpy as np
-import particula as par
+from particula.dynamics.coagulation.turbulent_dns_kernel import (
+    get_radial_relative_velocity_ao2008,
+)
 
 # Example usage (currently raises NotImplementedError)
 try:
-    rv = par.dynamics.get_radial_relative_velocity_ao2008(
+    get_radial_relative_velocity_ao2008(
         1.0, np.array([0.05, 0.1])
     )
-except NotImplementedError as e:
-    print(e)
+except NotImplementedError:
+    print("AO2008 radial velocity is not implemented.")
+# Output: AO2008 radial velocity is not implemented.
 ```
 
 > **References**
@@ -56,7 +59,7 @@ except NotImplementedError as e:
 >   the geometric collision rate of sedimenting droplets. Part 2. Theory
 >   and parameterization. New Journal of Physics, 10.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/radial_velocity_module.py#L77-L134)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/radial_velocity_module.py#L80-L140)
 
 ## particula.dynamics.coagulation.turbulent_dns_kernel.radial_velocity_module.get_radial_relative_velocity_dz2002
 
@@ -91,17 +94,20 @@ inertia timescales. The equation is:
 
 ```py
 import numpy as np
-import particula as par
+from particula.dynamics.coagulation.turbulent_dns_kernel import (
+    get_radial_relative_velocity_dz2002,
+)
 
 # Example with an array of inertia times
-result = par.dynamics.get_radial_relative_velocity_dz2002(
+result = get_radial_relative_velocity_dz2002(
     1.0, np.array([0.1, 0.2, 0.3])
 )
-print(result)
+print(f"{result[0, 1]:.6f} m/s")  # First pair
+# Output: 0.920019 m/s
 ```
 
 > **References**
 >
 > - Dodin, Z., & Elperin, T. (2002). Phys. Fluids, 14, 2921–2924.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/radial_velocity_module.py#L13-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/radial_velocity_module.py#L13-L77)

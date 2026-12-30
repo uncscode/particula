@@ -42,17 +42,17 @@ type.
 
 ``` py title="Coerce integer to float"
 import particula as par
-x = par.get_coerced_type(1, float)
+x = par.util.get_coerced_type(1, float)
 print(x)
-# 1.0
+# Output: 1.0
 ```
 
 ``` py title="Coerce list to numpy array"
 import numpy as np
 import particula as par
-arr = par.get_coerced_type([1, 2, 3], np.ndarray)
+arr = par.util.get_coerced_type([1, 2, 3], np.ndarray)
 print(arr)
-# [1 2 3]
+# Output: [1 2 3]
 ```
 
 > **References**
@@ -90,9 +90,9 @@ index.
 import particula as par
 
 str_list = ["alpha", "beta", "gamma"]
-mapping = par.get_dict_from_list(str_list)
+mapping = par.util.get_dict_from_list(str_list)
 print(mapping)
-# {'alpha': 0, 'beta': 1, 'gamma': 2}
+# Output: {'alpha': 0, 'beta': 1, 'gamma': 2}
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/util/convert_dtypes.py#L58-L93)
@@ -132,11 +132,11 @@ or if data is 1D but header has more than one entry.
 import numpy as np
 import particula as par
 time_array = np.arange(0, 10)
-data_2d = np.random.rand(10, 5)
+data_2d = np.zeros((10, 5))
 headers = ['sensor1', 'sensor2', 'sensor3', 'sensor4', 'sensor5']
-reshaped_data = par.get_shape_check(time_array, data_2d, headers)
+reshaped_data = par.util.get_shape_check(time_array, data_2d, headers)
 print(reshaped_data.shape)
-# Should be (10, 5)
+# Output: (10, 5)
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/util/convert_dtypes.py#L132-L201)
@@ -169,9 +169,9 @@ Retrieve a list of index values from a dictionary for the specified keys.
 ``` py
 import particula as par
 my_dict = {'a': 1, 'b': 2, 'c': 3}
-vals = par.get_values_of_dict(['a', 'c'], my_dict)
+vals = par.util.get_values_of_dict(['a', 'c'], my_dict)
 print(vals)
-# [1, 3]
+# Output: [1, 3]
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/util/convert_dtypes.py#L96-L129)

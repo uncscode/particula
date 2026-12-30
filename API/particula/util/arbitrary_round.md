@@ -38,14 +38,14 @@ original nonzero values if rounding returns zero.
 import numpy as np
 import particula as par
 
-arr = np.array([1.2, 2.5, 3.7, 4.0])
-print(par.get_arbitrary_round(arr, base=1.0, mode='round'))
-# Output: [1.  2.  4.  4.]
+arr = np.array([1.2, 2.4, 3.7, 4.1])
+print(par.util.get_arbitrary_round(arr, base=1.0, mode='round'))
+# Output: [1. 2. 4. 4.]
 
-print(par.get_arbitrary_round(arr, base=0.5, mode='floor'))
+print(par.util.get_arbitrary_round(arr, base=0.5, mode='floor'))
 # Output: [1.  2.  3.5 4. ]
 
-print(par.get_arbitrary_round(2.5, base=1.0, mode='round'))
+print(par.util.get_arbitrary_round(2.5, base=1.0, mode='round'))
 # Output: 2.0
 ```
 

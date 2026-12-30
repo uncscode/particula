@@ -40,18 +40,20 @@ turbulent DNS model. The equation is:
 **Examples**
 
 ``` py
-import numpy as np
-import particula as par
+from particula.dynamics.coagulation.turbulent_dns_kernel import (
+    get_psi_ao2008,
+)
 
 alpha = 0.5
 phi = 0.2
 particle_inertia_time = 0.05
 particle_velocity = 0.3
 
-psi_value = par.dyanmics.get_psi_ao2008(
+psi_value = get_psi_ao2008(
     alpha, phi, particle_inertia_time, particle_velocity
 )
-print(psi_value)
+print(f"{psi_value:.6f} s")
+# Output: 0.041195 s
 ```
 
 > **References**
@@ -61,4 +63,4 @@ print(psi_value)
 >   Theory and parameterization. New Journal of Physics, 10.
 >   https://doi.org/10.1088/1367-2630/10/7/075016
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/psi_ao2008.py#L11-L72)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/psi_ao2008.py#L11-L74)

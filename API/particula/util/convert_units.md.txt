@@ -79,16 +79,16 @@ numeric value is returned instead.
 
 ``` py title="Example Multi-Unit Conversion"
 import particula as par
-factor = par.get_unit_conversion("ug/m^3", "kg/m^3")
+factor = par.util.get_unit_conversion("ug/m^3", "kg/m^3")
 print(factor)
-# 1e-9
+# Output: 1e-09
 ```
 
 ``` py title="Example Temperature Conversion"
 import particula as par
-degF = par.get_unit_conversion("degC", "degF", value=25)
-print(degF)
-# ~77.0
+degF = par.util.get_unit_conversion("degC", "degF", value=25)
+print(f"{degF:.1f}")
+# Output: 77.0
 ```
 
 > **References**
