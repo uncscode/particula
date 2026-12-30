@@ -149,6 +149,24 @@ def test_legacy_non_native_inputs():
     assert not run.cite().snapshots()
 
 
+def test_legacy_charge_offset_overflow():
+    """The +100 offset for charge 50 fits in int16 but wraps in int8."""
+    with citations.collect() as wrapped:
+        rates = lf2013_coag_full(
+            charge_vals=np.array([50], dtype=np.int8), radius_vals=1e-6
+        )
+    assert np.all(np.isfinite(rates))
+    assert not wrapped.cite().snapshots()
+
+    with citations.collect() as valid:
+        lf2013_coag_full(
+            charge_vals=np.array([50], dtype=np.int16), radius_vals=1e-6
+        )
+    assert valid.cite().snapshots()[0].data()["observed"] == [
+        "ion.attachment.lf2013.raw"
+    ]
+
+
 def test_mobility_unsafe_arithmetic():
     """Withhold evidence for Boolean sums and integer wraparound."""
     with citations.collect() as run:
