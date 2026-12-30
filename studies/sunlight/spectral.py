@@ -139,11 +139,31 @@ class Evidence:
     bands_per_s: tuple[tuple[float, ...], ...]
 
 
+def _check_structure(spec):
+    """Keep iteration order identical to the arrays in JSON provenance."""
+    if type(spec) is not Spectrum:
+        raise ValueError("expected a Spectrum")
+    if any(
+        type(seq) is not tuple for seq in (spec.times_s, spec.cells, spec.flux)
+    ):
+        raise ValueError("times, cells and flux must be tuples")
+    if any(type(row) is not tuple for row in spec.flux):
+        raise ValueError("flux rows must be tuples")
+    for cell in spec.cells:
+        if type(cell) not in (Cell, Quadrature):
+            raise ValueError("expected a Cell or Quadrature")
+        if type(cell) is Quadrature and (
+            type(cell.nodes_nm) is not tuple
+            or type(cell.weights_m) is not tuple
+        ):
+            raise ValueError("quadrature nodes and weights must be tuples")
+
+
 def _samples(cell, left, right, integrated, final):
     if type(cell) is Cell:
         yield (left + right) / 2, 1 if integrated else right - left
         return
-    if integrated or type(cell) is not Quadrature:
+    if integrated:
         raise ValueError("quadrature requires density")
     weights = [_number(w) * 10**9 for w in cell.weights_m]
     if not weights or abs(sum(weights) / (right - left) - 1) > Fraction(
@@ -210,6 +230,7 @@ def integrate(spec: Spectrum) -> Evidence:
     Require complete 350–356 nm support at the v1 box conditions. Reject
     invalid declarations, unresolved edges and out-of-range rates.
     """
+    _check_structure(spec)
     case = load_case()
     if (
         spec.source != "original-synthetic"

@@ -287,3 +287,37 @@ def test_endpoint():
         ),
     )
     assert integrate(spec).bands_per_s == integrate(PHOTONS).bands_per_s
+
+
+@pytest.mark.parametrize("order", [(0, 1, 2), (2, 1, 0)])
+def test_mapping_order(order):
+    """Sorted JSON keys must never hide order-dependent flux samples."""
+    row = dict.fromkeys(order, 1e8)
+    with pytest.raises(ValueError, match="tuple"):
+        integrate(replace(SPEC, flux=(row,) * 3))
+
+
+@pytest.mark.parametrize("invalid", [{}, set(), [], "123", b"123", None, 1])
+@pytest.mark.parametrize(
+    "field", ["times_s", "flux", "row", "cells", "nodes_nm", "weights_m"]
+)
+def test_container_types(invalid, field):
+    """Reject malformed containers before interpreting their contents."""
+    if field in ("nodes_nm", "weights_m"):
+        cell = Quadrature(350, 352, (351,), (2e-9,))
+        cells = (replace(cell, **{field: invalid}), *CELLS[1:])
+        spec = replace(SPEC, cells=cells)
+    elif field == "row":
+        spec = replace(SPEC, flux=(invalid,) * 3)
+    else:
+        spec = replace(SPEC, **{field: invalid})
+    with pytest.raises(ValueError, match="tuple"):
+        integrate(spec)
+
+
+def test_record_types():
+    """Only concrete study records define the provenance being hashed."""
+    with pytest.raises(ValueError, match="Spectrum"):
+        integrate(vars(SPEC))
+    with pytest.raises(ValueError, match="Cell"):
+        integrate(replace(SPEC, cells=(vars(CELLS[0]), *CELLS[1:])))
