@@ -29,6 +29,8 @@ class Rates(NamedTuple):
 
 def falloff(low_m, high):
     """Apply JPL 25-1 Eq. 2.3 to k0[M] and k∞ in the same pair units."""
+    if not (isfinite(low_m) and low_m >= 0 and isfinite(high) and high > 0):
+        raise ValueError("invalid falloff inputs")
     if low_m == 0:
         return 0.0
     ratio = low_m / high

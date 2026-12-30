@@ -249,6 +249,11 @@ def test_native_signed_channels_and_matched_fluxes(mode, enabled):
     rhs = box.derivative(case, state, 0.007)
     assert_allclose(rhs[6:14], expected, rtol=1e-14)
     assert_allclose(rhs[:6], expected @ case.net, rtol=1e-14)
+    off = box.Case(mode, "background", 0.01)
+    expected[7] = 0
+    thermal_off = box.derivative(off, state, 0.007)
+    assert_allclose(thermal_off[6:14], expected, rtol=1e-14)
+    assert_allclose(thermal_off[:6], expected @ off.net, rtol=1e-14)
 
 
 def test_atom_pulse():
@@ -278,7 +283,8 @@ def test_atom_pulse():
         expected = state[4] * np.exp(-lifetimes) + 20 * light / (
             frequency - light
         ) * (np.exp(-light * solution.t) - np.exp(-lifetimes))
-        assert_allclose(solution.y[4], expected, atol=1e-12, rtol=0)
+        assert_allclose(solution.y[4], expected, atol=1e-16, rtol=1e-4)
+        assert solution.y[4, -1] > 0
         state = solution.y[:, -1]
 
 
@@ -412,3 +418,103 @@ def test_synthetic_contract():
         assert case.light(43200) == peak
         assert all(case.light(t) == 0 for t in (0, 21600, 64800, 86400))
         assert_allclose(case.light(28800), 0.5 * peak, rtol=1e-14)
+
+
+@pytest.mark.parametrize("thermal", [False, True])
+def test_prompt_jacobian(thermal):
+    """Compare all fifteen columns to centered differences at nonzero J."""
+    case = box.Case("prompt", "background", 0.01, thermal=thermal)
+    state = case.initial
+    state[:3] = [3, 17, 37]
+    time = 30000
+    light = case.light(time)
+    h = 0.125
+    numerical = np.column_stack(
+        [
+            (
+                box.derivative(case, state + delta, light)
+                - box.derivative(case, state - delta, light)
+            )
+            / (2 * h)
+            for delta in h * np.eye(15)
+        ]
+    )
+    assert_allclose(
+        box.prompt_jacobian(case, time, state), numerical, rtol=1e-9, atol=1e-15
+    )
+
+
+@pytest.mark.parametrize("mixture", ["clean", "background"])
+@pytest.mark.parametrize("peak", [0.001, 0.01])
+def test_prompt_days(mixture, peak):
+    """Exercise inactive columns that broke Radau numerical differentiation."""
+    for options in [{}, {"stress": "loss2+"}, {"thermal": True}]:
+        case = box.Case("prompt", mixture, peak, **options)
+        result = box.integrate(case, [1234.5, 43200])
+        assert_array_equal(result.states[:, [4, 7, 9, 10, 11, 12]], 0)
+        assert result.states[-1, 6] > 0
+        assert (result.states[-1, 13] > 0) == case.thermal
+
+
+@pytest.mark.parametrize("mode", sorted(set(box.MODES) - {"prompt", "all"}))
+def test_partial_modes(mode):
+    """Retain explicit atom dynamics under individual interventions."""
+    case = box.Case(mode, "background", 0.01)
+    result = box.integrate(case, [43200])
+    assert result.states[result.seconds == 43200, 4].item() > 0
+    assert result.states[-1, 7] > 0
+    assert_array_equal(result.states[-1, 9:13] > 0, box.MODES[mode])
+    assert result.states[-1, 13] == 0
+
+
+def test_suffix_inventory():
+    """Removing early samples must preserve pressure and molar changes."""
+    case = box.Case("all", "background", 0.01)
+    run = box.integrate(case)
+    suffix = box.Trace(case, run.seconds[-2:], run.states[-2:], run.diagnostics)
+    assert_array_equal(suffix.delta_mol, run.delta_mol[-2:])
+    assert_array_equal(suffix.pressure_pa, run.pressure_pa[-2:])
+
+
+def test_invalid_controls():
+    """Reject unsafe tolerance overrides and undefined falloff inputs."""
+    case = box.Case("all", "clean", 0.01)
+    for bad in [
+        1e-17,
+        box.ATOL[:-1],
+        box.ATOL * 2,
+        np.zeros(15),
+        np.full(15, np.inf),
+        np.full(15, np.nan),
+    ]:
+        with pytest.raises(ValueError, match="absolute tolerances"):
+            box.audit(case, case.initial[None, :], bad)
+    for low, high in [(-1, 1), (1, 0), (0, -1), (np.nan, 1), (0, np.inf)]:
+        with pytest.raises(ValueError, match="falloff"):
+            falloff(low, high)
+
+
+@pytest.mark.parametrize("dense_node", [True, False])
+def test_predawn_production(monkeypatch, dense_node):
+    """Reject small positive atom contamination up to and including dawn."""
+
+    def corrupt(*args, **kwargs):
+        solution = solve_ivp(*args, **kwargs)
+        if solution.t[-1] == 21600:
+            if dense_node:
+                evaluate = solution.sol
+
+                def dense(times):
+                    states = evaluate(times)
+                    states[4, times == 1234.5] = 1e-10
+                    return states
+
+                solution.sol = dense
+            else:
+                solution.y[4, -1] = 1e-10
+        return solution
+
+    monkeypatch.setattr(box, "solve_ivp", corrupt)
+    case = box.Case("all", "background", 0.01)
+    with pytest.raises(ValueError, match="nonzero dark production"):
+        box.integrate(case, [1234.5])
