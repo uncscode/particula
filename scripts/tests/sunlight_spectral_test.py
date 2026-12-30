@@ -4,6 +4,7 @@ import json
 from dataclasses import replace
 from hashlib import sha256
 from itertools import pairwise
+from math import nextafter
 
 import pytest
 from particula.dynamics.chemistry.catalog.spectral_photolysis import (
@@ -321,3 +322,84 @@ def test_record_types():
         integrate(vars(SPEC))
     with pytest.raises(ValueError, match="Cell"):
         integrate(replace(SPEC, cells=(vars(CELLS[0]), *CELLS[1:])))
+
+
+def _isolate_cell(cell, samples):
+    """Illuminate only one subinterval of the first molecular band."""
+    cells = (
+        Cell(350, cell.left_nm),
+        cell,
+        Cell(cell.right_nm, 352),
+        *CELLS[1:],
+    )
+    return replace(PHOTONS, cells=cells, flux=((0, *samples, 0, 0, 0),) * 3)
+
+
+@pytest.mark.parametrize(
+    "left,right,width_nm,expected",
+    [
+        (350.1, 351.4, 1.3, 2.6e-4),
+        (351.0, 351.001, 0.001, 2e-7),
+        (351.0, nextafter(351.0, 352.0), 6e-14, 1.2e-17),
+    ],
+)
+def test_quadrature_widths(left, right, width_nm, expected):
+    """Both weight conventions retain the exact decimal line integral."""
+    edge = _isolate_cell(Cell(left, right), (1e15,))
+    assert integrate(edge).bands_per_s[0][0] == expected
+    for width in (width_nm * 1e-9, (right - left) * 1e-9):
+        cell = Quadrature(left, right, (left,), (width,))
+        spec = _isolate_cell(cell, (1e15,))
+        assert integrate(spec).bands_per_s == integrate(edge).bands_per_s
+        for factor in (0, 1e9, 1.001, 1 + 1.1e-14, 1 - 1.1e-14):
+            wrong = replace(cell, weights_m=(width * factor,))
+            with pytest.raises(ValueError, match="weights"):
+                integrate(_isolate_cell(wrong, (1e15,)))
+
+
+def test_split_weights():
+    """Keep the 1:3 ratio across a narrow cell with nonuniform flux."""
+    width = (351.001 - 351.0) * 1e-9
+    cell = Quadrature(
+        351, 351.001, (351.0001, 351.0007), (width / 4, 3 * width / 4)
+    )
+    spec = _isolate_cell(cell, (4e15, 0))
+    assert integrate(spec).bands_per_s[0][0] == pytest.approx(
+        2e-7, rel=1e-15, abs=0
+    )
+
+
+@pytest.mark.parametrize(
+    "field", ["units", "kind", "angular_basis", "source", "coordinates"]
+)
+def test_declarations_require_strings(field):
+    """Reject unhashable labels and subclasses before comparing declarations."""
+
+    class Label(str):
+        pass
+
+    for invalid in ([], {}, Label(getattr(SPEC, field))):
+        with pytest.raises(ValueError, match="string"):
+            integrate(replace(SPEC, **{field: invalid}))
+
+
+def test_threshold_quadrature():
+    """Split the last active 0.001 nm before the zero-yield band."""
+    half = (355 - 354.999) * 1e-9 / 2
+    line = Quadrature(354.999, 355, (354.9992, 354.9998), (half, half))
+    cells = (CELLS[0], Cell(352, 354.999), line, CELLS[2])
+    spec = replace(PHOTONS, cells=cells, flux=((0, 0, 2e18, 0, 0),) * 3)
+    assert integrate(spec).history["series"]["values"] == [1e-4] * 3
+
+
+def test_rate_representability():
+    """Test binary64 at reported bands and totals, after exact accumulation."""
+    cells = (Cell(350, 351), Cell(351, 352), *CELLS[1:])
+    mixed = replace(SPEC, cells=cells, flux=((1e-295, 1e8, 1e8, 1e8),) * 3)
+    reference = replace(mixed, flux=((0, 1e8, 1e8, 1e8),) * 3)
+    assert integrate(mixed).bands_per_s == integrate(reference).bands_per_s
+    assert integrate(mixed).bands_per_s[0][0] > 0
+    with pytest.raises(ValueError, match="unrepresentable"):
+        integrate(replace(mixed, flux=((1e-295, 0, 1e8, 1e8),) * 3))
+    with pytest.raises(ValueError, match="subnormal"):
+        integrate(replace(mixed, flux=((1e-315, 1e8, 1e8, 1e8),) * 3))
