@@ -47,6 +47,40 @@ def test_shear_records_only_consumed_viscosity_and_rates(mode):
     assert not any("kinematic viscosity" in gap for gap in record["gaps"])
 
 
+@pytest.mark.parametrize("collect", [False, True])
+def test_diagnostic_viscosity_preserves_shear_credit(collect):
+    """Underflow in the native conversion can run a second air query."""
+    from contextlib import nullcontext
+
+    shear = dynamics.TurbulentShearCoagulationStrategy(
+        "discrete", np.float64(1e-308), np.float64(1e305)
+    )
+    diagnostics = []
+
+    def diagnostic(message, flag):
+        diagnostics.append(message)
+        gas.get_kinematic_viscosity_via_system_state(290.0, 1.0)
+
+    with np.errstate(under="ignore"):
+        control = _run(shear)
+    with (
+        citations.collect() if collect else nullcontext(),
+        np.errstate(under="call", call=diagnostic),
+    ):
+        actual = _run(shear)
+    assert "underflow" in diagnostics
+    np.testing.assert_array_equal(
+        actual.snapshot().particles.population,
+        control.snapshot().particles.population,
+    )
+    expected = control.cite(mode="observed").snapshots()[0].data()["observed"]
+    assert "gas.viscosity.kinematic" in expected
+    assert (
+        actual.cite(mode="observed").snapshots()[0].data()["observed"]
+        == expected
+    )
+
+
 @pytest.mark.parametrize("mode", ["optimized", "reference"])
 def test_diagnostic_viscosity_preserves_brownian_credit(mode):
     """Squaring a tiny collection length triggers one benign underflow."""

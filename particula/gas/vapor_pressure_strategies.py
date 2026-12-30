@@ -16,7 +16,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from particula._citation_guard import unqualified
-from particula.gas._citations import gas_query
+from particula.gas._citations import _finite, gas_query
 from particula.gas.properties.concentration_function import (
     get_concentration_from_pressure,
 )
@@ -32,19 +32,50 @@ from particula.gas.properties.vapor_pressure_module import (
 )
 
 
+def _native_polynomial(law):
+    """Only inspect a native coefficient tuple after the calculation."""
+    return (
+        type(law) is ArblasterLiquidVaporPressureStrategy
+        and type(law.coefficients) is tuple
+        and all(_finite(value) for value in law.coefficients)
+    )
+
+
 def _pressure_uses(supplied, result):
     """Identify direct strategies that do not delegate to a single helper."""
     law = supplied["self"]
-    if not _positive_real(supplied["temperature"]):
+    if not _positive_real(supplied["temperature"]) or np.min(result) < 0:
         return
     if type(law) is ConstantVaporPressureStrategy:
-        yield "gas.vapor_pressure.constant"
+        if _finite(law.vapor_pressure):
+            yield "gas.vapor_pressure.constant"
     elif type(law) is TableVaporPressureStrategy:
-        yield "gas.vapor_pressure.table"
-    elif type(law) is ArblasterLiquidVaporPressureStrategy:
+        if (
+            _positive_real(law.temperatures)
+            and _finite(law.vapor_pressures)
+            and np.min(law.vapor_pressures) >= 0
+        ):
+            yield "gas.vapor_pressure.table"
+    elif not _positive_real(result):
+        # A zero can be prescribed, but an exponential fit underflowed.
+        return
+    elif _native_polynomial(law):
         yield "gas.vapor_pressure.liquid_polynomial"
     elif type(law) is LiquidClausiusHybridStrategy:
-        yield "gas.vapor_pressure.hybrid"
+        liquid = law.liquid_strategy
+        clausius = law.clausius_strategy
+        if (
+            _native_polynomial(liquid)
+            and type(clausius) is ClausiusClapeyronStrategy
+            and "pure_vapor_pressure" not in vars(liquid)
+            and "pure_vapor_pressure" not in vars(clausius)
+            and _positive_real(clausius.latent_heat)
+            and _positive_real(clausius.temperature_initial)
+            and _positive_real(clausius.pressure_initial)
+            and _positive_real(law.boiling_point)
+            and _positive_real(law.transition_width)
+        ):
+            yield "gas.vapor_pressure.hybrid"
 
 
 class VaporPressureStrategy(ABC):

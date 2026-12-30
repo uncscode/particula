@@ -7,7 +7,7 @@
     "from abc import ABC, abstractmethod",
     "from numpy.typing import NDArray",
     "from particula._citation_guard import unqualified",
-    "from particula.gas._citations import gas_query",
+    "from particula.gas._citations import _finite, gas_query",
     "from particula.gas.properties.concentration_function import get_concentration_from_pressure",
     "from particula.gas.properties.dynamic_viscosity import _positive_real",
     "from particula.gas.properties.pressure_function import get_partial_pressure",
@@ -22,11 +22,25 @@
       ],
       "calls": {}
     },
-    "_pressure_uses": {
+    "_native_polynomial": {
       "decisions": [
-        {"branch": "strategy selection", "status": "no-independent-claim", "reason": "Identify the native strategy without assigning a data source to its parameters."}
+        {"branch": "coefficient check", "status": "no-independent-claim", "reason": "Limit polynomial form credit to a native law and finite coefficients."}
       ],
       "calls": {
+        "type": {"status": "reviewed", "reason": "Check the concrete strategy and coefficient container."},
+        "all": {"status": "reviewed", "reason": "Require every coefficient to qualify."},
+        "_finite": {"status": "reviewed", "reason": "Reject non-native or non-finite coefficients."}
+      }
+    },
+    "_pressure_uses": {
+      "decisions": [
+        {"branch": "strategy selection", "status": "no-independent-claim", "reason": "Allow zero for prescribed or tabulated pressures. Require positive fitted pressures and check both native children of the hybrid."}
+      ],
+      "calls": {
+        "_finite": {"status": "reviewed", "reason": "Check the prescribed value or pressure table."},
+        "np.min": {"status": "reviewed", "reason": "Reject negative pressure values."},
+        "_native_polynomial": {"status": "reviewed", "reason": "Check the direct or nested liquid law."},
+        "vars": {"status": "reviewed", "reason": "Exclude instance overrides of either vapor pressure method."},
         "_positive_real": {"status": "reviewed", "reason": "Check native positive finite operands without coercing opaque values."},
         "type": {"status": "reviewed", "reason": "Check the concrete input or strategy type."}
       }
