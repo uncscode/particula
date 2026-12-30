@@ -1,6 +1,7 @@
 """Run one-factor optical refinements and save each SUN-04 input offline."""
 
 import json
+from hashlib import sha256
 from pathlib import Path
 from time import perf_counter
 
@@ -57,11 +58,15 @@ def replay(directory: Path):
     """Save full days and print signed coarse minus fine diagnostics."""
     directory.mkdir(parents=True, exist_ok=False)
 
+    manifest = {}
+
     def evaluate(name, settings):
         start = perf_counter()
         day = run_day(settings)
         path = directory / f"{name}.json"
-        path.write_text(json.dumps(day, allow_nan=False), encoding="utf-8")
+        raw = json.dumps(day, allow_nan=False).encode()
+        manifest[name] = sha256(raw).hexdigest()
+        path.write_bytes(raw)
         print(
             name,
             perf_counter() - start,
@@ -103,6 +108,7 @@ def replay(directory: Path):
     ):
         control = evaluate(name, setting)
         print(name, "minus baseline", compare(control, base))
+    return manifest
 
 
 if __name__ == "__main__":

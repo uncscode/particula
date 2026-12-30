@@ -57,8 +57,8 @@ listed field, its double and exact darkness. The synthetic k is constant
 only for this fixture. All values are invented, exact by construction,
 with no instrument, calibration or physical uncertainty.
 The [daily forcing replay](day.md) uses the separately frozen
-[optical fixture](optics-v1.md). The reaction
-solver comparison remains separate. Any synthetic column calculation must
+[optical fixture](optics-v1.md). The [closed cycle](cycle.md)
+checks the reaction solver separately. Any synthetic column calculation must
 use original synthetic optical inputs only, including illumination,
 gas depths, scattering and surface properties. Version that optical
 fixture separately before evaluation. Keep AFGL and reference solar
