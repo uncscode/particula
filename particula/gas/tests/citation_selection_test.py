@@ -41,6 +41,26 @@ def test_equal_viscosities_have_different_provenance():
     assert _observed(explicit) == base
 
 
+@pytest.mark.parametrize(
+    "name", ["_unobserved_viscosity", "get_kinematic_viscosity"]
+)
+def test_air_query_requires_native_dispatch(monkeypatch, name):
+    """A supplied result cannot qualify by restoring the original function."""
+    from particula.gas.properties import kinematic_viscosity
+
+    original = getattr(kinematic_viscosity, name)
+
+    def substitute(**kwargs):
+        setattr(kinematic_viscosity, name, original)
+        return 1.8e-5
+
+    monkeypatch.setattr(kinematic_viscosity, name, substitute)
+    with citations.collect() as run:
+        result = gas.get_kinematic_viscosity_via_system_state(300.0, 1.0)
+    assert result == 1.8e-5
+    assert not run.cite().snapshots()
+
+
 def test_failed_or_indirect_gas_queries_do_not_publish():
     """A rejected conversion and incidental shear work leave no uses."""
     from particula.dynamics.coagulation.turbulent_shear_kernel import (

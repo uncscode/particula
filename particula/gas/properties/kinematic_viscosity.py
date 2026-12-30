@@ -35,11 +35,18 @@ _KINEMATIC = "gas.viscosity.kinematic"
 _AIR_USES = viscosity._DEFAULT_USES | {_KINEMATIC}
 
 
+def _native_air_dispatch(_=None):
+    """Check the law and conversion before and after a direct query."""
+    return (
+        _unobserved_viscosity is viscosity._unobserved_viscosity
+        and get_kinematic_viscosity is _NATIVE_CONVERSION
+    )
+
+
 def _air_uses(supplied, result):
     """Distinguish explicit reference values from the air defaults."""
     if (
-        _unobserved_viscosity is not viscosity._unobserved_viscosity
-        or get_kinematic_viscosity is not _NATIVE_CONVERSION
+        not _native_air_dispatch()
         or not _positive_real(result)
         or not all(_positive_real(value) for value in supplied.values())
     ):
@@ -89,7 +96,7 @@ def get_kinematic_viscosity(
     return dynamic_viscosity / fluid_density
 
 
-@gas_query(select=_air_uses)
+@gas_query(select=_air_uses, check_dispatch=_native_air_dispatch)
 @validate_inputs({"temperature": "positive", "fluid_density": "positive"})
 def get_kinematic_viscosity_via_system_state(
     temperature: float,
