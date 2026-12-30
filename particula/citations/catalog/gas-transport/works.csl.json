@@ -118,5 +118,46 @@
     "author": [{"literal": "National Institute of Standards and Technology"}],
     "container-title": "ThermoData Engine",
     "URL": "https://trc.nist.gov/TDE/TDE_Help/Eqns-Pure-Hvap.htm"
+  },
+  {
+    "id": "Crosbie2018Collector",
+    "type": "article-journal",
+    "title": "Development and characterization of a high-efficiency, aircraft-based axial cyclone cloud water collector",
+    "author": [
+      {"family": "Crosbie", "given": "Ewan"},
+      {"family": "Brown", "given": "Matthew D."},
+      {"family": "Shook", "given": "Michael"},
+      {"family": "Ziemba", "given": "Luke"},
+      {"family": "Moore", "given": "Richard H."},
+      {"family": "Shingler", "given": "Taylor"},
+      {"family": "Winstead", "given": "Edward"},
+      {"family": "Thornhill", "given": "K. Lee"},
+      {"family": "Robinson", "given": "Claire"},
+      {"family": "MacDonald", "given": "Alexander B."},
+      {"family": "Dadashazar", "given": "Hossein"},
+      {"family": "Sorooshian", "given": "Armin"},
+      {"family": "Beyersdorf", "given": "Andreas"},
+      {"family": "Eugene", "given": "Alexis"},
+      {"family": "Collett", "given": "Jeffrey", "suffix": "Jr."},
+      {"family": "Straub", "given": "Derek"},
+      {"family": "Anderson", "given": "Bruce"}
+    ],
+    "issued": {"date-parts": [[2018]]},
+    "container-title": "Atmospheric Measurement Techniques",
+    "volume": "11",
+    "page": "5025-5048",
+    "DOI": "10.5194/amt-11-5025-2018"
+  },
+  {
+    "id": "Arblaster2007VapourPressure",
+    "type": "article-journal",
+    "title": "Vapour Pressure Equations for the Platinum Group Elements: Improved Calculations of Vapour Pressure and Temperature",
+    "author": [{"family": "Arblaster", "given": "J. W."}],
+    "issued": {"date-parts": [[2007, 7, 1]]},
+    "container-title": "Platinum Metals Review",
+    "volume": "51",
+    "issue": "3",
+    "page": "130-135",
+    "DOI": "10.1595/147106707X213830"
   }
 ]

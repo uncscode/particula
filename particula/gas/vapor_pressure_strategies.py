@@ -32,8 +32,8 @@ from particula.gas.properties.vapor_pressure_module import (
 )
 
 
-def _pending_pressure(supplied, result):
-    """Keep prescribed pressures and unverified fits separate."""
+def _pressure_uses(supplied, result):
+    """Identify direct strategies that do not delegate to a single helper."""
     law = supplied["self"]
     if not _positive_real(supplied["temperature"]):
         return
@@ -242,7 +242,7 @@ class ConstantVaporPressureStrategy(VaporPressureStrategy):
         """
         self.vapor_pressure = vapor_pressure
 
-    @gas_query(select=_pending_pressure)
+    @gas_query(select=_pressure_uses)
     def pure_vapor_pressure(
         self, temperature: Union[float, NDArray[np.float64]]
     ) -> Union[float, NDArray[np.float64]]:
@@ -539,7 +539,7 @@ class TableVaporPressureStrategy(VaporPressureStrategy):
         self.vapor_pressures = table_pressures[idx]
         self.temperatures = table_temps[idx]
 
-    @gas_query(select=_pending_pressure)
+    @gas_query(select=_pressure_uses)
     def pure_vapor_pressure(
         self, temperature: Union[float, NDArray[np.float64]]
     ) -> Union[float, NDArray[np.float64]]:
@@ -556,7 +556,7 @@ class TableVaporPressureStrategy(VaporPressureStrategy):
 class ArblasterLiquidVaporPressureStrategy(VaporPressureStrategy):
     r"""Vapor pressure strategy using a 5-term logarithmic polynomial.
 
-    This strategy applies the Honig–Kramer/Arblaster correlation for
+    This strategy applies the five-term form of Arblaster (2007) for
     liquid metals. The relationship is expressed as:
 
     - ln(P[bar]) = A + B ln(T) + C ∕ T + D T + E T²
@@ -566,6 +566,10 @@ class ArblasterLiquidVaporPressureStrategy(VaporPressureStrategy):
 
     Methods:
     - pure_vapor_pressure: Compute the vapor pressure using the coefficients.
+
+    References:
+        - J. W. Arblaster (2007), Eq. (i), p. 130, for the equation form.
+          https://doi.org/10.1595/147106707X213830
 
     Examples:
         ```py title="Instantiate the Arblaster strategy"
@@ -583,7 +587,7 @@ class ArblasterLiquidVaporPressureStrategy(VaporPressureStrategy):
         """
         self.coefficients = coefficients
 
-    @gas_query(select=_pending_pressure)
+    @gas_query(select=_pressure_uses)
     def pure_vapor_pressure(
         self, temperature: Union[float, NDArray[np.float64]]
     ) -> Union[float, NDArray[np.float64]]:
@@ -650,7 +654,7 @@ class LiquidClausiusHybridStrategy(VaporPressureStrategy):
         self.boiling_point = boiling_point
         self.transition_width = transition_width
 
-    @gas_query(select=_pending_pressure)
+    @gas_query(select=_pressure_uses)
     def pure_vapor_pressure(
         self, temperature: Union[float, NDArray[np.float64]]
     ) -> Union[float, NDArray[np.float64]]:
