@@ -331,3 +331,45 @@ def test_earthdata_extinction_unpacks_each_convention_before_unit_conversion():
     assert (modis_unit, netcdf_unit) == ("m^-1", "m^-1")
     assert_allclose(modis, [1e-3, 5e-3], rtol=1e-14, atol=0)
     assert_allclose(netcdf, [7e-3, 11e-3], rtol=1e-14, atol=0)
+
+
+def test_atom_model_preserves_native_counts(tmp_path):
+    """Model columns are counts per bin, even when adjacent labels repeat."""
+    grid = tmp_path / "diameters.txt"
+    grid.write_text(
+        "DryDiam_nm\tDryDiamK_nm\n"
+        + "".join(f"{k + 5}\t{k}\n" for k in range(10, 420, 10))
+    )
+    path = tmp_path / "ATom1GEOSsize20160729.txt"
+    labels = [f"bin{i:02}" for i in range(1, 41)]
+    labels[3] = "bin03"
+    counts = np.arange(40)
+    counts[17] = -9999
+    path.write_text(
+        "month day hour minute second latitude longitude pressure(hPa) "
+        + " ".join(labels)
+        + "\n7 29 12 0 0 57 251 580 "
+        + "0 " * 40
+        + "\n7 29 12 0 1 58 252 600 "
+        + " ".join(map(str, counts))
+        + "\n"
+    )
+    result = read_atom_intercomparison(path, diameters=grid, rows=slice(1, 2))
+    assert_array_equal(result.pressure_pa, [60000])
+    assert_array_equal(result.time_utc, [np.datetime64("2016-07-29T12:00:01")])
+    expected = np.arange(40) * 1e6
+    expected[17] = np.nan
+    assert_array_equal(result.number_per_bin_m3, expected[None, :])
+    assert_allclose(result.diameter_m[[0, 3, 39]], [15e-9, 45e-9, 405e-9])
+
+
+def test_earthdata_mass_masks_fill_before_conversion():
+    """A packed missing concentration must stay missing after SI conversion."""
+    mass, units = _decode(
+        np.array([5, -9999, 0]),
+        {"units": "ug_m-3", "_FillValue": -9999},
+        False,
+        "BC_SP2",
+    )
+    assert units == "kg/m^3"
+    assert_allclose(mass.filled(np.nan), [5e-9, np.nan, 0], rtol=1e-14, atol=0)

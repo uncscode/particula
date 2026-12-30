@@ -132,7 +132,7 @@ def test_maiac_window(tmp_path):
 def test_merra_native_level_and_flux(
     tmp_path, product, var, unit, level, support
 ):
-    """Retain the archive level, unit and sign when reading a single cell."""
+    """Retain the archive level, unit and sign across distinct times and cells."""
     nc = pytest.importorskip("netCDF4")
     path = tmp_path / "model.nc4"
     dims = ("time", "lat", "lon")
@@ -140,21 +140,45 @@ def test_merra_native_level_and_flux(
         dims = ("time", "lev", "lat", "lon")
     with nc.Dataset(path, "w") as f:
         f.ShortName, f.VersionID = product, "5.12.4"
+        coords = {
+            "time": [0, 3],
+            "lev": [71, 72],
+            "lat": [-3, 4],
+            "lon": [5, 6, 7],
+        }
         for dim in dims:
-            f.createDimension(dim, 1)
-            f.createVariable(dim, "f8", (dim,))[:] = 72 if dim == "lev" else 0
+            f.createDimension(dim, len(coords[dim]))
+            f.createVariable(dim, "f8", (dim,))[:] = coords[dim]
         f["time"].units = "hours since 1980-01-01"
-        field = f.createVariable(var, "f8", dims)
+        field = f.createVariable(var, "f8", dims, fill_value=-9999)
         field.units = unit
         field[:] = 7e-12
+        # A signed sentinel checks that the budget reader preserves polarity.
+        target = (1, 1) if level is not None else (1,)
+        field[target] = [
+            [1e-12, -9999, 2e-12],
+            [3e-12, 4e-12, 5e-12 if level is not None else -5e-12],
+        ]
     got = read_merra2_diagnostic(
         path, variable=var, time_index=0, level_index=level
     )
     assert got.units == unit and got.time_support == support
-    assert got.model_level == (72 if level is not None else None)
-    np.testing.assert_array_equal(got.values, [[7e-12]])
+    assert got.model_level == (71 if level is not None else None)
+    np.testing.assert_array_equal(got.values, np.full((2, 3), 7e-12))
+    selected = read_merra2_diagnostic(
+        path,
+        variable=var,
+        time_index=1,
+        level_index=1 if level is not None else None,
+        columns=slice(1, 3),
+    )
+    assert selected.model_level == (72 if level is not None else None)
+    np.testing.assert_array_equal(
+        selected.values,
+        [[np.nan, 2e-12], [4e-12, 5e-12 if level is not None else -5e-12]],
+    )
     with pytest.raises(ValueError, match="level"):
-        read_merra2_diagnostic(path, variable=var, time_index=0, level_index=1)
+        read_merra2_diagnostic(path, variable=var, time_index=0, level_index=2)
 
 
 def test_maiac_edition_citations(monkeypatch):
