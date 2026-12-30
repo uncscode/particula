@@ -926,7 +926,7 @@ water activity, O:C and condensed organic mass excluding water
 0.3 0.335292 4.1277
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L126-L418)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L126-L447)
 
 ### particula.equilibria.LiquidVaporPartitioningStrategy.activity_model
 
@@ -978,7 +978,7 @@ Initialize the strategy with the requested water activity.
 def _convert_to_result(alpha: PhaseOutput, beta: Optional[PhaseOutput], system: SystemOutput, error_value: float) -> EquilibriumResult
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L301-L342)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L330-L371)
 
 ### particula.equilibria.LiquidVaporPartitioningStrategy._extract_error
 
@@ -988,7 +988,7 @@ def _convert_to_result(alpha: PhaseOutput, beta: Optional[PhaseOutput], system: 
 def _extract_error(system: SystemOutput, fit_result: OptimizeResult) -> float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L409-L418)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L438-L447)
 
 ### particula.equilibria.LiquidVaporPartitioningStrategy._is_valid_phase_output
 
@@ -998,7 +998,7 @@ def _extract_error(system: SystemOutput, fit_result: OptimizeResult) -> float
 def _is_valid_phase_output(phase: Sequence[object]) -> bool
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L405-L407)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L434-L436)
 
 ### particula.equilibria.LiquidVaporPartitioningStrategy._mixture_result
 
@@ -1008,7 +1008,7 @@ def _is_valid_phase_output(phase: Sequence[object]) -> bool
 def _mixture_result(bulk, inventories) -> MixtureEquilibriumResult
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L360-L403)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L389-L432)
 
 ### particula.equilibria.LiquidVaporPartitioningStrategy._to_phase
 
@@ -1018,7 +1018,7 @@ def _mixture_result(bulk, inventories) -> MixtureEquilibriumResult
 def _to_phase(phase: PhaseOutput) -> PhaseConcentrations
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L344-L358)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L373-L387)
 
 ### particula.equilibria.LiquidVaporPartitioningStrategy.solve
 
@@ -1028,12 +1028,34 @@ def _to_phase(phase: PhaseOutput) -> PhaseConcentrations
 def solve(c_star_j_dry: NDArray[np.float64] | None = None, concentration_organic_matter: NDArray[np.float64] | None = None, molar_mass: NDArray[np.float64] | None = None, oxygen2carbon: NDArray[np.float64] | None = None, density: NDArray[np.float64] | None = None, partition_coefficient_guess: Optional[NDArray[np.float64]] = None, **mixture_inputs) -> EquilibriumResult | SpeciesEquilibrium
 ```
 
-Solve for equilibrium state using liquid-vapor partitioning.
+Solve for liquid-vapor equilibrium.
 
-The built-in BAT solver brackets liquid mole balances independently
-of the optional initial guess. A failed balance raises RuntimeError.
+For the built-in BAT model, supply nonempty arrays of shape (n,)
+in the same order for all n organic species. Multiply each species'
+total organic mass concentration by its returned partition coefficient
+to obtain its particle-phase organic mass concentration.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L213-L299)
+**Parameters**
+
+- `c_star_j_dry` (`NDArray[np.float64] | None`) (default: `None`) — Dry pure-liquid saturation concentrations [µg/m³]. BAT applies the activity coefficients and molar masses.
+- `concentration_organic_matter` (`NDArray[np.float64] | None`) (default: `None`) — Total organic mass concentration of each species, gas plus particle [µg/m³], excluding water.
+- `molar_mass` (`NDArray[np.float64] | None`) (default: `None`) — Organic molar masses [g/mol].
+- `oxygen2carbon` (`NDArray[np.float64] | None`) (default: `None`) — Atomic oxygen-to-carbon ratios [-].
+- `density` (`NDArray[np.float64] | None`) (default: `None`) — Organic material densities [kg/m³].
+- `partition_coefficient_guess` (`Optional[NDArray[np.float64]]`) (default: `None`) — Optional partition coefficients [-] retained for compatibility. BAT checks the shape (n,) but brackets the liquid mole balances without using the values.
+- `**mixture_inputs` (`Any`) (default: `{}`) — For a configured activity model only. Omit the BAT arrays and pass `temperature` [K] with either `species_inventory` or both `inventories` and `saturation_concentrations`. For `species_inventory`, leave `water_activity=None` when constructing the strategy so the water reservoir is closed.
+
+**Raises**
+
+- `TypeError` — If required BAT inputs are missing or the two input
+interfaces are mixed.
+- `ValueError` — If BAT arrays are empty or differ in length, the
+guess has the wrong shape, species or phase properties fail
+validation, or water activity is prescribed with
+`species_inventory`.
+- `RuntimeError` — If a BAT balance fails.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria_strategies.py#L213-L328)
 
 ### particula.equilibria.LiquidVaporPartitioningStrategy.get_name
 
