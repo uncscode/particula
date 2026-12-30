@@ -666,7 +666,9 @@ def test_registered_studies_select_all_referring_articles(
     assert inputs == {
         source: ["/a/", "/b/", "/c/"],
         "website/results/example/manifest.json": ["/a/", "/b/", "/c/"],
-        "website/results/example/figure-1-1.png": ["/a/", "/b/", "/c/"],
+        # The image itself is embedded in the book. Its file gets every
+        # page, including /d/ which only lists the study in the menu.
+        "website/results/example/figure-1-1.png": ["/a/", "/b/", "/c/", "/d/"],
         "docs/studies/other.py": [],
     }
 
@@ -675,7 +677,7 @@ def test_study_home_selects_articles_for_every_run(tmp_path, monkeypatch):
     """An article can reference a study without linking to its calculations."""
     home = "studies/literature/example"
     runs = ["first", "second"]
-    monkeypatch.setattr(site, "PAGES", [])
+    monkeypatch.setattr(site, "PAGES", [f"{home}/index.md"])
     monkeypatch.setattr(site, "SITE", tmp_path / "website")
     monkeypatch.setattr(
         site,
@@ -687,15 +689,24 @@ def test_study_home_selects_articles_for_every_run(tmp_path, monkeypatch):
         results = root / "results/second"
         results.mkdir(parents=True)
         (results / "manifest.json").touch()
+    # Collection links and secondary entries lack data-study-home.
+    menu = (
+        '<nav id="starlight__sidebar">'
+        f'<a href="/{home}/">Collection</a>'
+        f'<a href="/{home}/second/">Secondary entry</a></nav>'
+    )
     pages = {
-        dist / "a/index.html": site.Links(f'<a href="/{home}/#data">Study</a>'),
+        dist / "a/index.html": site.Links(
+            menu + f'<a href="/{home}/#data">Study</a>'
+        ),
         dist / "b/index.html": site.Links(
-            f'<a href="/{home}/second/">Calculation</a>'
+            menu + f'<a href="/{home}/second/">Calculation</a>'
         ),
     }
     sections = {"1.1": "/a/", "1.2": "/b/"}
     inputs = site.theory_inputs(dist, pages, sections, {home: runs})
     assert inputs == {
+        f"docs/{home}/index.md": ["/a/"],
         f"docs/{home}/first.py": ["/a/"],
         f"docs/{home}/second.py": ["/a/", "/b/"],
         "website/results/second/manifest.json": ["/a/", "/b/"],

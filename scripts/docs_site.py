@@ -650,11 +650,22 @@ class Links(HTMLParser):
         self.executions = []
         self.study_homes = []
         self.study_links = set()
+        self.embedded_results = set()
+        self._sidebar_depth = 0
         self.feed(text)
+
+    def handle_endtag(self, tag):
+        """Resume collecting article references after the shared sidebar."""
+        if tag == "nav" and self._sidebar_depth:
+            self._sidebar_depth -= 1
 
     def handle_starttag(self, tag, attrs):
         """Collect only attributes relevant to link validation."""
         attrs = dict(attrs)
+        if tag == "nav" and (
+            self._sidebar_depth or attrs.get("id") == "starlight__sidebar"
+        ):
+            self._sidebar_depth += 1
         if "data-particula-redirect" in attrs:
             self.is_redirect = True
         if "data-study-home" in attrs:
@@ -669,12 +680,16 @@ class Links(HTMLParser):
             value = attrs.get("href" if tag in {"a", "link"} else "src")
             if value:
                 self.links.append(value)
-                # The shared menu lists every study on every page. Keep
-                # separate links to the same study in the article itself.
-                if "data-study-home" not in attrs and value.startswith(
-                    ("/studies/", "/downloads/", "/results/")
-                ):
-                    self.study_links.add(value)
+                self._record_study_link(tag, attrs, value)
+
+    def _record_study_link(self, tag, attrs, value):
+        """Exclude sidebar entries, including unmarked collection links."""
+        if self._sidebar_depth or "data-study-home" in attrs:
+            return
+        if tag != "a" and value.startswith("/results/"):
+            self.embedded_results.add(unquote(urlsplit(value).path))
+        if value.startswith(("/studies/", "/downloads/", "/results/")):
+            self.study_links.add(value)
 
 
 def redirects(dist):
@@ -1085,7 +1100,7 @@ def _study_inputs(dist, links, study_runs):
 
 
 def theory_inputs(dist, pages, sections, study_runs):
-    """Index Theory articles, figures and the studies they reference."""
+    """Index direct book inputs and the studies linked from each article."""
     routes = set(sections.values())
     inputs = {}
     for page in PAGES:
@@ -1093,10 +1108,12 @@ def theory_inputs(dist, pages, sections, study_runs):
             path = f"/{route(page)}/"
             inputs[f"docs/{page}"] = [path] if path in routes else []
     links = defaultdict(set)
+    embedded = set()
     for path in sorted(routes):
         article = pages.get(dist / path.strip("/") / "index.html")
         if article is None:
             continue  # The full site inventory reports missing pages.
+        embedded.update(article.embedded_results)
         figures = {
             unquote(urlsplit(link).path)
             for link in article.links
@@ -1107,6 +1124,15 @@ def theory_inputs(dist, pages, sections, study_runs):
         for link in article.study_links:
             links[unquote(urlsplit(link).path).rstrip("/")].add(path)
     inputs.update(_study_inputs(dist, links, study_runs))
+    for page in PAGES:
+        if page.startswith("studies/") and (
+            readers := links.get(f"/{route(page)}")
+        ):
+            inputs[f"docs/{page}"] = sorted(readers)
+    # A study figure displayed in a chapter is book content. Ordinary
+    # links to a study or its downloads still select just the readers.
+    for result in sorted(embedded):
+        inputs[f"website{result}"] = sorted(routes)
     return inputs
 
 
