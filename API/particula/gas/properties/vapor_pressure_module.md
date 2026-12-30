@@ -16,7 +16,7 @@ def _validate_buck_phase(phase: str) -> str
 
 Require one reference surface or the historical temperature switch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/vapor_pressure_module.py#L121-L125)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/vapor_pressure_module.py#L123-L127)
 
 ## particula.gas.properties.vapor_pressure_module.get_antoine_vapor_pressure
 
@@ -28,19 +28,18 @@ def get_antoine_vapor_pressure(a: Union[float, NDArray[np.float64]], b: Union[fl
 
 Calculate vapor pressure using the Antoine equation.
 
-The Antoine equation relates the logarithm of vapor pressure to
-temperature for a pure substance.
+Use coefficients for log10(P / mmHg) = a - b / (T - c), with T in K.
+The function converts the resulting mmHg to Pa (1 mmHg ≈ 133.3224 Pa).
 
-- P = 10^(a - b / (T - c)) × 133.322
-    - P is Vapor pressure [Pa].
-    - a, b, c is Antoine equation parameters (dimensionless).
-    - T is Temperature [K].
+For the water fit at 1–100 °C, the denominator is T_C + 233.426.
+Since T_C = T_K - 273.15, this becomes T_K - 39.724. The shift leaves
+the coefficient b unchanged at 1730.63 K.
 
 **Parameters**
 
 - `a` (`Union[float, NDArray[np.float64]]`) — Antoine parameter a (dimensionless).
-- `b` (`Union[float, NDArray[np.float64]]`) — Antoine parameter b (dimensionless).
-- `c` (`Union[float, NDArray[np.float64]]`) — Antoine parameter c (dimensionless).
+- `b` (`Union[float, NDArray[np.float64]]`) — Antoine temperature coefficient [K].
+- `c` (`Union[float, NDArray[np.float64]]`) — Temperature offset subtracted from T [K].
 - `temperature` (`Union[float, NDArray[np.float64]]`) — Temperature in Kelvin [K].
 
 **Returns**
@@ -51,19 +50,22 @@ temperature for a pure substance.
 
 ```py title="Example usage"
 import particula as par
-par.gas.get_antoine_vapor_pressure(
-    8.07131, 1730.63, 233.426, 373.15
+pressure_pa = par.gas.get_antoine_vapor_pressure(
+    8.07131, 1730.63, 39.724, 373.15
 )
-# Output: ~101325 Pa (roughly 1 atm)
+print(round(pressure_pa), "Pa")  # 101337 Pa
 ```
 
 > **References**
 >
+> - Water coefficients in °C and mmHg, Table 1.1, University of Maribor,
+>   Laboratory Manual for Thermodynamics.
+>   https://www.fkkt.um.si/egradiva/fajli/english/laboratory_manual_for_thermodynamics.pdf#page=8
 > - https://en.wikipedia.org/wiki/Antoine_equation
 > - Kelvin conversion details:
 >   https://onlinelibrary.wiley.com/doi/pdf/10.1002/9781118135341.app1
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/vapor_pressure_module.py#L12-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/vapor_pressure_module.py#L12-L63)
 
 ## particula.gas.properties.vapor_pressure_module.get_buck_vapor_pressure
 
@@ -99,7 +101,7 @@ moist-air enhancement factor.
 > Buck Research Instruments, CR-1A User's Manual, Appendix 1, Note 1.
 > https://www.hygrometers.com/wp-content/uploads/CR-1A-users-manual-2009-12.pdf#page=21
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/vapor_pressure_module.py#L128-L169)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/vapor_pressure_module.py#L130-L171)
 
 ## particula.gas.properties.vapor_pressure_module.get_clausius_clapeyron_vapor_pressure
 
@@ -111,9 +113,9 @@ def get_clausius_clapeyron_vapor_pressure(latent_heat: Union[float, NDArray[np.f
 
 Calculate vapor pressure using Clausius-Clapeyron equation.
 
-This function calculates the final vapor pressure based on an initial
-temperature/pressure pair and the latent heat of vaporization,
-assuming ideal gas behavior.
+Estimate vapor pressure from a reference temperature and pressure.
+This approximation assumes an ideal vapor, constant molar heat of
+vaporization and negligible liquid molar volume compared with the vapor.
 
 - P_final = P_initial × exp( (L / R) × (1 / T_initial - 1 / T_final) )
     - P_final is Final vapor pressure [Pa].
@@ -139,14 +141,14 @@ assuming ideal gas behavior.
 
 ```py title="Example usage"
 import particula as par
-par.gas.get_clausius_clapeyron_vapor_pressure(
+pressure_pa = par.gas.get_clausius_clapeyron_vapor_pressure(
     40660, 373.15, 101325, 300
 )
-# Output: ~35307 Pa
+print(round(pressure_pa), "Pa")  # 4149 Pa
 ```
 
 > **References**
 >
 > - https://en.wikipedia.org/wiki/Clausius%E2%80%93Clapeyron_relation
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/vapor_pressure_module.py#L64-L118)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/vapor_pressure_module.py#L66-L120)

@@ -24,14 +24,14 @@ Bases: `particula.gas.vapor_pressure_strategies.VaporPressureStrategy`
 
 Vapor pressure strategy using the Antoine equation.
 
-This class calculates vapor pressure by applying the Antoine equation,
-which relates temperature in Kelvin to the logarithm of vapor pressure.
+The fit gives log10(P / mmHg) = a - b / (T - c) for T in K.
+The strategy returns pressure in Pa.
 
 **Attributes**
 
-- `a` — Coefficient "a" in the Antoine equation.
-- `b` — Coefficient "b" in the Antoine equation.
-- `c` — Coefficient "c" in the Antoine equation.
+- `a` — Dimensionless intercept for pressure in mmHg.
+- `b` — Antoine temperature coefficient [K].
+- `c` — Temperature offset subtracted from T [K].
 
 Methods:
 - partial_pressure: Compute partial pressure from concentration.
@@ -43,13 +43,13 @@ Methods:
 
 **Examples**
 
-```py title="Antoine Vapor Pressure Example"
+```py title="Water at 100 °C (fit range 1–100 °C)"
 import particula as par
 strategy = par.gas.AntoineVaporPressureStrategy(
-    a=8.07131, b=1730.63, c=233.426
+    a=8.07131, b=1730.63, c=39.724
 )
-vp = strategy.pure_vapor_pressure(temperature=373.15)
-# Returns the vapor pressure in Pascals
+pressure_pa = strategy.pure_vapor_pressure(temperature=373.15)
+print(round(pressure_pa), "Pa")  # 101337 Pa
 ```
 
 > **References**
