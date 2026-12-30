@@ -438,7 +438,18 @@ def _vector(v)
 def advance_motion(cluster, state, *, duration, air_velocity, capacity, device='cpu', mesh_velocity=(0.0, 0.0, 0.0), boundaries=None, temperature=288.15, pressure=101325.0, gradient=False)
 ```
 
-Advance constant air velocity per cell in a uniformly translating mesh.
+Move particles in a uniformly translating mesh with steady wind per cell.
+
+In free flight a particle immediately takes the local air velocity plus
+a downward Stokes–Cunningham terminal slip under standard Earth gravity.
+Motion relative to the cells also subtracts the mesh velocity. The model
+omits particle inertia and acceleration due to electric forces.
+
+The Reynolds number check tests for creeping flow. For release from rest
+or a change in wind, compare the flight or flow timescale with the
+particle response time (approximately the terminal slip speed divided
+by gravitational acceleration). A shorter step cannot recover the
+initial acceleration.
 
 Bounds are at time zero. Boundary keys are (cell, axis, sign), with
 axis 0/1/2 and sign −1/+1. Modes are retain, periodic, open and deposit.
@@ -447,4 +458,4 @@ destination cell. A rejected call leaves its input checkpoint intact.
 CPU or native CUDA computes arrival times and displacements; the host
 reserves slots and records events at each crossing boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L389-L485)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel_motion.py#L389-L496)

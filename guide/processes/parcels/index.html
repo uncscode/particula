@@ -432,8 +432,21 @@ by name in <code dir="auto">gas_species</code> when reading <code dir="auto">gas
 <div class="sl-heading-wrapper level-h2"><h2 id="follow-individual-particles">Follow individual particles</h2><a class="sl-anchor-link" href="#follow-individual-particles"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Follow individual particles”</span></a></div>
 <p>Use <code dir="auto">advance_motion</code> with a <code dir="auto">MotionState</code> when the observable is a crossing
 time or an individual’s destination. Supply cell bounds, a stable ID and
-world position for each particle, an air velocity and per-cell capacity.
-Each returned event identifies the particle, time, source, destination and
+world position for each particle, an air velocity and per-cell capacity.</p>
+<p>In free flight the particle immediately moves with the local air plus a
+downward Stokes–Cunningham terminal slip under standard Earth gravity.
+For motion relative to the cells, <code dir="auto">advance_motion</code> also subtracts the mesh
+velocity. It omits particle inertia and acceleration due to electric forces.</p>
+<p>The Reynolds number check tests for creeping flow. A particle can pass
+that check even if it has had too little time to reach terminal speed.
+For a release from rest or a sudden change in wind, compare the flight
+time or the timescale of the wind change with the
+<a href="/theory/properties/drag-inertia-settling/#theory-3.3.2-p2">particle response time</a>.
+Estimate it in seconds by dividing the terminal slip speed in m/s by
+9.80665 m/s². If the flight or wind change takes about this long or less,
+the initial acceleration can matter. A shorter numerical step cannot
+recover it.</p>
+<p>Each returned event identifies the particle, time, source, destination and
 boundary action. At a retaining wall a particle can slide along the face.
 On entering a neighboring cell it moves inward if the local velocity points
 away from the wall. Exterior faces retain particles by default. Periodic
