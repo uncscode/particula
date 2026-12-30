@@ -831,3 +831,55 @@ def test_dry_basis(case):
     assert state.gas.concentration[0, 0] / 0.046005 == pytest.approx(
         expected, rel=3e-8, abs=0
     )
+
+
+def test_falloff_citations(case, release):
+    """Only a published reaction 54 update uses the EAM source and fit."""
+    from particula import citations
+    from particula.citations._catalog import load_catalog
+    from particula.dynamics.chemistry.catalog import ChemistryCatalog
+
+    with citations.collect() as setup:
+        load_catalog()
+        catalog, sources = release
+        reader = ChemistryCatalog(catalog.path, read_only=True)
+        reader.show(sources["e3sm"]["id"] + "/HO2NO2f")
+        box = bind_closed_box(**case)
+        process = GasChemistry(box.bound, _FALLOFF_SOLVER)
+        state = box.aerosol(0.25)
+        process.initialize_budget(state)
+    assert not setup.cite().snapshots()
+    owner = CPUSimulation(state, process, time_step=10, capture_citations=True)
+    owner.step(10)
+    with citations.collect() as calls:
+        process.execute(state, 10)
+    assert (
+        owner.snapshot().gas.concentration.tobytes()
+        == state.gas.concentration.tobytes()
+    )
+    works = calls.cite().data()["works"]
+    assert set(owner.cite(mode="observed").data()["works"]) == set(works)
+    assert set(works) == {"Particula", "E3SMv300"}
+    assert {
+        (use["scope"], use["category"], use["priority"])
+        for use in works["E3SMv300"]["uses"]
+    } == {
+        ("gas.chemistry.eam.ho2no2", "Process", "P1"),
+        ("gas.chemistry.eam.falloff", "Implementation", "P2"),
+        ("gas.chemistry.eam.falloff", "Parameterization", "P2"),
+    }
+
+
+def test_replaced_falloff_conversion(case, monkeypatch):
+    """The locked channel cannot establish that the host rate was used."""
+    from particula import citations
+    from particula.dynamics.chemistry.catalog.e3sm import HO2NO2Rate
+
+    box = bind_closed_box(**case)
+    process = GasChemistry(box.bound, _FALLOFF_SOLVER)
+    state = box.aerosol(0.25)
+    process.initialize_budget(state)
+    monkeypatch.setattr(HO2NO2Rate, "m3_per_mol_s", property(lambda self: 0.0))
+    with citations.collect() as calls:
+        process.execute(state, 10)
+    assert not calls.cite().snapshots()

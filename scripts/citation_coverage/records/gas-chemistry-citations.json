@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/chemistry/_citations.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "gas-chemistry/methods.json",
+  "imports": [
+    "from contextvars import ContextVar",
+    "from particula.dynamics.chemistry.binding import BoundMechanism",
+    "from particula.dynamics.chemistry.mechanism import Reaction, ReactionMechanism"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "The context holds one owner and an immutable set of provisional rate uses."}
+      ],
+      "calls": {
+        "ContextVar": {"status": "reviewed", "reason": "Isolates provisional evidence between contexts."}
+      }
+    },
+    "GasScope": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "The shared CPU collector stages scopes across the entire execute call. Owner capture also requires a completed cycle."}
+      ],
+      "calls": {
+        "frozenset": {"status": "reviewed", "reason": "Keeps staged evidence immutable."}
+      }
+    },
+    "GasScope.__init__": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Retain the exact process that may supply results."}
+      ],
+      "calls": {}
+    },
+    "GasScope.__enter__": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "A new update starts without rate evidence."}
+      ],
+      "calls": {
+        "_active.set": {"status": "reviewed", "reason": "Installs an immutable owner and scope set."},
+        "frozenset": {"status": "reviewed", "reason": "Keeps staged evidence immutable."}
+      }
+    },
+    "GasScope.__exit__": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Failures discard every box. A normal return passes the distinct uses to the enclosing owner."}
+      ],
+      "calls": {
+        "_active.get": {"status": "reviewed", "reason": "Reads the active owner and its observations."},
+        "self.qualified": {"status": "reviewed", "reason": "Verify native dispatch and the original binding again before publishing any uses."},
+        "_active.reset": {"status": "reviewed", "reason": "Restores the enclosing context."},
+        "frozenset": {"status": "reviewed", "reason": "Keeps staged evidence immutable."}
+      }
+    },
+    "record_rates": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Only an accepted solver interval with rate calls belonging to the active process can supply evidence. The channel set is common to all its boxes."}
+      ],
+      "calls": {
+        "_active.get": {"status": "reviewed", "reason": "Reads the active owner and its observations."},
+        "_active.set": {"status": "reviewed", "reason": "Installs an immutable owner and scope set."},
+        "_rate_scopes": {"status": "reviewed", "reason": "Qualifies the binding without recalculating any coefficients."},
+        "frozenset": {"status": "reviewed", "reason": "Keeps staged evidence immutable."}
+      }
+    },
+    "_rate_scopes": {
+      "decisions": [
+        {"branch": "native constant", "status": "mapped", "reason": "Match the fixed coefficient and zero powers to the compiled row.", "scope": "gas.chemistry.constant"},
+        {"branch": "native Arrhenius", "status": "mapped", "reason": "Match the reference temperature, prefactor, exponent and energy even when two laws give identical k at the evaluation temperature.", "scope": "gas.chemistry.arrhenius"},
+        {"branch": "supplied frequency", "status": "pending", "reason": "The channel consumes a J history. Its origin cannot be inferred from units or the channel name.", "scope": "gas.chemistry.photolysis"},
+        {"branch": "locked mechanism", "status": "mapped", "reason": "GasChemistry validates the isolated v3.0.0 EAM channel when binding it.", "scope": "gas.chemistry.eam.ho2no2"},
+        {"branch": "pressure-dependent coefficient", "status": "mapped", "reason": "Only the isolated forward channel consumes this specific total-air falloff expression.", "scope": "gas.chemistry.eam.falloff"},
+        {"branch": "self reaction", "status": "pending", "reason": "Water-enhanced terms need independent evidence.", "scope": "gas.chemistry.eam.self"},
+        {"branch": "other dispatch", "status": "outside-scope", "reason": "Unmatched tables and custom dispatch cannot establish the selected law."}
+      ],
+      "calls": {
+        "any": {"status": "reviewed", "reason": "Detects a matching entry."},
+        "len": {"status": "reviewed", "reason": "Checks the number of entries."},
+        "set": {"status": "reviewed", "reason": "Collects unique entries."},
+        "type": {"status": "reviewed", "reason": "Checks exact native types."},
+        "uses.add": {"status": "reviewed", "reason": "Includes a single distinct law."},
+        "uses.update": {"status": "reviewed", "reason": "Separates mechanism and coefficient scopes."},
+        "zip": {"status": "reviewed", "reason": "Aligns entries in storage order."}
+      }
+    }
+  }
+}

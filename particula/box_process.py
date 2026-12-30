@@ -7,6 +7,7 @@ from numbers import Real
 import numpy as np
 
 from particula import _cpu_batch
+from particula._citation_guard import seen_marks
 from particula.execution.cpu_context import (
     CPUExecutionContext,
     _extension_rng_namespace,
@@ -117,8 +118,12 @@ class BoxProcess(RunnableABC):
         raise NotImplementedError
 
     def _box_substep_observations(self, *, validating=False):
-        """Allow native evidence to follow each all-box publication."""
-        return nullcontext()
+        """Mask provisional callback results unless a native owner opts in."""
+        if seen_marks() is None:
+            return nullcontext()
+        from particula.citations._collection import suppress
+
+        return suppress()
 
     def execute(  # noqa: C901
         self,

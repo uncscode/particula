@@ -30,6 +30,11 @@ from particula.dynamics import (
     MassCondensation,
     TurbulentShearCoagulationStrategy,
 )
+from particula.dynamics.chemistry import binding as gas_binding
+from particula.dynamics.chemistry import process as gas_process
+from particula.dynamics.chemistry._citations import GasScope
+from particula.dynamics.chemistry.binding import BoundMechanism
+from particula.dynamics.chemistry.process import GasChemistry
 from particula.dynamics.coagulation import brownian_kernel, coagulation_rate
 from particula.dynamics.coagulation import (
     charged_dimensionless_kernel as dimensionless,
@@ -967,11 +972,162 @@ def _native_dispatch(component, hooks, inventory):
     )
 
 
+_GAS_LOOKUP = _hook_inventory(GasChemistry, ("__getattribute__",))
+_BINDING_HOOKS = (
+    "__getattribute__",
+    "validate",
+    "requires_photolysis",
+    "requires_pressure",
+    "requires_falloff",
+)
+_BINDING_DISPATCH = _hook_inventory(BoundMechanism, _BINDING_HOOKS)
+
+
+def _native_gas_rates(bound, *, closed, stiff):
+    """Check only the rate evaluators consumed by this channel set."""
+    if bound.requires_photolysis:
+        from particula.dynamics.chemistry import gas_budget
+
+        if (
+            gas_budget._PhotolysisKinetics
+            is not gas_binding._NATIVE_PHOTOLYSIS_TYPE
+            or gas_process._PhotolysisKinetics
+            is not gas_binding._NATIVE_PHOTOLYSIS_TYPE
+            or gas_budget._PhotolysisKinetics.extent_rates
+            is not gas_binding._NATIVE_PHOTOLYSIS
+        ):
+            return False
+        return len(bound.mechanism.reactions) == 1 or (
+            _unchanged_hooks(bound, gas_binding._NATIVE_NETWORK_HOOKS)
+            and gas_binding._NetworkKinetics is gas_binding._NATIVE_NETWORK_TYPE
+            and gas_binding._NetworkKinetics.extent_rates
+            is gas_binding._NATIVE_NETWORK
+            and gas_binding._thermal_rates is gas_binding._NATIVE_THERMAL
+        )
+    if not _unchanged_hooks(bound, gas_binding._NATIVE_MOLAR_HOOKS):
+        return False
+    molar = gas_binding.MolarKinetics
+    if (
+        molar is not gas_binding._NATIVE_MOLAR_TYPE
+        or molar.extent_rates is not gas_binding._NATIVE_MOLAR
+        or (closed and molar.rate is not gas_binding._NATIVE_TENDENCY)
+        or (stiff and molar.jacobian is not gas_binding._NATIVE_JACOBIAN)
+    ):
+        return False
+    if not bound.requires_pressure:
+        return gas_binding._thermal_rates is gas_binding._NATIVE_THERMAL
+    from particula.dynamics.chemistry.catalog import e3sm
+
+    if e3sm._air_density is not e3sm._NATIVE_AIR:
+        return False
+    if bound.requires_falloff:
+        return (
+            e3sm.ho2no2_rate is e3sm._NATIVE_FALLOFF
+            and e3sm.HO2NO2Rate is e3sm._NATIVE_RATE
+            and e3sm.HO2NO2Rate.m3_per_mol_s is e3sm._NATIVE_CONVERSION
+        )
+    return e3sm.ho2_self_rates is e3sm._NATIVE_SELF
+
+
+def _native_stages(stiff):
+    """Qualify the selected gas solver's path to the derivative."""
+    from particula.execution import ode
+
+    if not stiff and ode._rk23_stages is not gas_process._NATIVE_STAGE:
+        return False
+    method = gas_process._NATIVE_ROS if stiff else gas_process._NATIVE_RK
+    return all(
+        vars(gas_process.AdaptiveSolver).get(name) is expected
+        for hooks in (gas_process._NATIVE_BASE, method)
+        for name, expected in hooks.items()
+    )
+
+
+def _native_gas_solver(process, bound):
+    budget = _stored(process, "_budget")
+    settings = _stored(process, "solver")
+    if type(settings) is not gas_process.ChemistrySolver:
+        return False
+    stiff = settings.method == "ros3"
+    if (
+        gas_process._solver is not gas_process._NATIVE_SOLVER
+        or gas_process._advance is not gas_process._NATIVE_ADVANCE
+        or gas_process.ODEProblem is not gas_process._NATIVE_ODE
+        or gas_process.AdaptiveSolver is not gas_process._NATIVE_ADAPTIVE
+        or not _native_stages(stiff)
+        or not _native_gas_rates(bound, closed=budget is None, stiff=stiff)
+    ):
+        return False
+    if budget is None:
+        return (
+            _unchanged_hooks(process, gas_process._NATIVE_CLOSED_HOOKS)
+            and gas_process._integrate_problem is gas_process._NATIVE_PROBLEM
+        )
+    from particula.dynamics.chemistry.gas_budget import (
+        _NATIVE_BUDGET_HOOKS,
+        _GasBudget,
+    )
+
+    return (
+        type(budget) is _GasBudget
+        and _unchanged_hooks(budget, _NATIVE_BUDGET_HOOKS)
+        and gas_process._integrate_gas_extents is gas_process._NATIVE_EXTENTS
+        and gas_process._extent_problem is gas_process._NATIVE_EXTENT_PROBLEM
+        and all(
+            vars(gas_process).get(name) is cls
+            and all(vars(cls).get(key) is value for key, value in hooks.items())
+            for name, (cls, hooks) in gas_process._NATIVE_BUDGET_SOLVERS.items()
+        )
+    )
+
+
+def _native_gas_staging(process, aerosol):
+    if (
+        gas_process.BoxProcess.execute is gas_process._NATIVE_BOX_EXECUTE
+        and _unchanged_hooks(process, gas_process._NATIVE_BOX_HOOKS)
+    ):
+        return True
+    # Direct gas-only updates on statistical particles stage their own rows.
+    # Simulation owners handle statistical coupling separately.
+    from particula.particles.statistical_particle_data import (
+        StatisticalParticleData,
+    )
+
+    return type(aerosol) is Aerosol and isinstance(
+        _stored(aerosol, "_particles"), StatisticalParticleData
+    )
+
+
+def _gas_scope(process, aerosol=None):
+    bound = _stored(process, "_bound")
+
+    def qualified():
+        return (
+            type(bound) is BoundMechanism
+            and _stored(process, "_bound") is bound
+            and _native_gas_staging(process, aerosol)
+            and _native_dispatch(process, ("__getattribute__",), _GAS_LOOKUP)
+            and _unchanged_hooks(process, gas_process._NATIVE_GAS_HOOKS)
+            and _native_dispatch(bound, _BINDING_HOOKS, _BINDING_DISPATCH)
+            and _native_gas_solver(process, bound)
+        )
+
+    return GasScope(process, qualified) if qualified() else None
+
+
 _COMBINE_STEP = CombineCoagulationStrategy.step
 _CHARGED_DIMENSIONLESS = ChargedCoagulationStrategy.dimensionless_kernel
 
 # Optional unconditional process rules are independent of result witnesses.
 _PROCESS_RULES: dict[tuple[type, Callable], Callable] = {}
+
+
+def _record_process_rule(process, rule, uses):
+    """Stage an optional unconditional use after confirming native dispatch."""
+    if rule is not None:
+        observed = rule(process)
+        if observed is not None:
+            uses.add(observed)
 
 
 def _name(component):
@@ -1090,7 +1246,10 @@ def run_step(func, args, kwargs):
     obj = args[0] if args else kwargs.get("self")
     with _collection.suppress():
         scope = None
-        if type(obj) is Coagulation and _native_dispatch(
+        if type(obj) is GasChemistry:
+            aerosol = args[1] if len(args) > 1 else kwargs.get("aerosol")
+            scope = _gas_scope(obj, aerosol)
+        elif type(obj) is Coagulation and _native_dispatch(
             obj, ("execute",), _EXECUTE_DISPATCH
         ):
             scope = _record_coagulation(
@@ -1229,12 +1388,19 @@ class AcceptedEvidence:
             else None
         )
         rule = _PROCESS_RULES.get((type(process), execute))
-        if "execute" in _fields(process) or (
-            type(process) is Coagulation
-            and (
-                execute is not _NATIVE_EXECUTE
-                or not _native_dispatch(
-                    process, ("execute",), _EXECUTE_DISPATCH
+        if (
+            "execute" in _fields(process)
+            or (
+                type(process) is GasChemistry
+                and execute is not gas_process._NATIVE_EXECUTE
+            )
+            or (
+                type(process) is Coagulation
+                and (
+                    execute is not _NATIVE_EXECUTE
+                    or not _native_dispatch(
+                        process, ("execute",), _EXECUTE_DISPATCH
+                    )
                 )
             )
         ):
@@ -1245,10 +1411,15 @@ class AcceptedEvidence:
             if strategy is _MISSING:
                 gaps.add("Unqualified coagulation_strategy descriptor")
                 return None
-        if rule is not None:
-            observed = rule(process)
-            if observed is not None:
-                uses.add(observed)
+        if type(process) is GasChemistry:
+            scope = _gas_scope(process)
+            gaps.add(
+                "Unqualified GasChemistry dispatch"
+                if scope is None
+                else "Gas source data, fits and solver coverage are incomplete"
+            )
+            return scope
+        _record_process_rule(process, rule, uses)
         gaps.add(f"Incomplete method coverage for process: {_name(process)}")
         if (
             type(process) is MassCondensation

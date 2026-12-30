@@ -8,12 +8,14 @@ from numbers import Integral
 
 import numpy as np
 
-from particula._citation_guard import unqualified
+from particula._citation_guard import observed_step, unqualified
 from particula.box_process import BoxProcess
+from particula.dynamics.chemistry._citations import record_rates
 from particula.dynamics.chemistry.binding import (
     BoundMechanism,
     _PhotolysisKinetics,
 )
+from particula.execution import ode as _ode
 from particula.execution.ode import AdaptiveSolver, ODEProblem, StepStatistics
 
 
@@ -264,6 +266,36 @@ def _extent_problem(kinetics, net, width, targets, frequency):
     return ODEProblem(rate, lambda y: bool((y >= 0).all()))
 
 
+# Save the actual entry points, including any internal solver guards,
+# before a direct call can trigger the lazy import of CPU citation support.
+_NATIVE_PROBLEM = _integrate_problem
+_NATIVE_EXTENTS = _integrate_gas_extents
+_NATIVE_EXTENT_PROBLEM = _extent_problem
+_NATIVE_SOLVER = _solver
+_NATIVE_ADVANCE = _advance
+_NATIVE_ODE = ODEProblem
+_NATIVE_ADAPTIVE = AdaptiveSolver
+_NATIVE_STAGE = _ode._rk23_stages
+_NATIVE_BASE = {
+    name: vars(AdaptiveSolver)[name] for name in ("step", "_trial", "_rate")
+}
+_NATIVE_RK = {"_rk23": AdaptiveSolver._rk23}
+_NATIVE_ROS = {
+    "_ros3": AdaptiveSolver._ros3,
+    "_linearize": AdaptiveSolver._linearize,
+}
+_NATIVE_BUDGET_SOLVERS = {
+    cls.__name__: (
+        cls,
+        {
+            name: vars(cls).get(name)
+            for name in ("step", "_trial", "_rate", "_rk23", "_rk23_candidate")
+        },
+    )
+    for cls in (_GasBoxSolver, _NetworkSolver, _FirstOrderSolver)
+}
+
+
 class GasChemistry(BoxProcess):
     """Advance bound gas concentrations in kg/m³ with staged box updates.
 
@@ -505,7 +537,8 @@ class GasChemistry(BoxProcess):
     def integrate(self, state, temperature, duration):
         """Advance mol/m³ for one interval and return solver statistics."""
         self._require_closed()
-        kinetics = self.bound._kinetics(temperature)
+        bound = self.bound
+        kinetics = bound._kinetics(temperature)
         settings = self.solver
         problem = ODEProblem(
             kinetics.rate,
@@ -513,9 +546,11 @@ class GasChemistry(BoxProcess):
             kinetics.jacobian,
             lambda t, y: np.zeros_like(y),
         )
-        return _integrate_problem(
+        result, stats = _integrate_problem(
             problem, state, duration, settings, "gas chemistry"
         )
+        record_rates(self, bound, stats)
+        return result, stats
 
     def advance(self, aerosol, *, time, time_step, context):
         """Convert bound columns to molar units and publish accepted mass."""
@@ -580,6 +615,16 @@ class GasChemistry(BoxProcess):
         Returns:
             The original aerosol with successful gas substeps published.
         """
+        # Schedulers inspect execute without following decorators. Keep its
+        # exact endpoint explicit even while collecting a direct result.
+        return self._execute_gas(
+            aerosol, time_step, sub_steps, context, time, _end_time
+        )
+
+    @observed_step
+    def _execute_gas(
+        self, aerosol, time_step, sub_steps, context, time, _end_time
+    ):
         from particula.particles.statistical_particle_data import (
             StatisticalParticleData,
         )
@@ -640,3 +685,17 @@ class GasChemistry(BoxProcess):
                 raise ValueError("invalid gas chemistry result")
             np.copyto(aerosol.gas.concentration, staged)
         return aerosol
+
+
+_NATIVE_BOX_EXECUTE = BoxProcess.execute
+_NATIVE_BOX_HOOKS = {
+    "_box_substep_observations": BoxProcess._box_substep_observations,
+}
+_NATIVE_EXECUTE = GasChemistry.execute
+_NATIVE_GAS_HOOKS = {
+    name: vars(GasChemistry)[name]
+    for name in ("execute", "_execute_gas", "validate", "advance", "bound")
+}
+_NATIVE_CLOSED_HOOKS = {
+    name: vars(GasChemistry)[name] for name in ("_advance_gas_row", "integrate")
+}

@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "scopes": [
+    {"id": "gas.chemistry", "kind": "family", "parents": ["particula"], "pending": "Each mechanism edition, channel and parameter source needs its own evidence. User-supplied values and fits have no automatic attribution."},
+    {"id": "gas.chemistry.power", "kind": "method", "parents": ["gas.chemistry"]},
+    {"id": "gas.chemistry.constant", "kind": "implementation", "parents": ["gas.chemistry.power"]},
+    {"id": "gas.chemistry.arrhenius", "kind": "implementation", "parents": ["gas.chemistry.power"]},
+    {"id": "gas.chemistry.photolysis", "kind": "method", "parents": ["gas.chemistry"], "pending": "The supplied branch frequency J(t) in 1/s multiplies reactant concentration. Its dataset, spectrum, cross sections and quantum yields require independent provenance."},
+    {"id": "gas.chemistry.eam.ho2no2", "kind": "method", "parents": ["gas.chemistry"]},
+    {"id": "gas.chemistry.eam.falloff", "kind": "method", "parents": ["gas.chemistry"]},
+    {"id": "gas.chemistry.eam.self", "kind": "method", "parents": ["gas.chemistry"], "pending": "The uci4 and uci5 water-enhanced HO2 self-reaction terms require a separate review of each channel and fit."}
+  ],
+  "rules": [
+    {
+      "scope": "gas.chemistry.power",
+      "work": "IUPACOrderOfReaction",
+      "category": "Definition",
+      "priority": "P3",
+      "locator": "O04322, opening rate law and partial orders",
+      "evidence": "In chemistry/binding.py, MolarKinetics.extent_rates and the thermal rows of _NetworkKinetics.extent_rates multiply k by the product of concentrations in mol/m³ raised to their declared orders. Reaction.parse permits orders different from stoichiometric coefficients."
+    },
+    {
+      "scope": "gas.chemistry.constant",
+      "work": "IUPACRateLaw",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "R05141, definition of rate law",
+      "evidence": "The constant branch of chemistry/mechanism.py Reaction.parse supplies a fixed k and orders. In binding.py _thermal_rates both exponents vanish. This supports the form alone and gives no measured value or temperature range for k."
+    },
+    {
+      "scope": "gas.chemistry.arrhenius",
+      "work": "IUPACModifiedArrhenius",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "M03963, displayed equation for k",
+      "evidence": "In chemistry/binding.py _thermal_rates, setting n = b and B = A / T_ref^b gives A (T/T_ref)^b exp(−Ea/(RT)), with T and T_ref in K and Ea in J/mol. The selected form includes b = 0. The definition supplies no fitted parameters."
+    },
+    {
+      "scope": "gas.chemistry.eam.ho2no2",
+      "work": "E3SMv300",
+      "category": "Process",
+      "priority": "P1",
+      "locator": "EAM pp_chemuci_linozv3_mam5_vbs/chem_mech.in:217 and mo_prod_loss.F90:164,194,211",
+      "evidence": "The isolated HO2NO2f lock selects forward reaction 54 of chemUCI-Linoz-v3. In chemistry/catalog/native.py _falloff_mechanism, one NO2 and one HO2 form one HO2NO2. The bath M has no net change."
+    },
+    {
+      "scope": "gas.chemistry.eam.falloff",
+      "work": "E3SMv300",
+      "category": "Implementation",
+      "priority": "P2",
+      "locator": "EAM mozart/mo_jpl.F90:33–37 and pp_chemuci_linozv3_mam5_vbs/mo_adjrxt.F90:50,97",
+      "evidence": "In chemistry/catalog/e3sm.py ho2no2_rate, reduced pressure x = k0 [M] / k∞ sets the broadening exponent 1/(1 + log10(x)²). For molar concentrations the effective coefficient includes one collider factor. EAM's additional mixing-ratio conversion does not apply."
+    },
+    {
+      "scope": "gas.chemistry.eam.falloff",
+      "work": "E3SMv300",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "EAM pp_chemuci_linozv3_mam5_vbs/mo_setrxt.F90:45,128,146–148, mozart/mo_setinv.F90:95,109 and share/util/shr_const_mod.F90:24",
+      "evidence": "chemistry/catalog/e3sm.py uses the host limits 1.90 × 10⁻³¹ (300 K/T)^3.4 in cm⁶ molecule⁻² s⁻¹ and 4.00 × 10⁻¹² (300 K/T)^0.3 in cm³ molecule⁻¹ s⁻¹, broadening base 0.6 and host Boltzmann constant 1.38065 × 10⁻²³ J/K. Original fit provenance and experimental validity remain unverified."
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 """An explicit, synchronous host boundary within a prepared sequence."""
 
 from particula import _cpu_batch
+from particula._citation_guard import unqualified
 from particula.aerosol import Aerosol
 from particula.execution.cpu_context import CPUExecutionContext
 from particula.execution.extension_registry import PreparedOperation
@@ -59,6 +60,9 @@ def compile_transfer(plan, owner):
         for name, target in targets.items()
     }
 
+    # A callback can finish a native gas update before the transfer or a
+    # later operation fails. None of its nested results are direct calls.
+    @unqualified
     def enqueue():
         owner._wait()
         failure = int(owner._device_failure.numpy()[0])
