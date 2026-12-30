@@ -14,7 +14,7 @@ Decode ATom AMP flight products (https://doi.org/10.3334/ORNLDAAC/1671).
 _MODES = {'nucl': (2.7, 12), 'aitken': (12, 60), 'accum': (60, 500), 'coarse': (500, 4800), 'fine': (2.7, 500)}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/atom_amp.py#L20-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/atom_amp.py#L21-L27)
 
 ## particula.instruments.atom_amp._QUANTITIES
 
@@ -24,7 +24,7 @@ _MODES = {'nucl': (2.7, 12), 'aitken': (12, 60), 'accum': (60, 500), 'coarse': (
 _QUANTITIES = {'N': ('number_concentration', 'cm^-3', 'm^-3', 1000000.0), 'S': ('surface_area_concentration', 'um^2/cm^3', 'm^2/m^3', 1e-06), 'V': ('volume_concentration', 'um^3/cm^3', 'm^3/m^3', 1e-12), 'calc_ext': ('calculated_extinction', 'Mm^-1', 'm^-1', 1e-06), 'asymmetry': ('calculated_asymmetry_parameter', '1', '1', 1.0)}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/atom_amp.py#L13-L19)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/atom_amp.py#L14-L20)
 
 ## particula.instruments.atom_amp._integrated
 
@@ -36,7 +36,7 @@ def _integrated(names, descriptions, comments, values, flags)
 
 Convert AMP mode integrals and optical quantities to SI units.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/atom_amp.py#L89-L134)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/atom_amp.py#L90-L135)
 
 ## particula.instruments.atom_amp._spectrum
 
@@ -48,7 +48,7 @@ def _spectrum(names, descriptions, comments, values, flags)
 
 Decode the 66 dry optical bins and their per-channel detection flags.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/atom_amp.py#L29-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/atom_amp.py#L30-L87)
 
 ## particula.instruments.atom_amp.read_atom_amp
 
@@ -76,4 +76,4 @@ Read dry size spectra or integrated properties from one ATom flight.
 - `ValueError` — The header, units, channels or diameter grid are
 incompatible with the supported AMP products.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/atom_amp.py#L137-L179)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/atom_amp.py#L138-L186)

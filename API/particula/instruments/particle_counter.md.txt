@@ -22,7 +22,7 @@ Read a particle counter export with a configurable profile.
 
 - `profile` (`ProfileSource`) (default: `'cpc-3010'`) — Import profile accepted by Instrument. The default 3010 logger profile reports detector count rate in counts per second and logger temperature in kelvin.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/particle_counter.py#L11-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/particle_counter.py#L12-L22)
 
 ### particula.instruments.particle_counter.ParticleCounter.profile
 
@@ -32,7 +32,7 @@ Read a particle counter export with a configurable profile.
 profile: ProfileSource = 'cpc-3010'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/particle_counter.py#L21-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/particle_counter.py#L22-L22)
 
 ### particula.instruments.particle_counter.ParticleCounter._products
 
@@ -44,7 +44,7 @@ _products: dict[str, Measurement] = field(default_factory=dict, init=False, repr
 
 Inherited from: `particula.instruments.instrument.Instrument`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L39-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L51-L53)
 
 ### particula.instruments.particle_counter.ParticleCounter.deployment
 
@@ -56,7 +56,7 @@ deployment: Deployment | None = field(default=None, kw_only=True)
 
 Inherited from: `particula.instruments.instrument.Instrument`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L46-L46)
 
 ### particula.instruments.particle_counter.ParticleCounter.reader
 
@@ -68,7 +68,7 @@ reader: str = field(default='delimited', kw_only=True)
 
 Inherited from: `particula.instruments.instrument.Instrument`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L50-L50)
 
 ### particula.instruments.particle_counter.ParticleCounter.registry
 
@@ -80,7 +80,7 @@ registry: OperationRegistry = field(default_factory=OperationRegistry, kw_only=T
 
 Inherited from: `particula.instruments.instrument.Instrument`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L35-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L47-L49)
 
 ### particula.instruments.particle_counter.ParticleCounter.__init__
 
@@ -104,7 +104,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Resolve the supplied profile before reading any sources.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L43-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L55-L60)
 
 ### particula.instruments.particle_counter.ParticleCounter.available_operations
 
@@ -118,7 +118,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Describe registered operations compatible with a bound product.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L121-L123)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L138-L140)
 
 ### particula.instruments.particle_counter.ParticleCounter.compatible_product
 
@@ -132,7 +132,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Choose a unique product that can fill a physical input role.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L104-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L121-L136)
 
 ### particula.instruments.particle_counter.ParticleCounter.process
 
@@ -146,7 +146,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Look up a named measurement operation for explicit execution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L129-L131)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L146-L148)
 
 ### particula.instruments.particle_counter.ParticleCounter.product
 
@@ -160,7 +160,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Return the named product previously read for this instrument.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L100-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L117-L119)
 
 ### particula.instruments.particle_counter.ParticleCounter.read
 
@@ -185,7 +185,7 @@ Read one export into memory using this instrument's profile.
 - (`Measurement`) — Measurement with scans in the profile's output units, source
 - (`Measurement`) — diagnostics and the import manifest.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L50-L98)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L62-L115)
 
 ### particula.instruments.particle_counter.ParticleCounter.register_process
 
@@ -199,7 +199,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Expose a trusted versioned process on this instrument's registry.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L125-L127)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L142-L144)
 
 ## particula.instruments.particle_counter.read_particle_counter
 
@@ -225,4 +225,4 @@ Read a particle counter export and verify its count-rate field.
 
 - `ValueError` — The profile produces a different measurement type.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/particle_counter.py#L24-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/particle_counter.py#L25-L54)

@@ -20,7 +20,7 @@ def _counter_inputs(rate: ArrayLike, pulse_time: ArrayLike) -> tuple[NDArray[np.
 
 Validate each input before broadcasting, even for empty outputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/coincidence.py#L15-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/coincidence.py#L17-L29)
 
 ## particula.instruments.coincidence._peak_rate
 
@@ -32,7 +32,7 @@ def _peak_rate(duration: NDArray[np.float64], recorded: NDArray[np.float64]) -> 
 
 Round exp(−1)/t only once where rounding can change the branch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/coincidence.py#L30-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/coincidence.py#L32-L49)
 
 ## particula.instruments.coincidence.get_coincidence_corrected_rate
 
@@ -66,7 +66,7 @@ that the instrument has already corrected for live time.
 for broadcasting, a rate exceeds the peak, or the corrected
 rate exceeds the floating-point range.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/coincidence.py#L89-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/coincidence.py#L93-L136)
 
 ## particula.instruments.coincidence.get_coincidence_recorded_rate
 
@@ -97,4 +97,4 @@ concentration reported by the same instrument. Never correct it twice.
 - `ValueError` — Inputs are complex, outside their domains or incompatible
 for broadcasting.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/coincidence.py#L50-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/coincidence.py#L52-L90)

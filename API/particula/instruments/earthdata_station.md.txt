@@ -16,7 +16,7 @@ class StationOpticalDepth
 
 Dimensionless AOD by observation time and wavelength at one site.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L14-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L16-L28)
 
 ### particula.instruments.earthdata_station.StationOpticalDepth.latitude
 
@@ -26,7 +26,7 @@ Dimensionless AOD by observation time and wavelength at one site.
 latitude: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L19-L19)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L21-L21)
 
 ### particula.instruments.earthdata_station.StationOpticalDepth.longitude
 
@@ -36,7 +36,7 @@ latitude: float
 longitude: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L20-L20)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L22-L22)
 
 ### particula.instruments.earthdata_station.StationOpticalDepth.member
 
@@ -46,7 +46,7 @@ longitude: float
 member: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L25-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L27-L27)
 
 ### particula.instruments.earthdata_station.StationOpticalDepth.quality_level
 
@@ -56,7 +56,7 @@ member: str
 quality_level: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L28-L28)
 
 ### particula.instruments.earthdata_station.StationOpticalDepth.site
 
@@ -66,7 +66,7 @@ quality_level: str
 site: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L18-L18)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L20-L20)
 
 ### particula.instruments.earthdata_station.StationOpticalDepth.source
 
@@ -76,7 +76,7 @@ site: str
 source: Path
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L24-L24)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L26-L26)
 
 ### particula.instruments.earthdata_station.StationOpticalDepth.time_utc
 
@@ -86,7 +86,7 @@ source: Path
 time_utc: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L21-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L23-L23)
 
 ### particula.instruments.earthdata_station.StationOpticalDepth.values
 
@@ -96,7 +96,7 @@ time_utc: np.ndarray
 values: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L23-L23)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L25-L25)
 
 ### particula.instruments.earthdata_station.StationOpticalDepth.wavelength_nm
 
@@ -106,7 +106,7 @@ values: np.ndarray
 wavelength_nm: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L22-L22)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L24-L24)
 
 ### particula.instruments.earthdata_station.StationOpticalDepth.__init__
 
@@ -144,4 +144,4 @@ Read quality-assured spectral optical depth for one SAFARI 2000 station.
 - `ValueError` — The station header, quality level or spectral channels
 cannot be identified.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L29-L96)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L31-L99)

@@ -272,7 +272,7 @@ Read delimited exports that share one profile.
 
 - `ProfileError` — The profile cannot be loaded or fails validation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L17-L131)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L29-L148)
 
 ### particula.instruments.Instrument._products
 
@@ -282,7 +282,7 @@ Read delimited exports that share one profile.
 _products: dict[str, Measurement] = field(default_factory=dict, init=False, repr=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L39-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L51-L53)
 
 ### particula.instruments.Instrument.deployment
 
@@ -292,7 +292,7 @@ _products: dict[str, Measurement] = field(default_factory=dict, init=False, repr
 deployment: Deployment | None = field(default=None, kw_only=True)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L46-L46)
 
 ### particula.instruments.Instrument.profile
 
@@ -302,7 +302,7 @@ deployment: Deployment | None = field(default=None, kw_only=True)
 profile: ProfileSource
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L32-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L44-L44)
 
 ### particula.instruments.Instrument.reader
 
@@ -312,7 +312,7 @@ profile: ProfileSource
 reader: str = field(default='delimited', kw_only=True)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L50-L50)
 
 ### particula.instruments.Instrument.registry
 
@@ -322,7 +322,7 @@ reader: str = field(default='delimited', kw_only=True)
 registry: OperationRegistry = field(default_factory=OperationRegistry, kw_only=True)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L35-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L47-L49)
 
 ### particula.instruments.Instrument.__init__
 
@@ -344,7 +344,7 @@ def __post_init__() -> None
 
 Resolve the supplied profile before reading any sources.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L43-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L55-L60)
 
 ### particula.instruments.Instrument.available_operations
 
@@ -356,7 +356,7 @@ def available_operations(as_product: str) -> dict[str, dict]
 
 Describe registered operations compatible with a bound product.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L121-L123)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L138-L140)
 
 ### particula.instruments.Instrument.compatible_product
 
@@ -368,7 +368,7 @@ def compatible_product(contract: FieldContract) -> Measurement
 
 Choose a unique product that can fill a physical input role.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L104-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L121-L136)
 
 ### particula.instruments.Instrument.process
 
@@ -380,7 +380,7 @@ def process(operation: str, version: str) -> MeasurementProcess
 
 Look up a named measurement operation for explicit execution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L129-L131)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L146-L148)
 
 ### particula.instruments.Instrument.product
 
@@ -392,7 +392,7 @@ def product(name: str) -> Measurement
 
 Return the named product previously read for this instrument.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L100-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L117-L119)
 
 ### particula.instruments.Instrument.read
 
@@ -415,7 +415,7 @@ Read one export into memory using this instrument's profile.
 - (`Measurement`) — Measurement with scans in the profile's output units, source
 - (`Measurement`) — diagnostics and the import manifest.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L50-L98)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L62-L115)
 
 ### particula.instruments.Instrument.register_process
 
@@ -427,7 +427,7 @@ def register_process(process: MeasurementProcess) -> None
 
 Expose a trusted versioned process on this instrument's registry.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L125-L127)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L142-L144)
 
 ## particula.instruments.MobilitySizer
 
@@ -447,7 +447,7 @@ Read an electrical-mobility sizer export with a configurable profile.
 
 - `profile` (`ProfileSource`) (default: `'smps-aim'`) — Import profile accepted by Instrument. The default AIM number export uses mobility diameter in metres and number concentration per decade of diameter in particles per cubic metre.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/mobility_sizer.py#L11-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/mobility_sizer.py#L12-L22)
 
 ### particula.instruments.MobilitySizer.profile
 
@@ -457,7 +457,7 @@ Read an electrical-mobility sizer export with a configurable profile.
 profile: ProfileSource = 'smps-aim'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/mobility_sizer.py#L21-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/mobility_sizer.py#L22-L22)
 
 ### particula.instruments.MobilitySizer._products
 
@@ -469,7 +469,7 @@ _products: dict[str, Measurement] = field(default_factory=dict, init=False, repr
 
 Inherited from: `particula.instruments.instrument.Instrument`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L39-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L51-L53)
 
 ### particula.instruments.MobilitySizer.deployment
 
@@ -481,7 +481,7 @@ deployment: Deployment | None = field(default=None, kw_only=True)
 
 Inherited from: `particula.instruments.instrument.Instrument`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L46-L46)
 
 ### particula.instruments.MobilitySizer.reader
 
@@ -493,7 +493,7 @@ reader: str = field(default='delimited', kw_only=True)
 
 Inherited from: `particula.instruments.instrument.Instrument`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L50-L50)
 
 ### particula.instruments.MobilitySizer.registry
 
@@ -505,7 +505,7 @@ registry: OperationRegistry = field(default_factory=OperationRegistry, kw_only=T
 
 Inherited from: `particula.instruments.instrument.Instrument`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L35-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L47-L49)
 
 ### particula.instruments.MobilitySizer.__init__
 
@@ -529,7 +529,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Resolve the supplied profile before reading any sources.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L43-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L55-L60)
 
 ### particula.instruments.MobilitySizer.available_operations
 
@@ -543,7 +543,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Describe registered operations compatible with a bound product.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L121-L123)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L138-L140)
 
 ### particula.instruments.MobilitySizer.compatible_product
 
@@ -557,7 +557,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Choose a unique product that can fill a physical input role.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L104-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L121-L136)
 
 ### particula.instruments.MobilitySizer.process
 
@@ -571,7 +571,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Look up a named measurement operation for explicit execution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L129-L131)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L146-L148)
 
 ### particula.instruments.MobilitySizer.product
 
@@ -585,7 +585,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Return the named product previously read for this instrument.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L100-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L117-L119)
 
 ### particula.instruments.MobilitySizer.read
 
@@ -610,7 +610,7 @@ Read one export into memory using this instrument's profile.
 - (`Measurement`) — Measurement with scans in the profile's output units, source
 - (`Measurement`) — diagnostics and the import manifest.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L50-L98)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L62-L115)
 
 ### particula.instruments.MobilitySizer.register_process
 
@@ -624,7 +624,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Expose a trusted versioned process on this instrument's registry.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L125-L127)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L142-L144)
 
 ## particula.instruments.ParticleCounter
 
@@ -644,7 +644,7 @@ Read a particle counter export with a configurable profile.
 
 - `profile` (`ProfileSource`) (default: `'cpc-3010'`) — Import profile accepted by Instrument. The default 3010 logger profile reports detector count rate in counts per second and logger temperature in kelvin.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/particle_counter.py#L11-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/particle_counter.py#L12-L22)
 
 ### particula.instruments.ParticleCounter.profile
 
@@ -654,7 +654,7 @@ Read a particle counter export with a configurable profile.
 profile: ProfileSource = 'cpc-3010'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/particle_counter.py#L21-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/particle_counter.py#L22-L22)
 
 ### particula.instruments.ParticleCounter._products
 
@@ -666,7 +666,7 @@ _products: dict[str, Measurement] = field(default_factory=dict, init=False, repr
 
 Inherited from: `particula.instruments.instrument.Instrument`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L39-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L51-L53)
 
 ### particula.instruments.ParticleCounter.deployment
 
@@ -678,7 +678,7 @@ deployment: Deployment | None = field(default=None, kw_only=True)
 
 Inherited from: `particula.instruments.instrument.Instrument`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L46-L46)
 
 ### particula.instruments.ParticleCounter.reader
 
@@ -690,7 +690,7 @@ reader: str = field(default='delimited', kw_only=True)
 
 Inherited from: `particula.instruments.instrument.Instrument`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L50-L50)
 
 ### particula.instruments.ParticleCounter.registry
 
@@ -702,7 +702,7 @@ registry: OperationRegistry = field(default_factory=OperationRegistry, kw_only=T
 
 Inherited from: `particula.instruments.instrument.Instrument`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L35-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L47-L49)
 
 ### particula.instruments.ParticleCounter.__init__
 
@@ -726,7 +726,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Resolve the supplied profile before reading any sources.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L43-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L55-L60)
 
 ### particula.instruments.ParticleCounter.available_operations
 
@@ -740,7 +740,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Describe registered operations compatible with a bound product.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L121-L123)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L138-L140)
 
 ### particula.instruments.ParticleCounter.compatible_product
 
@@ -754,7 +754,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Choose a unique product that can fill a physical input role.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L104-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L121-L136)
 
 ### particula.instruments.ParticleCounter.process
 
@@ -768,7 +768,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Look up a named measurement operation for explicit execution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L129-L131)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L146-L148)
 
 ### particula.instruments.ParticleCounter.product
 
@@ -782,7 +782,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Return the named product previously read for this instrument.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L100-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L117-L119)
 
 ### particula.instruments.ParticleCounter.read
 
@@ -807,7 +807,7 @@ Read one export into memory using this instrument's profile.
 - (`Measurement`) — Measurement with scans in the profile's output units, source
 - (`Measurement`) — diagnostics and the import manifest.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L50-L98)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L62-L115)
 
 ### particula.instruments.ParticleCounter.register_process
 
@@ -821,7 +821,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Expose a trusted versioned process on this instrument's registry.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L125-L127)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L142-L144)
 
 ## particula.instruments.arm_environment_from_fields
 
@@ -936,7 +936,7 @@ or a supplied channel has unexpected dimensions or units.
 - (`Measurement`) — The profile holds the reported flow reference conditions and
 - (`Measurement`) — scalar spot area (m²). No dilution or absorption correction is applied.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L596-L749)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L611-L766)
 
 ## particula.instruments.read_arm_environment
 
@@ -983,7 +983,7 @@ Read dry size spectra or integrated properties from one ATom flight.
 - `ValueError` — The header, units, channels or diameter grid are
 incompatible with the supported AMP products.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/atom_amp.py#L137-L179)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/atom_amp.py#L138-L186)
 
 ## particula.instruments.read_earthdata_flight
 
@@ -1013,7 +1013,7 @@ Load an instrument time series or size spectrum from a NASA campaign.
 
 - `ValueError` — The campaign, instrument channels or grid are unsupported.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_flight.py#L209-L278)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_flight.py#L221-L298)
 
 ## particula.instruments.read_mobility_sizer
 
@@ -1042,7 +1042,7 @@ Read number spectra and verify the electrical-mobility diameter axis.
 
 - `ValueError` — The profile produces a different measurement type.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/mobility_sizer.py#L24-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/mobility_sizer.py#L25-L51)
 
 ## particula.instruments.read_particle_counter
 
@@ -1070,7 +1070,7 @@ Read a particle counter export and verify its count-rate field.
 
 - `ValueError` — The profile produces a different measurement type.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/particle_counter.py#L24-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/particle_counter.py#L25-L54)
 
 **Modules**
 

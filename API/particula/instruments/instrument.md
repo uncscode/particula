@@ -27,7 +27,7 @@ Read delimited exports that share one profile.
 
 - `ProfileError` — The profile cannot be loaded or fails validation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L17-L131)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L29-L148)
 
 ### particula.instruments.instrument.Instrument._products
 
@@ -37,7 +37,7 @@ Read delimited exports that share one profile.
 _products: dict[str, Measurement] = field(default_factory=dict, init=False, repr=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L39-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L51-L53)
 
 ### particula.instruments.instrument.Instrument.deployment
 
@@ -47,7 +47,7 @@ _products: dict[str, Measurement] = field(default_factory=dict, init=False, repr
 deployment: Deployment | None = field(default=None, kw_only=True)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L46-L46)
 
 ### particula.instruments.instrument.Instrument.profile
 
@@ -57,7 +57,7 @@ deployment: Deployment | None = field(default=None, kw_only=True)
 profile: ProfileSource
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L32-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L44-L44)
 
 ### particula.instruments.instrument.Instrument.reader
 
@@ -67,7 +67,7 @@ profile: ProfileSource
 reader: str = field(default='delimited', kw_only=True)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L50-L50)
 
 ### particula.instruments.instrument.Instrument.registry
 
@@ -77,7 +77,7 @@ reader: str = field(default='delimited', kw_only=True)
 registry: OperationRegistry = field(default_factory=OperationRegistry, kw_only=True)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L35-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L47-L49)
 
 ### particula.instruments.instrument.Instrument.__init__
 
@@ -99,7 +99,7 @@ def __post_init__() -> None
 
 Resolve the supplied profile before reading any sources.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L43-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L55-L60)
 
 ### particula.instruments.instrument.Instrument.available_operations
 
@@ -111,7 +111,7 @@ def available_operations(as_product: str) -> dict[str, dict]
 
 Describe registered operations compatible with a bound product.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L121-L123)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L138-L140)
 
 ### particula.instruments.instrument.Instrument.compatible_product
 
@@ -123,7 +123,7 @@ def compatible_product(contract: FieldContract) -> Measurement
 
 Choose a unique product that can fill a physical input role.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L104-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L121-L136)
 
 ### particula.instruments.instrument.Instrument.process
 
@@ -135,7 +135,7 @@ def process(operation: str, version: str) -> MeasurementProcess
 
 Look up a named measurement operation for explicit execution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L129-L131)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L146-L148)
 
 ### particula.instruments.instrument.Instrument.product
 
@@ -147,7 +147,7 @@ def product(name: str) -> Measurement
 
 Return the named product previously read for this instrument.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L100-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L117-L119)
 
 ### particula.instruments.instrument.Instrument.read
 
@@ -170,7 +170,7 @@ Read one export into memory using this instrument's profile.
 - (`Measurement`) — Measurement with scans in the profile's output units, source
 - (`Measurement`) — diagnostics and the import manifest.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L50-L98)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L62-L115)
 
 ### particula.instruments.instrument.Instrument.register_process
 
@@ -182,4 +182,16 @@ def register_process(process: MeasurementProcess) -> None
 
 Expose a trusted versioned process on this instrument's registry.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L125-L127)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L142-L144)
+
+## particula.instruments.instrument._mark_profile
+
+*function*
+
+```python
+def _mark_profile(product: Measurement) -> None
+```
+
+Match complete built-in profiles, including units and axis metadata.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L19-L26)

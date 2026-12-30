@@ -16,7 +16,7 @@ class FlightNumberDistribution
 
 Dry diameter bins and number per bin per m³ at 0 °C and 1013 hPa.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L12-L24)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L14-L26)
 
 ### particula.instruments.earthdata_intercomparison.FlightNumberDistribution.diameter_m
 
@@ -26,7 +26,7 @@ Dry diameter bins and number per bin per m³ at 0 °C and 1013 hPa.
 diameter_m: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L21-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L23-L23)
 
 ### particula.instruments.earthdata_intercomparison.FlightNumberDistribution.edges_m
 
@@ -36,7 +36,7 @@ diameter_m: np.ndarray
 edges_m: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L22-L22)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L24-L24)
 
 ### particula.instruments.earthdata_intercomparison.FlightNumberDistribution.latitude
 
@@ -46,7 +46,7 @@ edges_m: np.ndarray
 latitude: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L18-L18)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L20-L20)
 
 ### particula.instruments.earthdata_intercomparison.FlightNumberDistribution.longitude
 
@@ -56,7 +56,7 @@ latitude: np.ndarray
 longitude: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L19-L19)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L21-L21)
 
 ### particula.instruments.earthdata_intercomparison.FlightNumberDistribution.number_per_bin_m3
 
@@ -66,7 +66,7 @@ longitude: np.ndarray
 number_per_bin_m3: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L23-L23)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L25-L25)
 
 ### particula.instruments.earthdata_intercomparison.FlightNumberDistribution.origin
 
@@ -76,7 +76,7 @@ number_per_bin_m3: np.ndarray
 origin: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L16-L16)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L18-L18)
 
 ### particula.instruments.earthdata_intercomparison.FlightNumberDistribution.pressure_pa
 
@@ -86,7 +86,7 @@ origin: str
 pressure_pa: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L20-L20)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L22-L22)
 
 ### particula.instruments.earthdata_intercomparison.FlightNumberDistribution.sources
 
@@ -96,7 +96,7 @@ pressure_pa: np.ndarray
 sources: tuple[Path, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L24-L24)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L26-L26)
 
 ### particula.instruments.earthdata_intercomparison.FlightNumberDistribution.time_utc
 
@@ -106,7 +106,7 @@ sources: tuple[Path, ...]
 time_utc: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L17-L17)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L19-L19)
 
 ### particula.instruments.earthdata_intercomparison.FlightNumberDistribution.__init__
 
@@ -128,7 +128,7 @@ def _check_model_bins(names, grid, data)
 
 Check the 40 ordered APM channels, including known repeated labels.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L46-L73)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L48-L75)
 
 ## particula.instruments.earthdata_intercomparison._check_window
 
@@ -140,7 +140,7 @@ def _check_window(rows: slice) -> None
 
 Require nonnegative scan indices and contiguous, forward sampling.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L76-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L78-L86)
 
 ## particula.instruments.earthdata_intercomparison._rows
 
@@ -152,7 +152,7 @@ def _rows(path, window, *, tabular)
 
 Read the column header and a contiguous window of flight data rows.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L27-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L29-L45)
 
 ## particula.instruments.earthdata_intercomparison.read_atom_intercomparison
 
@@ -183,4 +183,4 @@ Read observed or collocated CAM5/GEOS APM spectra on native dry bins.
 - `ValueError` — The file, companion grid, scan selection or deployment
 cannot be matched to the expected layout.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L87-L191)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L89-L195)

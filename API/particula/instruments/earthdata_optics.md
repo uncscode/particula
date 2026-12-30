@@ -14,7 +14,7 @@ Read native-grid aerosol diagnostics from local MAIAC or MERRA-2 files.
 _FULL_AXIS = slice(None)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L11-L11)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L13-L13)
 
 ## particula.instruments.earthdata_optics._MERRA_DIAGNOSTICS
 
@@ -24,7 +24,7 @@ _FULL_AXIS = slice(None)
 _MERRA_DIAGNOSTICS = {'TOTEXTTAU': '1', : {species + measure: units for species in ('BC', 'OC', 'DU', 'SS', 'SO4') for (measure, units) in (('SMASS', 'kg m-3'), ('CMASS', 'kg m-2'))}}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L193-L200)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L196-L203)
 
 ## particula.instruments.earthdata_optics.ColumnOpticalDepth
 
@@ -42,7 +42,7 @@ HDF-EOS grid definition. MERRA-2 supplies latitude and longitude centers
 in degrees. time_utc is the archive timestamp for the identified overpass
 or averaging period. The source path links to the download receipt.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L14-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L16-L39)
 
 ### particula.instruments.earthdata_optics.ColumnOpticalDepth.axes
 
@@ -52,7 +52,7 @@ or averaging period. The source path links to the download receipt.
 axes: tuple[str, str]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L28-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L30-L30)
 
 ### particula.instruments.earthdata_optics.ColumnOpticalDepth.grid_metadata
 
@@ -62,7 +62,7 @@ axes: tuple[str, str]
 grid_metadata: str | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L37-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L39-L39)
 
 ### particula.instruments.earthdata_optics.ColumnOpticalDepth.quality_flags
 
@@ -72,7 +72,7 @@ grid_metadata: str | None
 quality_flags: np.ndarray | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L36-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L38-L38)
 
 ### particula.instruments.earthdata_optics.ColumnOpticalDepth.short_name
 
@@ -82,7 +82,7 @@ quality_flags: np.ndarray | None
 short_name: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L32-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L34-L34)
 
 ### particula.instruments.earthdata_optics.ColumnOpticalDepth.source
 
@@ -92,7 +92,7 @@ short_name: str
 source: Path
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L31-L31)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L33-L33)
 
 ### particula.instruments.earthdata_optics.ColumnOpticalDepth.time_support
 
@@ -102,7 +102,7 @@ source: Path
 time_support: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L30-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L32-L32)
 
 ### particula.instruments.earthdata_optics.ColumnOpticalDepth.time_utc
 
@@ -112,7 +112,7 @@ time_support: str
 time_utc: datetime
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L29-L29)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L31-L31)
 
 ### particula.instruments.earthdata_optics.ColumnOpticalDepth.values
 
@@ -122,7 +122,7 @@ time_utc: datetime
 values: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L25-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L27-L27)
 
 ### particula.instruments.earthdata_optics.ColumnOpticalDepth.variable
 
@@ -132,7 +132,7 @@ values: np.ndarray
 variable: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L36-L36)
 
 ### particula.instruments.earthdata_optics.ColumnOpticalDepth.version
 
@@ -142,7 +142,7 @@ variable: str
 version: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L33-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L35-L35)
 
 ### particula.instruments.earthdata_optics.ColumnOpticalDepth.wavelength_nm
 
@@ -152,7 +152,7 @@ version: str
 wavelength_nm: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L35-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L37-L37)
 
 ### particula.instruments.earthdata_optics.ColumnOpticalDepth.x
 
@@ -162,7 +162,7 @@ wavelength_nm: float
 x: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L27-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L29-L29)
 
 ### particula.instruments.earthdata_optics.ColumnOpticalDepth.y
 
@@ -172,7 +172,7 @@ x: np.ndarray
 y: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L28-L28)
 
 ### particula.instruments.earthdata_optics.ColumnOpticalDepth.__init__
 
@@ -194,7 +194,7 @@ class Merra2AerosolField
 
 One 2-D grid window in native SI units at a model time and level.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L142-L157)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L145-L160)
 
 ### particula.instruments.earthdata_optics.Merra2AerosolField.latitude
 
@@ -204,7 +204,7 @@ One 2-D grid window in native SI units at a model time and level.
 latitude: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L147-L147)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L150-L150)
 
 ### particula.instruments.earthdata_optics.Merra2AerosolField.long_name
 
@@ -214,7 +214,7 @@ latitude: np.ndarray
 long_name: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L157-L157)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L160-L160)
 
 ### particula.instruments.earthdata_optics.Merra2AerosolField.longitude
 
@@ -224,7 +224,7 @@ long_name: str
 longitude: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L148-L148)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L151-L151)
 
 ### particula.instruments.earthdata_optics.Merra2AerosolField.model_level
 
@@ -234,7 +234,7 @@ longitude: np.ndarray
 model_level: float | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L156-L156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L159-L159)
 
 ### particula.instruments.earthdata_optics.Merra2AerosolField.short_name
 
@@ -244,7 +244,7 @@ model_level: float | None
 short_name: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L152-L152)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L155-L155)
 
 ### particula.instruments.earthdata_optics.Merra2AerosolField.source
 
@@ -254,7 +254,7 @@ short_name: str
 source: Path
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L151-L151)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L154-L154)
 
 ### particula.instruments.earthdata_optics.Merra2AerosolField.time_support
 
@@ -264,7 +264,7 @@ source: Path
 time_support: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L150-L150)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L153-L153)
 
 ### particula.instruments.earthdata_optics.Merra2AerosolField.time_utc
 
@@ -274,7 +274,7 @@ time_support: str
 time_utc: datetime
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L149-L149)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L152-L152)
 
 ### particula.instruments.earthdata_optics.Merra2AerosolField.units
 
@@ -284,7 +284,7 @@ time_utc: datetime
 units: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L155-L155)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L158-L158)
 
 ### particula.instruments.earthdata_optics.Merra2AerosolField.values
 
@@ -294,7 +294,7 @@ units: str
 values: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L146-L146)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L149-L149)
 
 ### particula.instruments.earthdata_optics.Merra2AerosolField.variable
 
@@ -304,7 +304,7 @@ values: np.ndarray
 variable: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L154-L154)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L157-L157)
 
 ### particula.instruments.earthdata_optics.Merra2AerosolField.version
 
@@ -314,7 +314,7 @@ variable: str
 version: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L153-L153)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L156-L156)
 
 ### particula.instruments.earthdata_optics.Merra2AerosolField.__init__
 
@@ -336,7 +336,7 @@ def _merra_timestamp(coord, index)
 
 Decode a valid MERRA-2 time coordinate as a UTC datetime.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L160-L190)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L163-L193)
 
 ## particula.instruments.earthdata_optics._subset
 
@@ -348,7 +348,7 @@ def _subset(shape, index, rows, columns)
 
 Check the time or orbit index and resolve the two spatial slices.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L50-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L52-L56)
 
 ## particula.instruments.earthdata_optics._window
 
@@ -360,7 +360,7 @@ def _window(selection: slice, size: int) -> slice
 
 Resolve a contiguous nonempty selection in native grid coordinates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L40-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L42-L49)
 
 ## particula.instruments.earthdata_optics.read_maiac_aod
 
@@ -385,7 +385,7 @@ Read clear-land, best-quality MCD19A2.061 optical depth at 550 nm.
 - (`ColumnOpticalDepth`) — and native grid metadata. Rejected pixels have NaN AOD and retain
 - (`ColumnOpticalDepth`) — the original packed quality flags.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L57-L139)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L59-L142)
 
 ## particula.instruments.earthdata_optics.read_merra2_aod
 
@@ -410,7 +410,7 @@ Read hourly or monthly MERRA-2 total extinction optical depth at 550 nm.
 - (`ColumnOpticalDepth`) — degrees, with the archive UTC timestamp and averaging period.
 - (`ColumnOpticalDepth`) — Missing cells are NaN.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L298-L339)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L301-L342)
 
 ## particula.instruments.earthdata_optics.read_merra2_diagnostic
 
@@ -442,4 +442,4 @@ Read one MERRA-2 version 5.12.4 aerosol field on its native grid.
 - `ValueError` — Product version, variable, units, axes or indices
 disagree with the selected diagnostic.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L203-L295)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L206-L298)

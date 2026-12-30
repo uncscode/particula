@@ -14,7 +14,7 @@ Read local ARM NetCDF aerosol observations into measurement products.
 _ACSM_STREAMS = {'aosacsm.b1', 'aosacsmtofspec.b1'}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L27-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L28-L28)
 
 ## particula.instruments.arm_aerosol._LENGTH
 
@@ -24,7 +24,17 @@ _ACSM_STREAMS = {'aosacsm.b1', 'aosacsmtofspec.b1'}
 _LENGTH = {'nm': 1e-09, 'um': 1e-06, 'm': 1.0}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L53-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L68-L68)
+
+## particula.instruments.arm_aerosol._MEASUREMENTS
+
+*attribute* · *module attribute*
+
+```python
+_MEASUREMENTS = {'aoscpcf.b1': 'instrument.cpc', 'aoscpcuf.b1': 'instrument.cpc', 'aosccn1col.b1': 'instrument.ccn', 'aosccn2cola.b1': 'instrument.ccn', 'aosccn2colb.b1': 'instrument.ccn', 'aossmps.b1': 'instrument.smps', 'aosnanosmps.b1': 'instrument.smps', 'aosaps.b1': 'instrument.aps', 'aosuhsas.b1': 'instrument.uhsas', 'aafpcasp.b1': 'instrument.pcasp', _SP2_STREAM: 'instrument.arm.sp2', 'aaffims.b1': 'instrument.arm.fims.normalization'}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L31-L44)
 
 ## particula.instruments.arm_aerosol._POPS_STREAM
 
@@ -34,7 +44,7 @@ _LENGTH = {'nm': 1e-09, 'um': 1e-06, 'm': 1.0}
 _POPS_STREAM = 'microaospops1m.b1'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L29-L29)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L30-L30)
 
 ## particula.instruments.arm_aerosol._PROFILES
 
@@ -44,7 +54,7 @@ _POPS_STREAM = 'microaospops1m.b1'
 _PROFILES = {item.stream: item for item in ARM_AEROSOL_INSTRUMENTS}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L27-L27)
 
 ## particula.instruments.arm_aerosol._SP2_STREAM
 
@@ -54,7 +64,7 @@ _PROFILES = {item.stream: item for item in ARM_AEROSOL_INSTRUMENTS}
 _SP2_STREAM = 'aossp2bc60s.b1'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L28-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L29-L29)
 
 ## particula.instruments.arm_aerosol._UNITS
 
@@ -64,7 +74,7 @@ _SP2_STREAM = 'aossp2bc60s.b1'
 _UNITS = {'m-3': ('1/m^3', 1.0, 0.0), '1/cm^3': ('1/m^3', 1000000.0, 0.0), 'ug/m^3': ('kg/m^3', 1e-09, 0.0), 'ng/m^3': ('kg/m^3', 1e-12, 0.0), 'ng m-3': ('kg/m^3', 1e-12, 0.0), '1/Mm': ('1/m', 1e-06, 0.0), 'Mm-1': ('1/m', 1e-06, 0.0), '%': ('1', 0.01, 0.0), 'nm': ('m', 1e-09, 0.0), 's': ('s', 1.0, 0.0), 'L/min': ('m^3/s', 0.001 / 60, 0.0), 'liter/min': ('m^3/s', 0.001 / 60, 0.0), 'count': ('count', 1.0, 0.0), 'unitless': ('1', 1.0, 0.0), '1': ('1', 1.0, 0.0), 'Pa': ('Pa', 1.0, 0.0), 'hPa': ('Pa', 100.0, 0.0), 'torr': ('Pa', torr, 0.0), 'K': ('K', 1.0, 0.0), 'degC': ('K', 1.0, zero_Celsius)}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L31-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L46-L67)
 
 ## particula.instruments.arm_aerosol._acsm_context
 
@@ -76,7 +86,7 @@ def _acsm_context(dataset, stream, columns, context)
 
 Keep efficiencies and both time cell edges attached to each scan.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L266-L303)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L281-L318)
 
 ## particula.instruments.arm_aerosol._acsm_metadata
 
@@ -88,7 +98,7 @@ def _acsm_metadata(mass, flag)
 
 Keep the file's QC definitions and corresponding stored mass limits.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L334-L358)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L349-L373)
 
 ## particula.instruments.arm_aerosol._attribute_value
 
@@ -100,7 +110,7 @@ def _attribute_value(value)
 
 Convert classic and NetCDF-4 attributes to portable manifest values.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L253-L263)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L268-L278)
 
 ## particula.instruments.arm_aerosol._channel_metadata
 
@@ -112,7 +122,7 @@ def _channel_metadata(variable, channel)
 
 Keep source wavelengths, reference conditions and instrument states.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L521-L555)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L536-L570)
 
 ## particula.instruments.arm_aerosol._channel_slice
 
@@ -122,7 +132,7 @@ Keep source wavelengths, reference conditions and instrument states.
 def _channel_slice(channel, instrument, variables)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L213-L229)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L228-L244)
 
 ## particula.instruments.arm_aerosol._column
 
@@ -132,7 +142,7 @@ def _channel_slice(channel, instrument, variables)
 def _column(name, array, dtype)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L232-L238)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L247-L253)
 
 ## particula.instruments.arm_aerosol._flag_metadata
 
@@ -144,7 +154,7 @@ def _flag_metadata(variable)
 
 Keep the source codes paired with their instrument-specific meanings.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L506-L518)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L521-L533)
 
 ## particula.instruments.arm_aerosol._grid
 
@@ -154,7 +164,7 @@ Keep the source codes paired with their instrument-specific meanings.
 def _grid(variables, instrument)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L182-L210)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L197-L225)
 
 ## particula.instruments.arm_aerosol._indeterminate_bits
 
@@ -166,7 +176,7 @@ def _indeterminate_bits(attributes)
 
 ARM numbers the bits of an ACSM integer flag from one.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L361-L369)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L376-L384)
 
 ## particula.instruments.arm_aerosol._instrument_context
 
@@ -178,7 +188,19 @@ def _instrument_context(dataset, profile, columns, context)
 
 Keep instrument-specific timing, calibration and spot geometry.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L394-L421)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L409-L436)
+
+## particula.instruments.arm_aerosol._mark_measurement
+
+*function*
+
+```python
+def _mark_measurement(stream: str, profile: dict) -> None
+```
+
+Distinguish reported spectra from local per-bin normalization.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L769-L780)
 
 ## particula.instruments.arm_aerosol._open
 
@@ -188,7 +210,7 @@ Keep instrument-specific timing, calibration and spot geometry.
 def _open(path)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L56-L72)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L71-L87)
 
 ## particula.instruments.arm_aerosol._profile
 
@@ -200,7 +222,7 @@ def _profile(stream, keep_indeterminate)
 
 Include stream-specific screening in the measurement identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L582-L593)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L597-L608)
 
 ## particula.instruments.arm_aerosol._quality_flags
 
@@ -212,7 +234,7 @@ def _quality_flags(variables, name, dims, index)
 
 Read one QC code per observation or a separate code per channel.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L241-L250)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L256-L265)
 
 ## particula.instruments.arm_aerosol._read_channel
 
@@ -222,7 +244,7 @@ Read one QC code per observation or a separate code per channel.
 def _read_channel(variables, instrument: ArmAerosolInstrument, channel: Channel, grid, *, keep_indeterminate)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L444-L503)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L459-L518)
 
 ## particula.instruments.arm_aerosol._screened_values
 
@@ -234,7 +256,7 @@ def _screened_values(variables, name, dims, index, *, require_qc=False, allowed_
 
 Mask a field using its own QC and retain the source codes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L372-L391)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L387-L406)
 
 ## particula.instruments.arm_aerosol._select_pops_calibration
 
@@ -246,7 +268,7 @@ def _select_pops_calibration(instrument, variables, profile, requested)
 
 Pair one POPS spectrum with its grid and retain ARM's source text.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L102-L145)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L117-L160)
 
 ## particula.instruments.arm_aerosol._select_sp2
 
@@ -258,7 +280,7 @@ def _select_sp2(instrument, dod_version, variables)
 
 Select the available SP2 channels and their revision-specific QC.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L424-L441)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L439-L456)
 
 ## particula.instruments.arm_aerosol._sp2_grid
 
@@ -270,7 +292,7 @@ def _sp2_grid(variables)
 
 Keep ARM's size limits without inventing a diameter or median.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L148-L179)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L163-L194)
 
 ## particula.instruments.arm_aerosol._spot_area
 
@@ -282,7 +304,7 @@ def _spot_area(variable, stream)
 
 Decode the file-wide filter spot area once, outside the scan schema.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L558-L579)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L573-L594)
 
 ## particula.instruments.arm_aerosol._stream
 
@@ -292,7 +314,7 @@ Decode the file-wide filter spot area once, outside the scan schema.
 def _stream(dataset, path, requested)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L75-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L90-L114)
 
 ## particula.instruments.arm_aerosol._time_bounds
 
@@ -304,7 +326,7 @@ def _time_bounds(variables, columns, context, timing)
 
 Keep source interval edges and units without moving scan timestamps.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L306-L331)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L321-L346)
 
 ## particula.instruments.arm_aerosol.read_arm_aerosol
 
@@ -353,4 +375,4 @@ or a supplied channel has unexpected dimensions or units.
 - (`Measurement`) — The profile holds the reported flow reference conditions and
 - (`Measurement`) — scalar spot area (m²). No dilution or absorption correction is applied.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L596-L749)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L611-L766)

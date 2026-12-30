@@ -215951,7 +215951,7 @@ Read delimited exports that share one profile.
 
 - `ProfileError` — The profile cannot be loaded or fails validation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L17-L131)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L29-L148)
 
 ### particula.instruments.Instrument._products
 
@@ -215961,7 +215961,7 @@ Read delimited exports that share one profile.
 _products: dict[str, Measurement] = field(default_factory=dict, init=False, repr=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L39-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L51-L53)
 
 ### particula.instruments.Instrument.deployment
 
@@ -215971,7 +215971,7 @@ _products: dict[str, Measurement] = field(default_factory=dict, init=False, repr
 deployment: Deployment | None = field(default=None, kw_only=True)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L46-L46)
 
 ### particula.instruments.Instrument.profile
 
@@ -215981,7 +215981,7 @@ deployment: Deployment | None = field(default=None, kw_only=True)
 profile: ProfileSource
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L32-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L44-L44)
 
 ### particula.instruments.Instrument.reader
 
@@ -215991,7 +215991,7 @@ profile: ProfileSource
 reader: str = field(default='delimited', kw_only=True)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L50-L50)
 
 ### particula.instruments.Instrument.registry
 
@@ -216001,7 +216001,7 @@ reader: str = field(default='delimited', kw_only=True)
 registry: OperationRegistry = field(default_factory=OperationRegistry, kw_only=True)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L35-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L47-L49)
 
 ### particula.instruments.Instrument.__init__
 
@@ -216023,7 +216023,7 @@ def __post_init__() -> None
 
 Resolve the supplied profile before reading any sources.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L43-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L55-L60)
 
 ### particula.instruments.Instrument.available_operations
 
@@ -216035,7 +216035,7 @@ def available_operations(as_product: str) -> dict[str, dict]
 
 Describe registered operations compatible with a bound product.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L121-L123)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L138-L140)
 
 ### particula.instruments.Instrument.compatible_product
 
@@ -216047,7 +216047,7 @@ def compatible_product(contract: FieldContract) -> Measurement
 
 Choose a unique product that can fill a physical input role.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L104-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L121-L136)
 
 ### particula.instruments.Instrument.process
 
@@ -216059,7 +216059,7 @@ def process(operation: str, version: str) -> MeasurementProcess
 
 Look up a named measurement operation for explicit execution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L129-L131)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L146-L148)
 
 ### particula.instruments.Instrument.product
 
@@ -216071,7 +216071,7 @@ def product(name: str) -> Measurement
 
 Return the named product previously read for this instrument.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L100-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L117-L119)
 
 ### particula.instruments.Instrument.read
 
@@ -216094,7 +216094,7 @@ Read one export into memory using this instrument's profile.
 - (`Measurement`) — Measurement with scans in the profile's output units, source
 - (`Measurement`) — diagnostics and the import manifest.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L50-L98)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L62-L115)
 
 ### particula.instruments.Instrument.register_process
 
@@ -216106,7 +216106,7 @@ def register_process(process: MeasurementProcess) -> None
 
 Expose a trusted versioned process on this instrument's registry.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L125-L127)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L142-L144)
 
 ## particula.instruments.MobilitySizer
 
@@ -216126,7 +216126,7 @@ Read an electrical-mobility sizer export with a configurable profile.
 
 - `profile` (`ProfileSource`) (default: `'smps-aim'`) — Import profile accepted by Instrument. The default AIM number export uses mobility diameter in metres and number concentration per decade of diameter in particles per cubic metre.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/mobility_sizer.py#L11-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/mobility_sizer.py#L12-L22)
 
 ### particula.instruments.MobilitySizer.profile
 
@@ -216136,7 +216136,7 @@ Read an electrical-mobility sizer export with a configurable profile.
 profile: ProfileSource = 'smps-aim'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/mobility_sizer.py#L21-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/mobility_sizer.py#L22-L22)
 
 ### particula.instruments.MobilitySizer._products
 
@@ -216148,7 +216148,7 @@ _products: dict[str, Measurement] = field(default_factory=dict, init=False, repr
 
 Inherited from: `particula.instruments.instrument.Instrument`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L39-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L51-L53)
 
 ### particula.instruments.MobilitySizer.deployment
 
@@ -216160,7 +216160,7 @@ deployment: Deployment | None = field(default=None, kw_only=True)
 
 Inherited from: `particula.instruments.instrument.Instrument`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L46-L46)
 
 ### particula.instruments.MobilitySizer.reader
 
@@ -216172,7 +216172,7 @@ reader: str = field(default='delimited', kw_only=True)
 
 Inherited from: `particula.instruments.instrument.Instrument`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L50-L50)
 
 ### particula.instruments.MobilitySizer.registry
 
@@ -216184,7 +216184,7 @@ registry: OperationRegistry = field(default_factory=OperationRegistry, kw_only=T
 
 Inherited from: `particula.instruments.instrument.Instrument`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L35-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L47-L49)
 
 ### particula.instruments.MobilitySizer.__init__
 
@@ -216208,7 +216208,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Resolve the supplied profile before reading any sources.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L43-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L55-L60)
 
 ### particula.instruments.MobilitySizer.available_operations
 
@@ -216222,7 +216222,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Describe registered operations compatible with a bound product.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L121-L123)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L138-L140)
 
 ### particula.instruments.MobilitySizer.compatible_product
 
@@ -216236,7 +216236,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Choose a unique product that can fill a physical input role.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L104-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L121-L136)
 
 ### particula.instruments.MobilitySizer.process
 
@@ -216250,7 +216250,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Look up a named measurement operation for explicit execution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L129-L131)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L146-L148)
 
 ### particula.instruments.MobilitySizer.product
 
@@ -216264,7 +216264,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Return the named product previously read for this instrument.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L100-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L117-L119)
 
 ### particula.instruments.MobilitySizer.read
 
@@ -216289,7 +216289,7 @@ Read one export into memory using this instrument's profile.
 - (`Measurement`) — Measurement with scans in the profile's output units, source
 - (`Measurement`) — diagnostics and the import manifest.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L50-L98)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L62-L115)
 
 ### particula.instruments.MobilitySizer.register_process
 
@@ -216303,7 +216303,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Expose a trusted versioned process on this instrument's registry.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L125-L127)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L142-L144)
 
 ## particula.instruments.ParticleCounter
 
@@ -216323,7 +216323,7 @@ Read a particle counter export with a configurable profile.
 
 - `profile` (`ProfileSource`) (default: `'cpc-3010'`) — Import profile accepted by Instrument. The default 3010 logger profile reports detector count rate in counts per second and logger temperature in kelvin.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/particle_counter.py#L11-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/particle_counter.py#L12-L22)
 
 ### particula.instruments.ParticleCounter.profile
 
@@ -216333,7 +216333,7 @@ Read a particle counter export with a configurable profile.
 profile: ProfileSource = 'cpc-3010'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/particle_counter.py#L21-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/particle_counter.py#L22-L22)
 
 ### particula.instruments.ParticleCounter._products
 
@@ -216345,7 +216345,7 @@ _products: dict[str, Measurement] = field(default_factory=dict, init=False, repr
 
 Inherited from: `particula.instruments.instrument.Instrument`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L39-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L51-L53)
 
 ### particula.instruments.ParticleCounter.deployment
 
@@ -216357,7 +216357,7 @@ deployment: Deployment | None = field(default=None, kw_only=True)
 
 Inherited from: `particula.instruments.instrument.Instrument`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L46-L46)
 
 ### particula.instruments.ParticleCounter.reader
 
@@ -216369,7 +216369,7 @@ reader: str = field(default='delimited', kw_only=True)
 
 Inherited from: `particula.instruments.instrument.Instrument`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L50-L50)
 
 ### particula.instruments.ParticleCounter.registry
 
@@ -216381,7 +216381,7 @@ registry: OperationRegistry = field(default_factory=OperationRegistry, kw_only=T
 
 Inherited from: `particula.instruments.instrument.Instrument`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L35-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L47-L49)
 
 ### particula.instruments.ParticleCounter.__init__
 
@@ -216405,7 +216405,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Resolve the supplied profile before reading any sources.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L43-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L55-L60)
 
 ### particula.instruments.ParticleCounter.available_operations
 
@@ -216419,7 +216419,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Describe registered operations compatible with a bound product.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L121-L123)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L138-L140)
 
 ### particula.instruments.ParticleCounter.compatible_product
 
@@ -216433,7 +216433,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Choose a unique product that can fill a physical input role.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L104-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L121-L136)
 
 ### particula.instruments.ParticleCounter.process
 
@@ -216447,7 +216447,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Look up a named measurement operation for explicit execution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L129-L131)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L146-L148)
 
 ### particula.instruments.ParticleCounter.product
 
@@ -216461,7 +216461,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Return the named product previously read for this instrument.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L100-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L117-L119)
 
 ### particula.instruments.ParticleCounter.read
 
@@ -216486,7 +216486,7 @@ Read one export into memory using this instrument's profile.
 - (`Measurement`) — Measurement with scans in the profile's output units, source
 - (`Measurement`) — diagnostics and the import manifest.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L50-L98)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L62-L115)
 
 ### particula.instruments.ParticleCounter.register_process
 
@@ -216500,7 +216500,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Expose a trusted versioned process on this instrument's registry.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L125-L127)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L142-L144)
 
 ## particula.instruments.arm_environment_from_fields
 
@@ -216615,7 +216615,7 @@ or a supplied channel has unexpected dimensions or units.
 - (`Measurement`) — The profile holds the reported flow reference conditions and
 - (`Measurement`) — scalar spot area (m²). No dilution or absorption correction is applied.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L596-L749)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L611-L766)
 
 ## particula.instruments.read_arm_environment
 
@@ -216662,7 +216662,7 @@ Read dry size spectra or integrated properties from one ATom flight.
 - `ValueError` — The header, units, channels or diameter grid are
 incompatible with the supported AMP products.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/atom_amp.py#L137-L179)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/atom_amp.py#L138-L186)
 
 ## particula.instruments.read_earthdata_flight
 
@@ -216692,7 +216692,7 @@ Load an instrument time series or size spectrum from a NASA campaign.
 
 - `ValueError` — The campaign, instrument channels or grid are unsupported.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_flight.py#L209-L278)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_flight.py#L221-L298)
 
 ## particula.instruments.read_mobility_sizer
 
@@ -216721,7 +216721,7 @@ Read number spectra and verify the electrical-mobility diameter axis.
 
 - `ValueError` — The profile produces a different measurement type.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/mobility_sizer.py#L24-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/mobility_sizer.py#L25-L51)
 
 ## particula.instruments.read_particle_counter
 
@@ -216749,7 +216749,7 @@ Read a particle counter export and verify its count-rate field.
 
 - `ValueError` — The profile produces a different measurement type.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/particle_counter.py#L24-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/particle_counter.py#L25-L54)
 
 **Modules**
 
@@ -217116,7 +217116,7 @@ Read local ARM NetCDF aerosol observations into measurement products.
 _ACSM_STREAMS = {'aosacsm.b1', 'aosacsmtofspec.b1'}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L27-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L28-L28)
 
 ## particula.instruments.arm_aerosol._LENGTH
 
@@ -217126,7 +217126,17 @@ _ACSM_STREAMS = {'aosacsm.b1', 'aosacsmtofspec.b1'}
 _LENGTH = {'nm': 1e-09, 'um': 1e-06, 'm': 1.0}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L53-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L68-L68)
+
+## particula.instruments.arm_aerosol._MEASUREMENTS
+
+*attribute* · *module attribute*
+
+```python
+_MEASUREMENTS = {'aoscpcf.b1': 'instrument.cpc', 'aoscpcuf.b1': 'instrument.cpc', 'aosccn1col.b1': 'instrument.ccn', 'aosccn2cola.b1': 'instrument.ccn', 'aosccn2colb.b1': 'instrument.ccn', 'aossmps.b1': 'instrument.smps', 'aosnanosmps.b1': 'instrument.smps', 'aosaps.b1': 'instrument.aps', 'aosuhsas.b1': 'instrument.uhsas', 'aafpcasp.b1': 'instrument.pcasp', _SP2_STREAM: 'instrument.arm.sp2', 'aaffims.b1': 'instrument.arm.fims.normalization'}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L31-L44)
 
 ## particula.instruments.arm_aerosol._POPS_STREAM
 
@@ -217136,7 +217146,7 @@ _LENGTH = {'nm': 1e-09, 'um': 1e-06, 'm': 1.0}
 _POPS_STREAM = 'microaospops1m.b1'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L29-L29)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L30-L30)
 
 ## particula.instruments.arm_aerosol._PROFILES
 
@@ -217146,7 +217156,7 @@ _POPS_STREAM = 'microaospops1m.b1'
 _PROFILES = {item.stream: item for item in ARM_AEROSOL_INSTRUMENTS}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L27-L27)
 
 ## particula.instruments.arm_aerosol._SP2_STREAM
 
@@ -217156,7 +217166,7 @@ _PROFILES = {item.stream: item for item in ARM_AEROSOL_INSTRUMENTS}
 _SP2_STREAM = 'aossp2bc60s.b1'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L28-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L29-L29)
 
 ## particula.instruments.arm_aerosol._UNITS
 
@@ -217166,7 +217176,7 @@ _SP2_STREAM = 'aossp2bc60s.b1'
 _UNITS = {'m-3': ('1/m^3', 1.0, 0.0), '1/cm^3': ('1/m^3', 1000000.0, 0.0), 'ug/m^3': ('kg/m^3', 1e-09, 0.0), 'ng/m^3': ('kg/m^3', 1e-12, 0.0), 'ng m-3': ('kg/m^3', 1e-12, 0.0), '1/Mm': ('1/m', 1e-06, 0.0), 'Mm-1': ('1/m', 1e-06, 0.0), '%': ('1', 0.01, 0.0), 'nm': ('m', 1e-09, 0.0), 's': ('s', 1.0, 0.0), 'L/min': ('m^3/s', 0.001 / 60, 0.0), 'liter/min': ('m^3/s', 0.001 / 60, 0.0), 'count': ('count', 1.0, 0.0), 'unitless': ('1', 1.0, 0.0), '1': ('1', 1.0, 0.0), 'Pa': ('Pa', 1.0, 0.0), 'hPa': ('Pa', 100.0, 0.0), 'torr': ('Pa', torr, 0.0), 'K': ('K', 1.0, 0.0), 'degC': ('K', 1.0, zero_Celsius)}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L31-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L46-L67)
 
 ## particula.instruments.arm_aerosol._acsm_context
 
@@ -217178,7 +217188,7 @@ def _acsm_context(dataset, stream, columns, context)
 
 Keep efficiencies and both time cell edges attached to each scan.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L266-L303)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L281-L318)
 
 ## particula.instruments.arm_aerosol._acsm_metadata
 
@@ -217190,7 +217200,7 @@ def _acsm_metadata(mass, flag)
 
 Keep the file's QC definitions and corresponding stored mass limits.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L334-L358)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L349-L373)
 
 ## particula.instruments.arm_aerosol._attribute_value
 
@@ -217202,7 +217212,7 @@ def _attribute_value(value)
 
 Convert classic and NetCDF-4 attributes to portable manifest values.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L253-L263)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L268-L278)
 
 ## particula.instruments.arm_aerosol._channel_metadata
 
@@ -217214,7 +217224,7 @@ def _channel_metadata(variable, channel)
 
 Keep source wavelengths, reference conditions and instrument states.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L521-L555)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L536-L570)
 
 ## particula.instruments.arm_aerosol._channel_slice
 
@@ -217224,7 +217234,7 @@ Keep source wavelengths, reference conditions and instrument states.
 def _channel_slice(channel, instrument, variables)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L213-L229)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L228-L244)
 
 ## particula.instruments.arm_aerosol._column
 
@@ -217234,7 +217244,7 @@ def _channel_slice(channel, instrument, variables)
 def _column(name, array, dtype)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L232-L238)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L247-L253)
 
 ## particula.instruments.arm_aerosol._flag_metadata
 
@@ -217246,7 +217256,7 @@ def _flag_metadata(variable)
 
 Keep the source codes paired with their instrument-specific meanings.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L506-L518)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L521-L533)
 
 ## particula.instruments.arm_aerosol._grid
 
@@ -217256,7 +217266,7 @@ Keep the source codes paired with their instrument-specific meanings.
 def _grid(variables, instrument)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L182-L210)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L197-L225)
 
 ## particula.instruments.arm_aerosol._indeterminate_bits
 
@@ -217268,7 +217278,7 @@ def _indeterminate_bits(attributes)
 
 ARM numbers the bits of an ACSM integer flag from one.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L361-L369)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L376-L384)
 
 ## particula.instruments.arm_aerosol._instrument_context
 
@@ -217280,7 +217290,19 @@ def _instrument_context(dataset, profile, columns, context)
 
 Keep instrument-specific timing, calibration and spot geometry.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L394-L421)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L409-L436)
+
+## particula.instruments.arm_aerosol._mark_measurement
+
+*function*
+
+```python
+def _mark_measurement(stream: str, profile: dict) -> None
+```
+
+Distinguish reported spectra from local per-bin normalization.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L769-L780)
 
 ## particula.instruments.arm_aerosol._open
 
@@ -217290,7 +217312,7 @@ Keep instrument-specific timing, calibration and spot geometry.
 def _open(path)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L56-L72)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L71-L87)
 
 ## particula.instruments.arm_aerosol._profile
 
@@ -217302,7 +217324,7 @@ def _profile(stream, keep_indeterminate)
 
 Include stream-specific screening in the measurement identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L582-L593)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L597-L608)
 
 ## particula.instruments.arm_aerosol._quality_flags
 
@@ -217314,7 +217336,7 @@ def _quality_flags(variables, name, dims, index)
 
 Read one QC code per observation or a separate code per channel.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L241-L250)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L256-L265)
 
 ## particula.instruments.arm_aerosol._read_channel
 
@@ -217324,7 +217346,7 @@ Read one QC code per observation or a separate code per channel.
 def _read_channel(variables, instrument: ArmAerosolInstrument, channel: Channel, grid, *, keep_indeterminate)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L444-L503)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L459-L518)
 
 ## particula.instruments.arm_aerosol._screened_values
 
@@ -217336,7 +217358,7 @@ def _screened_values(variables, name, dims, index, *, require_qc=False, allowed_
 
 Mask a field using its own QC and retain the source codes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L372-L391)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L387-L406)
 
 ## particula.instruments.arm_aerosol._select_pops_calibration
 
@@ -217348,7 +217370,7 @@ def _select_pops_calibration(instrument, variables, profile, requested)
 
 Pair one POPS spectrum with its grid and retain ARM's source text.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L102-L145)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L117-L160)
 
 ## particula.instruments.arm_aerosol._select_sp2
 
@@ -217360,7 +217382,7 @@ def _select_sp2(instrument, dod_version, variables)
 
 Select the available SP2 channels and their revision-specific QC.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L424-L441)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L439-L456)
 
 ## particula.instruments.arm_aerosol._sp2_grid
 
@@ -217372,7 +217394,7 @@ def _sp2_grid(variables)
 
 Keep ARM's size limits without inventing a diameter or median.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L148-L179)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L163-L194)
 
 ## particula.instruments.arm_aerosol._spot_area
 
@@ -217384,7 +217406,7 @@ def _spot_area(variable, stream)
 
 Decode the file-wide filter spot area once, outside the scan schema.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L558-L579)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L573-L594)
 
 ## particula.instruments.arm_aerosol._stream
 
@@ -217394,7 +217416,7 @@ Decode the file-wide filter spot area once, outside the scan schema.
 def _stream(dataset, path, requested)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L75-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L90-L114)
 
 ## particula.instruments.arm_aerosol._time_bounds
 
@@ -217406,7 +217428,7 @@ def _time_bounds(variables, columns, context, timing)
 
 Keep source interval edges and units without moving scan timestamps.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L306-L331)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L321-L346)
 
 ## particula.instruments.arm_aerosol.read_arm_aerosol
 
@@ -217455,7 +217477,7 @@ or a supplied channel has unexpected dimensions or units.
 - (`Measurement`) — The profile holds the reported flow reference conditions and
 - (`Measurement`) — scalar spot area (m²). No dilution or absorption correction is applied.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L596-L749)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_aerosol.py#L611-L766)
 
 ---
 
@@ -217830,7 +217852,7 @@ Decode ATom AMP flight products (https://doi.org/10.3334/ORNLDAAC/1671).
 _MODES = {'nucl': (2.7, 12), 'aitken': (12, 60), 'accum': (60, 500), 'coarse': (500, 4800), 'fine': (2.7, 500)}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/atom_amp.py#L20-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/atom_amp.py#L21-L27)
 
 ## particula.instruments.atom_amp._QUANTITIES
 
@@ -217840,7 +217862,7 @@ _MODES = {'nucl': (2.7, 12), 'aitken': (12, 60), 'accum': (60, 500), 'coarse': (
 _QUANTITIES = {'N': ('number_concentration', 'cm^-3', 'm^-3', 1000000.0), 'S': ('surface_area_concentration', 'um^2/cm^3', 'm^2/m^3', 1e-06), 'V': ('volume_concentration', 'um^3/cm^3', 'm^3/m^3', 1e-12), 'calc_ext': ('calculated_extinction', 'Mm^-1', 'm^-1', 1e-06), 'asymmetry': ('calculated_asymmetry_parameter', '1', '1', 1.0)}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/atom_amp.py#L13-L19)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/atom_amp.py#L14-L20)
 
 ## particula.instruments.atom_amp._integrated
 
@@ -217852,7 +217874,7 @@ def _integrated(names, descriptions, comments, values, flags)
 
 Convert AMP mode integrals and optical quantities to SI units.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/atom_amp.py#L89-L134)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/atom_amp.py#L90-L135)
 
 ## particula.instruments.atom_amp._spectrum
 
@@ -217864,7 +217886,7 @@ def _spectrum(names, descriptions, comments, values, flags)
 
 Decode the 66 dry optical bins and their per-channel detection flags.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/atom_amp.py#L29-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/atom_amp.py#L30-L87)
 
 ## particula.instruments.atom_amp.read_atom_amp
 
@@ -217892,7 +217914,7 @@ Read dry size spectra or integrated properties from one ATom flight.
 - `ValueError` — The header, units, channels or diameter grid are
 incompatible with the supported AMP products.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/atom_amp.py#L137-L179)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/atom_amp.py#L138-L186)
 
 ---
 
@@ -217918,7 +217940,7 @@ def _counter_inputs(rate: ArrayLike, pulse_time: ArrayLike) -> tuple[NDArray[np.
 
 Validate each input before broadcasting, even for empty outputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/coincidence.py#L15-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/coincidence.py#L17-L29)
 
 ## particula.instruments.coincidence._peak_rate
 
@@ -217930,7 +217952,7 @@ def _peak_rate(duration: NDArray[np.float64], recorded: NDArray[np.float64]) -> 
 
 Round exp(−1)/t only once where rounding can change the branch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/coincidence.py#L30-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/coincidence.py#L32-L49)
 
 ## particula.instruments.coincidence.get_coincidence_corrected_rate
 
@@ -217964,7 +217986,7 @@ that the instrument has already corrected for live time.
 for broadcasting, a rate exceeds the peak, or the corrected
 rate exceeds the floating-point range.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/coincidence.py#L89-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/coincidence.py#L93-L136)
 
 ## particula.instruments.coincidence.get_coincidence_recorded_rate
 
@@ -217995,7 +218017,7 @@ concentration reported by the same instrument. Never correct it twice.
 - `ValueError` — Inputs are complex, outside their domains or incompatible
 for broadcasting.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/coincidence.py#L50-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/coincidence.py#L52-L90)
 
 ---
 
@@ -218317,7 +218339,17 @@ Process local ICARTT observations from NASA aerosol flight campaigns.
 _BIN_PATTERNS = {'aps': 'APS_[Bb]in(\\d+)(?:_stdPT)?', 'las': 'LAS_Bin(\\d+)', 'smps': 'SMPS_Bin(\\d+)', 'uhsas': 'dNdlogDp_UHSAS_(\\d+)_TD', 'pcasp': 'SPP200_CH(\\d+)'}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_flight.py#L58-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_flight.py#L70-L76)
+
+## particula.instruments.earthdata_flight._MEASUREMENTS
+
+*attribute* · *module attribute*
+
+```python
+_MEASUREMENTS = {'cpc': 'instrument.cpc', 'ccn': 'instrument.ccn', 'aps': 'instrument.aps', 'smps': 'instrument.smps.activate', 'pcasp': 'instrument.pcasp', 'uhsas': 'instrument.uhsas.widths', 'las': 'instrument.las.calibration', 'sp2': 'instrument.atom.sp2', 'palms': 'instrument.atom.palms'}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_flight.py#L59-L69)
 
 ## particula.instruments.earthdata_flight._STREAMS
 
@@ -218327,7 +218359,7 @@ _BIN_PATTERNS = {'aps': 'APS_[Bb]in(\\d+)(?:_stdPT)?', 'las': 'LAS_Bin(\\d+)', '
 _STREAMS = {'ATom': (('BC_mass_90_550_nm', 'sp2', 'ATom_SP2_Instrument_Data_1672'), *((field, 'palms', 'ATom_PALMS_Instrument_Data_1733') for field in ('OrgMass_PALMS', 'SulfOrgNitFrac_PALMS', 'SulfOrgNitMass_PALMS'))), 'ACTIVATE': tuple(((field, instrument, 'ACTIVATE_Aerosol_AircraftInSitu_Falcon_Data') for (field, instrument) in (('Sodium', 'pils'), ('Org_Ave_IsoK_STP', 'ams'), ('N_CCN_stdPT', 'ccn'), ('CNgt3nm', 'cpc'), ('Sc550_total', 'nephelometer_psap'), ('LAS_Bin01', 'las'), ('SMPS_Bin01', 'smps')))), 'FIREX-AQ': (('ext_dry_532', 'crd_pas', 'FIREXAQ_Aerosol_AircraftInSitu_DC8_Data'), ('dNdlogDp_UHSAS_1_TD', 'uhsas', 'FIREXAQ_Aerosol_AircraftInSitu_DC8_Data')), 'CAMP2Ex': (('APS_Bin01', 'aps', 'CAMP2Ex_Aerosol_AircraftInSitu_P3_Data')), 'KORUS-AQ': (('APS_bin01_stdPT', 'aps', 'KORUSAQ_Aerosol_AircraftInSitu_DC8_Data')), 'ORACLES': (('SPP200_CH1', 'pcasp', 'ORACLES_Aerosol_AircraftInSitu_Data'))}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_flight.py#L15-L56)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_flight.py#L16-L57)
 
 ## particula.instruments.earthdata_flight._UNITS
 
@@ -218337,7 +218369,7 @@ _STREAMS = {'ATom': (('BC_mass_90_550_nm', 'sp2', 'ATom_SP2_Instrument_Data_1672
 _UNITS = {'ng std m-3': ('kg/m^3', 1e-12), 'ug stdm-3': ('kg/m^3', 1e-09), 'microgram_per_standard_cubic_meter': ('kg/m^3', 1e-09), 'Mm-1': ('m^-1', 1e-06), '#/cm^3': ('m^-3', 1000000.0), '#/cm3': ('m^-3', 1000000.0), 'cm-3': ('m^-3', 1000000.0), 'um2/cm3': ('m^2/m^3', 1e-06), 'um3/cm3': ('m^3/m^3', 1e-12), 'um': ('m', 1e-06), 'L/min': ('m^3/s', 0.001 / 60)}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_flight.py#L65-L77)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_flight.py#L77-L89)
 
 ## particula.instruments.earthdata_flight._centers
 
@@ -218349,7 +218381,7 @@ def _centers(descriptions)
 
 Extract the reported bin-center diameters in nanometres.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_flight.py#L95-L103)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_flight.py#L107-L115)
 
 ## particula.instruments.earthdata_flight._grid
 
@@ -218361,7 +218393,7 @@ def _grid(table, instrument, indices)
 
 Build the diameter grid and record its bin-width convention.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_flight.py#L106-L170)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_flight.py#L118-L182)
 
 ## particula.instruments.earthdata_flight._profile
 
@@ -218373,7 +218405,7 @@ def _profile(table)
 
 Identify the campaign and instrument from headers and channels.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_flight.py#L80-L92)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_flight.py#L92-L104)
 
 ## particula.instruments.earthdata_flight._spectrum
 
@@ -218385,7 +218417,7 @@ def _spectrum(table, instrument, indices)
 
 Normalize spectral channels to number per m³ per decade of diameter.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_flight.py#L173-L206)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_flight.py#L185-L218)
 
 ## particula.instruments.earthdata_flight.read_earthdata_flight
 
@@ -218413,7 +218445,7 @@ Load an instrument time series or size spectrum from a NASA campaign.
 
 - `ValueError` — The campaign, instrument channels or grid are unsupported.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_flight.py#L209-L278)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_flight.py#L221-L298)
 
 ---
 
@@ -218435,7 +218467,7 @@ class FlightNumberDistribution
 
 Dry diameter bins and number per bin per m³ at 0 °C and 1013 hPa.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L12-L24)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L14-L26)
 
 ### particula.instruments.earthdata_intercomparison.FlightNumberDistribution.diameter_m
 
@@ -218445,7 +218477,7 @@ Dry diameter bins and number per bin per m³ at 0 °C and 1013 hPa.
 diameter_m: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L21-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L23-L23)
 
 ### particula.instruments.earthdata_intercomparison.FlightNumberDistribution.edges_m
 
@@ -218455,7 +218487,7 @@ diameter_m: np.ndarray
 edges_m: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L22-L22)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L24-L24)
 
 ### particula.instruments.earthdata_intercomparison.FlightNumberDistribution.latitude
 
@@ -218465,7 +218497,7 @@ edges_m: np.ndarray
 latitude: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L18-L18)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L20-L20)
 
 ### particula.instruments.earthdata_intercomparison.FlightNumberDistribution.longitude
 
@@ -218475,7 +218507,7 @@ latitude: np.ndarray
 longitude: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L19-L19)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L21-L21)
 
 ### particula.instruments.earthdata_intercomparison.FlightNumberDistribution.number_per_bin_m3
 
@@ -218485,7 +218517,7 @@ longitude: np.ndarray
 number_per_bin_m3: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L23-L23)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L25-L25)
 
 ### particula.instruments.earthdata_intercomparison.FlightNumberDistribution.origin
 
@@ -218495,7 +218527,7 @@ number_per_bin_m3: np.ndarray
 origin: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L16-L16)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L18-L18)
 
 ### particula.instruments.earthdata_intercomparison.FlightNumberDistribution.pressure_pa
 
@@ -218505,7 +218537,7 @@ origin: str
 pressure_pa: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L20-L20)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L22-L22)
 
 ### particula.instruments.earthdata_intercomparison.FlightNumberDistribution.sources
 
@@ -218515,7 +218547,7 @@ pressure_pa: np.ndarray
 sources: tuple[Path, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L24-L24)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L26-L26)
 
 ### particula.instruments.earthdata_intercomparison.FlightNumberDistribution.time_utc
 
@@ -218525,7 +218557,7 @@ sources: tuple[Path, ...]
 time_utc: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L17-L17)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L19-L19)
 
 ### particula.instruments.earthdata_intercomparison.FlightNumberDistribution.__init__
 
@@ -218547,7 +218579,7 @@ def _check_model_bins(names, grid, data)
 
 Check the 40 ordered APM channels, including known repeated labels.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L46-L73)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L48-L75)
 
 ## particula.instruments.earthdata_intercomparison._check_window
 
@@ -218559,7 +218591,7 @@ def _check_window(rows: slice) -> None
 
 Require nonnegative scan indices and contiguous, forward sampling.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L76-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L78-L86)
 
 ## particula.instruments.earthdata_intercomparison._rows
 
@@ -218571,7 +218603,7 @@ def _rows(path, window, *, tabular)
 
 Read the column header and a contiguous window of flight data rows.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L27-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L29-L45)
 
 ## particula.instruments.earthdata_intercomparison.read_atom_intercomparison
 
@@ -218602,7 +218634,7 @@ Read observed or collocated CAM5/GEOS APM spectra on native dry bins.
 - `ValueError` — The file, companion grid, scan selection or deployment
 cannot be matched to the expected layout.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L87-L191)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_intercomparison.py#L89-L195)
 
 ---
 
@@ -218622,7 +218654,7 @@ Read native-grid aerosol diagnostics from local MAIAC or MERRA-2 files.
 _FULL_AXIS = slice(None)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L11-L11)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L13-L13)
 
 ## particula.instruments.earthdata_optics._MERRA_DIAGNOSTICS
 
@@ -218632,7 +218664,7 @@ _FULL_AXIS = slice(None)
 _MERRA_DIAGNOSTICS = {'TOTEXTTAU': '1', : {species + measure: units for species in ('BC', 'OC', 'DU', 'SS', 'SO4') for (measure, units) in (('SMASS', 'kg m-3'), ('CMASS', 'kg m-2'))}}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L193-L200)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L196-L203)
 
 ## particula.instruments.earthdata_optics.ColumnOpticalDepth
 
@@ -218650,7 +218682,7 @@ HDF-EOS grid definition. MERRA-2 supplies latitude and longitude centers
 in degrees. time_utc is the archive timestamp for the identified overpass
 or averaging period. The source path links to the download receipt.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L14-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L16-L39)
 
 ### particula.instruments.earthdata_optics.ColumnOpticalDepth.axes
 
@@ -218660,7 +218692,7 @@ or averaging period. The source path links to the download receipt.
 axes: tuple[str, str]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L28-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L30-L30)
 
 ### particula.instruments.earthdata_optics.ColumnOpticalDepth.grid_metadata
 
@@ -218670,7 +218702,7 @@ axes: tuple[str, str]
 grid_metadata: str | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L37-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L39-L39)
 
 ### particula.instruments.earthdata_optics.ColumnOpticalDepth.quality_flags
 
@@ -218680,7 +218712,7 @@ grid_metadata: str | None
 quality_flags: np.ndarray | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L36-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L38-L38)
 
 ### particula.instruments.earthdata_optics.ColumnOpticalDepth.short_name
 
@@ -218690,7 +218722,7 @@ quality_flags: np.ndarray | None
 short_name: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L32-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L34-L34)
 
 ### particula.instruments.earthdata_optics.ColumnOpticalDepth.source
 
@@ -218700,7 +218732,7 @@ short_name: str
 source: Path
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L31-L31)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L33-L33)
 
 ### particula.instruments.earthdata_optics.ColumnOpticalDepth.time_support
 
@@ -218710,7 +218742,7 @@ source: Path
 time_support: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L30-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L32-L32)
 
 ### particula.instruments.earthdata_optics.ColumnOpticalDepth.time_utc
 
@@ -218720,7 +218752,7 @@ time_support: str
 time_utc: datetime
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L29-L29)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L31-L31)
 
 ### particula.instruments.earthdata_optics.ColumnOpticalDepth.values
 
@@ -218730,7 +218762,7 @@ time_utc: datetime
 values: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L25-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L27-L27)
 
 ### particula.instruments.earthdata_optics.ColumnOpticalDepth.variable
 
@@ -218740,7 +218772,7 @@ values: np.ndarray
 variable: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L36-L36)
 
 ### particula.instruments.earthdata_optics.ColumnOpticalDepth.version
 
@@ -218750,7 +218782,7 @@ variable: str
 version: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L33-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L35-L35)
 
 ### particula.instruments.earthdata_optics.ColumnOpticalDepth.wavelength_nm
 
@@ -218760,7 +218792,7 @@ version: str
 wavelength_nm: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L35-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L37-L37)
 
 ### particula.instruments.earthdata_optics.ColumnOpticalDepth.x
 
@@ -218770,7 +218802,7 @@ wavelength_nm: float
 x: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L27-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L29-L29)
 
 ### particula.instruments.earthdata_optics.ColumnOpticalDepth.y
 
@@ -218780,7 +218812,7 @@ x: np.ndarray
 y: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L28-L28)
 
 ### particula.instruments.earthdata_optics.ColumnOpticalDepth.__init__
 
@@ -218802,7 +218834,7 @@ class Merra2AerosolField
 
 One 2-D grid window in native SI units at a model time and level.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L142-L157)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L145-L160)
 
 ### particula.instruments.earthdata_optics.Merra2AerosolField.latitude
 
@@ -218812,7 +218844,7 @@ One 2-D grid window in native SI units at a model time and level.
 latitude: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L147-L147)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L150-L150)
 
 ### particula.instruments.earthdata_optics.Merra2AerosolField.long_name
 
@@ -218822,7 +218854,7 @@ latitude: np.ndarray
 long_name: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L157-L157)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L160-L160)
 
 ### particula.instruments.earthdata_optics.Merra2AerosolField.longitude
 
@@ -218832,7 +218864,7 @@ long_name: str
 longitude: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L148-L148)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L151-L151)
 
 ### particula.instruments.earthdata_optics.Merra2AerosolField.model_level
 
@@ -218842,7 +218874,7 @@ longitude: np.ndarray
 model_level: float | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L156-L156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L159-L159)
 
 ### particula.instruments.earthdata_optics.Merra2AerosolField.short_name
 
@@ -218852,7 +218884,7 @@ model_level: float | None
 short_name: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L152-L152)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L155-L155)
 
 ### particula.instruments.earthdata_optics.Merra2AerosolField.source
 
@@ -218862,7 +218894,7 @@ short_name: str
 source: Path
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L151-L151)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L154-L154)
 
 ### particula.instruments.earthdata_optics.Merra2AerosolField.time_support
 
@@ -218872,7 +218904,7 @@ source: Path
 time_support: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L150-L150)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L153-L153)
 
 ### particula.instruments.earthdata_optics.Merra2AerosolField.time_utc
 
@@ -218882,7 +218914,7 @@ time_support: str
 time_utc: datetime
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L149-L149)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L152-L152)
 
 ### particula.instruments.earthdata_optics.Merra2AerosolField.units
 
@@ -218892,7 +218924,7 @@ time_utc: datetime
 units: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L155-L155)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L158-L158)
 
 ### particula.instruments.earthdata_optics.Merra2AerosolField.values
 
@@ -218902,7 +218934,7 @@ units: str
 values: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L146-L146)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L149-L149)
 
 ### particula.instruments.earthdata_optics.Merra2AerosolField.variable
 
@@ -218912,7 +218944,7 @@ values: np.ndarray
 variable: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L154-L154)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L157-L157)
 
 ### particula.instruments.earthdata_optics.Merra2AerosolField.version
 
@@ -218922,7 +218954,7 @@ variable: str
 version: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L153-L153)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L156-L156)
 
 ### particula.instruments.earthdata_optics.Merra2AerosolField.__init__
 
@@ -218944,7 +218976,7 @@ def _merra_timestamp(coord, index)
 
 Decode a valid MERRA-2 time coordinate as a UTC datetime.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L160-L190)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L163-L193)
 
 ## particula.instruments.earthdata_optics._subset
 
@@ -218956,7 +218988,7 @@ def _subset(shape, index, rows, columns)
 
 Check the time or orbit index and resolve the two spatial slices.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L50-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L52-L56)
 
 ## particula.instruments.earthdata_optics._window
 
@@ -218968,7 +219000,7 @@ def _window(selection: slice, size: int) -> slice
 
 Resolve a contiguous nonempty selection in native grid coordinates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L40-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L42-L49)
 
 ## particula.instruments.earthdata_optics.read_maiac_aod
 
@@ -218993,7 +219025,7 @@ Read clear-land, best-quality MCD19A2.061 optical depth at 550 nm.
 - (`ColumnOpticalDepth`) — and native grid metadata. Rejected pixels have NaN AOD and retain
 - (`ColumnOpticalDepth`) — the original packed quality flags.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L57-L139)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L59-L142)
 
 ## particula.instruments.earthdata_optics.read_merra2_aod
 
@@ -219018,7 +219050,7 @@ Read hourly or monthly MERRA-2 total extinction optical depth at 550 nm.
 - (`ColumnOpticalDepth`) — degrees, with the archive UTC timestamp and averaging period.
 - (`ColumnOpticalDepth`) — Missing cells are NaN.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L298-L339)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L301-L342)
 
 ## particula.instruments.earthdata_optics.read_merra2_diagnostic
 
@@ -219050,7 +219082,7 @@ Read one MERRA-2 version 5.12.4 aerosol field on its native grid.
 - `ValueError` — Product version, variable, units, axes or indices
 disagree with the selected diagnostic.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L203-L295)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_optics.py#L206-L298)
 
 ---
 
@@ -219072,7 +219104,7 @@ class StationOpticalDepth
 
 Dimensionless AOD by observation time and wavelength at one site.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L14-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L16-L28)
 
 ### particula.instruments.earthdata_station.StationOpticalDepth.latitude
 
@@ -219082,7 +219114,7 @@ Dimensionless AOD by observation time and wavelength at one site.
 latitude: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L19-L19)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L21-L21)
 
 ### particula.instruments.earthdata_station.StationOpticalDepth.longitude
 
@@ -219092,7 +219124,7 @@ latitude: float
 longitude: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L20-L20)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L22-L22)
 
 ### particula.instruments.earthdata_station.StationOpticalDepth.member
 
@@ -219102,7 +219134,7 @@ longitude: float
 member: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L25-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L27-L27)
 
 ### particula.instruments.earthdata_station.StationOpticalDepth.quality_level
 
@@ -219112,7 +219144,7 @@ member: str
 quality_level: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L28-L28)
 
 ### particula.instruments.earthdata_station.StationOpticalDepth.site
 
@@ -219122,7 +219154,7 @@ quality_level: str
 site: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L18-L18)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L20-L20)
 
 ### particula.instruments.earthdata_station.StationOpticalDepth.source
 
@@ -219132,7 +219164,7 @@ site: str
 source: Path
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L24-L24)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L26-L26)
 
 ### particula.instruments.earthdata_station.StationOpticalDepth.time_utc
 
@@ -219142,7 +219174,7 @@ source: Path
 time_utc: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L21-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L23-L23)
 
 ### particula.instruments.earthdata_station.StationOpticalDepth.values
 
@@ -219152,7 +219184,7 @@ time_utc: np.ndarray
 values: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L23-L23)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L25-L25)
 
 ### particula.instruments.earthdata_station.StationOpticalDepth.wavelength_nm
 
@@ -219162,7 +219194,7 @@ values: np.ndarray
 wavelength_nm: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L22-L22)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L24-L24)
 
 ### particula.instruments.earthdata_station.StationOpticalDepth.__init__
 
@@ -219200,7 +219232,7 @@ Read quality-assured spectral optical depth for one SAFARI 2000 station.
 - `ValueError` — The station header, quality level or spectral channels
 cannot be identified.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L29-L96)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_station.py#L31-L99)
 
 ---
 
@@ -219839,7 +219871,7 @@ Read delimited exports that share one profile.
 
 - `ProfileError` — The profile cannot be loaded or fails validation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L17-L131)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L29-L148)
 
 ### particula.instruments.instrument.Instrument._products
 
@@ -219849,7 +219881,7 @@ Read delimited exports that share one profile.
 _products: dict[str, Measurement] = field(default_factory=dict, init=False, repr=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L39-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L51-L53)
 
 ### particula.instruments.instrument.Instrument.deployment
 
@@ -219859,7 +219891,7 @@ _products: dict[str, Measurement] = field(default_factory=dict, init=False, repr
 deployment: Deployment | None = field(default=None, kw_only=True)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L46-L46)
 
 ### particula.instruments.instrument.Instrument.profile
 
@@ -219869,7 +219901,7 @@ deployment: Deployment | None = field(default=None, kw_only=True)
 profile: ProfileSource
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L32-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L44-L44)
 
 ### particula.instruments.instrument.Instrument.reader
 
@@ -219879,7 +219911,7 @@ profile: ProfileSource
 reader: str = field(default='delimited', kw_only=True)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L50-L50)
 
 ### particula.instruments.instrument.Instrument.registry
 
@@ -219889,7 +219921,7 @@ reader: str = field(default='delimited', kw_only=True)
 registry: OperationRegistry = field(default_factory=OperationRegistry, kw_only=True)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L35-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L47-L49)
 
 ### particula.instruments.instrument.Instrument.__init__
 
@@ -219911,7 +219943,7 @@ def __post_init__() -> None
 
 Resolve the supplied profile before reading any sources.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L43-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L55-L60)
 
 ### particula.instruments.instrument.Instrument.available_operations
 
@@ -219923,7 +219955,7 @@ def available_operations(as_product: str) -> dict[str, dict]
 
 Describe registered operations compatible with a bound product.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L121-L123)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L138-L140)
 
 ### particula.instruments.instrument.Instrument.compatible_product
 
@@ -219935,7 +219967,7 @@ def compatible_product(contract: FieldContract) -> Measurement
 
 Choose a unique product that can fill a physical input role.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L104-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L121-L136)
 
 ### particula.instruments.instrument.Instrument.process
 
@@ -219947,7 +219979,7 @@ def process(operation: str, version: str) -> MeasurementProcess
 
 Look up a named measurement operation for explicit execution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L129-L131)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L146-L148)
 
 ### particula.instruments.instrument.Instrument.product
 
@@ -219959,7 +219991,7 @@ def product(name: str) -> Measurement
 
 Return the named product previously read for this instrument.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L100-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L117-L119)
 
 ### particula.instruments.instrument.Instrument.read
 
@@ -219982,7 +220014,7 @@ Read one export into memory using this instrument's profile.
 - (`Measurement`) — Measurement with scans in the profile's output units, source
 - (`Measurement`) — diagnostics and the import manifest.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L50-L98)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L62-L115)
 
 ### particula.instruments.instrument.Instrument.register_process
 
@@ -219994,7 +220026,19 @@ def register_process(process: MeasurementProcess) -> None
 
 Expose a trusted versioned process on this instrument's registry.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L125-L127)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L142-L144)
+
+## particula.instruments.instrument._mark_profile
+
+*function*
+
+```python
+def _mark_profile(product: Measurement) -> None
+```
+
+Match complete built-in profiles, including units and axis metadata.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L19-L26)
 
 ---
 
@@ -220022,7 +220066,7 @@ Read an electrical-mobility sizer export with a configurable profile.
 
 - `profile` (`ProfileSource`) (default: `'smps-aim'`) — Import profile accepted by Instrument. The default AIM number export uses mobility diameter in metres and number concentration per decade of diameter in particles per cubic metre.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/mobility_sizer.py#L11-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/mobility_sizer.py#L12-L22)
 
 ### particula.instruments.mobility_sizer.MobilitySizer.profile
 
@@ -220032,7 +220076,7 @@ Read an electrical-mobility sizer export with a configurable profile.
 profile: ProfileSource = 'smps-aim'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/mobility_sizer.py#L21-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/mobility_sizer.py#L22-L22)
 
 ### particula.instruments.mobility_sizer.MobilitySizer._products
 
@@ -220044,7 +220088,7 @@ _products: dict[str, Measurement] = field(default_factory=dict, init=False, repr
 
 Inherited from: `particula.instruments.instrument.Instrument`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L39-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L51-L53)
 
 ### particula.instruments.mobility_sizer.MobilitySizer.deployment
 
@@ -220056,7 +220100,7 @@ deployment: Deployment | None = field(default=None, kw_only=True)
 
 Inherited from: `particula.instruments.instrument.Instrument`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L46-L46)
 
 ### particula.instruments.mobility_sizer.MobilitySizer.reader
 
@@ -220068,7 +220112,7 @@ reader: str = field(default='delimited', kw_only=True)
 
 Inherited from: `particula.instruments.instrument.Instrument`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L50-L50)
 
 ### particula.instruments.mobility_sizer.MobilitySizer.registry
 
@@ -220080,7 +220124,7 @@ registry: OperationRegistry = field(default_factory=OperationRegistry, kw_only=T
 
 Inherited from: `particula.instruments.instrument.Instrument`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L35-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L47-L49)
 
 ### particula.instruments.mobility_sizer.MobilitySizer.__init__
 
@@ -220104,7 +220148,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Resolve the supplied profile before reading any sources.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L43-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L55-L60)
 
 ### particula.instruments.mobility_sizer.MobilitySizer.available_operations
 
@@ -220118,7 +220162,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Describe registered operations compatible with a bound product.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L121-L123)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L138-L140)
 
 ### particula.instruments.mobility_sizer.MobilitySizer.compatible_product
 
@@ -220132,7 +220176,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Choose a unique product that can fill a physical input role.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L104-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L121-L136)
 
 ### particula.instruments.mobility_sizer.MobilitySizer.process
 
@@ -220146,7 +220190,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Look up a named measurement operation for explicit execution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L129-L131)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L146-L148)
 
 ### particula.instruments.mobility_sizer.MobilitySizer.product
 
@@ -220160,7 +220204,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Return the named product previously read for this instrument.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L100-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L117-L119)
 
 ### particula.instruments.mobility_sizer.MobilitySizer.read
 
@@ -220185,7 +220229,7 @@ Read one export into memory using this instrument's profile.
 - (`Measurement`) — Measurement with scans in the profile's output units, source
 - (`Measurement`) — diagnostics and the import manifest.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L50-L98)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L62-L115)
 
 ### particula.instruments.mobility_sizer.MobilitySizer.register_process
 
@@ -220199,7 +220243,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Expose a trusted versioned process on this instrument's registry.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L125-L127)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L142-L144)
 
 ## particula.instruments.mobility_sizer.read_mobility_sizer
 
@@ -220226,7 +220270,7 @@ Read number spectra and verify the electrical-mobility diameter axis.
 
 - `ValueError` — The profile produces a different measurement type.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/mobility_sizer.py#L24-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/mobility_sizer.py#L25-L51)
 
 ---
 
@@ -220254,7 +220298,7 @@ Read a particle counter export with a configurable profile.
 
 - `profile` (`ProfileSource`) (default: `'cpc-3010'`) — Import profile accepted by Instrument. The default 3010 logger profile reports detector count rate in counts per second and logger temperature in kelvin.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/particle_counter.py#L11-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/particle_counter.py#L12-L22)
 
 ### particula.instruments.particle_counter.ParticleCounter.profile
 
@@ -220264,7 +220308,7 @@ Read a particle counter export with a configurable profile.
 profile: ProfileSource = 'cpc-3010'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/particle_counter.py#L21-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/particle_counter.py#L22-L22)
 
 ### particula.instruments.particle_counter.ParticleCounter._products
 
@@ -220276,7 +220320,7 @@ _products: dict[str, Measurement] = field(default_factory=dict, init=False, repr
 
 Inherited from: `particula.instruments.instrument.Instrument`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L39-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L51-L53)
 
 ### particula.instruments.particle_counter.ParticleCounter.deployment
 
@@ -220288,7 +220332,7 @@ deployment: Deployment | None = field(default=None, kw_only=True)
 
 Inherited from: `particula.instruments.instrument.Instrument`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L46-L46)
 
 ### particula.instruments.particle_counter.ParticleCounter.reader
 
@@ -220300,7 +220344,7 @@ reader: str = field(default='delimited', kw_only=True)
 
 Inherited from: `particula.instruments.instrument.Instrument`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L50-L50)
 
 ### particula.instruments.particle_counter.ParticleCounter.registry
 
@@ -220312,7 +220356,7 @@ registry: OperationRegistry = field(default_factory=OperationRegistry, kw_only=T
 
 Inherited from: `particula.instruments.instrument.Instrument`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L35-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L47-L49)
 
 ### particula.instruments.particle_counter.ParticleCounter.__init__
 
@@ -220336,7 +220380,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Resolve the supplied profile before reading any sources.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L43-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L55-L60)
 
 ### particula.instruments.particle_counter.ParticleCounter.available_operations
 
@@ -220350,7 +220394,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Describe registered operations compatible with a bound product.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L121-L123)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L138-L140)
 
 ### particula.instruments.particle_counter.ParticleCounter.compatible_product
 
@@ -220364,7 +220408,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Choose a unique product that can fill a physical input role.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L104-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L121-L136)
 
 ### particula.instruments.particle_counter.ParticleCounter.process
 
@@ -220378,7 +220422,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Look up a named measurement operation for explicit execution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L129-L131)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L146-L148)
 
 ### particula.instruments.particle_counter.ParticleCounter.product
 
@@ -220392,7 +220436,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Return the named product previously read for this instrument.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L100-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L117-L119)
 
 ### particula.instruments.particle_counter.ParticleCounter.read
 
@@ -220417,7 +220461,7 @@ Read one export into memory using this instrument's profile.
 - (`Measurement`) — Measurement with scans in the profile's output units, source
 - (`Measurement`) — diagnostics and the import manifest.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L50-L98)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L62-L115)
 
 ### particula.instruments.particle_counter.ParticleCounter.register_process
 
@@ -220431,7 +220475,7 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Expose a trusted versioned process on this instrument's registry.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L125-L127)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L142-L144)
 
 ## particula.instruments.particle_counter.read_particle_counter
 
@@ -220457,7 +220501,7 @@ Read a particle counter export and verify its count-rate field.
 
 - `ValueError` — The profile produces a different measurement type.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/particle_counter.py#L24-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/particle_counter.py#L25-L54)
 
 ---
 
