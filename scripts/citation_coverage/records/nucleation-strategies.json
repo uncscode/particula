@@ -1,0 +1,296 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/nucleation/nucleation_strategies.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "nucleation/methods.json",
+  "imports": [
+    "from abc import ABC, abstractmethod",
+    "from dataclasses import dataclass",
+    "from numbers import Real",
+    "from particula._citation_guard import seen_marks, unqualified",
+    "from particula.citations._collection import mark",
+    "from particula.util.constants import AVOGADRO_NUMBER",
+    "from typing import cast",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "selection and construction", "status": "no-independent-claim", "reason": "__init__.py exports the strategies and optional survival helpers. nucleation_factories.py selects a fresh activation or kinetic builder by name. nucleation_builders.py accepts fluent or strict mapping input, converts cm⁻³ to m⁻³, cm³/s to m³/s and nm to m, and defaults survival to one. nucleation_configuration.py binds a strategy, precursor index and optional map. None evaluates a law."},
+        {"branch": "survival.py / get_brownian_coagulation_sink", "status": "pending", "reason": "Integrate the probe-background kernel against dN/dD in m⁻⁴ over geometric diameter in m, excluding new-cluster self-collisions. Kernel credit alone cannot establish blocked trapezoid integration or the resulting loss frequency in s⁻¹.", "scope": "nucleation.sink"},
+        {"branch": "survival.py / get_nucleation_survival_probability", "status": "pending", "reason": "Integrate prescribed loss divided by growth over diameter. Positive endpoints use a power law with the logarithmic limit, zero endpoints a linear segment. Cai and Tuovinen references are leads for a separate review. A supplied dimensionless factor selects neither helper.", "scope": "nucleation.survival"},
+        {"branch": "particle_source.py / finalize_particle_source", "status": "pending", "reason": "Multiply supplied potential rate by duration in s. Convert molecules per event to kg with molar masses and Avogadro’s constant. Cap events per m³ by the tightest participating gas and correct roundoff before reporting provisional demand. No slot writes or second survival adjustment.", "scope": "nucleation.demand"},
+        {"branch": "species_mapping.py / get_nucleation_source_mass", "status": "pending", "reason": "Require a unique full gas order and one-to-one pairs for participating partitioning gas. Map kg per event to particle columns, leaving other columns zero. validate_nucleation_mapping additionally checks the resolved single-box layout.", "scope": "nucleation.mapping"},
+        {"branch": "particle_source.py / commit_particle_source", "status": "pending", "reason": "Native admission converts density to counts using box volume. The legacy path uses unit volume. Zero demand needs no slots. Positive demand uses equal weights, capacity checks, optional resampling or volume scaling, and staged gas and particle conservation checks.", "scope": "nucleation.resolved"},
+        {"branch": "statistical_source.py / point admission", "status": "pending", "reason": "External emission bypasses the gas rate. Gas-backed birth limits demand, multiplies by volume and maps dry mass with zero added water. Refill matching points then free point rows under the multiplicity cap. Exhaustion rejects the substep. Gas debit and the ledger apply to committed substeps.", "scope": "nucleation.statistical"},
+        {"branch": "internal and device evaluations", "status": "outside-scope", "reason": "particle_process.Nucleation._rate and statistical_source._get_formation_rates mask nested evaluations. Domain-only admission skips arithmetic. No direct-query evidence for batch acceptance, GPU execution, or a configured simulation. Only this strategy module has a symbol-by-symbol review here."}
+      ],
+      "calls": {}
+    },
+    "_is_scalar_real": {
+      "decisions": [
+        {"branch": "validation and delegation", "status": "no-independent-claim", "reason": "Accept scalar reals including NumPy numbers, excluding Boolean and array inputs."}
+      ],
+      "calls": {
+        "isinstance": {"status": "reviewed", "reason": "Check the accepted input or metadata type."}
+      }
+    },
+    "_finite_scalar": {
+      "decisions": [
+        {"branch": "validation and delegation", "status": "no-independent-claim", "reason": "Normalize a real input to a finite Python float or reject conversion."}
+      ],
+      "calls": {
+        "TypeError": {"status": "reviewed", "reason": "Reject an invalid input type."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid configuration, domain or numerical range."},
+        "_is_scalar_real": {"status": "reviewed", "reason": "Check the real scalar contract."},
+        "cast": {"status": "reviewed", "reason": "Static typing only."},
+        "float": {"status": "reviewed", "reason": "Convert to a Python scalar."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical range."}
+      }
+    },
+    "_nonnegative_scalar": {
+      "decisions": [
+        {"branch": "validation and delegation", "status": "no-independent-claim", "reason": "Reject negative inputs after finite conversion, permitting zero."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid configuration, domain or numerical range."},
+        "_finite_scalar": {"status": "reviewed", "reason": "Normalize and require a finite scalar."}
+      }
+    },
+    "_positive_scalar": {
+      "decisions": [
+        {"branch": "validation and delegation", "status": "no-independent-claim", "reason": "Reject zero and negative inputs after finite conversion."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid configuration, domain or numerical range."},
+        "_finite_scalar": {"status": "reviewed", "reason": "Normalize and require a finite scalar."}
+      }
+    },
+    "ClosedInterval": {
+      "decisions": [
+        {"branch": "validation and delegation", "status": "no-independent-claim", "reason": "Immutable inclusive bounds for one quantity."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Generate frozen record methods."}
+      }
+    },
+    "ClosedInterval.__post_init__": {
+      "decisions": [
+        {"branch": "validation and delegation", "status": "no-independent-claim", "reason": "Require finite ordered endpoints, including equal endpoints."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid configuration, domain or numerical range."},
+        "_finite_scalar": {"status": "reviewed", "reason": "Normalize and require a finite scalar."}
+      }
+    },
+    "ClosedInterval.contains": {
+      "decisions": [
+        {"branch": "validation and delegation", "status": "no-independent-claim", "reason": "Compare both endpoints inclusively."}
+      ],
+      "calls": {}
+    },
+    "NucleationValidityDomain": {
+      "decisions": [
+        {"branch": "validation and delegation", "status": "no-independent-claim", "reason": "The caller specifies precursor number in m⁻³, temperature in K and optional dimensionless saturation intervals. No fitted range is inferred."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Generate frozen record methods."}
+      }
+    },
+    "NucleationValidityDomain.__post_init__": {
+      "decisions": [
+        {"branch": "validation and delegation", "status": "no-independent-claim", "reason": "Require both primary intervals and validate saturation if supplied."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid configuration, domain or numerical range."},
+        "isinstance": {"status": "reviewed", "reason": "Check the accepted input or metadata type."}
+      }
+    },
+    "InjectionComposition": {
+      "decisions": [
+        {"branch": "validation and delegation", "status": "no-independent-claim", "reason": "Molecule counts describe one future event without admitting particles."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Generate frozen record methods."}
+      }
+    },
+    "InjectionComposition.__post_init__": {
+      "decisions": [
+        {"branch": "validation and delegation", "status": "no-independent-claim", "reason": "Require a nonempty tuple of nonnegative integer counts with a positive participant."}
+      ],
+      "calls": {
+        "TypeError": {"status": "reviewed", "reason": "Reject an invalid input type."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid configuration, domain or numerical range."},
+        "any": {"status": "reviewed", "reason": "Check the molecule count constraints."},
+        "isinstance": {"status": "reviewed", "reason": "Check the accepted input or metadata type."}
+      }
+    },
+    "FormationMetadata": {
+      "decisions": [
+        {"branch": "validation and delegation", "status": "no-independent-claim", "reason": "Store the mobility diameter in m without using it to infer a rate or growth."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Generate frozen record methods."}
+      }
+    },
+    "FormationMetadata.__post_init__": {
+      "decisions": [
+        {"branch": "validation and delegation", "status": "no-independent-claim", "reason": "Require positive size and the mobility diameter convention."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid configuration, domain or numerical range."},
+        "_positive_scalar": {"status": "reviewed", "reason": "Require a positive finite scalar."}
+      }
+    },
+    "NucleationStrategy": {
+      "decisions": [
+        {"branch": "validation and delegation", "status": "no-independent-claim", "reason": "Abstract interface only."}
+      ],
+      "calls": {}
+    },
+    "NucleationStrategy.potential_rate": {
+      "decisions": [
+        {"branch": "validation and delegation", "status": "no-independent-claim", "reason": "No calculation in the abstract declaration."}
+      ],
+      "calls": {}
+    },
+    "_validate_strategy_configuration": {
+      "decisions": [
+        {"branch": "validation and delegation", "status": "no-independent-claim", "reason": "Check nonnegative coefficient and survival, optional provenance text and typed metadata. A provenance label does not identify a verified paper."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid configuration, domain or numerical range."},
+        "_nonnegative_scalar": {"status": "reviewed", "reason": "Require a nonnegative finite scalar."},
+        "coefficient_provenance.strip": {"status": "reviewed", "reason": "Check for blank provenance text."},
+        "isinstance": {"status": "reviewed", "reason": "Check the accepted input or metadata type."}
+      }
+    },
+    "_convert_number_concentration": {
+      "decisions": [
+        {"branch": "validation and delegation", "status": "no-independent-claim", "reason": "Zero mass gives zero. Otherwise convert kg/m³ to molecules/m³ with Avogadro’s constant and kg/mol. Reject nonfinite results."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid configuration, domain or numerical range."},
+        "_scaled_product": {"status": "reviewed", "reason": "Use the range-safe float64 product."},
+        "float": {"status": "reviewed", "reason": "Convert to a Python scalar."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical range."}
+      }
+    },
+    "_scaled_product": {
+      "decisions": [
+        {"branch": "validation and delegation", "status": "no-independent-claim", "reason": "Accumulate binary exponents separately for multiplication and optional division. Only final range loss is allowed for underflow."}
+      ],
+      "calls": {
+        "int": {"status": "reviewed", "reason": "Accumulate integer binary exponents."},
+        "np.errstate": {"status": "reviewed", "reason": "Raise on invalid operations and overflow, permit final underflow."},
+        "np.float64": {"status": "reviewed", "reason": "Use float64 mantissas."},
+        "np.frexp": {"status": "reviewed", "reason": "Split mantissa and binary exponent."},
+        "np.ldexp": {"status": "reviewed", "reason": "Restore the accumulated exponent."}
+      }
+    },
+    "_preflight_rate_inputs": {
+      "decisions": [
+        {"branch": "validation and delegation", "status": "no-independent-claim", "reason": "Require nonnegative mass and positive molar mass and temperature. Require nonnegative saturation only with a configured interval and reject unexpected saturation before any zero shortcut."}
+      ],
+      "calls": {
+        "TypeError": {"status": "reviewed", "reason": "Reject an invalid input type."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid configuration, domain or numerical range."},
+        "_convert_number_concentration": {"status": "reviewed", "reason": "Convert mass to molecule number per m³."},
+        "_nonnegative_scalar": {"status": "reviewed", "reason": "Require a nonnegative finite scalar."},
+        "_positive_scalar": {"status": "reviewed", "reason": "Require a positive finite scalar."}
+      }
+    },
+    "_validate_rate_domain": {
+      "decisions": [
+        {"branch": "validation and delegation", "status": "no-independent-claim", "reason": "Check inclusive concentration and temperature before optional saturation. Below the lower gate skip evaluation. Above the upper gate reject."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid configuration, domain or numerical range."},
+        "validity_domain.precursor_number_concentration.contains": {"status": "reviewed", "reason": "Check the inclusive concentration interval."},
+        "validity_domain.temperature.contains": {"status": "reviewed", "reason": "Check the inclusive temperature interval."}
+      }
+    },
+    "_calculate_rate": {
+      "decisions": [
+        {"branch": "linear", "status": "mapped", "reason": "Kulmala et al. (2006), Eq. (12a), linear sulfuric acid term. A in s⁻¹ times C in m⁻³ gives m⁻³ s⁻¹ before caller scaling.", "scope": "nucleation.activation"},
+        {"branch": "quadratic", "status": "mapped", "reason": "Sihto et al. (2006), Eq. (6), K in m³/s times C² gives m⁻³ s⁻¹ before caller scaling. K already contains the effective collision and stabilization factors.", "scope": "nucleation.kinetic"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid configuration, domain or numerical range."},
+        "_scaled_product": {"status": "reviewed", "reason": "Use the range-safe float64 product."},
+        "float": {"status": "reviewed", "reason": "Convert to a Python scalar."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical range."}
+      }
+    },
+    "ActivationNucleationStrategy": {
+      "decisions": [
+        {"branch": "validation and delegation", "status": "no-independent-claim", "reason": "Frozen activation inputs with coefficient in s⁻¹ and dimensionless survival defaulting to one."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Generate frozen record methods."}
+      }
+    },
+    "ActivationNucleationStrategy.__post_init__": {
+      "decisions": [
+        {"branch": "validation and delegation", "status": "no-independent-claim", "reason": "Delegate to the shared configuration checks."}
+      ],
+      "calls": {
+        "_validate_strategy_configuration": {"status": "reviewed", "reason": "Validate immutable strategy inputs."}
+      }
+    },
+    "ActivationNucleationStrategy.potential_rate": {
+      "decisions": [
+        {"branch": "direct activation", "status": "pending", "reason": "Use the activation branch of the common scalar evaluator. Attribution for its float64 implementation, gates and caller scaling is pending.", "scope": "nucleation.activation.numpy"}
+      ],
+      "calls": {
+        "_potential_rate": {"status": "reviewed", "reason": "Dispatch the selected law with its capture boundary."}
+      }
+    },
+    "KineticNucleationStrategy": {
+      "decisions": [
+        {"branch": "validation and delegation", "status": "no-independent-claim", "reason": "Frozen kinetic inputs with coefficient in m³/s and dimensionless survival defaulting to one."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Generate frozen record methods."}
+      }
+    },
+    "KineticNucleationStrategy.__post_init__": {
+      "decisions": [
+        {"branch": "validation and delegation", "status": "no-independent-claim", "reason": "Delegate to the shared configuration checks."}
+      ],
+      "calls": {
+        "_validate_strategy_configuration": {"status": "reviewed", "reason": "Validate immutable strategy inputs."}
+      }
+    },
+    "KineticNucleationStrategy.potential_rate": {
+      "decisions": [
+        {"branch": "direct kinetic", "status": "pending", "reason": "Use the kinetic branch of the common scalar evaluator. Attribution for its float64 implementation, gates and caller scaling is pending.", "scope": "nucleation.kinetic.numpy"}
+      ],
+      "calls": {
+        "_potential_rate": {"status": "reviewed", "reason": "Dispatch the selected law with its capture boundary."}
+      }
+    },
+    "_evaluate_rate": {
+      "decisions": [
+        {"branch": "zero path", "status": "no-independent-claim", "reason": "After preflight, zero coefficient, converted concentration or survival skips domain checks and arithmetic."},
+        {"branch": "domain path", "status": "no-independent-claim", "reason": "Only a passing gate reaches the scaled product. The unqualified decorator isolates callbacks during conversion, checks and arithmetic."}
+      ],
+      "calls": {
+        "_calculate_rate": {"status": "reviewed", "reason": "Evaluate the selected power and caller survival."},
+        "_preflight_rate_inputs": {"status": "reviewed", "reason": "Check physical inputs and convert mass before short circuits."},
+        "_validate_rate_domain": {"status": "reviewed", "reason": "Check the active intervals and saturation gate."}
+      }
+    },
+    "_potential_rate": {
+      "decisions": [
+        {"branch": "validation and delegation", "status": "no-independent-claim", "reason": "Return zero without credit for skipped laws. Mark the exact built-in strategy only after successful evaluation, including final underflow. Exceptions and masked callers publish no use."}
+      ],
+      "calls": {
+        "_evaluate_rate": {"status": "reviewed", "reason": "Return a finite rate or a skipped-law sentinel."},
+        "mark": {"status": "reviewed", "reason": "Record only the selected implementation in an open collector."},
+        "seen_marks": {"status": "reviewed", "reason": "Check for active collection frames."},
+        "type": {"status": "reviewed", "reason": "Exclude subclass dispatch from direct credit."}
+      }
+    }
+  }
+}

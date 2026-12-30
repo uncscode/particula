@@ -3,20 +3,16 @@
 Activation and kinetic parameterizations accept precursor mass concentration
 [kg/m³], convert it to number concentration [#/m³], and return potential rates
 [#/m³/s]. They do not create particles or mutate gas, particle, or slot state.
-Direct potential-rate evaluation construction remains supported. The
-deliberately bounded public construction
-construction API is exported through ``particula.dynamics.nucleation``;
-concrete demand planning/source transaction ``particle_source`` finalization and
-state mutation are not.
+The sulfuric acid studies below support the concentration dependences.
+The caller supplies the coefficient, validity intervals, formation size and
+survival factor. An explicit citation collector records the evaluated law
+for direct potential-rate queries only.
 
-Kulmala, M., et al. (2006). Toward direct measurement of atmospheric
-nucleation. *Science*, 318, 89--92.
-https://doi.org/10.1126/science.1144124
-
-Seinfeld, J. H., & Pandis, S. N. (2016). *Atmospheric Chemistry and Physics*.
-Kerminen, V.-M., & Kulmala, M. (2002). Analytical formulae connecting the
-"real" and the "apparent" nucleation rate. *Journal of Aerosol Science*, 33,
-609--622. https://doi.org/10.1016/S0021-8502(01)00194-X
+References:
+    - Kulmala et al. (2006), Eq. (12a), linear activation term.
+      https://doi.org/10.5194/acp-6-787-2006
+    - Sihto et al. (2006), Eq. (6), kinetic nucleation.
+      https://doi.org/10.5194/acp-6-4079-2006
 """
 
 from abc import ABC, abstractmethod
@@ -26,6 +22,7 @@ from typing import cast
 
 import numpy as np
 
+from particula._citation_guard import seen_marks, unqualified
 from particula.util.constants import AVOGADRO_NUMBER
 
 
@@ -581,32 +578,12 @@ class ActivationNucleationStrategy(NucleationStrategy):
             ValueError: If inputs are physically invalid, out of domain, or
                 yield a nonfinite conversion or rate.
         """
-        concentration, normalized_temperature, normalized_saturation = (
-            _preflight_rate_inputs(
-                self.validity_domain,
-                precursor_mass_concentration,
-                precursor_molar_mass,
-                temperature,
-                saturation,
-            )
-        )
-        if (
-            self.coefficient == 0
-            or concentration == 0
-            or self.survival_factor == 0
-        ):
-            return 0.0
-        if not _validate_rate_domain(
-            self.validity_domain,
-            concentration,
-            normalized_temperature,
-            normalized_saturation,
-        ):
-            return 0.0
-        return _calculate_rate(
-            self.coefficient,
-            concentration,
-            self.survival_factor,
+        return _potential_rate(
+            self,
+            precursor_mass_concentration,
+            precursor_molar_mass,
+            temperature,
+            saturation,
             kinetic=False,
         )
 
@@ -680,31 +657,67 @@ class KineticNucleationStrategy(NucleationStrategy):
             ValueError: If inputs are physically invalid, out of domain, or
                 yield a nonfinite conversion or rate.
         """
-        concentration, normalized_temperature, normalized_saturation = (
-            _preflight_rate_inputs(
-                self.validity_domain,
-                precursor_mass_concentration,
-                precursor_molar_mass,
-                temperature,
-                saturation,
-            )
-        )
-        if (
-            self.coefficient == 0
-            or concentration == 0
-            or self.survival_factor == 0
-        ):
-            return 0.0
-        if not _validate_rate_domain(
-            self.validity_domain,
-            concentration,
-            normalized_temperature,
-            normalized_saturation,
-        ):
-            return 0.0
-        return _calculate_rate(
-            self.coefficient,
-            concentration,
-            self.survival_factor,
+        return _potential_rate(
+            self,
+            precursor_mass_concentration,
+            precursor_molar_mass,
+            temperature,
+            saturation,
             kinetic=True,
         )
+
+
+@unqualified
+def _evaluate_rate(
+    strategy: ActivationNucleationStrategy | KineticNucleationStrategy,
+    mass: float,
+    molar_mass: float,
+    temperature: float,
+    saturation: float | None,
+    kinetic: bool,
+) -> float | None:
+    """Isolate input conversions and return None if a gate skips the law."""
+    concentration, temperature, saturation = _preflight_rate_inputs(
+        strategy.validity_domain, mass, molar_mass, temperature, saturation
+    )
+    if (
+        strategy.coefficient == 0
+        or concentration == 0
+        or strategy.survival_factor == 0
+    ):
+        return None
+    if not _validate_rate_domain(
+        strategy.validity_domain, concentration, temperature, saturation
+    ):
+        return None
+    return _calculate_rate(
+        strategy.coefficient, concentration, strategy.survival_factor, kinetic
+    )
+
+
+def _potential_rate(
+    strategy: ActivationNucleationStrategy | KineticNucleationStrategy,
+    mass: float,
+    molar_mass: float,
+    temperature: float,
+    saturation: float | None,
+    *,
+    kinetic: bool,
+) -> float:
+    """Credit a completed direct calculation, including rounded underflow."""
+    result = _evaluate_rate(
+        strategy, mass, molar_mass, temperature, saturation, kinetic
+    )
+    if result is None:
+        return 0.0
+    if seen_marks() is not None and type(strategy) is (
+        KineticNucleationStrategy if kinetic else ActivationNucleationStrategy
+    ):
+        from particula.citations._collection import mark
+
+        mark(
+            "nucleation.kinetic.numpy"
+            if kinetic
+            else "nucleation.activation.numpy"
+        )
+    return result

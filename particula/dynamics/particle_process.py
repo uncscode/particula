@@ -504,6 +504,7 @@ class Nucleation(_NativeBatchRunnable):
             )
         return particles, gas, aerosol.environment
 
+    @unqualified
     def _rate(self, gas: GasData, environment: EnvironmentData) -> float:
         """Evaluate the current precursor and optional saturation gate."""
         precursor = self.source_config.precursor_index

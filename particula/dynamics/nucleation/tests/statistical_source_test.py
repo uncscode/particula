@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import numpy as np
 import pytest
-from particula import Aerosol
+from particula import Aerosol, citations
 from particula.dynamics import Dilution, DilutionStrategy, Nucleation
 from particula.dynamics.nucleation.nucleation_strategies import (
     ActivationNucleationStrategy,
@@ -19,6 +19,7 @@ from particula.dynamics.nucleation.statistical_source import (
 from particula.dynamics.tests.nucleation_runnable_test import (
     _aerosol,
     _commit_config,
+    _runnable,
     _source_config,
 )
 from particula.particles import StatisticalParticleData
@@ -312,3 +313,19 @@ def test_fractional_source_uses_only_required_slots(backend, capacity, number):
     np.testing.assert_array_equal(after.population[0, :4], np.full(4, 0.1))
     assert np.count_nonzero(after.population) == (4 if number == 0.4 else 5)
     assert math.fsum(after.population[0]) == number
+
+
+def test_particle_sources_do_not_claim_direct_rate_citations():
+    """Internal rate evaluations do not establish attribution for injection."""
+    statistical, state, _ = _scarce_case(KineticNucleationStrategy)
+    resolved, *_ = _aerosol()
+    for process, aerosol in ((statistical, state), (_runnable(), resolved)):
+        with citations.collect() as calls:
+            assert np.all(process.rate(aerosol) > 0)
+            process.execute(aerosol, 1.0)
+        assert aerosol.particles.population.sum() > 0
+        assert not any(
+            scope.startswith("nucleation.")
+            for snapshot in calls.cite().snapshots()
+            for scope in snapshot.data()["observed"]
+        )
