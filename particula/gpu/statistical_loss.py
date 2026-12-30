@@ -73,7 +73,9 @@ def _loss_configuration(process, dilution):
     return chamber, geometry if values["mode"] == "neutral" else None
 
 
-def _record_loss(values, gas, dilution, geometry, stochastic, *, optimized):
+def _record_loss(
+    values, gas, dilution, geometry, stochastic, *, optimized, fused_depth=None
+):
     """Use the accepted host ledger without reading any more device state."""
     if seen_marks() is None or dilution == 0.0:
         return
@@ -87,7 +89,10 @@ def _record_loss(values, gas, dilution, geometry, stochastic, *, optimized):
     live = np.isfinite(values[:, :-1]).all() and (
         removed or np.any(np.isfinite(smallest) & (smallest > 0))
     )
-    if dilution is not None and (gas.size or (live and not stochastic)):
+    # Only fused expected dilution bypasses attenuation at zero depth.
+    # A supplied positive rate times a short step can round to zero.
+    particle_decay = live and not stochastic and fused_depth != 0.0
+    if dilution is not None and (gas.size or particle_decay):
         mark("dilution.decay")
     if not live:
         return
@@ -530,6 +535,7 @@ class WarpStatisticalLoss:
                     inputs=[tfield, pfield, gas_transport, status],
                     device=self.device,
                 )
+            depth_val = None
             if stochastic:
                 wp.copy(counter, self._counter)
                 wp.launch(
@@ -707,7 +713,13 @@ class WarpStatisticalLoss:
             self.last_sink = sink
             output = {k: v.copy() for k, v in sink.items()}
             _record_loss(
-                values, gas, dilution, geometry, stochastic, optimized=True
+                values,
+                gas,
+                dilution,
+                geometry,
+                stochastic,
+                optimized=True,
+                fused_depth=depth_val,
             )
             return output
         status = wp.zeros(self.n_boxes, dtype=wp.int32, device=self.device)

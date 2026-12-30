@@ -399,8 +399,12 @@ with the report.
 
 A positive dilution frequency selects the same exponential decay reference
 as the [CPU calculation](../processes/wall-loss.md#distinguish-deposition-from-dilution)
-for gas or expected particle counts. Binomial particle survival alone
-does not select that reference. For neutral deposition, the report follows
+for gas or expected particle counts. If frequency times duration rounds
+to zero, the optimized particle update copies the counts and only a
+separate gas calculation can select decay. Binomial particle survival
+alone does not select that reference.
+
+For neutral deposition, the report follows
 the chamber shape, including a cylinder evaluated with equivalent box
 widths. An optimized sphere needs positive removal for geometry credit.
 The same zero sink can result from a transport guard that skips the model

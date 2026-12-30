@@ -168,7 +168,9 @@ def test_statistical_wall_geometry(device, mode, survival):
             sink = owner.step(process, 290.0, 1e5, 200.0, gas_concentration=gas)
             wp.synchronize_device(device)
         assert np.isfinite(sink["number"]).all()
-        if survival == "expected":
+        if survival == "expected" or (
+            geometry == "spherical" and mode == "optimized"
+        ):
             assert sink["number"][0] > 0
         expected = {f"loss.statistical.{survival}", _sink_scope(mode, device)}
         if geometry:
@@ -258,6 +260,15 @@ def test_explicit_fallback_uses_only_the_cpu_calculation():
     assert not run.cite().snapshots()
 
 
+def _empty_gas(wp, device):
+    # The existing overlap check requires an address even for zero columns.
+    storage = wp.empty((2, 1), dtype=wp.float64, device=device)
+    gas = wp.array(
+        ptr=storage.ptr, shape=(2, 0), dtype=wp.float64, device=device
+    )
+    return storage, gas
+
+
 @pytest.mark.warp
 @pytest.mark.parametrize("survival", ["expected", "binomial"])
 @pytest.mark.parametrize("mode", ["optimized", "reference"])
@@ -270,11 +281,7 @@ def test_particle_only_dilution(device, survival, mode):
     owner = WarpStatisticalLoss(
         _population(integer=True), device=device, algorithm_mode=mode
     )
-    # The existing overlap check requires an address even for zero columns.
-    storage = wp.empty((2, 1), dtype=wp.float64, device=device)
-    gas = wp.array(
-        ptr=storage.ptr, shape=(2, 0), dtype=wp.float64, device=device
-    )
+    _storage, gas = _empty_gas(wp, device)
     process = Dilution(
         DilutionStrategy(0.1),
         statistical_survival=survival,
@@ -337,3 +344,29 @@ def test_guarded_sphere_omits_geometry(device, survival):
         _sink_scope("optimized", device),
     }
     assert "Crump1981Deposition" not in run.cite().data()["works"]
+
+
+@pytest.mark.warp
+@pytest.mark.parametrize("with_gas", [False, True])
+def test_zero_integrated_depth(device, with_gas):
+    """At zero depth only gas evaluates the exponential in this update."""
+    import warp as wp
+
+    from particula.gpu.statistical_loss import WarpStatisticalLoss
+
+    fit = _population()
+    owner = WarpStatisticalLoss(fit, device=device)
+    if with_gas:
+        gas = wp.array(np.ones((2, 1)), device=device)
+    else:
+        _storage, gas = _empty_gas(wp, device)
+    process = Dilution(DilutionStrategy(1e-300))
+    with citations.collect() as run:
+        sink = owner.step(process, 290.0, 1e5, 1e-30, gas_concentration=gas)
+        wp.synchronize_device(device)
+    np.testing.assert_array_equal(sink["number"], 0.0)
+    np.testing.assert_array_equal(owner.to_cpu().population, fit.population)
+    expected = {"loss.statistical.expected", _sink_scope("optimized", device)}
+    if with_gas:
+        expected.add("dilution.decay")
+    assert _observed(run) == expected
