@@ -39,5 +39,13 @@
     "publisher": "National Bureau of Standards",
     "note": "NBSIR 88-3708",
     "URL": "https://www.govinfo.gov/content/pkg/GOVPUB-C13-57559f5109827545165a12a9e8d13414/pdf/GOVPUB-C13-57559f5109827545165a12a9e8d13414.pdf"
+  },
+  {
+    "id": "NVIDIAWarpTiles",
+    "type": "software",
+    "title": "Warp",
+    "author": [{"literal": "NVIDIA Corporation"}],
+    "URL": "https://github.com/NVIDIA/warp",
+    "source": "https://github.com/NVIDIA/warp/blob/v1.11.1/warp/_src/builtins.py"
   }
 ]

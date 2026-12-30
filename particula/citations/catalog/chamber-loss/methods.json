@@ -14,7 +14,12 @@
     {"id": "dilution.decay", "kind": "method", "parents": ["dilution"]},
     {"id": "loss.statistical", "kind": "family", "parents": ["particula"], "pending": "Statistical survival can follow either dilution or deposition."},
     {"id": "loss.statistical.expected", "kind": "method", "parents": ["loss.statistical"], "pending": "No verified work for mean survival with wet cohort reconstruction."},
-    {"id": "loss.statistical.binomial", "kind": "method", "parents": ["loss.statistical"], "pending": "No verified work for integral member survival with the bounded rare-event sampler."}
+    {"id": "loss.statistical.binomial", "kind": "method", "parents": ["loss.statistical"], "pending": "No verified work for integral member survival with the bounded rare-event sampler."},
+    {"id": "loss.statistical.sink", "kind": "method", "parents": ["loss.statistical"], "pending": "The wet cohort loss inventory has no verified general reference."},
+    {"id": "loss.statistical.sink.serial.cpu", "kind": "implementation", "parents": ["loss.statistical.sink"], "pending": "No verified source for the per-field slot loop on Warp CPU."},
+    {"id": "loss.statistical.sink.serial.cuda", "kind": "implementation", "parents": ["loss.statistical.sink"], "pending": "No verified source for the per-field slot loop on CUDA."},
+    {"id": "loss.statistical.sink.tiled.cpu", "kind": "implementation", "parents": ["loss.statistical.sink"]},
+    {"id": "loss.statistical.sink.tiled.cuda", "kind": "implementation", "parents": ["loss.statistical.sink"]}
   ],
   "rules": [
     {
@@ -72,6 +77,22 @@
       "priority": "P1",
       "locator": "Section 3.1, p. 4, Eq. (5)",
       "evidence": "For constant exchange frequency and clean replacement air, a well-mixed passive concentration evolves as c₀ exp(−αΔt). The finite step takes α as given and includes no deposition term."
+    },
+    {
+      "scope": "loss.statistical.sink.tiled.cpu",
+      "work": "NVIDIAWarpTiles",
+      "category": "Implementation",
+      "priority": "P3",
+      "locator": "Warp v1.11.1, warp/_src/builtins.py, tile_sum and tile_min single-input overloads (lines 4796 and 5014)",
+      "evidence": "On Warp CPU, the optimized statistical loss kernels use tile_sum for block totals of removed number, mass and charge and tile_min for the smallest positive survivor count. These primitives support both fused and separate reductions. They establish neither the loss law nor the sampling algorithm."
+    },
+    {
+      "scope": "loss.statistical.sink.tiled.cuda",
+      "work": "NVIDIAWarpTiles",
+      "category": "Implementation",
+      "priority": "P3",
+      "locator": "Warp v1.11.1, warp/_src/builtins.py, tile_sum and tile_min single-input overloads (lines 4796 and 5014)",
+      "evidence": "On CUDA, the optimized statistical loss kernels use tile_sum for block totals of removed number, mass and charge and tile_min for the smallest positive survivor count. These primitives support both fused and separate reductions. They establish neither the loss law nor the sampling algorithm."
     }
   ]
 }
