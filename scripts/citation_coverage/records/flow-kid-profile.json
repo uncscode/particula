@@ -7,7 +7,7 @@
     "from dataclasses import dataclass",
     "from functools import cached_property",
     "from importlib.resources import files",
-    "from particula.flow._citations import kid_profile, kid_thermodynamics, observe",
+    "from particula.flow._citations import kid_layer, kid_profile, kid_thermodynamics, observe",
     "import numpy as np"
   ],
   "symbols": {

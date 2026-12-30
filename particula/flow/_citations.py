@@ -92,6 +92,11 @@ def kid_profile(profile, *args, **kwargs):
     return _kid_source(profile, (0, 4), "_segment", "_value")
 
 
+def kid_layer(profile, *args, **kwargs):
+    """Slopes and layer integrals read the tabulated densities directly."""
+    return _kid_source(profile, (0, 4), "_segment")
+
+
 def kid_thermodynamics(profile, *args, **kwargs):
     """Atmospheric samples use height, temperature, pressure and vapor."""
     return _kid_source(profile, (0, 1, 2, 3), "_segment", "_value")

@@ -11,7 +11,12 @@ from importlib.resources import files
 
 import numpy as np
 
-from particula.flow._citations import kid_profile, kid_thermodynamics, observe
+from particula.flow._citations import (
+    kid_layer,
+    kid_profile,
+    kid_thermodynamics,
+    observe,
+)
 
 
 @dataclass(frozen=True)
@@ -70,14 +75,14 @@ class KidProfile:
         """Return the source reference air density in kg/m³."""
         return self._value(z, 4)
 
-    @observe(kid_profile)
+    @observe(kid_layer)
     def density_gradient(self, z):
         """Return the local vertical derivative of density, in kg/m⁴."""
         _, k = self._segment(z)
         h, rho = self.table[:, 0], self.table[:, 4]
         return (rho[k + 1] - rho[k]) / (h[k + 1] - h[k])
 
-    @observe(kid_profile)
+    @observe(kid_layer)
     def column_mass(self, bottom, top):
         """Integrate layer reference air mass per area (kg/m²) exactly."""
         bottom, top = np.broadcast_arrays(bottom, top)

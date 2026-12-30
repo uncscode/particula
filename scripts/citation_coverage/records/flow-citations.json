@@ -106,6 +106,14 @@
         "_kid_source": {"status": "reviewed", "reason": "Check contributing columns against the loaded dataset."}
       }
     },
+    "kid_layer": {
+      "decisions": [
+        {"branch": "layer data", "status": "no-independent-claim", "reason": "Gradient and layer mass use the packaged height and density columns directly with the segment index. A supplied point value can change the endpoint term without replacing the integrated layers."}
+      ],
+      "calls": {
+        "_kid_source": {"status": "reviewed", "reason": "Check contributing columns against the loaded dataset."}
+      }
+    },
     "kid_thermodynamics": {
       "decisions": [
         {"branch": "thermodynamic columns", "status": "no-independent-claim", "reason": "Check height, temperature, pressure and vapor independently of density."}

@@ -318,6 +318,32 @@ def test_profile_columns_used_by_query():
     assert not observed(thermo)
 
 
+def test_layer_inputs_survive_a_point_value_override():
+    """A supplied point value leaves the packaged layer data in use."""
+
+    class SuppliedPoints(KidProfile):
+        def _value(self, z, column):
+            return np.ones_like(z, dtype=float)
+
+    profile = SuppliedPoints("cumulus")
+    with citations.collect() as point:
+        assert profile.density(500) == 1
+        profile.sample(500)
+    assert not observed(point)
+    with citations.collect() as slope:
+        assert profile.density_gradient(500) != 0
+    with citations.collect() as mass:
+        assert profile.column_mass(0, 1000) == pytest.approx(1132.273885)
+    assert observed(slope) == observed(mass) == {"flow.kid.cumulus.profile"}
+
+    profile.table.setflags(write=True)
+    profile.table[:, 4] = 1
+    with citations.collect() as supplied:
+        assert profile.density_gradient(500) == 0
+        assert profile.column_mass(0, 1000) == 1000
+    assert not observed(supplied)
+
+
 def test_reinterpreted_table():
     """Identical storage bytes can represent different physical quantities."""
     profile = KidProfile("cumulus")
