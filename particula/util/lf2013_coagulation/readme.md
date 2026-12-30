@@ -25,11 +25,11 @@ in meters.
 | S5 | Flux Coefficients for positive water ions to conductive particles where $\beta_{k,i}\geq10^{-15}$ at 101325 Pa and 298.15 K. |
 | S6 | Steady State distribution for water ions and conductive particles where $\frac{N_{k}}{Z}\geq10^{-5}$ at 101325 Pa and 298.15 K. |
 | S7 | Flux Coefficients for negative "air" ions to conductive particles where $\beta_{k,i}\geq10^{-15}$ at 4480 Pa and 218.15 K. |
-S8 | Flux Coefficients for positive "air" ions to conductive particles  where $\beta_{k,i}\geq10^{-15}$ at 4480 Pa and 218.15 K. |
-S9 | Steady State distribution for "air" ions and conductive particles  where $\frac{N_{k}}{Z}\geq10^{-5}$ at 4480 Pa and 218.15 K. |
-S10 | Flux Coefficients for negative water ions to conductive particles  where $\beta_{k,i}\geq10^{-15}$ at 4480 Pa and 218.15 K.  |
-S11 | Flux Coefficients for positive water ions to conductive particles  where $\beta_{k,i}\geq10^{-15}$ at at 4480 Pa and 218.15 K. |
-S12 | Steady State distribution for water ions and conductive particles  where $\frac{N_{k}}{Z}\geq10^{-5}$ at at 4480 Pa and 218.15 K. |
-S13 | Flux Coefficients for negative "air" ions to polystyrene particles  where $\beta_{k,i}\geq10^{-15}$ at 101325 Pa and 298.15 K. |
-S14 | Flux Coefficients for positive "air" ions to polystyrene particles  where $\beta_{k,i}\geq10^{-15}$ at 101325 Pa and 298.15 K. |
-S15 | Steady State distribution for "air" ions and polystyrene particles  where $\frac{N_{k}}{Z}\geq10^{-5}$ at 101325 Pa and 298.15 K. |
+| S8 | Flux Coefficients for positive "air" ions to conductive particles where $\beta_{k,i}\geq10^{-15}$ at 4480 Pa and 218.15 K. |
+| S9 | Steady State distribution for "air" ions and conductive particles where $\frac{N_{k}}{Z}\geq10^{-5}$ at 4480 Pa and 218.15 K. |
+| S10 | Flux Coefficients for negative water ions to conductive particles where $\beta_{k,i}\geq10^{-15}$ at 4480 Pa and 218.15 K.  |
+| S11 | Flux Coefficients for positive water ions to conductive particles where $\beta_{k,i}\geq10^{-15}$ at 4480 Pa and 218.15 K. |
+| S12 | Steady State distribution for water ions and conductive particles where $\frac{N_{k}}{Z}\geq10^{-5}$ at 4480 Pa and 218.15 K. |
+| S13 | Flux Coefficients for negative "air" ions to polystyrene particles where $\beta_{k,i}\geq10^{-15}$ at 101325 Pa and 298.15 K. |
+| S14 | Flux Coefficients for positive "air" ions to polystyrene particles where $\beta_{k,i}\geq10^{-15}$ at 101325 Pa and 298.15 K. |
+| S15 | Steady State distribution for "air" ions and polystyrene particles where $\frac{N_{k}}{Z}\geq10^{-5}$ at 101325 Pa and 298.15 K. |

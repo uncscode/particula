@@ -22,7 +22,7 @@
       "category": "Process",
       "priority": "P1",
       "locator": "p. 704, Appendix, Empirical Fits. Supplemental Information, Tables S1/S2, S4/S5, S7/S8, S10/S11 and S13/S14 (Caltech record 3d8n9-e1k40)",
-      "evidence": "Model credit for charge- and polarity-dependent ion flux coefficients in m³/s. The paper spans radii from 0.2 nm to 10 µm. For conductive particles, S1/S2 (air ions) and S4/S5 (water ions) apply at 298.15 K and 101325 Pa. S7/S8 and S10/S11 respectively use 218.15 K and 4480 Pa. S13/S14 cover air ions and polystyrene at 298.15 K and 101325 Pa. Each pair omits rates below 10⁻¹⁵ m³/s. Particula checks the bundled radius limits. All ten archived flux fits use 12 terms and the bundled fits use 24, differing even at neutral charge. This citation does not establish the source of the exact coefficients."
+      "evidence": "Model credit for charge- and polarity-dependent ion flux coefficients in m³/s. The paper spans radii from 0.2 nm to 10 µm. For conductive particles, S1/S2 (air ions) and S4/S5 (water ions) apply at 298.15 K and 101325 Pa. S7/S8 (air ions) and S10/S11 (water ions) apply at 218.15 K and 4480 Pa. S13/S14 cover air ions and polystyrene at 298.15 K and 101325 Pa. Each pair omits rates below 10⁻¹⁵ m³/s. Particula checks the bundled radius limits. All ten archived flux fits use 12 terms and the bundled fits use 24, differing even at neutral charge. This citation does not establish the source of the exact coefficients."
     },
     {
       "scope": "ion.attachment.mobility",
