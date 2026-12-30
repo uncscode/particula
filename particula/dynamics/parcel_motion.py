@@ -389,13 +389,16 @@ def _retained_contacts(retained, live, velocity, mesh, speed):
 
 _SETTLING = get_particle_settling_velocity_via_system_state
 _SETTLING_HELPERS = {
-    name: vars(settling_velocity)[name]
+    name: vars(settling_velocity).get(name)
     for name in (
         "_unobserved_viscosity",
         "_unobserved_path",
         "get_knudsen_number",
         "get_cunningham_slip_correction",
         "get_particle_settling_velocity",
+        "_stokes_method",
+        "_shape_factor",
+        "_bin_factor",
         "_scale_stokes",
     )
 }
@@ -403,22 +406,29 @@ _INITIAL_MOTION = _initial_motion
 _RELATIVE_VELOCITY = _relative_velocity
 
 
-def _record_motion(speed, start, finish):
-    """Only credit terminal slip once the entire migration succeeds."""
+def _native_motion():
+    """Check direct and delegated Stokes dispatch before and after use."""
     from particula._citation_guard import seen_marks
 
+    return (
+        seen_marks() is not None
+        and _initial_motion is _INITIAL_MOTION
+        and _relative_velocity is _RELATIVE_VELOCITY
+        and get_particle_settling_velocity_via_system_state is _SETTLING
+        and all(
+            vars(settling_velocity).get(key) is original
+            for key, original in _SETTLING_HELPERS.items()
+        )
+    )
+
+
+def _record_motion(speed, start, finish):
+    """Only credit terminal slip once the entire migration succeeds."""
     if (
-        seen_marks() is None
+        not _native_motion()
         or not speed
         or not np.isfinite(finish)
         or finish <= start
-        or _initial_motion is not _INITIAL_MOTION
-        or _relative_velocity is not _RELATIVE_VELOCITY
-        or get_particle_settling_velocity_via_system_state is not _SETTLING
-        or any(
-            vars(settling_velocity).get(key) is not original
-            for key, original in _SETTLING_HELPERS.items()
-        )
         or not all(0 < value < float("inf") for value in speed.values())
     ):
         return
@@ -487,6 +497,7 @@ def advance_motion(
     policies, digest = _boundary_rules(boxes, mesh, boundaries)
     if state.geometry and state.geometry != digest:
         raise ValueError("restart geometry or face rules have changed")
+    native = _native_motion()
     velocity, limits, live, occupancy, positions, speed = _initial_motion(
         state, boxes, air_velocity, mesh, capacity, temperature, pressure
     )
@@ -545,5 +556,6 @@ def advance_motion(
             if k in live
         ),
     )
-    _record_motion(speed, state.time, finish)
+    if native:
+        _record_motion(speed, state.time, finish)
     return result

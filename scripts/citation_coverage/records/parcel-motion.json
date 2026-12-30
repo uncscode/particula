@@ -29,7 +29,8 @@
         {"branch": "module", "status": "no-independent-claim", "reason": "Imports and constants do not run a parcel or heating calculation."}
       ],
       "calls": {
-        "vars": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+        "vars": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "vars(settling_velocity).get": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
       }
     },
     "Particle": {
@@ -269,21 +270,29 @@
         "range": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
       }
     },
-    "_record_motion": {
+    "_native_motion": {
       "decisions": [
         {"branch": "terminal slip", "status": "mapped", "reason": "Use the Stokes speed with Cunningham slip in m/s and negligible buoyancy. Require creeping flow. Mask setup and release the method only after a successful nonempty migration.", "scope": "parcel.motion"}
       ],
       "calls": {
         "_SETTLING_HELPERS.items": {"status": "reviewed", "reason": "Delegate to _SETTLING_HELPERS.items under the enclosing branch decision."},
         "all": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
-        "any": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "seen_marks": {"status": "reviewed", "reason": "Stage, filter or publish observations within the owning result."},
+        "vars": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "vars(settling_velocity).get": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "_record_motion": {
+      "decisions": [
+        {"branch": "terminal slip", "status": "mapped", "reason": "Use the Stokes speed with Cunningham slip in m/s and negligible buoyancy. Require creeping flow. Mask setup and release the method only after a successful nonempty migration.", "scope": "parcel.motion"}
+      ],
+      "calls": {
+        "_native_motion": {"status": "reviewed", "reason": "Delegate to _native_motion under the enclosing branch decision."},
+        "all": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "float": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "record": {"status": "reviewed", "reason": "Stage, filter or publish observations within the owning result."},
-        "seen_marks": {"status": "reviewed", "reason": "Stage, filter or publish observations within the owning result."},
-        "speed.values": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
-        "vars": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
-        "vars(settling_velocity).get": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+        "speed.values": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
       }
     },
     "advance_motion": {
@@ -298,6 +307,7 @@
         "_boundary_rules": {"status": "reviewed", "reason": "Delegate to _boundary_rules under the enclosing branch decision."},
         "_cross_faces": {"status": "reviewed", "reason": "Delegate to _cross_faces under the enclosing branch decision."},
         "_initial_motion": {"status": "reviewed", "reason": "Delegate to _initial_motion under the enclosing branch decision."},
+        "_native_motion": {"status": "reviewed", "reason": "Delegate to _native_motion under the enclosing branch decision."},
         "_record_motion": {"status": "reviewed", "reason": "Delegate to _record_motion under the enclosing branch decision."},
         "_relative_velocity": {"status": "reviewed", "reason": "Delegate to _relative_velocity under the enclosing branch decision."},
         "_retained_contacts": {"status": "reviewed", "reason": "Delegate to _retained_contacts under the enclosing branch decision."},

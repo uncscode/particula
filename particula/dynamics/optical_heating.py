@@ -1,5 +1,6 @@
 """Optically thin heating and one-way water evaporation of wet spheres."""
 
+from contextlib import contextmanager
 from dataclasses import astuple, dataclass
 from json import dumps
 
@@ -288,29 +289,19 @@ class OpticalHeating(BoxProcess):
                 "Each heated active slot needs the nonvolatile solute"
             )
 
-    def execute(
-        self,
-        aerosol,
-        time_step,
-        sub_steps=1,
-        *,
-        context=None,
-        time=0.0,
-        _end_time=None,
-    ):
-        """Stage observations through publication of the entire batch."""
-        execute = super().execute
-        options = dict(context=context, time=time, _end_time=_end_time)
+    @contextmanager
+    def _box_substep_observations(self):
+        """Commit optics only when every box in this substep publishes."""
         if seen_marks() is None:
-            return execute(aerosol, time_step, sub_steps, **options)
-        if not _native(self):
+            yield
+        elif not _native(self):
             with suppress():
-                return execute(aerosol, time_step, sub_steps, **options)
-        with attempt() as accept:
-            result = execute(aerosol, time_step, sub_steps, **options)
-            if _native(self):
-                accept()
-            return result
+                yield
+        else:
+            with attempt() as accept:
+                yield
+                if _native(self):
+                    accept()
 
     @evidence.accepted("particle_optics", "heating_step")
     def advance(self, aerosol, *, time, time_step, context):
@@ -383,6 +374,7 @@ class OpticalHeating(BoxProcess):
 
 
 _EXECUTE = OpticalHeating.execute
+_SUBSTEP = OpticalHeating._box_substep_observations
 _ADVANCE = OpticalHeating.advance
 _VALIDATE = OpticalHeating.validate
 _BUCK = WaterBuckStrategy.pure_vapor_pressure
@@ -394,9 +386,16 @@ def _native(process):
         type(process) is OpticalHeating
         and type(process.physics) is HeatingPhysics
         and type(process.optics) is OpticalConfig
+        and OpticalHeating.execute is _EXECUTE
+        and OpticalHeating._box_substep_observations is _SUBSTEP
         and OpticalHeating.advance is _ADVANCE
         and OpticalHeating.validate is _VALIDATE
-        and not {"advance", "validate", "execute"}.intersection(vars(process))
+        and not {
+            "advance",
+            "validate",
+            "execute",
+            "_box_substep_observations",
+        }.intersection(vars(process))
         and type(_WATER) is WaterBuckStrategy
         and WaterBuckStrategy.pure_vapor_pressure is _BUCK
         and "pure_vapor_pressure" not in vars(_WATER)

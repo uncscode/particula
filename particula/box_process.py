@@ -1,5 +1,6 @@
 """Public, staged single-box Python process extensions."""
 
+from contextlib import nullcontext
 from dataclasses import dataclass
 from numbers import Real
 
@@ -115,6 +116,10 @@ class BoxProcess(RunnableABC):
         """Modify declared arrays in one box over the supplied interval [s]."""
         raise NotImplementedError
 
+    def _box_substep_observations(self):
+        """Allow native evidence to follow each all-box publication."""
+        return nullcontext()
+
     def execute(  # noqa: C901
         self,
         aerosol,
@@ -162,42 +167,45 @@ class BoxProcess(RunnableABC):
         if dt == 0:
             return aerosol
         for substep in range(sub_steps):
-            candidate = _cpu_batch.detached(aerosol)
-            transaction = None if context is None else context._begin(boxes)
-            for box in range(boxes):
-                view = _cpu_batch.box_view(candidate, box)
-                before = _cpu_batch.detached(view)
-                retained = _cpu_batch.arrays(view)
-                containers = (view.particles, view.gas, view.environment)
-                for name, array in retained.items():
-                    if name not in self.writes:
-                        array.flags.writeable = False
-                box_context = BoxContext(
-                    str(box) if context is None else context.box_ids[box],
-                    transaction.generator(
-                        _extension_rng_namespace(self.extension_id, self.name),
-                        box,
+            with self._box_substep_observations():
+                candidate = _cpu_batch.detached(aerosol)
+                transaction = None if context is None else context._begin(boxes)
+                for box in range(boxes):
+                    view = _cpu_batch.box_view(candidate, box)
+                    before = _cpu_batch.detached(view)
+                    retained = _cpu_batch.arrays(view)
+                    containers = (view.particles, view.gas, view.environment)
+                    for name, array in retained.items():
+                        if name not in self.writes:
+                            array.flags.writeable = False
+                    box_context = BoxContext(
+                        str(box) if context is None else context.box_ids[box],
+                        transaction.generator(
+                            _extension_rng_namespace(
+                                self.extension_id, self.name
+                            ),
+                            box,
+                        )
+                        if self.stochastic
+                        else None,
+                        end
+                        if substep + 1 == sub_steps
+                        else start + (substep + 1) * dt,
                     )
-                    if self.stochastic
-                    else None,
-                    end
-                    if substep + 1 == sub_steps
-                    else start + (substep + 1) * dt,
-                )
-                result = self.advance(
-                    view,
-                    time=start + substep * dt,
-                    time_step=dt,
-                    context=box_context,
-                )
-                if result is not None:
-                    raise ValueError("advance must return None")
-                _check_candidate(
-                    view, before, retained, self.writes, containers
-                )
-            _cpu_batch.publish(aerosol, candidate, self.writes)
-            if transaction is not None:
-                transaction.commit()
+                    result = self.advance(
+                        view,
+                        time=start + substep * dt,
+                        time_step=dt,
+                        context=box_context,
+                    )
+                    if result is not None:
+                        raise ValueError("advance must return None")
+                    _check_candidate(
+                        view, before, retained, self.writes, containers
+                    )
+                _cpu_batch.publish(aerosol, candidate, self.writes)
+                if transaction is not None:
+                    transaction.commit()
         return aerosol
 
 
