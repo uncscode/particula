@@ -65,17 +65,17 @@
     },
     "kid_profile": {
       "decisions": [
-        {"branch": "selection", "status": "no-independent-claim", "reason": "Check the concrete model, packaged table identity and values, and any retained squall scale source. Equations and data are inventoried at their numerical owners."}
+        {"branch": "dataset selection", "status": "no-independent-claim", "reason": "Require the loaded table, its unchanged bytes and the original case identifier before crediting the packaged dataset."}
       ],
       "calls": {
-        "profile.__dict__.get": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "profile.__dict__.get": {"status": "reviewed", "reason": "Look up the original table without loading a new resource."},
         "profile.table.tobytes": {"status": "reviewed", "reason": "Check for an in-place edit."},
         "type": {"status": "reviewed", "reason": "Language or container operation without source selection."}
       }
     },
     "kid_section": {
       "decisions": [
-        {"branch": "selection", "status": "no-independent-claim", "reason": "Check the concrete model, packaged table identity and values, and any retained squall scale source. Equations and data are inventoried at their numerical owners."}
+        {"branch": "primitive or wind", "status": "no-independent-claim", "reason": "Match the concrete field. The squall primitive uses the active profile and any retained source of its normalization. The other two primitives need no density."}
       ],
       "calls": {
         "field.__dict__.get": {"status": "reviewed", "reason": "Look for provenance of a cached normalization."},
@@ -85,7 +85,7 @@
     },
     "kid_velocity": {
       "decisions": [
-        {"branch": "selection", "status": "no-independent-claim", "reason": "Check the concrete model, packaged table identity and values, and any retained squall scale source. Equations and data are inventoried at their numerical owners."}
+        {"branch": "mass flux conversion", "status": "no-independent-claim", "reason": "Select the concrete section with its active density input for NumPy and Warp wind queries."}
       ],
       "calls": {
         "kid_section": {"status": "reviewed", "reason": "Recognize the built-in section."}
@@ -93,7 +93,7 @@
     },
     "vocals_profile": {
       "decisions": [
-        {"branch": "selection", "status": "no-independent-claim", "reason": "Check the concrete model, packaged table identity and values, and any retained squall scale source. Equations and data are inventoried at their numerical owners."}
+        {"branch": "native hydrostatics", "status": "no-independent-claim", "reason": "Restrict credit to the concrete VocalsProfile because a subclass can supply thermodynamics even when it inherits the density conversion."}
       ],
       "calls": {
         "type": {"status": "reviewed", "reason": "Language or container operation without source selection."}
@@ -101,7 +101,7 @@
     },
     "eddy_velocity": {
       "decisions": [
-        {"branch": "selection", "status": "no-independent-claim", "reason": "Check the concrete model, packaged table identity and values, and any retained squall scale source. Equations and data are inventoried at their numerical owners."}
+        {"branch": "steady eddy", "status": "no-independent-claim", "reason": "Select the steady circulation and check the profile separately before including hydrostatics."}
       ],
       "calls": {
         "vocals_profile": {"status": "reviewed", "reason": "Require native hydrostatics."}

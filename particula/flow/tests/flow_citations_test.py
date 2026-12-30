@@ -156,8 +156,11 @@ def test_controls_and_replaced_table(monkeypatch):
     assert observed(wind) == {"flow.kid.cumulus"}
 
 
-def test_cached_squall_normalization(monkeypatch):
+@pytest.mark.parametrize("device", ["cpu", "warp:cpu"])
+def test_cached_squall_normalization(monkeypatch, device):
     """An earlier reference maximum can outlive its source atmosphere."""
+    if device != "cpu":
+        pytest.importorskip("warp")
     cached, fresh = KidSquallLine(), KidSquallLine()
     scale = cached.normalization
     supplied = KidProfile("squall")
@@ -168,9 +171,13 @@ def test_cached_squall_normalization(monkeypatch):
         monkeypatch.setitem(field.__dict__, "profile", supplied)
     point = [[40000, 0, 5500]]
     with citations.collect() as old:
-        assert cached.velocity(point, 0)[0, 2] == pytest.approx(10 / scale)
+        assert cached.velocity(point, 0, device=device)[0, 2] == pytest.approx(
+            10 / scale
+        )
     with citations.collect() as new:
-        assert fresh.velocity(point, 0)[0, 2] == pytest.approx(10)
+        assert fresh.velocity(point, 0, device=device)[0, 2] == pytest.approx(
+            10
+        )
     assert observed(old) == {"flow.kid.squall", "flow.kid.squall.profile"}
     assert observed(new) == {"flow.kid.squall"}
 
