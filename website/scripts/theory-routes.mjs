@@ -72,9 +72,10 @@ export function selectTheoryRoutes(all, inputs, change) {
     if (/^docs\/(guide|contribute|studies)\/.+\.md$/.test(file) &&
         !file.startsWith('docs/contribute/templates/')) continue;
     if (independentFiles.has(file)) continue;
-    // The Python citation catalog and its audit records are separate from
-    // chapter references and Handbook credits. Only known record names qualify.
+    // The Python catalog, its audit records and top-level coverage reports
+    // are separate from chapter references and Handbook credits.
     if (/^particula\/citations\/catalog\/[^/]+\/(methods|works\.csl)\.json$/.test(file) ||
+        /^scripts\/citation_coverage\/[^/]+\.md$/.test(file) ||
         /^scripts\/citation_coverage\/records\/[^/]+\.json$/.test(file)) continue;
     if (/^studies\/[^/]+\/.+\.(py|md|csv|json)$/.test(file)) continue;
     if (/^plugins\/particula-helper\/(opencode\/payload\/)?(skills\/[^/]+\/SKILL|references\/repository-validation)\.md$/.test(file)) continue;

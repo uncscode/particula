@@ -65,8 +65,10 @@ content, so changing that figure triggers the full run.
 The shorter run covers library and test changes, selected CI and helper
 tooling, and standalone study scripts, Markdown, CSV and JSON under
 `studies/<study>/`. Python citation records (`methods.json` and
-`works.csl.json` in the package catalog) and citation coverage JSON records
-can also use it. Direct book inputs take precedence over these rules.
+`works.csl.json` in the package catalog), JSON records under
+`scripts/citation_coverage/records/` and Markdown reports directly in
+`scripts/citation_coverage/` can also use it. Direct book inputs take
+precedence over these rules.
 
 The Git tree determines the two rotating pages, so retrying
 the same content repeats the selection. Chrome logs both picks.
