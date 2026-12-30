@@ -97,13 +97,18 @@ strategy call or `MassCondensation` call in its own
 - With positive latent heat, look for the linearized thermal resistance
   and air conductivity. The isothermal fallback omits both. Vapor and
   heat ventilation have separate entries for enhancements above one on
-  represented slots. Supplying factors leaves their empirical source to you.
+  represented slots. Heat ventilation requires nonzero thermal resistance
+  on an enhanced slot. Supplying factors leaves their empirical source to you.
 
 A zero-duration setup check adds no growth evidence. Failed calls discard
 their staged citations, even when earlier substeps remain in the state.
-Capture covers the built-in fixed-step paths. Custom providers, adaptive
-trial rates and device calculations can leave gaps. To include methods
-missing from a saved report, repeat the calculation with capture enabled.
+Capture covers the built-in fixed-step paths. A custom provider, a
+prepared or hybrid activity model, or the organic-only
+`ActivityNonIdealBinary` can leave the entire direct call without a
+snapshot. CPU owners flag unqualified providers in their coverage gaps.
+Adaptive trial rates and device calculations are outside this coverage.
+To include methods missing from a saved report, repeat the calculation
+with capture enabled.
 
 ## Vapor diffusivity and the collision limit
 

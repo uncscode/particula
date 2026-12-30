@@ -221,7 +221,7 @@
         {"branch": "thermal resistance", "reason": "Positive mapped L in J/kg selects the linearized vapor-density feedback with air conductivity. Absent or zero heat gives no thermal credit.", "scope": "condensation.latent_heat", "status": "mapped"},
         {"branch": "independent conductances", "reason": "A prescribed molecular heat factor sets the denominator of the transition ratio. The shared factor cancels.", "scope": "condensation.heat_transition", "status": "pending"},
         {"branch": "vapor airflow", "reason": "Only factors above one on occupied slots enhance the numerator. The vapor factor can also apply without latent heat.", "scope": "condensation.ventilation.vapor", "status": "mapped"},
-        {"branch": "heat airflow", "reason": "Enhancements above one on represented slots reduce heat resistance for positive latent heat. The implementation accepts supplied factors.", "scope": "condensation.ventilation.heat", "status": "mapped"}
+        {"branch": "heat airflow", "reason": "Enhancements above one on represented slots scale the nonzero thermal resistance on those slots. The implementation accepts supplied factors.", "scope": "condensation.ventilation.heat", "status": "mapped"}
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},

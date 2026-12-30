@@ -5,7 +5,7 @@
   "topic": "condensation/methods.json",
   "imports": [
     "from numpy.typing import NDArray",
-    "from particula.dynamics.condensation._citations import transfer_query",
+    "from particula.dynamics.condensation._citations import record_heat_flow, transfer_query",
     "from particula.dynamics.condensation.mass_transfer_utils import apply_condensation_limit, apply_evaporation_limit, apply_per_bin_limit, calc_mass_to_change",
     "from particula.util.constants import GAS_CONSTANT",
     "from particula.util.validate_inputs import validate_inputs",
@@ -73,7 +73,7 @@
     "_ventilated_heat_rate": {
       "decisions": [
         {"branch": "vapor airflow", "reason": "Only factors above one on occupied slots enhance the numerator. The vapor factor can also apply without latent heat.", "scope": "condensation.ventilation.vapor", "status": "mapped"},
-        {"branch": "heat airflow", "reason": "Enhancements above one on represented slots reduce heat resistance for positive latent heat. The implementation accepts supplied factors.", "scope": "condensation.ventilation.heat", "status": "mapped"},
+        {"branch": "heat airflow", "reason": "Enhancements above one on represented slots scale the nonzero thermal resistance on those slots. The implementation accepts supplied factors.", "scope": "condensation.ventilation.heat", "status": "mapped"},
         {"branch": "numerical scaling", "reason": "Binary exponent scaling avoids overflow in intermediate resistances. No source for this implementation has been verified.", "status": "no-independent-claim"}
       ],
       "calls": {
@@ -84,7 +84,8 @@
         "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.ldexp": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.maximum": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
-        "np.where": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."}
+        "np.where": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "record_heat_flow": {"status": "reviewed", "reason": "Stage, select or suppress evidence within the owning call."}
       }
     },
     "_transition_factor": {
@@ -115,7 +116,7 @@
         {"branch": "thermal resistance", "reason": "Positive mapped L in J/kg selects the linearized vapor-density feedback with air conductivity. Absent or zero heat gives no thermal credit.", "scope": "condensation.latent_heat", "status": "mapped"},
         {"branch": "independent conductances", "reason": "A prescribed molecular heat factor sets the denominator of the transition ratio. The shared factor cancels.", "scope": "condensation.heat_transition", "status": "pending"},
         {"branch": "vapor airflow", "reason": "Only factors above one on occupied slots enhance the numerator. The vapor factor can also apply without latent heat.", "scope": "condensation.ventilation.vapor", "status": "mapped"},
-        {"branch": "heat airflow", "reason": "Enhancements above one on represented slots reduce heat resistance for positive latent heat. The implementation accepts supplied factors.", "scope": "condensation.ventilation.heat", "status": "mapped"}
+        {"branch": "heat airflow", "reason": "Enhancements above one on represented slots scale the nonzero thermal resistance on those slots. The implementation accepts supplied factors.", "scope": "condensation.ventilation.heat", "status": "mapped"}
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},

@@ -4,7 +4,7 @@ from copy import deepcopy
 
 import numpy as np
 import pytest
-from particula import citations, dynamics, gas
+from particula import citations, dynamics, gas, particles
 from particula.dynamics.condensation import mass_transfer
 from particula.dynamics.condensation.tests.condensation_cpu_modes_test import (
     _multivapor_fixture,
@@ -157,6 +157,48 @@ def test_fallback_and_viscosity_override():
     }
 
 
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+def test_fixed_tension_with_phase_map(mode):
+    """A phase label alone does not make fixed tension composition dependent."""
+    state, law = _case()
+    law.surface_strategy.phase_index = np.array([0])
+    process = dynamics.MassCondensation(law, algorithm_mode=mode)
+    with citations.collect() as run:
+        process.rate(state)
+    assert "condensation.kelvin" in _observed(run)
+    assert "condensation.tension.volume" not in _observed(run)
+
+
+def test_heat_ventilation_needs_resistance_on_the_enhanced_slot():
+    """A supplied factor cannot enhance a vanishing thermal term."""
+    state, law = _case(heat_ventilation_factor=HEAT)
+    law.vapor_pressure_strategy = gas.ConstantVaporPressureStrategy(0.0)
+    with citations.collect() as run:
+        assert np.all(
+            law.mass_transfer_rate(state.particles, state.gas, T, P) > 0
+        )
+    assert "condensation.flux" in _observed(run)
+    assert "condensation.ventilation.heat" not in _observed(run)
+
+    for flow, expected in (([3.0, 1.0], False), ([1.0, 3.0], True)):
+        with citations.collect() as direct:
+            rate = mass_transfer.get_mass_transfer_rate_latent_heat(
+                -2.0,
+                1e-10,
+                T,
+                0.018,
+                L,
+                0.025,
+                np.array([0.0, 1200.0]),
+                2.5e-5,
+                heat_ventilation_factor=np.array(flow),
+            )
+        assert np.all(rate < 0)
+        assert (
+            "condensation.ventilation.heat" in _observed(direct)
+        ) == expected
+
+
 def test_empty_mapping():
     """A valid empty map cannot select any growth model."""
     process, _, state = _make_case()
@@ -227,6 +269,28 @@ def test_mapped_laws_only(mode):
     assert {"activity.kappa", "gas.vapor_pressure.buck.ice"} <= _observed(water)
     assert "activity.kappa.solute" not in _observed(water)
     assert "gas.vapor_pressure.constant" not in _observed(water)
+
+
+def test_unqualified_provider_leaves_owner_gap():
+    """The organic-only provider does not establish a full BAT mixture."""
+    state, law = _multivapor_fixture(boxes=1, slots=1, n_mat=2, n_vol=2)
+    law.activity_strategy = particles.ActivityNonIdealBinary(
+        molar_mass=0.14, oxygen2carbon=0.6, density=1500.0
+    )
+    process = dynamics.MassCondensation(law)
+    with citations.collect() as direct:
+        assert np.any(process.rate(state))
+    assert not direct.cite().snapshots()
+    tracked = CPUSimulation(
+        state, process, time_step=0.01, capture_citations=True
+    )
+    tracked.step(0.01)
+    (snapshot,) = tracked.cite(mode="observed").snapshots()
+    assert snapshot.data()["observed"] == ["particula"]
+    assert (
+        "Unqualified condensation strategy or provider"
+        in snapshot.data()["gaps"]
+    )
 
 
 def test_owner_acceptance_and_visibility():
