@@ -314,7 +314,10 @@ def test_sparse_brownian_pair_probabilities_and_streams(device):
     import warp as wp
 
     from particula.gpu import to_warp_particle_data
-    from particula.gpu.kernels.coagulation import coagulation_step_gpu
+    from particula.gpu.kernels.coagulation import (
+        coagulation_step_gpu,
+        initialize_coagulation_rng_states,
+    )
 
     # Identical active spheres make every proposed pair acceptable. Choose
     # dt so 3 * K * weight * dt / V = 1/2. A miss is then a scheduling skip.
@@ -368,14 +371,24 @@ def test_sparse_brownian_pair_probabilities_and_streams(device):
         assert np.isin(codes, [-1, 2, 3, 11]).all()
         return codes, states.numpy().copy()
 
-    first, advanced = sample(873, True)
+    # Start both experiments from independently initialized caller storage.
+    # Check the distinct box offsets before counting any statistical trials.
+    initialize_coagulation_rng_states(873, states)
+    initial = states.numpy().copy()
+    assert np.unique(initial).size == boxes
+    first, advanced = sample(873, False)
+    assert np.all(advanced != initial)
     continued, next_states = sample(873, False)
     assert np.all(advanced != next_states)
     assert np.any(first != continued)
     replay, replay_states = sample(873, True)
     npt.assert_array_equal(replay, first)
     npt.assert_array_equal(replay_states, advanced)
-    second, second_states = sample(1793, True)
+    initialize_coagulation_rng_states(1793, states)
+    other = states.numpy().copy()
+    assert np.unique(np.concatenate((initial, other))).size == 2 * boxes
+    second, second_states = sample(1793, False)
+    assert np.all(second_states != other)
     assert np.any(second != first)
     assert np.all(advanced != second_states)
 

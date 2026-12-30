@@ -233,8 +233,10 @@ def test_box_classification_refreshes_presence_for_each_polarity():
 
 
 @pytest.mark.parametrize("model", [0, 1])
-@pytest.mark.parametrize("counts", [[0.5, 1.0], [1.0, 0.25]])
-def test_attachment_rejects_fractional_ion_or_aerosol(counts, model):
+@pytest.mark.parametrize(
+    ("counts", "status"), [([1.0, 1.0], 0), ([0.5, 1.0], 7), ([1.0, 0.25], 7)]
+)
+def test_attachment_rejects_fractional_ion_or_aerosol(counts, status, model):
     """Explicit attachment requires one physical particle per active slot."""
     masses = _device_array([[[0, 1e-25, 0], [0, 0, 1e-22]]])
     population = _device_array([counts])
@@ -260,7 +262,7 @@ def test_attachment_rejects_fractional_ion_or_aerosol(counts, model):
         ],
         device="cpu",
     )
-    assert_array_equal(failure.numpy(), [7])
+    assert_array_equal(failure.numpy(), [status])
     assert_array_equal(population.numpy(), [counts])
     assert_array_equal(charges.numpy(), [[-1, 2]])
     assert_array_equal(masses.numpy(), [[[0, 1e-25, 0], [0, 0, 1e-22]]])
