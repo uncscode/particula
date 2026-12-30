@@ -6,7 +6,14 @@ from particula import citations, dynamics
 from particula.dynamics import dilution
 from particula.dynamics.properties import wall_loss_coefficient as wall
 from particula.dynamics.tests.dilution_test import _make_aerosol
+from particula.dynamics.tests.statistical_loss_test import (
+    _population,
+    _wall_strategies,
+)
 from particula.dynamics.wall_loss import CoupledRectangularWallLossStrategy
+from particula.particles.tests.statistical_particle_data_test import (
+    _build_test_aerosol,
+)
 
 
 def _observed(run):
@@ -115,6 +122,9 @@ def test_failed_or_opaque_calls_cannot_publish_intermediate_credit(monkeypatch):
         wall.get_spherical_wall_loss_coefficient_via_system_state(
             0.01, 1e-7, 1000.0, 298.0, 101325.0, 0.5
         )
+        wall.get_rectangle_wall_loss_coefficient_via_system_state(
+            0.01, 1e-7, 1000.0, 298.0, 101325.0, (1.0, 2.0, 3.0)
+        )
     assert not run.cite().snapshots()
 
 
@@ -126,6 +136,7 @@ def test_preflight_and_electric_models_do_not_claim_standalone_queries():
     aerosol = _make_aerosol()
     with citations.collect() as run:
         dynamics.DilutionStrategy(0.1).rate(aerosol)
+        dynamics.DilutionStrategy(0.1).step(aerosol, 1.0)
         coupled.compute_coefficient_from_arrays(
             np.array([1e-7]),
             np.array([1000.0]),
@@ -144,4 +155,39 @@ def test_preflight_and_electric_models_do_not_claim_standalone_queries():
             "spherical",
             chamber_radius=0.5,
         )
+    assert not run.cite().snapshots()
+
+
+@pytest.mark.parametrize(
+    "query, dimensions, scope",
+    [
+        (
+            wall.get_rectangle_wall_loss_coefficient,
+            ((1.0, 2.0, 3.0),),
+            "wall.rectangular",
+        ),
+        (
+            wall.get_cylindrical_wall_loss_coefficient,
+            (1.0, 2.0),
+            "wall.cylindrical",
+        ),
+    ],
+)
+def test_opposing_caps_exchange_roles_when_drift_reverses(
+    query, dimensions, scope
+):
+    """Both end caps absorb, so the summed loss uses the speed magnitude."""
+    positive = query(0.01, 5e-6, 1e-4, *dimensions)
+    with citations.collect() as reverse:
+        assert query(0.01, 5e-6, -1e-4, *dimensions) == positive
+    assert _observed(reverse) == {scope}
+
+
+def test_statistical_dispatch_does_not_publish_direct_query_evidence():
+    """Wet cohort rates can call the same geometry helpers internally."""
+    aerosol = _build_test_aerosol(_population())
+    with citations.collect() as run:
+        for strategy in _wall_strategies():
+            dynamics.WallLoss(strategy).rate(aerosol)
+        dynamics.Dilution(dynamics.DilutionStrategy(0.1)).rate(aerosol)
     assert not run.cite().snapshots()

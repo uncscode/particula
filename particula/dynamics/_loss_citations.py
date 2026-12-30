@@ -1,7 +1,9 @@
 """Opt-in citation boundaries for direct chamber loss calculations."""
 
+from collections.abc import Callable
 from functools import wraps
 from inspect import signature
+from typing import TypeVar
 
 import numpy as np
 
@@ -24,6 +26,8 @@ from particula.particles.properties.slip_correction_module import (
     _SCOPE as _SLIP,
 )
 
+_Query = TypeVar("_Query", bound=Callable)
+
 # These two helpers use private, unobserved air and mobility calculations.
 # Credit the fixed chain only while the functions it calls are still native.
 _TRANSPORT = tuple(
@@ -45,7 +49,7 @@ _TRANSPORT = tuple(
 )
 
 
-def _valid(name, value):
+def _valid(name, value, scope=None):
     """Check inputs for evidence without changing numerical admission."""
     if name == "chamber_dimensions" and (
         type(value) is tuple or type(value) is list
@@ -56,6 +60,12 @@ def _valid(name, value):
     array = np.asarray(value)
     if array.dtype.kind not in "iuf" or not np.isfinite(array).all():
         return False
+    # Reversing drift exchanges the two identical absorbing caps.
+    if name == "settling_velocity" and scope in {
+        "wall.rectangular",
+        "wall.cylindrical",
+    }:
+        return True
     if name in {
         "wall_eddy_diffusivity",
         "diffusion_coefficient",
@@ -70,7 +80,9 @@ def _valid(name, value):
     return np.all(array > 0)
 
 
-def loss_query(scope, *, dependencies=(), transport=False):
+def loss_query(
+    scope: str, *, dependencies: tuple[str, ...] = (), transport: bool = False
+) -> Callable[[_Query], _Query]:
     """Isolate callbacks and publish only finite direct results."""
 
     def decorate(func):
@@ -94,7 +106,7 @@ def loss_query(scope, *, dependencies=(), transport=False):
                     native_real(result)
                     and np.size(result)
                     and np.isfinite(result).all()
-                    and all(_valid(k, v) for k, v in inputs.items())
+                    and all(_valid(k, v, scope) for k, v in inputs.items())
                     and all(func.__globals__.get(k) is v for k, v in bindings)
                 ):
                     return result
@@ -114,7 +126,7 @@ def loss_query(scope, *, dependencies=(), transport=False):
     return decorate
 
 
-def wall_rate(coefficient):
+def wall_rate(coefficient: str) -> Callable[[_Query], _Query]:
     """Keep the native coefficient only if the signed rate succeeds."""
 
     def decorate(func):

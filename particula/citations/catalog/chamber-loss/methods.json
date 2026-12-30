@@ -39,7 +39,7 @@
       "category": "Theory",
       "priority": "P1",
       "locator": "Eqs. (19) and (31), cube example following Eq. (31)",
-      "evidence": "For uniform bulk concentration and thin absorbing layers, weight each face by area over volume. With b = 4√(kₑD)/π the vertical pairs give b(1/L + 1/W). The floor and ceiling give v coth(v/b)/H, tending to b/H at zero settling. The unequal lengths follow from the surface integral."
+      "evidence": "For uniform bulk concentration and thin absorbing layers, weight each face by area over volume. With v the magnitude of settling velocity and b = 4√(kₑD)/π the vertical pairs give b(1/L + 1/W). The floor and ceiling give v coth(v/b)/H, tending to b/H at zero settling. The unequal lengths follow from the surface integral."
     },
     {
       "scope": "wall.cylindrical",
@@ -47,7 +47,7 @@
       "category": "Theory",
       "priority": "P1",
       "locator": "Eq. (31), surface integral and vertical-wall limit",
-      "evidence": "Specializing the thin-layer integral to an upright closed cylinder gives side area per volume 2/R times 2√(kₑD)/π. Each cap has area per volume 1/H, so together they contribute v coth(πv/(4√(kₑD)))/H. This geometric reduction assumes a well-mixed bulk and vertical settling alone as drift."
+      "evidence": "Specializing the thin-layer integral to an upright closed cylinder gives side area per volume 2/R times 2√(kₑD)/π. Each cap has area per volume 1/H. Reversing drift exchanges their roles, so together they contribute v coth(πv/(4√(kₑD)))/H. Here v is the speed magnitude. This geometric reduction assumes a well-mixed bulk and vertical settling alone as drift."
     },
     {
       "scope": "dilution.exchange",
