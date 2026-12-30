@@ -15,6 +15,7 @@ from particula._citation_guard import unqualified
 from particula.dynamics.parcel import RD
 from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity
 from particula.gpu.kernels.parcel_motion import arrivals, displace
+from particula.particles.properties import settling_velocity
 from particula.particles.properties.settling_velocity import (
     get_particle_settling_velocity_via_system_state,
 )
@@ -387,6 +388,17 @@ def _retained_contacts(retained, live, velocity, mesh, speed):
 
 
 _SETTLING = get_particle_settling_velocity_via_system_state
+_SETTLING_HELPERS = {
+    name: vars(settling_velocity)[name]
+    for name in (
+        "_unobserved_viscosity",
+        "_unobserved_path",
+        "get_knudsen_number",
+        "get_cunningham_slip_correction",
+        "get_particle_settling_velocity",
+        "_scale_stokes",
+    )
+}
 _INITIAL_MOTION = _initial_motion
 _RELATIVE_VELOCITY = _relative_velocity
 
@@ -403,6 +415,10 @@ def _record_motion(speed, start, finish):
         or _initial_motion is not _INITIAL_MOTION
         or _relative_velocity is not _RELATIVE_VELOCITY
         or get_particle_settling_velocity_via_system_state is not _SETTLING
+        or any(
+            vars(settling_velocity).get(key) is not original
+            for key, original in _SETTLING_HELPERS.items()
+        )
         or not all(0 < value < float("inf") for value in speed.values())
     ):
         return

@@ -185,7 +185,8 @@
       "decisions": [
         {"branch": "absorbed energy", "status": "pending", "reason": "Stage live wet-sphere optical cross sections and heat through batch acceptance. For positive incident energy in J per particle, attribute the implicit droplet balance. No solar spectrum is inferred from supplied bands.", "scope": "heating.droplet.implicit"},
         {"branch": "evaporation", "status": "no-independent-claim", "reason": "Positive water loss uses activity.kappa and gas.vapor_pressure.buck.liquid. The dry limit, cap and zero loss alone do not establish those uses."},
-        {"branch": "empty, dark or transparent", "status": "no-independent-claim", "reason": "Empty slots skip the update. Zero absorbed power supplies no illumination evidence even if thermal transfer continues."}
+        {"branch": "empty, dark or transparent", "status": "no-independent-claim", "reason": "Empty slots skip the update. Zero absorbed power supplies no illumination evidence even if thermal transfer continues."},
+        {"branch": "dark evaporation", "status": "unresolved", "reason": "Water loss can still select activity and vapor pressure. The dark heat and mass transfer closure lacks its own verified reference."}
       ],
       "calls": {
         "_native": {"status": "reviewed", "reason": "Delegate to _native under the enclosing branch decision."},

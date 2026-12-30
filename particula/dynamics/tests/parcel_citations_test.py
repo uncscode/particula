@@ -7,7 +7,7 @@ import pytest
 from particula import Aerosol, citations
 from particula.citations._collection import attempt
 from particula.dynamics import optical_heating
-from particula.dynamics.parcel import CP, run_parcel
+from particula.dynamics.parcel import CP, ParcelRK23, run_parcel
 from particula.dynamics.statistical_heating import get_statistical_heating
 from particula.dynamics.tests.multibox_runnable_test import batch
 from particula.dynamics.tests.optical_heating_test import DT, illuminated_state
@@ -290,3 +290,151 @@ def test_accepted_motion_only(trace):
     assert end.particles[0].position[2] < 0.5
     assert "parcel.motion" in _uses(accepted.cite())
     assert "Mailler2023AerSett" in accepted.cite().data()["works"]
+
+
+@pytest.mark.parametrize("case", ["dark", "lossless", "disjoint"])
+def test_unheated_column_retains_flux_diagnostics(case):
+    """Lossless flux roundoff and unilluminated absorbers supply no heat."""
+    particles, _, _, surface = _layer()
+    wave = np.array([450e-9, 650e-9])
+    index = [1.5, 1.5 if case == "lossless" else 1.5 + 0.08j]
+    beam = [0.0 if case == "dark" else 2e9, 2e9 if case == "lossless" else 0.0]
+    with citations.collect() as run:
+        layer = get_statistical_heating(
+            particles,
+            OpticalConfig(wave, particle_index=index),
+            SolarInput(wave, 0.7, beam, 0.0),
+            surface,
+            interface_height=[1000, 0],
+            layer_box_ids=(0,),
+            heat_capacity=1200,
+        )
+    np.testing.assert_allclose(layer.power_density, 0, atol=1e-14)
+    assert "optics.shortwave" in _uses(run.cite())
+    assert "heating.layer" not in _uses(run.cite())
+    assert "Crnivec2019HeatingRates" not in run.cite().data()["works"]
+
+
+@pytest.mark.parametrize(
+    "device,exchange",
+    [("cpu", True), ("cpu", 1), ("warp:cpu", True), ("cuda:0", True)],
+)
+def test_zero_count_class_still_evolves(trace, device, exchange):
+    """A diagnostic class has a wet radius even without inventory feedback."""
+    if device != "cpu":
+        wp = pytest.importorskip("warp")
+        if device == "cuda:0" and not wp.is_cuda_available():
+            pytest.skip("requires an NVIDIA CUDA device")
+    initial = replace(trace.initial, number=np.zeros_like(trace.initial.number))
+    options = dict(updraft=1.0, timestep=1.0, steps=2, device=device)
+    with citations.collect() as run:
+        wet = run_parcel(initial, phase_exchange=exchange, **options)
+    with citations.collect() as frozen:
+        fixed = run_parcel(initial, phase_exchange=False, **options)
+    assert np.all(wet.wet_radius[-1] > fixed.wet_radius[-1])
+    assert "parcel.growth" in _uses(run.cite())
+    assert "parcel.growth" not in _uses(frozen.cite())
+
+
+def test_supplied_terminal_speed(trace, monkeypatch):
+    """Replacing Stokes speed inside the system query cannot earn credit."""
+    pytest.importorskip("warp")
+    from particula.dynamics.tests.parcel_motion_test import (
+        MotionState,
+        advance_motion,
+        column,
+        tracer,
+    )
+    from particula.particles.properties import settling_velocity
+
+    start = MotionState(0.0, (tracer("A", "0", (0.5, 0.5, 0.5)),))
+    monkeypatch.setattr(
+        settling_velocity,
+        "get_particle_settling_velocity",
+        lambda *args, **kwargs: 1e-4,
+    )
+    with citations.collect() as run:
+        advance_motion(
+            column(trace),
+            start,
+            duration=0.1,
+            air_velocity=(0, 0, 0),
+            capacity=1,
+        )
+    assert not _uses(run.cite())
+
+
+@pytest.mark.parametrize("adaptive", [None, ParcelRK23()])
+def test_precomputed_warp_output(trace, monkeypatch, adaptive):
+    """A replacement backend returning an existing trace used no solver."""
+    pytest.importorskip("warp")
+    from particula.gpu.kernels import parcel, parcel_rk23
+
+    result = run_parcel(trace.initial, updraft=1.0, timestep=1.0, steps=2)
+    if adaptive is None:
+        monkeypatch.setattr(parcel, "run_warp_parcel", lambda *args: result)
+    else:
+        monkeypatch.setattr(
+            parcel_rk23, "run_adaptive_parcel", lambda *args: result
+        )
+    with citations.collect() as run:
+        run_parcel(
+            trace.initial,
+            updraft=1.0,
+            timestep=1.0,
+            steps=2,
+            adaptive=adaptive,
+            device="warp:cpu",
+        )
+    assert _uses(run.cite()) == {"parcel.equilibrium"}
+
+
+def test_initial_root_eligibility(trace, monkeypatch):
+    """Neither zero humidity nor a replacement vapor law proves a root."""
+    from particula.dynamics import parcel
+
+    options = dict(updraft=0.0, timestep=1.0, steps=2, phase_exchange=False)
+    dry = replace(trace.initial, pressure=1.0, vapor=5e-324)
+    with citations.collect() as run:
+        result = run_parcel(dry, **options)
+    np.testing.assert_array_equal(result.wet_radius[0], dry.dry_radius)
+    assert "parcel.equilibrium" not in _uses(run.cite())
+    law = parcel._saturation_pressure
+    monkeypatch.setattr(parcel, "_saturation_pressure", lambda t: law(t))
+    with citations.collect() as supplied:
+        run_parcel(trace.initial, **options)
+    assert not _uses(supplied.cite())
+
+
+def test_unresolved_energy_and_custom_advance(monkeypatch):
+    """Only a native energy update can accept the staged droplet optics."""
+    state, light = illuminated_state(irradiance=1e-305)
+    with citations.collect() as run:
+        light.execute(state, 1e-20)
+    assert not _uses(run.cite())
+    state, light = illuminated_state()
+    monkeypatch.setattr(optical_heating._WATER, "phase", "liquid")
+    with citations.collect() as supplied:
+        light.advance(state, time=0.0, time_step=DT, context=None)
+    assert not _uses(supplied.cite())
+
+
+@pytest.mark.parametrize("dark", [True, False])
+def test_distinct_thermal_and_vapor_terms(dark):
+    """Separate dark evaporation from illumination without water loss."""
+    state, light = illuminated_state(
+        irradiance=0 if dark else 1e3, gas_offset=-0.001 if dark else 0.01
+    )
+    with citations.collect() as run:
+        light.execute(state, DT)
+    expected = (
+        {"activity.kappa", "gas.vapor_pressure.buck.liquid"}
+        if dark
+        else {
+            "heating.droplet.implicit",
+            "optics.homogeneous",
+            "optics.efficiencies",
+            "optics.area",
+        }
+    )
+    assert _uses(run.cite()) == expected

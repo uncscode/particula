@@ -61,7 +61,7 @@
       "work": "Mailler2023AerSett",
       "category": "Theory",
       "priority": "P2",
-      "locator": "Sections 2 and 5, Eqs. (6), (19) and (22)",
+      "locator": "Sections 2 and 5, Eqs. (6), (19) and (22)–(23)",
       "evidence": "The terminal velocity subtracts the slip-corrected Stokes fall speed from the vertical air velocity. Particula uses diameter 2r, neglects air buoyancy and checks the creeping-flow regime. The citation covers the settling contribution only. Immediate terminal response, mesh translation, face events and boundary policies are separate assumptions."
     },
     {
