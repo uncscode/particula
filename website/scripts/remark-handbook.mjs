@@ -22,10 +22,10 @@ export default function remarkHandbook(numbers) {
     const key = source.includes('/src/content/docs/theory/') && String(file.value).match(/^<a id="theory-(\d+\.\d+)"><\/a>$/m)?.[1];
     let sources = false;
 
-    function visit(node, internal = false) {
+    function visit(node, internal = '') {
       if (node.type === 'link') {
         if (!node.url.startsWith('/theory/') && !node.url.startsWith('#theory-')) return;
-        internal = true;
+        internal = node.url;
       }
       if (node.type === 'heading' && key) {
         const title = node.children[0]?.value;
@@ -43,7 +43,11 @@ export default function remarkHandbook(numbers) {
         }
       }
       if (node.type === 'text') {
-        if (internal && /^\d+\.\d+(?:\.\d+)*(?: ¶\d+)?$/.test(node.value)) {
+        // A short caption is local only when its own figure link confirms it.
+        const figure = internal.match(/#theory-(\d+\.\d+)-fig(\d+)$/);
+        if (figure && node.value === `Figure ${figure[1]}.${figure[2]}.`) {
+          node.value = `Figure ${number(figure[1])}.${figure[2]}.`;
+        } else if (internal && /^\d+\.\d+(?:\.\d+)*(?: ¶\d+)?$/.test(node.value)) {
           node.value = node.value.replace(/^\d+\.\d+/, number);
         } else if (internal || (key && !sources)) {
           node.value = prose(node.value);

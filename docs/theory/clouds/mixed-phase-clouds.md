@@ -80,7 +80,7 @@ $$
 | 200 Pa | 105% | 121% | gains | gains |
 
 <a id="theory-6.3.1-p4"></a>
-Growth of ice at the expense of drops, in the middle range, is the *Wegener–Bergeron–Findeisen process*. It is often told as the fate of every mixed-phase cloud, but the last row of the table is a counterexample. At 200 Pa a drop grows with ice beside it. What sets the vapor pressure in a real cloud is the subject of 6.3.3.
+Growth of ice at the expense of drops, in the middle range, is the *Wegener–Bergeron–Findeisen process*. It is often told as the fate of every mixed-phase cloud, but the last row of the table is a counterexample. At 200 Pa a drop grows with ice beside it. What sets the vapor pressure in a real cloud is the subject of Section 6.3.3.
 
 <a id="theory-6.3.1-fig1"></a>
 ![Two panels, each against temperature. The upper panel plots vapor pressure, 100 to 300 pascals, against temperature from minus 20 to minus 10 degrees Celsius. The solid curve for saturation over liquid water lies above the dashed curve for saturation over ice, and the band between them is shaded. At minus 15 degrees the curves stand at 191 and 165 pascals, and three points are marked there. At 200 pascals, above both curves, drops and ice both grow. At 180 pascals, inside the band, ice grows and drops shrink. At 150 pascals, below both, both shrink. An inset shows the two curves from minus 40 to 0 degrees, where they rise from 19 and 13 pascals to meet at about 611. The lower panel plots the gap between the curves over the same full range. It rises from 6 pascals at minus 40 degrees to a peak of 26.9 at minus 11.8 degrees, then falls to nearly zero at 0 degrees.](../../images/mixed-phase-clouds/saturation.svg)
