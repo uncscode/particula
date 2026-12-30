@@ -102,7 +102,7 @@ def test_parallel_settling_preserves_events_and_rng(device, brownian):
 
 @pytest.mark.cuda
 def test_full_biomass_capacity_settling_conserves_on_cuda():
-    """Ten thousand active particles execute without a CPU stage or dense matrix."""
+    """Check rejection, collision counts and mass for 10,000 slots per box."""
     if not wp.is_cuda_available():
         pytest.skip("CUDA unavailable")
     from particula.gpu import to_warp_particle_data

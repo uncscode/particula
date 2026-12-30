@@ -194,24 +194,30 @@ def test_dry_pair_pass_rates_and_member_debits(device):
     )
     rate = brownian_rate_from_properties(fixture, 0, 0, 1)
     props = _build_lattice_transport(8)[[1, 8], :4].T
-    initial = np.array([1.0, 1.0, 3.0, 3.0, 2.0, 4.0, 4.0, 2.0])
-    material = np.tile(np.diag(fixture.masses[0]), (4, 1))
+    initial = np.array([1, 1, 3, 3, 2, 4, 4, 2, 4, 2, 6, 2], dtype=float)
+    material = np.tile(np.diag(fixture.masses[0]), (6, 1))
     counts = wp.array(initial, dtype=wp.float64, device=device, copy=True)
     masses = wp.array(material, dtype=wp.float64, device=device, copy=True)
-    result = wp.empty((4, 3), dtype=wp.float64, device=device)
-    # Seven possible partners per slot. Choose V for a probability of 0.1
+    result = wp.empty((6, 3), dtype=wp.float64, device=device)
+    # Eleven possible partners per slot. Choose V for a probability of 0.1
     # per unit of the larger multiplicity over the half-second pass.
-    volume = 7 * rate * 0.5 / 0.1
+    volume = 11 * rate * 0.5 / 0.1
     wp.launch(
         _collide,
-        dim=4,
+        dim=6,
         inputs=[
-            wp.array(np.arange(8).reshape(4, 2), dtype=wp.int64, device=device),
-            # Straddle 0.4 inside the 0.5 admission bound. Both unequal
-            # pairs have the same probability despite reversed weights.
-            wp.array([0.0, 0.0, 0.399, 0.401], dtype=wp.float64, device=device),
-            wp.array(np.tile(props, 4), dtype=wp.float64, device=device),
-            7.0,
+            wp.array(
+                np.arange(12).reshape(6, 2), dtype=wp.int64, device=device
+            ),
+            # Straddle 0.4 and accept both unequal weight orders. The last
+            # pair exceeds the 0.5 bound even with a zero ticket.
+            wp.array(
+                [0.0, 0.0, 0.399, 0.401, 0.399, 0.0],
+                dtype=wp.float64,
+                device=device,
+            ),
+            wp.array(np.tile(props, 6), dtype=wp.float64, device=device),
+            11.0,
             volume,
             0.5,
             pi,
@@ -225,20 +231,25 @@ def test_dry_pair_pass_rates_and_member_debits(device):
     rates, probabilities, debits = result.numpy().T
     np.testing.assert_allclose(rates, rate, rtol=1e-12, atol=0)
     np.testing.assert_allclose(
-        probabilities, [0.1, 0.3, 0.4, 0.4], rtol=1e-12, atol=0
+        probabilities, [0.1, 0.3, 0.4, 0.4, 0.4, 0.6], rtol=1e-12, atol=0
     )
-    np.testing.assert_array_equal(debits, [1, 3, 2, 0])
+    # A -1 sentinel reports inadmissibility without removing any members.
+    np.testing.assert_array_equal(debits, [1, 3, 2, 0, 2, -1])
     expected = material.copy()
     expected[0] = 0
     expected[1:5] = fixture.masses[0]
+    expected[9] = fixture.masses[0]
     np.testing.assert_array_equal(masses.numpy(), expected)
-    np.testing.assert_array_equal(counts.numpy(), [0, 1, 1, 2, 2, 2, 4, 2])
     np.testing.assert_array_equal(
-        (initial - counts.numpy()).reshape(4, 2).sum(axis=1), debits
+        counts.numpy(), [0, 1, 1, 2, 2, 2, 4, 2, 2, 2, 6, 2]
+    )
+    np.testing.assert_array_equal(
+        (initial - counts.numpy()).reshape(6, 2).sum(axis=1),
+        np.maximum(debits, 0),
     )
     np.testing.assert_allclose(
-        (counts.numpy()[:, None] * masses.numpy()).reshape(4, 2, 2).sum(axis=1),
-        (initial[:, None] * material).reshape(4, 2, 2).sum(axis=1),
+        (counts.numpy()[:, None] * masses.numpy()).reshape(6, 2, 2).sum(axis=1),
+        (initial[:, None] * material).reshape(6, 2, 2).sum(axis=1),
         rtol=1e-14,
         atol=0,
     )
