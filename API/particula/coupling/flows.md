@@ -497,7 +497,14 @@ class StabilityMixing
 
 Effective transverse K = U/2 d(sigma²)/dx for a flat rural plume.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L215-L254)
+Use one Pasquill stability class (A–F) and measure downwind distance
+from `source_x` (m). The Briggs open-country widths apply from 100 m
+to 10 km downwind for averages of about 30 minutes (Briggs, 1973,
+pp. 13, 51). For classes A and B the vertical width follows Pasquill's
+curves only below 100 m. It reaches 100 m at 500 m downwind for A
+and about 830 m for B. The calculation does not enforce these limits.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L215-L262)
 
 ### particula.coupling.flows.StabilityMixing.source_x
 
@@ -507,7 +514,7 @@ Effective transverse K = U/2 d(sigma²)/dx for a flat rural plume.
 source_x: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L220-L220)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L228-L228)
 
 ### particula.coupling.flows.StabilityMixing.stability
 
@@ -517,7 +524,7 @@ source_x: float
 stability: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L219-L219)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L227-L227)
 
 ### particula.coupling.flows.StabilityMixing.__init__
 
@@ -539,7 +546,7 @@ def coefficient(flow, grid, ref, axis)
 
 Differentiate the Briggs open-country variance at positive fetch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L222-L254)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L230-L262)
 
 ## particula.coupling.flows.UniformFlow
 
