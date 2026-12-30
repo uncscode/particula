@@ -27,11 +27,27 @@
         "seen_marks": {"status": "reviewed", "reason": "Check the context-local opt-in collection flag."}
       }
     },
-    "_has_fit": {
+    "_native_charges": {
       "decisions": [
-        {"branch": "selection", "status": "no-independent-claim", "reason": "Exclude all-missing output and unsupported polystyrene conditions. The legacy validator accepts one mismatched forcing value. Numerical validation changes remain separate."}
+        {"branch": "indices", "status": "no-independent-claim", "reason": "Check native list entries or array indices and the offset to the requested table row."}
       ],
       "calls": {
+        "_native_charges": {"status": "reviewed", "reason": "Check that native integer intermediates can represent the result before promotion."},
+        "all": {"status": "reviewed", "reason": "Reduce input, validity or contribution predicates."},
+        "int": {"status": "reviewed", "reason": "Iterate, convert or inspect the local inputs and controls."},
+        "native_real": {"status": "reviewed", "reason": "Check the native arithmetic and transport functions before giving credit."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare numeric arrays, indices or shapes for the enclosing calculation."},
+        "np.iinfo": {"status": "reviewed", "reason": "Check magnitudes, representability or the numeric domain."},
+        "np.max": {"status": "reviewed", "reason": "Check that native integer intermediates can represent the result before promotion."},
+        "type": {"status": "reviewed", "reason": "Iterate, convert or inspect the local inputs and controls."}
+      }
+    },
+    "_has_fit": {
+      "decisions": [
+        {"branch": "selection", "status": "no-independent-claim", "reason": "Exclude overloaded operands, all-missing output and unsupported polystyrene conditions. The legacy validator accepts one mismatched forcing value. Numerical validation changes remain separate."}
+      ],
+      "calls": {
+        "_native_charges": {"status": "reviewed", "reason": "Check that native integer intermediates can represent the result before promotion."},
         "all": {"status": "reviewed", "reason": "Reduce input, validity or contribution predicates."},
         "any": {"status": "reviewed", "reason": "Reduce input, validity or contribution predicates."},
         "native_real": {"status": "reviewed", "reason": "Check the native arithmetic and transport functions before giving credit."},
