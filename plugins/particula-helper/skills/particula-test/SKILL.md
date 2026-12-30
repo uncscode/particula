@@ -14,6 +14,11 @@ with relevant assertions, then run the broader suites warranted by the change
 or requested gate. Distinguish source tests, installed-wheel checks, external
 conda builds, documentation builds and performance qualification.
 
+For releases, follow the [validation sequence](../../references/repository-validation.md#release-checks)
+on the candidate. Verify the library and Helper versions independently.
+For citation changes, check the inventory and exercise both contributing
+and excluded paths with capture on and off.
+
 Use independent physical expectations and keep deterministic agreement,
 conservation and stochastic criteria separate. Do not weaken tolerances,
 warning filters or fixture workloads to obtain a pass. Preserve caller-owned

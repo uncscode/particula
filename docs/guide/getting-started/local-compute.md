@@ -3,11 +3,10 @@
 Use Local Compute to run one [Brownian recipe](simulation-recipes.md) in a
 fresh Python process, then recover the same result if you lose the response.
 
-**Install from source first.** Follow the
-[editable installation instructions](installation/pip.md#develop-particula-from-source)
-for the current `main` branch. The PyPI 0.5.0 wheel lacks `particula.recipes`,
-`particula.remote`, `brownian_recipe.py` and `particula-compute`. A checkout
-can also report 0.5.0, so check the imports and CLI as shown there.
+Install `python -m pip install "particula>=0.6.0"` in a project environment
+or use an [editable installation](installation/pip.md#develop-particula-from-source).
+Check `particula-compute --help` in that environment. The 0.5.0 wheel lacks
+both the launcher and the recipe API.
 
 Keep that environment active and switch to an empty directory outside the
 checkout on a private local filesystem. Stay there throughout this example.
@@ -28,7 +27,7 @@ in that environment. Plan again after correcting the mismatch.
 
 ## Prepare two declared files
 
-Use `documentation_path()` to find the tutorial in your editable checkout
+Use `documentation_path()` to find the tutorial in your installed documentation
 and prepare the 0.25 m³ box. Each bin holds a count in that sample.
 The recipe requests both raw counts and number density
 in m⁻³. Keep the original recipe bytes so Particula can check its JSON before

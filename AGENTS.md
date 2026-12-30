@@ -1,21 +1,27 @@
 # AGENTS.md — Particula development
 
 Particula is a Python aerosol particle simulator. This checkout targets
-**0.5.0** and requires **Python 3.12+**. Upstream is
+**0.6.0** and requires **Python 3.12+**. Upstream is
 https://github.com/uncscode/particula; a local `origin` may be a fork.
 `particula/__init__.py` owns the version read dynamically by Flit.
 A local version bump does not publish a release. Merging a library version
 increase to upstream `main` starts validation, tagging, GitHub release creation
 and the existing PyPI publisher in `.github/workflows/pypi.yml`.
 
+Particula Helper has an independent version and GitHub tag. Follow the
+[package instructions](plugins/particula-helper/README.md#maintaining-this-package)
+to sync the OpenCode payload and verify the archives. A Helper version
+increase on upstream `main` publishes its own tested packages. Check both
+publications separately when releasing them together.
+
 ## Task guidance
 
 Repository guidance is maintained as skills in
 [Particula Helper](plugins/particula-helper/README.md), packaged for Codex,
-Claude and OpenCode. Read the relevant skill before doing that work; do not
-load every skill for a small task. These links work directly from a checkout
-without installing the plugin. Installed plugin skills operate on the user's
-selected checkout, not on their cached installation directory.
+Claude, OpenCode, Antigravity and Muse Code. Read the relevant skill before
+starting work. Load only the skills needed for the task. These links work
+directly from a checkout without installing the plugin. Installed skills
+operate on the user's selected checkout.
 
 | Task | Skill |
 | --- | --- |
@@ -25,6 +31,7 @@ selected checkout, not on their cached installation directory.
 | Edit docstrings, guides, theory or topic navigation | [particula-docs](plugins/particula-helper/skills/particula-docs/SKILL.md) |
 | Design a table-of-contents figure for a study | [particula-toc](plugins/particula-helper/skills/particula-toc/SKILL.md) |
 | Create/edit published examples with visuals and topic links | [particula-examples](plugins/particula-helper/skills/particula-examples/SKILL.md) |
+| Capture method citations and export selected runs | [particula-run](plugins/particula-helper/skills/particula-run/SKILL.md) and [method references](plugins/particula-helper/references/method-citations.md) |
 | Review changes or prepare requested commits/PRs | [particula-review](plugins/particula-helper/skills/particula-review/SKILL.md) |
 
 For using Particula in a scientific study, the plugin separately provides
@@ -108,8 +115,9 @@ Use ordinary search for documentation, configuration, or unavailable coverage.
   saved results and Astro/Starlight builds; no paired notebook maintenance.
 - [Topic organization](plugins/particula-helper/references/documentation-topics.md):
   topic graph ownership and the persistent Explore topics navigation folder.
-- [Conda release checks](conda/README.md) and
-  [release evidence](docs/studies/validation/workflows-and-releases/native-api-v0.3.0.md): validation
-  is distinct from release approval and external feedstock success.
+- Follow the [stable release procedure](docs/contribute/CONTRIBUTING.md#6-release-automation)
+  and [Conda release checks](conda/README.md). Keep
+  [validation evidence](docs/studies/validation/workflows-and-releases/native-api-v0.3.0.md),
+  release approval and external feedstock results separate.
 
-**Last updated:** 2026-11-17
+**Last updated:** 2026-12-30

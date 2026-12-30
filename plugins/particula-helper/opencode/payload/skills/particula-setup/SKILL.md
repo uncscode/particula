@@ -22,6 +22,8 @@ optional step below.
    CPU request use `--cpu-only` instead. Choose `standard,gpu` for a compatible
    visible NVIDIA device and a workload that can use it. A restricted probe
    leaves hardware availability unknown. Honor minimal or explicit GPU requests.
+   For method capture, recipes or Local Compute, use Particula 0.6.0 or
+   later and check the requested imports. Preserve older study environments.
 3. Add only the capabilities the project needs. Use Polars for study tables.
    Choose `thermo` only for external property lookup and explain its indirect
    pandas dependency. Keep drivers, system Python, notebook environments and

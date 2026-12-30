@@ -43,6 +43,12 @@ drivers or change system Python.
 
 ## Choose one installation path
 
+For method citations, recipes or Local Compute, select Particula 0.6.0 or
+later. Use `python -m pip install "particula[standard]>=0.6.0"` for a new
+research project that needs these features. For a pinned older study,
+preserve its environment and discuss a separate environment for reruns.
+See [compatibility](compatibility.md) before comparing versions.
+
 **Particula 0.5.0 or later.** For a fresh aerosol research environment
 use the version guard below. The bundled `requirements.txt` requests this
 same CPU profile. Standard includes plotting, Pint, Polars, tqdm and the

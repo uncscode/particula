@@ -28,6 +28,31 @@ To work from a **development checkout**, run
 `first-cpu-results/growth.png`. You can run the downloaded Python script
 directly. No notebook or kernel setup is needed.
 
+## Upgrade from 0.5.0
+
+For [method citations](../recording-restart.md#preview-citations-from-a-native-cpu-configuration),
+[simulation recipes](../simulation-recipes.md) or [Local Compute](../local-compute.md),
+use Particula 0.6.0 or later. To upgrade a standard research environment,
+run `python -m pip install --upgrade "particula[standard]>=0.6.0"` and
+`python -m pip check`. Keep any other extras your project uses.
+
+Keep the original environment for restarting old checkpoints. For new
+comparisons, rerun affected cases from their initial conditions. The
+[default vapor transport path](../../processes/condensation.md#vapor-diffusivity-and-the-collision-limit)
+uses vapor diffusivity and computes mean molecular speed from temperature
+and vapor molar mass. On CPU, explicitly supplying `dynamic_viscosity`
+keeps the legacy path. Omit that override to use the new default and
+rebuild prepared plans. The
+[discrete coagulation calculation](../../processes/coagulation.md) uses
+midpoint bin widths, which can change particle births on expanding grids.
+Enable citation capture before rerunning if you need observed methods.
+
+For AIOMFAC gas exchange, check the
+[backend limitations](../../processes/activity/aiomfac.md#include-a-finite-gas-inventory).
+The separate PyPI backend 0.1.5 can miss wet trace-component errors
+and skip dry NH₄Cl exchange. Upgrading Particula alone leaves those
+limitations in place.
+
 ## Choose a profile
 
 All selections use the same `import particula`. These profiles require
@@ -38,14 +63,14 @@ because pip can warn about an unknown extra and still install an older release.
 | --- | --- |
 | `particula[standard]` | Run aerosol studies, plot with Matplotlib, convert units with Pint, process measurements with Polars, display progress with tqdm and calculate [AIOMFAC activities](../../processes/activity/aiomfac.md). |
 | `particula` | Work entirely in SI units with native CPU simulations, chemistry, analysis and restart. Core requires NumPy, SciPy, typing extensions and PyYAML. |
-| `particula[full]` | Add [EBAS](../../data-sources/ebas.md), [HRRR](../../data-sources/hrrr.md), [terrain](../../data-sources/usgs-3dep.md) and optional system credential storage to standard. |
+| `particula[full]` | Add [EBAS](../../data-sources/ebas.md), [HRRR](../../data-sources/hrrr.md), [terrain](../../data-sources/usgs-3dep.md) and optional system credential storage to standard. Version 0.6.0 also includes the [EarthCARE reader](../../data-sources/earthcare.md). |
 | `particula[gpu]` | Add Warp to core for prepared simulations and kernels on Warp CPU or compatible NVIDIA CUDA hardware. Combine with `standard` or `full` for plotting and research tools. |
 | `particula[thermo]` | Look up chemical properties with thermo and chemicals. These dependencies bring in pandas. Choose `standard,thermo` for studies that need both. |
 
-[EarthCARE](../../data-sources/earthcare.md) support requires a development
-checkout that includes the reader. Use `python -m pip install -e ".[earthcare,auth]"`
-for HDF5 and the desktop keyring. That checkout also includes both in `full`.
-The published 0.5.0 wheel predates EarthCARE support.
+For the [EarthCARE reader](../../data-sources/earthcare.md), install
+`python -m pip install "particula[earthcare,auth]>=0.6.0"` to include HDF5
+and the desktop keyring. Particula 0.6.0 also includes both in `full`.
+The 0.5.0 wheel predates this reader.
 
 For one feature, choose `plot`, `data`, `aiomfac`, `ebas`, `hrrr`, `terrain`
 or `auth`. For example, `particula[standard,hrrr]` adds the ecCodes reader

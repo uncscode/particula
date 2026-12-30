@@ -84,7 +84,7 @@
     "name": "particula-review"
   },
   {
-    "description": "Execute local Particula simulations and parameter sweeps reproducibly; use when the user asks to run, simulate, compare scenarios, or save results.",
+    "description": "Execute local Particula simulations and parameter sweeps reproducibly; use when the user asks to run, simulate, compare scenarios, capture method citations or save results.",
     "name": "particula-run"
   },
   {

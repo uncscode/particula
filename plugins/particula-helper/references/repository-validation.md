@@ -147,6 +147,16 @@ execution provenance preserved.
 
 ## Release checks
 
+For method attribution, run `python -m scripts.citation_inventory --check`
+and the affected runtime, catalog and export tests. Replay an observed
+report in a fresh process and inspect unresolved sources and export warnings.
+
+For a Helper version increase, follow `plugins/particula-helper/README.md`
+in the selected checkout. Update all host manifests and OpenCode metadata,
+sync the payload, verify the generated release notes and checksums, and
+exercise extracted archives. After publication verify the dedicated
+`particula-helper-vVERSION` release separately from the library assets.
+
 For documentation packaging changes, run `pytest scripts/tests/doc_bundle_test.py
 -q -Werror`. Build artifacts with `python -m build`, then run
 `scripts/check_doc_bundle.py --wheel PATH --sdist PATH --report PATH` using the

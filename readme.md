@@ -1,9 +1,8 @@
 # Particula
 
-Particula is a Python library for simulating how aerosol particles form, grow,
-collide, and deposit. Combine physical processes in a simulation, track how
-particle size and composition change, and compare the results with laboratory
-measurements and field observations.
+Particula is a Python library for studying how aerosol particles form, grow,
+collide and deposit. Follow particle size and composition through a simulation,
+compare predictions with measurements and trace the methods behind a result.
 
 | Research task | Start here |
 | --- | --- |
@@ -14,26 +13,32 @@ measurements and field observations.
 <!-- RECENT_NEWS_START -->
 ## Recent news
 
-- **Particula 0.5.0** introduces [installation profiles](https://particula.science/guide/getting-started/installation/).
-  Start with `python -m pip install "particula[standard]>=0.5.0"` for aerosol
-  research. Bare installs use the native CPU library. Add `gpu` for Warp.
-  The guide includes a 0.4.1 fallback if your package index lacks 0.5.0.
+- **Particula 0.6.0** adds [method citations](https://particula.science/guide/getting-started/recording-restart/#preview-citations-from-a-native-cpu-configuration).
+  Record which supported calculations contributed to a run and export
+  references for the runs you include in a paper.
+- Repeat a [CPU simulation from a recipe](https://particula.science/guide/getting-started/simulation-recipes/)
+  or [recover a local Compute job](https://particula.science/guide/getting-started/local-compute/).
+- Comparing with 0.5.0? Check the changes to
+  [condensation rates](https://particula.science/guide/processes/condensation/#vapor-diffusivity-and-the-collision-limit)
+  and [discrete coagulation](https://particula.science/guide/processes/coagulation/)
+  before reusing saved results.
 
 <!-- RECENT_NEWS_END -->
 
 ## Installation
 
-Particula requires Python 3.12 or later.
+Use Python 3.12 or later. For research with plotting and data tools, run
 
 ```bash
-pip install particula
+python -m pip install "particula[standard]>=0.6.0"
 ```
 
-Or install from conda-forge.
-
-```bash
-conda install -c conda-forge particula
-```
+For the CPU library alone, use `python -m pip install particula`.
+For Warp, choose `particula[standard,gpu]`. See the
+[installation guide](https://particula.science/guide/getting-started/installation/)
+for other profiles. For Conda, use `conda install -c conda-forge particula`.
+The [conda-forge package](https://anaconda.org/conda-forge/particula) has its
+own release schedule.
 
 ## Documentation
 
@@ -46,8 +51,13 @@ conda install -c conda-forge particula
 
 ## Citation
 
-If you use Particula in your research, please cite:
-> Particula [Computer software]. DOI: [10.5281/zenodo.6634653](https://doi.org/10.5281/zenodo.6634653)
+Please cite the software and the methods you used. With Particula 0.6.0,
+you can [collect references for a calculation](https://particula.science/guide/getting-started/recording-restart/#cite-a-gas-viscosity-calculation)
+and [export selected runs](https://particula.science/guide/getting-started/recording-restart/#choose-runs-in-a-fresh-python-session)
+to Markdown, text, BibTeX or CSL JSON. Review the explanations and gaps
+before choosing references for your manuscript.
+
+> Particula [Computer software]. [10.5281/zenodo.6634653](https://doi.org/10.5281/zenodo.6634653)
 
 ## License
 

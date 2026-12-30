@@ -52,9 +52,9 @@ For local development, add the absolute directory to your project's existing
 ```
 
 The release OpenCode ZIP contains a `particula-helper/` native package that can
-be referenced the same way. Local packages need their SDK dependencies installed
-first: run `npm ci --ignore-scripts` inside that package. No Python dependency
-installation is triggered by this command.
+be referenced the same way. For Helper 0.3.25, use Node.js 22.19.0 or newer
+and run `npm ci --ignore-scripts` inside the local package before loading it.
+This installs the SDK dependencies and leaves Python unchanged.
 
 ## Standalone skills alternative
 

@@ -12,6 +12,11 @@ when framing a study question or writing its report. An independently launched
 literature analysis can originate the question. The study owner can select
 it from the primary evidence and proceed without an intake interview.
 
+For the methods section, use [saved citation reports](../../references/method-citations.md)
+from the runs behind each result. Check each use against the original paper.
+Keep unresolved sources visible and leave reference selection to the author.
+A configuration preview alone cannot establish what contributed to a result.
+
 ## Choose a question whose answer changes the interpretation
 
 Screen across publication years. Start from a phenomenon or disputed inference and read outward through original experiments, later measurements and analyses using different terminology. For scheduled discovery, roughly 12–20 distinct papers is a starting pool when useful leads are available. Widen it when the first results repeat the same question. The shortlist can be empty.
