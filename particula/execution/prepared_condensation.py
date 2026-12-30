@@ -238,6 +238,11 @@ def plan_condensation(  # noqa: C901
         raise ValueError(
             "GPU preparation supports equal-step condensation only"
         )
+    if (
+        isinstance(strategy, CondensationLatentHeat)
+        and strategy._has_ventilation
+    ):
+        raise ValueError("prepared condensation does not support ventilation")
     if strategy.update_gases is not True:
         raise ValueError("prepared condensation requires coupled gas updates")
     parameters = None

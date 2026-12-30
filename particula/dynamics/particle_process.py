@@ -63,6 +63,7 @@ from .coagulation.statistical_coagulation import (
     DEFAULT_MAX_PAIR_EVALUATIONS,
 )
 from .condensation.condensation_strategies import (
+    CondensationLatentHeat,
     CondensationStrategy,
 )
 from .wall_loss.wall_loss_strategies import WallLossStrategy
@@ -710,6 +711,12 @@ class MassCondensation(_NativeBatchRunnable):
 
         if supports_fast_cpu_condensation(self.condensation_strategy, aerosol):
             return True
+        if (
+            self.algorithm_mode == "mixed_precision"
+            and isinstance(self.condensation_strategy, CondensationLatentHeat)
+            and self.condensation_strategy._has_ventilation
+        ):
+            raise ValueError("mixed_precision does not support ventilation")
         # Staggered steps select their fused sweeps in _execute_box.
         if self.algorithm_mode == "mixed_precision" and (
             aerosol.fields.particle_names()

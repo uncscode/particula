@@ -209,7 +209,15 @@ def _freeze(value, *, particles=None, viscosity_override=False):
             for name, item in sorted(vars(value).items())
             if name not in excluded
             # Retain shared-factor checkpoint identities from before the option.
-            and not (name == "heat_transition_factor" and item is None)
+            and not (
+                item is None
+                and name
+                in (
+                    "heat_transition_factor",
+                    "vapor_ventilation_factor",
+                    "heat_ventilation_factor",
+                )
+            )
         )
         # Old checkpoints lack this marker. Their transport (including
         # any cached derivative) matches only an explicit viscosity run.
