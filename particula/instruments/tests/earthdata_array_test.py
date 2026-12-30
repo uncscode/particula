@@ -14,10 +14,11 @@ def test_pace_scaled_aod_and_original_qa(tmp_path):
     path = tmp_path / "PACE_OCI.20240101T120000.L2.AER_UAA.V3_1.nc"
     with nc.Dataset(path, "w") as f:
         axes = ("number_of_lines", "pixels_per_line", "Wavelength_Used_all")
-        for name, size in zip(axes, (1, 2, 2), strict=True):
+        for name, size in zip(axes, (1, 2, 3), strict=True):
             f.createDimension(name, size)
         bands = f.createVariable(axes[2], "f4", (axes[2],))
-        bands[:] = [550, 670]
+        bands[:] = [550, 670, 865]
+        bands.units = "nm"
         geo = f.createGroup("geolocation_data")
         for name in ("latitude", "longitude"):
             geo.createVariable(name, "f4", axes[:2])[:] = [[10, 11]]
@@ -27,8 +28,9 @@ def test_pace_scaled_aod_and_original_qa(tmp_path):
         aod = science.createVariable(
             "Aerosol_Optical_Depth", "i2", axes, fill_value=-9999
         )
-        aod[:] = [[[10, 11], [-9999, 21]]]
+        aod[:] = [[[10, 11, 12], [-9999, 21, 22]]]
         aod.scale_factor = 0.001
+        aod.units = "1"
         qa = science.createVariable(
             "Quality_flag_Aerosol_Optical_Depth", "i2", axes[:2]
         )
@@ -36,7 +38,7 @@ def test_pace_scaled_aod_and_original_qa(tmp_path):
         qa.scale_factor = 0.001
         qa.units = "km"
     assert earthdata_array_dimensions(path) == dict(
-        zip(axes, (1, 2, 2), strict=True)
+        zip(axes, (1, 2, 3), strict=True)
     )
     window = {"pixels_per_line": slice(1, 2)}
     result = read_earthdata_array(path, window=window)
@@ -48,6 +50,21 @@ def test_pace_scaled_aod_and_original_qa(tmp_path):
     np.testing.assert_equal(
         result.fields["geolocation_data/latitude"].values, [[11]]
     )
+    # NetCDF adds the offset after scaling. The fill code stays masked.
+    with nc.Dataset(path, "a") as f:
+        f["geophysical_data/Aerosol_Optical_Depth"].add_offset = 0.1
+    full = read_earthdata_array(path)
+    depth = full.fields["geophysical_data/Aerosol_Optical_Depth"]
+    assert depth.dimensions == axes and depth.units == "1"
+    np.testing.assert_allclose(
+        depth.values.filled(np.nan),
+        [[[0.110, 0.111, 0.112], [np.nan, 0.121, 0.122]]],
+        atol=0,
+        rtol=1e-14,
+    )
+    bands = full.fields["Wavelength_Used_all"]
+    assert bands.dimensions == (axes[2],) and bands.units == "nm"
+    np.testing.assert_array_equal(bands.values, [550, 670, 865])
     with pytest.raises(ValueError, match="dimension"):
         read_earthdata_array(path, window={"unknown": slice(1)})
     with pytest.raises(ValueError, match="contiguous"):
