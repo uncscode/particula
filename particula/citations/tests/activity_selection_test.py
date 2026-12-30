@@ -184,3 +184,28 @@ def test_threshold_requires_a_positive_mass_ratio_for_credit():
     with citations.collect() as valid:
         get_organic_water_miscibility_threshold(molar_mass_ratio=0.09)
     assert _scopes(valid) == {"activity.bat.threshold"}
+
+
+def test_underflow_does_not_confuse_solute_mass_volume_and_mole_fraction():
+    """A retained mole fraction can survive a zero computed solute volume."""
+    tiny = np.nextafter(0.0, 1.0)
+    density = np.array([1000.0, 1300.0])
+    with citations.collect() as ideal:
+        for strategy in (
+            ActivityIdealMolar(np.array([3.0, 4.0])),
+            ActivityIdealVolume(density),
+        ):
+            np.testing.assert_array_equal(
+                strategy.activity(np.array([tiny, tiny])), [0.0, 0.0]
+            )
+    assert not ideal.cite().data()["works"]
+
+    kappa = ActivityKappaParameter(
+        kappa=np.array([0.0, 0.4]),
+        density=density,
+        molar_mass=np.array([0.018, 0.2]),
+    )
+    with citations.collect() as dry:
+        result = kappa.activity(np.array([0.0, tiny]))
+    np.testing.assert_array_equal(result, [0.0, 1.0])
+    assert _scopes(dry) == {"activity.kappa.dry", "activity.kappa.solute"}

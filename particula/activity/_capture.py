@@ -53,7 +53,16 @@ def selected(scope):
         mark(scope)
 
 
-def activity_query(*scopes):
+def observing():
+    """Skip extra selection checks outside active, unmasked queries."""
+    if seen_marks() is None:
+        return False
+    from particula.citations._collection import _current
+
+    return _current() is not None
+
+
+def activity_query(*scopes, require_nonzero=False):
     """Commit nested uses only for successful nonempty native results."""
 
     def decorate(func):
@@ -62,17 +71,14 @@ def activity_query(*scopes):
 
         @wraps(func)
         def wrapped(*args, **kwargs):
-            if seen_marks() is None:
+            if not observing():
                 return func(*args, **kwargs)
             from particula.citations._collection import (
-                _current,
                 attempt,
                 mark,
                 suppress,
             )
 
-            if _current() is None:
-                return func(*args, **kwargs)
             operands = args[1:] if method else args
             if not all(
                 _supported(arg) for arg in (*operands, *kwargs.values())
@@ -82,7 +88,11 @@ def activity_query(*scopes):
             with attempt() as accept:
                 result = func(*args, **kwargs)
                 arguments = parameters.bind(*args, **kwargs).arguments
-                if _finite(result) and _in_domain(arguments):
+                if (
+                    _finite(result)
+                    and _in_domain(arguments)
+                    and (not require_nonzero or np.any(result))
+                ):
                     for scope in scopes:
                         mark(scope)
                     accept()
