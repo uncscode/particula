@@ -439,14 +439,21 @@ def run_supplied_query(parent, *args, **options):
     return result
 
 
-def run_shear_query(func, radius, dissipation, *inputs):
+def run_shear_query(func, native, radius, dissipation, *inputs):
     """Separate supplied viscosity from the validated air calculation."""
     args = (radius, dissipation, *inputs)
+    if (witness := current_witness()) is not None:
+        # A replacement can restore the global binding before it returns.
+        if func is not native:
+            witness.discard()
+            return call_unobserved(func, *args)
+        return func(*args)
     if _collection._current() is None:
         return func(*args)
     with _collection.suppress():
         if not (
-            type(radius) is np.ndarray
+            func is native
+            and type(radius) is np.ndarray
             and radius.ndim == 1
             and radius.dtype.kind == "f"
             and _positive_real(radius)
@@ -866,8 +873,6 @@ class _TransportUse:
         if (
             air is kinematic_viscosity._unobserved_air
             and kernel is shear._NATIVE_PAIR
-            and shear._pair is shear._NATIVE_EVALUATE
-            and shear._system is shear._NATIVE_SYSTEM_EVALUATE
             and _matches("air", kinematic)
             and type(result) is np.ndarray
             and result.dtype.kind == "f"

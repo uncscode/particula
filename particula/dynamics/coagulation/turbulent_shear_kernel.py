@@ -68,11 +68,15 @@ def get_turbulent_shear_kernel_st1956(
         - Saffman, P. G., & Turner, J. S. (1956). On the collision of drops
           in turbulent clouds. Journal of Fluid Mechanics, 1(1), 16-30.
     """
-    if seen_marks() is not None and current_witness() is None:
+    if seen_marks() is not None:
         from particula.execution._cpu_citations import run_shear_query
 
         return run_shear_query(
-            _pair, particle_radius, turbulent_dissipation, kinematic_viscosity
+            _pair,
+            _NATIVE_EVALUATE,
+            particle_radius,
+            turbulent_dissipation,
+            kinematic_viscosity,
         )
     return _pair(particle_radius, turbulent_dissipation, kinematic_viscosity)
 
@@ -133,11 +137,12 @@ def get_turbulent_shear_kernel_st1956_via_system_state(
         - Saffman, P. G., & Turner, J. S. (1956). On the collision of drops
           in turbulent clouds. Journal of Fluid Mechanics, 1(1), 16-30.
     """
-    if seen_marks() is not None and current_witness() is None:
+    if seen_marks() is not None:
         from particula.execution._cpu_citations import run_shear_query
 
         return run_shear_query(
             _system,
+            _NATIVE_SYSTEM_EVALUATE,
             particle_radius,
             turbulent_dissipation,
             temperature,
