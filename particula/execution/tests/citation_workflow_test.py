@@ -524,6 +524,42 @@ def test_shear_terms_must_refer_to_the_same_pair(mixed, survives):
 
 
 @pytest.mark.parametrize("entry", ["_pair", "_system"])
+def test_incidental_shear_replacement_preserves_outer_result(
+    monkeypatch, entry
+):
+    """A discarded query in a NumPy callback cannot reject the outer pair."""
+    from particula.dynamics.coagulation import turbulent_shear_kernel as shear
+
+    system = shear.get_turbulent_shear_kernel_st1956_via_system_state
+    args = np.array([1e-105]), 0.01, 298.15, 1.2
+    with citations.collect() as control, np.errstate(under="ignore"):
+        expected = system(*args)
+    assert expected[0, 0] > 0
+    events = []
+
+    def diagnostic(message, flag):
+        events.append(message)
+        with monkeypatch.context() as patch:
+            patch.setattr(shear, entry, lambda *_: np.ones((1, 1)))
+            if entry == "_pair":
+                shear.get_turbulent_shear_kernel_st1956(args[0], 0.01, 1.5e-5)
+            else:
+                system(*args)
+
+    with (
+        citations.collect() as query,
+        np.errstate(under="call", call=diagnostic),
+    ):
+        result = system(*args)
+    assert "underflow" in events
+    np.testing.assert_array_equal(result, expected, strict=True)
+    assert (
+        query.cite().snapshots()[0].data()["observed"]
+        == control.cite().snapshots()[0].data()["observed"]
+    )
+
+
+@pytest.mark.parametrize("entry", ["_pair", "_system"])
 @pytest.mark.parametrize("path", ["system", "strategy", "combined"])
 def test_substituted_shear_cannot_claim_native_credit(monkeypatch, entry, path):
     """A replacement can restore the binding before returning its own result."""

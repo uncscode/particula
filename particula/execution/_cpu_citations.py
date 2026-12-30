@@ -442,11 +442,17 @@ def run_supplied_query(parent, *args, **options):
 def run_shear_query(func, native, radius, dissipation, *inputs):
     """Separate supplied viscosity from the validated air calculation."""
     args = (radius, dissipation, *inputs)
-    if (witness := current_witness()) is not None:
-        # A replacement can restore the global binding before it returns.
+    if current_witness() is not None:
+        # A discarded query in a callback cannot invalidate its caller.
+        # Only the selected native pair can certify the matrix consumed
+        # by the system helper, even if a replacement restores its binding.
         if func is not native:
-            witness.discard()
             return call_unobserved(func, *args)
+        if func is shear._NATIVE_EVALUATE:
+            result = call_unobserved(func, *args)
+            if _matches("air", inputs[0]):
+                _remember("shear_evaluation", inputs[0], result)
+            return result
         return func(*args)
     if _collection._current() is None:
         return func(*args)
@@ -873,7 +879,7 @@ class _TransportUse:
         if (
             air is kinematic_viscosity._unobserved_air
             and kernel is shear._NATIVE_PAIR
-            and _matches("air", kinematic)
+            and _matches("shear_evaluation", kinematic, result)
             and type(result) is np.ndarray
             and result.dtype.kind == "f"
         ):
