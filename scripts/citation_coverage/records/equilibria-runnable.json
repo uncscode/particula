@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "module": "particula/equilibria/equilibria.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "equilibria/methods.json",
+  "imports": [
+    "from __future__ import annotations",
+    "from particula.aerosol import Aerosol",
+    "from particula.box_process import validate_time",
+    "from particula.equilibria.equilibria_strategies import EquilibriaStrategy, _validate_closed_species_reservoir",
+    "from particula.equilibria.equilibria_strategies import EquilibriumResult, PhaseConcentrations",
+    "from particula.particles.statistical_particle_data import _reject_statistical_dynamics",
+    "from particula.runnable import RunnableABC",
+    "from typing import TYPE_CHECKING, Any, Mapping",
+    "import inspect"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "reason": "Bind types, defaults and imports without executing a partitioning calculation.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "Equilibria": {
+      "decisions": [
+        {"branch": "role", "reason": "Dispatch the selected strategy and attach results to an aerosol.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "Equilibria.__init__": {
+      "decisions": [
+        {"branch": "role", "reason": "Store the strategy and optional native layout. Require a layout for species options.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs, failed balances or incompatible results."},
+        "dict": {"status": "reviewed", "reason": "Prepare keys, options or diagnostics."}
+      }
+    },
+    "Equilibria.rate": {
+      "decisions": [
+        {"branch": "role", "reason": "Return a strategy name without running it.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "self.strategy.get_name": {"status": "reviewed", "reason": "Read a name only."}
+      }
+    },
+    "Equilibria.execute": {
+      "decisions": [
+        {"branch": "strategy", "reason": "Validate the time, positive subdivision count and state. Each successful built-in solve owns its evidence, independently of later attachment or substeps.", "status": "no-independent-claim"},
+        {"branch": "native layout", "reason": "A native species layout calls the configured model directly after checking the closed water reservoir. Provider kernels and callbacks are unindexed.", "status": "outside-scope"}
+      ],
+      "calls": {
+        "TypeError": {"status": "reviewed", "reason": "Reject invalid inputs, failed balances or incompatible results."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs, failed balances or incompatible results."},
+        "_reject_statistical_dynamics": {"status": "reviewed", "reason": "Check population, reservoir or execution preconditions."},
+        "_validate_closed_species_reservoir": {"status": "reviewed", "reason": "Check population, reservoir or execution preconditions."},
+        "apply_species": {"status": "unindexed", "reason": "The configured provider owns its numerical algorithms. The built-in BAT balance does not identify them."},
+        "callable": {"status": "reviewed", "reason": "Inspect the available interface or validate a type."},
+        "getattr": {"status": "reviewed", "reason": "Inspect the available interface or validate a type."},
+        "inspect.signature": {"status": "reviewed", "reason": "Inspect the available interface or validate a type."},
+        "range": {"status": "reviewed", "reason": "Count or iterate species, tuple entries or substeps."},
+        "self._apply_equilibrium_result": {"status": "reviewed", "reason": "Attach or forward the completed strategy result."},
+        "self._extract_partitioning_inputs": {"status": "reviewed", "reason": "Read the provider mapping or BAT input arrays."},
+        "self.strategy.solve": {"status": "reviewed", "reason": "Dispatch to the strategy. Only the built-in organic balance is reviewed here."},
+        "validate_time": {"status": "reviewed", "reason": "Check population, reservoir or execution preconditions."}
+      }
+    },
+    "Equilibria._extract_partitioning_inputs": {
+      "decisions": [
+        {"branch": "role", "reason": "Copy mixture options or collect the five required BAT arrays from the mapping or aerosol attributes. Missing keys fail before solving.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "', '.join": {"status": "reviewed", "reason": "Format the missing input names."},
+        "AttributeError": {"status": "reviewed", "reason": "Reject invalid inputs, failed balances or incompatible results."},
+        "dict": {"status": "reviewed", "reason": "Prepare keys, options or diagnostics."},
+        "getattr": {"status": "reviewed", "reason": "Inspect the available interface or validate a type."},
+        "hasattr": {"status": "reviewed", "reason": "Inspect the available interface or validate a type."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect the available interface or validate a type."},
+        "missing_attrs.append": {"status": "reviewed", "reason": "Prepare keys, options or diagnostics."}
+      }
+    },
+    "Equilibria._apply_equilibrium_result": {
+      "decisions": [
+        {"branch": "role", "reason": "Dispatch by result type, pass through aerosols and reject missing results. Configured species outputs retain their own inventory semantics.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "TypeError": {"status": "reviewed", "reason": "Reject invalid inputs, failed balances or incompatible results."},
+        "getattr": {"status": "reviewed", "reason": "Inspect the available interface or validate a type."},
+        "hasattr": {"status": "reviewed", "reason": "Inspect the available interface or validate a type."},
+        "isinstance": {"status": "reviewed", "reason": "Inspect the available interface or validate a type."},
+        "self._apply_attribute_result": {"status": "reviewed", "reason": "Attach or forward the completed strategy result."},
+        "self._apply_mapping_result": {"status": "reviewed", "reason": "Attach or forward the completed strategy result."},
+        "self._attach_equilibrium_result_dataclass": {"status": "reviewed", "reason": "Attach or forward the completed strategy result."},
+        "self._attach_phase_concentrations": {"status": "reviewed", "reason": "Attach or forward the completed strategy result."}
+      }
+    },
+    "Equilibria._attach_equilibrium_result_dataclass": {
+      "decisions": [
+        {"branch": "role", "reason": "Attach existing concentrations or results without recomputing the equilibrium.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "Equilibria._apply_mapping_result": {
+      "decisions": [
+        {"branch": "role", "reason": "Attach existing concentrations or results without recomputing the equilibrium.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "Equilibria._apply_attribute_result": {
+      "decisions": [
+        {"branch": "role", "reason": "Attach existing concentrations or results without recomputing the equilibrium.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "hasattr": {"status": "reviewed", "reason": "Inspect the available interface or validate a type."}
+      }
+    },
+    "Equilibria._attach_phase_concentrations": {
+      "decisions": [
+        {"branch": "role", "reason": "Attach existing concentrations or results without recomputing the equilibrium.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    }
+  }
+}

@@ -1,0 +1,317 @@
+{
+  "schema_version": 1,
+  "module": "particula/equilibria/partitioning.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "equilibria/methods.json",
+  "imports": [
+    "from __future__ import annotations",
+    "from collections.abc import Iterator",
+    "from contextlib import contextmanager",
+    "from math import fsum",
+    "from numpy.typing import NDArray",
+    "from particula.activity._capture import activity_query, observing, selected",
+    "from particula.activity.water_activity import get_bat_phases_at_water_activity",
+    "from particula.equilibria._capture import partitioning_query",
+    "from particula.util.validate_inputs import validate_inputs",
+    "from scipy.optimize import OptimizeResult, brentq",
+    "from typing import Callable, Literal, Sequence, cast, overload",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "reason": "Bind types, defaults and imports without executing a partitioning calculation.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "_balance_errors": {
+      "decisions": [
+        {"branch": "role", "reason": "Convert overflows and invalid arithmetic to a balance failure.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "RuntimeError": {"status": "reviewed", "reason": "Reject invalid inputs, failed balances or incompatible results."},
+        "np.errstate": {"status": "reviewed", "reason": "Set floating-point error handling or numerical bounds."}
+      }
+    },
+    "_calculate_phase": {
+      "decisions": [
+        {"branch": "ordinary water fraction", "reason": "Allocate condensed organic mass in µg/m³ by q. For water fraction w below one, multiply that mass by w/(1−w) to obtain associated water.", "status": "mapped", "scope": "equilibria.partitioning"},
+        {"branch": "unit water fraction", "reason": "The inverse denominator is zero-filled at w = 1. Do not extend the regular formula to this endpoint.", "status": "pending", "scope": "equilibria.partitioning.water_limit"}
+      ],
+      "calls": {
+        "float": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."},
+        "np.divide": {"status": "reviewed", "reason": "Combine or normalize mass, mole or fraction terms."},
+        "np.sum": {"status": "reviewed", "reason": "Sum the indicated species contributions or phase weights."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Allocate working arrays or detach returned masses."}
+      }
+    },
+    "_calculate_alpha_phase": {
+      "decisions": [
+        {"branch": "role", "reason": "Select the corresponding phase column and delegate the mass calculation.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_calculate_phase": {"status": "reviewed", "reason": "Allocate organic mass and associated water by phase."}
+      }
+    },
+    "_calculate_beta_phase": {
+      "decisions": [
+        {"branch": "role", "reason": "Select the corresponding phase column and delegate the mass calculation.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_calculate_phase": {"status": "reviewed", "reason": "Allocate organic mass and associated water by phase."}
+      }
+    },
+    "_molar_saturation": {
+      "decisions": [
+        {"branch": "balance", "reason": "Form Csat γ/M in µmol/m³, multiplying by q² for a phase contribution. Separate binary exponents avoid intermediate overflow.", "status": "mapped", "scope": "equilibria.partitioning"}
+      ],
+      "calls": {
+        "np.errstate": {"status": "reviewed", "reason": "Set floating-point error handling or numerical bounds."},
+        "np.frexp": {"status": "reviewed", "reason": "Scale binary mantissas and exponents separately."},
+        "np.ldexp": {"status": "reviewed", "reason": "Scale binary mantissas and exponents separately."}
+      }
+    },
+    "_volatility_terms": {
+      "decisions": [
+        {"branch": "balance", "reason": "Weight the phase-specific vapor estimate by the same allocation used in the numerator of the mole fraction.", "status": "mapped", "scope": "equilibria.partitioning"}
+      ],
+      "calls": {
+        "_molar_saturation": {"status": "reviewed", "reason": "Compute the activity-weighted saturation terms in µmol/m³."}
+      }
+    },
+    "_partition_fractions": {
+      "decisions": [
+        {"branch": "occupied phases", "reason": "Use one over one plus the sum of phase vapor-to-liquid ratios. Zero volatility contributes zero.", "status": "mapped", "scope": "equilibria.partitioning"},
+        {"branch": "empty phase", "reason": "A positive term divided by zero gives an infinite ratio and zero condensed fraction. Reject unrepresentable finite ratios.", "status": "pending", "scope": "equilibria.partitioning.balance"}
+      ],
+      "calls": {
+        "RuntimeError": {"status": "reviewed", "reason": "Reject invalid inputs, failed balances or incompatible results."},
+        "np.all": {"status": "reviewed", "reason": "Select a branch, mask or bound."},
+        "np.divide": {"status": "reviewed", "reason": "Combine or normalize mass, mole or fraction terms."},
+        "np.errstate": {"status": "reviewed", "reason": "Set floating-point error handling or numerical bounds."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check dimensions, numerical validity or balance agreement."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Allocate working arrays or detach returned masses."},
+        "ratios.sum": {"status": "reviewed", "reason": "Sum the indicated species contributions or phase weights."}
+      }
+    },
+    "liquid_vapor_obj_function": {
+      "decisions": [
+        {"branch": "role", "reason": "The deprecated shortcut delegates to a trial update, which does not establish equilibrium.", "status": "no-independent-claim"},
+        {"branch": "role", "reason": "Describe scalar and detailed return types only.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "liquid_vapor_obj_function[2]": {
+      "decisions": [
+        {"branch": "role", "reason": "Describe scalar and detailed return types only.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "liquid_vapor_obj_function[3]": {
+      "decisions": [
+        {"branch": "fraction update", "reason": "From trial condensed fractions reconstruct phase moles including water, update fractions and recompute masses. Only the enclosing checked solution earns balance credit.", "status": "mapped", "scope": "equilibria.partitioning"},
+        {"branch": "residual", "reason": "Combine squared fraction changes with a squared change in total organic mass concentration. Neither the scalar diagnostic nor the detailed trial establishes convergence.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "(organic / molar_mass[:, None] + aqueous / 18.015).sum": {"status": "reviewed", "reason": "Sum the indicated species contributions or phase weights."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs, failed balances or incompatible results."},
+        "_balance_errors": {"status": "reviewed", "reason": "Set floating-point error handling or numerical bounds."},
+        "_calculate_alpha_phase": {"status": "reviewed", "reason": "Allocate organic mass and associated water by phase."},
+        "_calculate_beta_phase": {"status": "reviewed", "reason": "Allocate organic mass and associated water by phase."},
+        "_calculate_phase": {"status": "reviewed", "reason": "Allocate organic mass and associated water by phase."},
+        "_partition_fractions": {"status": "reviewed", "reason": "Convert the vapor-to-liquid ratio to condensed fractions."},
+        "_volatility_terms": {"status": "reviewed", "reason": "Compute the activity-weighted saturation terms in µmol/m³."},
+        "float": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."},
+        "len": {"status": "reviewed", "reason": "Count or iterate species, tuple entries or substeps."},
+        "np.add": {"status": "reviewed", "reason": "Combine or normalize mass, mole or fraction terms."},
+        "np.sum": {"status": "reviewed", "reason": "Sum the indicated species contributions or phase weights."}
+      }
+    },
+    "_positive_root": {
+      "decisions": [
+        {"branch": "endpoints", "reason": "Return zero for a vanishing upper bound or nonpositive onset balance. Accept the upper endpoint for a nonnegative balance there.", "status": "pending", "scope": "equilibria.partitioning.balance"},
+        {"branch": "interior", "reason": "After checking both signs, call scipy.optimize.brentq between zero and the upper bound. Reject a root outside the positive interval. Nested searches share one implementation use.", "status": "mapped", "scope": "equilibria.partitioning.brentq"}
+      ],
+      "calls": {
+        "RuntimeError": {"status": "reviewed", "reason": "Reject invalid inputs, failed balances or incompatible results."},
+        "balance": {"status": "reviewed", "reason": "Evaluate the local decreasing residual at a bracket endpoint."},
+        "brentq": {"status": "reviewed", "reason": "Find the interior scalar root with SciPy’s bracketed Brent method."},
+        "float": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."},
+        "np.nextafter": {"status": "reviewed", "reason": "Set floating-point error handling or numerical bounds."},
+        "selected": {"status": "reviewed", "reason": "Check opt-in collection, stage accepted uses or isolate opaque calls."}
+      }
+    },
+    "_single_phase_moles": {
+      "decisions": [
+        {"branch": "mole balance", "reason": "Bracket the divided balance between zero and the fully condensed amount in µmol/m³.", "status": "pending", "scope": "equilibria.partitioning.balance"}
+      ],
+      "calls": {
+        "_positive_root": {"status": "reviewed", "reason": "Select the endpoint or find a positive scalar root."},
+        "amount.sum": {"status": "reviewed", "reason": "Sum the indicated species contributions or phase weights."},
+        "float": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."},
+        "np.any": {"status": "reviewed", "reason": "Select a branch, mask or bound."}
+      }
+    },
+    "_single_phase_moles.balance": {
+      "decisions": [
+        {"branch": "mole balance", "reason": "Evaluate the saturation excess with compensated summation and separate dilute and rich corrections to retain small seeds near onset.", "status": "pending", "scope": "equilibria.partitioning.balance"}
+      ],
+      "calls": {
+        "float": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."},
+        "fsum": {"status": "reviewed", "reason": "Sum onset contributions with reduced cancellation."},
+        "gain.sum": {"status": "reviewed", "reason": "Sum the indicated species contributions or phase weights."},
+        "loss.sum": {"status": "reviewed", "reason": "Sum the indicated species contributions or phase weights."},
+        "min": {"status": "reviewed", "reason": "Select a branch, mask or bound."},
+        "np.any": {"status": "reviewed", "reason": "Select a branch, mask or bound."}
+      }
+    },
+    "_single_vapor_moles": {
+      "decisions": [
+        {"branch": "mole balance", "reason": "Reduce one volatile component with fixed seeds to a fraction between zero and one.", "status": "pending", "scope": "equilibria.partitioning.balance"}
+      ],
+      "calls": {
+        "_positive_root": {"status": "reviewed", "reason": "Select the endpoint or find a positive scalar root."}
+      }
+    },
+    "_single_vapor_moles.balance": {
+      "decisions": [
+        {"branch": "mole balance", "reason": "Evaluate the organic residual in µg/m³ using the smaller phase correction, including the unseeded limit.", "status": "pending", "scope": "equilibria.partitioning.balance"}
+      ],
+      "calls": {
+        "float": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."},
+        "np.divide": {"status": "reviewed", "reason": "Combine or normalize mass, mole or fraction terms."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Allocate working arrays or detach returned masses."},
+        "vapor_limit[rich].sum": {"status": "reviewed", "reason": "Sum the indicated species contributions or phase weights."}
+      }
+    },
+    "_solve_phase_moles": {
+      "decisions": [
+        {"branch": "disjoint", "reason": "Solve disjoint allocations independently, including an empty liquid.", "status": "pending", "scope": "equilibria.partitioning.balance"},
+        {"branch": "proportional", "reason": "Combine a common split with equal hydration across phases using weighted activity coefficients when representable.", "status": "pending", "scope": "equilibria.partitioning.balance"},
+        {"branch": "single vapor", "reason": "Use the one-vapor balance only when its total mass limit is finite.", "status": "pending", "scope": "equilibria.partitioning.balance"},
+        {"branch": "coupled", "reason": "Use the coupled mole balances for the general case and overflow fallbacks.", "status": "pending", "scope": "equilibria.partitioning.balance"}
+      ],
+      "calls": {
+        "_coupled_phase_moles": {"status": "reviewed", "reason": "Solve the selected liquid mole balance or reduction."},
+        "_molar_saturation": {"status": "reviewed", "reason": "Compute the activity-weighted saturation terms in µmol/m³."},
+        "_single_phase_moles": {"status": "reviewed", "reason": "Solve the selected liquid mole balance or reduction."},
+        "_single_vapor_moles": {"status": "reviewed", "reason": "Solve the selected liquid mole balance or reduction."},
+        "available[~volatile].sum": {"status": "reviewed", "reason": "Sum the indicated species contributions or phase weights."},
+        "limit.sum": {"status": "reviewed", "reason": "Sum the indicated species contributions or phase weights."},
+        "np.all": {"status": "reviewed", "reason": "Select a branch, mask or bound."},
+        "np.any": {"status": "reviewed", "reason": "Select a branch, mask or bound."},
+        "np.argmax": {"status": "reviewed", "reason": "Select a branch, mask or bound."},
+        "np.array": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."},
+        "np.count_nonzero": {"status": "reviewed", "reason": "Select a branch, mask or bound."},
+        "np.errstate": {"status": "reviewed", "reason": "Set floating-point error handling or numerical bounds."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check dimensions, numerical validity or balance agreement."},
+        "np.where": {"status": "reviewed", "reason": "Select a branch, mask or bound."}
+      }
+    },
+    "_coupled_phase_moles": {
+      "decisions": [
+        {"branch": "mole balance", "reason": "Bracket alpha moles and recover beta from the ratio. When alpha vanishes, only alpha-independent components can support beta.", "status": "pending", "scope": "equilibria.partitioning.balance"}
+      ],
+      "calls": {
+        "_positive_root": {"status": "reviewed", "reason": "Select the endpoint or find a positive scalar root."},
+        "_single_phase_moles": {"status": "reviewed", "reason": "Solve the selected liquid mole balance or reduction."},
+        "a.sum": {"status": "reviewed", "reason": "Sum the indicated species contributions or phase weights."},
+        "beta_ratio": {"status": "reviewed", "reason": "Resolve B/A for this alpha trial."},
+        "float": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."},
+        "np.array": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."}
+      }
+    },
+    "_coupled_phase_moles.beta_ratio": {
+      "decisions": [
+        {"branch": "mole balance", "reason": "Account for self-sustaining beta at zero alpha and bound the ratio search by a finite float.", "status": "pending", "scope": "equilibria.partitioning.balance"}
+      ],
+      "calls": {
+        "_positive_root": {"status": "reviewed", "reason": "Select the endpoint or find a positive scalar root."},
+        "float": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."},
+        "min": {"status": "reviewed", "reason": "Select a branch, mask or bound."},
+        "np.errstate": {"status": "reviewed", "reason": "Set floating-point error handling or numerical bounds."},
+        "np.finfo": {"status": "reviewed", "reason": "Set floating-point error handling or numerical bounds."},
+        "np.sum": {"status": "reviewed", "reason": "Sum the indicated species contributions or phase weights."}
+      }
+    },
+    "_coupled_phase_moles.beta_ratio.balance": {
+      "decisions": [
+        {"branch": "mole balance", "reason": "For fixed alpha solve the divided beta equation for B/A after subtracting contributions independent of the ratio.", "status": "pending", "scope": "equilibria.partitioning.balance"}
+      ],
+      "calls": {
+        "float": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."},
+        "np.errstate": {"status": "reviewed", "reason": "Set floating-point error handling or numerical bounds."},
+        "np.sum": {"status": "reviewed", "reason": "Sum the indicated species contributions or phase weights."}
+      }
+    },
+    "_coupled_phase_moles.alpha_balance": {
+      "decisions": [
+        {"branch": "mole balance", "reason": "Use the beta ratio in the divided alpha equation, excluding species that require an absent beta phase.", "status": "pending", "scope": "equilibria.partitioning.balance"}
+      ],
+      "calls": {
+        "beta_ratio": {"status": "reviewed", "reason": "Resolve B/A for this alpha trial."},
+        "float": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."},
+        "np.errstate": {"status": "reviewed", "reason": "Set floating-point error handling or numerical bounds."},
+        "np.sum": {"status": "reviewed", "reason": "Sum the indicated species contributions or phase weights."}
+      }
+    },
+    "liquid_vapor_partitioning": {
+      "decisions": [
+        {"branch": "role", "reason": "The deprecated shortcut forwards to the checked balance. Only the target records a solve.", "status": "no-independent-claim"},
+        {"branch": "supplied properties", "reason": "Validate species dimensions, mask unallocated columns and use supplied coefficients, water fractions and two-column allocations. Reconstruct organic mass from the fractions and the gas plus liquid inventory in µg/m³. This entry point never infers BAT.", "status": "mapped", "scope": "equilibria.partitioning"},
+        {"branch": "acceptance", "reason": "Check guess shape only. Compare fractions, phase moles and condensed species concentrations at zero absolute and 10⁻¹⁰ relative tolerance. OptimizeResult packages the checked result without optimization.", "status": "pending", "scope": "equilibria.partitioning.balance"}
+      ],
+      "calls": {
+        "OptimizeResult": {"status": "reviewed", "reason": "Store accepted fractions and the residual in a SciPy result container."},
+        "RuntimeError": {"status": "reviewed", "reason": "Reject invalid inputs, failed balances or incompatible results."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs, failed balances or incompatible results."},
+        "_balance_errors": {"status": "reviewed", "reason": "Set floating-point error handling or numerical bounds."},
+        "_calculate_phase": {"status": "reviewed", "reason": "Allocate organic mass and associated water by phase."},
+        "_partition_fractions": {"status": "reviewed", "reason": "Convert the vapor-to-liquid ratio to condensed fractions."},
+        "_solve_phase_moles": {"status": "reviewed", "reason": "Solve the selected liquid mole balance or reduction."},
+        "_volatility_terms": {"status": "reviewed", "reason": "Compute the activity-weighted saturation terms in µmol/m³."},
+        "len": {"status": "reviewed", "reason": "Count or iterate species, tuple entries or substeps."},
+        "liquid_vapor_obj_function": {"status": "reviewed", "reason": "Evaluate one fraction update and its diagnostic."},
+        "np.all": {"status": "reviewed", "reason": "Select a branch, mask or bound."},
+        "np.allclose": {"status": "reviewed", "reason": "Check dimensions, numerical validity or balance agreement."},
+        "np.any": {"status": "reviewed", "reason": "Select a branch, mask or bound."},
+        "np.array": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check dimensions, numerical validity or balance agreement."},
+        "np.shape": {"status": "reviewed", "reason": "Check dimensions, numerical validity or balance agreement."},
+        "np.sum": {"status": "reviewed", "reason": "Sum the indicated species contributions or phase weights."},
+        "np.where": {"status": "reviewed", "reason": "Select a branch, mask or bound."},
+        "observing": {"status": "reviewed", "reason": "Check opt-in collection, stage accepted uses or isolate opaque calls."},
+        "q_ab.sum": {"status": "reviewed", "reason": "Sum the indicated species contributions or phase weights."},
+        "selected": {"status": "reviewed", "reason": "Check opt-in collection, stage accepted uses or isolate opaque calls."},
+        "validate_inputs": {"status": "reviewed", "reason": "Check dimensions, numerical validity or balance agreement."}
+      }
+    },
+    "get_properties_for_liquid_vapor_partitioning": {
+      "decisions": [
+        {"branch": "role", "reason": "The deprecated shortcut delegates to the BAT property query. It supplies no balance.", "status": "no-independent-claim"},
+        {"branch": "BAT inputs", "reason": "Broadcast scalar activity or use species targets. Evaluate BAT per binary using 18.015/M, O:C and kg/m³ density. Package organic γ, water fraction and complementary allocations, zero-filling missing beta. The activity-water-activity record owns inversion, screened tails and overlap. Property evaluation alone earns no partitioning credit.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs, failed balances or incompatible results."},
+        "activity_query": {"status": "reviewed", "reason": "Commit the nested BAT uses only for a successful property query."},
+        "alpha_activity_raw.ravel": {"status": "reviewed", "reason": "Read the selected binary phase value as a scalar."},
+        "alpha_water_fraction_raw.ravel": {"status": "reviewed", "reason": "Read the selected binary phase value as a scalar."},
+        "beta_activity_raw.ravel": {"status": "reviewed", "reason": "Read the selected binary phase value as a scalar."},
+        "beta_water_fraction_raw.ravel": {"status": "reviewed", "reason": "Read the selected binary phase value as a scalar."},
+        "cast": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."},
+        "enumerate": {"status": "reviewed", "reason": "Count or iterate species, tuple entries or substeps."},
+        "float": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."},
+        "get_bat_phases_at_water_activity": {"status": "reviewed", "reason": "Use the activity topic’s fixed-water-activity inversion and phase screen for one organic."},
+        "len": {"status": "reviewed", "reason": "Count or iterate species, tuple entries or substeps."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."},
+        "np.atleast_1d": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."},
+        "np.empty": {"status": "reviewed", "reason": "Allocate working arrays or detach returned masses."},
+        "np.full": {"status": "reviewed", "reason": "Allocate working arrays or detach returned masses."},
+        "q_alpha_array.ravel": {"status": "reviewed", "reason": "Read the selected binary phase value as a scalar."},
+        "water_activity_desired_array.item": {"status": "reviewed", "reason": "Normalize numeric inputs, phase arrays or scalar outputs."}
+      }
+    }
+  }
+}
