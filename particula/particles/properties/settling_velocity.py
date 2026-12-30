@@ -145,13 +145,15 @@ def get_particle_settling_velocity(
         ```py title="Array Input Example"
         import numpy as np
         import particula as par
-        par.particles.get_particle_settling_velocity(
-            particle_radius=np.array([1e-6, 1e-5, 1e-4]),
-            particle_density=np.array([1000, 2000, 3000]),
-            slip_correction_factor=np.array([1, 1, 1]),
-            dynamic_viscosity=1.0e-3
+        # Water drops in air, 16, 24 and 32 µm in diameter.
+        speed = par.particles.get_particle_settling_velocity(
+            particle_radius=np.array([8e-6, 12e-6, 16e-6]),
+            particle_density=1000.0,
+            slip_correction_factor=1.0,
+            dynamic_viscosity=1.8e-5,
+            fluid_density=1.2,
         )
-        # Output: array([...])
+        print(speed.round(5))  # [0.00774 0.01741 0.03096] m/s
         ```
 
     References:
