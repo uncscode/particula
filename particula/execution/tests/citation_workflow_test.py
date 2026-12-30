@@ -48,7 +48,8 @@ def test_shear_records_only_consumed_viscosity_and_rates(mode):
 
 
 @pytest.mark.parametrize("collect", [False, True])
-def test_diagnostic_viscosity_preserves_shear_credit(collect):
+@pytest.mark.parametrize("nested_kernel", [False, True])
+def test_diagnostic_viscosity_preserves_shear_credit(collect, nested_kernel):
     """Underflow in the native conversion can run a second air query."""
     from contextlib import nullcontext
 
@@ -59,16 +60,27 @@ def test_diagnostic_viscosity_preserves_shear_credit(collect):
 
     def diagnostic(message, flag):
         diagnostics.append(message)
-        gas.get_kinematic_viscosity_via_system_state(290.0, 1.0)
+        if nested_kernel:
+            dynamics.get_turbulent_shear_kernel_st1956_via_system_state(
+                np.array([1e-6]), 0.01, 290.0, 1.0
+            )
+        else:
+            gas.get_kinematic_viscosity_via_system_state(290.0, 1.0)
 
     with np.errstate(under="ignore"):
         control = _run(shear)
     with (
-        citations.collect() if collect else nullcontext(),
+        citations.collect() if collect else nullcontext() as outer,
         np.errstate(under="call", call=diagnostic),
     ):
         actual = _run(shear)
     assert "underflow" in diagnostics
+    if outer is not None:
+        assert not any(
+            use.startswith("gas.")
+            for snapshot in outer.cite().snapshots()
+            for use in snapshot.data()["observed"]
+        )
     np.testing.assert_array_equal(
         actual.snapshot().particles.population,
         control.snapshot().particles.population,

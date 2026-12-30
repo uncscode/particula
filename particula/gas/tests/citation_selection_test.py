@@ -148,13 +148,37 @@ def test_hybrid_requires_native_components(child, override, monkeypatch):
     replacement = gas.ConstantVaporPressureStrategy(500.0)
     component = getattr(hybrid, child)
     if override == "class":
-        monkeypatch.setattr(
-            type(component), "pure_vapor_pressure", lambda self, temp: 500.0
-        )
+        original = type(component).pure_vapor_pressure
+
+        def substitute(self, temp):
+            type(self).pure_vapor_pressure = original
+            return 500.0
+
+        monkeypatch.setattr(type(component), "pure_vapor_pressure", substitute)
     elif override == "instance":
         component.pure_vapor_pressure = replacement.pure_vapor_pressure
     else:
         setattr(hybrid, child, replacement)
+    expected = hybrid.pure_vapor_pressure(300.0)
+    if override == "class":
+        monkeypatch.setattr(type(component), "pure_vapor_pressure", substitute)
+    with citations.collect() as run:
+        assert hybrid.pure_vapor_pressure(300.0) == expected
+    assert not run.cite().snapshots()
+
+
+def test_hybrid_requires_native_clausius_helper(monkeypatch):
+    """A native child can still dispatch a substituted pressure function."""
+    from particula.gas import vapor_pressure_strategies
+
+    monkeypatch.setattr(
+        vapor_pressure_strategies,
+        "get_clausius_clapeyron_vapor_pressure",
+        lambda **kwargs: 123.0,
+    )
+    hybrid = gas.LiquidClausiusHybridStrategy(
+        (1, 0, -1000, 0, 0), 40000, 300, 1000, 300
+    )
     expected = hybrid.pure_vapor_pressure(300.0)
     with citations.collect() as run:
         assert hybrid.pure_vapor_pressure(300.0) == expected

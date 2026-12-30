@@ -4,7 +4,7 @@
   "catalog": "particula/citations/catalog",
   "topic": "gas-transport/methods.json",
   "imports": [
-    "from particula._citation_guard import current_witness",
+    "from particula._citation_guard import call_unobserved, current_witness",
     "from particula.gas._citations import gas_query",
     "from particula.gas.properties import dynamic_viscosity as viscosity",
     "from particula.gas.properties.dynamic_viscosity import _positive_real, _unobserved_viscosity",
@@ -43,14 +43,13 @@
     "get_kinematic_viscosity_via_system_state": {
       "decisions": [
         {"branch": "direct query", "status": "mapped", "reason": "Compute μ from T in K with the reviewed gas-viscosity law, then divide by the supplied density. Direct collection and accepted native discrete CPU shear steps qualify.", "scope": "gas.viscosity.kinematic"},
-        {"branch": "nested shear kernel", "status": "unresolved", "reason": "A diagnostic callback that runs a complete system-state shear kernel during the enclosing viscosity conversion can displace the accepted step's evidence. Direct public gas queries isolate their calculations."},
+        {"branch": "nested shear kernel", "status": "no-independent-claim", "reason": "A diagnostic callback during the viscosity calculation supplies no independent evidence for the enclosing shear step."},
         {"branch": "other consumers", "status": "outside-scope", "reason": "Standalone shear, substitutions, preflight, rejected steps, empty matrices and device paths cannot establish both native calculations."}
       ],
       "calls": {
-        "calculate": {"status": "reviewed", "reason": "Use the validated conversion, retaining replacement dispatch without native credit."},
+        "call_unobserved": {"status": "reviewed", "reason": "Isolate dynamic viscosity and the validated conversion from diagnostic callbacks, retaining replacement dispatch without native credit."},
         "current_witness": {"status": "reviewed", "reason": "Look up the active native transport observer."},
         "gas_query": {"status": "reviewed", "reason": "Enroll a successful explicit query and mask nested observations."},
-        "law": {"status": "reviewed", "reason": "Compute dynamic viscosity through the separately reviewed Sutherland implementation."},
         "validate_inputs": {"status": "reviewed", "reason": "Apply the original argument constraints before evaluating the formula."},
         "witness.viscosity": {"status": "reviewed", "reason": "Stage both viscosities for the native shear consumer and require the accepted step."}
       }

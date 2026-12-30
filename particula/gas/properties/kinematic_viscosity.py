@@ -18,7 +18,7 @@ References:
 
 """
 
-from particula._citation_guard import current_witness
+from particula._citation_guard import call_unobserved, current_witness
 from particula.gas._citations import gas_query
 from particula.gas.properties import dynamic_viscosity as viscosity
 from particula.gas.properties.dynamic_viscosity import (
@@ -134,7 +134,10 @@ def get_kinematic_viscosity_via_system_state(
           https://doi.org/10.1080/14786449308620508
     """
     law = _unobserved_viscosity
-    dynamic_viscosity = law(
+    # A floating-point diagnostic may run another full shear calculation.
+    # Keep the step's witness private until both operations have returned.
+    dynamic_viscosity = call_unobserved(
+        law,
         temperature=temperature,
         reference_viscosity=reference_viscosity,
         reference_temperature=reference_temperature,
@@ -144,8 +147,10 @@ def get_kinematic_viscosity_via_system_state(
     calculate = (
         _unobserved_conversion if convert is _NATIVE_CONVERSION else convert
     )
-    result = calculate(
-        dynamic_viscosity=dynamic_viscosity, fluid_density=fluid_density
+    result = call_unobserved(
+        calculate,
+        dynamic_viscosity=dynamic_viscosity,
+        fluid_density=fluid_density,
     )
     if witness := current_witness():
         witness.viscosity(law, convert, dynamic_viscosity, result)
