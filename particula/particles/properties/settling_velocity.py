@@ -101,6 +101,19 @@ def get_particle_settling_velocity(
     # pylint: disable=too-many-arguments, too-many-positional-arguments
     """Calculate particle settling velocity using Stokes' law.
 
+    Use this approximation for creeping flow, typically at particle
+    Reynolds numbers below about 0.1. Estimate Re = ρ_f (2r) |vₛ| / μ
+    using the actual fluid density and the settling speed relative to
+    the fluid. This function does not check Re. At higher Re, use
+    `get_particle_settling_velocity_with_drag` for particles denser
+    than the fluid.
+
+    For spherical water drops (1000 kg/m³) in air (1.2 kg/m³, viscosity
+    1.8 × 10⁻⁵ Pa·s) with unit slip correction and standard gravity, the
+    Stokes estimate of Re reaches 0.1 at a diameter of about 37 µm and
+    1 near 79 µm. At 200 µm, Stokes' law gives 1.21 m/s compared with
+    0.71 m/s from the default drag model.
+
     The settling velocity (vₛ) is given by the equation:
 
     - vₛ = (2 × r² × (ρₚ − ρ_f) × g × C_c) / (9 × μ × χ)
@@ -111,6 +124,7 @@ def get_particle_settling_velocity(
         - g : Gravitational acceleration in m/s²
         - C_c : Cunningham slip correction factor (dimensionless)
         - μ : Dynamic viscosity in Pa·s
+        - χ : Dynamic shape factor (dimensionless)
 
     Args:
         particle_radius: The radius of the particle in meters.
@@ -141,6 +155,8 @@ def get_particle_settling_velocity(
         ```
 
     References:
+        - Cimbala, J. M., ME 433, Lesson 10 C, Stokes Particle Settling,
+          p. 3 (approximate Reynolds number limit), Penn State.
         - "Stokes' Law," Wikipedia,
           https://en.wikipedia.org/wiki/Stokes%27_law
     """
@@ -339,15 +355,22 @@ def get_particle_settling_velocity_with_drag(
     # pylint: disable=too-many-arguments, too-many-locals, too-many-positional-arguments
     """Calculate terminal speed for particles denser than the fluid.
 
-    The standard model below multiplies sphere drag by χ at each
-    trial speed. The opt-in "schiller_naumann_dense" model instead
+    The defaults (`drag_model="standard"`, `shape_factor=1`) describe
+    a rigid sphere. Raindrops larger than about 1 mm in diameter flatten
+    as they fall, so the sphere model can overestimate their fall speed
+    (Imai, 1950). Neither drag model predicts drop deformation.
+
+    The standard model multiplies sphere drag by the supplied shape
+    factor χ at each trial speed. The opt-in "schiller_naumann_dense" model
     retains slip throughout and neglects buoyancy (ρₚ ≫ ρ_f). It solves
     v (1 + 0.15 Re(v)^0.687) = ρₚ g (2r)² C_c / (18 μ χ) for Re ≤ 1000.
     Extending a fixed χ beyond creeping flow is a modeling assumption.
 
-    The standard switch uses particle diameter (2r) and slip-corrected
-    Stokes velocity to calculate the Reynolds number. If its magnitude
-    is below `re_threshold`, the function returns that velocity.
+    The standard model uses particle diameter (2r) and the slip- and
+    shape-corrected Stokes velocity to estimate the Reynolds number.
+    If the magnitude of this estimate is below `re_threshold` (default
+    0.1), it returns that velocity. This switch is a numerical choice.
+    The physical limit of creeping flow is approximate.
 
     - vₛ(Stokes) = (2/9) × [r² × (ρₚ − ρ_f) × g × C_c] / (μ χ)
 
@@ -413,6 +436,8 @@ def get_particle_settling_velocity_with_drag(
         ```
 
     References:
+        - Imai, I. (1950). On the Velocity of Falling Raindrops.
+          https://doi.org/10.2151/jmsj1923.28.4_113
         - Holdich, R. G., Fundamentals of Particle Technology, ch. 5,
           p. 46, exercise 5.1 (approximate Stokes limit).
           https://particles.org.uk/particle_technology_book/chapter_5.pdf

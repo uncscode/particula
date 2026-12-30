@@ -91,6 +91,36 @@ def test_stokes_settling_balances_weight_drag_and_buoyancy():
     np.testing.assert_allclose(drag, buoyancy - weight, rtol=1e-12, atol=0.0)
 
 
+def test_water_drop_stokes_range_and_drag_example():
+    """Check the rounded diameters and speeds in the Stokes docstring."""
+    air_density = 1.2  # kg/m³
+    viscosity = 1.8e-5  # Pa·s
+    # Bracket each quoted diameter to the nearest micrometre.
+    diameters = np.array([36.5, 37.5, 78.5, 79.5, 200.0]) * 1e-6
+    stokes = get_particle_settling_velocity(
+        particle_radius=diameters / 2,
+        particle_density=1000.0,
+        fluid_density=air_density,
+        dynamic_viscosity=viscosity,
+        slip_correction_factor=1.0,
+    )
+    re_stokes = air_density * diameters * stokes / viscosity
+    assert re_stokes[0] < 0.1 < re_stokes[1]
+    assert re_stokes[2] < 1.0 < re_stokes[3]
+
+    drag = get_particle_settling_velocity_with_drag(
+        particle_radius=diameters[-1] / 2,
+        particle_density=1000.0,
+        fluid_density=air_density,
+        dynamic_viscosity=viscosity,
+        slip_correction_factor=1.0,
+    )
+    # At 200 µm, compare both speeds to the nearest 0.01 m/s.
+    np.testing.assert_allclose(
+        [stokes[-1], drag], [1.21, 0.71], rtol=0, atol=0.005
+    )
+
+
 def test_calculate_settling_velocity_with_invalid_inputs():
     """Test the settling velocity calculation with invalid inputs."""
     radius_invalid = "invalid"
