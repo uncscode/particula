@@ -1,6 +1,7 @@
 """Scientific regression tests for gas properties in SI units."""
 
 from math import log10
+from textwrap import dedent
 
 import numpy as np
 import pytest
@@ -25,6 +26,27 @@ from particula.util.constants import (
     BOLTZMANN_CONSTANT,
     GAS_CONSTANT,
 )
+
+
+@pytest.mark.parametrize(
+    ("function", "expected", "digits", "unit"),
+    [
+        # Ideal gas law with R = 8.31446261815324 J/(mol·K).
+        (get_concentration_from_pressure, 1.184121069848, 6, "kg/m³"),
+        (get_partial_pressure, 102632.09638424573, 1, "Pa"),
+    ],
+)
+def test_ideal_gas_example_output(function, expected, digits, unit):
+    """Check each standalone call and its rounded SI output."""
+    block = function.__doc__.split("```")[1]
+    code = dedent(block.split("\n", 1)[1]).strip()
+    setup, call, output = code.splitlines()
+    namespace = {}
+    exec(setup, namespace)  # noqa: S102 - trusted package docstring
+    value = eval(call, namespace)  # noqa: S307 - trusted package docstring
+
+    assert value == pytest.approx(expected, rel=1e-12, abs=0)
+    assert output == f"# Output: ≈ {value:.{digits}f} {unit}"
 
 
 def test_concentration_preserves_dilute_vapor():
