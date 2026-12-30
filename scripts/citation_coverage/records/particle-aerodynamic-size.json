@@ -21,7 +21,8 @@
     },
     "get_aerodynamic_length": {
       "decisions": [
-        {"branch": "aerodynamic length", "status": "mapped", "scope": "particle.transport.aerodynamic_length", "reason": "Scale a volume-equivalent length by the square root of the density and slip ratios divided by χ. Both slip factors are supplied, even if equal. No settling or drag solver runs."}
+        {"branch": "aerodynamic length", "status": "mapped", "scope": "particle.transport.aerodynamic_length", "reason": "Scale a volume-equivalent length by the square root of the density and slip ratios divided by χ. Both slip factors are supplied, even if equal. No settling or drag solver runs."},
+        {"branch": "shape", "status": "mapped", "scope": "particle.transport.shape", "reason": "A nonunity supplied drag ratio divides aerodynamic length by √χ. The value alone gives no evidence for the tabulated shape lookup."}
       ],
       "calls": {
         "np.sqrt": {"status": "reviewed", "reason": "Evaluate the square root in the reviewed formula."},
