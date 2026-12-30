@@ -55,6 +55,32 @@
 <p>For each first-cloud history, retain 10%, 50% or 100% of the ammonium nitrate added to every class. The corresponding nitrate doses are 2.81, 14.05 and 28.1 µg per initial m³. Remove the accompanying ammonium in the same molar proportion. Hold the sulfate and the original seed fixed. Gas released on drying stays out of the next ascent. Recompute dry volume, κ, equilibrium counts and growth at 1.8 m/s. Every comparison here uses 0.125 s exchange intervals during uptake. Only the full-dose numerical check uses 0.0625 s.</p>
 <p>The fractions are sensitivity tests. They preserve each history’s allocation across sizes and cannot represent preferential losses from particular sizes. <a href="https://acp.copernicus.org/articles/17/1571/2017/">Schneider et al. (2017)</a> observed nitrate and ammonium enrichment in cloud residues and discussed reversible uptake. Their measurements do not specify how much of this plume’s nitrate survived.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="read-the-three-tables">Read the three tables</h2><a class="sl-anchor-link" href="#read-the-three-tables"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Read the three tables”</span></a></div>
+<p>To check the <a href="/studies/literature/yao-activation/#when-uptake-began-at-saturation-the-same-nitrate-reached-different-particles">feedback bars</a>, select <code dir="auto">w = 1.8</code> in <code dir="auto">responses.csv</code> before choosing the <code dir="auto">sulfate</code> row. The file also includes a sulfate ascent at 1 m/s. Subtract the matching sulfate count from <code dir="auto">feedback</code> in each column, keeping the full precision until the final step.</p>
+<table>
+<thead>
+<tr>
+<th>Wet diameter above 2 µm</th>
+<th align="right">Sulfate (cm⁻³)</th>
+<th align="right">Feedback (cm⁻³)</th>
+<th align="right">Difference (cm⁻³)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>100 m (<code dir="auto">nd</code>)</td>
+<td align="right">3,736.0155</td>
+<td align="right">3,319.0906</td>
+<td align="right">−416.92</td>
+</tr>
+<tr>
+<td>200 m (<code dir="auto">ndend</code>)</td>
+<td align="right">3,463.7663</td>
+<td align="right">3,286.4970</td>
+<td align="right">−177.27</td>
+</tr>
+</tbody>
+</table>
+<p>At 200 m the difference rounds to −177 cm⁻³. Subtracting the whole numbers in the report would give −178. Using <code dir="auto">npk</code> instead would compare two different peak heights and answer a different question.</p>
 <ul>
 <li><code dir="auto">cycle.csv</code> records the reference grid, updraft (m/s), temperature (K), timing (s), peak supersaturation (%), wet peak count (cm⁻³), maximum liquid water (g/kg), cooling (K), return humidity (%) and water error (kg/kg).</li>
 <li><code dir="auto">responses.csv</code> has one row per case and second speed <code dir="auto">w</code> (m/s). Compare <code dir="auto">untreated</code>, <code dir="auto">sulfate</code> and <code dir="auto">entry</code> at 1 m/s. At 1.8 m/s compare <code dir="auto">fixed</code> and <code dir="auto">feedback</code> against <code dir="auto">sulfate</code>. Both start uptake at saturation. The <code dir="auto">slow</code> case quarters the feedback transfer rate and <code dir="auto">refined</code> halves its 0.125 s exchange step.</li>
