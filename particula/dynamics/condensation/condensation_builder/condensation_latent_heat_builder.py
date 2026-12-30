@@ -16,7 +16,10 @@ from particula.builder_mixin import BuilderMolarMassMixin
 from particula.dynamics.condensation.condensation_strategies import (
     CondensationLatentHeat,
 )
-from particula.dynamics.condensation.mass_transfer import _transition_factor
+from particula.dynamics.condensation.mass_transfer import (
+    _transition_factor,
+    _ventilation_factor,
+)
 from particula.gas.latent_heat_strategies import LatentHeatStrategy
 
 from .condensation_builder_mixin import (
@@ -44,6 +47,8 @@ class CondensationLatentHeatBuilder(
             the constructed condensation strategy.
         latent_heat: Optional positive scalar latent heat fallback in J/kg.
         heat_transition_factor: Optional scalar or full-gas heat factor.
+        vapor_ventilation_factor: Optional scalar or per-slot vapor enhancement.
+        heat_ventilation_factor: Optional scalar or per-slot heat enhancement.
     """
 
     def __init__(self) -> None:
@@ -67,6 +72,8 @@ class CondensationLatentHeatBuilder(
 
         self.latent_heat_strategy: LatentHeatStrategy | None = None
         self.heat_transition_factor: float | NDArray[np.float64] | None = None
+        self.vapor_ventilation_factor: float | NDArray[np.float64] | None = None
+        self.heat_ventilation_factor: float | NDArray[np.float64] | None = None
         self.latent_heat: float | None = None
         self._latent_heat_explicitly_set = False
 
@@ -74,6 +81,8 @@ class CondensationLatentHeatBuilder(
         """Clear optional latent-heat settings for a fresh parameter load."""
         self.latent_heat_strategy = None
         self.heat_transition_factor = None
+        self.vapor_ventilation_factor = None
+        self.heat_ventilation_factor = None
         self.latent_heat = None
         self._latent_heat_explicitly_set = False
         self.update_gases = True
@@ -85,8 +94,9 @@ class CondensationLatentHeatBuilder(
 
         Args:
             parameters: Required shared builder parameters plus optional
-                ``update_gases``, ``latent_heat_strategy``, ``latent_heat`` and
-                ``heat_transition_factor``.
+                ``update_gases``, ``latent_heat_strategy``, ``latent_heat``,
+                ``heat_transition_factor``, ``vapor_ventilation_factor`` and
+                ``heat_ventilation_factor``.
 
         Returns:
             The builder instance for chaining.
@@ -112,6 +122,8 @@ class CondensationLatentHeatBuilder(
                 "latent_heat_strategy",
                 "latent_heat",
                 "heat_transition_factor",
+                "vapor_ventilation_factor",
+                "heat_ventilation_factor",
             ]
         )
         if invalid_keys := [key for key in parameters if key not in valid_keys]:
@@ -147,6 +159,12 @@ class CondensationLatentHeatBuilder(
             self.set_heat_transition_factor(
                 parameters["heat_transition_factor"]
             )
+        self.set_vapor_ventilation_factor(
+            parameters.get("vapor_ventilation_factor")
+        )
+        self.set_heat_ventilation_factor(
+            parameters.get("heat_ventilation_factor")
+        )
         if "latent_heat" in parameters:
             self.set_latent_heat(parameters["latent_heat"])
 
@@ -173,6 +191,30 @@ class CondensationLatentHeatBuilder(
                     "heat_transition_factor must be scalar or full-gas ordered"
                 )
         self.heat_transition_factor = factor
+        return self
+
+    def set_vapor_ventilation_factor(
+        self, factor: float | NDArray[np.float64] | None
+    ) -> "CondensationLatentHeatBuilder":
+        """Set vapor enhancement (unitless scalar or slot vector ≥ 1).
+
+        Pass None for still air. Returns this builder for chaining.
+        """
+        self.vapor_ventilation_factor = _ventilation_factor(
+            factor, "vapor_ventilation_factor"
+        )
+        return self
+
+    def set_heat_ventilation_factor(
+        self, factor: float | NDArray[np.float64] | None
+    ) -> "CondensationLatentHeatBuilder":
+        """Set heat enhancement (unitless scalar or slot vector ≥ 1).
+
+        Pass None for still air. Returns this builder for chaining.
+        """
+        self.heat_ventilation_factor = _ventilation_factor(
+            factor, "heat_ventilation_factor"
+        )
         return self
 
     def set_latent_heat_strategy(
@@ -274,6 +316,14 @@ class CondensationLatentHeatBuilder(
         }
         if self.heat_transition_factor is not None:
             build_kwargs["heat_transition_factor"] = self.heat_transition_factor
+        if self.vapor_ventilation_factor is not None:
+            build_kwargs["vapor_ventilation_factor"] = (
+                self.vapor_ventilation_factor
+            )
+        if self.heat_ventilation_factor is not None:
+            build_kwargs["heat_ventilation_factor"] = (
+                self.heat_ventilation_factor
+            )
         if self.latent_heat_strategy is not None:
             build_kwargs["latent_heat_strategy"] = self.latent_heat_strategy
         if self._latent_heat_explicitly_set:

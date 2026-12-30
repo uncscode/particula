@@ -529,6 +529,13 @@ def _check_fixed_strategy(strategy):
         CondensationLatentHeat,
     )
 
+    if (
+        isinstance(strategy, CondensationLatentHeat)
+        and strategy._has_ventilation
+    ):
+        raise NotImplementedError(
+            "statistical condensation cannot bind ventilation to rebuilt nodes"
+        )
     if type(strategy) not in (
         CondensationIsothermal,
         CondensationIsothermalStaggered,

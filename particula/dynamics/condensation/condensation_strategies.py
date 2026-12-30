@@ -40,6 +40,7 @@ from particula.dynamics.condensation._native_step import (
 )
 from particula.dynamics.condensation.mass_transfer import (
     _transition_factor,
+    _ventilation_factor,
     get_first_order_mass_transport_k,
     get_mass_transfer_rate,
     get_mass_transfer_rate_latent_heat,
@@ -529,7 +530,32 @@ class CondensationStrategy(ABC):
         )
         heat = self._native_latent_heat_values(gas, temperature)
         factors = self._native_heat_factors(gas)
-        if factors is not None:
+        vapor_flow = heat_flow = None
+        if isinstance(self, CondensationLatentHeat) and self._has_ventilation:
+            vapor_flow = _ventilation_factor(
+                self.vapor_ventilation_factor,
+                "vapor_ventilation_factor",
+                radius.size,
+            )
+            heat_flow = _ventilation_factor(
+                self.heat_ventilation_factor,
+                "heat_ventilation_factor",
+                radius.size,
+            )
+            if (
+                heat_flow is not None
+                and np.any(heat_flow > 1)
+                and (
+                    heat is None
+                    or (sources.size and not np.any(heat[sources] > 0))
+                )
+            ):
+                raise ValueError("heat_ventilation_factor requires latent heat")
+        if (
+            factors is not None
+            or vapor_flow is not None
+            or heat_flow is not None
+        ):
             # Configuration is valid, but no slots need a vapor factor.
             if radius.size == 0:
                 return result
@@ -559,6 +585,8 @@ class CondensationStrategy(ABC):
                 result[:, target] = get_mass_transfer_rate(
                     pressure_delta, transport, temperature, float(molar[source])
                 )
+                if vapor_flow is not None:
+                    result[:, target] *= vapor_flow
             else:
                 result[:, target] = get_mass_transfer_rate_latent_heat(
                     pressure_delta,
@@ -569,6 +597,8 @@ class CondensationStrategy(ABC):
                     get_thermal_conductivity(temperature),
                     equilibrium[:, target],
                     float(diffusion[source]),
+                    vapor_ventilation_factor=vapor_flow,
+                    heat_ventilation_factor=heat_flow,
                     vapor_transition_factor=transition
                     if factors is not None
                     else None,
@@ -1717,6 +1747,8 @@ class CondensationLatentHeat(CondensationStrategy):
         latent_heat_strategy: LatentHeatStrategy | None = None,
         latent_heat: float | NDArray[np.float64] = 0.0,
         heat_transition_factor: float | NDArray[np.float64] | None = None,
+        vapor_ventilation_factor: float | NDArray[np.float64] | None = None,
+        heat_ventilation_factor: float | NDArray[np.float64] | None = None,
     ):
         """Initialize the CondensationLatentHeat strategy.
 
@@ -1742,6 +1774,14 @@ class CondensationLatentHeat(CondensationStrategy):
                 Thermal accommodation alone does not specify this factor.
                 Without latent heat the factor is retained for restart but
                 leaves the rate unchanged.
+            vapor_ventilation_factor: Dimensionless airflow enhancement of
+                vapor transport, finite and at least 1. Give a scalar or one
+                value per particle slot (including inactive slots), shared
+                across gases and boxes. None gives still air. Fixed-step
+                NumPy CPU only. Update between steps as radii change.
+            heat_ventilation_factor: Airflow enhancement of heat conduction,
+                with the same domain and shape. Defaults independently to 1.
+                Enhancement requires latent heat.
         """
         super().__init__(
             molar_mass=molar_mass,
@@ -1763,6 +1803,12 @@ class CondensationLatentHeat(CondensationStrategy):
                     "heat_transition_factor must be scalar or full-gas ordered"
                 )
         self.heat_transition_factor = heat_transition_factor
+        self.vapor_ventilation_factor = _ventilation_factor(
+            vapor_ventilation_factor, "vapor_ventilation_factor"
+        )
+        self.heat_ventilation_factor = _ventilation_factor(
+            heat_ventilation_factor, "heat_ventilation_factor"
+        )
         self.latent_heat_strategy_input = latent_heat_strategy
         self.latent_heat_input = latent_heat
         self._latent_heat_strategy = self._resolve_latent_heat_strategy(
@@ -1770,6 +1816,14 @@ class CondensationLatentHeat(CondensationStrategy):
             latent_heat=latent_heat,
         )
         self.last_latent_heat_energy = 0.0
+
+    @property
+    def _has_ventilation(self) -> bool:
+        """Whether execution must account for prescribed slot factors."""
+        return (
+            self.vapor_ventilation_factor is not None
+            or self.heat_ventilation_factor is not None
+        )
 
     def _resolve_latent_heat_strategy(
         self,

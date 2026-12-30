@@ -553,3 +553,13 @@ def test_cpu_rejects_aliased_gas_before_changing_forcing():
         aggregate.environment.saturation_ratio, before
     )
     assert aggregate.particles.boxes[0].clock == 0
+
+
+def test_ventilation_requires_stable_slots():
+    """A fit may rebuild its quadrature nodes between steps."""
+    process, state, _ = _make_case(CondensationLatentHeat)
+    process.condensation_strategy.heat_ventilation_factor = 2.0
+    with pytest.raises(NotImplementedError, match="ventilation"):
+        process.rate(state)
+    with pytest.raises(NotImplementedError, match="ventilation"):
+        process.execute(state, time_step=1.0)

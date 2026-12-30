@@ -301,6 +301,25 @@ def _transition_factor(value, name: str) -> NDArray[np.float64]:
     return factor
 
 
+def _ventilation_factor(
+    value: float | NDArray[np.float64] | None,
+    name: str,
+    slots: int | None = None,
+) -> float | NDArray[np.float64] | None:
+    """Check a dimensionless enhancement and optional particle slot count."""
+    if value is None:
+        return None
+    raw = np.asarray(value)
+    if raw.dtype.kind not in "iuf" or not raw.size or raw.ndim > 1:
+        raise ValueError(f"{name} must be a real scalar or nonempty vector")
+    factor = np.asarray(raw, dtype=np.float64)
+    if not np.all(np.isfinite(factor) & (factor >= 1)):
+        raise ValueError(f"{name} must be finite and at least 1")
+    if factor.ndim and slots is not None and factor.size != slots:
+        raise ValueError(f"{name} must have one value per particle slot")
+    return factor if factor.ndim else float(factor)
+
+
 @validate_inputs(
     {
         "pressure_delta": "finite",
@@ -325,6 +344,8 @@ def get_mass_transfer_rate_latent_heat(
     *,
     vapor_transition_factor: float | NDArray[np.float64] | None = None,
     heat_transition_factor: float | NDArray[np.float64] | None = None,
+    vapor_ventilation_factor: float | NDArray[np.float64] | None = None,
+    heat_ventilation_factor: float | NDArray[np.float64] | None = None,
 ) -> Union[float, NDArray[np.float64]]:
     """Calculate non-isothermal mass transfer rate with latent heat.
 
@@ -332,9 +353,11 @@ def get_mass_transfer_rate_latent_heat(
     heat shares that factor. To model separate conductances, supply both
     dimensionless factors in (0, 1], broadcastable with the rate inputs.
     Only the excess thermal resistance H is scaled, giving a divisor
-    1 + H * vapor_transition_factor / heat_transition_factor. This
-    linearization assumes a small surface temperature change and fixed
-    activity and curvature. Zero latent heat gives the isothermal rate.
+    1 + H * vapor_transition_factor / heat_transition_factor. Airflow
+    multiplies the isothermal rate by the vapor ventilation factor and H
+    by the ratio of vapor to heat ventilation. This linearization assumes
+    a small surface temperature change and fixed activity and curvature.
+    Zero latent heat gives the isothermal rate.
 
     Args:
         pressure_delta: Difference in partial pressure [Pa].
@@ -349,14 +372,21 @@ def get_mass_transfer_rate_latent_heat(
         vapor_transition_factor: Factor already in K = 4πrD f_v.
         heat_transition_factor: Factor multiplying bulk thermal conductivity.
             A value of 1 means continuum heat transport.
+        vapor_ventilation_factor: Airflow multiplier for unventilated K.
+            Dimensionless scalar or 1-D vector ≥ 1, broadcastable with the
+            last axis of the rate inputs. None gives 1. Keep D and the
+            molecular path fixed.
+        heat_ventilation_factor: Airflow multiplier for heat conduction,
+            with the same shape rules. None independently gives 1.
 
     Returns:
         Non-isothermal mass transfer rate [kg/s], matching the broadcasted
             input shape.
 
     Raises:
-        ValueError: If only one factor is supplied, a factor is outside
-            (0, 1], or the physical inputs or resistance are invalid.
+        ValueError: If transition factors are unpaired or outside (0, 1],
+            ventilation factors are invalid, or the physical inputs or
+            resistance are invalid.
     """
     pressure_delta = np.asarray(pressure_delta)
     first_order_mass_transport = np.asarray(first_order_mass_transport)
@@ -373,18 +403,38 @@ def get_mass_transfer_rate_latent_heat(
         temperature=temperature,
         molar_mass=molar_mass,
     )
-    if (
+    explicit = (
         vapor_transition_factor is not None
         or heat_transition_factor is not None
-    ):
-        if vapor_transition_factor is None or heat_transition_factor is None:
+        or vapor_ventilation_factor is not None
+        or heat_ventilation_factor is not None
+    )
+    if explicit:
+        if (vapor_transition_factor is None) != (
+            heat_transition_factor is None
+        ):
             raise ValueError("Supply both vapor and heat transition factors")
-        vapor = _transition_factor(
-            vapor_transition_factor, "vapor_transition_factor"
+        # A shared transition factor cancels in the conductance ratio.
+        vapor = heat = np.asarray(1.0)
+        if vapor_transition_factor is not None:
+            vapor = _transition_factor(
+                vapor_transition_factor, "vapor_transition_factor"
+            )
+            heat = _transition_factor(
+                heat_transition_factor, "heat_transition_factor"
+            )
+        # Scale conductances, keeping the molecular path and bulk D fixed.
+        vapor_flow = _ventilation_factor(
+            vapor_ventilation_factor, "vapor_ventilation_factor"
         )
-        heat = _transition_factor(
-            heat_transition_factor, "heat_transition_factor"
+        heat_flow = _ventilation_factor(
+            heat_ventilation_factor, "heat_ventilation_factor"
         )
+        if vapor_flow is not None:
+            isothermal_rate = isothermal_rate * vapor_flow
+            vapor = vapor * vapor_flow
+        if heat_flow is not None:
+            heat = heat * heat_flow
         if not np.all(vapor == heat):
             excess = _thermal_excess(
                 diffusion_coefficient,
@@ -417,9 +467,7 @@ def get_mass_transfer_rate_latent_heat(
         temperature=temperature,
         molar_mass=molar_mass,
     )
-    if vapor_transition_factor is not None and not np.all(
-        np.isfinite(thermal_factor)
-    ):
+    if explicit and not np.all(np.isfinite(thermal_factor)):
         raise ValueError(
             "Thermal resistance factor must be positive and finite"
         )

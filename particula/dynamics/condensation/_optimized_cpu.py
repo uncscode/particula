@@ -334,6 +334,11 @@ def supports_fast_cpu_condensation(strategy: Any, aerosol: Aerosol) -> bool:
     """Return whether the standard vectorized CPU fast path applies."""
     return (
         type(strategy) in (CondensationIsothermal, CondensationLatentHeat)
+        # Prescribed airflow uses the native FP64 slot-wise heat balance.
+        and not (
+            isinstance(strategy, CondensationLatentHeat)
+            and strategy._has_ventilation
+        )
         and not aerosol.fields.particle_names()
         and _supports_fast_physics(strategy)
     )
