@@ -6,7 +6,9 @@ from numbers import Real
 
 import numpy as np
 
+from particula._citation_guard import seen_marks
 from particula._cpu_batch import duration
+from particula.particles._distribution_citations import record
 from particula.particles._statistical.condensation_shape import (
     _get_condensation_shape,
     _get_shape_packet,
@@ -84,7 +86,15 @@ class StatisticalExchange:
             ions.validate(particles)
         if not np.array_equal(transfer, np.eye(particles.n_boxes)):
             candidate = mix_statistical_particles(particles, transfer)
+            sources = particles.boxes
             particles.boxes = candidate.boxes
+            if seen_marks() is not None and any(
+                box.weight.size and (column[:i].any() or column[i + 1 :].any())
+                for i, (box, column) in enumerate(
+                    zip(sources, transfer.T, strict=True)
+                )
+            ):
+                record("particle.statistical.exchange.network")
         return ions
 
 

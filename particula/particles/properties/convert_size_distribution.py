@@ -45,6 +45,8 @@ References:
 
 import numpy as np
 
+from particula.particles._distribution_citations import array_query
+
 
 class ConversionStrategy:
     """Conversion strategy interface for particle size distribution data.
@@ -226,6 +228,10 @@ class DNdlogDPtoPDFConversionStrategy(ConversionStrategy):
         ```
     """
 
+    @array_query(
+        "particle.distribution.per_decade.centers",
+        "particle.distribution.linear_width",
+    )
     def convert(
         self,
         diameters: np.ndarray,
@@ -377,6 +383,7 @@ def get_distribution_conversion_strategy(
     )
 
 
+@array_query("particle.distribution.per_decade.centers")
 def get_distribution_in_dn(
     diameter: np.ndarray, dn_dlogdp: np.ndarray, inverse: bool = False
 ) -> np.ndarray:
@@ -461,6 +468,7 @@ def get_distribution_in_dn(
     return dn_dlogdp / log_width if inverse else dn_dlogdp * log_width
 
 
+@array_query("particle.distribution.linear_width")
 def get_pdf_distribution_in_pmf(
     x_array: np.ndarray, distribution: np.ndarray, to_pdf: bool = True
 ) -> np.ndarray:

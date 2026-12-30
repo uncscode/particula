@@ -6,6 +6,7 @@ from numbers import Integral, Real
 
 import numpy as np
 
+from particula.particles._distribution_citations import record
 from particula.particles._statistical import packet_ops
 from particula.particles._statistical.transport_layout import (
     _get_mandatory_starts,
@@ -741,6 +742,7 @@ class StatisticalParticleTransport:
         self._weights[receiver] = arriving
         if fraction == 1:
             self._starts[donor] = False
+        record("particle.statistical.exchange.parcel")
 
     def _get_cloud_target(self, parcel):
         """Get the cloud allocation from wet subgroup counts.

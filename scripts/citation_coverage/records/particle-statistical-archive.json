@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "module": "particula/particles/statistical_archive.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "particle-distribution/methods.json",
+  "imports": [
+    "from dataclasses import fields",
+    "from particula.particles.statistical_particle_data import StatisticalParticleBox, StatisticalParticleData",
+    "from pathlib import Path",
+    "from tempfile import NamedTemporaryFile",
+    "import json",
+    "import numpy as np",
+    "import os"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "role", "reason": "An archive preserves numeric fields and continuation metadata. Reading it supplies no execution evidence for the generating methods.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "_pack_statistical_state": {
+      "decisions": [
+        {"branch": "role", "reason": "Validate and flatten versioned state, including RNG and box identity.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "box.packet.items": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
+        "data.validate_representation": {"status": "reviewed", "reason": "Validate the representation or request."},
+        "dict": {"status": "reviewed", "reason": "Collect fields or identities."},
+        "enumerate": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "fields": {"status": "reviewed", "reason": "Inspect stored dataclass fields."},
+        "getattr": {"status": "reviewed", "reason": "Inspect stored dataclass fields."},
+        "int": {"status": "reviewed", "reason": "Convert a scalar for the local calculation or check."},
+        "list": {"status": "reviewed", "reason": "Collect fields or identities."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare array layout or numeric type."}
+      }
+    },
+    "_unpack_statistical_state": {
+      "decisions": [
+        {"branch": "role", "reason": "Restore detached arrays and validate the same schema. Neither from_resolved nor materialize is called.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "StatisticalParticleBox": {"status": "reviewed", "reason": "Reconstruct native state from packet fields."},
+        "StatisticalParticleData": {"status": "reviewed", "reason": "Reconstruct native state from packet fields."},
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "boxes.append": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
+        "dict": {"status": "reviewed", "reason": "Collect fields or identities."},
+        "field_name.startswith": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
+        "fields": {"status": "reviewed", "reason": "Inspect stored dataclass fields."},
+        "float": {"status": "reviewed", "reason": "Convert a scalar for the local calculation or check."},
+        "header.get": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
+        "len": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "list": {"status": "reviewed", "reason": "Collect fields or identities."},
+        "range": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "remaining.pop": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
+        "remaining.pop('volume').copy": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "remaining.pop(f'{box_index}.{field.name}').copy": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "remaining.pop(field_name).copy": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "tuple": {"status": "reviewed", "reason": "Collect fields or identities."}
+      }
+    },
+    "save_statistical_particles": {
+      "decisions": [
+        {"branch": "role", "reason": "Write a continuation or observation archive.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_pack_statistical_state": {"status": "reviewed", "reason": "Transfer validated state between named arrays and disk."},
+        "_write_statistical_archive": {"status": "reviewed", "reason": "Transfer validated state between named arrays and disk."}
+      }
+    },
+    "_write_statistical_archive": {
+      "decisions": [
+        {"branch": "role", "reason": "Serialize metadata and named arrays through a temporary file.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "NamedTemporaryFile": {"status": "reviewed", "reason": "Manage the atomic archive write."},
+        "Path": {"status": "reviewed", "reason": "Manage the atomic archive write."},
+        "json.dumps": {"status": "reviewed", "reason": "Encode or restore archive fields."},
+        "name.unlink": {"status": "reviewed", "reason": "Manage the atomic archive write."},
+        "np.savez": {"status": "reviewed", "reason": "Encode or restore archive fields."},
+        "os.replace": {"status": "reviewed", "reason": "Manage the atomic archive write."},
+        "temporary_file.flush": {"status": "reviewed", "reason": "Manage the atomic archive write."}
+      }
+    },
+    "load_statistical_particles": {
+      "decisions": [
+        {"branch": "role", "reason": "Check archive intent, decode fields and restore stored state without a fit.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "_unpack_statistical_state": {"status": "reviewed", "reason": "Transfer validated state between named arrays and disk."},
+        "archive['header'].item": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "header.get": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
+        "json.loads": {"status": "reviewed", "reason": "Encode or restore archive fields."},
+        "np.load": {"status": "reviewed", "reason": "Encode or restore archive fields."}
+      }
+    }
+  }
+}

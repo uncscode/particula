@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "module": "particula/particles/distribution_strategies/base.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "particle-distribution/methods.json",
+  "imports": [
+    "from abc import ABC, abstractmethod",
+    "from numpy.typing import NDArray",
+    "from typing import Optional",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "role", "reason": "Factories and builders select a representation. No constructor name demonstrates a scientific calculation.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "DistributionStrategy": {
+      "decisions": [
+        {"branch": "role", "reason": "Abstract storage interface. Concrete branches are reviewed separately.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "DistributionStrategy.get_name": {
+      "decisions": [
+        {"branch": "role", "reason": "Read a class label.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "DistributionStrategy.get_species_mass": {
+      "decisions": [
+        {"branch": "role", "reason": "Abstract material accessor.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "DistributionStrategy.get_mass": {
+      "decisions": [
+        {"branch": "role", "reason": "Delegate single-column data or sum material masses along axis 1.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "np.sum": {"status": "reviewed", "reason": "Reduce array values."},
+        "self.get_species_mass": {"status": "reviewed", "reason": "Dispatch to the representation-specific mass accessor."}
+      }
+    },
+    "DistributionStrategy.get_total_mass": {
+      "decisions": [
+        {"branch": "role", "reason": "Weight per-particle masses in kg by the supplied concentration and sum.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "np.sum": {"status": "reviewed", "reason": "Reduce array values."},
+        "self.get_mass": {"status": "reviewed", "reason": "Dispatch to the representation-specific mass accessor."}
+      }
+    },
+    "DistributionStrategy.get_radius": {
+      "decisions": [
+        {"branch": "role", "reason": "Abstract size accessor.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "DistributionStrategy.add_mass": {
+      "decisions": [
+        {"branch": "update", "reason": "The supplying mass-transfer model belongs to its process.", "status": "outside-scope"}
+      ],
+      "calls": {}
+    },
+    "DistributionStrategy.add_concentration": {
+      "decisions": [
+        {"branch": "role", "reason": "Abstract population update.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "DistributionStrategy.collide_pairs": {
+      "decisions": [
+        {"branch": "collision", "reason": "The collision law belongs to its process.", "status": "outside-scope"}
+      ],
+      "calls": {}
+    }
+  }
+}

@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "module": "particula/particles/statistical_exchange.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "particle-distribution/methods.json",
+  "imports": [
+    "from copy import deepcopy",
+    "from dataclasses import dataclass, replace",
+    "from numbers import Real",
+    "from particula._citation_guard import seen_marks",
+    "from particula._cpu_batch import duration",
+    "from particula.dynamics.coagulation.statistical_coagulation import _daughter_rows",
+    "from particula.particles._distribution_citations import record",
+    "from particula.particles._statistical.condensation_shape import _get_condensation_shape, _get_shape_packet",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "role", "reason": "Review the direct CPU exchange. StatisticalCoupling.advance suppresses incidental calls. Detached mix_statistical_particles is also used in GPU staging and does not publish independently.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "StatisticalExchange": {
+      "decisions": [
+        {"branch": "role", "reason": "A fixed-volume directed network specified by fractional rates per second.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define or replace fields on the data record."}
+      }
+    },
+    "StatisticalExchange.matrix": {
+      "decisions": [
+        {"branch": "fractions", "reason": "Multiply rates by seconds, retain one minus total outgoing fraction on the diagonal and reject overdraw. Computing the matrix alone moves no population.", "scope": "particle.statistical.exchange", "status": "mapped"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "duration": {"status": "reviewed", "reason": "Validate the time interval in seconds."},
+        "enumerate": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "float": {"status": "reviewed", "reason": "Convert a scalar for the local calculation or check."},
+        "isinstance": {"status": "reviewed", "reason": "Check identity or admitted input type."},
+        "len": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "np.fill_diagonal": {"status": "reviewed", "reason": "Construct the identity or set the donor retention fractions."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite values before use or publication."},
+        "np.zeros": {"status": "reviewed", "reason": "Allocate working or output storage."},
+        "transfer.sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "type": {"status": "reviewed", "reason": "Check identity or admitted input type."}
+      }
+    },
+    "StatisticalExchange.apply": {
+      "decisions": [
+        {"branch": "commit", "reason": "Record only after synchronous transfer from an occupied donor reconstructs every destination and commits the boxes. Identity steps and empty donors supply no particle exchange evidence. Air volumes remain fixed.", "scope": "particle.statistical.exchange.network", "status": "pending"},
+        {"branch": "optional ions", "reason": "Apply the same matrix to supplied pools. Ion processes and their sources are outside this review.", "status": "outside-scope"}
+      ],
+      "calls": {
+        "any": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "column[:i].any": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "column[i + 1:].any": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "enumerate": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "ions.validate": {"status": "reviewed", "reason": "Validate the representation or request."},
+        "mix_statistical_particles": {"status": "reviewed", "reason": "Validate and rebuild a detached set of receivers before committing."},
+        "np.array_equal": {"status": "reviewed", "reason": "Compare values under the stated equality or tolerance."},
+        "np.eye": {"status": "reviewed", "reason": "Construct the identity or set the donor retention fractions."},
+        "particles.validate_representation": {"status": "reviewed", "reason": "Validate the representation or request."},
+        "record": {"status": "reviewed", "reason": "Publish only the selected result under opt-in collection."},
+        "replace": {"status": "reviewed", "reason": "Define or replace fields on the data record."},
+        "seen_marks": {"status": "reviewed", "reason": "Check whether a collector is active before inspecting a result."},
+        "self.matrix": {"status": "reviewed", "reason": "Compute simultaneous donor fractions including retention."},
+        "zip": {"status": "reviewed", "reason": "Index or traverse aligned data."}
+      }
+    },
+    "mix_statistical_particles": {
+      "decisions": [
+        {"branch": "role", "reason": "Check nonnegative column-normalized weights and assemble detached receivers from frozen boxes. This candidate can still be discarded.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "_get_exchange_packets": {"status": "reviewed", "reason": "Assign stable identities to source subgroups."},
+        "_receiver": {"status": "reviewed", "reason": "Rebuild a destination from frozen donor fractions."},
+        "enumerate": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "np.allclose": {"status": "reviewed", "reason": "Compare values under the stated equality or tolerance."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite values before use or publication."},
+        "np.isfinite(transfer).all": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "particles.copy": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "result.validate_representation": {"status": "reviewed", "reason": "Validate the representation or request."},
+        "transfer.sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "tuple": {"status": "reviewed", "reason": "Collect fields or identities."}
+      }
+    },
+    "_next_exchange_origin": {
+      "decisions": [
+        {"branch": "role", "reason": "Reserve unused subgroup keys.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "int": {"status": "reviewed", "reason": "Convert a scalar for the local calculation or check."},
+        "len": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "max": {"status": "reviewed", "reason": "Select a bound or preferred candidate."},
+        "packet['exchange_origin'].max": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."}
+      }
+    },
+    "_get_exchange_packets": {
+      "decisions": [
+        {"branch": "role", "reason": "Convert donor packets to shapes and retain origin IDs without fitting.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "OverflowError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "_get_condensation_shape": {"status": "reviewed", "reason": "Express the input packet as affine flanks for transport."},
+        "_get_condensation_shape(box.packet, max_ranks=None).copy": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "_next_exchange_origin": {"status": "reviewed", "reason": "Assign stable identities to source subgroups."},
+        "len": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "np.arange": {"status": "reviewed", "reason": "Generate indices or grid coordinates."},
+        "np.iinfo": {"status": "reviewed", "reason": "Determine representability limits."},
+        "range": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "sorted": {"status": "reviewed", "reason": "Order candidates or indices."},
+        "tuple": {"status": "reviewed", "reason": "Collect fields or identities."}
+      }
+    },
+    "_get_rebuilt_origins": {
+      "decisions": [
+        {"branch": "role", "reason": "Preserve keys for retained subgroups and generate distinct IDs for rebuilt groups.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "OverflowError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "_next_exchange_origin": {"status": "reviewed", "reason": "Assign stable identities to source subgroups."},
+        "int": {"status": "reviewed", "reason": "Convert a scalar for the local calculation or check."},
+        "len": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "np.arange": {"status": "reviewed", "reason": "Generate indices or grid coordinates."},
+        "np.count_nonzero": {"status": "reviewed", "reason": "Locate or count selected elements."},
+        "np.empty": {"status": "reviewed", "reason": "Allocate working or output storage."},
+        "np.iinfo": {"status": "reviewed", "reason": "Determine representability limits."},
+        "surviving.all": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "template.boxes[index].packet.get": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."}
+      }
+    },
+    "_group_products": {
+      "decisions": [
+        {"branch": "role", "reason": "Combine equivalent incoming products for placement.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "inverse.ravel": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "np.argsort": {"status": "reviewed", "reason": "Order candidates or indices."},
+        "np.bincount": {"status": "reviewed", "reason": "Accumulate counts or weights by integer index."},
+        "np.unique": {"status": "reviewed", "reason": "Identify distinct values or cuts."}
+      }
+    },
+    "_receiver": {
+      "decisions": [
+        {"branch": "local or empty", "reason": "Scale a retained donor, or construct an empty receiver if no shapes remain.", "scope": "particle.statistical.exchange.network", "status": "pending"},
+        {"branch": "incoming", "reason": "Add endpoint counts only for compatible affine flanks with matching source identity, charge and resolution. Reuse wet-mass row placement without invoking a collision model.", "scope": "particle.statistical.exchange.network", "status": "pending"}
+      ],
+      "calls": {
+        "(masses.sum(2) * counts).sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "_daughter_rows": {"status": "reviewed", "reason": "Assign incoming shapes to rows by wet mass without evaluating a collision rate."},
+        "_get_shape_packet": {"status": "reviewed", "reason": "Pack the transported endpoint masses and counts."},
+        "_group_products": {"status": "reviewed", "reason": "Coalesce equivalent incoming shapes for row placement."},
+        "bool": {"status": "reviewed", "reason": "Convert a scalar for the local calculation or check."},
+        "counts[new].sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "counts[~new].sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "deepcopy": {"status": "reviewed", "reason": "Detach mutable arrays from the source."},
+        "dict": {"status": "reviewed", "reason": "Collect fields or identities."},
+        "edges.values": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
+        "enumerate": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "int": {"status": "reviewed", "reason": "Convert a scalar for the local calculation or check."},
+        "len": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "local.get": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
+        "mass.tobytes": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "masses.sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "np.arange": {"status": "reviewed", "reason": "Generate indices or grid coordinates."},
+        "np.array": {"status": "reviewed", "reason": "Prepare array layout or numeric type."},
+        "np.array_equal": {"status": "reviewed", "reason": "Compare values under the stated equality or tolerance."},
+        "np.bincount": {"status": "reviewed", "reason": "Accumulate counts or weights by integer index."},
+        "np.column_stack": {"status": "reviewed", "reason": "Assemble or partition arrays."},
+        "np.empty": {"status": "reviewed", "reason": "Allocate working or output storage."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Locate or count selected elements."},
+        "np.unique": {"status": "reviewed", "reason": "Identify distinct values or cuts."},
+        "sorted": {"status": "reviewed", "reason": "Order candidates or indices."},
+        "sources.insert": {"status": "reviewed", "reason": "Process the local source first."},
+        "sources.remove": {"status": "reviewed", "reason": "Process the local source first."},
+        "zip": {"status": "reviewed", "reason": "Index or traverse aligned data."}
+      }
+    }
+  }
+}

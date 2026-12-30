@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "module": "particula/particles/properties/convert_size_distribution.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "particle-distribution/methods.json",
+  "imports": [
+    "from particula.particles._distribution_citations import array_query",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "reference hints", "reason": "Hinds and the linear-width note lack verified locators for this exact width extrapolation.", "status": "unresolved"}
+      ],
+      "calls": {}
+    },
+    "ConversionStrategy": {
+      "decisions": [
+        {"branch": "role", "reason": "Abstract conversion interface.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "ConversionStrategy.convert": {
+      "decisions": [
+        {"branch": "role", "reason": "Reject absent implementations.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "NotImplementedError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."}
+      }
+    },
+    "SameScaleConversionStrategy": {
+      "decisions": [
+        {"branch": "role", "reason": "Identity conversion.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "SameScaleConversionStrategy.convert": {
+      "decisions": [
+        {"branch": "role", "reason": "Return the supplied concentration directly.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "DNdlogDPtoPMFConversionStrategy": {
+      "decisions": [
+        {"branch": "role", "reason": "Adapter for logarithmic widths.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "DNdlogDPtoPMFConversionStrategy.convert": {
+      "decisions": [
+        {"branch": "inferred edges", "reason": "Multiply or divide by log10(upper/lower) with arithmetic half widths inferred from centers and a final extrapolated interval.", "scope": "particle.distribution.per_decade.centers", "status": "pending"}
+      ],
+      "calls": {
+        "get_distribution_in_dn": {"status": "reviewed", "reason": "Convert using inferred log10 diameter widths."}
+      }
+    },
+    "PMFtoPDFConversionStrategy": {
+      "decisions": [
+        {"branch": "role", "reason": "Adapter for linear widths.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "PMFtoPDFConversionStrategy.convert": {
+      "decisions": [
+        {"branch": "linear widths", "reason": "Divide integrated concentration by the forward width for a PDF, multiply for the reverse direction. Last width uses the preceding two intervals.", "scope": "particle.distribution.linear_width", "status": "pending"}
+      ],
+      "calls": {
+        "get_pdf_distribution_in_pmf": {"status": "reviewed", "reason": "Convert using linear bin widths."}
+      }
+    },
+    "DNdlogDPtoPDFConversionStrategy": {
+      "decisions": [
+        {"branch": "role", "reason": "Two-stage adapter.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "DNdlogDPtoPDFConversionStrategy.convert": {
+      "decisions": [
+        {"branch": "inferred edges", "reason": "Multiply or divide by log10(upper/lower) with arithmetic half widths inferred from centers and a final extrapolated interval.", "scope": "particle.distribution.per_decade.centers", "status": "pending"},
+        {"branch": "linear widths", "reason": "Divide integrated concentration by the forward width for a PDF, multiply for the reverse direction. Last width uses the preceding two intervals.", "scope": "particle.distribution.linear_width", "status": "pending"},
+        {"branch": "atomic selection", "reason": "Mask intermediate calls and credit both widths on successful final conversion in either direction.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "array_query": {"status": "reviewed", "reason": "Publish only the selected result under opt-in collection."},
+        "get_distribution_in_dn": {"status": "reviewed", "reason": "Convert using inferred log10 diameter widths."},
+        "get_pdf_distribution_in_pmf": {"status": "reviewed", "reason": "Convert using linear bin widths."}
+      }
+    },
+    "SizerConverter": {
+      "decisions": [
+        {"branch": "role", "reason": "User-selected strategy container.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "SizerConverter.__init__": {
+      "decisions": [
+        {"branch": "role", "reason": "Store the selected strategy.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "SizerConverter.convert": {
+      "decisions": [
+        {"branch": "role", "reason": "Delegate to the configured strategy. A user callback alone establishes no particular model.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "self.strategy.convert": {"status": "unindexed", "reason": "A custom strategy can supply arbitrary arithmetic. Only enrolled built-in conversions justify credit."}
+      }
+    },
+    "get_distribution_conversion_strategy": {
+      "decisions": [
+        {"branch": "role", "reason": "Return identity for equal scales, a supported built-in converter for a known pair or reject unsupported scales.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "DNdlogDPtoPDFConversionStrategy": {"status": "reviewed", "reason": "Select a converter without running it."},
+        "DNdlogDPtoPMFConversionStrategy": {"status": "reviewed", "reason": "Select a converter without running it."},
+        "PMFtoPDFConversionStrategy": {"status": "reviewed", "reason": "Select a converter without running it."},
+        "SameScaleConversionStrategy": {"status": "reviewed", "reason": "Select a converter without running it."},
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "input_scale.lower": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
+        "output_scale.lower": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."}
+      }
+    },
+    "get_distribution_in_dn": {
+      "decisions": [
+        {"branch": "inferred edges", "reason": "Multiply or divide by log10(upper/lower) with arithmetic half widths inferred from centers and a final extrapolated interval.", "scope": "particle.distribution.per_decade.centers", "status": "pending"},
+        {"branch": "boundary definition", "reason": "TSI PR-001 gives the logarithmic normalization for an interval independent of how edges were chosen.", "scope": "particle.distribution.per_decade", "status": "mapped"}
+      ],
+      "calls": {
+        "TypeError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "array_query": {"status": "reviewed", "reason": "Publish only the selected result under opt-in collection."},
+        "len": {"status": "reviewed", "reason": "Index or traverse aligned data."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "np.diff": {"status": "reviewed", "reason": "Difference neighboring values."},
+        "np.log10": {"status": "reviewed", "reason": "Compute base-ten logarithmic widths."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Allocate working or output storage."}
+      }
+    },
+    "get_pdf_distribution_in_pmf": {
+      "decisions": [
+        {"branch": "linear widths", "reason": "Divide integrated concentration by the forward width for a PDF, multiply for the reverse direction. Last width uses the preceding two intervals.", "scope": "particle.distribution.linear_width", "status": "pending"}
+      ],
+      "calls": {
+        "array_query": {"status": "reviewed", "reason": "Publish only the selected result under opt-in collection."},
+        "np.diff": {"status": "reviewed", "reason": "Difference neighboring values."},
+        "np.empty_like": {"status": "reviewed", "reason": "Allocate working or output storage."}
+      }
+    }
+  }
+}

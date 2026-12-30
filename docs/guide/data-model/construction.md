@@ -310,6 +310,43 @@ ranks. A seeded `particles.materialize(0, seed=42)` additionally applies the
 calibrated redraw corrections and returns a detached resolved box with water
 in the last column. Observing a draw leaves the physics stream unchanged.
 
+To document how the rows were made, collect the fit and the checkpoint
+read separately. Use the same 32 members from above. Both populations
+have identical stored counts, but only the fit ranks the input masses.
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from particula import citations
+from particula.particles.statistical_archive import (
+    load_statistical_particles,
+    save_statistical_particles,
+)
+
+with citations.collect() as fit:
+    fitted = StatisticalParticleData.from_resolved(
+        resolved, species=("sulfate", "organic"), water_index=2, capacity=4
+    )
+with TemporaryDirectory() as directory:
+    path = Path(directory) / "particles.npz"
+    save_statistical_particles(path, fitted)
+    with citations.collect() as read:
+        restored = load_statistical_particles(path)
+
+np.testing.assert_array_equal(restored.population, fitted.population)
+print(fit.cite())
+assert read.cite().snapshots() == ()
+```
+
+The fit report identifies the ranking routine and the mixing entropy
+used to calibrate rows. It lists the custom fitting algorithm as pending.
+If all members fit in the core, exact storage skips calibration. A new
+diagnostic draw from compressed rows uses the entropy again, while direct
+CPU exchange moves existing weights. Neither operation repeats the fit.
+Lognormal initialization and spectrum conversions have separate observations.
+Collection is opt-in and the checkpoint stores no citation report.
+
 The core and buffer defaults are 512 and 384 rows per box. A box whose active
 slots fit in the core retains exact per-member masses and source weights.
 Larger initial fits require equal positive source weights. Multi-charge

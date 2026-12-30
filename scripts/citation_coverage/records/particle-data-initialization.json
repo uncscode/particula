@@ -1,0 +1,238 @@
+{
+  "schema_version": 1,
+  "module": "particula/particles/particle_data_initialization.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "particle-distribution/methods.json",
+  "imports": [
+    "from numpy.typing import ArrayLike, NDArray",
+    "from particula.particles._distribution_citations import record, staged_distribution",
+    "from particula.particles.particle_data import ParticleData",
+    "from particula.particles.particle_data_builder import ParticleDataBuilder",
+    "from particula.particles.properties.lognormal_size_distribution import _lognormal_grid_distribution, get_lognormal_sample_distribution",
+    "from particula.util.convert_units import get_unit_conversion",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "role", "reason": "Only explicit lognormal synthesis qualifies. Supplying radii, masses or number densities has no implication for their origin.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "_unit_factor": {
+      "decisions": [
+        {"branch": "role", "reason": "Pass SI units through or convert supplied units.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "float": {"status": "reviewed", "reason": "Convert a scalar for the local calculation or check."},
+        "get_unit_conversion": {"status": "reviewed", "reason": "Scale the supplied units to SI."}
+      }
+    },
+    "_vector": {
+      "decisions": [
+        {"branch": "role", "reason": "Check scalar or one-dimensional data and detach.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "array.reshape": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "array.reshape(-1).copy": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare array layout or numeric type."}
+      }
+    },
+    "_single_density": {
+      "decisions": [
+        {"branch": "role", "reason": "Check the positive single-material density.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "_unit_factor": {"status": "reviewed", "reason": "Convert to canonical SI units when needed."},
+        "float": {"status": "reviewed", "reason": "Convert a scalar for the local calculation or check."},
+        "np.all": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare array layout or numeric type."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite values before use or publication."}
+      }
+    },
+    "_bin_values": {
+      "decisions": [
+        {"branch": "role", "reason": "Broadcast a scalar or check per-bin fields.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "_vector": {"status": "reviewed", "reason": "Validate and prepare the supplied numerical values."},
+        "np.full": {"status": "reviewed", "reason": "Allocate working or output storage."}
+      }
+    },
+    "_modal_parameters": {
+      "decisions": [
+        {"branch": "role", "reason": "Resolve defaults and validate median radii, geometric widths and number densities.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "_unit_factor": {"status": "reviewed", "reason": "Convert to canonical SI units when needed."},
+        "_vector": {"status": "reviewed", "reason": "Validate and prepare the supplied numerical values."},
+        "np.all": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "np.array": {"status": "reviewed", "reason": "Prepare array layout or numeric type."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite values before use or publication."}
+      }
+    },
+    "_reference_volume": {
+      "decisions": [
+        {"branch": "role", "reason": "Normalize the physical sample volume to m³.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_unit_factor": {"status": "reviewed", "reason": "Convert to canonical SI units when needed."},
+        "abs": {"status": "reviewed", "reason": "Take absolute deviations or magnitudes."},
+        "float": {"status": "reviewed", "reason": "Convert a scalar for the local calculation or check."},
+        "np.spacing": {"status": "reviewed", "reason": "Determine representability limits."}
+      }
+    },
+    "create_particle_data_from_radii": {
+      "decisions": [
+        {"branch": "role", "reason": "Convert supplied spherical radii to mass. Store counts or represented dN/dr without inferring an initialization law.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ParticleDataBuilder": {"status": "reviewed", "reason": "Configure owned CPU particle storage."},
+        "ParticleDataBuilder().set_distribution_type": {"status": "reviewed", "reason": "Set or finalize native particle fields."},
+        "ParticleDataBuilder().set_distribution_type(distribution_type).set_masses": {"status": "reviewed", "reason": "Set or finalize native particle fields."},
+        "ParticleDataBuilder().set_distribution_type(distribution_type).set_masses(masses).set_density": {"status": "reviewed", "reason": "Set or finalize native particle fields."},
+        "ParticleDataBuilder().set_distribution_type(distribution_type).set_masses(masses).set_density(np.array([material])).set_charge": {"status": "reviewed", "reason": "Set or finalize native particle fields."},
+        "ParticleDataBuilder().set_distribution_type(distribution_type).set_masses(masses).set_density(np.array([material])).set_charge(_bin_values(charge, radius.size, 'charge')).set_volume": {"status": "reviewed", "reason": "Set or finalize native particle fields."},
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "_bin_values": {"status": "reviewed", "reason": "Validate and prepare the supplied numerical values."},
+        "_reference_volume": {"status": "reviewed", "reason": "Validate and prepare the supplied numerical values."},
+        "_single_density": {"status": "reviewed", "reason": "Validate and prepare the supplied numerical values."},
+        "_unit_factor": {"status": "reviewed", "reason": "Convert to canonical SI units when needed."},
+        "_vector": {"status": "reviewed", "reason": "Validate and prepare the supplied numerical values."},
+        "builder.build": {"status": "reviewed", "reason": "Set or finalize native particle fields."},
+        "builder.build().copy": {"status": "reviewed", "reason": "Set or finalize native particle fields."},
+        "builder.set_concentration": {"status": "reviewed", "reason": "Set or finalize native particle fields."},
+        "builder.set_population": {"status": "reviewed", "reason": "Set or finalize native particle fields."},
+        "builder.set_radius_grid": {"status": "reviewed", "reason": "Set or finalize native particle fields."},
+        "np.all": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "np.array": {"status": "reviewed", "reason": "Prepare array layout or numeric type."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare array layout or numeric type."},
+        "np.errstate": {"status": "reviewed", "reason": "Set local floating-point handling."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite values before use or publication."}
+      }
+    },
+    "create_lognormal_binned_particle_data": {
+      "decisions": [
+        {"branch": "density", "reason": "Trapezoidal integration on the supplied size interval restores each modal number, even for clipped tails.", "scope": "particle.distribution.lognormal.pdf", "status": "pending"},
+        {"branch": "bin counts", "reason": "Weight node densities by forward widths and extrapolate the final width. Sum each mode to its requested count.", "scope": "particle.distribution.lognormal.pmf", "status": "pending"},
+        {"branch": "volume", "reason": "Convert m⁻³ to extensive counts using box volume. Publish only after the stored number density passes validation.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "_lognormal_grid_distribution": {"status": "reviewed", "reason": "Normalize every mode on the finite grid."},
+        "_modal_parameters": {"status": "reviewed", "reason": "Resolve SI modal scales, widths and relative or absolute densities."},
+        "_unit_factor": {"status": "reviewed", "reason": "Convert to canonical SI units when needed."},
+        "_vector": {"status": "reviewed", "reason": "Validate and prepare the supplied numerical values."},
+        "create_particle_data_from_radii": {"status": "reviewed", "reason": "Prepare native storage before installing generated values."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "np.diff": {"status": "reviewed", "reason": "Difference neighboring values."},
+        "np.errstate": {"status": "reviewed", "reason": "Set local floating-point handling."},
+        "np.finfo": {"status": "reviewed", "reason": "Determine representability limits."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Locate or count selected elements."},
+        "np.isclose": {"status": "reviewed", "reason": "Compare values under the stated equality or tolerance."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite values before use or publication."},
+        "np.logspace": {"status": "reviewed", "reason": "Generate indices or grid coordinates."},
+        "numbers.sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
+        "record": {"status": "reviewed", "reason": "Publish only the selected result under opt-in collection."}
+      }
+    },
+    "_species_density": {
+      "decisions": [
+        {"branch": "role", "reason": "Check species density shape.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "array.reshape": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "float": {"status": "reviewed", "reason": "Convert a scalar for the local calculation or check."},
+        "np.all": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare array layout or numeric type."},
+        "np.full": {"status": "reviewed", "reason": "Allocate working or output storage."},
+        "np.squeeze": {"status": "reviewed", "reason": "Align member, row or species dimensions."},
+        "rows[0].copy": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "squeezed.copy": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."}
+      }
+    },
+    "_slot_values": {
+      "decisions": [
+        {"branch": "role", "reason": "Align scalar, slot or redundant species fields.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "array.copy": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "array.reshape": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "float": {"status": "reviewed", "reason": "Convert a scalar for the local calculation or check."},
+        "np.all": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare array layout or numeric type."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "Align member, row or species dimensions."},
+        "np.broadcast_to(array.reshape(1, slots), target).copy": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "np.broadcast_to(array[..., 0], target).copy": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "np.full": {"status": "reviewed", "reason": "Allocate working or output storage."}
+      }
+    },
+    "_resolved_counts": {
+      "decisions": [
+        {"branch": "role", "reason": "Prepare resolved counts for the chosen volume.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "_slot_values": {"status": "reviewed", "reason": "Validate and prepare the supplied numerical values."},
+        "_unit_factor": {"status": "reviewed", "reason": "Convert to canonical SI units when needed."},
+        "np.errstate": {"status": "reviewed", "reason": "Set local floating-point handling."}
+      }
+    },
+    "create_resolved_particle_data": {
+      "decisions": [
+        {"branch": "role", "reason": "Build from supplied masses, counts and material properties without fitting.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ParticleDataBuilder": {"status": "reviewed", "reason": "Configure owned CPU particle storage."},
+        "ParticleDataBuilder().set_distribution_type": {"status": "reviewed", "reason": "Set or finalize native particle fields."},
+        "ParticleDataBuilder().set_distribution_type('particle_resolved').set_masses": {"status": "reviewed", "reason": "Set or finalize native particle fields."},
+        "ParticleDataBuilder().set_distribution_type('particle_resolved').set_masses(mass.copy(), units=mass_units).set_density": {"status": "reviewed", "reason": "Set or finalize native particle fields."},
+        "ParticleDataBuilder().set_distribution_type('particle_resolved').set_masses(mass.copy(), units=mass_units).set_density(_species_density(density, shape), units=density_units).set_population": {"status": "reviewed", "reason": "Set or finalize native particle fields."},
+        "ParticleDataBuilder().set_distribution_type('particle_resolved').set_masses(mass.copy(), units=mass_units).set_density(_species_density(density, shape), units=density_units).set_population(counts).set_charge": {"status": "reviewed", "reason": "Set or finalize native particle fields."},
+        "ParticleDataBuilder().set_distribution_type('particle_resolved').set_masses(mass.copy(), units=mass_units).set_density(_species_density(density, shape), units=density_units).set_population(counts).set_charge(_slot_values(0.0 if charge is None else charge, shape, 'charge', reduce_species=True)).set_volume": {"status": "reviewed", "reason": "Set or finalize native particle fields."},
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "_resolved_counts": {"status": "reviewed", "reason": "Normalize supplied multiplicities to native slot counts."},
+        "_slot_values": {"status": "reviewed", "reason": "Validate and prepare the supplied numerical values."},
+        "_species_density": {"status": "reviewed", "reason": "Validate and prepare the supplied numerical values."},
+        "_unit_factor": {"status": "reviewed", "reason": "Convert to canonical SI units when needed."},
+        "_vector": {"status": "reviewed", "reason": "Validate and prepare the supplied numerical values."},
+        "builder.build": {"status": "reviewed", "reason": "Set or finalize native particle fields."},
+        "builder.build().copy": {"status": "reviewed", "reason": "Set or finalize native particle fields."},
+        "mass.copy": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "mass.reshape": {"status": "reviewed", "reason": "Detach, reshape or convert stored values."},
+        "np.all": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a logical mask to a branch condition."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare array layout or numeric type."},
+        "np.full": {"status": "reviewed", "reason": "Allocate working or output storage."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite values before use or publication."}
+      }
+    },
+    "create_lognormal_resolved_particle_data": {
+      "decisions": [
+        {"branch": "unrestricted", "reason": "Draw SciPy lognormal sizes with sigma = ln(GSD), allocate whole slots by largest remainders and replace underflowed zeros within each mode.", "scope": "particle.distribution.lognormal.sample", "status": "pending"},
+        {"branch": "commit", "reason": "Modal densities only set relative sampling weights. The sampler observation is staged through final validation of unit-weight resolved slots.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "_modal_parameters": {"status": "reviewed", "reason": "Resolve SI modal scales, widths and relative or absolute densities."},
+        "_single_density": {"status": "reviewed", "reason": "Validate and prepare the supplied numerical values."},
+        "create_resolved_particle_data": {"status": "reviewed", "reason": "Prepare native storage before installing generated values."},
+        "get_lognormal_sample_distribution": {"status": "reviewed", "reason": "Use the unrestricted modal sampler and defer credit through final validation."},
+        "isinstance": {"status": "reviewed", "reason": "Check identity or admitted input type."},
+        "np.errstate": {"status": "reviewed", "reason": "Set local floating-point handling."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite values before use or publication."},
+        "np.sum": {"status": "reviewed", "reason": "Reduce array values."},
+        "np.zeros": {"status": "reviewed", "reason": "Allocate working or output storage."},
+        "result.validate_representation": {"status": "reviewed", "reason": "Validate the representation or request."}
+      }
+    }
+  }
+}

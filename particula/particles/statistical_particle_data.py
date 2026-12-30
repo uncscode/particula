@@ -8,6 +8,8 @@ from typing import ClassVar
 
 import numpy as np
 
+from particula._citation_guard import seen_marks
+from particula.particles._distribution_citations import record
 from particula.particles._statistical import packet_ops
 from particula.particles.particle_data import ParticleData
 
@@ -632,6 +634,7 @@ class StatisticalParticleData:
             raise ValueError(
                 "dry material densities must be finite and positive"
             )
+        compressed = False
         boxes = []
         for masses, multiplicities, charge in zip(
             particles.masses,
@@ -661,19 +664,22 @@ class StatisticalParticleData:
                     attempts,
                     max_subgroups_per_row=max_subgroups_per_row,
                 )
+                compressed = True
                 weight = np.full(len(packet["total"]), weight[0])
             boxes.append(
                 StatisticalParticleBox.from_packet(
                     packet, weight=weight, window=window, diameter_gain=gain
                 )
             )
-        return cls(
+        result = cls(
             tuple(boxes),
             species,
             particles.volume.astype(float, copy=True),
             capacity,
             buffer_capacity,
         )
+        record("particle.statistical.fit.compressed", selected=compressed)
+        return result
 
     def next_physics_seed(self, box):
         """Advance one box-local RNG counter and return its next physics seed.
@@ -721,13 +727,21 @@ class StatisticalParticleData:
         if isinstance(seed, bool) or not isinstance(seed, Integral) or seed < 0:
             raise ValueError("diagnostic seed must be a nonnegative integer")
         box_state = self.boxes[box]
-        return packet_ops.materialize_packet(
+        result = packet_ops.materialize_packet(
             box_state.packet,
             box_state.weight,
             self.volume[[box]],
             seed=seed,
             diameter_gain=box_state.diameter_gain,
         )
+        if seen_marks() is None:
+            return result
+        kind = packet_ops.get_packet_kind(box_state.packet)
+        if kind == "fitted":
+            record("particle.statistical.redraw.balanced")
+        elif kind == "shape" and result.n_particles:
+            record("particle.statistical.shape_draw")
+        return result
 
     def get_distributions(self, box, diameter, fraction):
         """Integrate the fitted population at dry diameter and mass-fraction

@@ -9,6 +9,10 @@ Canonical SI inputs do not require Pint; other unit spellings/conversions do.
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from particula.particles._distribution_citations import (
+    record,
+    staged_distribution,
+)
 from particula.particles.particle_data import ParticleData
 from particula.particles.particle_data_builder import ParticleDataBuilder
 from particula.particles.properties.lognormal_size_distribution import (
@@ -285,6 +289,11 @@ def create_lognormal_binned_particle_data(
             raise ValueError(
                 "Lognormal number density cannot be represented at this volume."
             )
+    record(
+        "particle.distribution.lognormal.pmf"
+        if distribution_type == "discrete"
+        else "particle.distribution.lognormal.pdf"
+    )
     return result
 
 
@@ -448,6 +457,7 @@ def create_resolved_particle_data(
     return builder.build().copy()
 
 
+@staged_distribution
 def create_lognormal_resolved_particle_data(
     *,
     particle_resolved_count: int = 20_000,

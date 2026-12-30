@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "scopes": [
+    {"id": "particle.distribution", "kind": "family", "parents": ["particula"], "pending": "No single source covers all particle representations."},
+    {"id": "particle.distribution.lognormal", "kind": "method", "parents": ["particle.distribution"]},
+    {"id": "particle.distribution.lognormal.pdf", "kind": "implementation", "parents": ["particle.distribution.lognormal"], "pending": "Per-mode trapezoidal normalization on the sampled interval needs an implementation source."},
+    {"id": "particle.distribution.lognormal.pmf", "kind": "implementation", "parents": ["particle.distribution.lognormal"], "pending": "Width extrapolation and per-mode normalization on a finite grid need an implementation source."},
+    {"id": "particle.distribution.lognormal.sample", "kind": "implementation", "parents": ["particle.distribution.lognormal"], "pending": "The allocation of integer slots and replacement of underflowed samples lack a verified source."},
+    {"id": "particle.distribution.lognormal.bounded", "kind": "implementation", "parents": ["particle.distribution.lognormal"], "pending": "The conditional sampler and its tail proposals lack a verified source."},
+    {"id": "particle.distribution.per_decade", "kind": "method", "parents": ["particle.distribution"]},
+    {"id": "particle.distribution.per_decade.centers", "kind": "implementation", "parents": ["particle.distribution.per_decade"], "pending": "Arithmetic edges and last-width extrapolation from centers need separate evidence."},
+    {"id": "particle.distribution.per_decade.edges", "kind": "implementation", "parents": ["particle.distribution.per_decade"], "pending": "The numerical treatment of adjacent and widely separated edges has no verified implementation source."},
+    {"id": "particle.distribution.linear_width", "kind": "method", "parents": ["particle.distribution"], "pending": "The linear PDF to bin conversion with an extrapolated last width needs a verified source."},
+    {"id": "particle.distribution.rebin", "kind": "method", "parents": ["particle.distribution"], "pending": "Uniform number per decade inside each source bin is an additional assumption when redistributing counts across overlaps."},
+    {"id": "particle.statistical", "kind": "family", "parents": ["particula"], "pending": "No common publication for the statistical packet algorithms has been verified."},
+    {"id": "particle.statistical.fit", "kind": "method", "parents": ["particle.statistical"]},
+    {"id": "particle.statistical.fit.compressed", "kind": "implementation", "parents": ["particle.statistical.fit"], "pending": "Window partitioning, triangle fits, composition calibration and split/merge scoring lack a verified contributor reference."},
+    {"id": "particle.statistical.redraw", "kind": "method", "parents": ["particle.statistical"]},
+    {"id": "particle.statistical.redraw.balanced", "kind": "implementation", "parents": ["particle.statistical.redraw"], "pending": "Rank correction, diameter blending and stochastic row selection need independent evidence."},
+    {"id": "particle.statistical.shape_draw", "kind": "method", "parents": ["particle.statistical"], "pending": "The stratified flank draw and first-moment correction have no verified implementation source."},
+    {"id": "particle.statistical.exchange", "kind": "method", "parents": ["particle.statistical"]},
+    {"id": "particle.statistical.exchange.network", "kind": "implementation", "parents": ["particle.statistical.exchange"], "pending": "Synchronous receiver reconstruction and origin tracking need an implementation source."},
+    {"id": "particle.statistical.exchange.parcel", "kind": "implementation", "parents": ["particle.statistical.exchange"], "pending": "Subgroup admission and row allocation for direct two-parcel transport need an implementation source."}
+  ],
+  "rules": [
+    {
+      "scope": "particle.distribution.lognormal",
+      "work": "SciPyLognorm",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "scipy.stats.lognorm, Notes, density and exponential transformation",
+      "evidence": "With zero location, scale is the median size and shape is the natural logarithm of the geometric standard deviation. Grids use logpdf, unrestricted samples use rvs and bounded samples condition the underlying normal in log space. The definition alone does not specify a finite grid or sampling algorithm."
+    },
+    {
+      "scope": "particle.distribution.per_decade",
+      "work": "TSI2012AerosolStatistics",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "PR-001, pp. 3–4, normalized concentration equation and channels per decade",
+      "evidence": "Divide integrated number concentration by log10(upper diameter) minus log10(lower diameter) to report number per decade. Multiplication reverses the conversion. The equation requires boundaries and does not prescribe how to infer them from centers."
+    },
+    {
+      "scope": "particle.statistical.fit",
+      "work": "SciPyRankdata",
+      "category": "Implementation",
+      "priority": "P3",
+      "locator": "scipy.stats.rankdata, Parameters, method='average' and axis",
+      "evidence": "The compressed fit ranks resolved dry masses independently down each species column with mean ranks for ties. Particula divides these one-based ranks by the member count before partitioning."
+    },
+    {
+      "scope": "particle.statistical.fit",
+      "work": "RiemerWest2013Mixing",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "Table 2, p. 11426, particle and average particle mixing entropies",
+      "evidence": "Each fitted row stores the dry-mass-weighted mean of the member entropies computed from dry species mass fractions using natural logarithms. Equal member multiplicities cancel. The fit uses this target during calibration. The reference defines the statistic only."
+    },
+    {
+      "scope": "particle.statistical.redraw",
+      "work": "RiemerWest2013Mixing",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "Table 2, p. 11426, particle and average particle mixing entropies",
+      "evidence": "For each candidate reconstruction of a fitted row, the redraw evaluates the same mass-weighted mean entropy of dry species fractions and compares it with the stored target. This use covers the diagnostic statistic alone."
+    },
+    {
+      "scope": "particle.statistical.exchange",
+      "work": "MIT2011MarkovMatrices",
+      "category": "Theory",
+      "priority": "P3",
+      "locator": "Markov matrices, pp. 1–2, column sums and two-state population example",
+      "evidence": "Nonnegative receiver fractions sum to one per donor including retention, conserving total population in exact arithmetic. Moving fraction f of one parcel is the two-state case with fractions f and 1−f in its donor column. This supports the linear balance only, without validating aerosol reconstruction."
+    }
+  ]
+}
