@@ -785,30 +785,27 @@ def statistical_capabilities(process):
     from particula.dynamics.chemistry.statistical import StatisticalChemistry
     from particula.dynamics.condensation.condensation_strategies import (
         CondensationIsothermalStaggered,
+        CondensationLatentHeat,
     )
 
     family = type(process)
-    if (
-        family
-        not in (
-            Coagulation,
-            Dilution,
-            MassCondensation,
-            Nucleation,
-            WallLoss,
-            StatisticalChemistry,
-            GasChemistry,
-        )
-        or (
-            family is Coagulation
-            and process.statistical_sampler != "full_pairs"
-        )
-        or (
-            family is MassCondensation
-            and isinstance(
-                process.condensation_strategy, CondensationIsothermalStaggered
-            )
-        )
+    if family is MassCondensation:
+        strategy = process.condensation_strategy
+        if isinstance(strategy, CondensationIsothermalStaggered) or (
+            isinstance(strategy, CondensationLatentHeat)
+            and strategy._has_ventilation
+        ):
+            return ProcessCapabilities()
+    if family not in (
+        Coagulation,
+        Dilution,
+        MassCondensation,
+        Nucleation,
+        WallLoss,
+        StatisticalChemistry,
+        GasChemistry,
+    ) or (
+        family is Coagulation and process.statistical_sampler != "full_pairs"
     ):
         return ProcessCapabilities()
     return ProcessCapabilities(

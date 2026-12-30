@@ -562,8 +562,9 @@ particle storage order, including inactive slots. Values must be at least
 slot factors.
 
 For example, give two resolved water drops diameters of 0.20 and 0.50 mm.
-The illustrative factors below apply to the smaller and larger drop in
-that order. Both exchange water with the same gas over 0.25 s.
+Both exchange water with the same gas over 0.25 s. The rounded factors
+below use sphere settling speeds with drag and unit slip, air density
+1.1033 kg/m³ and air heat capacity 1,006 J/(kg K).
 
 ```python
 aerosol, physics = make_example(0.01801528, resolved=True)
@@ -582,8 +583,8 @@ falling = par.dynamics.CondensationLatentHeat(
     **physics,
     molar_mass=0.01801528, diffusion_coefficient=2.55e-5,
     latent_heat=2.477e6,
-    vapor_ventilation_factor=np.array([1.4, 2.92]),
-    heat_ventilation_factor=np.array([1.2, 3.1]),
+    vapor_ventilation_factor=np.array([1.58, 2.92]),
+    heat_ventilation_factor=np.array([1.62, 3.02]),
 )
 particle, gas = falling.step(particle, gas, 283.15, 90000.0, time_step=0.25)
 ```
@@ -593,8 +594,9 @@ uses the relative speed $u$ (m/s), wet diameter $d$ (m) and air kinematic
 viscosity $\nu$ (m²/s). Form $x=\sqrt{ud/\nu}\,(\nu/a)^{1/3}$, with vapor
 diffusivity for $a$ in the mass calculation and air thermal diffusivity
 for $a$ in the heat calculation (both m²/s). Use $1+0.108x^2$ below
-$x=1.4$ and $0.78+0.308x$ otherwise. Experiments support this vapor
-correlation for drop Reynolds numbers $ud/\nu < 2600$. Applying it at
+$x=1.4$ and $0.78+0.308x$ otherwise. The [wind-tunnel measurements of
+Pruppacher and Rasmussen](https://doi.org/10.1175/1520-0469%281979%29036%3C1255%3AAWTIOT%3E2.0.CO%3B2)
+support the vapor correlation for drop Reynolds numbers $ud/\nu < 2600$. Applying it at
 higher speeds or diameters beyond that range is an extrapolation.
 The heat factor follows by analogy. See [Loftus and Wordsworth,
 equations 10–14](https://doi.org/10.1029/2020JE006653).
@@ -616,8 +618,11 @@ Use direct NumPy CPU calls or fixed-step `MassCondensation` on resolved,
 discrete or radius-PDF particles. Both `"reference"` and `"optimized"` use
 the FP64 reference calculation for prescribed ventilation. The builder
 offers `set_vapor_ventilation_factor` and `set_heat_ventilation_factor`.
-The factory uses the constructor keys. Factors stay fixed across substeps
-and are part of the CPU checkpoint configuration. Mixed precision,
+The factory uses the constructor keys. Factors stay fixed across substeps.
+They follow storage slots, so refresh them if a particle grows, merges or
+occupies a reused slot. `CPUSimulation` copies the factors at construction
+and keeps them for the whole run, including checkpoint restarts. Use
+direct steps for changing factors. Mixed precision,
 statistical particles, adaptive solvers and Warp execution do not support
 prescribed ventilation.
 

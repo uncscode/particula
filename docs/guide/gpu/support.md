@@ -208,7 +208,7 @@ between steps is separate from capture and restart.
 | `StatisticalParticleTransport / WarpStatisticalParticleTransport` | qualified | qualified | qualified | — | — | pending | qualified |
 | `MassCondensation(CondensationIsothermal)` | qualified | qualified | qualified | qualified | — | qualified | qualified |
 | `MassCondensation(CondensationIsothermalStaggered)` | qualified | explicitly rejected | explicitly rejected | explicitly rejected | — | explicitly rejected | explicitly rejected |
-| `MassCondensation(CondensationLatentHeat)` | qualified | qualified | qualified | qualified | — | qualified | qualified |
+| `MassCondensation(CondensationLatentHeat) without ventilation` | qualified | qualified | qualified | qualified | — | qualified | qualified |
 | `CondensationODE / GPUCondensationODE / GPUResidentCondensation` | qualified | qualified | qualified | — | qualified | qualified | qualified |
 | `StatisticalParcelHandoff(ParcelRK23 / ParcelROS3)` | qualified | explicitly rejected | qualified | — | qualified | qualified | pending |
 | `Coagulation(particle_resolved kernels — full_pairs; Brownian size_first)` | qualified | qualified | qualified | qualified | qualified | explicitly rejected | qualified |
@@ -436,6 +436,9 @@ Keep these implementation edges in mind when choosing a mode or sizing workloads
   above Kelvin ratio 80, combined with exact FP64 pressure differences and
   conservative inventory updates). `"mixed_precision"` is rejected on
   statistical GPU condensation and hybrid flux-guard activity providers.
+  [Prescribed ventilation](../processes/condensation.md#ventilation-of-falling-drops)
+  requires fixed-step NumPy FP64 execution on ordinary particle storage.
+  Mixed precision, statistical particles and Warp reject this option.
   Prepared fixed-step GPU condensation supports multi-vapor
   `ActivityIdealMolar` in addition to binary `ActivityBAT` and prepared
   activity providers. CPU `CondensationODE` also accepts

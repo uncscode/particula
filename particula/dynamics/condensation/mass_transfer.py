@@ -303,8 +303,19 @@ def _independent_heat_rate(
         raise ValueError(
             "Thermal resistance factor must be positive and finite"
         )
-    rate = isothermal_rate * (sensible / resistance)
-    return rate if common is None else rate * common
+    if common is None:
+        return isothermal_rate * (sensible / resistance)
+    # Neither iso * common nor iso * (sensible / resistance) need fit
+    # in float64 even when their combined result does. Apply the net
+    # power of two once, after combining the bounded significands.
+    flux, flux_exp = np.frexp(isothermal_rate)
+    numerator, numerator_exp = np.frexp(sensible)
+    denominator, denominator_exp = np.frexp(resistance)
+    flow, flow_exp = np.frexp(common)
+    return np.ldexp(
+        flux * (numerator / denominator) * flow,
+        flux_exp + numerator_exp + flow_exp - denominator_exp,
+    )
 
 
 def _transition_factor(value, name: str) -> NDArray[np.float64]:
@@ -322,13 +333,17 @@ def _ventilation_factor(
     value: float | NDArray[np.float64] | None,
     name: str,
     slots: int | None = None,
+    *,
+    broadcast: bool = False,
 ) -> float | NDArray[np.float64] | None:
     """Check a dimensionless enhancement and optional particle slot count."""
     if value is None:
         return None
     raw = np.asarray(value)
-    if raw.dtype.kind not in "iuf" or not raw.size or raw.ndim > 1:
-        raise ValueError(f"{name} must be a real scalar or nonempty vector")
+    if raw.dtype.kind not in "iuf" or not raw.size:
+        raise ValueError(f"{name} requires nonempty real numeric values")
+    if not broadcast and raw.ndim > 1:
+        raise ValueError(f"{name} must be a scalar or one value per slot")
     factor = np.asarray(raw, dtype=np.float64)
     if not np.all(np.isfinite(factor) & (factor >= 1)):
         raise ValueError(f"{name} must be finite and at least 1")
@@ -390,9 +405,10 @@ def get_mass_transfer_rate_latent_heat(
         heat_transition_factor: Factor multiplying bulk thermal conductivity.
             A value of 1 means continuum heat transport.
         vapor_ventilation_factor: Airflow multiplier for unventilated K.
-            Dimensionless scalar or 1-D vector ≥ 1, broadcastable with the
-            last axis of the rate inputs. None gives 1. Keep D and the
-            molecular path fixed.
+            Dimensionless scalar or array ≥ 1, broadcastable with the
+            rate inputs. For (particles, species) rates, use a (particles, 1)
+            column to vary airflow by particle. A vector acts on species.
+            None gives 1. Keep D and the molecular path fixed.
         heat_ventilation_factor: Airflow multiplier for heat conduction,
             with the same shape rules. None independently gives 1.
 
@@ -426,10 +442,10 @@ def get_mass_transfer_rate_latent_heat(
         or heat_ventilation_factor is not None
     ):
         vapor_flow = _ventilation_factor(
-            vapor_ventilation_factor, "vapor_ventilation_factor"
+            vapor_ventilation_factor, "vapor_ventilation_factor", broadcast=True
         )
         heat_flow = _ventilation_factor(
-            heat_ventilation_factor, "heat_ventilation_factor"
+            heat_ventilation_factor, "heat_ventilation_factor", broadcast=True
         )
         ventilation = (
             1.0 if vapor_flow is None else vapor_flow,
