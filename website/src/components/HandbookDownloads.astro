@@ -1,19 +1,47 @@
 ---
-import { downloads, numberingNote } from './handbook-downloads.mjs';
-const files = downloads();
+import { downloadGroups, numberingNote } from './handbook-downloads.mjs';
+const [book, ...parts] = downloadGroups();
 const note = numberingNote();
 ---
-<aside id="downloads" aria-label="Offline editions">
-  {files.length ? files.map(({ label, url }) => (
-    <a href={url} aria-describedby={note ? 'edition-numbering' : undefined}>{label}</a>
-  )) :
-    <p>PDF and EPUB downloads are temporarily unavailable.</p>}
+<aside id="downloads" aria-label="Handbook downloads">
+  {book ? (
+    <div class="row">
+      <strong>{book.title} · {book.edition}</strong>
+      {book.files.map(({ format, label, url }) => (
+        <a href={url} aria-label={label} aria-describedby={note ? 'edition-numbering' : undefined}>{format}</a>
+      ))}
+    </div>
+  ) : <p>PDF and EPUB downloads are temporarily unavailable.</p>}
   {note && <p id="edition-numbering">{note}</p>}
+  {parts.length > 0 && (
+    <details>
+      <summary>Download individual parts</summary>
+      {parts.map(({ title, files }) => (
+        <div class="row">
+          <span>{title}</span>
+          {files.map(({ format, label, url }) => <a href={url} aria-label={label}>{format}</a>)}
+        </div>
+      ))}
+    </details>
+  )}
 </aside>
 <style>
-  aside { margin-block: 1rem; display: flex; flex-wrap: wrap; gap: 1rem; }
-  a { font-weight: 600; }
-  p { flex-basis: 100%; margin: 0; }
+  aside { margin-block: 1rem; }
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: .25rem 1rem;
+    padding-block: .5rem;
+    overflow-wrap: anywhere;
+  }
+  .row > * { margin: 0; }
+  .row + .row { border-top: 1px solid var(--sl-color-gray-5); }
+  a { font-weight: 600; padding-block: .25rem; }
+  @media (max-width: 36rem) {
+    .row { grid-template-columns: auto auto 1fr; }
+    .row > :first-child { grid-column: 1 / -1; }
+  }
   @media print { aside { display: none; } }
 </style>
 <script>

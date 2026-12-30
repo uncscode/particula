@@ -392,8 +392,16 @@ try {
     assert.ok(box && box.y >= pane.y && box.y + box.height <= settings.y + 1);
     await drawer.getByRole('button', { name: 'Close navigation menu' }).click();
     await page.goto(origin + '/theory/');
-    const editions = await page.locator('main #downloads a').evaluateAll(links =>
-      links.map(link => ({ label: link.textContent.trim(), url: link.href })));
+    const panel = page.locator('main #downloads');
+    if (downloads().length > 2) {
+      await panel.locator('summary').click();
+      assert.ok(await panel.locator('details a').first().isVisible());
+    }
+    assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth), 'Downloads must fit the page');
+    const editions = await panel.locator('a').evaluateAll(links =>
+      links.map(link => ({
+        format: link.textContent.trim(), label: link.getAttribute('aria-label'), url: link.href,
+      })));
     assert.deepEqual(editions, downloads(), 'Handbook links must match the verified edition');
     const note = page.locator('main #downloads #edition-numbering');
     assert.equal(await note.count(), numberingNote() ? 1 : 0);

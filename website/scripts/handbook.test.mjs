@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { downloads, numberingNote } from '../src/components/handbook-downloads.mjs';
+import navigation from '../navigation.json' with { type: 'json' };
+import { downloadGroups, downloads, numberingNote } from '../src/components/handbook-downloads.mjs';
 import accessibleMath from './accessible-math.mjs';
 
 test('only advertise a published Handbook edition', () => {
   assert.deepEqual(downloads(''), []);
-  assert.deepEqual(downloads(), downloads('v0.1.1'));
+  assert.deepEqual(downloadGroups(''), []);
   for (const invalid of ['2027.01.1', 'v01.0.0', 'v1', '1.0.0', 'v0.1.0-rc1']) {
     assert.throws(() => downloads(invalid));
   }
@@ -16,13 +17,25 @@ test('only advertise a published Handbook edition', () => {
     [base + 'particula-handbook.pdf', base + 'particula-handbook.epub']);
 });
 
+test('v0.2.0 offers both formats for the complete Handbook and each named part', () => {
+  assert.deepEqual(downloads(), downloads('v0.2.0'));
+  const base = 'https://github.com/uncscode/particula/releases/download/handbook-v0.2.0/particula-handbook';
+  const suffixes = ['', '-part-i', '-part-ii', '-part-iii', '-part-iv', '-part-v', '-part-vi', '-part-vii'];
+  assert.deepEqual(downloads().map(file => file.url),
+    suffixes.flatMap(suffix => [base + suffix + '.pdf', base + suffix + '.epub']));
+  const handbook = navigation.find(item => item.label === 'Handbook');
+  const titles = handbook.items.map(item => item.label).filter(label => label.startsWith('Part '));
+  assert.deepEqual(downloadGroups().map(group => group.title), ['Complete Handbook', ...titles]);
+  assert.equal(new Set(downloads().map(file => file.label)).size, 16);
+});
+
 test('only the five-part v0.1.1 downloads need the numbering note', () => {
   assert.match(numberingNote('v0.1.1'), /five parts.*seven.*permanent key.*6\.1/);
-  assert.equal(numberingNote(), numberingNote('v0.1.1'));
+  assert.equal(numberingNote(), '');
   for (const edition of ['', 'v0.1.0', 'v0.1.10', 'v0.2.0', 'v1.0.0']) {
     assert.equal(numberingNote(edition), '');
   }
-  assert.deepEqual(downloads().map(file => file.label),
+  assert.deepEqual(downloads('v0.1.1').map(file => file.label),
     ['Download PDF · v0.1.1', 'Download EPUB · v0.1.1']);
 });
 
