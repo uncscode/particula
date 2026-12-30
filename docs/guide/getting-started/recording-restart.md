@@ -865,7 +865,8 @@ settling or aerodynamic sizing. Only the lookup credits tabulated ratios.
 Some direct queries allow zero as a limit. Zero radius in the inertia
 calculation, zero mobility in diffusion, zero physical length in aerodynamic
 sizing and zero gyration radius in the identity model still record the
-evaluated method. The two verified aggregate fits require positive radii.
+evaluated method. The aggregate fits with strictly positive inputs require
+positive radii, including those still awaiting verification.
 
 The [large-aggregate fit](https://doi.org/10.1006/jcis.2002.8634) assumes
 equal aggregates at fractal dimension 1.8. The
@@ -879,6 +880,11 @@ collision-radius fits are pending.
 For equilibrium CCN, direct snapshot and history queries distinguish a
 supplied Kelvin length from one calculated at box temperature. Only material
 κ selects dry-volume mixing. Zero κ uses the wettable insoluble limit.
+History queries require finite nonnegative masses and counts, positive
+finite volumes and densities, and positive finite temperatures when
+calculating the Kelvin length. One invalid sample withholds credit for
+the whole query.
+
 The [κ-Köhler equations](https://doi.org/10.5194/acp-7-1961-2007) also
 support interior water-volume conversions. Dry defaults, floors and caps
 are recorded separately. Recorder setup and device execution remain

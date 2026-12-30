@@ -41,7 +41,14 @@ _TRANSPORT = tuple(
             diffusion_coefficient,
             ("_unobserved_mobility", "get_diffusion_coefficient"),
         ),
-        (settling_velocity, ("get_particle_settling_velocity",)),
+        (
+            settling_velocity,
+            (
+                "get_particle_settling_velocity",
+                "_stokes_method",
+                "_scale_stokes",
+            ),
+        ),
     )
     for name in (
         "_unobserved_viscosity",

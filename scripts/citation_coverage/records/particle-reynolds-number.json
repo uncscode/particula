@@ -22,7 +22,7 @@
         {"branch": "reynolds", "status": "mapped", "scope": "particle.transport.reynolds", "reason": "Use diameter 2r and a relative speed with supplied or converted kinematic viscosity in m²/s."}
       ],
       "calls": {
-        "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."},
+        "property_query": {"status": "reviewed", "reason": "The inputs must be positive. Suppress credit if the result underflows to zero or is nonfinite."},
         "validate_inputs": {"status": "reviewed", "reason": "Validate physical operands before arithmetic."}
       }
     }
