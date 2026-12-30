@@ -9,7 +9,7 @@ from functools import cached_property
 
 import numpy as np
 
-from particula.flow._citations import kid_profile, kid_section, observe
+from particula.flow._citations import kid_normalization, kid_section, observe
 from particula.flow.kinematic.kid import KidField
 
 
@@ -34,7 +34,7 @@ class KidSquallLine(KidField):
         )
         # Keep the origin of this cached factor even if the active
         # profile is later replaced. Reading it alone collects nothing.
-        self._scale_source = (scale, kid_profile(profile))
+        self._scale_source = (scale, kid_normalization(profile))
         return scale
 
     def _warp_parameters(self, time):

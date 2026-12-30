@@ -325,3 +325,61 @@ def test_reinterpreted_table():
     with citations.collect() as run:
         profile.density(profile.table[0, 0])
     assert not observed(run)
+
+
+def test_kid_warp_uses_table_instead_of_hydrostatic_density():
+    """The CPU and device can select different inputs on the same field."""
+    pytest.importorskip("warp")
+
+    class WithTable(VocalsProfile):
+        table = np.array([[0, 290, 1e5, 0, 1], [3000, 280, 7e4, 0, 1]])
+
+    field = HawaiianCumulus()
+    field.profile = WithTable()
+    with citations.collect() as cpu:
+        field.velocity([[4500, 0, 1700]], 900)
+    with citations.collect() as device:
+        field.velocity([[4500, 0, 1700]], 900, device="warp:cpu")
+    assert observed(cpu) == {"flow.kid.cumulus", "flow.vocals"}
+    assert observed(device) == {"flow.kid.cumulus"}
+
+
+def test_squall_scale_uses_fixed_heights():
+    """Only the density column supplies the scale on the fixed 250 m grid."""
+    field = KidSquallLine()
+    field.profile.table.setflags(write=True)
+    field.profile.table[:, 0] += 1
+    with citations.collect() as scale:
+        assert field.normalization == KidSquallLine().normalization
+    assert not observed(scale)
+    with citations.collect() as run:
+        field.velocity([[40000, 0, 5500]], 0)
+    assert observed(run) == {"flow.kid.squall", "flow.kid.squall.profile"}
+
+
+def test_substituted_section(monkeypatch):
+    """The CPU still divides the supplied mass flux by packaged density."""
+    field = HawaiianCumulus()
+    monkeypatch.setattr(field, "section", lambda x, z, time: (0, x * 0, z * 0))
+    with citations.collect() as run:
+        wind = field.velocity([[4500, 0, 1700]], 950)
+    np.testing.assert_array_equal(wind, np.zeros((1, 3)))
+    assert observed(run) == {"flow.kid.cumulus.profile"}
+
+
+def test_kid_warp_uses_inherited_table():
+    """A host density override does not replace the device input table."""
+    pytest.importorskip("warp")
+
+    class CustomDensity(KidProfile):
+        def density(self, z):
+            return np.ones_like(z)
+
+    field = HawaiianCumulus()
+    field.profile = CustomDensity("cumulus")
+    with citations.collect() as cpu:
+        field.velocity([[4500, 0, 1700]], 900)
+    with citations.collect() as device:
+        field.velocity([[4500, 0, 1700]], 900, device="warp:cpu")
+    assert observed(cpu) == {"flow.kid.cumulus"}
+    assert observed(device) == {"flow.kid.cumulus", "flow.kid.cumulus.profile"}

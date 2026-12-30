@@ -66,14 +66,35 @@
         "wraps": {"status": "reviewed", "reason": "Declare fields or preserve callable metadata."}
       }
     },
+    "_uses_native": {
+      "decisions": [
+        {"branch": "native dependencies", "status": "no-independent-claim", "reason": "Compare only the relevant method descriptors. Do not invoke subclass properties during attribution."}
+      ],
+      "calls": {
+        "all": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "getattr_static": {"status": "reviewed", "reason": "Check inherited descriptors without calling them."},
+        "issubclass": {"status": "reviewed", "reason": "Require the appropriate KiD or VOCALS profile class."},
+        "type": {"status": "reviewed", "reason": "Language or container operation without source selection."}
+      }
+    },
     "_kid_source": {
       "decisions": [
         {"branch": "dataset selection", "status": "no-independent-claim", "reason": "Require the original case, array identity, shape, dtype and unchanged values of the columns used by the selected query."}
       ],
       "calls": {
+        "_uses_native": {"status": "reviewed", "reason": "Check the methods that supply this result."},
+        "getattr_static": {"status": "reviewed", "reason": "Check inherited descriptors without calling them."},
         "np.array_equal": {"status": "reviewed", "reason": "Compare only the model input columns used."},
-        "profile.__dict__.get": {"status": "reviewed", "reason": "Look up the original table without loading a new resource."},
+        "profile.__dict__.get": {"status": "reviewed", "reason": "Check the original data, cached table and case without loading a resource."},
         "type": {"status": "reviewed", "reason": "Language or container operation without source selection."}
+      }
+    },
+    "kid_normalization": {
+      "decisions": [
+        {"branch": "fixed grid", "status": "no-independent-claim", "reason": "Check the density column alone for the squall maximum on its separate 250 m grid."}
+      ],
+      "calls": {
+        "_kid_source": {"status": "reviewed", "reason": "Check contributing columns against the loaded dataset."}
       }
     },
     "kid_profile": {
@@ -94,13 +115,14 @@
     },
     "_kid_scopes": {
       "decisions": [
-        {"branch": "primitive or wind", "status": "no-independent-claim", "reason": "Match the concrete field. The squall primitive uses the active profile and any retained source of its normalization. The other two primitives need no density."}
+        {"branch": "primitive or wind", "status": "no-independent-claim", "reason": "Match the concrete field and exclude supplied host sections or device dispatch. The squall also needs a density profile and the origin of any cached normalization."}
       ],
       "calls": {
         "_density": {"status": "reviewed", "reason": "Identify the atmosphere used on the host."},
+        "_kid_source": {"status": "reviewed", "reason": "Check contributing columns against the loaded dataset."},
         "field.__dict__.get": {"status": "reviewed", "reason": "Look for provenance of a cached normalization."},
-        "kid_profile": {"status": "reviewed", "reason": "Identify the loaded profile."},
-        "type": {"status": "reviewed", "reason": "Language or container operation without source selection."}
+        "type": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "vars": {"status": "reviewed", "reason": "Identify instance replacements of case methods."}
       }
     },
     "kid_section": {
@@ -121,10 +143,11 @@
     },
     "kid_velocity": {
       "decisions": [
-        {"branch": "mass flux conversion", "status": "no-independent-claim", "reason": "Select the concrete section with its active density input for NumPy and Warp wind queries."}
+        {"branch": "mass flux conversion", "status": "no-independent-claim", "reason": "NumPy calls the active density provider. Warp reads only the supplied height and density table, regardless of the host density method."}
       ],
       "calls": {
-        "_kid_scopes": {"status": "reviewed", "reason": "Select the actual section, density and normalization inputs."}
+        "_kid_scopes": {"status": "reviewed", "reason": "Select the actual section, density and normalization inputs."},
+        "isinstance": {"status": "reviewed", "reason": "Language or container operation without source selection."}
       }
     },
     "_vocals": {
@@ -132,9 +155,7 @@
         {"branch": "hydrostatic dependencies", "status": "no-independent-claim", "reason": "Verify native temperature and lapse descriptors, plus only the methods called on the selected path. An unrelated layer override does not affect point queries."}
       ],
       "calls": {
-        "getattr_static": {"status": "reviewed", "reason": "Check inherited descriptors without calling them."},
-        "issubclass": {"status": "reviewed", "reason": "Require a VOCALS atmosphere."},
-        "type": {"status": "reviewed", "reason": "Language or container operation without source selection."}
+        "_uses_native": {"status": "reviewed", "reason": "Check the methods that supply this result."}
       }
     },
     "vocals_profile": {
@@ -150,8 +171,8 @@
         {"branch": "composed profiles", "status": "no-independent-claim", "reason": "Identify a packaged KiD or native VOCALS atmosphere separately from the wind provider."}
       ],
       "calls": {
-        "_vocals": {"status": "reviewed", "reason": "Check the selected hydrostatic dependencies."},
-        "kid_profile": {"status": "reviewed", "reason": "Identify the loaded profile."}
+        "_kid_source": {"status": "reviewed", "reason": "Check contributing columns against the loaded dataset."},
+        "_vocals": {"status": "reviewed", "reason": "Check the selected hydrostatic dependencies."}
       }
     },
     "eddy_velocity": {

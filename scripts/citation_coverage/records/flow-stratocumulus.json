@@ -71,7 +71,7 @@
     "StratocumulusEddy.velocity": {
       "decisions": [
         {"branch": "NumPy and Warp", "status": "mapped", "reason": "Analytic derivatives with opposite signs give mass fluxes. Divide by the selected dry density for m/s. No KiD startup ramp.", "scope": "flow.eddy"},
-        {"branch": "native profile", "status": "mapped", "reason": "Native VOCALS supplies host density. Warp uses the inline hydrostatic law with the native lapse and surface-temperature properties, bypassing custom host density methods.", "scope": "flow.vocals"}
+        {"branch": "native profile", "status": "mapped", "reason": "On the host, use native VOCALS or resolve the configured profile separately, including packaged KiD density. Warp uses the inline hydrostatic law with the native lapse and surface-temperature properties, bypassing custom host density methods.", "scope": "flow.vocals"}
       ],
       "calls": {
         "(z < 0).any": {"status": "reviewed", "reason": "Reduce the domain check."},

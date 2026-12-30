@@ -5,7 +5,7 @@
   "topic": "flow/methods.json",
   "imports": [
     "from functools import cached_property",
-    "from particula.flow._citations import kid_profile, kid_section, observe",
+    "from particula.flow._citations import kid_normalization, kid_section, observe",
     "from particula.flow.kinematic._kid_squall_warp import squall",
     "from particula.flow.kinematic.kid import KidField",
     "import numpy as np"
@@ -26,10 +26,10 @@
     "KidSquallLine.normalization": {
       "decisions": [
         {"branch": "convective core", "status": "mapped", "reason": "Normalize density-weighted ascent on the original 48 levels before the second density factor. The scale retains its source even after a profile change. Reading the cached scale alone does not trigger capture.", "scope": "flow.kid.squall"},
-        {"branch": "density source", "status": "mapped", "reason": "Retain the original dataset when it supplies the convective maximum. A supplied table has no verified KiD source.", "scope": "flow.kid.squall.profile"}
+        {"branch": "density source", "status": "mapped", "reason": "The fixed grid needs only the density column. Retain the original dataset when it supplies the convective maximum. A supplied table has no verified KiD source.", "scope": "flow.kid.squall.profile"}
       ],
       "calls": {
-        "kid_profile": {"status": "reviewed", "reason": "Identify the loaded profile."},
+        "kid_normalization": {"status": "reviewed", "reason": "Identify the density column used on the fixed grid."},
         "np.arange": {"status": "reviewed", "reason": "Construct the regular grid."},
         "np.max": {"status": "reviewed", "reason": "Find the discrete core normalization."},
         "np.minimum": {"status": "reviewed", "reason": "Apply the upper bound."},
