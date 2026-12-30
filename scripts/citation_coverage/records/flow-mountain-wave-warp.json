@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "module": "particula/flow/kinematic/_mountain_wave_warp.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "flow/methods.json",
+  "imports": [
+    "from typing import TYPE_CHECKING, Any",
+    "import numpy as np",
+    "import warp as wp"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module", "status": "no-independent-claim", "reason": "Imports and constants do not select a flow."}
+      ],
+      "calls": {
+        "wp.array2d": {"status": "reviewed", "reason": "Declare the device matrix type."}
+      }
+    },
+    "_velocity": {
+      "decisions": [
+        {"branch": "device calculation", "status": "mapped", "reason": "Applies the propagating, zero or decaying branch selected on the host. The public host query owns the observation.", "scope": "flow.mountain"}
+      ],
+      "calls": {
+        "F": {"status": "reviewed", "reason": "Convert to device float64."},
+        "wp.cos": {"status": "reviewed", "reason": "Evaluate cosine in radians."},
+        "wp.exp": {"status": "reviewed", "reason": "Apply vertical attenuation."},
+        "wp.sin": {"status": "reviewed", "reason": "Evaluate sine in radians."},
+        "wp.tid": {"status": "reviewed", "reason": "Select the point index."}
+      }
+    },
+    "sample": {
+      "decisions": [
+        {"branch": "host transfer", "status": "no-independent-claim", "reason": "Return an empty array or launch the selected kernel and download the result. Direct private launches establish no separate citation."}
+      ],
+      "calls": {
+        "abs": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "len": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "np.ascontiguousarray": {"status": "reviewed", "reason": "Prepare contiguous device input."},
+        "np.empty_like": {"status": "reviewed", "reason": "Return the empty shape without a launch."},
+        "np.sqrt": {"status": "reviewed", "reason": "Take the positive root."},
+        "out.numpy": {"status": "reviewed", "reason": "Download the device result."},
+        "wp.array": {"status": "reviewed", "reason": "Transfer inputs to the device."},
+        "wp.empty": {"status": "reviewed", "reason": "Allocate the result buffer."},
+        "wp.get_device": {"status": "reviewed", "reason": "Resolve the requested Warp device."},
+        "wp.launch": {"status": "reviewed", "reason": "Run the specified point kernel."}
+      }
+    }
+  }
+}

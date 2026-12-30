@@ -11,6 +11,8 @@ from importlib.resources import files
 
 import numpy as np
 
+from particula.flow._citations import kid_profile, observe
+
 
 @dataclass(frozen=True)
 class KidProfile:
@@ -25,6 +27,11 @@ class KidProfile:
     @cached_property
     def table(self):
         """Return immutable z, T, p, dry-basis vapor, and density columns."""
+        return self._source_table
+
+    @cached_property
+    def _source_table(self):
+        """Keep the identity of the table loaded from the package."""
         if self.case not in ("cumulus", "stratocumulus", "column", "squall"):
             raise ValueError("unknown KiD reference atmosphere")
         resource = files("particula.flow.kinematic").joinpath(
@@ -53,20 +60,24 @@ class KidProfile:
             h[k + 1] - h[k]
         )
 
+    @observe(kid_profile)
     def sample(self, z):
         """Return T (K), p (Pa) and vapor (kg/kg dry air) at height z (m)."""
         return tuple(self._value(z, j) for j in (1, 2, 3))
 
+    @observe(kid_profile)
     def density(self, z):
         """Return the source reference air density in kg/m³."""
         return self._value(z, 4)
 
+    @observe(kid_profile)
     def density_gradient(self, z):
         """Return the local vertical derivative of density, in kg/m⁴."""
         _, k = self._segment(z)
         h, rho = self.table[:, 0], self.table[:, 4]
         return (rho[k + 1] - rho[k]) / (h[k + 1] - h[k])
 
+    @observe(kid_profile)
     def column_mass(self, bottom, top):
         """Integrate layer reference air mass per area (kg/m²) exactly."""
         bottom, top = np.broadcast_arrays(bottom, top)

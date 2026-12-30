@@ -12,6 +12,8 @@ from functools import cached_property
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.flow._citations import observe
+
 
 @dataclass(frozen=True)
 class TabulatedUpdraft:
@@ -122,10 +124,12 @@ class CirrusWave:
             raise ValueError("require finite nonnegative elapsed seconds")
         return 2 * np.pi * t / self.period
 
+    @observe("flow.cirrus")
     def velocity(self, time):
         """Return the signed vertical speed (m/s) at elapsed seconds."""
         return self.amplitude * np.cos(self._angle(time) + self.phase)
 
+    @observe("flow.cirrus")
     def displacement(self, time):
         """Return the wave's signed vertical displacement (m) since zero."""
         half = self._angle(time) / 2

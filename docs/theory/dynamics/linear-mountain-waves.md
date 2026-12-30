@@ -34,7 +34,7 @@ of $e$ over $1/\mu$. At the cutoff $m^2=0$, the bounded solution has no
 vertical variation. For $a=0$, both branches reduce to $(u,w)=(U,0)$.
 The small parameter conditions are $ka\ll1$ and $a\sqrt{|m^2|}\ll1$.
 The analytical wind is defined for $z\ge0$ above the mean ridge plane.
-[Smith and Barstad, section 2](https://training.weather.gov/wdtd/courses/woc/winter/physiogeographic/cool-season-orographic/story_content/external_files/Smith%20and%20Barstad%202004.pdf)
+[Smith and Barstad, section 3, equations 11–12](https://training.weather.gov/wdtd/courses/woc/winter/physiogeographic/cool-season-orographic/story_content/external_files/Smith%20and%20Barstad%202004.pdf)
 
 ### Choose a ridge wavelength for a release at 1 km
 

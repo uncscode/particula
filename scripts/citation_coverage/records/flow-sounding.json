@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "module": "particula/flow/sounding.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "flow/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module", "status": "no-independent-claim", "reason": "Imports and constants do not select a flow."}
+      ],
+      "calls": {}
+    },
+    "Sounding": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "Declaring the model does not evaluate it."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Declare fields or preserve callable metadata."}
+      }
+    },
+    "Sounding.__post_init__": {
+      "decisions": [
+        {"branch": "validation", "status": "no-independent-claim", "reason": "Validate inputs without selecting a source."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "a.setflags": {"status": "reviewed", "reason": "Protect the stored array."},
+        "getattr": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "len": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a domain violation mask."},
+        "np.array": {"status": "reviewed", "reason": "Own a numerical copy."},
+        "np.diff": {"status": "reviewed", "reason": "Compute adjacent differences."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite inputs or results."},
+        "np.isfinite(a).all": {"status": "reviewed", "reason": "Require finite values throughout."},
+        "np.shape": {"status": "reviewed", "reason": "Check column alignment."},
+        "object.__setattr__": {"status": "reviewed", "reason": "Language or container operation without source selection."}
+      }
+    },
+    "Sounding.from_csv": {
+      "decisions": [
+        {"branch": "normalized CSV", "status": "pending", "reason": "Reads caller-selected SI columns. Time-series rows are grouped by elapsed seconds. A path or provenance string cannot identify a verified source.", "scope": "flow.sounding"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "cls": {"status": "reviewed", "reason": "Construct the validated column or sequence."},
+        "np.genfromtxt": {"status": "reviewed", "reason": "Parse caller-supplied SI columns."},
+        "set": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "set(SOUNDING_COLUMNS).issubset": {"status": "reviewed", "reason": "Language or container operation without source selection."}
+      }
+    },
+    "Sounding.thermodynamics": {
+      "decisions": [
+        {"branch": "vertical interpolation", "status": "pending", "reason": "Piecewise-linear temperature, pressure and vapor at covered heights in metres. No assumption about the measurement platform.", "scope": "flow.sounding"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a domain violation mask."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize array inputs."},
+        "np.interp": {"status": "reviewed", "reason": "Linearly interpolate the supplied knots."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite inputs or results."},
+        "np.isfinite(z).all": {"status": "reviewed", "reason": "Require finite values throughout."},
+        "tuple": {"status": "reviewed", "reason": "Language or container operation without source selection."}
+      }
+    },
+    "SoundingSequence": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "Declaring the model does not evaluate it."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Declare fields or preserve callable metadata."}
+      }
+    },
+    "SoundingSequence.__post_init__": {
+      "decisions": [
+        {"branch": "overlapping coverage", "status": "pending", "reason": "Aligns all columns onto the union of height knots within the common interval. Provenance remains caller supplied.", "scope": "flow.sounding"}
+      ],
+      "calls": {
+        "Sounding": {"status": "reviewed", "reason": "Build a normalized column."},
+        "TypeError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "all": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "getattr": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "isinstance": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "len": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "max": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "min": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a domain violation mask."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize array inputs."},
+        "np.concatenate": {"status": "reviewed", "reason": "Pool the vertical grids."},
+        "np.diff": {"status": "reviewed", "reason": "Compute adjacent differences."},
+        "np.interp": {"status": "reviewed", "reason": "Linearly interpolate the supplied knots."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite inputs or results."},
+        "np.isfinite(times).all": {"status": "reviewed", "reason": "Require finite values throughout."},
+        "np.unique": {"status": "reviewed", "reason": "Sort and deduplicate knots."},
+        "object.__setattr__": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "s.strip": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "tuple": {"status": "reviewed", "reason": "Language or container operation without source selection."}
+      }
+    },
+    "SoundingSequence.from_csv": {
+      "decisions": [
+        {"branch": "normalized CSV", "status": "pending", "reason": "Reads caller-selected SI columns. Time-series rows are grouped by elapsed seconds. A path or provenance string cannot identify a verified source.", "scope": "flow.sounding"}
+      ],
+      "calls": {
+        "Sounding": {"status": "reviewed", "reason": "Build a normalized column."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "cls": {"status": "reviewed", "reason": "Construct the validated column or sequence."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a domain violation mask."},
+        "np.diff": {"status": "reviewed", "reason": "Compute adjacent differences."},
+        "np.genfromtxt": {"status": "reviewed", "reason": "Parse caller-supplied SI columns."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite inputs or results."},
+        "np.isfinite(times).all": {"status": "reviewed", "reason": "Require finite values throughout."},
+        "np.searchsorted": {"status": "reviewed", "reason": "Locate bracketing knots."},
+        "np.split": {"status": "reviewed", "reason": "Group rows by time."},
+        "np.unique": {"status": "reviewed", "reason": "Sort and deduplicate knots."},
+        "tuple": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "{'time_s', *SOUNDING_COLUMNS}.issubset": {"status": "reviewed", "reason": "Language or container operation without source selection."}
+      }
+    },
+    "SoundingSequence.bracket": {
+      "decisions": [
+        {"branch": "elapsed seconds", "status": "no-independent-claim", "reason": "Returns an interval index, using the last interval at the final knot."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "int": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "len": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "min": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite inputs or results."},
+        "np.searchsorted": {"status": "reviewed", "reason": "Locate bracketing knots."}
+      }
+    },
+    "SoundingSequence.at": {
+      "decisions": [
+        {"branch": "time query", "status": "pending", "reason": "Return the aligned column at an exact knot or linearly blend the bracketing SI profiles. No time extrapolation.", "scope": "flow.sounding"}
+      ],
+      "calls": {
+        "Sounding": {"status": "reviewed", "reason": "Build a normalized column."},
+        "getattr": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "self.bracket": {"status": "reviewed", "reason": "Find the enclosing interval."}
+      }
+    }
+  }
+}

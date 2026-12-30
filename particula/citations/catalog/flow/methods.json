@@ -1,0 +1,208 @@
+{
+  "schema_version": 1,
+  "scopes": [
+    {"id": "flow", "kind": "family", "parents": ["particula"], "pending": "No publication applies to every prescribed wind and atmospheric input."},
+    {"id": "flow.kid.column", "kind": "method", "parents": ["flow"]},
+    {"id": "flow.kid.column.profile", "kind": "method", "parents": ["flow"]},
+    {"id": "flow.kid.cumulus", "kind": "method", "parents": ["flow"]},
+    {"id": "flow.kid.cumulus.profile", "kind": "method", "parents": ["flow"]},
+    {"id": "flow.kid.stratocumulus", "kind": "method", "parents": ["flow"]},
+    {"id": "flow.kid.stratocumulus.profile", "kind": "method", "parents": ["flow"]},
+    {"id": "flow.kid.squall", "kind": "method", "parents": ["flow"]},
+    {"id": "flow.kid.squall.profile", "kind": "method", "parents": ["flow"]},
+    {"id": "flow.kid.cumulus.controls", "kind": "method", "parents": ["flow"]},
+    {"id": "flow.eddy", "kind": "method", "parents": ["flow"]},
+    {"id": "flow.vocals", "kind": "method", "parents": ["flow"]},
+    {"id": "flow.mountain", "kind": "method", "parents": ["flow"]},
+    {"id": "flow.cirrus", "kind": "method", "parents": ["flow"]},
+    {"id": "flow.sounding", "kind": "method", "parents": ["flow"], "pending": "A supplied SI sounding or time sequence does not identify its original archive or a particular benchmark."},
+    {"id": "flow.dune", "kind": "method", "parents": ["flow"], "pending": "No external source verified for the attached Gaussian terrain map and fixed-lid Jacobian."},
+    {"id": "flow.updraft", "kind": "method", "parents": ["flow"], "pending": "Arbitrary velocity knots do not establish the benchmark that generated the history."}
+  ],
+  "rules": [
+    {
+      "scope": "flow.kid.column.profile",
+      "work": "KiDColumnProfile",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "particula/flow/kinematic/data/column_profile.csv (z_m through density_kg_m3)",
+      "evidence": "120 levels at 25 m spacing. The fixed-theta RICO input gives the thermodynamic columns. The case 101 constant-density switch sets the transport density to 1 kg/m3. The table supplies temperature, pressure and dry-basis vapor for sampling, or density for mass and wind calculations."
+    },
+    {
+      "scope": "flow.kid.column.profile",
+      "work": "KiDA",
+      "category": "Implementation",
+      "priority": "P2",
+      "locator": "src/test_cases.f90, set_RICO_profile and src/derived_fields.f90, calc_derived_fields",
+      "evidence": "Particula's studies/kinematic-clouds/kid_reference.py runs this case 101 initialization and exports the model levels. The packaged values are model output, not a raw observational archive."
+    },
+    {
+      "scope": "flow.kid.cumulus.profile",
+      "work": "KiDCumulusProfile",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "particula/flow/kinematic/data/cumulus_profile.csv (z_m through density_kg_m3)",
+      "evidence": "60 full levels at 50 m spacing from the warm shower initialization. The table supplies temperature, pressure and dry-basis vapor for sampling, or density for mass and wind calculations."
+    },
+    {
+      "scope": "flow.kid.cumulus.profile",
+      "work": "KiDA",
+      "category": "Implementation",
+      "priority": "P2",
+      "locator": "src/test_cases_2d.f90, set_2D_Cu_thermo_field and src/derived_fields.f90, calc_derived_fields",
+      "evidence": "Particula's studies/kinematic-clouds/kid_reference.py runs this case 601 initialization and exports the model levels. The packaged values are model output, not a raw observational archive."
+    },
+    {
+      "scope": "flow.kid.stratocumulus.profile",
+      "work": "KiDStratocumulusProfile",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "particula/flow/kinematic/data/stratocumulus_profile.csv (z_m through density_kg_m3)",
+      "evidence": "61 staggered levels including the lower ghost level at -12.5 m. The active layer is 1500 m deep. The table supplies temperature, pressure and dry-basis vapor for sampling, or density for mass and wind calculations."
+    },
+    {
+      "scope": "flow.kid.stratocumulus.profile",
+      "work": "KiDA",
+      "category": "Implementation",
+      "priority": "P2",
+      "locator": "src/test_cases_2d.f90, set_WMO_Case1_thermo_field and src/derived_fields.f90, calc_derived_fields",
+      "evidence": "Particula's studies/kinematic-clouds/kid_reference.py runs this case 650 initialization and exports the model levels. The packaged values are model output, not a raw observational archive."
+    },
+    {
+      "scope": "flow.kid.squall.profile",
+      "work": "KiDSquallProfile",
+      "category": "Dataset",
+      "priority": "P1",
+      "locator": "particula/flow/kinematic/data/squall_profile.csv (z_m through density_kg_m3)",
+      "evidence": "48 GATE model levels at 250 m spacing. The primitive uses density one level above its vertex, while velocity conversion uses density at the query height. The table supplies temperature, pressure and dry-basis vapor for sampling, or density for mass and wind calculations."
+    },
+    {
+      "scope": "flow.kid.squall.profile",
+      "work": "KiDA",
+      "category": "Implementation",
+      "priority": "P2",
+      "locator": "src/test_cases_2d.f90, set_gate_thermo_profile and src/derived_fields.f90, calc_derived_fields",
+      "evidence": "Particula's studies/kinematic-clouds/kid_reference.py runs this case 605 initialization and exports the model levels. The packaged values are model output, not a raw observational archive."
+    },
+    {
+      "scope": "flow.kid.column",
+      "work": "KiDA",
+      "category": "Implementation",
+      "priority": "P2",
+      "locator": "src/test_cases.f90, case(igcss_warm1), lines 233-258 and namelists/kida_icmw1D_bulk_template.nml",
+      "evidence": "The one-hour record prescribes a height-independent half sine for 600 s followed by calm air. Particula includes the zero-time endpoint and samples every second."
+    },
+    {
+      "scope": "flow.kid.column",
+      "work": "Hill2023Rain",
+      "category": "Parameterization",
+      "priority": "P1",
+      "locator": "Section 4, 1D case, W2 and W3 forcing before Table 4",
+      "evidence": "The warm-rain benchmark uses a half-period pulse with peaks of 2 or 3 m/s. A user-selected peak retains the pulse shape without implying a published amplitude."
+    },
+    {
+      "scope": "flow.kid.column.profile",
+      "work": "Hill2023Rain",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "Section 4, Table 4 and the constant-density discussion following it",
+      "evidence": "The 1D case defines the initial moisture and potential temperature profiles and imposes a uniform 1 kg/m3 air density. The pinned model supplies the diagnosed levels."
+    },
+    {
+      "scope": "flow.kid.cumulus.controls",
+      "work": "KiDA",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "src/test_cases_2d.f90, set_2D_Cu_wind_field, lines 815-859",
+      "evidence": "The 100 s forcing clock sets peak and shear, with different cosine controls before and after 1500 s and a final hold from 2400 s. Particula linearly interpolates those knots."
+    },
+    {
+      "scope": "flow.kid.cumulus",
+      "work": "MorrisonGrabowski2007WarmRain",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "Appendix, Eq. (A2) and the description immediately below it",
+      "evidence": "The plume combines a time-varying central updraft and flanking flow with weak background shear. The active region is 9 km wide and 2.7 km deep with a 1.8 km core."
+    },
+    {
+      "scope": "flow.kid.cumulus.profile",
+      "work": "MorrisonGrabowski2007WarmRain",
+      "category": "Definition",
+      "priority": "P3",
+      "locator": "Cumulus case description and Fig. 2",
+      "evidence": "The modeled Hawaiian shower uses profiles based on the 10 August 1990 Hawaiian Rainband Project case. The numerical profile comes from KiD-A initialization, not direct ingestion of aircraft data."
+    },
+    {
+      "scope": "flow.kid.squall",
+      "work": "Slawinska2009Convection",
+      "category": "Process",
+      "priority": "P2",
+      "locator": "p. 1906, abstract, prescribed squall-line circulation",
+      "evidence": "The idealized circulation pairs a narrow convective updraft with broader stratiform ascent above descent. The KiD-A routine specifies the numerical amplitudes and density weighting."
+    },
+    {
+      "scope": "flow.kid.cumulus",
+      "work": "KiDA",
+      "category": "Implementation",
+      "priority": "P1",
+      "locator": "namelists/CU_2D.nml and src/test_cases_2d.f90, set_2D_Cu_wind_field, lines 754-952",
+      "evidence": "Case 601 prescribes peak and shear on a 100 s clock. The full section combines the 1.8 km core, flanks and quadratic shear in the 9 km domain. Particula differentiates the interpolated primitive analytically."
+    },
+    {
+      "scope": "flow.kid.stratocumulus",
+      "work": "KiDA",
+      "category": "Parameterization",
+      "priority": "P1",
+      "locator": "namelists/kida_icmwSC_2d_bulk_template.nml, wctrl(1) and src/test_cases_2d.f90, lines 253-261 and 1115-1253",
+      "evidence": "Case 650 uses the periodic cosine times vertical half sine with negative amplitude proportional to width divided by 2 pi. The forcing knots are calm through 600 s and at full strength from 1200 s. The template assigns 0.25 m/s, which callers can change."
+    },
+    {
+      "scope": "flow.kid.squall",
+      "work": "KiDA",
+      "category": "Implementation",
+      "priority": "P1",
+      "locator": "namelists/SQUALL_2D.nml and src/test_cases_2d.f90, set_squall, lines 1393-1507",
+      "evidence": "Case 605 combines a core at 40 km with two squared-sine branches at 120 km and background shear. The core includes density before discrete normalization and again in the final mass streamfunction."
+    },
+    {
+      "scope": "flow.eddy",
+      "work": "Arabas2015Cloud",
+      "category": "Theory",
+      "priority": "P1",
+      "locator": "p. 1679, Eqs. (1)-(2) and Fig. 1",
+      "evidence": "The steady periodic eddy uses a negative sine-cosine streamfunction with amplitude proportional to width divided by pi. Its signed derivatives give the dry mass fluxes. The 0.6 m/s parameter and 1.5 km square are defaults."
+    },
+    {
+      "scope": "flow.eddy",
+      "work": "LibcloudphICMW8",
+      "category": "Implementation",
+      "priority": "P2",
+      "locator": "tests/paper_GMD_2015/src/icmw8_case1.hpp, psi and amplitude A at line 134",
+      "evidence": "The paper-era code uses the full width divided by pi. Particula takes continuous derivatives in place of grid differences."
+    },
+    {
+      "scope": "flow.vocals",
+      "work": "LibcloudphICMW8",
+      "category": "Implementation",
+      "priority": "P1",
+      "locator": "tests/paper_GMD_2015/src/icmw8_case1.hpp, rhod and include/libcloudph++/common/hydrostatic.hpp, p and include/libcloudph++/common/theta_std.hpp, rhod",
+      "evidence": "The reference holds standard potential temperature and vapor mixing ratio constant. It uses total pressure in the Exner factor and dry density for wind. Integrating hydrostatic balance gives dry column mass from the pressure drop divided by gravity and one plus mixing ratio."
+    },
+    {
+      "scope": "flow.mountain",
+      "work": "SmithBarstad2004Orographic",
+      "category": "Theory",
+      "priority": "P1",
+      "locator": "p. 1380, Section 3, Eqs. (11)-(12), boundary condition before (16) and Eq. (17)",
+      "evidence": "For one sinusoidal ridge with crosswind U and horizontal wavenumber k, the dispersion relation gives m squared equal to (N/U) squared minus k squared. The radiation or decay root sets the vertical structure, including the zero-root limit. Particula uses continuity for the horizontal perturbation."
+    },
+    {
+      "scope": "flow.cirrus",
+      "work": "Lin1998Cirrus",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "Section 3a, case 1 vertical velocity and Fig. 1a",
+      "evidence": "The parcel experiment prescribes a cosine with a 30 cm/s peak and 600 s period. Particula integrates this wind for displacement and allows other amplitudes, periods and initial phases. No ice physics is implied."
+    }
+  ]
+}

@@ -1,0 +1,229 @@
+{
+  "schema_version": 1,
+  "module": "particula/flow/kinematic/kid.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "flow/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "from functools import cached_property",
+    "from numpy.typing import ArrayLike, NDArray",
+    "from particula._citation_guard import seen_marks",
+    "from particula.citations._collection import mark",
+    "from particula.flow._citations import kid_section, kid_velocity, observe",
+    "from particula.flow.fields import _points",
+    "from particula.flow.kinematic._kid_warp import cumulus",
+    "from particula.flow.kinematic._kid_warp import sample",
+    "from particula.flow.kinematic._kid_warp import stratocumulus",
+    "from particula.flow.kinematic.kid_profile import KidProfile",
+    "from particula.flow.kinematic.parcel_wind import TabulatedUpdraft",
+    "from typing import ClassVar",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module", "status": "no-independent-claim", "reason": "Imports and constants do not select a flow."}
+      ],
+      "calls": {}
+    },
+    "KidField": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "Declaring the model does not evaluate it."}
+      ],
+      "calls": {}
+    },
+    "KidField.profile": {
+      "decisions": [
+        {"branch": "case object", "status": "no-independent-claim", "reason": "Constructs a lazy profile by name. No CSV values have contributed."}
+      ],
+      "calls": {
+        "KidProfile": {"status": "reviewed", "reason": "Bind a case without loading data."}
+      }
+    },
+    "KidField._check_time": {
+      "decisions": [
+        {"branch": "validation", "status": "no-independent-claim", "reason": "Validate inputs without selecting a source."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite inputs or results."},
+        "np.ndim": {"status": "reviewed", "reason": "Check scalar or array rank."}
+      }
+    },
+    "KidField.section": {
+      "decisions": [
+        {"branch": "abstract dispatch", "status": "no-independent-claim", "reason": "Raises until a concrete implementation is supplied. The interface establishes no source."}
+      ],
+      "calls": {}
+    },
+    "KidField.streamfunction": {
+      "decisions": [
+        {"branch": "validated primitive", "status": "no-independent-claim", "reason": "Checks time and broadcasts x and z in metres, then selects the concrete section. Only the squall uses density here."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a domain violation mask."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize array inputs."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "Align coordinate shapes."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite inputs or results."},
+        "np.isfinite(x).all": {"status": "reviewed", "reason": "Require finite values throughout."},
+        "np.isfinite(z).all": {"status": "reviewed", "reason": "Require finite values throughout."},
+        "self._check_time": {"status": "reviewed", "reason": "Check the case clock."},
+        "self.section": {"status": "reviewed", "reason": "Dispatch to the selected field."}
+      }
+    },
+    "KidField._warp_parameters": {
+      "decisions": [
+        {"branch": "abstract dispatch", "status": "no-independent-claim", "reason": "Raises until a concrete implementation is supplied. The interface establishes no source."}
+      ],
+      "calls": {}
+    },
+    "KidField.velocity": {
+      "decisions": [
+        {"branch": "custom fields", "status": "outside-scope", "reason": "A subclass can supply arbitrary derivatives or a replacement atmosphere. Names alone do not warrant case credit."},
+        {"branch": "HawaiianCumulus", "status": "mapped", "reason": "Nonempty finite NumPy or Warp wind in m/s uses the negative vertical and positive horizontal derivatives divided by the selected reference density.", "scope": "flow.kid.cumulus"},
+        {"branch": "HawaiianCumulus density", "status": "mapped", "reason": "Only a packaged profile used for conversion earns dataset credit. Device kernels interpolate the same density column.", "scope": "flow.kid.cumulus.profile"},
+        {"branch": "KidStratocumulus", "status": "mapped", "reason": "Nonempty finite NumPy or Warp wind in m/s uses the negative vertical and positive horizontal derivatives divided by the selected reference density.", "scope": "flow.kid.stratocumulus"},
+        {"branch": "KidStratocumulus density", "status": "mapped", "reason": "Only a packaged profile used for conversion earns dataset credit. Device kernels interpolate the same density column.", "scope": "flow.kid.stratocumulus.profile"},
+        {"branch": "KidSquallLine", "status": "mapped", "reason": "Nonempty finite NumPy or Warp wind in m/s uses the negative vertical and positive horizontal derivatives divided by the selected reference density.", "scope": "flow.kid.squall"},
+        {"branch": "KidSquallLine density", "status": "mapped", "reason": "Only a packaged profile used for conversion earns dataset credit. Device kernels interpolate the same density column.", "scope": "flow.kid.squall.profile"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "_points": {"status": "reviewed", "reason": "Validate finite (n,3) positions and time."},
+        "isinstance": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "np.any": {"status": "reviewed", "reason": "Reduce a domain violation mask."},
+        "np.column_stack": {"status": "reviewed", "reason": "Assemble columns by sample."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Initialize a zero component."},
+        "observe": {"status": "reviewed", "reason": "Wrap the host query for optional result capture."},
+        "sample": {"status": "reviewed", "reason": "Launch the matching private Warp evaluator."},
+        "self._check_time": {"status": "reviewed", "reason": "Check the case clock."},
+        "self._warp_parameters": {"status": "reviewed", "reason": "Choose the device kernel and controls."},
+        "self.profile.density": {"status": "reviewed", "reason": "Sample the configured reference density."},
+        "self.section": {"status": "reviewed", "reason": "Dispatch to the selected field."}
+      }
+    },
+    "HawaiianCumulus": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "Declaring the model does not evaluate it."}
+      ],
+      "calls": {
+        "range": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "tuple": {"status": "reviewed", "reason": "Language or container operation without source selection."}
+      }
+    },
+    "HawaiianCumulus._controls": {
+      "decisions": [
+        {"branch": "crest and shear", "status": "mapped", "reason": "Cosine growth and decay meet at 1500 s. Hold from 2400 s and interpolate between 100 s samples. Direct controls need neither geometry nor density.", "scope": "flow.kid.cumulus.controls"}
+      ],
+      "calls": {
+        "np.clip": {"status": "reviewed", "reason": "Bound the segment or active phase."},
+        "np.cos": {"status": "reviewed", "reason": "Evaluate the cosine in radians."},
+        "np.maximum": {"status": "reviewed", "reason": "Apply the lower bound."},
+        "np.minimum": {"status": "reviewed", "reason": "Apply the upper bound."},
+        "np.where": {"status": "reviewed", "reason": "Select the applicable piece of the profile or forcing."}
+      }
+    },
+    "HawaiianCumulus.controls": {
+      "decisions": [
+        {"branch": "crest and shear", "status": "mapped", "reason": "Cosine growth and decay meet at 1500 s. Hold from 2400 s and interpolate between 100 s samples. Direct controls need neither geometry nor density.", "scope": "flow.kid.cumulus.controls"}
+      ],
+      "calls": {
+        "np.floor": {"status": "reviewed", "reason": "Select the lower time knot."},
+        "observe": {"status": "reviewed", "reason": "Wrap the host query for optional result capture."},
+        "self._check_time": {"status": "reviewed", "reason": "Check the case clock."},
+        "self._controls": {"status": "reviewed", "reason": "Evaluate the two forcing knots."}
+      }
+    },
+    "HawaiianCumulus._warp_parameters": {
+      "decisions": [
+        {"branch": "device inputs", "status": "no-independent-claim", "reason": "Pass the same crest and shear or ramped nominal speed to the device. Only the returned wind establishes device use."}
+      ],
+      "calls": {
+        "self.controls": {"status": "reviewed", "reason": "Interpolate peak and shear."}
+      }
+    },
+    "HawaiianCumulus.section": {
+      "decisions": [
+        {"branch": "Hawaiian shower", "status": "mapped", "reason": "Central updraft and clipped flanks join lower and upper vertical factors at 1700 m. Above 2700 m only shear remains. Includes the interpolated controls.", "scope": "flow.kid.cumulus"}
+      ],
+      "calls": {
+        "abs": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "np.clip": {"status": "reviewed", "reason": "Bound the segment or active phase."},
+        "np.cos": {"status": "reviewed", "reason": "Evaluate the cosine in radians."},
+        "np.sin": {"status": "reviewed", "reason": "Evaluate the sine in radians."},
+        "np.where": {"status": "reviewed", "reason": "Select the applicable piece of the profile or forcing."},
+        "observe": {"status": "reviewed", "reason": "Wrap the host query for optional result capture."},
+        "self.controls": {"status": "reviewed", "reason": "Interpolate peak and shear."}
+      }
+    },
+    "KidStratocumulus": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "Declaring the model does not evaluate it."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Declare fields or preserve callable metadata."}
+      }
+    },
+    "KidStratocumulus.__post_init__": {
+      "decisions": [
+        {"branch": "validation", "status": "no-independent-claim", "reason": "Validate inputs without selecting a source."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite inputs or results."}
+      }
+    },
+    "KidStratocumulus._warp_parameters": {
+      "decisions": [
+        {"branch": "device inputs", "status": "no-independent-claim", "reason": "Pass the same crest and shear or ramped nominal speed to the device. Only the returned wind establishes device use."}
+      ],
+      "calls": {
+        "np.clip": {"status": "reviewed", "reason": "Bound the segment or active phase."}
+      }
+    },
+    "KidStratocumulus.section": {
+      "decisions": [
+        {"branch": "marine roll", "status": "mapped", "reason": "Calm through 600 s, linear ramp to 1200 s, then constant. The periodic primitive uses width divided by twice pi.", "scope": "flow.kid.stratocumulus"}
+      ],
+      "calls": {
+        "np.clip": {"status": "reviewed", "reason": "Bound the segment or active phase."},
+        "np.cos": {"status": "reviewed", "reason": "Evaluate the cosine in radians."},
+        "np.sin": {"status": "reviewed", "reason": "Evaluate the sine in radians."},
+        "np.where": {"status": "reviewed", "reason": "Select the applicable piece of the profile or forcing."},
+        "observe": {"status": "reviewed", "reason": "Wrap the host query for optional result capture."}
+      }
+    },
+    "KidColumn": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "Declaring the model does not evaluate it."}
+      ],
+      "calls": {
+        "KidProfile": {"status": "reviewed", "reason": "Bind a case without loading data."},
+        "dataclass": {"status": "reviewed", "reason": "Declare fields or preserve callable metadata."}
+      }
+    },
+    "KidColumn.__post_init__": {
+      "decisions": [
+        {"branch": "validation", "status": "no-independent-claim", "reason": "Validate inputs without selecting a source."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite inputs or results."}
+      }
+    },
+    "KidColumn.history": {
+      "decisions": [
+        {"branch": "warm rain", "status": "mapped", "reason": "One-second knots from zero to 3600 s with a 600 s half sine. Generating the record uses no RICO data. W2 and W3 are examples of a configurable peak.", "scope": "flow.kid.column"}
+      ],
+      "calls": {
+        "TabulatedUpdraft": {"status": "reviewed", "reason": "Validate and own the wind schedule."},
+        "mark": {"status": "reviewed", "reason": "Publish the selected scope."},
+        "np.arange": {"status": "reviewed", "reason": "Construct the regular grid."},
+        "np.sin": {"status": "reviewed", "reason": "Evaluate the sine in radians."},
+        "np.where": {"status": "reviewed", "reason": "Select the applicable piece of the profile or forcing."},
+        "seen_marks": {"status": "reviewed", "reason": "Check for an open collector."}
+      }
+    }
+  }
+}

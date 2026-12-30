@@ -1,0 +1,155 @@
+"""Observe only the forcing and atmosphere used by a successful flow query."""
+
+import numpy as np
+import pytest
+from particula import citations
+from particula.flow.fields import SoundingAir
+from particula.flow.kinematic.kid import (
+    HawaiianCumulus,
+    KidColumn,
+    KidField,
+    KidStratocumulus,
+)
+from particula.flow.kinematic.kid_profile import KidProfile
+from particula.flow.kinematic.kid_squall import KidSquallLine
+from particula.flow.kinematic.mountain_wave import MountainWave
+from particula.flow.kinematic.parcel_wind import CirrusWave
+from particula.flow.kinematic.stratocumulus import StratocumulusEddy
+from particula.flow.sounding import Sounding
+
+
+def observed(run):
+    """Return direct scopes without inherited project or family membership."""
+    return {
+        scope
+        for snapshot in run.cite().snapshots()
+        for scope in snapshot.data()["observed"]
+    }
+
+
+def test_marine_roll_and_supplied_sounding():
+    """Equal locations and times do not imply equal benchmark provenance."""
+    point = [[375, 0, 750]]
+    roll = KidStratocumulus()
+    expected = roll.velocity(point, 1200)
+    with citations.collect() as case:
+        wind = roll.velocity(point, 1200)
+    np.testing.assert_array_equal(wind, expected)
+    assert wind[0, 2] == pytest.approx(0.221139274)
+    assert observed(case) == {
+        "flow.kid.stratocumulus",
+        "flow.kid.stratocumulus.profile",
+    }
+    works = case.cite().data()["works"]
+    assert "KiDStratocumulusProfile" in works
+    assert "KiDA" in works
+    assert "Arabas2015Cloud" not in works
+    assert "Hill2023Rain" not in works
+
+    with citations.collect() as supplied:
+        air = SoundingAir(
+            Sounding(
+                [0, 1500],
+                [295, 285],
+                [100000, 85000],
+                [0.01, 0.007],
+                [1, 3],
+                [0, 0],
+            )
+        )
+        row = air.sample(point, 1200)
+    np.testing.assert_allclose(row, [[2, 0, 0, 290, 92500, 0.0085]])
+    assert not supplied.cite().data()["works"]
+
+
+@pytest.mark.parametrize("device", ["cpu", "warp:cpu"])
+@pytest.mark.parametrize(
+    ("field", "case"),
+    [
+        (HawaiianCumulus(), "cumulus"),
+        (KidStratocumulus(), "stratocumulus"),
+        (KidSquallLine(), "squall"),
+    ],
+)
+def test_kid_density_use(field, case, device):
+    """Only the squall needs reference densities in the primitive itself."""
+    if device != "cpu":
+        pytest.importorskip("warp")
+    scope = f"flow.kid.{case}"
+    profile = f"{scope}.profile"
+    with citations.collect() as primitive:
+        field.streamfunction(375, 750, 900)
+    assert observed(primitive) == (
+        {scope, profile} if case == "squall" else {scope}
+    )
+    with citations.collect() as wind:
+        field.velocity([[375, 0, 750]], 900, device=device)
+    assert observed(wind) == {scope, profile}
+    with citations.collect() as atmosphere:
+        field.profile.sample(750)
+    assert observed(atmosphere) == {profile}
+
+
+def test_column_history_is_separate_from_its_profile():
+    """The caller can use the pulse, RICO table or a saved history alone."""
+    column = KidColumn()
+    with citations.collect() as wind:
+        history = column.history()
+    assert observed(wind) == {"flow.kid.column"}
+    assert "Hill2023Rain" in wind.cite().data()["works"]
+    with citations.collect() as profile:
+        assert column.profile.column_mass(0, 3000) == pytest.approx(3000)
+    assert observed(profile) == {"flow.kid.column.profile"}
+    with citations.collect() as replay:
+        assert history.velocity(300) == pytest.approx(2)
+    assert not observed(replay)
+
+
+def test_no_inferred_benchmark():
+    """Construction, failure, empty results and custom fields earn no use."""
+
+    class Custom(KidField):
+        name = "cumulus"
+        depth = 3000
+        duration = 3600
+
+        def section(self, x, z, time):
+            return x, np.ones_like(x), np.zeros_like(z)
+
+    with citations.collect() as run:
+        StratocumulusEddy()
+        Custom().velocity([[375, 0, 750]], 900)
+        HawaiianCumulus().velocity(np.empty((0, 3)), 0)
+        with pytest.raises(ValueError, match="outside KiD sounding"):
+            KidProfile("squall").column_mass(1000, 13000)
+    assert not observed(run)
+
+
+def test_eddy_and_wave_sources():
+    """Separate hydrostatics, steady eddy, terrain and parcel oscillation."""
+    eddy = StratocumulusEddy()
+    with citations.collect() as primitive:
+        eddy.streamfunction(0, 750)
+    assert observed(primitive) == {"flow.eddy"}
+    with citations.collect() as wind:
+        eddy.velocity([[375, 0, 750]], 0)
+    assert observed(wind) == {"flow.eddy", "flow.vocals"}
+    assert "KiDA" not in wind.cite().data()["works"]
+    with citations.collect() as wave:
+        MountainWave(10, 0.01, 5000, 1).velocity([[375, 0, 750]])
+        CirrusWave().displacement(150)
+    assert observed(wave) == {"flow.mountain", "flow.cirrus"}
+
+
+def test_controls_and_replaced_table(monkeypatch):
+    """Neither a nominal control nor a substituted table uses the shipped data."""
+    field = HawaiianCumulus()
+    with citations.collect() as controls:
+        field.controls(950)
+    assert observed(controls) == {"flow.kid.cumulus.controls"}
+    replacement = field.profile.table.copy()
+    replacement[:, 4] = 1
+    monkeypatch.setitem(field.profile.__dict__, "table", replacement)
+    with citations.collect() as wind:
+        field.velocity([[4500, 0, 1700]], 950)
+    assert observed(wind) == {"flow.kid.cumulus"}

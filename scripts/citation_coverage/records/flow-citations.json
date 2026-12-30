@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "module": "particula/flow/_citations.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "flow/methods.json",
+  "imports": [
+    "from functools import wraps",
+    "from particula._citation_guard import call_unobserved, native_real, seen_marks",
+    "from particula.citations._collection import _current, mark, suppress",
+    "from particula.flow.kinematic.kid import HawaiianCumulus, KidStratocumulus",
+    "from particula.flow.kinematic.kid_profile import KidProfile",
+    "from particula.flow.kinematic.kid_squall import KidSquallLine",
+    "from particula.flow.profiles import VocalsProfile",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module", "status": "no-independent-claim", "reason": "Imports and constants do not select a flow."}
+      ],
+      "calls": {}
+    },
+    "_finite": {
+      "decisions": [
+        {"branch": "admissible output", "status": "no-independent-claim", "reason": "Checks native real numbers and each tuple component for finite nonempty samples."}
+      ],
+      "calls": {
+        "_finite": {"status": "reviewed", "reason": "Reject empty or invalid evidence."},
+        "all": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "native_real": {"status": "reviewed", "reason": "Restrict output checks to native real values."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite inputs or results."},
+        "np.isfinite(result).all": {"status": "reviewed", "reason": "Require finite values throughout."},
+        "np.size": {"status": "reviewed", "reason": "Check for empty outputs."},
+        "type": {"status": "reviewed", "reason": "Language or container operation without source selection."}
+      }
+    },
+    "observe": {
+      "decisions": [
+        {"branch": "collection boundary", "status": "no-independent-claim", "reason": "Without active capture, call the original function. Otherwise mask nested calls and publish the selected scopes only after successful finite results."}
+      ],
+      "calls": {}
+    },
+    "observe.decorate": {
+      "decisions": [
+        {"branch": "collection boundary", "status": "no-independent-claim", "reason": "Without active capture, call the original function. Otherwise mask nested calls and publish the selected scopes only after successful finite results."}
+      ],
+      "calls": {}
+    },
+    "observe.decorate.wrapped": {
+      "decisions": [
+        {"branch": "collection boundary", "status": "no-independent-claim", "reason": "Without active capture, call the original function. Otherwise mask nested calls and publish the selected scopes only after successful finite results."}
+      ],
+      "calls": {
+        "_current": {"status": "reviewed", "reason": "Check the active owner."},
+        "_finite": {"status": "reviewed", "reason": "Reject empty or invalid evidence."},
+        "call_unobserved": {"status": "reviewed", "reason": "Isolate callbacks from a transport witness."},
+        "isinstance": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "mark": {"status": "reviewed", "reason": "Publish the selected scope."},
+        "query": {"status": "reviewed", "reason": "Call the wrapped flow method."},
+        "seen_marks": {"status": "reviewed", "reason": "Check for an open collector."},
+        "selection": {"status": "reviewed", "reason": "Resolve scopes for the concrete model."},
+        "suppress": {"status": "reviewed", "reason": "Mask incidental nested calculations."},
+        "wraps": {"status": "reviewed", "reason": "Declare fields or preserve callable metadata."}
+      }
+    },
+    "kid_profile": {
+      "decisions": [
+        {"branch": "selection", "status": "no-independent-claim", "reason": "Check concrete model or packaged table identity. Equations and data are inventoried at their numerical owners."}
+      ],
+      "calls": {
+        "profile.__dict__.get": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "type": {"status": "reviewed", "reason": "Language or container operation without source selection."}
+      }
+    },
+    "kid_section": {
+      "decisions": [
+        {"branch": "selection", "status": "no-independent-claim", "reason": "Check concrete model or packaged table identity. Equations and data are inventoried at their numerical owners."}
+      ],
+      "calls": {
+        "kid_profile": {"status": "reviewed", "reason": "Identify the loaded profile."},
+        "type": {"status": "reviewed", "reason": "Language or container operation without source selection."}
+      }
+    },
+    "kid_velocity": {
+      "decisions": [
+        {"branch": "selection", "status": "no-independent-claim", "reason": "Check concrete model or packaged table identity. Equations and data are inventoried at their numerical owners."}
+      ],
+      "calls": {
+        "kid_profile": {"status": "reviewed", "reason": "Identify the loaded profile."},
+        "kid_section": {"status": "reviewed", "reason": "Recognize the built-in section."}
+      }
+    },
+    "eddy_velocity": {
+      "decisions": [
+        {"branch": "selection", "status": "no-independent-claim", "reason": "Check concrete model or packaged table identity. Equations and data are inventoried at their numerical owners."}
+      ],
+      "calls": {
+        "type": {"status": "reviewed", "reason": "Language or container operation without source selection."}
+      }
+    }
+  }
+}

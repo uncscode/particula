@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "module": "particula/flow/kinematic/kid_squall.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "flow/methods.json",
+  "imports": [
+    "from functools import cached_property",
+    "from particula.flow._citations import kid_section, observe",
+    "from particula.flow.kinematic._kid_squall_warp import squall",
+    "from particula.flow.kinematic.kid import KidField",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module", "status": "no-independent-claim", "reason": "Imports and constants do not select a flow."}
+      ],
+      "calls": {}
+    },
+    "KidSquallLine": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "Declaring the model does not evaluate it."}
+      ],
+      "calls": {}
+    },
+    "KidSquallLine.normalization": {
+      "decisions": [
+        {"branch": "convective core", "status": "mapped", "reason": "Normalize density-weighted ascent on the original 48 levels before the second density factor. The cached scale alone does not trigger capture.", "scope": "flow.kid.squall"}
+      ],
+      "calls": {
+        "np.arange": {"status": "reviewed", "reason": "Construct the regular grid."},
+        "np.max": {"status": "reviewed", "reason": "Find the discrete core normalization."},
+        "np.minimum": {"status": "reviewed", "reason": "Apply the upper bound."},
+        "np.sin": {"status": "reviewed", "reason": "Evaluate the sine in radians."}
+      }
+    },
+    "KidSquallLine._warp_parameters": {
+      "decisions": [
+        {"branch": "dispatch", "status": "no-independent-claim", "reason": "Pass the cached core scale to the device. No launch or wind result yet."}
+      ],
+      "calls": {}
+    },
+    "KidSquallLine.section": {
+      "decisions": [
+        {"branch": "convective core", "status": "mapped", "reason": "Normalize density-weighted ascent on the original 48 levels before the second density factor. The cached scale alone does not trigger capture.", "scope": "flow.kid.squall"},
+        {"branch": "stratiform branches and shear", "status": "mapped", "reason": "Combine low descent and high ascent with the background linear and quadratic terms. KiD-A defines the exact constants.", "scope": "flow.kid.squall"},
+        {"branch": "stagger", "status": "mapped", "reason": "The primitive uses GATE model density and slope 250 m above the vertex height even when the normalization was cached.", "scope": "flow.kid.squall.profile"}
+      ],
+      "calls": {
+        "horizontal": {"status": "reviewed", "reason": "Clipped horizontal factor and derivative."},
+        "observe": {"status": "reviewed", "reason": "Wrap the host query for optional result capture."},
+        "self.profile.density": {"status": "reviewed", "reason": "Sample the configured reference density."},
+        "self.profile.density_gradient": {"status": "reviewed", "reason": "Differentiate the staggered profile."},
+        "vertical": {"status": "reviewed", "reason": "Layer envelope and derivative."}
+      }
+    },
+    "KidSquallLine.section.horizontal": {
+      "decisions": [
+        {"branch": "shapes", "status": "no-independent-claim", "reason": "Clipped sine factors and analytic derivatives in the active layers are internal to the storm section."}
+      ],
+      "calls": {
+        "abs": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "np.clip": {"status": "reviewed", "reason": "Bound the segment or active phase."},
+        "np.cos": {"status": "reviewed", "reason": "Evaluate the cosine in radians."},
+        "np.sin": {"status": "reviewed", "reason": "Evaluate the sine in radians."},
+        "np.where": {"status": "reviewed", "reason": "Select the applicable piece of the profile or forcing."}
+      }
+    },
+    "KidSquallLine.section.vertical": {
+      "decisions": [
+        {"branch": "shapes", "status": "no-independent-claim", "reason": "Clipped sine factors and analytic derivatives in the active layers are internal to the storm section."}
+      ],
+      "calls": {
+        "np.clip": {"status": "reviewed", "reason": "Bound the segment or active phase."},
+        "np.cos": {"status": "reviewed", "reason": "Evaluate the cosine in radians."},
+        "np.sin": {"status": "reviewed", "reason": "Evaluate the sine in radians."},
+        "np.where": {"status": "reviewed", "reason": "Select the applicable piece of the profile or forcing."}
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 """Steady linear Boussinesq mountain waves over a sinusoidal ridge.
 
-See Smith & Barstad (2004), J. Atmos. Sci. 61, 1377–1391, section 2,
+See Smith & Barstad (2004), J. Atmos. Sci. 61, 1377–1391, section 3,
 doi:10.1175/1520-0469(2004)061<1377:ALTOOP>2.0.CO;2. The solution assumes
 uniform cross-ridge wind and buoyancy frequency, inviscid small perturbations
 and a lower boundary linearized about z=0.
@@ -9,6 +9,8 @@ and a lower boundary linearized about z=0.
 from dataclasses import dataclass
 
 import numpy as np
+
+from particula.flow._citations import observe
 
 
 @dataclass(frozen=True)
@@ -47,12 +49,14 @@ class MountainWave:
             )
 
     @property
+    @observe("flow.mountain")
     def vertical_wavenumber_squared(self):
         """Squared vertical wavenumber (1/m²), negative for evanescence."""
         return (self.buoyancy_frequency / self.wind_speed) ** 2 - (
             2 * np.pi / self.wavelength
         ) ** 2
 
+    @observe("flow.mountain")
     def velocity(self, xyz, time=0.0, *, device="cpu"):
         """Return total east, north, and up wind (m/s) at shape (n,3) xyz (m).
 

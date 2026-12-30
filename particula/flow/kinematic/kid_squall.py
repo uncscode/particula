@@ -9,6 +9,7 @@ from functools import cached_property
 
 import numpy as np
 
+from particula.flow._citations import kid_section, observe
 from particula.flow.kinematic.kid import KidField
 
 
@@ -36,6 +37,7 @@ class KidSquallLine(KidField):
 
         return squall, (self.normalization,)
 
+    @observe(kid_section)
     def section(self, x, z, time):
         """Evaluate both storm-relative branches and the background shear."""
 

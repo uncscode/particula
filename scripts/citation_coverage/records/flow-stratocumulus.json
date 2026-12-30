@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "module": "particula/flow/kinematic/stratocumulus.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "flow/methods.json",
+  "imports": [
+    "from dataclasses import dataclass, field",
+    "from numpy.typing import ArrayLike, NDArray",
+    "from particula._citation_guard import unqualified",
+    "from particula.flow._citations import eddy_velocity, observe",
+    "from particula.flow.kinematic._stratocumulus_warp import sample",
+    "from particula.flow.profiles import VocalsProfile",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module", "status": "no-independent-claim", "reason": "Imports and constants do not select a flow."}
+      ],
+      "calls": {}
+    },
+    "StratocumulusEddy": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "Declaring the model does not evaluate it."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Declare fields or preserve callable metadata."},
+        "field": {"status": "reviewed", "reason": "Declare fields or preserve callable metadata."}
+      }
+    },
+    "StratocumulusEddy.__post_init__": {
+      "decisions": [
+        {"branch": "validation", "status": "no-independent-claim", "reason": "Validate inputs without selecting a source."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "min": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite inputs or results."},
+        "np.isfinite([self.width, self.depth, self.nominal_speed]).all": {"status": "reviewed", "reason": "Require finite values throughout."},
+        "self.profile.sample": {"status": "reviewed", "reason": "Check lid temperature with capture suppressed."}
+      }
+    },
+    "StratocumulusEddy._angles": {
+      "decisions": [
+        {"branch": "domain", "status": "no-independent-claim", "reason": "Wrap x periodically and reject points outside the floor and lid."}
+      ],
+      "calls": {
+        "(z < 0).any": {"status": "reviewed", "reason": "Reduce the domain check."},
+        "(z > self.depth).any": {"status": "reviewed", "reason": "Reduce the domain check."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize array inputs."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "Align coordinate shapes."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite inputs or results."},
+        "np.isfinite(x).all": {"status": "reviewed", "reason": "Require finite values throughout."},
+        "np.isfinite(z).all": {"status": "reviewed", "reason": "Require finite values throughout."}
+      }
+    },
+    "StratocumulusEddy.streamfunction": {
+      "decisions": [
+        {"branch": "steady mass flux", "status": "mapped", "reason": "The paper-era amplitude uses width divided by pi. The primitive in kg/m/s needs no profile.", "scope": "flow.eddy"}
+      ],
+      "calls": {
+        "np.asarray": {"status": "reviewed", "reason": "Normalize array inputs."},
+        "np.cos": {"status": "reviewed", "reason": "Evaluate the cosine in radians."},
+        "np.sin": {"status": "reviewed", "reason": "Evaluate the sine in radians."},
+        "np.where": {"status": "reviewed", "reason": "Select the applicable piece of the profile or forcing."},
+        "observe": {"status": "reviewed", "reason": "Wrap the host query for optional result capture."},
+        "self._angles": {"status": "reviewed", "reason": "Validate positions and compute phases."}
+      }
+    },
+    "StratocumulusEddy.velocity": {
+      "decisions": [
+        {"branch": "NumPy and Warp", "status": "mapped", "reason": "Analytic derivatives with opposite signs give mass fluxes. Divide by the selected dry density for m/s. No KiD startup ramp.", "scope": "flow.eddy"},
+        {"branch": "native profile", "status": "mapped", "reason": "The built-in profile supplies density directly or via the device calculation. A custom profile is not assumed to use VOCALS.", "scope": "flow.vocals"}
+      ],
+      "calls": {
+        "(z < 0).any": {"status": "reviewed", "reason": "Reduce the domain check."},
+        "(z > self.depth).any": {"status": "reviewed", "reason": "Reduce the domain check."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "isinstance": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize array inputs."},
+        "np.cos": {"status": "reviewed", "reason": "Evaluate the cosine in radians."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite inputs or results."},
+        "np.isfinite(xyz).all": {"status": "reviewed", "reason": "Require finite values throughout."},
+        "np.ndim": {"status": "reviewed", "reason": "Check scalar or array rank."},
+        "np.sin": {"status": "reviewed", "reason": "Evaluate the sine in radians."},
+        "np.where": {"status": "reviewed", "reason": "Select the applicable piece of the profile or forcing."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Initialize a zero component."},
+        "observe": {"status": "reviewed", "reason": "Wrap the host query for optional result capture."},
+        "sample": {"status": "reviewed", "reason": "Launch the matching private Warp evaluator."},
+        "self._angles": {"status": "reviewed", "reason": "Validate positions and compute phases."},
+        "self.profile.density": {"status": "reviewed", "reason": "Sample the configured reference density."}
+      }
+    }
+  }
+}
