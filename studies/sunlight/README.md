@@ -115,10 +115,20 @@ one value per cell. These already include the width.
 For sampled densities replace a cell with, for example,
 `Quadrature(350, 352, (350.1, 351.4), (0.5e-9, 1.5e-9))` from the same
 module. Supply one value per increasing node in each row, in cell order.
-Positive metre weights replace widths and must sum to the interval
-length within 10⁻¹⁴ relative for roundoff. They need to resolve the
-product. Agreement on constant density alone cannot establish that.
-Each interior boundary belongs to the cell on its right.
+Each interior boundary belongs to the cell on its right. Positive metre
+weights replace widths. Their sum must match the interval length within
+10⁻¹⁴ relative using either the shortest decimal spellings of the edges
+or the exact difference of their binary64 values. For example,
+`(351.001 - 351.0) * 1e-9` and `1e-12` both describe a 0.001 nm cell.
+The adapter scales accepted weights proportionally to the decimal width
+so a constant integrand gives the same result under either convention.
+The nodes and weights must still resolve the spectral product.
+
+The adapter rejects subnormal inputs. It sums contributions as exact
+fractions within each band and across bands before conversion to
+binary64. A tiny node contribution can therefore enter a normal band.
+Every reported band and total must be zero or positive, finite and
+normal. A large total cannot hide an unrepresentable band.
 
 The [adapter](spectral.py) checks the case against a fixed SHA-256 and
 the ledger. It keeps per-band J in s⁻¹ in fixture order and returns a

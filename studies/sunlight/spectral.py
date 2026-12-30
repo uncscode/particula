@@ -143,6 +143,15 @@ def _check_structure(spec):
     """Keep iteration order identical to the arrays in JSON provenance."""
     if type(spec) is not Spectrum:
         raise ValueError("expected a Spectrum")
+    labels = (
+        spec.kind,
+        spec.units,
+        spec.source,
+        spec.coordinates,
+        spec.angular_basis,
+    )
+    if any(type(label) is not str for label in labels):
+        raise ValueError("spectrum declarations must be built-in strings")
     if any(
         type(seq) is not tuple for seq in (spec.times_s, spec.cells, spec.flux)
     ):
@@ -166,8 +175,14 @@ def _samples(cell, left, right, integrated, final):
     if integrated:
         raise ValueError("quadrature requires density")
     weights = [_number(w) * 10**9 for w in cell.weights_m]
-    if not weights or abs(sum(weights) / (right - left) - 1) > Fraction(
-        "1e-14"
+    # Subtracting nearby binary64 endpoints can give a different width
+    # from subtracting their decimal spellings. Check each independently.
+    width = right - left
+    binary_width = Fraction(cell.right_nm) - Fraction(cell.left_nm)
+    total = sum(weights)
+    if not any(
+        abs(total / candidate - 1) <= Fraction("1e-14")
+        for candidate in (width, binary_width)
     ):
         raise ValueError("weights must integrate a constant over the cell")
     previous = None
@@ -180,7 +195,7 @@ def _samples(cell, left, right, integrated, final):
             or (previous is not None and node <= previous)
         ):
             raise ValueError("invalid quadrature node or weight")
-        yield node, weight
+        yield node, weight * width / total
         previous = node
 
 
@@ -261,9 +276,7 @@ def integrate(spec: Spectrum) -> Evidence:
     for _, row in zip(times, spec.flux, strict=True):
         rates = [Fraction(0)] * len(fixture["branch_fraction"])
         for value, (band, factor) in zip(row, factors, strict=True):
-            term = _number(value) * factor
-            _rate(term)
-            rates[band] += term
+            rates[band] += _number(value) * factor
         bands.append(tuple(map(_rate, rates)))
         totals.append(_rate(sum(rates)))
     history = {
