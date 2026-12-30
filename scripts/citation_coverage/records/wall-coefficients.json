@@ -5,7 +5,8 @@
   "topic": "chamber-loss/methods.json",
   "imports": [
     "from numpy.typing import NDArray",
-    "from particula.dynamics._loss_citations import loss_query",
+    "from particula.dynamics._loss_citations import loss_query, wall_chain",
+    "from particula.dynamics._loss_citations import wall_transport as _wall_transport",
     "from particula.particles import get_debye_function, get_diffusion_coefficient_via_system_state, get_particle_settling_velocity_via_system_state",
     "from particula.particles.properties.settling_velocity import ShapeFactor",
     "from typing import Tuple, Union",
@@ -67,7 +68,7 @@
     },
     "get_rectangle_wall_loss_coefficient": {
       "decisions": [
-        {"branch": "six faces", "status": "mapped", "reason": "Weight two vertical pairs by inverse length and width. Add the combined horizontal pair per height, using its diffusive limit at zero settling and floor-only limit at zero mixing. Eq. (31) yields s⁻¹.", "scope": "wall.rectangular"}
+        {"branch": "six faces", "status": "mapped", "reason": "Weight two vertical pairs by inverse length and width. Add the combined horizontal pair per height, using its diffusive limit at zero settling and collecting-cap limit at zero mixing. Eq. (31) yields s⁻¹.", "scope": "wall.rectangular"}
       ],
       "calls": {
         "loss_query": {"status": "reviewed", "reason": "Stage direct query evidence separately from numerical work."},
@@ -82,26 +83,28 @@
     },
     "get_spherical_wall_loss_coefficient_via_system_state": {
       "decisions": [
-        {"branch": "system state", "status": "mapped", "reason": "Compute D in m²/s and v in m/s with a settling-only shape correction. Use default air viscosity, mean free path, Knudsen and slip. Positive eddy mixing also uses mechanical mobility through D. Only intact native paths qualify.", "scope": "wall.spherical"},
+        {"branch": "system state", "status": "mapped", "reason": "Compute D in m²/s and v in m/s with a settling-only shape correction. Use default air viscosity, mean free path, Knudsen and slip. A positive kₑD uses mechanical mobility through D. A path rounded to zero earns no length or molar mass credit. Only intact native paths qualify.", "scope": "wall.spherical"},
         {"branch": "transport sources", "status": "outside-scope", "reason": "Reuse the gas and particle transport catalogs. Independent diffusion, settling and shape-factor publications remain with the transport reviews."}
       ],
       "calls": {
+        "_wall_transport": {"status": "reviewed", "reason": "Reuse active air law scopes after checking for a positive gas path. Credit mobility only for a positive eddy rate times diffusivity. Knudsen and slip queries stage their own uses."},
         "get_diffusion_coefficient_via_system_state": {"status": "reviewed", "reason": "Brownian diffusion in m²/s from kBT times slip-corrected mobility. Direct system-state queries reuse default air, Knudsen, slip and contributing mobility scopes."},
         "get_particle_settling_velocity_via_system_state": {"status": "reviewed", "reason": "Settling speed in m/s from slip-corrected Stokes drag with the supplied shape factor. Shares gas and slip inputs. Settling-specific attribution belongs to particle transport."},
         "get_spherical_wall_loss_coefficient": {"status": "reviewed", "reason": "Spherical Debye coefficient including projected-area settling."},
-        "loss_query": {"status": "reviewed", "reason": "Stage direct query evidence separately from numerical work."}
+        "wall_chain": {"status": "reviewed", "reason": "Stage direct query evidence separately from numerical work."}
       }
     },
     "get_rectangle_wall_loss_coefficient_via_system_state": {
       "decisions": [
-        {"branch": "system state", "status": "mapped", "reason": "Compute D in m²/s and v in m/s with a settling-only shape correction. Use default air viscosity, mean free path, Knudsen and slip. Positive eddy mixing also uses mechanical mobility through D. Only intact native paths qualify.", "scope": "wall.rectangular"},
+        {"branch": "system state", "status": "mapped", "reason": "Compute D in m²/s and v in m/s with a settling-only shape correction. Use default air viscosity, mean free path, Knudsen and slip. A positive kₑD uses mechanical mobility through D. A path rounded to zero earns no length or molar mass credit. Only intact native paths qualify.", "scope": "wall.rectangular"},
         {"branch": "transport sources", "status": "outside-scope", "reason": "Reuse the gas and particle transport catalogs. Independent diffusion, settling and shape-factor publications remain with the transport reviews."}
       ],
       "calls": {
+        "_wall_transport": {"status": "reviewed", "reason": "Reuse active air law scopes after checking for a positive gas path. Credit mobility only for a positive eddy rate times diffusivity. Knudsen and slip queries stage their own uses."},
         "get_diffusion_coefficient_via_system_state": {"status": "reviewed", "reason": "Brownian diffusion in m²/s from kBT times slip-corrected mobility. Direct system-state queries reuse default air, Knudsen, slip and contributing mobility scopes."},
         "get_particle_settling_velocity_via_system_state": {"status": "reviewed", "reason": "Settling speed in m/s from slip-corrected Stokes drag with the supplied shape factor. Shares gas and slip inputs. Settling-specific attribution belongs to particle transport."},
         "get_rectangle_wall_loss_coefficient": {"status": "reviewed", "reason": "Rectangular opposing-face coefficient including floor and ceiling."},
-        "loss_query": {"status": "reviewed", "reason": "Stage direct query evidence separately from numerical work."}
+        "wall_chain": {"status": "reviewed", "reason": "Stage direct query evidence separately from numerical work."}
       }
     },
     "get_cylindrical_wall_loss_coefficient": {

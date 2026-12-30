@@ -5,7 +5,7 @@
   "topic": "chamber-loss/methods.json",
   "imports": [
     "from numpy.typing import NDArray",
-    "from particula.dynamics._loss_citations import wall_rate",
+    "from particula.dynamics._loss_citations import wall_chain",
     "from particula.dynamics.properties.wall_loss_coefficient import get_rectangle_wall_loss_coefficient_via_system_state, get_spherical_wall_loss_coefficient_via_system_state",
     "from particula.dynamics.wall_loss.wall_loss_strategies import ChargedWallLossStrategy",
     "from particula.particles.properties.settling_velocity import ShapeFactor",
@@ -25,7 +25,7 @@
       ],
       "calls": {
         "get_spherical_wall_loss_coefficient_via_system_state": {"status": "reviewed", "reason": "Spherical Debye coefficient including projected-area settling."},
-        "wall_rate": {"status": "reviewed", "reason": "Stage direct query evidence separately from numerical work."}
+        "wall_chain": {"status": "reviewed", "reason": "Stage direct query evidence separately from numerical work."}
       }
     },
     "get_rectangle_wall_loss_rate": {
@@ -34,7 +34,7 @@
       ],
       "calls": {
         "get_rectangle_wall_loss_coefficient_via_system_state": {"status": "reviewed", "reason": "Rectangular opposing-face coefficient including floor and ceiling."},
-        "wall_rate": {"status": "reviewed", "reason": "Stage direct query evidence separately from numerical work."}
+        "wall_chain": {"status": "reviewed", "reason": "Stage direct query evidence separately from numerical work."}
       }
     },
     "get_charged_wall_loss_rate": {

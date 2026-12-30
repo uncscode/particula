@@ -202,3 +202,40 @@ def test_statistical_dispatch_does_not_publish_direct_query_evidence():
             dynamics.WallLoss(strategy).rate(aerosol)
         dynamics.Dilution(dynamics.DilutionStrategy(0.1)).rate(aerosol)
     assert not run.cite().snapshots()
+
+
+def test_only_representable_transport_contributes():
+    """A finite coefficient can survive a vanished gas path or mixing term."""
+    with citations.collect() as short_path:
+        result = wall.get_spherical_wall_loss_coefficient_via_system_state(
+            0.01, 1e-7, 1000.0, 1e-20, 1e308, 0.5
+        )
+    assert np.isfinite(result)
+    assert "wall.spherical" in _observed(short_path)
+    assert not {
+        "gas.mean_free_path.numpy",
+        "gas.mean_free_path.air_molar_mass",
+    } & _observed(short_path)
+    with citations.collect() as no_mixing:
+        wall.get_rectangle_wall_loss_coefficient_via_system_state(
+            5e-324, 1e-7, 1000.0, 298.0, 101325.0, (1.0, 2.0, 3.0)
+        )
+    assert "wall.rectangular" in _observed(no_mixing)
+    assert "particle.transport.mobility.numpy" not in _observed(no_mixing)
+
+
+def test_replaced_transport_withholds_chain(monkeypatch):
+    """A substitute can call unrelated methods while producing a number."""
+    from particula.particles.properties import diffusion_coefficient
+
+    def replacement(**kwargs):
+        return dilution.get_dilution_rate(0.0, 1.0)
+
+    monkeypatch.setattr(
+        diffusion_coefficient, "get_diffusion_coefficient", replacement
+    )
+    with citations.collect() as run:
+        dynamics.get_spherical_wall_loss_rate(
+            0.01, 1e-7, 1000.0, 1e6, 298.0, 101325.0, 0.5
+        )
+    assert not run.cite().snapshots()
