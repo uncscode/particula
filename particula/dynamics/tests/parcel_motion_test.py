@@ -14,6 +14,7 @@ from particula.dynamics.tests.parcel_fixtures import (  # noqa: F401
     parcel_device_fixture,
     parcel_trace_fixture,
 )
+from particula.util.constants import STANDARD_GRAVITY
 
 
 def column(trace, shape=(1, 1, 2)):
@@ -33,6 +34,25 @@ def tracer(name, cell, position):
     return Particle(
         name, cell, position, 1e-6, 1000.0, 3.0, (2e-15, 2.2e-15), -1.0
     )
+
+
+def test_short_flight_starts_at_terminal_slip(trace, device):
+    """Apply the full downward slip even in the first microsecond."""
+    particle = tracer("A", "0", (0.5, 0.5, 0.001))
+    result = advance_motion(
+        column(trace),
+        MotionState(0.0, (particle,)),
+        duration=1e-6,
+        air_velocity=(0.0, 0.0, 0.0),
+        capacity=1,
+        device=device,
+    )
+    # At 288.15 K and 101325 Pa, viscosity is 1.78930e-5 Pa s and
+    # Cunningham correction is 1.08001. The response time is 13.4 µs.
+    response_time = 2 * 1000 * (1e-6) ** 2 * 1.08001 / (9 * 1.78930e-5)
+    expected_drop = STANDARD_GRAVITY * response_time * 1e-6
+    drop = particle.position[2] - result.particles[0].position[2]
+    assert drop == pytest.approx(expected_drop, rel=1e-5, abs=0)
 
 
 def test_moving_frame_crossing_restart_and_capacity(trace, device, tmp_path):

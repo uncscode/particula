@@ -400,7 +400,18 @@ def advance_motion(
     pressure=101325.0,
     gradient=False,
 ):
-    """Advance constant air velocity per cell in a uniformly translating mesh.
+    """Move particles in a uniformly translating mesh with steady wind per cell.
+
+    In free flight a particle immediately takes the local air velocity plus
+    a downward Stokes–Cunningham terminal slip under standard Earth gravity.
+    Motion relative to the cells also subtracts the mesh velocity. The model
+    omits particle inertia and acceleration due to electric forces.
+
+    The Reynolds number check tests for creeping flow. For release from rest
+    or a change in wind, compare the flight or flow timescale with the
+    particle response time (approximately the terminal slip speed divided
+    by gravitational acceleration). A shorter step cannot recover the
+    initial acceleration.
 
     Bounds are at time zero. Boundary keys are (cell, axis, sign), with
     axis 0/1/2 and sign −1/+1. Modes are retain, periodic, open and deposit.
