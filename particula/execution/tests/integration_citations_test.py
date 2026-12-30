@@ -9,6 +9,7 @@ from particula.dynamics.chemistry.process import (
     _integrate_problem,
 )
 from particula.execution.condensation_ode import CondensationODE
+from particula.execution.forcing import EnvironmentForcing
 from particula.execution.ode import AdaptiveSolver, ODEProblem, TrialDomainError
 from particula.execution.splitting import (
     Flow,
@@ -144,3 +145,23 @@ def test_collapsed_half_steps_do_not_establish_strang():
     np.testing.assert_array_equal(
         owner.snapshot().gas.concentration, initial.gas.concentration * 0.5
     )
+
+
+@pytest.mark.parametrize("ticks", [2, 3, 4, 5])
+def test_half_steps_must_reach_the_forcing_knot(ticks):
+    """Odd tick counts overshoot or undershoot despite two advancing halves."""
+    initial, strategy = case()
+    knot = 1.0 + ticks * np.spacing(1.0)
+    table = EnvironmentForcing(
+        (0.0, knot), (298.15, 300.0), (101325.0, 101325.0), "step"
+    )
+    growth = condensation_flow("growth", strategy, forcing=table)
+    inner = SplitGroup((growth, Flow("b", lambda s, t, h: s)))
+    outer = SplitGroup((inner, Flow("c", lambda s, t, h: s)), "sequential")
+    owner = SplitSimulation(initial, outer, time=1.0, time_step=1.0)
+    with citations.collect() as run:
+        assert owner.step(2.0) == knot
+    expected = ["integration.rk23"]
+    if ticks % 2 == 0:
+        expected.extend(["splitting.sequential", "splitting.strang"])
+    assert run.cite().snapshots()[0].data()["observed"] == expected

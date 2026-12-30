@@ -15,7 +15,7 @@ Run `python -m scripts.citation_inventory --check` to check those records.
   `condensation_ode` delegates accepted steps to this controller.
   `cpu_restart` reconstructs state and controls. Only new accepted steps count.
 - `splitting` composes deterministic flows. A group needs at least two
-  children and representable component intervals for composition credit.
+  children and advancing component clocks that reach their intended endpoints.
   A later failure discards the cycle. `split_restart` restores the tree
   without advancing it. `forcing` limits the interval at environment knots.
 - Outside this directory, `recipes/analysis` computes weighted radius
