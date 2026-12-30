@@ -248,8 +248,10 @@ class LiquidVaporPartitioningStrategy(EquilibriaStrategy):
         Raises:
             TypeError: If required BAT inputs are missing or the two input
                 interfaces are mixed.
-            ValueError: If BAT input shapes or properties are invalid, or
-                if water activity is prescribed with `species_inventory`.
+            ValueError: If BAT arrays are empty or differ in length, the
+                guess has the wrong shape, species or phase properties fail
+                validation, or water activity is prescribed with
+                `species_inventory`.
             RuntimeError: If a BAT balance fails.
         """
         legacy = (
