@@ -3,9 +3,11 @@
 Low-field, constant collision-cross-section scaling gives Z proportional to
 sqrt(T)/P (Mason--Schamp with ideal-gas number density). This is not LF2013:
 image forces, hydration and three-body trapping are omitted. The transition
-fit is equation (5) of Gopalakrishnan and Hogan (2012),
-https://doi.org/10.1103/PhysRevE.85.026410. For the mobility relation see the
-primary interlaboratory study https://doi.org/10.1021/acs.analchem.7b01729.
+fit uses Gopalakrishnan and Hogan (2011), Eq. (14),
+https://doi.org/10.1080/02786826.2011.601775, with the Coulomb limits and
+scaling in their 2012 paper, https://doi.org/10.1103/PhysRevE.85.026410.
+Stow et al., Eq. (1), https://doi.org/10.1021/acs.analchem.7b01729,
+gives the low-field relation used to scale the supplied mobility.
 """
 
 import warnings
