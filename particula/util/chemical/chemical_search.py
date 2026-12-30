@@ -3,8 +3,9 @@
 from difflib import SequenceMatcher, get_close_matches
 from threading import Lock
 
-from particula._citation_guard import seen_marks, unqualified
+from particula._citation_guard import unqualified
 from particula.util.chemical import thermo_import
+from particula.util.chemical._capture import observing
 from particula.util.chemical.thermo_import import (
     CHEMICALS_AVAILABLE,
     CAS_from_any,
@@ -42,7 +43,7 @@ def get_chemical_search(identifier: str) -> str:
         - [Sequence matching](https://docs.python.org/3/library/difflib.html)
     """
     result, scope = _resolve(identifier)
-    if scope and seen_marks() is not None and type(identifier) is str:
+    if scope and observing(identifier):
         from particula.citations._collection import mark
 
         mark(scope)
@@ -68,7 +69,7 @@ def _resolve(identifier):
     if CAS_from_any is not None:
         try:
             if CAS_from_any(identifier):
-                if CAS_from_any is thermo_import.CAS_from_any:
+                if CAS_from_any is thermo_import._ORIGINAL_RESOLVER:
                     return identifier, "util.chemical.exact"
                 return identifier, None
         except ValueError:
@@ -89,7 +90,7 @@ def _resolve(identifier):
         ]
         matches = _closest_name(identifier, candidates)
         if matches:
-            if get_pubchem_db is thermo_import.get_pubchem_db:
+            if get_pubchem_db is thermo_import._ORIGINAL_DATABASE:
                 return matches[0], "util.chemical.fuzzy"
             return matches[0], None
     return "No Match", None

@@ -5,8 +5,9 @@
   "topic": "util/methods.json",
   "imports": [
     "from . import thermo_import",
+    "from ._capture import observing",
     "from .thermo_import import Chemical",
-    "from particula._citation_guard import seen_marks, unqualified",
+    "from particula._citation_guard import unqualified",
     "from particula.citations._collection import mark",
     "from typing import Dict"
   ],
@@ -24,8 +25,7 @@
       "calls": {
         "_properties": {"status": "reviewed", "reason": "Build the complete record under suppression."},
         "mark": {"status": "reviewed", "reason": "Publish the selected scope to the active owner."},
-        "seen_marks": {"status": "reviewed", "reason": "Check for a collection before doing evidence work."},
-        "type": {"status": "reviewed", "reason": "Check the native representation."}
+        "observing": {"status": "reviewed", "reason": "Require opt-in capture and a nonblank string before recording a lookup."}
       }
     },
     "_properties": {

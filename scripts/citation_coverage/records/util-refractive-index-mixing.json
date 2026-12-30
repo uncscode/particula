@@ -18,7 +18,7 @@
     },
     "get_effective_refractive_index": {
       "decisions": [
-        {"branch": "calculated mixture", "status": "pending", "scope": "util.mixing.direct_index", "reason": "Finite real or complex scalar inputs and two positive finite volumes in common units yield a dimensionless index. The scope identifies the arithmetic alone. Physical applicability and a publication for this direct-m transform remain unverified. Liu and Daum (2008), DOI 10.1016/j.jaerosci.2008.06.006, is background only."},
+        {"branch": "calculated mixture", "status": "pending", "scope": "util.mixing.direct_index", "reason": "Record a finite dimensionless result only for finite real or complex scalar indices and two positive finite volumes in common units. A singular transform such as m = -2 supplies no evidence. The scope identifies the arithmetic alone. Physical applicability and a publication for this direct-m transform remain unverified. Liu and Daum (2008), DOI 10.1016/j.jaerosci.2008.06.006, is background only."},
         {"branch": "supplied or ineligible", "status": "outside-scope", "reason": "Using an existing value bypasses the helper. Nonpositive volumes, nonfinite inputs, totals or results, arrays, overloaded arithmetic and exceptions contribute no scope. The separate optics implementation belongs to #2111."}
       ],
       "calls": {

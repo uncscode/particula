@@ -50,6 +50,10 @@ def test_complex_mixture_and_noncontributing_calls():
         assert util.get_reduced_value(3, 6) == 2
         assert np.isnan(mix(np.nan, 1.33, 1, 1))
         mix(1.5, 1.33, -1, 2)
+        mix(1.5, 1.33, 0, 1)
+        mix(1.5, 1.33, True, True)
+        mix(1.5, 1.33, 1e308, 1e308)
+        mix(np.array([1.5]), 1.33, 1, 2)
         with pytest.raises(ZeroDivisionError):
             mix(1.5, 1.33, 0, 0)
     assert not other.cite().snapshots()
@@ -118,4 +122,58 @@ def test_missing_and_replaced_backends(monkeypatch):
         monkeypatch.setattr(chemical_vapor_pressure, "Chemical", None)
         with pytest.raises(ImportError):
             util.get_chemical_vapor_pressure("water", 300)
+    assert not run.cite().snapshots()
+
+
+def test_implicit_conversions_are_not_lookup_evidence():
+    """Preserve permissive conversions without citing opaque inputs."""
+    pytest.importorskip("thermo")
+
+    class Temperature:
+        def __float__(self):
+            util.get_effective_refractive_index(1.5, 1.33, 1, 2)
+            return 298.15
+
+    pressure = util.get_chemical_vapor_pressure
+    for raw in (True, np.array([True]), "298.15", Temperature()):
+        reference = pressure("water", raw)
+        with citations.collect() as run:
+            np.testing.assert_array_equal(pressure("water", raw), reference)
+        assert not run.cite().snapshots()
+    with citations.collect() as valid:
+        pressure("water", [[298.15, 300]])
+    assert _observed(valid) == {"util.chemical.vapor_pressure"}
+
+
+def test_blank_names_and_replaced_providers(monkeypatch):
+    """Blank names and replacement lookups cannot identify a source."""
+    from types import SimpleNamespace
+
+    from particula.util.chemical import (
+        chemical_search,
+        chemical_surface_tension,
+        thermo_import,
+    )
+
+    monkeypatch.setattr(chemical_search, "CHEMICALS_AVAILABLE", True)
+    monkeypatch.setattr(chemical_search, "get_pubchem_db", None)
+    if chemical_search.CAS_from_any is not None:
+        with citations.collect() as blank:
+            for query in ("", "   "):
+                util.get_chemical_search(query)
+        assert not blank.cite().snapshots()
+
+    def resolver(name):
+        return "fake"
+
+    def chemical(name):
+        return SimpleNamespace(SurfaceTension=lambda **kwargs: 0.05)
+
+    for module in (thermo_import, chemical_search):
+        monkeypatch.setattr(module, "CAS_from_any", resolver)
+    for module in (thermo_import, chemical_surface_tension):
+        monkeypatch.setattr(module, "Chemical", chemical)
+    with citations.collect() as run:
+        assert util.get_chemical_search("water") == "water"
+        assert util.get_chemical_surface_tension("water", 300) == 0.05
     assert not run.cite().snapshots()

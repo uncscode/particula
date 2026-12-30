@@ -59,6 +59,7 @@ def get_chemical_vapor_pressure(
         "util.chemical.vapor_pressure",
         Chemical,
         chemical_identifier,
+        temperature,
         temps,
         result,
     )
