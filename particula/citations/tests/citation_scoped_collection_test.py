@@ -4,10 +4,11 @@ import asyncio
 import multiprocessing
 import subprocess
 import sys
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from contextvars import copy_context
 
 import pytest
+
 from particula import citations
 from particula.citations._collection import (
     attempt,
@@ -97,8 +98,11 @@ def test_worker_merge_and_explicit_link(tmp_path):
     with citations.collect() as parent:
         with ThreadPoolExecutor() as pool:
             a = pool.submit(copy_context().run, worker, "thread").result()
-        with multiprocessing.get_context("spawn").Pool(1) as pool:
-            b = pool.apply(worker, ("process",))
+        # Surface a broken spawn worker instead of waiting for a lost task.
+        with ProcessPoolExecutor(
+            max_workers=1, mp_context=multiprocessing.get_context("spawn")
+        ) as pool:
+            b = pool.submit(worker, "process").result()
         mark("consumer")
     assert leaves(parent) == ["consumer"]
     assert len(citations.combine(a, b, parent.cite()).snapshots()) == 3

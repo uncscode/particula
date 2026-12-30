@@ -2,6 +2,7 @@
 
 import numpy as np
 import pytest
+
 from particula import citations, util
 from particula.optics import get_mie_efficiencies
 

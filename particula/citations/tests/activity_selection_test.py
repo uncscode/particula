@@ -2,6 +2,7 @@
 
 import numpy as np
 import pytest
+
 from particula import citations
 from particula.activity import (
     get_activity_phase_separation_indices,

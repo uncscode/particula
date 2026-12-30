@@ -140,9 +140,10 @@ def test_cli_launcher(tmp_path, monkeypatch):
     from particula.remote._records import ComputeError
 
     prefix = tmp_path / ("conda prefix " + "a" * 125) / ("b" * 125)
-    prefix.mkdir(parents=True)
-    interpreter = prefix / "python"
-    interpreter.symlink_to(sys.executable)
+    # A bare link to a copied venv interpreter loses its pyvenv.cfg and
+    # may fail to locate the standard library before the CLI double runs.
+    venv.EnvBuilder(symlinks=True, with_pip=False).create(prefix)
+    interpreter = prefix / "bin/python"
     monkeypatch.setattr(sys, "executable", str(interpreter))
     fallback = tmp_path / "colab"
     fallback.write_text("#!/bin/sh\nexit 1\n")

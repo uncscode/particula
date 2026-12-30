@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 import numpy.testing as npt
 import pytest
+from particula_docs import documentation_path
 
 EXAMPLE_PATH = (
     Path(__file__).resolve().parents[1]
@@ -133,9 +134,7 @@ def test_cpu_dilution_example_main_reports_all_domains(capsys) -> None:
 
 def test_material_vapor_guide():
     """The material exchanges only with the vapor during the room flush."""
-    guide = (
-        Path(__file__).resolve().parents[1] / "docs/guide/processes/dilution.md"
-    )
+    guide = documentation_path() / "guide/processes/dilution.md"
     section = guide.read_text(encoding="utf-8").split(
         "## Let a material release vapor"
     )[1]
