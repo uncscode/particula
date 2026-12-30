@@ -36,6 +36,18 @@ _RULES: dict[tuple[type, object], str] = {}
 _results: ContextVar[frozenset] = ContextVar("native_composite_results")
 
 
+class _ShearTerms(NamedTuple):
+    """A confirmed off-diagonal contribution or entries awaiting rounding."""
+
+    off_diagonal: bool = False
+    values: np.ndarray | None = None
+
+    def survives(self):
+        return self.off_diagonal or (
+            self.values is not None and float(self.values.max(initial=0)) > 0
+        )
+
+
 class _PendingRates(NamedTuple):
     kernel: ReferenceType
     results: frozenset
@@ -44,38 +56,7 @@ class _PendingRates(NamedTuple):
     loss_scope: str | None = None
     empty_gain: bool = False
     vacant: bool = False
-    shear_peaks: tuple | None = None
-
-
-def _shear_peaks(matrix):
-    """Return the largest diagonal and off-diagonal shear entries."""
-    # Each native shear term increases with the sum of the radii. The
-    # largest radius therefore occurs in both maximizing pairs, even
-    # with ties. Keep the pair indices in case a callback reorders bins.
-    i = matrix.diagonal().argmax()
-    row = matrix[i]
-    peaks = [((i, i), row[i])]
-    if row.size > 1:
-        if i and (i == row.size - 1 or row[:i].max() >= row[i + 1 :].max()):
-            j = row[:i].argmax()
-        else:
-            j = i + 1 + row[i + 1 :].argmax()
-        peaks.append(((min(i, j), max(i, j)), row[j]))
-    return tuple(peaks)
-
-
-def _sum_shear_peaks(children, dtype, exclude_self_pairs):
-    """Only add entries witnessed at the same material pair."""
-    totals = {}
-    with np.errstate(all="ignore"):
-        for peaks in children:
-            for pair, value in peaks:
-                if exclude_self_pairs and pair[0] == pair[1]:
-                    continue
-                totals[pair] = dtype.type(
-                    totals.get(pair, dtype.type(0)) + value
-                )
-    return tuple(totals.items())
+    shear: _ShearTerms | None = None
 
 
 class _ChildResults:
@@ -83,19 +64,53 @@ class _ChildResults:
 
     def __init__(self):
         self.entries = set()
-        self.peaks = []
+        self.shear = None
+        self.dtype = None
+
+    def _add_shear(self, terms):
+        if self.shear is None or terms.off_diagonal:
+            self.shear = _ShearTerms(terms.off_diagonal)
+        if self.shear.off_diagonal or terms.values is None:
+            return
+        # Only borderline terms need a subtotal. Reproduce the sum's
+        # in-place dtype and order at each pair, even if a sibling or
+        # callback changed the order of the particle radii.
+        with np.errstate(all="ignore"):
+            if self.shear.values is None:
+                self.shear = _ShearTerms(values=terms.values.astype(self.dtype))
+            else:
+                np.add(self.shear.values, terms.values, out=self.shear.values)
 
     def record(self, cls, uses, matrix):
         if type(matrix) is not np.ndarray or matrix.dtype.kind != "f":
             _unqualified.set(True)
-        elif cls is TurbulentShearCoagulationStrategy and uses is not None:
-            self.peaks.append(_shear_peaks(matrix))
-            return
+        else:
+            if self.dtype is None:
+                self.dtype = matrix.dtype
+            if (
+                cls is TurbulentShearCoagulationStrategy
+                and type(uses) is frozenset
+            ):
+                # One positive off-diagonal entry suffices, since shear
+                # is nonnegative and the mask removes only self-pairs.
+                if matrix.shape[0] > 1 and float(matrix[0, 1]) > 0:
+                    self._add_shear(_ShearTerms(off_diagonal=True))
+                elif np.any(matrix):
+                    self._add_shear(_ShearTerms(values=matrix))
+                else:
+                    self._add_shear(_ShearTerms())
+                return
         self.entries.add((cls, uses))
 
-    def include(self, nested):
-        if nested.shear_peaks is not None:
-            self.peaks.append(nested.shear_peaks)
+    def include(self, nested, result):
+        if (
+            type(result) is np.ndarray
+            and result.dtype.kind == "f"
+            and self.dtype is None
+        ):
+            self.dtype = result.dtype
+        if nested.shear is not None:
+            self._add_shear(nested.shear)
         self.entries.update(
             (cls, target)
             for cls, target in nested.results
@@ -105,26 +120,18 @@ class _ChildResults:
 
     def pending(self, result, exclude_self_pairs):
         """Apply the material mask before restoring vacant slots."""
-        peaks = None
         if result.shape == (1, 1) and exclude_self_pairs:
             self.entries.clear()
-        elif self.peaks and result.dtype.kind == "f":
+            self.shear = None
+        elif self.shear is not None:
             from particula.execution._cpu_citations import _SHEAR_KERNEL_USES
 
-            # Use the actual masked sum for shear alone. In a mixed sum,
-            # other terms cannot prove that shear survives conversion.
-            peaks = _sum_shear_peaks(
-                self.peaks, result.dtype, exclude_self_pairs
-            )
-            survives = (
-                any(float(value) > 0 for _, value in peaks)
-                if self.entries
-                else float(result.max(initial=0)) > 0
-            )
-            uses = _SHEAR_KERNEL_USES if survives else frozenset()
+            if exclude_self_pairs and self.shear.values is not None:
+                np.fill_diagonal(self.shear.values, 0)
+            uses = _SHEAR_KERNEL_USES if self.shear.survives() else frozenset()
             self.entries.add((TurbulentShearCoagulationStrategy, uses))
         return _PendingRates(
-            ref(result), frozenset(self.entries), shear_peaks=peaks
+            ref(result), frozenset(self.entries), shear=self.shear
         )
 
 
@@ -182,7 +189,7 @@ class KernelScope:
         _custom_net_rate.reset(self._custom_token)
         pending = _pending.get()
         self.witness = pending.kernel if self.nested and pending else None
-        self.shear_peaks = pending.shear_peaks if pending else None
+        self.shear = pending.shear if pending else None
         results = self.results = (
             pending.results if self.nested and pending else _results.get()
         )
@@ -395,7 +402,7 @@ def _execute_child(
             or result.dtype.kind != "f"
         ):
             _unqualified.set(True)
-        results.include(nested)
+        results.include(nested, result)
         return result
     if (
         (
@@ -454,7 +461,7 @@ def _execute_child(
         )
     ):
         _unqualified.set(True)
-    results.entries.add(
-        (type(strategy), target if type(target) is FunctionType else None)
+    results.record(
+        type(strategy), target if type(target) is FunctionType else None, result
     )
     return result

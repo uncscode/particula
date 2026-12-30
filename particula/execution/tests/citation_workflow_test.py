@@ -421,13 +421,15 @@ def test_shear_underflows_only_in_native_kernel_conversion():
     )
     assert np.count_nonzero(diagonal.kernel(*args)) == 1
     brownian = dynamics.BrownianCoagulationStrategy("discrete")
-    masked = dynamics.CombineCoagulationStrategy([brownian, diagonal])
-    with citations.collect() as masked_query:
-        masked.kernel(*args, exclude_self_pairs=True)
-    observed = masked_query.cite().snapshots()[0].data()["observed"]
-    assert "coagulation.brownian.kernel.optimized" in observed
-    assert "coagulation.shear.kernel" not in observed
-    assert "gas.viscosity.kinematic" not in observed
+    nested_diagonal = dynamics.CombineCoagulationStrategy([diagonal])
+    for terms in ([brownian, diagonal], [nested_diagonal, brownian]):
+        masked = dynamics.CombineCoagulationStrategy(terms)
+        with citations.collect() as masked_query:
+            masked.kernel(*args, exclude_self_pairs=True)
+        observed = masked_query.cite().snapshots()[0].data()["observed"]
+        assert "coagulation.brownian.kernel.optimized" in observed
+        assert "coagulation.shear.kernel" not in observed
+        assert "gas.viscosity.kinematic" not in observed
     combined = dynamics.CombineCoagulationStrategy(children)
     with citations.collect() as pair:
         actual = combined.kernel(*args)
@@ -450,6 +452,11 @@ def test_shear_underflows_only_in_native_kernel_conversion():
     # leaves the shear-only sum and its evidence unchanged.
     args[0].masses[:] = args[0].masses[:, -1:, :]
     assert not settling.kernel(*args).any()
+    # A float64 first child narrows each addition separately.
+    narrow = dynamics.CombineCoagulationStrategy([settling, *children])
+    with citations.collect() as narrow_query:
+        assert not narrow.kernel(*args).any()
+    assert not narrow_query.cite().snapshots()
     nested = dynamics.CombineCoagulationStrategy([children[0], settling])
     for terms in ([*children, settling], [nested, children[1]]):
         mixed = dynamics.CombineCoagulationStrategy(terms)
@@ -468,9 +475,14 @@ def test_shear_underflows_only_in_native_kernel_conversion():
     reason="Requires extended precision for the shear controls",
 )
 @pytest.mark.parametrize("mixed", [False, True])
-def test_shear_peaks_must_refer_to_the_same_pair(mixed):
+@pytest.mark.parametrize("survives", [False, True])
+def test_shear_terms_must_refer_to_the_same_pair(mixed, survives):
     """An underflow callback moves the largest bin between evaluations."""
     particles = state.__wrapped__().particles
+    if survives:
+        # Every aligned sum reaches 0.54 of the smallest subnormal,
+        # even though each child's largest term is only 0.30.
+        particles.masses[:] = np.linspace(6.4e-20, 8e-20, 4)[None, :, None]
     args = particles, 298.15, 101325.0
     density = np.float64(1e305)
     shear = dynamics.TurbulentShearCoagulationStrategy
@@ -497,11 +509,18 @@ def test_shear_peaks_must_refer_to_the_same_pair(mixed):
         result = combined.kernel(*args)
     assert events[:2] == ["underflow", "underflow"]
     np.testing.assert_array_equal(particles.masses, original)
-    if mixed:
+    if survives:
+        assert result.diagonal().min() == smallest
+        assert (
+            "coagulation.shear.kernel"
+            in query.cite().snapshots()[0].data()["observed"]
+        )
+    elif mixed:
         np.testing.assert_array_equal(result, settling.kernel(*args))
     else:
         assert not result.any()
-    assert not query.cite().snapshots()
+    if not survives:
+        assert not query.cite().snapshots()
 
 
 def test_substituted_shear_pair_cannot_claim_native_credit(monkeypatch):
