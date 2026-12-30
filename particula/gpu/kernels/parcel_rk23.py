@@ -601,3 +601,7 @@ def run_adaptive_parcel(
         initial,
         ParcelStepStatistics(accepted, rejected, smallest, largest, evaluated),
     )
+
+
+# Preserve the host entry point for observed parcel attribution.
+_NATIVE_ADAPTIVE = run_adaptive_parcel

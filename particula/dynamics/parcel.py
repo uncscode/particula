@@ -231,7 +231,7 @@ def _equilibrium(radius, dry_radius, temperature, kappa, *, water_r3=None):
     return activity * kelvin
 
 
-def _initial_radii(initial):
+def _initial_radii(initial, *, observe=False):
     dry = np.asarray(initial.dry_radius, dtype=np.float64)
     number = np.asarray(initial.number, dtype=np.float64)
     if dry.ndim != 1 or dry.shape != number.shape or not dry.size:
@@ -271,7 +271,7 @@ def _initial_radii(initial):
         return dry.copy()
     # Omitting the Kelvin factor gives an upper bound on the equilibrium root.
     upper = np.cbrt(1 + initial.kappa * rh / (1 - rh))
-    return np.array(
+    wet = np.array(
         [
             rd
             * brentq(
@@ -286,6 +286,9 @@ def _initial_radii(initial):
             for rd in dry
         ]
     )
+    if observe:
+        _record_initial()
+    return wet
 
 
 @dataclass(frozen=True)
@@ -394,12 +397,13 @@ _FACTORS = _equilibrium_factors
 _EQUILIBRIUM = _equilibrium
 _INITIAL = _initial_radii
 _ROOT = brentq
+_SATURATION = _saturation_pressure
 
 
-def _record_initial(initial):
+def _record_initial():
     if (
         seen_marks() is not None
-        and initial.vapor > 0
+        and _saturation_pressure is _SATURATION
         and _initial_radii is _INITIAL
         and _equilibrium is _EQUILIBRIUM
         and _equilibrium_factors is _FACTORS
@@ -516,7 +520,6 @@ def _cpu_reference(
         initial,
     )
     evidence.water(
-        initial,
         phase_exchange,
         mass_accommodation,
         thermal_accommodation,
@@ -747,8 +750,7 @@ def run_parcel(
     )
     initial.dry_radius.setflags(write=False)
     initial.number.setflags(write=False)
-    wet = _initial_radii(initial)
-    _record_initial(initial)
+    wet = _initial_radii(initial, observe=True)
     if adaptive is not None and not isinstance(
         adaptive, (ParcelRK23, ParcelROS3)
     ):
@@ -774,7 +776,12 @@ def run_parcel(
     elif device == "warp:cpu" or device == "cuda" or device.startswith("cuda:"):
         warp_device = "cpu" if device == "warp:cpu" else device
         if adaptive is None:
-            from particula.gpu.kernels.parcel import run_warp_parcel
+            from particula.gpu.kernels.parcel import (
+                _NATIVE_FIXED,
+                run_warp_parcel,
+            )
+
+            native = run_warp_parcel is _NATIVE_FIXED
 
             result = run_warp_parcel(
                 initial,
@@ -786,7 +793,12 @@ def run_parcel(
                 phase_exchange,
             )
         else:
-            from particula.gpu.kernels.parcel_rk23 import run_adaptive_parcel
+            from particula.gpu.kernels.parcel_rk23 import (
+                _NATIVE_ADAPTIVE,
+                run_adaptive_parcel,
+            )
+
+            native = run_adaptive_parcel is _NATIVE_ADAPTIVE
 
             result = run_adaptive_parcel(
                 initial,
@@ -798,7 +810,7 @@ def run_parcel(
                 phase_exchange,
                 adaptive,
             )
-        evidence.water(initial, phase_exchange, None, None)
+        evidence.water(phase_exchange, None, None, native_solver=native)
     else:
         raise ValueError(f"unsupported parcel device {device!r}")
     if (

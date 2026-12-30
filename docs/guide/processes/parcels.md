@@ -212,7 +212,9 @@ information about the origin of that power.
 
 If you calculate shortwave heating with `get_statistical_heating` from
 `particula.dynamics.statistical_heating`, include that call in the same
-block to record the layer energy balance and the optical methods used.
+block to record the optical methods used. The layer energy balance
+receives credit only when an absorbing layer gains energy. A dark or
+lossless column can still return optical diagnostics.
 To impose its temperature tendency in K/s on this parcel, multiply it by
 the parcel heat capacity of 1005 J/(kg dry air K). Passing a saved rate
 alone leaves those references out. Likewise, replay can credit new water

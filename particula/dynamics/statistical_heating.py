@@ -4,6 +4,7 @@ from typing import NamedTuple
 
 import numpy as np
 
+from particula._citation_guard import seen_marks
 from particula.dynamics import _parcel_citations as evidence
 from particula.optics.column import SpectralColumn
 from particula.optics.radiative_transfer import ShortwaveFlux, solve_shortwave
@@ -100,9 +101,19 @@ def get_statistical_heating(
     flux = solve_shortwave(column, sun, surface, streams=streams)
     depth = -np.diff(column.interface_height_m)
     power = np.empty_like(capacity)
-    power[order] = flux.integrate(flux.absorption) / depth
+    absorbed = flux.absorption
+    power[order] = flux.integrate(absorbed) / depth
     rate = power / capacity
     if not np.all(np.isfinite(rate)):
         raise FloatingPointError("unresolved layer heating rate")
-    evidence.record("heating.layer")
+    # A conservative band can leave a positive flux residual at roundoff.
+    # Require an absorbing population in the same illuminated layer and band.
+    if seen_marks() is not None and np.any(
+        (power[order, None] > 0)
+        & (absorbed > 0)
+        & (population.absorption[order] > 0)
+        & (column.single_scattering_albedo < 1)
+        & (column.optical_depth > 0)
+    ):
+        evidence.record("heating.layer")
     return StatisticalHeating(flux, power, rate)

@@ -15,6 +15,7 @@
     "from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity",
     "from particula.gas.properties.mean_free_path import _DEFAULT_USES as PATH",
     "from particula.gpu.kernels.parcel_motion import arrivals, displace",
+    "from particula.particles.properties import settling_velocity",
     "from particula.particles.properties.settling_velocity import get_particle_settling_velocity_via_system_state",
     "from pathlib import Path",
     "import hashlib",
@@ -27,7 +28,9 @@
       "decisions": [
         {"branch": "module", "status": "no-independent-claim", "reason": "Imports and constants do not run a parcel or heating calculation."}
       ],
-      "calls": {}
+      "calls": {
+        "vars": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
     },
     "Particle": {
       "decisions": [
@@ -271,12 +274,16 @@
         {"branch": "terminal slip", "status": "mapped", "reason": "Use the Stokes speed with Cunningham slip in m/s and negligible buoyancy. Require creeping flow. Mask setup and release the method only after a successful nonempty migration.", "scope": "parcel.motion"}
       ],
       "calls": {
+        "_SETTLING_HELPERS.items": {"status": "reviewed", "reason": "Delegate to _SETTLING_HELPERS.items under the enclosing branch decision."},
         "all": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "any": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "float": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "record": {"status": "reviewed", "reason": "Stage, filter or publish observations within the owning result."},
         "seen_marks": {"status": "reviewed", "reason": "Stage, filter or publish observations within the owning result."},
-        "speed.values": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+        "speed.values": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "vars": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "vars(settling_velocity).get": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
       }
     },
     "advance_motion": {

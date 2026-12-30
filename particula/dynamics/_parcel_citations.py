@@ -4,7 +4,7 @@ from functools import wraps
 
 import numpy as np
 
-from particula._citation_guard import seen_marks
+from particula._citation_guard import native_real, seen_marks
 
 
 def accepted(*dependencies):
@@ -83,15 +83,19 @@ def multivapor(result, enabled, native_conductivity):
             record("gas.thermal_conductivity")
 
 
-def water(initial, exchange, mass, thermal, *, native_growth=True):
+def water(exchange, mass, thermal, *, native_solver=True, native_growth=True):
     """Distinguish the integrated budgets from optional phase exchange."""
-    if seen_marks() is None:
+    if seen_marks() is None or not native_solver:
         return
     record("parcel.thermodynamics", "gas.vapor_pressure.clausius_clapeyron")
     if (
         native_growth
-        and (exchange is True or (type(exchange) is np.bool_ and exchange))
-        and np.any(initial.number > 0)
+        and (
+            exchange is True
+            or type(exchange) is np.bool_
+            or native_real(exchange)
+        )
+        and exchange
     ):
         growth()
         if mass is not None:

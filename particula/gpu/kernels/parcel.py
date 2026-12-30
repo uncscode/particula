@@ -309,3 +309,7 @@ def run_warp_parcel(
         sensitivity,
         initial,
     )
+
+
+# Preserve the host entry point for observed parcel attribution.
+_NATIVE_FIXED = run_warp_parcel

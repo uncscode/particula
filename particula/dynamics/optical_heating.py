@@ -329,7 +329,8 @@ class OpticalHeating(BoxProcess):
             if (
                 seen_marks() is not None
                 and time_step > 0
-                and np.any(absorbed > 0)
+                and _native(self)
+                and np.any(absorbed * time_step > 0)
             ):
                 illuminated()
         water_index = self.water_material
