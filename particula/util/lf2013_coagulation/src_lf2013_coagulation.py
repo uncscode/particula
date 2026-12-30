@@ -4,6 +4,9 @@ import os
 
 import numpy as np
 
+from particula._citation_guard import native_real, seen_marks, unqualified
+from particula.citations._collection import mark
+
 # flake8: noqa: C901
 # pylint: disable=too-many-positional-arguments, too-many-arguments, too-many-locals, too-many-branches
 # pylint: disable=possibly-used-before-assignment, too-many-positional-arguments
@@ -18,6 +21,45 @@ def lf2013_coag_full(
     radius_vals=None,
 ):
     """Calculate ion--particle coagulation according to lf2013."""
+    rates = _evaluate(
+        ion_type,
+        particle_type,
+        temperature_val,
+        pressure_val,
+        charge_vals,
+        radius_vals,
+    )
+    if seen_marks() is not None and _has_fit(
+        rates, particle_type, temperature_val, pressure_val
+    ):
+        mark("ion.attachment.lf2013.raw")
+    return rates
+
+
+@unqualified
+def _has_fit(rates, particle_type, temperature, pressure):
+    """Check returned lanes only, excluding unsupported polystyrene states."""
+    if type(particle_type) is not str or not all(
+        native_real(x) and np.ndim(x) == 0 for x in (temperature, pressure)
+    ):
+        return False
+    if particle_type == "polystyrene" and (
+        temperature != 298.15 or pressure != 101325
+    ):
+        return False
+    return any(np.any(np.isfinite(rate) & (rate > 0)) for rate in rates)
+
+
+@unqualified
+def _evaluate(
+    ion_type,
+    particle_type,
+    temperature_val,
+    pressure_val,
+    charge_vals,
+    radius_vals,
+):
+    """Evaluate the legacy power sums without observing intermediate rows."""
     if charge_vals is not None and (
         max(charge_vals) > 100 or min(charge_vals) < -100
     ):

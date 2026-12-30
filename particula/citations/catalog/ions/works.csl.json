@@ -1,0 +1,70 @@
+[
+  {
+    "id": "LopezYglesias2013Flux",
+    "type": "article-journal",
+    "title": "Ion–Aerosol Flux Coefficients and the Steady-State Charge Distribution of Aerosols in a Bipolar Ion Environment",
+    "author": [
+      {"family": "López-Yglesias", "given": "Xerxes"},
+      {"family": "Flagan", "given": "Richard C."}
+    ],
+    "issued": {"date-parts": [[2013, 4, 8]]},
+    "container-title": "Aerosol Science and Technology",
+    "volume": "47",
+    "issue": "6",
+    "page": "688-704",
+    "DOI": "10.1080/02786826.2013.783684"
+  },
+  {
+    "id": "Stow2017Mobility",
+    "type": "article-journal",
+    "title": "An Interlaboratory Evaluation of Drift Tube Ion Mobility–Mass Spectrometry Collision Cross Section Measurements",
+    "author": [
+      {"family": "Stow", "given": "Sarah M."},
+      {"family": "Causon", "given": "Tim J."},
+      {"family": "Zheng", "given": "Xueyun"},
+      {"family": "Kurulugama", "given": "Ruwan T."},
+      {"family": "Mairinger", "given": "Teresa"},
+      {"family": "May", "given": "Jody C."},
+      {"family": "Rennie", "given": "Emma E."},
+      {"family": "Baker", "given": "Erin S."},
+      {"family": "Smith", "given": "Richard D."},
+      {"family": "McLean", "given": "John A."},
+      {"family": "Hann", "given": "Stephan"},
+      {"family": "Fjeldsted", "given": "John C."}
+    ],
+    "issued": {"date-parts": [[2017, 8, 16]]},
+    "container-title": "Analytical Chemistry",
+    "volume": "89",
+    "issue": "17",
+    "page": "9048-9055",
+    "DOI": "10.1021/acs.analchem.7b01729"
+  },
+  {
+    "id": "Gillespie1977Exact",
+    "type": "article-journal",
+    "title": "Exact stochastic simulation of coupled chemical reactions",
+    "author": [{"family": "Gillespie", "given": "Daniel T."}],
+    "issued": {"date-parts": [[1977, 12]]},
+    "container-title": "The Journal of Physical Chemistry",
+    "volume": "81",
+    "issue": "25",
+    "page": "2340-2361",
+    "DOI": "10.1021/j100540a008"
+  },
+  {
+    "id": "ZaunerWieczorek2022Recombination",
+    "type": "article-journal",
+    "title": "The ion–ion recombination coefficient α: comparison of temperature- and pressure-dependent parameterisations for the troposphere and stratosphere",
+    "author": [
+      {"family": "Zauner-Wieczorek", "given": "Marcel"},
+      {"family": "Curtius", "given": "Joachim"},
+      {"family": "Kürten", "given": "Andreas"}
+    ],
+    "issued": {"date-parts": [[2022, 9, 22]]},
+    "container-title": "Atmospheric Chemistry and Physics",
+    "volume": "22",
+    "issue": "18",
+    "page": "12443-12465",
+    "DOI": "10.5194/acp-22-12443-2022"
+  }
+]

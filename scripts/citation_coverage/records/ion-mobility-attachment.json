@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/ions/mobility_attachment.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "ions/methods.json",
+  "imports": [
+    "from particula import gas, particles",
+    "from particula._citation_guard import native_real, seen_marks, unqualified",
+    "from particula.citations._collection import mark",
+    "from particula.dynamics.coagulation.charged_dimensionless_kernel import get_dimensional_kernel, get_hard_sphere_kernel",
+    "from particula.gas.properties.dynamic_viscosity import _DEFAULT_USES as _AIR_VISCOSITY",
+    "from particula.gas.properties.dynamic_viscosity import _unqualified_law",
+    "from particula.particles.properties.coulomb_enhancement import _unqualified_coulomb",
+    "from particula.util.constants import BOLTZMANN_CONSTANT, ELECTRIC_PERMITTIVITY, ELEMENTARY_CHARGE_VALUE, GAS_CONSTANT, MOLECULAR_WEIGHT_AIR",
+    "import numpy as np",
+    "import warnings"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "assumptions", "status": "no-independent-claim", "reason": "Singly charged ions with independent contact radius and reference electrical mobility. No LF2013 table, image force, hydration, trapping or strong-attraction correction."}
+      ],
+      "calls": {
+        "_laws": {"status": "reviewed", "reason": "Check the native arithmetic and transport functions before giving credit."}
+      }
+    },
+    "_laws": {
+      "decisions": [
+        {"branch": "dispatch", "status": "no-independent-claim", "reason": "Identify the viscosity, slip, Coulomb limits, hard-sphere fit and dimensional converter used in this module."}
+      ],
+      "calls": {}
+    },
+    "get_ion_attachment_coefficient_via_mobility": {
+      "decisions": [
+        {"branch": "successful native calculation", "status": "pending", "reason": "Publish a union for nonempty broadcast outputs. Only positive retained rates select transport and mobility. The full approximation and its numerical safeguards remain unverified.", "scope": "ion.attachment.mobility.numpy"},
+        {"branch": "kinetic guard", "status": "no-independent-claim", "reason": "With only kinetic factors below 10⁻⁸⁰, select particle.coulomb.potential, particle.coulomb.kinetic and the pending coagulation.charged.cutoff. Discard all other intermediate uses."}
+      ],
+      "calls": {
+        "_evaluate": {"status": "reviewed", "reason": "Run the private calculation with nested observations masked."},
+        "_native": {"status": "reviewed", "reason": "Check the native arithmetic and transport functions before giving credit."},
+        "mark": {"status": "reviewed", "reason": "Publish a selected scope after the complete query or update returns."},
+        "np.any": {"status": "reviewed", "reason": "Reduce input, validity or contribution predicates."},
+        "seen_marks": {"status": "reviewed", "reason": "Check the context-local opt-in collection flag."}
+      }
+    },
+    "_native": {
+      "decisions": [
+        {"branch": "eligibility", "status": "no-independent-claim", "reason": "Withhold attribution for non-native operands, potentially wrapping integer charge negation and replaced transport functions."}
+      ],
+      "calls": {
+        "_laws": {"status": "reviewed", "reason": "Check the native arithmetic and transport functions before giving credit."},
+        "all": {"status": "reviewed", "reason": "Reduce input, validity or contribution predicates."},
+        "native_real": {"status": "reviewed", "reason": "Check the native arithmetic and transport functions before giving credit."},
+        "np.any": {"status": "reviewed", "reason": "Reduce input, validity or contribution predicates."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare numeric arrays, indices or shapes for the enclosing calculation."},
+        "np.iinfo": {"status": "reviewed", "reason": "Check magnitudes, representability or the numeric domain."},
+        "zip": {"status": "reviewed", "reason": "Iterate, convert or inspect the local inputs and controls."}
+      }
+    },
+    "_evaluate": {
+      "decisions": [
+        {"branch": "ion friction", "status": "mapped", "reason": "At fixed cross section Z = Zref √(T/298.15 K) (101325 Pa/P). Ion friction e/Z has units kg/s. The reference mobility in m²/(V s) is supplied.", "scope": "ion.attachment.mobility"},
+        {"branch": "air and aerosol", "status": "no-independent-claim", "reason": "Reuse gas.viscosity.sutherland with the default air parameters. Inline gas.mean_free_path uses the fixed dry-air molar mass. Reuse particle.transport.knudsen, slip and friction for λ/r, C and 6πμr/C. No mechanical mobility helper is selected."},
+        {"branch": "pair kernel", "status": "no-independent-claim", "reason": "Use particle.coulomb.potential at summed contact radii with fixed air permittivity, kinetic and continuum limits and diffusive_knudsen. Reuse coagulation.charged.hard_sphere and dimensional for m³/s. The strong attraction model is never selected."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported input, state or execution without publishing evidence."},
+        "_unqualified_coulomb": {"status": "reviewed", "reason": "Preserve dynamic dispatch and isolate the underlying validated law."},
+        "_unqualified_coulomb(particles.get_coulomb_continuum_limit)": {"status": "reviewed", "reason": "Evaluate the continuum enhancement for the modified Knudsen number."},
+        "_unqualified_coulomb(particles.get_coulomb_kinetic_limit)": {"status": "reviewed", "reason": "Use the free molecular factor for the cutoff and retained rates."},
+        "_unqualified_law": {"status": "reviewed", "reason": "Preserve dynamic dispatch and isolate the underlying validated law."},
+        "_unqualified_law(gas.get_dynamic_viscosity)": {"status": "reviewed", "reason": "Use Sutherland viscosity with both default air references."},
+        "any": {"status": "reviewed", "reason": "Reduce input, validity or contribution predicates."},
+        "get_dimensional_kernel": {"status": "reviewed", "reason": "Restore m³/s using both Coulomb factors and reduced pair properties."},
+        "get_hard_sphere_kernel": {"status": "reviewed", "reason": "Use the 2011 rational fit on the modified diffusive Knudsen number."},
+        "np.abs": {"status": "reviewed", "reason": "Check magnitudes, representability or the numeric domain."},
+        "np.any": {"status": "reviewed", "reason": "Reduce input, validity or contribution predicates."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "Align the inputs lane by lane."},
+        "np.clip": {"status": "reviewed", "reason": "Limit the signed contact energy ratio to ±200."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check magnitudes, representability or the numeric domain."},
+        "np.round": {"status": "reviewed", "reason": "Check magnitudes, representability or the numeric domain."},
+        "np.sqrt": {"status": "reviewed", "reason": "Compute air path, mobility scaling and the thermal momentum scale."},
+        "np.where": {"status": "reviewed", "reason": "Select the applicable row, guard or contribution lane by lane."},
+        "particles.get_cunningham_slip_correction": {"status": "reviewed", "reason": "Evaluate the Davies slip fit on the inline air path divided by radius."}
+      }
+    },
+    "mobility_attachment": {
+      "decisions": [
+        {"branch": "compatibility", "status": "no-independent-claim", "reason": "Warn and delegate once, including the optional contact radius."}
+      ],
+      "calls": {
+        "get_ion_attachment_coefficient_via_mobility": {"status": "reviewed", "reason": "Delegate to the canonical entry without a second mark."},
+        "warnings.warn": {"status": "reviewed", "reason": "Announce the deprecated spelling."}
+      }
+    }
+  }
+}

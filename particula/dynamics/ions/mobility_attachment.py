@@ -13,9 +13,14 @@ import warnings
 import numpy as np
 
 from particula import gas, particles
+from particula._citation_guard import native_real, seen_marks, unqualified
+from particula.citations._collection import mark
 from particula.dynamics.coagulation.charged_dimensionless_kernel import (
     get_dimensional_kernel,
     get_hard_sphere_kernel,
+)
+from particula.gas.properties.dynamic_viscosity import (
+    _DEFAULT_USES as _AIR_VISCOSITY,
 )
 from particula.gas.properties.dynamic_viscosity import _unqualified_law
 from particula.particles.properties.coulomb_enhancement import (
@@ -28,6 +33,33 @@ from particula.util.constants import (
     GAS_CONSTANT,
     MOLECULAR_WEIGHT_AIR,
 )
+
+
+def _laws():
+    """Identify the dynamic dependencies of the native approximation."""
+    return (
+        gas.get_dynamic_viscosity,
+        particles.get_cunningham_slip_correction,
+        particles.get_coulomb_kinetic_limit,
+        particles.get_coulomb_continuum_limit,
+        get_hard_sphere_kernel,
+        get_dimensional_kernel,
+    )
+
+
+_NATIVE_LAWS = _laws()
+_TRANSPORT = _AIR_VISCOSITY | {
+    "ion.attachment.mobility.numpy",
+    "gas.mean_free_path",
+    "gas.mean_free_path.air_molar_mass",
+    "particle.transport.knudsen",
+    "particle.transport.slip.numpy",
+    "particle.transport.friction",
+    "particle.coulomb.continuum",
+    "particle.coulomb.diffusive_knudsen",
+    "coagulation.charged.hard_sphere",
+    "coagulation.charged.dimensional",
+}
 
 
 def get_ion_attachment_coefficient_via_mobility(
@@ -63,7 +95,7 @@ def get_ion_attachment_coefficient_via_mobility(
     Raises:
         ValueError: For invalid inputs or unrepresentable rates.
     """
-    values = np.broadcast_arrays(
+    inputs = (
         radius,
         mass,
         charge,
@@ -74,6 +106,40 @@ def get_ion_attachment_coefficient_via_mobility(
         ion_sign,
         ion_radius,
     )
+    rate, kinetic = _evaluate(*inputs)
+    if seen_marks() is not None and rate.size and _native(inputs):
+        mark("particle.coulomb.potential")
+        mark("particle.coulomb.kinetic")
+        if np.any(kinetic < 1e-80):
+            mark("coagulation.charged.cutoff")
+        if np.any(rate > 0):
+            for scope in _TRANSPORT:
+                mark(scope)
+    return rate
+
+
+def _native(inputs):
+    """Withhold method claims for overloaded or replaced transport laws."""
+    if not all(native_real(x) for x in inputs):
+        return False
+    # The potential negates q before floating-point promotion. An unsigned
+    # charge or the most negative signed integer can wrap in that operation.
+    charge = np.asarray(inputs[2])
+    if charge.dtype.kind == "u" or (
+        charge.dtype.kind == "i"
+        and np.any(charge == np.iinfo(charge.dtype).min)
+    ):
+        return False
+    return all(
+        law is original
+        for law, original in zip(_laws(), _NATIVE_LAWS, strict=True)
+    )
+
+
+@unqualified
+def _evaluate(*inputs):
+    """Isolate intermediate slip and discarded transport from observation."""
+    values = np.broadcast_arrays(*inputs)
     r, m, q, t, p, mi, z, sign, ri = values
     if (
         any(np.any(~np.isfinite(v)) for v in values)
@@ -127,7 +193,7 @@ def get_ion_attachment_coefficient_via_mobility(
     rate = np.where(kinetic < 1e-80, 0, rate)
     if np.any(~np.isfinite(rate)) or np.any(rate < 0):
         raise ValueError("unrepresentable mobility attachment rate")
-    return rate
+    return rate, kinetic
 
 
 def mobility_attachment(

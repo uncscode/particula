@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/ions/source.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "ions/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "from particula.runnable import RunnableABC",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "prepared configuration", "status": "outside-scope", "reason": "No observation on import, construction, preflight or preparation. Device branch attribution and validation of the implementation remain outside this direct CPU review."}
+      ],
+      "calls": {}
+    },
+    "IonPairSource": {
+      "decisions": [
+        {"branch": "pair forcing", "status": "mapped", "reason": "Prepared Poisson injection uses pair rate in m⁻³ s⁻¹ times air volume and duration. Each arrival adds one unit particle per sign. A configuration alone selects no method.", "scope": "ion.population.production"},
+        {"branch": "sampling", "status": "unresolved", "reason": "No independent reference verified for the prepared generator, reserved lanes or assigned masses."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Construct or retain local configuration, inventory or staged state."}
+      }
+    },
+    "IonPairSource._validate_batch": {
+      "decisions": [
+        {"branch": "preflight", "status": "no-independent-claim", "reason": "Validate controls and compatible particle state. Acceptance of a configuration cannot prove that a pair or transfer occurred."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported input, state or execution without publishing evidence."},
+        "getattr": {"status": "reviewed", "reason": "Iterate, convert or inspect the local inputs and controls."},
+        "isinstance": {"status": "reviewed", "reason": "Iterate, convert or inspect the local inputs and controls."},
+        "np.any": {"status": "reviewed", "reason": "Reduce input, validity or contribution predicates."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check magnitudes, representability or the numeric domain."},
+        "np.isscalar": {"status": "reviewed", "reason": "Check magnitudes, representability or the numeric domain."},
+        "type": {"status": "reviewed", "reason": "Iterate, convert or inspect the local inputs and controls."}
+      }
+    },
+    "IonPairSource.execute": {
+      "decisions": [
+        {"branch": "CPU rejection", "status": "no-independent-claim", "reason": "Prepared execution only. Direct CPU requests raise before an update."}
+      ],
+      "calls": {
+        "NotImplementedError": {"status": "reviewed", "reason": "Reject unsupported input, state or execution without publishing evidence."}
+      }
+    }
+  }
+}

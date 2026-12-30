@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/ions/cleanup.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "ions/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "from particula.runnable import RunnableABC",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "prepared configuration", "status": "outside-scope", "reason": "No observation on import, construction, preflight or preparation. Device branch attribution and validation of the implementation remain outside this direct CPU review."}
+      ],
+      "calls": {}
+    },
+    "IonNeutralCleanup": {
+      "decisions": [
+        {"branch": "export", "status": "pending", "reason": "After the configured interval, export only neutral material consisting of both ion species. No recombination or attachment coefficient is evaluated.", "scope": "ion.population.cleanup"}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Construct or retain local configuration, inventory or staged state."}
+      }
+    },
+    "IonNeutralCleanup._validate_batch": {
+      "decisions": [
+        {"branch": "preflight", "status": "no-independent-claim", "reason": "Validate controls and compatible particle state. Acceptance of a configuration cannot prove that a pair or transfer occurred."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported input, state or execution without publishing evidence."},
+        "np.any": {"status": "reviewed", "reason": "Reduce input, validity or contribution predicates."},
+        "np.iinfo": {"status": "reviewed", "reason": "Check magnitudes, representability or the numeric domain."},
+        "type": {"status": "reviewed", "reason": "Iterate, convert or inspect the local inputs and controls."}
+      }
+    },
+    "IonNeutralCleanup.execute": {
+      "decisions": [
+        {"branch": "CPU rejection", "status": "no-independent-claim", "reason": "Prepared execution only. Direct CPU requests raise before an update."}
+      ],
+      "calls": {
+        "NotImplementedError": {"status": "reviewed", "reason": "Reject unsupported input, state or execution without publishing evidence."}
+      }
+    }
+  }
+}

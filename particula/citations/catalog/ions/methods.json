@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "scopes": [
+    {"id": "ion", "kind": "family", "parents": ["particula"], "pending": "No single source describes all ion processes."},
+    {"id": "ion.attachment.lf2013", "kind": "method", "parents": ["ion"]},
+    {"id": "ion.attachment.lf2013.centered", "kind": "implementation", "parents": ["ion.attachment.lf2013"], "pending": "No independent publication verified for the change of polynomial basis or the extended charge rows in the bundled S1/S2 files."},
+    {"id": "ion.attachment.lf2013.raw", "kind": "implementation", "parents": ["ion.attachment.lf2013"], "pending": "The legacy power sums can suffer cancellation. Accuracy and provenance of the extended charge rows remain unverified."},
+    {"id": "ion.attachment.bound", "kind": "method", "parents": ["ion"], "pending": "Replacing an omitted repulsive rate with zero or 10⁻¹⁵ m³/s is a sensitivity assumption. Neither value is a fitted coefficient."},
+    {"id": "ion.attachment.mobility", "kind": "method", "parents": ["ion"]},
+    {"id": "ion.attachment.mobility.numpy", "kind": "implementation", "parents": ["ion.attachment.mobility"], "pending": "No source verified for the composite ion model, reference mobilities, independent contact radius or clipping policy."},
+    {"id": "ion.population.direct", "kind": "method", "parents": ["ion"]},
+    {"id": "ion.population.production", "kind": "method", "parents": ["ion"]},
+    {"id": "ion.population.recombination", "kind": "method", "parents": ["ion"]},
+    {"id": "ion.population.transfer", "kind": "method", "parents": ["ion"], "pending": "No source verified for fractional cohort transfers, daughter placement and the depletion tolerance."},
+    {"id": "ion.population.cleanup", "kind": "method", "parents": ["ion"], "pending": "Export of neutral ion products is an explicit modeling choice."},
+    {"id": "ion.population.exclusion", "kind": "method", "parents": ["ion"], "pending": "No source verified for the ion-only condensation exclusion."}
+  ],
+  "rules": [
+    {
+      "scope": "ion.attachment.lf2013",
+      "work": "LopezYglesias2013Flux",
+      "category": "Parameterization",
+      "priority": "P1",
+      "locator": "p. 704, Appendix, Empirical Fits. Bundled supplemental index and flux tables S1/S2, S4/S5, S7/S8, S10/S11 and S13/S14",
+      "evidence": "Use the charge and polarity row to predict flux in m³/s over its inclusive radius range within 0.2 nm–10 µm. The centered calculation uses only conductive particles with air ions at 298.15 K and 101325 Pa (S1/S2). The files provide B₀ through B₂₃ in log₁₀(radius in m) and omit rates below 10⁻¹⁵ m³/s. The appendix describes charges through ±10e (±2e for water), while the bundled files extend to ±100e. This credit identifies the fit source without validating those extensions."
+    },
+    {
+      "scope": "ion.attachment.mobility",
+      "work": "Stow2017Mobility",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "Introduction, Eq. (1) and following low-field assumption",
+      "evidence": "At fixed masses, charge and collision cross section, the Mason–Schamp relation gives electrical mobility proportional to √T/P. Particula scales a supplied mobility from 298.15 K and 101325 Pa and uses e/Z for singly charged ion friction. The nitrogen measurements do not calibrate attachment in air."
+    },
+    {
+      "scope": "ion.population.direct",
+      "work": "Gillespie1977Exact",
+      "category": "Process",
+      "priority": "P2",
+      "locator": "p. 2345, Eqs. (21a,b) and stochastic simulation algorithm",
+      "evidence": "Draw an exponential wait from the sum of hazards in s⁻¹ and, for an event inside the interval, select a channel by cumulative hazard. The direct method supports the race alone. Fractional population transfers and their physical accuracy are separate questions."
+    },
+    {
+      "scope": "ion.population.production",
+      "work": "ZaunerWieczorek2022Recombination",
+      "category": "Definition",
+      "priority": "P3",
+      "locator": "Discussion following Eqs. (1)–(2), definition of q",
+      "evidence": "A pair source increases each polarity by one per pair. Multiplying a supplied pair production rate in m⁻³ s⁻¹ by the box volume gives the event frequency. The source strength is external."
+    },
+    {
+      "scope": "ion.population.recombination",
+      "work": "ZaunerWieczorek2022Recombination",
+      "category": "Process",
+      "priority": "P2",
+      "locator": "Eq. (1) and following discussion of unequal polarity concentrations",
+      "evidence": "Mutual neutralization removes one ion of each sign at volumetric rate α n₊ n₋. Keep the product before the equal-concentration simplification. The coefficient in m³/s is prescribed independently of attachment. No temperature or pressure parameterization is inferred."
+    }
+  ]
+}

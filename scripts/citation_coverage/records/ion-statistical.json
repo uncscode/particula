@@ -1,0 +1,251 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/ions/statistical.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "ions/methods.json",
+  "imports": [
+    "from dataclasses import dataclass, replace",
+    "from numbers import Real",
+    "from particula import _cpu_batch",
+    "from particula._citation_guard import seen_marks, unqualified",
+    "from particula.aerosol_validation import validate_aerosol_structure",
+    "from particula.citations._collection import mark",
+    "from particula.dynamics.coagulation.statistical_coagulation import StatisticalCoagulationLayout, get_statistical_ticket",
+    "from particula.dynamics.ions.attachment import _evaluate as _attachment",
+    "from particula.dynamics.ions.coagulation import NEGATIVE_ION_MASS, POSITIVE_ION_MASS",
+    "from particula.gpu.statistical_ions import advance_ion_stage",
+    "from particula.particles.statistical_particle_data import StatisticalParticleData",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "population", "status": "unresolved", "reason": "Free monomers and neutral products are external counts. Only attached dry material enters the fitted aerosol. The 150/90 u masses and depletion threshold have no independent implementation reference."}
+      ],
+      "calls": {
+        "float": {"status": "reviewed", "reason": "Iterate, convert or inspect the local inputs and controls."},
+        "np.array": {"status": "reviewed", "reason": "Prepare numeric arrays, indices or shapes for the enclosing calculation."},
+        "np.finfo": {"status": "reviewed", "reason": "Check magnitudes, representability or the numeric domain."}
+      }
+    },
+    "StatisticalIonInventory": {
+      "decisions": [
+        {"branch": "binding", "status": "no-independent-claim", "reason": "Store positive, negative and neutral counts and reserved dry columns."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Construct or retain local configuration, inventory or staged state."}
+      }
+    },
+    "StatisticalIonInventory.from_particles": {
+      "decisions": [
+        {"branch": "initialization", "status": "no-independent-claim", "reason": "Copy supplied counts or allocate empty pools. No production law."}
+      ],
+      "calls": {
+        "TypeError": {"status": "reviewed", "reason": "Reject unsupported input, state or execution without publishing evidence."},
+        "cls": {"status": "reviewed", "reason": "Construct or retain local configuration, inventory or staged state."},
+        "isinstance": {"status": "reviewed", "reason": "Iterate, convert or inspect the local inputs and controls."},
+        "np.array": {"status": "reviewed", "reason": "Prepare numeric arrays, indices or shapes for the enclosing calculation."},
+        "np.zeros": {"status": "reviewed", "reason": "Prepare numeric arrays, indices or shapes for the enclosing calculation."},
+        "particles.validate_representation": {"status": "reviewed", "reason": "Check native particle or aerosol consistency."},
+        "result.validate": {"status": "reviewed", "reason": "Check the detached pools against their particle and species identities."},
+        "tuple": {"status": "reviewed", "reason": "Construct or retain local configuration, inventory or staged state."}
+      }
+    },
+    "StatisticalIonInventory.validate": {
+      "decisions": [
+        {"branch": "checks", "status": "no-independent-claim", "reason": "Require original physical boxes, species order and representable counts."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported input, state or execution without publishing evidence."},
+        "any": {"status": "reviewed", "reason": "Reduce input, validity or contribution predicates."},
+        "len": {"status": "reviewed", "reason": "Iterate, convert or inspect the local inputs and controls."},
+        "np.any": {"status": "reviewed", "reason": "Reduce input, validity or contribution predicates."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check magnitudes, representability or the numeric domain."},
+        "np.isfinite(self.counts).all": {"status": "reviewed", "reason": "Check magnitudes, representability or the numeric domain."},
+        "tuple": {"status": "reviewed", "reason": "Construct or retain local configuration, inventory or staged state."},
+        "type": {"status": "reviewed", "reason": "Iterate, convert or inspect the local inputs and controls."}
+      }
+    },
+    "StatisticalIonResult": {
+      "decisions": [
+        {"branch": "return", "status": "no-independent-claim", "reason": "Expose accepted physical transfers, distinct from hazard evaluations."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Construct or retain local configuration, inventory or staged state."}
+      }
+    },
+    "_IonStage": {
+      "decisions": [
+        {"branch": "scratch", "status": "no-independent-claim", "reason": "Hold detached arrays, per-box tickets and ledgers."}
+      ],
+      "calls": {}
+    },
+    "_get_stage": {
+      "decisions": [
+        {"branch": "packing", "status": "no-independent-claim", "reason": "Pack active wet cohorts and reject ion-only rows or charges outside ±100. No fit chosen on packing."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported input, state or execution without publishing evidence."},
+        "_IonStage": {"status": "reviewed", "reason": "Stage detached data for the all-box transaction."},
+        "charge.astype": {"status": "reviewed", "reason": "Prepare numeric arrays, indices or shapes for the enclosing calculation."},
+        "enumerate": {"status": "reviewed", "reason": "Iterate, convert or inspect the local inputs and controls."},
+        "int": {"status": "reviewed", "reason": "Iterate, convert or inspect the local inputs and controls."},
+        "inventory.counts.copy": {"status": "reviewed", "reason": "Stage detached data for the all-box transaction."},
+        "layout.box_arrays": {"status": "reviewed", "reason": "Use the statistical layout to pack or restore cohorts, without executing coagulation."},
+        "len": {"status": "reviewed", "reason": "Iterate, convert or inspect the local inputs and controls."},
+        "max": {"status": "reviewed", "reason": "Select the numeric bound or extremum specified by the enclosing branch."},
+        "np.abs": {"status": "reviewed", "reason": "Check magnitudes, representability or the numeric domain."},
+        "np.any": {"status": "reviewed", "reason": "Reduce input, validity or contribution predicates."},
+        "np.arange": {"status": "reviewed", "reason": "Prepare numeric arrays, indices or shapes for the enclosing calculation."},
+        "np.delete": {"status": "reviewed", "reason": "Check for aerosol material outside reserved ion columns."},
+        "np.delete(mass, inventory.columns, axis=1).sum": {"status": "reviewed", "reason": "Check for aerosol material outside reserved ion columns."},
+        "np.full": {"status": "reviewed", "reason": "Prepare numeric arrays, indices or shapes for the enclosing calculation."},
+        "np.random.SeedSequence": {"status": "reviewed", "reason": "Derive box-specific keys or consume deterministic tickets. No RNG publication inferred."},
+        "np.random.SeedSequence([int(box.rng[0]), particles.box_ids[index]]).generate_state": {"status": "reviewed", "reason": "Derive box-specific keys or consume deterministic tickets. No RNG publication inferred."},
+        "np.zeros": {"status": "reviewed", "reason": "Prepare numeric arrays, indices or shapes for the enclosing calculation."},
+        "particles.volume.copy": {"status": "reviewed", "reason": "Stage detached data for the all-box transaction."}
+      }
+    },
+    "_get_frequency": {
+      "decisions": [
+        {"branch": "packet frequency", "status": "pending", "reason": "Divide coefficient times the count product by volume and packet size min(1,left,right) for positive counts. This preserves the mean count flux. Zero pools have zero hazard.", "scope": "ion.population.transfer"}
+      ],
+      "calls": {
+        "np.asarray": {"status": "reviewed", "reason": "Prepare numeric arrays, indices or shapes for the enclosing calculation."},
+        "np.maximum": {"status": "reviewed", "reason": "Select the numeric bound or extremum specified by the enclosing branch."},
+        "np.minimum": {"status": "reviewed", "reason": "Select the numeric bound or extremum specified by the enclosing branch."},
+        "np.where": {"status": "reviewed", "reason": "Select the applicable row, guard or contribution lane by lane."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Prepare numeric arrays, indices or shapes for the enclosing calculation."}
+      }
+    },
+    "_get_rates": {
+      "decisions": [
+        {"branch": "eligible pairs", "status": "pending", "reason": "Only available polarities and positive cohort counts enter the S1/S2 calculation at the volume-equivalent wet radius. Stage fit credit only for positive fitted frequencies.", "scope": "ion.attachment.lf2013.centered"},
+        {"branch": "substitution", "status": "pending", "reason": "Track bound lanes separately, even when the lower prescription gives zero total hazard.", "scope": "ion.attachment.bound"}
+      ],
+      "calls": {
+        "(stage.mass[box, active] / stage.density).sum": {"status": "reviewed", "reason": "Derive wet volume-equivalent radius from species volumes."},
+        "_attachment": {"status": "reviewed", "reason": "Evaluate S1/S2 and distinguish replaced lanes using the returned mask."},
+        "_get_frequency": {"status": "reviewed", "reason": "Weight by both populations and the packet size per box volume."},
+        "enumerate": {"status": "reviewed", "reason": "Iterate, convert or inspect the local inputs and controls."},
+        "len": {"status": "reviewed", "reason": "Iterate, convert or inspect the local inputs and controls."},
+        "np.any": {"status": "reviewed", "reason": "Reduce input, validity or contribution predicates."},
+        "np.cbrt": {"status": "reviewed", "reason": "Derive wet volume-equivalent radius from species volumes."},
+        "np.zeros": {"status": "reviewed", "reason": "Prepare numeric arrays, indices or shapes for the enclosing calculation."},
+        "rates.ravel": {"status": "reviewed", "reason": "Prepare numeric arrays, indices or shapes for the enclosing calculation."},
+        "uses.add": {"status": "reviewed", "reason": "Stage candidate scope IDs until the direct interval succeeds."}
+      }
+    },
+    "_change": {
+      "decisions": [
+        {"branch": "depletion", "status": "pending", "reason": "Validate representable count and mass changes, zeroing tiny count residuals.", "scope": "ion.population.transfer"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported input, state or execution without publishing evidence."},
+        "abs": {"status": "reviewed", "reason": "Check magnitudes, representability or the numeric domain."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check magnitudes, representability or the numeric domain."}
+      }
+    },
+    "_apply_event": {
+      "decisions": [
+        {"branch": "birth", "status": "mapped", "reason": "A selected pair adds one count to each free pool.", "scope": "ion.population.production"},
+        {"branch": "neutralization", "status": "mapped", "reason": "Debit opposite pools by the same amount and retain the neutral product.", "scope": "ion.population.recombination"},
+        {"branch": "attachment", "status": "pending", "reason": "Debit the free pool and parent. The daughter gains one ion mass per particle and one signed charge. Reject charges beyond ±100.", "scope": "ion.population.transfer"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported input, state or execution without publishing evidence."},
+        "_change": {"status": "reviewed", "reason": "Validate debits and credits, including the depletion tolerance."},
+        "abs": {"status": "reviewed", "reason": "Check magnitudes, representability or the numeric domain."},
+        "divmod": {"status": "reviewed", "reason": "Locate the parent, polarity or available daughter slot."},
+        "min": {"status": "reviewed", "reason": "Select the numeric bound or extremum specified by the enclosing branch."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Locate the parent, polarity or available daughter slot."}
+      }
+    },
+    "_record_race": {
+      "decisions": [
+        {"branch": "production", "status": "mapped", "reason": "Include only positive supplied pair rate times box volume in s⁻¹.", "scope": "ion.population.production"},
+        {"branch": "recombination", "status": "mapped", "reason": "Include only a positive rate from both free pools. A configured coefficient alone gives no evidence.", "scope": "ion.population.recombination"}
+      ],
+      "calls": {
+        "uses.add": {"status": "reviewed", "reason": "Stage candidate scope IDs until the direct interval succeeds."}
+      }
+    },
+    "_advance_numpy": {
+      "decisions": [
+        {"branch": "event clock", "status": "mapped", "reason": "A positive total frequency sets the exponential wait. Draw a channel only within the interval. Zero totals and zero durations skip the race. Failed budgets discard all provisional uses.", "scope": "ion.population.direct"}
+      ],
+      "calls": {
+        "RuntimeError": {"status": "reviewed", "reason": "Reject unsupported input, state or execution without publishing evidence."},
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported input, state or execution without publishing evidence."},
+        "_apply_event": {"status": "reviewed", "reason": "Apply the selected event to scratch and its ledger."},
+        "_get_rates": {"status": "reviewed", "reason": "Form the joint birth, recombination and attachment hazards."},
+        "_record_race": {"status": "reviewed", "reason": "Stage candidate scope IDs until the direct interval succeeds."},
+        "enumerate": {"status": "reviewed", "reason": "Iterate, convert or inspect the local inputs and controls."},
+        "get_statistical_ticket": {"status": "reviewed", "reason": "Derive box-specific keys or consume deterministic tickets. No RNG publication inferred."},
+        "int": {"status": "reviewed", "reason": "Iterate, convert or inspect the local inputs and controls."},
+        "min": {"status": "reviewed", "reason": "Select the numeric bound or extremum specified by the enclosing branch."},
+        "np.cumsum": {"status": "reviewed", "reason": "Build cumulative hazards and select the event using the second draw."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check magnitudes, representability or the numeric domain."},
+        "np.log1p": {"status": "reviewed", "reason": "Transform the first uniform draw to an exponential wait."},
+        "np.nextafter": {"status": "reviewed", "reason": "Keep the selection ticket strictly below the total."},
+        "np.searchsorted": {"status": "reviewed", "reason": "Build cumulative hazards and select the event using the second draw."},
+        "range": {"status": "reviewed", "reason": "Iterate, convert or inspect the local inputs and controls."}
+      }
+    },
+    "_validate_inputs": {
+      "decisions": [
+        {"branch": "preflight", "status": "no-independent-claim", "reason": "Enforce 298.15 K, 101325 Pa, bound policy, rates and event budget before solving."}
+      ],
+      "calls": {
+        "NotImplementedError": {"status": "reviewed", "reason": "Reject unsupported input, state or execution without publishing evidence."},
+        "TypeError": {"status": "reviewed", "reason": "Reject unsupported input, state or execution without publishing evidence."},
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported input, state or execution without publishing evidence."},
+        "inventory.validate": {"status": "reviewed", "reason": "Check the detached pools against their particle and species identities."},
+        "isinstance": {"status": "reviewed", "reason": "Iterate, convert or inspect the local inputs and controls."},
+        "np.any": {"status": "reviewed", "reason": "Reduce input, validity or contribution predicates."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check magnitudes, representability or the numeric domain."},
+        "particles.validate_representation": {"status": "reviewed", "reason": "Check native particle or aerosol consistency."},
+        "type": {"status": "reviewed", "reason": "Iterate, convert or inspect the local inputs and controls."},
+        "validate_aerosol_structure": {"status": "reviewed", "reason": "Check native particle or aerosol consistency."}
+      }
+    },
+    "advance_statistical_ions": {
+      "decisions": [
+        {"branch": "direct update", "status": "no-independent-claim", "reason": "Only publish after validation, restoration and successful return for all boxes. No observation at construction or when capture is off."},
+        {"branch": "coupled calls", "status": "outside-scope", "reason": "StatisticalCoupling.advance masks its staged split cycle, including dilution, preceding coagulation or condensation, ion updates and subsequent exchange. No attribution from coupled or prepared steps."}
+      ],
+      "calls": {
+        "_advance": {"status": "reviewed", "reason": "Run the private calculation with nested observations masked."},
+        "mark": {"status": "reviewed", "reason": "Publish a selected scope after the complete query or update returns."},
+        "seen_marks": {"status": "reviewed", "reason": "Check the context-local opt-in collection flag."},
+        "set": {"status": "reviewed", "reason": "Construct or retain local configuration, inventory or staged state."}
+      }
+    },
+    "_advance": {
+      "decisions": [
+        {"branch": "transaction", "status": "no-independent-claim", "reason": "Only NumPy stages observations. Both Warp modes retain their independent implementation and no host evidence is inferred."},
+        {"branch": "cleanup", "status": "pending", "reason": "Positive-duration cleanup exports retained neutral counts. Record only a nonzero export on NumPy.", "scope": "ion.population.cleanup"}
+      ],
+      "calls": {
+        "StatisticalCoagulationLayout.from_particles": {"status": "reviewed", "reason": "Use the statistical layout to pack or restore cohorts, without executing coagulation."},
+        "StatisticalIonResult": {"status": "reviewed", "reason": "Return accepted physical inventories and event totals."},
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported input, state or execution without publishing evidence."},
+        "_advance_numpy": {"status": "reviewed", "reason": "Run the box-local direct method and stage only contributing rates."},
+        "_cpu_batch.duration": {"status": "reviewed", "reason": "Validate time, ion controls, aerosol state and fixed conditions."},
+        "_get_stage": {"status": "reviewed", "reason": "Stage detached data for the all-box transaction."},
+        "_validate_inputs": {"status": "reviewed", "reason": "Validate time, ion controls, aerosol state and fixed conditions."},
+        "advance_ion_stage": {"status": "unindexed", "reason": "Warp reference and optimized branches use their own caches and event races. No host inference from upload or completion."},
+        "boxes.append": {"status": "reviewed", "reason": "Construct or retain local configuration, inventory or staged state."},
+        "isinstance": {"status": "reviewed", "reason": "Iterate, convert or inspect the local inputs and controls."},
+        "layout.restore_box": {"status": "reviewed", "reason": "Use the statistical layout to pack or restore cohorts, without executing coagulation."},
+        "np.any": {"status": "reviewed", "reason": "Reduce input, validity or contribution predicates."},
+        "np.zeros": {"status": "reviewed", "reason": "Prepare numeric arrays, indices or shapes for the enclosing calculation."},
+        "range": {"status": "reviewed", "reason": "Iterate, convert or inspect the local inputs and controls."},
+        "replace": {"status": "reviewed", "reason": "Construct or retain local configuration, inventory or staged state."},
+        "tuple": {"status": "reviewed", "reason": "Construct or retain local configuration, inventory or staged state."},
+        "updated.validate": {"status": "reviewed", "reason": "Check the detached pools against their particle and species identities."},
+        "uses.add": {"status": "reviewed", "reason": "Stage candidate scope IDs until the direct interval succeeds."}
+      }
+    }
+  }
+}

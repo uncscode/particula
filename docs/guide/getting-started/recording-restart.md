@@ -711,7 +711,7 @@ values and check that they describe the same conditions.
 Only nonempty, positive, finite native calculations qualify. The report
 leaves the implementation publication pending. These gas credits exclude
 condensation preflights, standalone shear queries, wall strategies,
-ion attachment, parcel motion, inline formulas, cached values and device
+parcel motion, unaudited inline formulas, cached values and device
 calculations. An [accepted native discrete CPU shear
 step](#save-the-evidence-for-each-accepted-run) can credit both dynamic
 and kinematic viscosity. It does not calculate a molecular mean free path.
@@ -755,7 +755,8 @@ conversions, overloaded mobility operands, replaced transport laws, and
 nonfinite or failed queries contribute no new evidence. An optimized backend can modify the
 transport inputs before requesting a reference fallback. Such a fallback
 receives credit only when the selected backend is native.
-Statistical rates, steps and coupling cycles remain outside observed coverage.
+Statistical coagulation rates, steps and coupling cycles remain outside
+observed coverage.
 
 Project software receives P1 credit. Calling the slip helper with a supplied
 Knudsen number records only the slip implementation. For $Kn=0$ it returns
@@ -974,9 +975,64 @@ P1 and you choose the references for your manuscript.
 Coverage applies to successful direct calls with native real inputs
 and finite, nonempty results. Contact credit requires positive radii
 and temperature and finite charges and clipping floor. Implementation
-papers remain pending. Wall loss, ion attachment and device paths have
+papers remain pending. Wall loss and device paths have
 no automatic Coulomb credit. A simulation preview cannot establish which pairs or branches
 contributed.
+
+### Distinguish ion attachment models
+
+Which source supports the attachment coefficient in m³/s? Compare two
+direct calculations for a neutral, conductive 50 nm **radius** aerosol.
+The second calculation takes a supplied ion mass and electrical mobility.
+
+```python
+from particula import citations
+from particula.dynamics.ions.attachment import attachment_coefficient
+from particula.dynamics.ions.mobility_attachment import (
+    get_ion_attachment_coefficient_via_mobility,
+)
+
+with citations.collect() as table:
+    fitted = attachment_coefficient(50e-9, 0, 1)
+with citations.collect() as transport:
+    estimated = get_ion_attachment_coefficient_via_mobility(
+        50e-9, 5e-19, 0, 298.15, 101325, 2e-25, 1.4e-4, 1
+    )
+print(fitted, estimated)
+print(table.cite().explain("LopezYglesias2013Flux"))
+print(transport.cite().explain("Stow2017Mobility"))
+```
+
+The fitted value is about 1.74 × 10⁻¹² m³/s. It uses the positive air-ion
+row of [López-Yglesias and Flagan (2013)](https://doi.org/10.1080/02786826.2013.783684)
+(P1 Parameterization). S1 and S2 apply at 298.15 K and 101325 Pa.
+Check the radius limits for each polarity and integer charge within
+0.2 nm–10 µm. The packaged rows extend to ±100 elementary charges.
+The paper's appendix describes air-ion files through ±10. The provenance
+of the additional rows remains unverified. For a repulsive pair below its
+row minimum, the default rejects the query. Explicit lower and upper
+bounds give zero and 10⁻¹⁵ m³/s. Only a returned fit earns table credit,
+including in a mixed array. The legacy `lf2013_coag_full` utility can
+also select other flux tables. Missing entries alone earn no credit.
+
+The mobility estimate is about 1.20 × 10⁻¹² m³/s. With a fixed collision
+cross section, [Stow et al., Eq. (1)](https://doi.org/10.1021/acs.analchem.7b01729)
+supports low-field mobility scaling with √T/P. The calculation combines
+air viscosity, mean free path, slip-corrected drag, Coulomb limits and a
+hard-sphere fit. It omits hydration, image forces and three-body trapping.
+The difference between these estimates does not measure model accuracy.
+Capture requires native real scalars or NumPy arrays and the original
+transport laws. When the kinetic cutoff forces every rate to zero, only
+the contact, kinetic and cutoff scopes remain.
+
+For a direct NumPy `advance_statistical_ions` call, a fitted attachment
+hazard affects the [waiting time](https://doi.org/10.1021/j100540a008)
+even if no event occurs before the interval ends. Failed updates discard
+the evidence. [Pair production and recombination](https://doi.org/10.5194/acp-22-12443-2022)
+alone earn no table credit. Preparing an ion source, excluding ion-only
+particles from condensation or exporting neutral products cannot establish
+attachment. Coupled simulation steps and Warp calls have no observed ion
+coverage here.
 
 ### Cite a pairwise diffusive Knudsen number
 
