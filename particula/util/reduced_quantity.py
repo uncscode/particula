@@ -28,10 +28,12 @@ def get_reduced_value(
         beta: The second parameter (scalar or array).
 
     Returns:
-        The element-wise reduced quantity, zero if (α+β)=0.
+        The element-wise reduced quantity. For NumPy inputs, entries
+        where the sum is zero yield zero.
 
     Raises:
-        ValueError: If arrays have incompatible shapes.
+        ValueError: If two arrays have different shapes.
+        ZeroDivisionError: If two Python scalars sum to zero.
 
     Examples:
         ``` py title="Example"
