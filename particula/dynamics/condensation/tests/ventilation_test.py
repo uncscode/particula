@@ -282,10 +282,11 @@ def test_extreme_airflow_preserves_finite_heat_limited_rates():
     """Avoid overflowing the vapor flux or underflowing the heat fraction."""
     transport = np.array([1e-6, 1e6, 1e-6])
     thermal = np.array([1e-200, 1.0, 1e-200])
-    vapor = np.array([1e200, 1e308, 1e200])
+    vapor = np.array([1e200, 1e308, np.finfo(float).max])
     latent = np.array([L, L, 0.0])
+    pressure = np.array([[-1.0], [0.0], [1.0]])
     actual = par.dynamics.get_mass_transfer_rate_latent_heat(
-        1.0,
+        pressure,
         transport,
         T,
         M,
@@ -300,7 +301,7 @@ def test_extreme_airflow_preserves_finite_heat_limited_rates():
     slope = SAT * M / (R * T**2) * (L * M / (R * T) - 1)
     # Add resistances per unit unventilated vapor conductance.
     resistance = 1 / vapor + D * slope * latent / (0.0245 * thermal)
-    expected = transport * M / (R * T) / resistance
+    expected = pressure * transport * M / (R * T) / resistance
     np.testing.assert_allclose(actual, expected, rtol=1e-14, atol=0)
 
 
