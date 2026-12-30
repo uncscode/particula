@@ -68,8 +68,10 @@ data outside the synthetic case.
   Treat aerosol, terrain, twilight and cutoff changes separately. Compare
   against independent geometry and matched UV transfer at dawn, noon and
   dusk. Check energy closure with irradiance. Keep low-light absolute
-  residuals. The previous 06:30 MDT isolated result moved from 6.316 to
-  5.736 ppb with horizon treatment. Resolve both crossings explicitly.
+  residuals. In the guide's separate [10 s horizon sensitivity](../../docs/guide/processes/gas-chemistry.md#check-sensitivity-to-the-sunrise-cutoff),
+  the isolated aerosol-free 06:30 MDT result fell from 6.316 to 5.736 ppb
+  when integration began at 05:00 instead of sunrise. Resolve both
+  crossings explicitly.
 - Require verified common vacuum support throughout 300–422 nm including
   the threshold, plus independent upper envelopes of scalar photons and
   branch action over **both** omitted tails at every time. Include gaps,
