@@ -278,16 +278,33 @@ def _thermal_excess(
     return diffusion_term * correction_term
 
 
-def _independent_heat_rate(isothermal_rate, excess, base, vapor, heat):
-    """Scale both conductances before division to avoid overflow in f_v/f_h."""
+def _independent_heat_rate(
+    isothermal_rate, excess, base, vapor, heat, ventilation=None
+):
+    """Scale transition factors and add the two ventilated resistances."""
     scale = np.maximum(vapor, heat)
     sensible = base * (heat / scale)
-    resistance = sensible + excess * (vapor / scale)
+    thermal = excess * (vapor / scale)
+    if ventilation is None:
+        common = None
+        resistance = sensible + thermal
+    else:
+        # Divide each resistance by its own enhancement. Factor out their
+        # common part so neither a huge vapor flux nor a vanishing heat
+        # fraction needs to be represented before the two are combined.
+        vapor_flow, heat_flow = ventilation
+        common = np.minimum(vapor_flow, heat_flow)
+        # In an isothermal lane the heat conductance cancels completely.
+        sensible = np.where(excess == 0, base, sensible)
+        resistance = sensible * (common / vapor_flow) + thermal * (
+            common / heat_flow
+        )
     if not np.all(np.isfinite(resistance) & (resistance > 0)):
         raise ValueError(
             "Thermal resistance factor must be positive and finite"
         )
-    return isothermal_rate * (sensible / resistance)
+    rate = isothermal_rate * (sensible / resistance)
+    return rate if common is None else rate * common
 
 
 def _transition_factor(value, name: str) -> NDArray[np.float64]:
@@ -403,11 +420,25 @@ def get_mass_transfer_rate_latent_heat(
         temperature=temperature,
         molar_mass=molar_mass,
     )
+    ventilation = None
+    if (
+        vapor_ventilation_factor is not None
+        or heat_ventilation_factor is not None
+    ):
+        vapor_flow = _ventilation_factor(
+            vapor_ventilation_factor, "vapor_ventilation_factor"
+        )
+        heat_flow = _ventilation_factor(
+            heat_ventilation_factor, "heat_ventilation_factor"
+        )
+        ventilation = (
+            1.0 if vapor_flow is None else vapor_flow,
+            1.0 if heat_flow is None else heat_flow,
+        )
     explicit = (
         vapor_transition_factor is not None
         or heat_transition_factor is not None
-        or vapor_ventilation_factor is not None
-        or heat_ventilation_factor is not None
+        or ventilation is not None
     )
     if explicit:
         if (vapor_transition_factor is None) != (
@@ -423,19 +454,10 @@ def get_mass_transfer_rate_latent_heat(
             heat = _transition_factor(
                 heat_transition_factor, "heat_transition_factor"
             )
-        # Scale conductances, keeping the molecular path and bulk D fixed.
-        vapor_flow = _ventilation_factor(
-            vapor_ventilation_factor, "vapor_ventilation_factor"
-        )
-        heat_flow = _ventilation_factor(
-            heat_ventilation_factor, "heat_ventilation_factor"
-        )
-        if vapor_flow is not None:
-            isothermal_rate = isothermal_rate * vapor_flow
-            vapor = vapor * vapor_flow
-        if heat_flow is not None:
-            heat = heat * heat_flow
-        if not np.all(vapor == heat):
+        if not np.all(vapor == heat) or (
+            ventilation is not None
+            and not np.all(ventilation[0] == ventilation[1])
+        ):
             excess = _thermal_excess(
                 diffusion_coefficient,
                 latent_heat,
@@ -451,12 +473,16 @@ def get_mass_transfer_rate_latent_heat(
                     GAS_CONSTANT / molar_mass * temperature,
                     vapor,
                     heat,
+                    ventilation,
                 ),
                 dtype=np.float64,
             )
         # Equal factors preserve the original arithmetic and broadcast shape.
         diffusion_coefficient = np.broadcast_arrays(
-            diffusion_coefficient, vapor, heat
+            diffusion_coefficient,
+            vapor,
+            heat,
+            1.0 if ventilation is None else ventilation[1],
         )[0]
 
     thermal_factor = get_thermal_resistance_factor(
@@ -473,7 +499,10 @@ def get_mass_transfer_rate_latent_heat(
         )
     r_specific = GAS_CONSTANT / molar_mass
     correction = thermal_factor / (r_specific * temperature)
-    return np.asarray(isothermal_rate / correction, dtype=np.float64)
+    rate = isothermal_rate / correction
+    if ventilation is not None:
+        rate = rate * ventilation[0]
+    return np.asarray(rate, dtype=np.float64)
 
 
 @validate_inputs(

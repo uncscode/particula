@@ -593,10 +593,11 @@ uses the relative speed $u$ (m/s), wet diameter $d$ (m) and air kinematic
 viscosity $\nu$ (m²/s). Form $x=\sqrt{ud/\nu}\,(\nu/a)^{1/3}$, with vapor
 diffusivity for $a$ in the mass calculation and air thermal diffusivity
 for $a$ in the heat calculation (both m²/s). Use $1+0.108x^2$ below
-$x=1.4$ and $0.78+0.308x$ otherwise. This empirical drop model requires
-a choice of speed and air properties. See [Loftus and Wordsworth,
-equations 10–14](https://doi.org/10.1029/2020JE006653) for the two
-transport balances and the heat-transfer analogy.
+$x=1.4$ and $0.78+0.308x$ otherwise. Experiments support this vapor
+correlation for drop Reynolds numbers $ud/\nu < 2600$. Applying it at
+higher speeds or diameters beyond that range is an extrapolation.
+The heat factor follows by analogy. See [Loftus and Wordsworth,
+equations 10–14](https://doi.org/10.1029/2020JE006653).
 
 The factors multiply vapor and heat conductance after the molecular
 transition corrections. Keep bulk diffusivity and accommodation fixed.
