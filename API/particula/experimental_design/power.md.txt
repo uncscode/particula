@@ -19,7 +19,7 @@ Rows are null/alternative truth, columns retain/reject the null.
 Wilson intervals describe fresh Monte Carlo trials conditional on the
 realized calibration threshold and the assumed data-generating models.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L23-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L25-L38)
 
 ### particula.experimental_design.power.PowerResult.false_positive_interval
 
@@ -29,7 +29,7 @@ realized calibration threshold and the assumed data-generating models.
 false_positive_interval: tuple[float, float]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L35-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L37-L37)
 
 ### particula.experimental_design.power.PowerResult.false_positive_rate
 
@@ -39,7 +39,7 @@ false_positive_interval: tuple[float, float]
 false_positive_rate: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L33-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L35-L35)
 
 ### particula.experimental_design.power.PowerResult.power
 
@@ -49,7 +49,7 @@ false_positive_rate: float
 power: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L36-L36)
 
 ### particula.experimental_design.power.PowerResult.power_interval
 
@@ -59,7 +59,7 @@ power: float
 power_interval: tuple[float, float]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L36-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L38-L38)
 
 ### particula.experimental_design.power.PowerResult.table
 
@@ -69,7 +69,7 @@ power_interval: tuple[float, float]
 table: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L32-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L34-L34)
 
 ### particula.experimental_design.power.PowerResult.threshold
 
@@ -79,7 +79,7 @@ table: np.ndarray
 threshold: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L31-L31)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L33-L33)
 
 ### particula.experimental_design.power.PowerResult.__init__
 
@@ -99,7 +99,7 @@ def __init__(threshold: float, table: np.ndarray, false_positive_rate: float, po
 def _interval(calls)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L16-L20)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L18-L22)
 
 ## particula.experimental_design.power._scores
 
@@ -109,7 +109,7 @@ def _interval(calls)
 def _scores(values)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L9-L13)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L11-L15)
 
 ## particula.experimental_design.power.calibrate_test
 
@@ -125,10 +125,14 @@ Supply independent groups of scalar campaign scores with large values
 favoring the alternative. Include all fitting, channel selection and
 search within each campaign score. Under exchangeable null draws the
 order-statistic rule bounds the unconditional rejection probability by
-alpha. Ties are retained. See Phipson & Smyth (2010),
-doi:10.2202/1544-6115.1585.
+alpha in exact arithmetic. At a rank boundary, rounding before the floor
+can differ from comparing a computed p-value directly to alpha.
+For the plus-one rank see Phipson & Smyth (2010), section 4,
+doi:10.2202/1544-6115.1585 (continuous scores). For the conservative
+bound with ties see Romano et al. (2019), arXiv:1905.03222, Appendix A,
+Lemma 2. A score equal to the cutoff does not reject.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L39-L71)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L41-L80)
 
 ## particula.experimental_design.power.evaluate_designs
 
@@ -145,7 +149,7 @@ precision). simulate_scores(settings, truth, campaigns, rng) must simulate
 and fit entire independent campaigns, returning one score per campaign.
 truth is either 'null' or 'alternative'. Results retain design order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L84-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L94-L134)
 
 ## particula.experimental_design.power.monte_carlo_pvalue
 
@@ -157,7 +161,7 @@ def monte_carlo_pvalue(calibration_scores, observed_score)
 
 Return the upper-tail rank p-value, counting ties and the observation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L74-L81)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L83-L91)
 
 ## particula.experimental_design.power.qualifying_designs
 
@@ -174,4 +178,4 @@ positive limit to the targets. These are separate pointwise intervals.
 Validate the chosen design again if it was selected across a broad sweep.
 Set use_intervals=False to select by point estimates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L122-L147)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L137-L166)

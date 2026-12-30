@@ -30,4 +30,4 @@ Device 'numpy' supplies the reference. 'cpu' or 'cuda:0' selects native
 Warp. The Warp implementation uploads the template bank once and batches
 independent campaign pairs, downloading only the held-out losses.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/template_bank.py#L6-L73)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/template_bank.py#L8-L76)

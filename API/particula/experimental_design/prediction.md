@@ -21,7 +21,7 @@ sample; values() flushes and returns the corresponding 1-D vector. Use
 exit_stack for temporary per-realization resources. Response authors can
 aggregate resident state before transfer using the owner's observer API.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L56-L73)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L57-L74)
 
 ### particula.experimental_design.prediction.ObserverResponse.bind
 
@@ -31,7 +31,7 @@ aggregate resident state before transfer using the owner's observer API.
 bind: Callable
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L69-L69)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L70-L70)
 
 ### particula.experimental_design.prediction.ObserverResponse.inputs
 
@@ -41,7 +41,7 @@ bind: Callable
 inputs: tuple[str, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L68-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L69-L69)
 
 ### particula.experimental_design.prediction.ObserverResponse.name
 
@@ -51,7 +51,7 @@ inputs: tuple[str, ...]
 name: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L66-L66)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L67-L67)
 
 ### particula.experimental_design.prediction.ObserverResponse.unit
 
@@ -61,7 +61,7 @@ name: str
 unit: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L67-L67)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L68-L68)
 
 ### particula.experimental_design.prediction.ObserverResponse.__init__
 
@@ -83,7 +83,7 @@ def __post_init__()
 
 Validate metadata before binding or advancing a simulation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L71-L73)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L72-L74)
 
 ## particula.experimental_design.prediction.StateResponse
 
@@ -100,7 +100,7 @@ and sample(state) selects the appropriate box and species explicitly.
 A Warp simulation downloads a snapshot for each sampled step if a state
 response is present. CCN and extinction responses use reduced observers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L36-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L37-L54)
 
 ### particula.experimental_design.prediction.StateResponse.inputs
 
@@ -110,7 +110,7 @@ response is present. CCN and extinction responses use reduced observers.
 inputs: tuple[str, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L48-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L49-L49)
 
 ### particula.experimental_design.prediction.StateResponse.name
 
@@ -120,7 +120,7 @@ inputs: tuple[str, ...]
 name: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L46-L46)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L47-L47)
 
 ### particula.experimental_design.prediction.StateResponse.sample
 
@@ -130,7 +130,7 @@ name: str
 sample: Callable
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L49-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L50-L50)
 
 ### particula.experimental_design.prediction.StateResponse.unit
 
@@ -140,7 +140,7 @@ sample: Callable
 unit: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L47-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L48-L48)
 
 ### particula.experimental_design.prediction.StateResponse.__init__
 
@@ -162,7 +162,7 @@ def __post_init__()
 
 Require named inputs for user-defined signals.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L51-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L52-L54)
 
 ## particula.experimental_design.prediction._collect
 
@@ -172,7 +172,7 @@ Require named inputs for user-defined signals.
 def _collect(owner, steps, responses, stack, dt)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L130-L166)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L131-L167)
 
 ## particula.experimental_design.prediction._step_windows
 
@@ -182,7 +182,7 @@ def _collect(owner, steps, responses, stack, dt)
 def _step_windows(windows, dt)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L114-L127)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L115-L128)
 
 ## particula.experimental_design.prediction._validate_response
 
@@ -192,7 +192,7 @@ def _step_windows(windows, dt)
 def _validate_response(name, unit, fields, operation)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L22-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L23-L34)
 
 ## particula.experimental_design.prediction.equilibrium_ccn_response
 
@@ -204,7 +204,7 @@ def equilibrium_ccn_response(name, config, *, box=0, saturation_index=0)
 
 Sample equilibrium activated number density [m^-3] at one setting.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L76-L88)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L77-L89)
 
 ## particula.experimental_design.prediction.extinction_response
 
@@ -216,7 +216,7 @@ def extinction_response(name, config, *, box=0, wavelength_index=0)
 
 Sample population extinction [m^-1] through the live optical observer.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L91-L111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L92-L112)
 
 ## particula.experimental_design.prediction.predict
 
@@ -236,4 +236,4 @@ is evaluated before time averaging. Simulation physics and supported
 particle representations are those of the selected runnable and backend.
 Use 'numpy' for native CPU, 'cpu' for Warp CPU or 'cuda:0' for CUDA.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L169-L216)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L170-L224)

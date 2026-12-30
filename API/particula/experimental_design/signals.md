@@ -16,7 +16,7 @@ class SignalContrast
 
 Linear physical effect and normal interval for known covariance.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L160-L167)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L161-L168)
 
 ### particula.experimental_design.signals.SignalContrast.estimate
 
@@ -26,7 +26,7 @@ Linear physical effect and normal interval for known covariance.
 estimate: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L164-L164)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L165-L165)
 
 ### particula.experimental_design.signals.SignalContrast.interval
 
@@ -36,7 +36,7 @@ estimate: float
 interval: tuple[float, float]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L166-L166)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L167-L167)
 
 ### particula.experimental_design.signals.SignalContrast.standard_error
 
@@ -46,7 +46,7 @@ interval: tuple[float, float]
 standard_error: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L165-L165)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L166-L166)
 
 ### particula.experimental_design.signals.SignalContrast.unit
 
@@ -56,7 +56,7 @@ standard_error: float
 unit: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L167-L167)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L168-L168)
 
 ### particula.experimental_design.signals.SignalContrast.__init__
 
@@ -82,7 +82,7 @@ A one-dimensional schedule denotes instantaneous readings. Missing observed
 values use NaN. Censoring flags from simulated readings are retained in
 the corresponding simulated experiment result.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L45-L132)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L46-L133)
 
 ### particula.experimental_design.signals.Signals.names
 
@@ -92,7 +92,7 @@ the corresponding simulated experiment result.
 names: tuple[str, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L55-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L56-L56)
 
 ### particula.experimental_design.signals.Signals.schedule
 
@@ -102,7 +102,7 @@ names: tuple[str, ...]
 schedule: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L54-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L55-L55)
 
 ### particula.experimental_design.signals.Signals.units
 
@@ -112,7 +112,7 @@ schedule: np.ndarray
 units: tuple[str, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L56-L56)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L57-L57)
 
 ### particula.experimental_design.signals.Signals.values
 
@@ -122,7 +122,7 @@ units: tuple[str, ...]
 values: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L57-L57)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L58-L58)
 
 ### particula.experimental_design.signals.Signals.__init__
 
@@ -144,7 +144,7 @@ def __post_init__()
 
 Copy inputs and validate the time and channel coordinates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L59-L79)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L60-L80)
 
 ### particula.experimental_design.signals.Signals.aligned
 
@@ -156,7 +156,7 @@ def aligned(reference)
 
 Return values in reference order with matching units and times.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L81-L90)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L82-L91)
 
 ### particula.experimental_design.signals.Signals.chamber_inputs
 
@@ -173,7 +173,7 @@ settings. Units must equal those declared by the chamber responses.
 Each channel shares its row's exposure interval. For different dwell
 times within one scan, supply explicit per-channel exposure starts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L103-L116)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L104-L117)
 
 ### particula.experimental_design.signals.Signals.from_measurement
 
@@ -189,7 +189,7 @@ schedule supplies model-relative seconds for each recorded scan in
 source row order. Use the imported profile's output units and apply
 its quality policy and time alignment before selecting these rows.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L118-L132)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L119-L133)
 
 ### particula.experimental_design.signals.Signals.likelihood
 
@@ -205,7 +205,7 @@ Supply one channel covariance matrix or one per reading. Cross-time
 systematic errors require explicit nuisance parameters or a joint
 covariance (see fit_observations).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L92-L101)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L93-L102)
 
 ## particula.experimental_design.signals._labels
 
@@ -215,7 +215,7 @@ covariance (see fit_observations).
 def _labels(values, label)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L10-L16)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L11-L17)
 
 ## particula.experimental_design.signals._readonly
 
@@ -225,7 +225,7 @@ def _labels(values, label)
 def _readonly(values)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L19-L22)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L20-L23)
 
 ## particula.experimental_design.signals.covariance_factor
 
@@ -237,7 +237,7 @@ def covariance_factor(cov, width)
 
 Factor a positive semidefinite channel covariance in mixed units.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L135-L157)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L136-L158)
 
 ## particula.experimental_design.signals.intervals
 
@@ -249,7 +249,7 @@ def intervals(schedule)
 
 Return validated (start, end) pairs in seconds, ordered by end time.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L25-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L26-L43)
 
 ## particula.experimental_design.signals.signal_contrast
 
@@ -267,4 +267,4 @@ Supply full time-by-channel covariance in flattened row-major order.
 Use the measurement (or estimator) covariance appropriate to these values.
 The normal interval assumes a known covariance and Gaussian contrast.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L170-L217)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L171-L219)

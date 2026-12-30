@@ -20,7 +20,7 @@ Each `(group, slot)` in controls is paired with a global parameter index.
 Reusing an index across experiments shares the parameter. Distinct indices
 permit separate instrument calibrations. The replay must own observations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L99-L174)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L100-L177)
 
 ### particula.execution.chamber_fitting.ChamberFitExperiment.controls
 
@@ -30,7 +30,7 @@ permit separate instrument calibrations. The replay must own observations.
 controls: tuple[tuple[str, int], ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L109-L109)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L110-L110)
 
 ### particula.execution.chamber_fitting.ChamberFitExperiment.parameter_indices
 
@@ -40,7 +40,7 @@ controls: tuple[tuple[str, int], ...]
 parameter_indices: tuple[int, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L110-L110)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L111-L111)
 
 ### particula.execution.chamber_fitting.ChamberFitExperiment.replay
 
@@ -50,7 +50,7 @@ parameter_indices: tuple[int, ...]
 replay: ChamberReplay
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L108-L108)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L109-L109)
 
 ### particula.execution.chamber_fitting.ChamberFitExperiment.__init__
 
@@ -72,7 +72,7 @@ def __post_init__()
 
 Validate all local-to-global control bindings.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L112-L132)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L113-L133)
 
 ### particula.execution.chamber_fitting.ChamberFitExperiment.evaluate
 
@@ -84,7 +84,7 @@ def evaluate(parameters, gradient)
 
 Evaluate one held-out or reference experiment.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L143-L174)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L144-L177)
 
 ### particula.execution.chamber_fitting.ChamberFitExperiment.fit_joint
 
@@ -96,7 +96,7 @@ def fit_joint(experiments, bounds, starts, **budget)
 
 Use the resident optimizer for a compatible set of experiments.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L134-L141)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L135-L142)
 
 ## particula.execution.chamber_fitting._bind
 
@@ -106,7 +106,7 @@ Use the resident optimizer for a compatible set of experiments.
 def _bind(x: FloatVector, lower: FloatVector, width: FloatVector, i: int, destination: FloatVector, j: int)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L13-L22)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L14-L23)
 
 ## particula.execution.chamber_fitting._collect
 
@@ -116,7 +116,7 @@ def _bind(x: FloatVector, lower: FloatVector, width: FloatVector, i: int, destin
 def _collect(source: FloatVector, j: int, i: int, width: FloatVector, gradient: FloatVector)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L25-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L26-L34)
 
 ## particula.execution.chamber_fitting._collect_loss
 
@@ -126,7 +126,7 @@ def _collect(source: FloatVector, j: int, i: int, width: FloatVector, gradient: 
 def _collect_loss(source: FloatVector, bad: IntVector, loss: FloatVector)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L36-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L37-L42)
 
 ## particula.execution.chamber_fitting._joint_loss
 
@@ -136,7 +136,7 @@ def _collect_loss(source: FloatVector, bad: IntVector, loss: FloatVector)
 def _joint_loss(experiments, launch, x, low, scale, loss, grad)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L209-L223)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L212-L228)
 
 ## particula.execution.chamber_fitting._repeat_iterations
 
@@ -146,7 +146,7 @@ def _joint_loss(experiments, launch, x, low, scale, loss, grad)
 def _repeat_iterations(device, budget, done, iteration, graph)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L193-L206)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L196-L209)
 
 ## particula.execution.chamber_fitting._update
 
@@ -156,7 +156,7 @@ def _repeat_iterations(device, budget, done, iteration, graph)
 def _update(x: FloatVector, loss: FloatVector, grad: FloatVector, best: FloatVector, anchor: FloatVector, anchor_grad: FloatVector, step: FloatVector, done: IntVector, evaluations: IntVector)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L44-L96)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L45-L97)
 
 ## particula.execution.chamber_fitting._validate_experiments
 
@@ -166,7 +166,7 @@ def _update(x: FloatVector, loss: FloatVector, grad: FloatVector, best: FloatVec
 def _validate_experiments(experiments, bounds, device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L177-L190)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L180-L193)
 
 ## particula.execution.chamber_fitting.fit_chamber_experiments
 
@@ -183,4 +183,4 @@ evaluations. Read final estimates and convergence flags once per start.
 Warp CPU and CUDA run the same updates. CUDA captures and replays the
 iteration on private chamber buffers with no intermediate host transfers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L226-L311)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L231-L317)

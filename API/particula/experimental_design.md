@@ -26,7 +26,7 @@ Predictions and residuals follow the observed schedule, channel order
 and units. Residuals are predicted minus observed and are NaN wherever
 the observation is missing.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L13-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L14-L33)
 
 ### particula.experimental_design.CandidateFit.converged_starts
 
@@ -36,7 +36,7 @@ the observation is missing.
 converged_starts: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L32-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L33-L33)
 
 ### particula.experimental_design.CandidateFit.heldout_score
 
@@ -46,7 +46,7 @@ converged_starts: int
 heldout_score: float | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L31-L31)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L32-L32)
 
 ### particula.experimental_design.CandidateFit.parameter_covariance
 
@@ -56,7 +56,7 @@ heldout_score: float | None
 parameter_covariance: np.ndarray | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L27-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L28-L28)
 
 ### particula.experimental_design.CandidateFit.parameters
 
@@ -66,7 +66,7 @@ parameter_covariance: np.ndarray | None
 parameters: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L27-L27)
 
 ### particula.experimental_design.CandidateFit.predicted
 
@@ -76,7 +76,7 @@ parameters: np.ndarray
 predicted: Signals
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L28-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L29-L29)
 
 ### particula.experimental_design.CandidateFit.residuals
 
@@ -86,7 +86,7 @@ predicted: Signals
 residuals: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L29-L29)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L30-L30)
 
 ### particula.experimental_design.CandidateFit.train_score
 
@@ -96,7 +96,7 @@ residuals: np.ndarray
 train_score: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L30-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L31-L31)
 
 ### particula.experimental_design.CandidateFit.__init__
 
@@ -129,7 +129,7 @@ exposure and channel. Zero disables counting for that entry.
 resolution is the rounding increment in output units (zero disables).
 detection_limit censors values strictly below threshold after digitization.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L46-L156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L47-L169)
 
 ### particula.experimental_design.InstrumentUncertainty._counts
 
@@ -139,7 +139,7 @@ detection_limit censors values strictly below threshold after digitization.
 _counts = self._count_factors(counts_per_unit)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L84-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L85-L85)
 
 ### particula.experimental_design.InstrumentUncertainty._factors
 
@@ -149,7 +149,7 @@ _counts = self._count_factors(counts_per_unit)
 _factors = tuple((covariance_factor(cov, len(self.names)) for cov in (campaign_cov, run_cov, reading_cov)))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L79-L82)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L80-L83)
 
 ### particula.experimental_design.InstrumentUncertainty._gain
 
@@ -159,7 +159,7 @@ _factors = tuple((covariance_factor(cov, len(self.names)) for cov in (campaign_c
 _gain = covariance_factor(campaign_gain_cov, len(self.names))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L83-L83)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L84-L84)
 
 ### particula.experimental_design.InstrumentUncertainty._limit
 
@@ -169,7 +169,7 @@ _gain = covariance_factor(campaign_gain_cov, len(self.names))
 _limit = _vector(detection_limit, len(self.names), -np.inf)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L86-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L87-L87)
 
 ### particula.experimental_design.InstrumentUncertainty._resolution
 
@@ -179,7 +179,7 @@ _limit = _vector(detection_limit, len(self.names), -np.inf)
 _resolution = _vector(resolution, len(self.names), 0.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L85-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L86-L86)
 
 ### particula.experimental_design.InstrumentUncertainty.names
 
@@ -189,7 +189,7 @@ _resolution = _vector(resolution, len(self.names), 0.0)
 names = tuple(names)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L72-L72)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L73-L73)
 
 ### particula.experimental_design.InstrumentUncertainty.__init__
 
@@ -201,7 +201,7 @@ def __init__(names, *, reading_cov=None, run_cov=None, campaign_cov=None, campai
 
 Validate and factor the covariances once per instrument design.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L59-L90)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L60-L91)
 
 ### particula.experimental_design.InstrumentUncertainty._count_factors
 
@@ -211,7 +211,7 @@ Validate and factor the covariances once per instrument design.
 def _count_factors(factors)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L92-L104)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L93-L105)
 
 ### particula.experimental_design.InstrumentUncertainty.observe
 
@@ -223,7 +223,7 @@ def observe(expected, *, seed, campaign_id=0, run_id=0)
 
 Draw a run independently of batch size and traversal order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L106-L156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L107-L169)
 
 ## particula.experimental_design.ObserverResponse
 
@@ -242,7 +242,7 @@ sample; values() flushes and returns the corresponding 1-D vector. Use
 exit_stack for temporary per-realization resources. Response authors can
 aggregate resident state before transfer using the owner's observer API.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L56-L73)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L57-L74)
 
 ### particula.experimental_design.ObserverResponse.bind
 
@@ -252,7 +252,7 @@ aggregate resident state before transfer using the owner's observer API.
 bind: Callable
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L69-L69)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L70-L70)
 
 ### particula.experimental_design.ObserverResponse.inputs
 
@@ -262,7 +262,7 @@ bind: Callable
 inputs: tuple[str, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L68-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L69-L69)
 
 ### particula.experimental_design.ObserverResponse.name
 
@@ -272,7 +272,7 @@ inputs: tuple[str, ...]
 name: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L66-L66)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L67-L67)
 
 ### particula.experimental_design.ObserverResponse.unit
 
@@ -282,7 +282,7 @@ name: str
 unit: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L67-L67)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L68-L68)
 
 ### particula.experimental_design.ObserverResponse.__init__
 
@@ -304,7 +304,7 @@ def __post_init__()
 
 Validate metadata before binding or advancing a simulation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L71-L73)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L72-L74)
 
 ## particula.experimental_design.PowerResult
 
@@ -321,7 +321,7 @@ Rows are null/alternative truth, columns retain/reject the null.
 Wilson intervals describe fresh Monte Carlo trials conditional on the
 realized calibration threshold and the assumed data-generating models.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L23-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L25-L38)
 
 ### particula.experimental_design.PowerResult.false_positive_interval
 
@@ -331,7 +331,7 @@ realized calibration threshold and the assumed data-generating models.
 false_positive_interval: tuple[float, float]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L35-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L37-L37)
 
 ### particula.experimental_design.PowerResult.false_positive_rate
 
@@ -341,7 +341,7 @@ false_positive_interval: tuple[float, float]
 false_positive_rate: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L33-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L35-L35)
 
 ### particula.experimental_design.PowerResult.power
 
@@ -351,7 +351,7 @@ false_positive_rate: float
 power: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L36-L36)
 
 ### particula.experimental_design.PowerResult.power_interval
 
@@ -361,7 +361,7 @@ power: float
 power_interval: tuple[float, float]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L36-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L38-L38)
 
 ### particula.experimental_design.PowerResult.table
 
@@ -371,7 +371,7 @@ power_interval: tuple[float, float]
 table: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L32-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L34-L34)
 
 ### particula.experimental_design.PowerResult.threshold
 
@@ -381,7 +381,7 @@ table: np.ndarray
 threshold: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L31-L31)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L33-L33)
 
 ### particula.experimental_design.PowerResult.__init__
 
@@ -405,7 +405,7 @@ Re-exported from: `particula.experimental_design.signals`
 
 Linear physical effect and normal interval for known covariance.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L160-L167)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L161-L168)
 
 ### particula.experimental_design.SignalContrast.estimate
 
@@ -415,7 +415,7 @@ Linear physical effect and normal interval for known covariance.
 estimate: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L164-L164)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L165-L165)
 
 ### particula.experimental_design.SignalContrast.interval
 
@@ -425,7 +425,7 @@ estimate: float
 interval: tuple[float, float]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L166-L166)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L167-L167)
 
 ### particula.experimental_design.SignalContrast.standard_error
 
@@ -435,7 +435,7 @@ interval: tuple[float, float]
 standard_error: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L165-L165)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L166-L166)
 
 ### particula.experimental_design.SignalContrast.unit
 
@@ -445,7 +445,7 @@ standard_error: float
 unit: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L167-L167)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L168-L168)
 
 ### particula.experimental_design.SignalContrast.__init__
 
@@ -473,7 +473,7 @@ A one-dimensional schedule denotes instantaneous readings. Missing observed
 values use NaN. Censoring flags from simulated readings are retained in
 the corresponding simulated experiment result.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L45-L132)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L46-L133)
 
 ### particula.experimental_design.Signals.names
 
@@ -483,7 +483,7 @@ the corresponding simulated experiment result.
 names: tuple[str, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L55-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L56-L56)
 
 ### particula.experimental_design.Signals.schedule
 
@@ -493,7 +493,7 @@ names: tuple[str, ...]
 schedule: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L54-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L55-L55)
 
 ### particula.experimental_design.Signals.units
 
@@ -503,7 +503,7 @@ schedule: np.ndarray
 units: tuple[str, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L56-L56)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L57-L57)
 
 ### particula.experimental_design.Signals.values
 
@@ -513,7 +513,7 @@ units: tuple[str, ...]
 values: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L57-L57)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L58-L58)
 
 ### particula.experimental_design.Signals.__init__
 
@@ -535,7 +535,7 @@ def __post_init__()
 
 Copy inputs and validate the time and channel coordinates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L59-L79)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L60-L80)
 
 ### particula.experimental_design.Signals.aligned
 
@@ -547,7 +547,7 @@ def aligned(reference)
 
 Return values in reference order with matching units and times.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L81-L90)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L82-L91)
 
 ### particula.experimental_design.Signals.chamber_inputs
 
@@ -564,7 +564,7 @@ settings. Units must equal those declared by the chamber responses.
 Each channel shares its row's exposure interval. For different dwell
 times within one scan, supply explicit per-channel exposure starts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L103-L116)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L104-L117)
 
 ### particula.experimental_design.Signals.from_measurement
 
@@ -580,7 +580,7 @@ schedule supplies model-relative seconds for each recorded scan in
 source row order. Use the imported profile's output units and apply
 its quality policy and time alignment before selecting these rows.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L118-L132)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L119-L133)
 
 ### particula.experimental_design.Signals.likelihood
 
@@ -596,7 +596,7 @@ Supply one channel covariance matrix or one per reading. Cross-time
 systematic errors require explicit nuisance parameters or a joint
 covariance (see fit_observations).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L92-L101)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L93-L102)
 
 ## particula.experimental_design.SimulatedExperiment
 
@@ -610,7 +610,7 @@ Re-exported from: `particula.experimental_design.uncertainty`
 
 Pair the noiseless forecast with measured values and detection flags.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L159-L167)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L172-L180)
 
 ### particula.experimental_design.SimulatedExperiment.campaign_id
 
@@ -620,7 +620,7 @@ Pair the noiseless forecast with measured values and detection flags.
 campaign_id: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L166-L166)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L179-L179)
 
 ### particula.experimental_design.SimulatedExperiment.censored
 
@@ -630,7 +630,7 @@ campaign_id: int
 censored: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L165-L165)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L178-L178)
 
 ### particula.experimental_design.SimulatedExperiment.expected
 
@@ -640,7 +640,7 @@ censored: np.ndarray
 expected: Signals
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L163-L163)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L176-L176)
 
 ### particula.experimental_design.SimulatedExperiment.observed
 
@@ -650,7 +650,7 @@ expected: Signals
 observed: Signals
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L164-L164)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L177-L177)
 
 ### particula.experimental_design.SimulatedExperiment.run_id
 
@@ -660,7 +660,7 @@ observed: Signals
 run_id: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L167-L167)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L180-L180)
 
 ### particula.experimental_design.SimulatedExperiment.__init__
 
@@ -689,7 +689,7 @@ and sample(state) selects the appropriate box and species explicitly.
 A Warp simulation downloads a snapshot for each sampled step if a state
 response is present. CCN and extinction responses use reduced observers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L36-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L37-L54)
 
 ### particula.experimental_design.StateResponse.inputs
 
@@ -699,7 +699,7 @@ response is present. CCN and extinction responses use reduced observers.
 inputs: tuple[str, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L48-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L49-L49)
 
 ### particula.experimental_design.StateResponse.name
 
@@ -709,7 +709,7 @@ inputs: tuple[str, ...]
 name: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L46-L46)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L47-L47)
 
 ### particula.experimental_design.StateResponse.sample
 
@@ -719,7 +719,7 @@ name: str
 sample: Callable
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L49-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L50-L50)
 
 ### particula.experimental_design.StateResponse.unit
 
@@ -729,7 +729,7 @@ sample: Callable
 unit: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L47-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L48-L48)
 
 ### particula.experimental_design.StateResponse.__init__
 
@@ -751,7 +751,7 @@ def __post_init__()
 
 Require named inputs for user-defined signals.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L51-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L52-L54)
 
 ## particula.experimental_design.calibrate_test
 
@@ -769,10 +769,14 @@ Supply independent groups of scalar campaign scores with large values
 favoring the alternative. Include all fitting, channel selection and
 search within each campaign score. Under exchangeable null draws the
 order-statistic rule bounds the unconditional rejection probability by
-alpha. Ties are retained. See Phipson & Smyth (2010),
-doi:10.2202/1544-6115.1585.
+alpha in exact arithmetic. At a rank boundary, rounding before the floor
+can differ from comparing a computed p-value directly to alpha.
+For the plus-one rank see Phipson & Smyth (2010), section 4,
+doi:10.2202/1544-6115.1585 (continuous scores). For the conservative
+bound with ties see Romano et al. (2019), arXiv:1905.03222, Appendix A,
+Lemma 2. A score equal to the cutoff does not reject.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L39-L71)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L41-L80)
 
 ## particula.experimental_design.equilibrium_ccn_response
 
@@ -786,7 +790,7 @@ Re-exported from: `particula.experimental_design.prediction`
 
 Sample equilibrium activated number density [m^-3] at one setting.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L76-L88)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L77-L89)
 
 ## particula.experimental_design.evaluate_designs
 
@@ -805,7 +809,7 @@ precision). simulate_scores(settings, truth, campaigns, rng) must simulate
 and fit entire independent campaigns, returning one score per campaign.
 truth is either 'null' or 'alternative'. Results retain design order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L84-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L94-L134)
 
 ## particula.experimental_design.extinction_response
 
@@ -819,7 +823,7 @@ Re-exported from: `particula.experimental_design.prediction`
 
 Sample population extinction [m^-1] through the live optical observer.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L91-L111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L92-L112)
 
 ## particula.experimental_design.fit_observations
 
@@ -861,7 +865,7 @@ The whitened triangular factor must also retain full numerical rank
 after column normalization.
 The fit and covariance calculation retain the full measurement covariance.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L269-L323)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L278-L333)
 
 ## particula.experimental_design.monte_carlo_pvalue
 
@@ -875,7 +879,7 @@ Re-exported from: `particula.experimental_design.power`
 
 Return the upper-tail rank p-value, counting ties and the observation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L74-L81)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L83-L91)
 
 ## particula.experimental_design.predict
 
@@ -897,7 +901,7 @@ is evaluated before time averaging. Simulation physics and supported
 particle representations are those of the selected runnable and backend.
 Use 'numpy' for native CPU, 'cpu' for Warp CPU or 'cuda:0' for CUDA.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L169-L216)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L170-L224)
 
 ## particula.experimental_design.qualifying_designs
 
@@ -916,7 +920,7 @@ positive limit to the targets. These are separate pointwise intervals.
 Validate the chosen design again if it was selected across a broad sweep.
 Set use_intervals=False to select by point estimates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L122-L147)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L137-L166)
 
 ## particula.experimental_design.rank_candidates
 
@@ -934,7 +938,7 @@ Use comparable losses evaluated on the same data. Calibrate minimum_gap
 with the entire fitting/search procedure, including the unresolved call.
 Exact ties always remain unresolved.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L326-L347)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L336-L358)
 
 ## particula.experimental_design.score_template_bank
 
@@ -962,7 +966,7 @@ Device 'numpy' supplies the reference. 'cpu' or 'cuda:0' selects native
 Warp. The Warp implementation uploads the template bank once and batches
 independent campaign pairs, downloading only the held-out losses.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/template_bank.py#L6-L73)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/template_bank.py#L8-L76)
 
 ## particula.experimental_design.signal_contrast
 
@@ -982,7 +986,7 @@ Supply full time-by-channel covariance in flattened row-major order.
 Use the measurement (or estimator) covariance appropriate to these values.
 The normal interval assumes a known covariance and Gaussian contrast.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L170-L217)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L171-L219)
 
 ## particula.experimental_design.simulate_experiment
 
@@ -1006,7 +1010,7 @@ on a detached copy of the realized state. Direct NumPy predict calls
 retain the supplied particle streams. Use CPUSimulation.resume for exact
 continuation of a checkpoint.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L170-L232)
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L183-L246)
 
 **Modules**
 
