@@ -258,10 +258,13 @@ def get_kappa_activity(
         if np.any(water_volume_fraction > 0):
             selected("activity.kappa")
         # A nonzero mass can yield zero volume after floating-point division.
-        if np.any(np.delete(activity, water_index, axis=-1) > 0):
+        solute = np.delete(activity, water_index, axis=0 if expanded else 1)
+        if np.any(solute > 0):
             selected("activity.kappa.solute")
         if np.any(water_volume_fraction == 0):
-            solute_mass = np.delete(mass_concentration, water_index, axis=-1)
+            # Density may have broadcast one mass column across species.
+            masses = np.broadcast_to(mass_concentration, volume_fractions.shape)
+            solute_mass = np.delete(masses, water_index, axis=1)
             occupied = np.any(solute_mass > 0, axis=-1)
             if np.any(occupied & (water_volume_fraction == 0)):
                 selected("activity.kappa.dry")

@@ -209,3 +209,24 @@ def test_underflow_does_not_confuse_solute_mass_volume_and_mole_fraction():
         result = kappa.activity(np.array([0.0, tiny]))
     np.testing.assert_array_equal(result, [0.0, 1.0])
     assert _scopes(dry) == {"activity.kappa.dry", "activity.kappa.solute"}
+
+
+@pytest.mark.parametrize("water_index", [0, 1])
+def test_kappa_capture_uses_broadcast_mass_lanes(water_index):
+    """A singleton input column represents both water and solute masses."""
+    strategy = ActivityKappaParameter(
+        kappa=np.array([0.0, 0.4]),
+        density=np.array([1000.0, 1300.0]),
+        molar_mass=np.array([0.018, 0.2]),
+        water_index=water_index,
+    )
+    tiny = np.nextafter(0.0, 1.0)
+    for mass in (np.array([tiny]), np.array([[0.0], [1.0], [tiny]])):
+        expected = strategy.activity(mass)
+        with citations.collect() as expanded:
+            strategy.activity(np.broadcast_to(mass, expected.shape))
+        with citations.collect() as implicit:
+            actual = strategy.activity(mass)
+        np.testing.assert_array_equal(actual, expected)
+        assert _scopes(implicit) == _scopes(expanded)
+        assert "activity.kappa.dry" in _scopes(implicit)
