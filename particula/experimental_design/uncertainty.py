@@ -157,8 +157,10 @@ class InstrumentUncertainty:
         )
         if _current() is not None:
             if any(np.any(f) for f in (*self._factors, self._gain)):
+                mark("design.streams")
                 mark("design.noise")
             if counts.any():
+                mark("design.streams")
                 mark("design.counts")
             if steps.any():
                 mark("design.rounding")

@@ -94,6 +94,7 @@
     },
     "InstrumentUncertainty.observe": {
       "decisions": [
+        {"branch": "active draws", "reason": "Key stochastic contributions by campaign, run and role. Unused random draws with zero factors give no stream credit.", "scope": "design.streams", "status": "mapped"},
         {"branch": "Gaussian terms", "reason": "Apply fractional campaign gain before counting. Add campaign offsets shared across runs, run offsets shared across exposures and independent per-reading draws after counting. Additive factors use physical units. All-zero factors earn no noise credit.", "scope": "design.noise", "status": "mapped"},
         {"branch": "positive conversions", "reason": "Only positive entries receive Poisson draws with nonnegative means. Divide by the conversion to recover signal units. A zero factor bypasses the count model.", "scope": "design.counts", "status": "mapped"},
         {"branch": "positive steps", "reason": "Round in resolution units to nearest with ties to even, after additive errors. Zero increments bypass rounding.", "scope": "design.rounding", "status": "mapped"},

@@ -7,7 +7,7 @@ import numpy as np
 from scipy.linalg import cho_solve, qr, solve_triangular
 from scipy.optimize import least_squares
 
-from particula.citations._collection import mark, successful, suppress
+from particula.citations._collection import _current, mark, successful, suppress
 from particula.experimental_design.signals import Signals
 
 
@@ -67,6 +67,9 @@ class _CovarianceBlock:
     def score_test(self, residual, white):
         if not self.test.size:
             return None
+        # Independent test blocks use just the marginal Gaussian loss.
+        if _current() is not None and np.any(self.cross_factor):
+            mark("design.conditional")
         conditional = residual.ravel()[self.test] - self.cross_factor @ white
         held = solve_triangular(self.heldout_factor, conditional, lower=True)
         return float(held @ held / 2)
@@ -168,10 +171,7 @@ class _GaussianBlocks:
             if score is not None:
                 scores.append(score)
             offset = end
-        if not scores:
-            return None
-        mark("design.conditional")
-        return sum(scores)
+        return sum(scores) if scores else None
 
 
 def _local_covariance(result, rank_jacobian=None, relative_signal=0.0):

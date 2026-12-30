@@ -48,7 +48,9 @@ def calibrate_test(
     favoring the alternative. Include all fitting, channel selection and
     search within each campaign score. Under exchangeable null draws the
     order-statistic rule bounds the unconditional rejection probability by
-    alpha. For the plus-one rank see Phipson & Smyth (2010), section 4,
+    alpha in exact arithmetic. At a rank boundary, rounding before the floor
+    can differ from comparing a computed p-value directly to alpha.
+    For the plus-one rank see Phipson & Smyth (2010), section 4,
     doi:10.2202/1544-6115.1585 (continuous scores). For the conservative
     bound with ties see Romano et al. (2019), arXiv:1905.03222, Appendix A,
     Lemma 2. A score equal to the cutoff does not reject.
