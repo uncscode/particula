@@ -6,6 +6,16 @@ Bind fitted statistical shapes to native condensation solvers.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L1-L1)
 
+## particula.dynamics.condensation.statistical_condensation._ENTRY_POINTS
+
+*attribute* · *module attribute*
+
+```python
+_ENTRY_POINTS = {'_get_node_aerosol': _get_node_aerosol, '_execute_statistical': _execute_statistical}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L662-L665)
+
 ## particula.dynamics.condensation.statistical_condensation.StatisticalCondensationLayout
 
 *class* · *dataclass*
