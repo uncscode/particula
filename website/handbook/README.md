@@ -12,9 +12,11 @@ For individual parts, follow the [standalone build instructions](volumes.md).
 
 ## Edition policy
 
+The [v0.2.0 regular edition](https://github.com/uncscode/particula/releases/tag/handbook-v0.2.0)
+includes the complete Handbook and Parts I–VII in PDF and EPUB.
 The [v0.1.1 preview](https://github.com/uncscode/particula/releases/tag/handbook-v0.1.1)
-remains available as PDF and EPUB. [VERSION](VERSION) starts at that issued
-edition. Future increases produce regular GitHub releases, including for
+remains available in both formats. Increases to [VERSION](VERSION)
+produce regular GitHub releases, including for
 `v0.*`. Handbook tags use `handbook-vMAJOR.MINOR.PATCH`. Each points to the
 exact source commit and leaves the Python package version and latest release
 unchanged. Historical editions retain their original status.
@@ -108,10 +110,11 @@ build, even when the edition and sources match.
    through `part-vii`. Check the books offline.
 4. In a reviewed site change, set the default edition in
    [handbook-downloads.mjs](../src/components/handbook-downloads.mjs) to the
-   verified identifier. The empty default hides both links when no
+   verified identifier. Register standalone titles for that edition only
+   after checking their filenames. The empty default hides all links when no
    verified edition is available. The stable landing address is
    [Handbook downloads](https://particula.science/theory/#downloads).
-   Direct links use the edition tag and fixed `particula-handbook.pdf` and
+   Complete Handbook links use the edition tag and fixed `particula-handbook.pdf` and
    `particula-handbook.epub` filenames. To withdraw a link, restore the prior
    known-good edition or the empty default and rebuild the site.
 
