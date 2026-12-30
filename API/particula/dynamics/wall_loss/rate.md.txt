@@ -19,11 +19,16 @@ def get_charged_wall_loss_rate(wall_eddy_diffusivity: float, particle_radius: Un
 
 Calculate charged wall loss rate for spherical or rectangular chambers.
 
-Combines neutral deposition with image-charge enhancement and optional
-electric-field drift. Image-charge effects apply when particles carry
-charge even if ``wall_potential`` is zero; drift is applied only when
-``wall_electric_field`` is non-zero. Reduces to the neutral rate when
-both charge and electric field are zero.
+Uses ``ChargedWallLossStrategy``, which adds signed no-slip Stokes drift
+to the image-enhanced neutral coefficient, as in Warp ``mode="charged"``.
+At fixed temperature the drift is independent of pressure. Diffusion
+and settling can still change the total rate with pressure.
+
+Omitting the Cunningham factor underestimates drift speed for a 100 nm
+diameter particle in air at 298.15 K by a factor of 2.90 at 101325 Pa
+and 22.6 at 10132.5 Pa. The coupled wall loss strategies instead use
+slip-corrected drift in a uniform horizontal field with perfectly
+absorbing films. They exclude image forces and wall potential.
 
 **Parameters**
 
@@ -38,7 +43,7 @@ both charge and electric field are zero.
 - `chamber_radius` (`Union[float, None]`) (default: `None`) — Chamber radius in meters for spherical geometry.
 - `chamber_dimensions` (`Union[Tuple[float, float, float], None]`) (default: `None`) — ``(length, width, height)`` in meters for rectangular geometry.
 - `wall_potential` (`float`) (default: `0.0`) — Wall potential in volts. Zero still enables image-charge effects when charge is non-zero.
-- `wall_electric_field` (`Union[float, Tuple[float, float, float]]`) (default: `0.0`) — Electric field magnitude in V/m (scalar for spherical or tuple for rectangular). Zero disables drift.
+- `wall_electric_field` (`Union[float, Tuple[float, float, float]]`) (default: `0.0`) — Signed scalar field or vector whose magnitude is used [V/m]. The wall potential also contributes to the field.
 - `shape_factor` (`ShapeFactor`) (default: `1.0`) — Settling drag ratio ≥ 1 at the volume-equivalent diameter. Scalar or one per bin. Diffusion is unchanged.
 
 **Returns**
@@ -50,7 +55,7 @@ both charge and electric field are zero.
 
 - `ValueError` — If geometry arguments are inconsistent or not finite.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/rate.py#L153-L224)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/rate.py#L153-L229)
 
 ## particula.dynamics.wall_loss.rate.get_rectangle_wall_loss_rate
 

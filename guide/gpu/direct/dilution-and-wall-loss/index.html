@@ -81,8 +81,10 @@ deposition and gravitational settling:</p>
 Technology</em>, 2(3), 303—309.
 <a href="https://doi.org/10.1080/02786828308958636">https://doi.org/10.1080/02786828308958636</a></li>
 </ul>
-<p>Use <code dir="auto">mode="coupled"</code> for a uniform horizontal field in any of the three
-geometries. The field is a signed scalar in V/m. Set <code dir="auto">field_axis</code> to
+<p>Use <code dir="auto">mode="coupled"</code> for slip-corrected drift in a uniform horizontal field
+in any of the three geometries. This model couples drift and diffusion in
+perfectly absorbing wall films and excludes image forces and wall potential.
+The field is a signed scalar in V/m. Set <code dir="auto">field_axis</code> to
 <code dir="auto">"x"</code> or <code dir="auto">"y"</code> and leave <code dir="auto">wall_potential</code> at zero. Particle charges are
 signed numbers of elementary charges. The kernel applies the
 <a href="/guide/processes/wall-loss/#electric-drift-through-a-vertical-wall-pair">absorbing film law</a>
@@ -100,11 +102,16 @@ signed scalar <code dir="auto">wall_potential</code> in V. For spherical geometr
 geometry, it is a caller-owned, same-device <code dir="auto">wp.float64</code> Warp array of shape
 <code dir="auto">(3,)</code>, with finite signed components in V/m. The boundary does not replace or
 mutate that rectangular field array.</p>
-<p>For charged mode, slots with finite nonzero charge use the private
-image-charge and electric-field-drift coefficient composition. Image-charge
-enhancement is active even when <code dir="auto">wall_potential</code> is zero. Zero-charge slots
-retain the exact neutral coefficient and RNG path, including when the charged
-configuration supplies nonzero potential or electric field.</p>
+<p>Like the <a href="/guide/processes/wall-loss/#charged-wall-loss-support">original CPU strategy</a>,
+<code dir="auto">mode="charged"</code> adds signed no-slip Stokes drift to the image-enhanced
+neutral coefficient. At fixed temperature the drift is independent of
+pressure. Omitting the Cunningham factor underestimates drift speed for a
+100 nm diameter particle in air at 298.15 K by a factor of 2.90 at 101325 Pa
+and 22.6 at 10132.5 Pa. These factors apply only to drift speed. Diffusion
+and settling can still change the total loss with pressure.</p>
+<p>Image-charge enhancement is active even when <code dir="auto">wall_potential</code> is zero.
+Zero-charge slots retain the exact neutral coefficient and RNG path even
+when the charged configuration supplies nonzero potential or electric field.</p>
 <p>After read-only preflight, eligible finite positive-rate fixed slots survive with
 <code dir="auto">exp(-k * time_step)</code>. A selected slot has every mass lane, concentration, and
 charge cleared. Density, volume, dtype, device, capacity, and unselected
