@@ -523,6 +523,34 @@ def test_shear_terms_must_refer_to_the_same_pair(mixed, survives):
         assert not query.cite().snapshots()
 
 
+def test_shear_replacement_cannot_reuse_a_nested_matrix(monkeypatch):
+    """A replacement can overwrite a native return without changing identity."""
+    from particula.dynamics.coagulation import turbulent_shear_kernel as shear
+
+    system = shear.get_turbulent_shear_kernel_st1956_via_system_state
+    args = np.array([1e-6]), 0.01, 298.15, 1.2
+    air = shear.get_kinematic_viscosity_via_system_state
+
+    def supplied(**kwargs):
+        monkeypatch.setattr(
+            shear, "get_kinematic_viscosity_via_system_state", air
+        )
+        nested = system(*args)
+        nested.fill(1e-17)
+        monkeypatch.setattr(
+            shear, "get_turbulent_shear_kernel_st1956", lambda **kw: nested
+        )
+        return 1.5e-5
+
+    monkeypatch.setattr(
+        shear, "get_kinematic_viscosity_via_system_state", supplied
+    )
+    with citations.collect() as query:
+        result = system(*args)
+    assert result[0, 0] == 1e-17
+    assert not query.cite().snapshots()
+
+
 @pytest.mark.parametrize("entry", ["_pair", "_system"])
 def test_incidental_shear_replacement_preserves_outer_result(
     monkeypatch, entry

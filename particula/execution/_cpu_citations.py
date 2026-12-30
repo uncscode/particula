@@ -884,11 +884,16 @@ class _TransportUse:
             and result.dtype.kind == "f"
         ):
             _remember("shear_pair", result, uses=_SHEAR_KERNEL_USES)
+        else:
+            # A replacement may have reused and modified a nested return.
+            _receipt.set(())
 
     @staticmethod
     def shear_material(system, result):
         if system is shear._NATIVE_SYSTEM and _matches("shear_pair", result):
             _remember("material", result)
+        else:
+            _receipt.set(())
 
     @staticmethod
     def kernel(method, material, matrix):
