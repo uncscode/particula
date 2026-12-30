@@ -10,6 +10,7 @@ All units are in base SI units (kg, m, s).
 # pylint: disable=too-many-arguments, too-many-positional-arguments
 
 from abc import ABC, abstractmethod
+from contextvars import ContextVar
 from typing import Union
 
 import numpy as np
@@ -29,6 +30,10 @@ from particula.gas.properties.vapor_pressure_module import (
     get_antoine_vapor_pressure,
     get_buck_vapor_pressure,
     get_clausius_clapeyron_vapor_pressure,
+)
+
+_hybrid_dispatch: ContextVar[bool | None] = ContextVar(
+    "hybrid_dispatch", default=None
 )
 
 
@@ -700,7 +705,7 @@ class LiquidClausiusHybridStrategy(VaporPressureStrategy):
         self.boiling_point = boiling_point
         self.transition_width = transition_width
 
-    @gas_query(select=_pressure_uses, check_dispatch=_native_hybrid)
+    @gas_query(select=_pressure_uses, dispatch=_hybrid_dispatch)
     def pure_vapor_pressure(
         self, temperature: Union[float, NDArray[np.float64]]
     ) -> Union[float, NDArray[np.float64]]:
@@ -718,12 +723,19 @@ class LiquidClausiusHybridStrategy(VaporPressureStrategy):
             ```
         """
         temp = np.array(temperature, dtype=float)
+        observing = _hybrid_dispatch.get() is not None
+        native = observing and _native_hybrid(self)
         p_liq = self.liquid_strategy.pure_vapor_pressure(temp)
+        # A floating-point callback in the liquid fit can change the next law.
+        native = native and _native_hybrid(self)
         p_claus = self.clausius_strategy.pure_vapor_pressure(temp)
         weight = 1.0 / (
             1.0 + np.exp(-(temp - self.boiling_point) / self.transition_width)
         )
-        return (1.0 - weight) * p_liq + weight * p_claus
+        result = (1.0 - weight) * p_liq + weight * p_claus
+        if observing:
+            _hybrid_dispatch.set(native)
+        return result
 
 
 _LIQUID_METHOD = ArblasterLiquidVaporPressureStrategy.pure_vapor_pressure

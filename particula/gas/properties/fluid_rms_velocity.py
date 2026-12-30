@@ -1,33 +1,26 @@
 """Fluid RMS fluctuation velocity calculation module."""
 
+from contextvars import ContextVar
 from typing import Union
 
 import numpy as np
 from numpy.typing import NDArray
 
 from particula.gas._citations import gas_query
-from particula.gas.properties.dynamic_viscosity import _positive_real
 from particula.gas.properties.kolmogorov_module import get_kolmogorov_velocity
 from particula.util.validate_inputs import validate_inputs
 
 _NATIVE_VELOCITY = get_kolmogorov_velocity
+_rms_dispatch: ContextVar[bool | None] = ContextVar(
+    "rms_dispatch", default=None
+)
 
 
-def _rms_uses(supplied, result):
-    """Require the native intermediate speed to support both uses."""
-    if (
-        get_kolmogorov_velocity is _NATIVE_VELOCITY
-        and all(_positive_real(x) for x in supplied.values())
-        and _positive_real(result)
-    ):
-        return (
-            "gas.turbulence.rms_velocity",
-            "gas.turbulence.kolmogorov_velocity",
-        )
-    return ()
-
-
-@gas_query(select=_rms_uses)
+@gas_query(
+    "gas.turbulence.rms_velocity",
+    "gas.turbulence.kolmogorov_velocity",
+    dispatch=_rms_dispatch,
+)
 @validate_inputs(
     {
         "re_lambda": "positive",
@@ -81,7 +74,9 @@ def get_fluid_rms_velocity(
         - Ayala, Rosa and Wang (2008), Table 2, p. 39.
           https://doi.org/10.1088/1367-2630/10/7/075016
     """
-    kolmogorov_velocity = get_kolmogorov_velocity(
-        kinematic_viscosity, turbulent_dissipation
-    )
-    return (re_lambda**0.5 * kolmogorov_velocity) / (15**0.25)
+    velocity = get_kolmogorov_velocity
+    kolmogorov_velocity = velocity(kinematic_viscosity, turbulent_dissipation)
+    result = (re_lambda**0.5 * kolmogorov_velocity) / (15**0.25)
+    if _rms_dispatch.get() is not None:
+        _rms_dispatch.set(velocity is _NATIVE_VELOCITY)
+    return result
