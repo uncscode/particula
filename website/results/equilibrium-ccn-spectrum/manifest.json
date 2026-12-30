@@ -1,28 +1,28 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 4.778998888003116,
-  "package_source_sha256": "d79d65f29368255040d8d1203996e68c32af147e718b00a462bc29911a2a8531",
-  "scientific_source_sha256": "13a3ce7a878c0db7b02ae0f912b7465045a907a23ed3ff38575f23ddcc97b71d",
+  "elapsed_seconds": 5.480879331938922,
+  "package_source_sha256": "b868d3ef6e1476129d6f2f317c89b9e286f8a74d3947b5900b2e3d94f6436c5a",
+  "scientific_source_sha256": "1270d4a3b4f028bd4c3fb66d31c7ad36e7e120a793adffa6ab73e9b33defa9b5",
   "input_sha256": {
-    "particula/particles/properties/kappa_kohler.py": "6acbb2ed3895a22f4e073aa4a48e631e67b4f09205815e2fcc9595dc32c1604a",
+    "particula/particles/properties/kappa_kohler.py": "caec89d251bac3261f1a4cf92363bc025bcd9b59f4bc0f25bddda7e16dd4b773",
     "particula/gpu/properties/kappa_kohler.py": "a7822c13bdf0f913a64810dc6b07400a18793aab01d371bfa0c6b7004a9f9425",
-    "particula/particles/properties/ccn.py": "41a58410a8ad1c97de1ba94d79231f7c1654cd0d02b7564e9c05296415a09e9d",
+    "particula/particles/properties/ccn.py": "56f40c755d36637bd81179751ef65a1cff1e29ed1c5d512279ecf9f0d9ca96a5",
     "particula/execution/_ccn_device.py": "d584020f3610f62fdf69eb7ceb6c06136a5b8b48ab78fbb6b633abab8decea65",
-    "particula/execution/ccn_recording.py": "53c98b8838f950b61b93f20c200681be3855f1241333f8bceb99a73ea66d90d1",
+    "particula/execution/ccn_recording.py": "ae065adb220c59de12a18a23613b9422dc60863651f39b3b535268a4ddd87fa8",
     "particula/execution/recording.py": "c784ec27e9676325c4b5a9ddcbbbf9c48bb1dbb27ca18b2803ca1c6afc30378e",
     "particula/execution/prepared_recording.py": "527fc8b18a2a6a7f5cb2f7084ad75f3496dc3b54177dd14a23995b8af41ffc2d"
   },
   "example": "equilibrium-ccn-spectrum",
-  "fingerprint": "14a03276c4c4e584d67af8e3ef3c69b0f34b7d157d22068367630c2fa54fe3aa",
+  "fingerprint": "bbec64c4a34ce6443fabfea46c836a6906ed41d0e76fbb123fad7d24be7532d9",
   "source": "docs/studies/examples/thermodynamics/activity/equilibrium_ccn_spectrum.py",
-  "revision": "78dfcd26f707290efbf23f382d6a68d86e654a14",
+  "revision": "37743e234c2ce52c934b9fb2771166cf86de406d",
   "package_dirty": false,
-  "executed_at": "2026-12-13T01:37:48.763070+00:00",
+  "executed_at": "2026-12-30T08:52:53.486883+00:00",
   "device": "cuda:0: NVIDIA GeForce RTX 5060",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.4.1",
+    "particula": "0.5.0",
     "numpy": "2.3.4",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
@@ -41,10 +41,10 @@
         "text": "Warp 1.11.1 initialized:\n   CUDA Toolkit 12.9, Driver 13.5\n   Devices:\n     \"cpu\"      : \"CPU\"\n     \"cuda:0\"   : \"NVIDIA GeForce RTX 5060\" (8 GiB, sm_120, mempool enabled)\n   Kernel cache:\n     ~/.cache/warp/1.11.1\n"
       },
       {
-        "text": "Module particula.gpu.kernels.dilution 0472484 load on device 'cuda:0' took 0.99 ms  (cached)\nModule particula.gpu.kernels._population_validation c29373d load on device 'cuda:0' took 0.60 ms  (cached)\nModule particula.optics.gpu.state 82fac11 load on device 'cuda:0' took 0.81 ms  (cached)\nModule particula.optics.gpu.mie 36c0414 load on device 'cuda:0' took 1.06 ms  (cached)\nModule particula.optics.gpu._bulk 8686aab load on device 'cuda:0' took 0.73 ms  (cached)\nModule particula.execution._ccn_device db9848d load on device 'cuda:0' took 4.75 ms  (cached)\n"
+        "text": "Module particula.gpu.kernels.dilution 0472484 load on device 'cuda:0' took 2.98 ms  (cached)\nModule particula.gpu.kernels._population_validation c29373d load on device 'cuda:0' took 2.30 ms  (cached)\nModule particula.optics.gpu.state a183a35 load on device 'cuda:0' took 2.65 ms  (cached)\nModule particula.optics.gpu.mie 36c0414 load on device 'cuda:0' took 2.13 ms  (cached)\nModule particula.optics.gpu._bulk 8686aab load on device 'cuda:0' took 1.98 ms  (cached)\nModule particula.execution._ccn_device db9848d load on device 'cuda:0' took 5.90 ms  (cached)\n"
       },
       {
-        "text": "Native CUDA device: NVIDIA GeForce RTX 5060\nNumPy: optics 40.6 ms; optics + CCN 39.7 ms; CCN archive 1573 bytes\nCUDA: optics 30.9 ms; optics + CCN 29.1 ms; CCN archive 1573 bytes\n"
+        "text": "Native CUDA device: NVIDIA GeForce RTX 5060\nNumPy: optics 23.9 ms; optics + CCN 24.6 ms; CCN archive 1573 bytes\nCUDA: optics 21.9 ms; optics + CCN 22.4 ms; CCN archive 1573 bytes\n"
       },
       {
         "image": "figure-5-1.png"
@@ -52,9 +52,9 @@
     ]
   ],
   "files": {
-    "source.py": "8814bf9eacb6ee23ab1cd1606a814ac3291a18b8cd4fd436ead8facc7839e401",
-    "data.json": "01d8d183b8bed2afafc619d2db80c1071953ff3ef56ad184b345006009296f56",
+    "source.py": "fdefa0ab6d01925c75e6e11753ea71ba4bc85153df3638aeabfc71949b0fadef",
+    "data.json": "41b72eaf4c85551eae2879bb8b0bc6cbcfe49de1fdbd6a8ef158d2849b5fcf62",
     "figure-5-1.png": "6f85b32d51d122d596bb3f8823127e99fb88bf98f30f5b3191970607327d1d56"
   },
-  "simulation_fingerprint": "4843812123001921fb473f5e6a2f6e7ea580e4432821d8d9bc989a7f2af5575d"
+  "simulation_fingerprint": "b3a3acd103da65479aae6b0beb6acb178b6a955e37f4ba9fcc5af8ab87a29bb1"
 }
