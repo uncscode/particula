@@ -1,0 +1,45 @@
+[
+  {
+    "id": "IUPACOrderOfReaction",
+    "type": "document",
+    "title": "order of reaction",
+    "author": [{"literal": "International Union of Pure and Applied Chemistry"}],
+    "issued": {"date-parts": [[2025]]},
+    "container-title": "IUPAC Compendium of Chemical Terminology",
+    "edition": "5",
+    "DOI": "10.1351/goldbook.O04322",
+    "URL": "https://goldbook.iupac.org/terms/view/O04322"
+  },
+  {
+    "id": "IUPACRateLaw",
+    "type": "document",
+    "title": "rate law",
+    "author": [{"literal": "International Union of Pure and Applied Chemistry"}],
+    "issued": {"date-parts": [[2025]]},
+    "container-title": "IUPAC Compendium of Chemical Terminology",
+    "edition": "5",
+    "DOI": "10.1351/goldbook.R05141",
+    "URL": "https://goldbook.iupac.org/terms/view/R05141"
+  },
+  {
+    "id": "IUPACModifiedArrhenius",
+    "type": "document",
+    "title": "modified Arrhenius equation",
+    "author": [{"literal": "International Union of Pure and Applied Chemistry"}],
+    "issued": {"date-parts": [[2025]]},
+    "container-title": "IUPAC Compendium of Chemical Terminology",
+    "edition": "5",
+    "DOI": "10.1351/goldbook.M03963",
+    "URL": "https://goldbook.iupac.org/terms/view/M03963"
+  },
+  {
+    "id": "E3SMv300",
+    "type": "software",
+    "title": "Energy Exascale Earth System Model",
+    "author": [{"literal": "E3SM Project"}],
+    "issued": {"date-parts": [[2024, 3, 4]]},
+    "version": "v3.0.0",
+    "DOI": "10.11578/E3SM/dc.20240301.3",
+    "URL": "https://github.com/E3SM-Project/E3SM/tree/v3.0.0/components/eam/src/chemistry"
+  }
+]

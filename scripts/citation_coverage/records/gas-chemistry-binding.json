@@ -1,0 +1,307 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/chemistry/binding.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "gas-chemistry/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "from math import ulp",
+    "from particula.dynamics.chemistry.catalog.closed_box import _binding_record",
+    "from particula.dynamics.chemistry.catalog.closed_box import _check_falloff_binding, _check_standard_binding",
+    "from particula.dynamics.chemistry.catalog.closed_box import _check_ho2_self_binding",
+    "from particula.dynamics.chemistry.catalog.closed_box import _check_locked_binding",
+    "from particula.dynamics.chemistry.catalog.e3sm import ho2_self_rates",
+    "from particula.dynamics.chemistry.catalog.e3sm import ho2no2_rate",
+    "from particula.dynamics.chemistry.catalog.reservoir import requires_excess_oxygen",
+    "from particula.dynamics.chemistry.mechanism import MCM_SPECIES_PREFIX, ReactionMechanism",
+    "from particula.util.constants import AVOGADRO_NUMBER",
+    "from particula.util.constants import GAS_CONSTANT",
+    "from sys import float_info",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "CH4_OH_SOURCE preserves a restricted channel identifier. Importing it cannot establish use of an oxygen reservoir."}
+      ],
+      "calls": {}
+    },
+    "_resolve_species": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Check distinct gas names and positive molar masses in kg/mol before evaluating any coefficient."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reports an invalid input without observing a result."},
+        "_gas_indices": {"status": "reviewed", "reason": "Resolves aliases to unique native gas columns."},
+        "all": {"status": "reviewed", "reason": "Requires every entry to pass."},
+        "any": {"status": "reviewed", "reason": "Detects a matching entry."},
+        "dict": {"status": "reviewed", "reason": "Builds a lookup by name."},
+        "float": {"status": "reviewed", "reason": "Converts a scalar to working precision."},
+        "isinstance": {"status": "reviewed", "reason": "Checks the input type."},
+        "len": {"status": "reviewed", "reason": "Checks the number of entries."},
+        "n.strip": {"status": "reviewed", "reason": "Checks for blank species names."},
+        "np.isclose": {"status": "reviewed", "reason": "Checks declared and bound masses at the binding tolerance."},
+        "np.isfinite": {"status": "reviewed", "reason": "Screens nonfinite values."},
+        "overrides.keys": {"status": "reviewed", "reason": "Lists explicit overrides."},
+        "set": {"status": "reviewed", "reason": "Collects unique entries."},
+        "species.keys": {"status": "reviewed", "reason": "Lists the mechanism species."},
+        "tuple": {"status": "reviewed", "reason": "Freezes the ordered layout."},
+        "zip": {"status": "reviewed", "reason": "Aligns entries in storage order."}
+      }
+    },
+    "_gas_indices": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Map each mechanism name to exactly one native gas column, including explicit overrides."}
+      ],
+      "calls": {
+        "'\\n'.join": {"status": "reviewed", "reason": "Combines mapping errors."},
+        "ValueError": {"status": "reviewed", "reason": "Reports an invalid input without observing a result."},
+        "errors.append": {"status": "reviewed", "reason": "Collects mapping errors."},
+        "indices.append": {"status": "reviewed", "reason": "Stores one resolved column."},
+        "len": {"status": "reviewed", "reason": "Checks the number of entries."},
+        "names.index": {"status": "reviewed", "reason": "Locates the native gas column."},
+        "overrides.get": {"status": "reviewed", "reason": "Selects an explicit column alias if supplied."},
+        "owners.items": {"status": "reviewed", "reason": "Enumerates mapped destinations."},
+        "owners.setdefault": {"status": "reviewed", "reason": "Groups owners of the same target."},
+        "owners.setdefault(target, []).append": {"status": "reviewed", "reason": "Retains all names mapped to one target."}
+      }
+    },
+    "_sparse_stoichiometry": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Layout conversion preserves signed coefficients and supplies no independent chemical law."}
+      ],
+      "calls": {
+        "len": {"status": "reviewed", "reason": "Checks the number of entries."},
+        "np.asarray": {"status": "reviewed", "reason": "Packs integer stoichiometry."},
+        "np.bincount": {"status": "reviewed", "reason": "Counts entries per reaction."},
+        "np.cumsum": {"status": "reviewed", "reason": "Builds cumulative offsets."},
+        "values.nonzero": {"status": "reviewed", "reason": "Locates affected species."}
+      }
+    },
+    "_compile_network": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Copy stoichiometry, rate orders and the four thermal parameters independently. Compiling a reaction does not select a publication."}
+      ],
+      "calls": {
+        "dict": {"status": "reviewed", "reason": "Builds a lookup by name."},
+        "dict(reaction.orders).get": {"status": "reviewed", "reason": "Returns the explicit order or zero for an absent entry."},
+        "mechanism._validate_balances": {"status": "reviewed", "reason": "Checks the signed mass and element changes."},
+        "orders.append": {"status": "reviewed", "reason": "Retains each reaction’s own orders."},
+        "parameters.append": {"status": "reviewed", "reason": "Stores coefficient, exponent, energy and reference temperature."},
+        "reaction.signed_coefficients": {"status": "reviewed", "reason": "Computes product minus reactant counts."},
+        "signed.get": {"status": "reviewed", "reason": "Looks up net change by name."},
+        "stoichiometry.append": {"status": "reviewed", "reason": "Stores signed changes by reaction."},
+        "tuple": {"status": "reviewed", "reason": "Freezes the ordered layout."},
+        "zip": {"status": "reviewed", "reason": "Aligns entries in storage order."}
+      }
+    },
+    "BoundMechanism": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "An immutable gas layout can retain catalog identity separately from the native rate table."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Generates record methods only."}
+      }
+    },
+    "BoundMechanism.requires_excess_oxygen": {
+      "decisions": [
+        {"branch": "restricted oxygen", "status": "outside-scope", "reason": "The binding tests reservoir policy. The oxygen evidence review remains separate under #2215."}
+      ],
+      "calls": {
+        "any": {"status": "reviewed", "reason": "Detects a matching entry."},
+        "requires_excess_oxygen": {"status": "reviewed", "reason": "Identifies restricted oxygen channels from exact source IDs."}
+      }
+    },
+    "BoundMechanism.requires_species_lock": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Recognize a local species correction identifier."}
+      ],
+      "calls": {
+        "self.mechanism.reactions[0].name.startswith": {"status": "reviewed", "reason": "Identifies a correction prefix."}
+      }
+    },
+    "BoundMechanism.requires_photolysis": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Select the stage-time path for one supplied frequency."}
+      ],
+      "calls": {
+        "any": {"status": "reviewed", "reason": "Detects a matching entry."}
+      }
+    },
+    "BoundMechanism.requires_falloff": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Identify the isolated HO2NO2 law."}
+      ],
+      "calls": {}
+    },
+    "BoundMechanism.requires_pressure": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Total pressure is required by both EAM paths."}
+      ],
+      "calls": {}
+    },
+    "BoundMechanism.from_gas": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Reject restricted channels without their required source binding."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reports an invalid input without observing a result."},
+        "cls._from_gas": {"status": "reviewed", "reason": "Builds the initial binding."}
+      }
+    },
+    "BoundMechanism._from_gas": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Compile indices and parameter tables for the ordered layout."}
+      ],
+      "calls": {
+        "_compile_network": {"status": "reviewed", "reason": "Builds the independent reaction tables."},
+        "_resolve_species": {"status": "reviewed", "reason": "Checks the gas layout and masses."},
+        "cls": {"status": "reviewed", "reason": "Constructs the bound record."},
+        "tuple": {"status": "reviewed", "reason": "Freezes the ordered layout."}
+      }
+    },
+    "BoundMechanism.validate": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Reject stale gas names or molar masses."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reports an invalid input without observing a result."},
+        "tuple": {"status": "reviewed", "reason": "Freezes the ordered layout."}
+      }
+    },
+    "BoundMechanism._check_catalog_binding": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Require the expected lock and inputs for restricted laws or match ordinary catalog metadata. This check can itself evaluate coefficients."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reports an invalid input without observing a result."},
+        "_check_falloff_binding": {"status": "reviewed", "reason": "Rebuilds the reviewed EAM forward channel."},
+        "_check_ho2_self_binding": {"status": "reviewed", "reason": "Validates the EAM selection and water input."},
+        "_check_locked_binding": {"status": "reviewed", "reason": "Checks the restricted oxygen or identity binding."},
+        "_check_standard_binding": {"status": "reviewed", "reason": "Checks the ordinary catalog binding fingerprint."}
+      }
+    },
+    "BoundMechanism.kinetics": {
+      "decisions": [
+        {"branch": "unconsumed table", "status": "outside-scope", "reason": "Catalog setup can call this method. Neither a query nor replay proves a gas update."}
+      ],
+      "calls": {
+        "self._check_catalog_binding": {"status": "reviewed", "reason": "Requires consistent provenance before evaluation."},
+        "self._kinetics": {"status": "reviewed", "reason": "Evaluates the requested coefficients."}
+      }
+    },
+    "BoundMechanism._kinetics": {
+      "decisions": [
+        {"branch": "EAM self", "status": "pending", "reason": "Water and total pressure enter the channel-specific uci4 and uci5 terms.", "scope": "gas.chemistry.eam.self"},
+        {"branch": "EAM falloff", "status": "mapped", "reason": "Use the total-air effective coefficient once for the two reactants.", "scope": "gas.chemistry.eam.falloff"},
+        {"branch": "thermal", "status": "no-independent-claim", "reason": "Delegate the entire coefficient table to _thermal_rates. A J history instead requires stage times."}
+      ],
+      "calls": {
+        "MolarKinetics": {"status": "reviewed", "reason": "Combines rates and the reaction matrices."},
+        "ValueError": {"status": "reviewed", "reason": "Reports an invalid input without observing a result."},
+        "_binding_record": {"status": "reviewed", "reason": "Reads water input from the pinned record."},
+        "_thermal_rates": {"status": "reviewed", "reason": "Compiles the fixed-temperature thermal coefficient vector."},
+        "ho2_self_rates": {"status": "reviewed", "reason": "Evaluates the two EAM self terms before channel selection."},
+        "ho2no2_rate": {"status": "reviewed", "reason": "Computes the isolated forward falloff rate."},
+        "np.array": {"status": "reviewed", "reason": "Packs values in computation order."},
+        "r.rsplit": {"status": "reviewed", "reason": "Selects each locked channel label."}
+      }
+    },
+    "BoundMechanism._network_kinetics": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Exclude the supplied photolysis row from both the thermal parameters and orders, preserving its insertion index."}
+      ],
+      "calls": {
+        "_NetworkKinetics": {"status": "reviewed", "reason": "Combines the thermal subset and supplied branch."},
+        "_thermal_rates": {"status": "reviewed", "reason": "Compiles the fixed-temperature thermal coefficient vector."},
+        "np.array": {"status": "reviewed", "reason": "Packs values in computation order."}
+      }
+    },
+    "_thermal_rates": {
+      "decisions": [
+        {"branch": "constant", "status": "mapped", "reason": "Reaction.parse sets b and Ea to zero, leaving the supplied k unchanged.", "scope": "gas.chemistry.constant"},
+        {"branch": "modified Arrhenius", "status": "mapped", "reason": "Evaluate k at positive T in K using Ea in J/mol, R in J/(mol K) and the dimensionless temperature ratio. Reject nonfinite results.", "scope": "gas.chemistry.arrhenius"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reports an invalid input without observing a result."},
+        "np.all": {"status": "reviewed", "reason": "Requires every coefficient to be finite."},
+        "np.array": {"status": "reviewed", "reason": "Packs values in computation order."},
+        "np.exp": {"status": "reviewed", "reason": "Evaluates the activation factor."},
+        "np.isfinite": {"status": "reviewed", "reason": "Screens nonfinite values."}
+      }
+    },
+    "_NetworkKinetics": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Stores the thermal subset and one distinct time-dependent branch."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Generates record methods only."}
+      }
+    },
+    "_NetworkKinetics.extent_rates": {
+      "decisions": [
+        {"branch": "thermal rows", "status": "mapped", "reason": "The thermal terms use the same molar trial state as the separately inserted branch.", "scope": "gas.chemistry.power"}
+      ],
+      "calls": {
+        "(state ** self.orders).prod": {"status": "reviewed", "reason": "Multiplies concentrations raised to reaction orders."},
+        "np.insert": {"status": "reviewed", "reason": "Restores the supplied branch to reaction order."},
+        "self.branch.extent_rates": {"status": "reviewed", "reason": "Computes the supplied frequency contribution."}
+      }
+    },
+    "_PhotolysisKinetics": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Holds the selected reactant and scale for underflow checks."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Generates record methods only."}
+      }
+    },
+    "_PhotolysisKinetics.extent_rates": {
+      "decisions": [
+        {"branch": "branch-inclusive J", "status": "pending", "reason": "Multiply the selected reactant in mol/m³ by J in s⁻¹ exactly once. Reject underflow that could conceal material conversion.", "scope": "gas.chemistry.photolysis"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reports an invalid input without observing a result."},
+        "float": {"status": "reviewed", "reason": "Converts a scalar to working precision."},
+        "np.array": {"status": "reviewed", "reason": "Packs values in computation order."},
+        "ulp": {"status": "reviewed", "reason": "Tests the smallest representable flux scale."}
+      }
+    },
+    "MolarKinetics": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Stores the net matrix, orders and rates in mechanism order."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Generates record methods only."}
+      }
+    },
+    "MolarKinetics.extent_rates": {
+      "decisions": [
+        {"branch": "thermal power law", "status": "mapped", "reason": "The product of concentration powers times k gives mol/m³/s per channel. The EAM paths have their own coefficient scopes.", "scope": "gas.chemistry.power"}
+      ],
+      "calls": {
+        "(state ** self.orders).prod": {"status": "reviewed", "reason": "Multiplies concentrations raised to reaction orders."}
+      }
+    },
+    "MolarKinetics.rate": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Multiply reaction extents by the transposed signed stoichiometry for species tendencies."}
+      ],
+      "calls": {
+        "self.extent_rates": {"status": "reviewed", "reason": "Evaluates all channels."}
+      }
+    },
+    "MolarKinetics.jacobian": {
+      "decisions": [
+        {"branch": "analytic derivative", "status": "outside-scope", "reason": "The state derivative reduces powers without dividing by a zero concentration. Linearization and solver credit are independent."}
+      ],
+      "calls": {
+        "np.maximum": {"status": "reviewed", "reason": "Avoids negative powers at order zero."},
+        "np.prod": {"status": "reviewed", "reason": "Multiplies reduced powers."},
+        "np.zeros": {"status": "reviewed", "reason": "Allocates the derivative matrix."},
+        "range": {"status": "reviewed", "reason": "Iterates over species columns."},
+        "self.orders.copy": {"status": "reviewed", "reason": "Keeps original orders intact."}
+      }
+    }
+  }
+}

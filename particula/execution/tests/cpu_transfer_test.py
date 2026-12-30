@@ -323,3 +323,58 @@ def test_transfer_rng_identity_components_are_independent_and_restart(device):
                     combined.checkpoint().field_payloads
                     == restored.checkpoint().field_payloads
                 )
+
+
+@pytest.mark.parametrize("fault", [False, True])
+def test_prepared_gas_has_no_direct_citations(device, fault):
+    """The host transfer is internal even if a later operation faults."""
+    from particula import citations
+    from particula.dynamics.chemistry.tests.process_test import (
+        state_and_process,
+    )
+
+    aerosol, gas = state_and_process("arrhenius", "rk23")
+    pipeline = CPUTransfer(gas)
+
+    def fail(box, **kwargs):
+        raise ValueError("later operation")
+
+    if fault:
+        pipeline = pipeline | CPUTransfer(FunctionProcess(fail, name="later"))
+    with pipeline.prepare(aerosol, time_step=0.1, device=device) as simulation:
+        with citations.collect() as calls:
+            if fault:
+                with pytest.raises(ValueError, match="later operation"):
+                    simulation.step()
+                with pytest.raises(RuntimeError, match="faulted"):
+                    simulation.step()
+            else:
+                simulation.step()
+                assert (
+                    simulation.snapshot().gas.concentration[0, 0]
+                    < aerosol.gas.concentration[0, 0]
+                )
+    assert not calls.cite().snapshots()
+
+
+def test_failed_transfer_callback_discards_gas_citations(device):
+    """A callback can finish a gas update and still reject its staged box."""
+    from particula import citations
+    from particula.dynamics.chemistry.tests.process_test import (
+        state_and_process,
+    )
+
+    aerosol, gas = state_and_process("arrhenius", "rk23")
+
+    def reject(box, *, time_step, **kwargs):
+        gas.execute(box, time_step)
+        raise ValueError("reject gas result")
+
+    transfer = CPUTransfer(
+        FunctionProcess(reject, name="reject", writes=("gas.concentration",))
+    )
+    with transfer.prepare(aerosol, time_step=0.1, device=device) as simulation:
+        with citations.collect() as calls:
+            with pytest.raises(ValueError, match="reject gas result"):
+                simulation.step()
+    assert not calls.cite().snapshots()

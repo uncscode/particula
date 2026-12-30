@@ -369,3 +369,17 @@ class MolarKinetics:
                 * np.prod(state**powers, axis=1)
             )
         return jac
+
+
+# Preserve the actual channel evaluators before any lazy capture imports.
+_NATIVE_MOLAR_HOOKS = {"_kinetics": BoundMechanism._kinetics}
+_NATIVE_NETWORK_HOOKS = {"_network_kinetics": BoundMechanism._network_kinetics}
+_NATIVE_THERMAL = _thermal_rates
+_NATIVE_MOLAR = MolarKinetics.extent_rates
+_NATIVE_TENDENCY = MolarKinetics.rate
+_NATIVE_NETWORK = _NetworkKinetics.extent_rates
+_NATIVE_PHOTOLYSIS = _PhotolysisKinetics.extent_rates
+_NATIVE_MOLAR_TYPE = MolarKinetics
+_NATIVE_NETWORK_TYPE = _NetworkKinetics
+_NATIVE_PHOTOLYSIS_TYPE = _PhotolysisKinetics
+_NATIVE_JACOBIAN = MolarKinetics.jacobian

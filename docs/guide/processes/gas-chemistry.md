@@ -234,6 +234,23 @@ always undergo molar mass balance validation.
 For a worked example, [follow sulfur from gas to particles](../../theory/thermodynamics/elemental-budgets.md#theory-1.3.1-p4)
 and see why a balanced reaction can still put an atom in the wrong place.
 
+### Cite a gas reaction
+
+For a direct CPU calculation, use `from particula import citations`. Run
+`chemistry.execute(...)` inside `with citations.collect() as calls:`
+and read `calls.cite()` after the block. For a `CPUSimulation`, set
+`capture_citations=True` when creating the simulation and use
+`simulation.cite(mode="observed")` after stepping.
+Only accepted cycles contribute to that report. Gas calls made inside
+box callbacks or prepared CPU transfers add no direct citations, even
+when the enclosing operation succeeds.
+
+The report distinguishes fixed and modified Arrhenius rate laws. For
+the isolated E3SM v3.0.0 `HO2NO2f` channel it also identifies the mechanism,
+falloff calculation and host coefficients. Keep the source lock, fitted
+parameter references and photolysis history with your inputs. A rate law
+alone cannot identify those sources, and loading a catalog earns no credit.
+
 ### Run a custom network through dusk
 
 For a synthetic 600 s example, let NO react with O₃ while the

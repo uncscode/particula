@@ -134,3 +134,10 @@ def ho2_self_rates(
         "uci4": factor * 2.1e-33 * exp(920 / t) * air,
         "uci5": factor * 3e-13 * exp(460 / t),
     }
+
+
+_NATIVE_FALLOFF = ho2no2_rate
+_NATIVE_SELF = ho2_self_rates
+_NATIVE_AIR = _air_density
+_NATIVE_RATE = HO2NO2Rate
+_NATIVE_CONVERSION = HO2NO2Rate.m3_per_mol_s

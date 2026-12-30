@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/chemistry/catalog/e3sm.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "gas-chemistry/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "from math import exp, log10",
+    "from particula.util.constants import AVOGADRO_NUMBER",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Pins the selection digests and host constant for the EAM v3.0.0 chemistry. Importing these values earns no credit."}
+      ],
+      "calls": {}
+    },
+    "HO2NO2Rate": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Holds collider density, limits, pressure ratio, broadening and effective rate for one temperature and pressure."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Generates record methods only."}
+      }
+    },
+    "HO2NO2Rate.m3_per_mol_s": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Converts cm³ molecule⁻¹ s⁻¹ to m³ mol⁻¹ s⁻¹ by multiplying by Avogadro’s number and 10⁻⁶."}
+      ],
+      "calls": {}
+    },
+    "_condition": {
+      "decisions": [
+        {"branch": "role", "status": "no-independent-claim", "reason": "Screens host comparison bounds before conversion. These limits do not establish atmospheric validity."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reports an invalid input without observing a result."},
+        "float": {"status": "reviewed", "reason": "Converts a scalar to working precision."},
+        "isinstance": {"status": "reviewed", "reason": "Checks the input type."},
+        "value.item": {"status": "reviewed", "reason": "Extracts the NumPy scalar."}
+      }
+    },
+    "ho2no2_rate": {
+      "decisions": [
+        {"branch": "forward channel 54", "status": "mapped", "reason": "The locked EAM HO2NO2f channel cancels M from both sides of the net reaction.", "scope": "gas.chemistry.eam.ho2no2"},
+        {"branch": "falloff limits and broadening", "status": "mapped", "reason": "Use k0[M]/k∞ and the host base 0.6 at 220–320 K and 100–10⁷ Pa. The closed CPU gas budget consumes the effective bimolecular coefficient. Preflight and standalone evaluations supply no observation.", "scope": "gas.chemistry.eam.falloff"},
+        {"branch": "original fit", "status": "unresolved", "reason": "The EAM code identifies the values in use. Their experimental derivation and validity range need independent verification."}
+      ],
+      "calls": {
+        "HO2NO2Rate": {"status": "reviewed", "reason": "Stores the forward coefficient and intermediates."},
+        "_air_density": {"status": "reviewed", "reason": "Uses the EAM total air bath in molecules/cm³."},
+        "_condition": {"status": "reviewed", "reason": "Checks the input bounds."},
+        "log10": {"status": "reviewed", "reason": "Evaluates the base-ten reduced-pressure logarithm."}
+      }
+    },
+    "_air_density": {
+      "decisions": [
+        {"branch": "fixed host constant", "status": "mapped", "reason": "Total pressure divided by the product of the rounded EAM Boltzmann constant and temperature gives molecules/m³. Multiply by 10⁻⁶ for molecules/cm³.", "scope": "gas.chemistry.eam.falloff"},
+        {"branch": "uci4 and uci5", "status": "pending", "reason": "Air density enters the uci4 coefficient and bounds the water input for both channels. This use does not select HO2NO2 falloff.", "scope": "gas.chemistry.eam.self"}
+      ],
+      "calls": {}
+    },
+    "ho2_self_rates": {
+      "decisions": [
+        {"branch": "uci4 and uci5", "status": "pending", "reason": "The air-dependent uci4 term and bimolecular uci5 term both include prescribed water enhancement. Neither selects the forward HO2NO2 channel.", "scope": "gas.chemistry.eam.self"}
+      ],
+      "calls": {
+        "_air_density": {"status": "reviewed", "reason": "Uses the EAM total air bath in molecules/cm³."},
+        "_condition": {"status": "reviewed", "reason": "Checks the input bounds."},
+        "exp": {"status": "reviewed", "reason": "Evaluates temperature dependence in the water and self-reaction terms."}
+      }
+    }
+  }
+}

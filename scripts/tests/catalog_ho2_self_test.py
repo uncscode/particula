@@ -231,3 +231,24 @@ def test_oxygen_background(release, tmp_path):
     assert oxygen["final"]["mol_m3"] - initial == pytest.approx(
         gain, rel=0, abs=4 * np.spacing(initial)
     )
+
+
+def test_self_reaction_citations(release, tmp_path):
+    """The self-reaction lock cannot claim the forward falloff source."""
+    from particula import citations
+
+    box = bind_closed_box(**_case(release, tmp_path / "self", ["uci4", "uci5"]))
+    state = box.aerosol(0.25)
+    process = GasChemistry(box.bound)
+    process.initialize_budget(state)
+    with citations.collect() as calls:
+        process.execute(state, 1)
+    report = calls.cite()
+    (snapshot,) = report.snapshots()
+    assert snapshot.data()["observed"] == ["gas.chemistry.eam.self"]
+    assert set(report.data()["works"]) == {"Particula"}
+    assert any(
+        item["scope"] == "gas.chemistry.eam.self"
+        for issues in report.data()["unresolved"].values()
+        for item in issues
+    )

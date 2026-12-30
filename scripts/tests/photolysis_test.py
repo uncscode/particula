@@ -905,3 +905,21 @@ def test_pulse_corruption(case):
         row[keys[-1]] = value
         with pytest.raises(AssertionError):
             check(bad)
+
+
+def test_isolated_photolysis_citations(case):
+    """The selected NO2 channel does not identify the supplied J dataset."""
+    from particula import citations
+
+    state, gas = _setup(case)
+    with citations.collect() as calls:
+        gas.execute(state, 1.0)
+    report = calls.cite()
+    (snapshot,) = report.snapshots()
+    assert snapshot.data()["observed"] == ["gas.chemistry.photolysis"]
+    assert set(report.data()["works"]) == {"Particula"}
+    assert any(
+        item["scope"] == "gas.chemistry.photolysis"
+        for issues in report.data()["unresolved"].values()
+        for item in issues
+    )

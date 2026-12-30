@@ -12,6 +12,7 @@ from math import isfinite
 import numpy as np
 
 from particula.aerosol import Aerosol
+from particula.dynamics.chemistry._citations import record_rates
 from particula.dynamics.chemistry.binding import _PhotolysisKinetics
 from particula.dynamics.chemistry.catalog.closed_box import (
     BoxInputError,
@@ -678,6 +679,7 @@ class _GasBudget:
             self.check_isolated(aerosol)
         # Reject an unrepresentable exchange before native batch publication.
         self._ledger(bound, aerosol, 0)
+        record_rates(process, bound, stats)
 
     def _ledger(self, bound, aerosol, box):
         fields = aerosol.fields
@@ -776,3 +778,19 @@ class _GasBudget:
             result["photolysis"] = json.loads(self.network_history)
         result["sha256"] = _fingerprint(result)
         return result
+
+
+_NATIVE_BUDGET_HOOKS = {
+    name: vars(_GasBudget)[name]
+    for name in (
+        "advance",
+        "check",
+        "check_interval",
+        "inventory",
+        "extents",
+        "_stage_kinetics",
+        "_oxygen_decay",
+        "_exposure",
+        "_ledger",
+    )
+}
