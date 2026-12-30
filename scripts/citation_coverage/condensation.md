@@ -61,8 +61,11 @@ query boundaries. The growth observer does not replay those queries.
   CPU cycle or recipe transaction. Statistical CPU owners use
   `StatisticalCoupling` and report a cache reuse gap. Only direct
   statistical calls qualify here. Custom dispatch can leave the whole
-  call unqualified. A failed direct call can retain earlier numerical
-  substeps without publishing citation evidence.
+  call unqualified. Capture checks the statistical entry points and
+  assumes their internal node grouping and reconstruction helpers are
+  unchanged. Replacing those helpers can invalidate the attribution.
+  A failed direct call can retain earlier numerical substeps without
+  publishing citation evidence.
 - Configuration previews, adaptive callbacks and device kernels are
   separate boundaries. [Issue #2117](https://github.com/uncscode/particula/issues/2117)
   owns adaptive integration. This inventory assigns no growth evidence
