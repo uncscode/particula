@@ -202,7 +202,7 @@
     },
     "_validate_rate_domain": {
       "decisions": [
-        {"branch": "validation and delegation", "status": "no-independent-claim", "reason": "Check inclusive concentration and temperature before optional saturation. Below the lower gate skip evaluation. Above the upper gate reject."}
+        {"branch": "validation and delegation", "status": "no-independent-claim", "reason": "Reject concentration or temperature outside its inclusive interval. For optional saturation, skip evaluation below the lower bound and reject values above the upper bound."}
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject invalid configuration, domain or numerical range."},

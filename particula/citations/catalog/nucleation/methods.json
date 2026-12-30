@@ -19,8 +19,8 @@
       "work": "Kulmala2006Activation",
       "category": "Parameterization",
       "priority": "P2",
-      "locator": "p. 790, Eq. (12a) and discussion following Eq. (12c)",
-      "evidence": "The activation term preceding the survival exponential is linear in sulfuric acid number concentration C. Its coefficient C₁ corresponds to A in s⁻¹. With C in m⁻³, AC is a potential rate in m⁻³ s⁻¹. Only this dependence is credited. The caller supplies the precursor, coefficient, validity intervals, formation size and survival factor."
+      "locator": "p. 790, Eqs. (9) and (12a) and discussion following Eq. (12c)",
+      "evidence": "The activation term preceding the survival exponential is linear in sulfuric acid number concentration C. The authors identify C₁ with k, which has units of inverse time by Eq. (9). With A in s⁻¹ and C in m⁻³, AC is a potential rate in m⁻³ s⁻¹. Only this dependence is credited. The caller supplies the precursor, coefficient, validity intervals, formation size and survival factor."
     },
     {
       "scope": "nucleation.kinetic",
