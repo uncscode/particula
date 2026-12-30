@@ -55,9 +55,16 @@ gives <3% above 250 nm at 294 K and about 3% above 333 nm at 220 K.
 Neither covers all cold UV data. Pressure-sensitive structure and the
 response at intermediate T require separate evidence.
 
+Two other BIRA candidates remain blocked. In vacuum nm from column 2,
+`tsimulation_2cm.asc` spans 238.168–757.784 and combines multiple sources.
+`tdep_vis.asc` spans 384.724–724.835, covering the threshold but missing
+the lower UV band. Both describe a linear temperature correction about
+273 K. Verify the valid range, pressure, covariance, averaging, source
+overlap, rights and matching branch yield before any use.
+
 [Burkholder et al., JPL 19-5 (2019), PDF pp. 599–602](https://jpldataeval.jpl.nasa.gov/pdf/NASA-JPL%20Evaluation%2019-5.pdf#page=599)
-was checked as indexed pages only. No verified PDF digest or grant for
-table reuse (Caltech rights notice). Table 4C-1-2 gives Vandaele interval
+is the broader reference. This screen checked indexed pp. 601–602 only.
+No verified PDF digest or grant for table reuse (Caltech rights notice). Table 4C-1-2 gives Vandaele interval
 means at 220 and 294 K. Multiply by 10⁻²⁰ for cm² per molecule. The
 298.507–303.030 nm interval straddles the lower yield edge. Table
 4C-1-3 gives the dimensionless NO + O(³P) branch at 298 and 248 K,
@@ -73,10 +80,12 @@ The [IUPAC evaluation](https://doi.org/10.5194/acp-4-1461-2004), reaction 68,
 pp. 1605–1606, reviews Vandaele's high-resolution measurements.
 Its tabulated 5 nm absorption averages come from Mérienne et al.
 (1995, 1997), Coquart et al. (1995) and Jenouvrier et al. (1996).
-They offer a separate absorption comparison after matching the averaging
-window and temperature (298 K heading versus JPL's 294 K). Both
-evaluations adopt Troe's corrected yield, so agreement at the threshold
-cannot independently validate the pair. The independent second
+Comments a, d and h on pp. 1603–1604 describe shared long-path cell
+techniques. The 298 K table heading covers measurements at 293 K.
+Match temperature and averaging windows before comparing with JPL at
+294 K. Distinct sources provide only a partially independent check.
+Both evaluations use Troe's corrected yield. The IUPAC yield ends at
+415 nm and cannot verify the JPL endpoint at 422 nm. The independent second
 transcription, tail envelopes and matched 275.154 K response are missing.
 
 ## Kinetic screen
