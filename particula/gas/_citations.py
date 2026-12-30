@@ -16,7 +16,7 @@ def _finite(value):
     )
 
 
-def gas_query(*scopes, select=None, check_strategy=None):
+def gas_query(*scopes, select=None, check_dispatch=None):
     """Publish direct uses only after validation and a finite native return.
 
     A selector receives explicitly supplied arguments, so a caller can
@@ -39,7 +39,7 @@ def gas_query(*scopes, select=None, check_strategy=None):
                 return call_unobserved(calculate, *args, **kwargs)
             with suppress():
                 # A substituted child can restore its method before returning.
-                if check_strategy is not None and not check_strategy(
+                if check_dispatch is not None and not check_dispatch(
                     args[0] if args else kwargs.get("self")
                 ):
                     return call_unobserved(calculate, *args, **kwargs)

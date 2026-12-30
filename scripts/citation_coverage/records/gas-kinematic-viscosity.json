@@ -18,11 +18,18 @@
       ],
       "calls": {}
     },
+    "_native_air_dispatch": {
+      "decisions": [
+        {"branch": "native dispatch", "status": "no-independent-claim", "reason": "Require the native dynamic viscosity and conversion at entry and return. A substituted function can restore itself while running."}
+      ],
+      "calls": {}
+    },
     "_air_uses": {
       "decisions": [
         {"branch": "reference arguments", "status": "no-independent-claim", "reason": "Remove only the explicitly supplied reference values. Both calls retain the fixed 110.4 K constant when the native air law ran."}
       ],
       "calls": {
+        "_native_air_dispatch": {"status": "reviewed", "reason": "Recheck both functions at completion."},
         "_positive_real": {"status": "reviewed", "reason": "Check native positive finite operands without coercing opaque values."},
         "all": {"status": "reviewed", "reason": "Require every supplied operand to qualify."},
         "set": {"status": "reviewed", "reason": "Copy the default air uses."},

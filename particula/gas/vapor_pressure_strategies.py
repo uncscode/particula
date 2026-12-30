@@ -700,7 +700,7 @@ class LiquidClausiusHybridStrategy(VaporPressureStrategy):
         self.boiling_point = boiling_point
         self.transition_width = transition_width
 
-    @gas_query(select=_pressure_uses, check_strategy=_native_hybrid)
+    @gas_query(select=_pressure_uses, check_dispatch=_native_hybrid)
     def pure_vapor_pressure(
         self, temperature: Union[float, NDArray[np.float64]]
     ) -> Union[float, NDArray[np.float64]]:
