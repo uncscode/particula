@@ -1480,17 +1480,41 @@ def test_publication_recovery(
     )
 
 
+def _check_staged_export(attempt, status):
+    """A broken restore could otherwise satisfy every integrity assertion."""
+    assert json.loads((attempt / "status.json").read_bytes()) == status
+    assert status["phase"] == "publishing" and status["cleanup"] == "pending"
+    assert not (attempt / "release.json").exists()
+    assert not (attempt.parents[1] / "copies.json").exists()
+    assert (attempt / "work/result.txt").read_bytes() == b"10.0"  # 4 × 2.5
+    run = json.loads((attempt.parents[1] / "compute-run.json").read_bytes())
+    _colab._colab_transfer._verify_completion(run, status, attempt)
+    manifest = _colab._evidence.verify(run, attempt)
+    record = (attempt / "copies.pending.json").read_bytes()
+    assert hashlib.sha256(record).hexdigest() == status["copies_sha256"]
+    assert json.loads(record) == _colab._colab_transfer._journal(
+        run, status, manifest
+    )
+
+
 @pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "damage", ["missing", "staged", "existing", "output", "completion"]
 )
-def test_invalid_publication(client, script, provider, monkeypatch, damage):
+def test_invalid_publication(
+    release_session, script, provider, monkeypatch, damage
+):
     """No keep, overwrite or reconstruction when any required proof is damaged."""
-    status, attempt = _interrupt_publication(
-        client, script, provider, monkeypatch, True, True
-    )
+    root, status = release_session(script, provider, monkeypatch)
+    client = ComputeClient(root)
+    (attempt,) = (root / "colab").glob("*/attempts/*")
+    _check_staged_export(attempt, status)
+    active = provider.parent / "active"
+    assert active.read_text() == status["name"]
     final = attempt.parents[1] / "copies.json"
     staged = attempt / "copies.pending.json"
+    output = attempt / "work/result.txt"
+    completion = attempt / "completion.json"
     if damage == "missing":
         staged.unlink()
     elif damage == "staged":
@@ -1498,22 +1522,57 @@ def test_invalid_publication(client, script, provider, monkeypatch, damage):
     elif damage == "existing":
         final.write_text("existing")
     elif damage == "output":
-        (attempt / "work/result.txt").write_text("changed")
+        output.write_text("changed")
     else:
-        _edit(attempt / "completion.json", exit_status=1)
-    downloads = _events(provider, "download")
-    for _ in range(2):
-        reply = _call(client, "reconcile", **_ids(status))
-        assert reply["error"]["code"] == "integrity"
-        assert reply["result"]["cleanup"] == "released"
-        assert reply["result"]["retention"] == "unverified"
-        assert staged.exists() == (damage != "missing")
+        _edit(completion, exit_status=1)
+
+    def evidence():
+        return (
+            staged.read_bytes() if staged.exists() else None,
+            output.read_bytes(),
+            completion.read_bytes(),
+        )
+
+    assert staged.exists() == (damage != "missing")
+    saved = evidence()
+    (provider.parent / "events").touch()  # Restores have a fresh CLI.
+    calls = {
+        op: _events(provider, op) for op in ("new", "ssh", "upload", "download")
+    }
+    # An unconditional stop followed by a failed readback looks identical
+    # in the reply. Check the keep decision while the session is still live.
+    verify = _colab._colab_transfer.verify_local
+    active_at_verification = set()
+
+    def observe_verification(*args, **kwargs):
+        if kwargs.get("recover"):
+            active_at_verification.add(active.exists())
+        return verify(*args, **kwargs)
+
+    monkeypatch.setattr(
+        _colab._colab_transfer, "verify_local", observe_verification
+    )
+    ids = _ids(status)
+    file = attempt / "status.json"
+    for expected in ({True, False}, {False}):
+        active_at_verification.clear()
+        reply = _call(client, "reconcile", **ids)
+        assert active_at_verification == expected
+        assert not reply["ok"] and reply["error"]["code"] == "integrity"
+        result = reply["result"]
+        assert _ids(result) == ids and not result["possible_charges"]
+        assert result["cleanup"] == "released" and not active.exists()
+        assert json.loads(file.read_bytes())["cleanup"] == "released"
+        assert result["retention"] == "unverified"
+        assert _events(provider, "stop") == ["stop -s original"]
+        assert evidence() == saved
         if damage == "existing":
             assert final.read_text() == "existing"
         else:
             assert not final.exists()
-    assert _events(provider, "stop") == ["stop -s original"]
-    assert _events(provider, "download") == downloads
+    assert all(_events(provider, op) == log for op, log in calls.items())
+    cleanup_s = json.loads(provider.read_bytes())["cleanup_s"]
+    assert time.time() < status["deadline"] - cleanup_s
 
 
 @pytest.mark.remote_integration
