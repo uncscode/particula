@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "module": "particula/activity/gibbs_mixing.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "activity/methods.json",
+  "imports": [
+    "from numpy.typing import NDArray",
+    "from particula.activity._capture import activity_query, selected",
+    "from particula.activity._compat import _deprecated_alias",
+    "from particula.activity.bat_blending import get_bat_blending_weights",
+    "from particula.activity.bat_coefficients import G19_FIT_HIGH, G19_FIT_LOW, G19_FIT_MID, FitValues, get_bat_fit_coefficient",
+    "from particula.activity.convert_functional_group import get_bat_hydroxyl_equivalent_descriptors",
+    "from particula.util.validate_inputs import validate_inputs",
+    "from typing import Optional, Tuple, Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "reason": "Import numerical helpers and expose compatibility names without evaluating a mixture.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_deprecated_alias": {"status": "reviewed", "reason": "Forward a legacy name to its current helper."}
+      }
+    },
+    "get_bat_excess_gibbs_energy_and_derivative": {
+      "decisions": [
+        {"branch": "supplied fit", "reason": "Use organic density in kg/m³ and water at 997 kg/m³. S1–S7 give scaled φ, molar excess over RT and its x derivative. Direct FitValues inputs do not identify a published parameter source. Observation is at the blended query.", "scope": "activity.bat.excess", "status": "mapped"},
+        {"branch": "pure water", "reason": "At x = 0 use the analytic limit of φ/x. The printed ratio in S6 is undefined there.", "status": "no-independent-claim"},
+        {"branch": "water density", "reason": "The exact fixed water density and its temperature provenance require separate verification.", "status": "unresolved"}
+      ],
+      "calls": {
+        "get_bat_fit_coefficient": {"status": "reviewed", "reason": "Compute a coefficient from supplied exponential parameters."},
+        "limit.copy": {"status": "reviewed", "reason": "Allocate working arrays or defaults."},
+        "np.asarray": {"status": "reviewed", "reason": "Convert numerical inputs or collect outputs."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "Align sample and material axes."},
+        "np.divide": {"status": "reviewed", "reason": "Divide with an explicit fallback for zero denominators."},
+        "validate_inputs": {"status": "reviewed", "reason": "Check configured numeric input domains before arithmetic."}
+      }
+    },
+    "get_blended_bat_excess_gibbs_energy_and_derivative": {
+      "decisions": [
+        {"branch": "scalar or broadcast", "reason": "Scalar descriptors can share weights across a composition array. Otherwise broadcast all descriptors and evaluate each element with its own weights. Credit the union of contributing fit rows.", "scope": "activity.bat.excess", "status": "mapped"}
+      ],
+      "calls": {
+        "_calculate_gibbs_mix_single": {"status": "reviewed", "reason": "Evaluate the selected regions for one descriptor set."},
+        "activity_query": {"status": "reviewed", "reason": "Stage method or branch evidence only under explicit capture."},
+        "all": {"status": "reviewed", "reason": "Check size or reduce a branch condition."},
+        "density.item": {"status": "reviewed", "reason": "Extract a scalar value or index."},
+        "float": {"status": "reviewed", "reason": "Extract a scalar value or index."},
+        "get_bat_blending_weights": {"status": "reviewed", "reason": "Determine weights in O:C space."},
+        "get_bat_hydroxyl_equivalent_descriptors": {"status": "reviewed", "reason": "Apply optional descriptor shifts before fitting."},
+        "np.asarray": {"status": "reviewed", "reason": "Convert numerical inputs or collect outputs."},
+        "np.asarray(molar_mass_ratio).item": {"status": "reviewed", "reason": "Extract a scalar value or index."},
+        "np.asarray(oxygen2carbon).item": {"status": "reviewed", "reason": "Extract a scalar value or index."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "Align sample and material axes."},
+        "np.empty": {"status": "reviewed", "reason": "Allocate working arrays or defaults."},
+        "np.empty_like": {"status": "reviewed", "reason": "Allocate working arrays or defaults."},
+        "np.size": {"status": "reviewed", "reason": "Check size or reduce a branch condition."},
+        "oxygen.ravel": {"status": "reviewed", "reason": "Align sample and material axes."},
+        "range": {"status": "reviewed", "reason": "Iterate or count samples, materials or iterations."},
+        "ratios.ravel": {"status": "reviewed", "reason": "Align sample and material axes."}
+      }
+    },
+    "_calculate_gibbs_mix_single": {
+      "decisions": [
+        {"branch": "positive low", "reason": "Mix low and middle energies and derivatives when the low and middle weights are positive.", "scope": "activity.bat.fit.low", "status": "mapped"},
+        {"branch": "positive middle", "reason": "Both transition intervals use the middle row if its weight is positive.", "scope": "activity.bat.fit.mid", "status": "mapped"},
+        {"branch": "positive high or high alone", "reason": "Select the upper row for a positive high weight in the upper blend or when the middle weight vanishes. A zero-weight evaluation earns no fit credit.", "scope": "activity.bat.fit.high", "status": "mapped"}
+      ],
+      "calls": {
+        "get_bat_excess_gibbs_energy_and_derivative": {"status": "reviewed", "reason": "Compute normalized excess and slope for one fit."},
+        "selected": {"status": "reviewed", "reason": "Stage method or branch evidence only under explicit capture."}
+      }
+    }
+  }
+}

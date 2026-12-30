@@ -18,6 +18,7 @@ from typing import List, Optional, Tuple, Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.activity._capture import activity_query
 from particula.activity._compat import _deprecated_alias
 from particula.activity.convert_functional_group import (
     get_bat_hydroxyl_equivalent_descriptors,
@@ -29,6 +30,7 @@ from particula.util.machine_limit import get_safe_exp
 from particula.util.validate_inputs import validate_inputs
 
 
+@activity_query("activity.bat.coefficients")
 @validate_inputs(
     {
         "molar_mass_ratio": "positive",

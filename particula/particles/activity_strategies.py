@@ -13,6 +13,8 @@ from typing import List, Optional, Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula._citation_guard import unqualified
+from particula.activity._capture import activity_query
 from particula.activity.activity_coefficients import (
     get_bat_activity_coefficients,
 )
@@ -155,6 +157,7 @@ class ActivityStrategy(ABC):
         """Return the type of the activity strategy."""
         return self.__class__.__name__
 
+    @unqualified
     def partial_pressure(
         self,
         pure_vapor_pressure: Union[float, NDArray[np.float64]],
@@ -356,6 +359,7 @@ class ActivityNonIdealBinary(ActivityStrategy):
         self.density = density
         self.functional_group = functional_group
 
+    @activity_query(method=True)
     def activity(
         self, mass_concentration: Union[float, NDArray[np.float64]]
     ) -> Union[float, NDArray[np.float64]]:
@@ -424,6 +428,7 @@ class ActivityBAT(ActivityNonIdealBinary):
     activities enter the kinetic condensation surface-pressure calculation.
     """
 
+    @activity_query(method=True)
     def activity(self, mass_concentration):
         """Return [water, organic] activities on the final material axis.
 

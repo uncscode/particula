@@ -2,7 +2,10 @@
 
 import numpy as np
 
+from particula._citation_guard import unqualified
 
+
+@unqualified
 def _binary_activity_table(activity):
     """Tabulate both activities on a uniform organic mole-fraction grid."""
     molar = np.array([0.01801528, activity.molar_mass_kg])

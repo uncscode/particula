@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "module": "particula/activity/ratio.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "activity/methods.json",
+  "imports": [
+    "from numpy.typing import NDArray",
+    "from particula.activity._compat import _deprecated_alias",
+    "from particula.util.validate_inputs import validate_inputs",
+    "from typing import Iterable, Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "reason": "Import numerical helpers and expose compatibility names without evaluating a mixture.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_deprecated_alias": {"status": "reviewed", "reason": "Forward a legacy name to its current helper."}
+      }
+    },
+    "get_molar_mass_ratio": {
+      "decisions": [
+        {"branch": "ratio", "reason": "Reference mass divided by organic molar mass in the same units. Default reference 18.01528 g/mol. No parameterization is implied.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "float": {"status": "reviewed", "reason": "Extract a scalar value or index."},
+        "isinstance": {"status": "reviewed", "reason": "Identify argument or result representation."},
+        "np.asarray": {"status": "reviewed", "reason": "Convert numerical inputs or collect outputs."},
+        "np.isscalar": {"status": "reviewed", "reason": "Identify argument or result representation."},
+        "validate_inputs": {"status": "reviewed", "reason": "Check configured numeric input domains before arithmetic."}
+      }
+    },
+    "get_molar_mass_from_ratio": {
+      "decisions": [
+        {"branch": "inverse", "reason": "Divide the reference molar mass by the positive ratio to recover a mass in reference units.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "float": {"status": "reviewed", "reason": "Extract a scalar value or index."},
+        "isinstance": {"status": "reviewed", "reason": "Identify argument or result representation."},
+        "np.asarray": {"status": "reviewed", "reason": "Convert numerical inputs or collect outputs."},
+        "np.isscalar": {"status": "reviewed", "reason": "Identify argument or result representation."},
+        "validate_inputs": {"status": "reviewed", "reason": "Check configured numeric input domains before arithmetic."}
+      }
+    }
+  }
+}

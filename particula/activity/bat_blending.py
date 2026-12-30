@@ -13,10 +13,12 @@ import numpy as np
 from numpy.typing import NDArray
 
 from particula.activity import phase_separation
+from particula.activity._capture import activity_query, selected
 from particula.activity._compat import _deprecated_alias
 from particula.util.validate_inputs import validate_inputs
 
 
+@activity_query()
 @validate_inputs(
     {
         "molar_mass_ratio": "positive",
@@ -88,6 +90,7 @@ def _calculate_blending_weights(
     blending_weights = np.zeros(3)  # [low, mid, high] oxygen2carbon regions
 
     if oxygen2carbon <= oxygen2carbon_ml * 0.75:
+        selected("activity.bat.blend")
         b_ml = 0.189974476118418
         b_1 = 79.2606902175984
         b_2 = 0.0604293454322489
@@ -102,6 +105,7 @@ def _calculate_blending_weights(
         blending_weights[0] = 1 - blending_weights[1]
 
     elif oxygen2carbon <= oxygen2carbon_ml * 2:
+        selected("activity.bat.blend")
         b_1 = 75.0159268221068
         b_2 = 0.000947111285750515
 

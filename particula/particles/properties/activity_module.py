@@ -5,6 +5,8 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula._citation_guard import seen_marks
+from particula.activity._capture import activity_query, selected
 from particula.particles.properties.convert_mass_concentration import (
     get_mass_fraction_from_mass,
     get_mole_fraction_from_mass,
@@ -13,6 +15,7 @@ from particula.particles.properties.convert_mass_concentration import (
 from particula.util.validate_inputs import validate_inputs
 
 
+@activity_query("activity.ideal.molar", require_nonzero=True)
 @validate_inputs(
     {
         "mass_concentration": "nonnegative",
@@ -60,6 +63,7 @@ def get_ideal_activity_molar(
     )
 
 
+@activity_query("activity.ideal.volume", require_nonzero=True)
 @validate_inputs(
     {
         "mass_concentration": "nonnegative",
@@ -107,6 +111,7 @@ def get_ideal_activity_volume(
     )
 
 
+@activity_query("activity.ideal.mass", require_nonzero=True)
 @validate_inputs(
     {
         "mass_concentration": "nonnegative",
@@ -147,6 +152,7 @@ def get_ideal_activity_mass(
     )
 
 
+@activity_query()
 @validate_inputs(
     {
         "mass_concentration": "nonnegative",
@@ -248,6 +254,12 @@ def get_kappa_activity(
         out=np.zeros_like(volume_term),  # For zero water volume fraction
         where=volume_term != -1,
     )
+
+    if seen_marks() is not None:
+        if np.any(water_volume_fraction > 0):
+            selected("activity.kappa")
+        if np.any(water_volume_fraction == 0):
+            selected("activity.kappa.dry")
 
     # Replace water activity with kappa activity
     if expanded:

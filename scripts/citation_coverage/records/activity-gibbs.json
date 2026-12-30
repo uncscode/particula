@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "module": "particula/activity/gibbs.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "activity/methods.json",
+  "imports": [
+    "from numpy.typing import NDArray",
+    "from particula.activity._capture import activity_query",
+    "from particula.activity._compat import _deprecated_alias",
+    "from particula.util.machine_limit import get_safe_log",
+    "from typing import Tuple",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bindings", "reason": "Import numerical helpers and expose compatibility names without evaluating a mixture.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_deprecated_alias": {"status": "reviewed", "reason": "Forward a legacy name to its current helper."}
+      }
+    },
+    "get_gibbs_free_energy_of_mixing": {
+      "decisions": [
+        {"branch": "one liquid", "reason": "Evaluate ideal x ln x terms with guarded logs and add supplied molar excess divided by RT. The supplied excess need not come from BAT.", "scope": "activity.gibbs", "status": "mapped"}
+      ],
+      "calls": {
+        "activity_query": {"status": "reviewed", "reason": "Stage method or branch evidence only under explicit capture."},
+        "get_safe_log": {"status": "reviewed", "reason": "Evaluate a guarded logarithm."}
+      }
+    }
+  }
+}

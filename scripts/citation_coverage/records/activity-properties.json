@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "module": "particula/particles/properties/activity_module.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "activity/methods.json",
+  "imports": [
+    "from numpy.typing import NDArray",
+    "from particula._citation_guard import seen_marks",
+    "from particula.activity._capture import activity_query, selected",
+    "from particula.particles.properties.convert_mass_concentration import get_mass_fraction_from_mass, get_mole_fraction_from_mass, get_volume_fraction_from_mass",
+    "from particula.util.validate_inputs import validate_inputs",
+    "from typing import Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "query boundary", "reason": "Direct property queries supply the corresponding strategy results. An owner that consumes only selected lanes must establish its own coverage.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "get_ideal_activity_molar": {
+      "decisions": [
+        {"branch": "molar convention", "reason": "A scalar float gives unity. Otherwise normalize masses divided by molar masses in kg/mol. Zero-total rows use numerical zeros outside the ideal-mixture definition.", "scope": "activity.ideal.molar", "status": "mapped"}
+      ],
+      "calls": {
+        "activity_query": {"status": "reviewed", "reason": "Stage method or branch evidence only under explicit capture."},
+        "get_mole_fraction_from_mass": {"status": "reviewed", "reason": "Normalize component amounts to mole fractions."},
+        "isinstance": {"status": "reviewed", "reason": "Identify argument or result representation."},
+        "validate_inputs": {"status": "reviewed", "reason": "Check configured numeric input domains before arithmetic."}
+      }
+    },
+    "get_ideal_activity_volume": {
+      "decisions": [
+        {"branch": "volume convention", "reason": "A scalar float gives unity. Otherwise normalize mass divided by density in kg/m³.", "scope": "activity.ideal.volume", "status": "pending"}
+      ],
+      "calls": {
+        "activity_query": {"status": "reviewed", "reason": "Stage method or branch evidence only under explicit capture."},
+        "get_volume_fraction_from_mass": {"status": "reviewed", "reason": "Normalize component volumes from mass and density."},
+        "isinstance": {"status": "reviewed", "reason": "Identify argument or result representation."},
+        "validate_inputs": {"status": "reviewed", "reason": "Check configured numeric input domains before arithmetic."}
+      }
+    },
+    "get_ideal_activity_mass": {
+      "decisions": [
+        {"branch": "mass convention", "reason": "A scalar float gives unity. Otherwise normalize the mass concentrations without converting to moles.", "scope": "activity.ideal.mass", "status": "pending"}
+      ],
+      "calls": {
+        "activity_query": {"status": "reviewed", "reason": "Stage method or branch evidence only under explicit capture."},
+        "get_mass_fraction_from_mass": {"status": "reviewed", "reason": "Normalize component masses."},
+        "isinstance": {"status": "reviewed", "reason": "Identify argument or result representation."},
+        "validate_inputs": {"status": "reviewed", "reason": "Check configured numeric input domains before arithmetic."}
+      }
+    },
+    "get_kappa_activity": {
+      "decisions": [
+        {"branch": "wet water lane", "reason": "Delete the water lane. Use the single solute κ directly for a one-solute batch or normalize dry volume fractions and weight κ. Water activity depends on the ratio of dry to water volume.", "scope": "activity.kappa", "status": "mapped"},
+        {"branch": "dry fallback", "reason": "Zero water volume gives zero water activity through a masked divide.", "scope": "activity.kappa.dry", "status": "pending"},
+        {"branch": "other lanes", "reason": "Retain normalized mole fractions in solute lanes. Petters and Kreidenweis Eq. (2) covers only water. The hybrid solute convention remains unverified.", "status": "unresolved"}
+      ],
+      "calls": {
+        "activity_query": {"status": "reviewed", "reason": "Stage method or branch evidence only under explicit capture."},
+        "get_mole_fraction_from_mass": {"status": "reviewed", "reason": "Normalize component amounts to mole fractions."},
+        "get_volume_fraction_from_mass": {"status": "reviewed", "reason": "Normalize component volumes from mass and density."},
+        "np.any": {"status": "reviewed", "reason": "Check size or reduce a branch condition."},
+        "np.delete": {"status": "reviewed", "reason": "Exclude water from the solute weights."},
+        "np.divide": {"status": "reviewed", "reason": "Divide with an explicit fallback for zero denominators."},
+        "np.full_like": {"status": "reviewed", "reason": "Allocate working arrays or defaults."},
+        "np.ones_like": {"status": "reviewed", "reason": "Allocate working arrays or defaults."},
+        "np.sum": {"status": "reviewed", "reason": "Accumulate dry volume or weighted κ."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Allocate working arrays or defaults."},
+        "seen_marks": {"status": "reviewed", "reason": "Check context-local collection state."},
+        "selected": {"status": "reviewed", "reason": "Stage method or branch evidence only under explicit capture."},
+        "validate_inputs": {"status": "reviewed", "reason": "Check configured numeric input domains before arithmetic."}
+      }
+    },
+    "get_surface_partial_pressure": {
+      "decisions": [
+        {"branch": "pressure conversion", "reason": "Multiply supplied activity by pure vapor pressure in Pa. This alone supplies no evidence about the activity model.", "status": "outside-scope"}
+      ],
+      "calls": {
+        "validate_inputs": {"status": "reviewed", "reason": "Check configured numeric input domains before arithmetic."}
+      }
+    }
+  }
+}

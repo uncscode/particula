@@ -15,7 +15,9 @@ from typing import NamedTuple, Optional, Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula._citation_guard import seen_marks
 from particula.activity import phase_separation
+from particula.activity._capture import activity_query, selected
 from particula.activity._compat import _deprecated_alias
 from particula.activity.activity_coefficients import (
     get_bat_activity_coefficients,
@@ -29,6 +31,7 @@ from particula.particles.properties.organic_density_module import (
 )
 
 
+@activity_query("activity.crossover")
 def get_bat_biphasic_water_activity(
     oxygen2carbon: Union[float, NDArray[np.float64]],
     hydrogen2carbon: Union[float, NDArray[np.float64]],
@@ -162,6 +165,7 @@ def _resolve_beta_boundary(
     raise ValueError("Cannot resolve water activity at the BAT beta boundary")
 
 
+@activity_query("activity.inverse")
 def get_bat_phases_at_water_activity(
     water_activity: Union[float, NDArray[np.float64]],
     molar_mass_ratio: Union[float, NDArray[np.float64]],
@@ -329,6 +333,8 @@ def get_bat_phases_at_water_activity(
         separation_activity=phase_check["upper_seperation"],
         activities=water_activity,
     )
+    if seen_marks() is not None and np.any(has_alpha & has_beta):
+        selected("activity.alpha")
     q_alpha = np.where(has_alpha, np.where(has_beta, q_alpha, 1.0), 0.0)
     # change back to original order
     if flip:

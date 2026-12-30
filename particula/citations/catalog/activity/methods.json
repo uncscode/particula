@@ -1,0 +1,154 @@
+{
+  "schema_version": 1,
+  "scopes": [
+    {"id": "activity", "kind": "family", "parents": ["particula"], "pending": "No single reference covers every activity convention and phase diagnostic."},
+    {"id": "activity.ideal.molar", "kind": "method", "parents": ["activity"]},
+    {"id": "activity.ideal.mass", "kind": "method", "parents": ["activity"], "pending": "A source for using mass fraction as activity is unverified. The ideal molar definition uses mole fraction."},
+    {"id": "activity.ideal.volume", "kind": "method", "parents": ["activity"], "pending": "A source for using volume fraction as activity is unverified. The ideal molar definition uses mole fraction."},
+    {"id": "activity.kappa", "kind": "method", "parents": ["activity"]},
+    {"id": "activity.kappa.dry", "kind": "method", "parents": ["activity"], "pending": "Setting water activity to zero at zero water volume is an implementation convention, including when κ is zero."},
+    {"id": "activity.gibbs", "kind": "method", "parents": ["activity"]},
+    {"id": "activity.bat.excess", "kind": "method", "parents": ["activity"]},
+    {"id": "activity.bat.fit.low", "kind": "implementation", "parents": ["activity.bat.excess"]},
+    {"id": "activity.bat.fit.mid", "kind": "implementation", "parents": ["activity.bat.excess"]},
+    {"id": "activity.bat.fit.high", "kind": "implementation", "parents": ["activity.bat.excess"]},
+    {"id": "activity.bat.threshold", "kind": "method", "parents": ["activity"]},
+    {"id": "activity.bat.blend", "kind": "method", "parents": ["activity"]},
+    {"id": "activity.bat.coefficients", "kind": "method", "parents": ["activity"]},
+    {"id": "activity.descriptors", "kind": "method", "parents": ["activity"], "pending": "Supplement Table S4 does not establish Particula’s additive shifts to O:C and the dimensionless molar mass ratio."},
+    {"id": "activity.screen", "kind": "method", "parents": ["activity"]},
+    {"id": "activity.alpha", "kind": "method", "parents": ["activity"]},
+    {"id": "activity.crossover", "kind": "method", "parents": ["activity"], "pending": "The 201-sample grid, density preprocessing and clipped crossover estimate lack a verified implementation reference."},
+    {"id": "activity.inverse", "kind": "method", "parents": ["activity"], "pending": "The 500-point inverse interpolation, tail selection and beta boundary bisection lack a verified implementation reference."}
+  ],
+  "rules": [
+    {
+      "scope": "activity.ideal.molar",
+      "work": "IUPACIdealMixture",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "Gold Book, I02938, ideal mixture",
+      "evidence": "For an ideal liquid mixture each relative activity equals its mole fraction. Dividing component mass concentrations by molar masses and normalizing gives these dimensionless fractions for positive total moles."
+    },
+    {
+      "scope": "activity.kappa",
+      "work": "Petters2007Kappa",
+      "category": "Parameterization",
+      "priority": "P1",
+      "locator": "Section 2.1, p. 1962, Eqs. (2)–(5) and (7)",
+      "evidence": "For positive water volume, 1/a_w = 1 + κ V_dry/V_water. Under additive water uptake at common activity, multiple solutes contribute their dry-volume-weighted κ. Mass divided by density gives volume on a common basis. Only the water lane uses this relation. Caller-supplied κ values, solute mole fractions and curvature are separate."
+    },
+    {
+      "scope": "activity.gibbs",
+      "work": "Gorkowski2019BAT",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "Supplement, p. 2, Eqs. (S12)–(S13)",
+      "evidence": "For a binary liquid at fixed temperature and pressure, the ideal molar mixing Gibbs energy divided by RT is x ln x + (1 − x) ln(1 − x). Add the supplied dimensionless molar excess to obtain the total. Its source is unspecified."
+    },
+    {
+      "scope": "activity.bat.excess",
+      "work": "Gorkowski2019BAT",
+      "category": "Theory",
+      "priority": "P1",
+      "locator": "Eqs. (16)–(19) and Supplement, p. 2, Eqs. (S1)–(S7)",
+      "evidence": "For water and one organic, compute c₁ and c₂ from O:C and M_water/M_org. The scaled volume fraction φ uses ρ_org/ρ_water and s₁(1 + O:C)^s₂. Differentiate φ(1 − φ)[c₁ + c₂(1 − 2φ)] with respect to organic mole fraction x in [0, 1]. Both molar excess Gibbs energy and derivative are normalized by RT. Particula uses 997 kg/m³ for water and the limiting derivative at x = 0."
+    },
+    {
+      "scope": "activity.bat.fit.low",
+      "work": "Gorkowski2019BATMatlab",
+      "category": "Implementation",
+      "priority": "P3",
+      "locator": "BAT_properties_calculation_v1.m, line 115",
+      "evidence": "The low-O:C vector gives the stored precision of the eight interleaved c₁ and c₂ parameters followed by exponent s₂ and multiplier s₁. Particula groups the odd and even entries into a1 and a2."
+    },
+    {
+      "scope": "activity.bat.fit.low",
+      "work": "Gorkowski2019BAT",
+      "category": "Parameterization",
+      "priority": "P1",
+      "locator": "Section 3.2 and Supplement, p. 3, Tables S1–S2, low O:C rows",
+      "evidence": "The low-O:C hydroxyl fit supplies eight exponential parameters and two volume scales. Training used AIOMFAC at 298.15 K with O:C < 0.15 for this row. The training interval differs from the runtime blending interval."
+    },
+    {
+      "scope": "activity.bat.fit.mid",
+      "work": "Gorkowski2019BATMatlab",
+      "category": "Implementation",
+      "priority": "P3",
+      "locator": "BAT_properties_calculation_v1.m, line 116",
+      "evidence": "The mid-O:C vector gives the stored precision of the eight interleaved c₁ and c₂ parameters followed by exponent s₂ and multiplier s₁. Particula groups the odd and even entries into a1 and a2."
+    },
+    {
+      "scope": "activity.bat.fit.mid",
+      "work": "Gorkowski2019BAT",
+      "category": "Parameterization",
+      "priority": "P1",
+      "locator": "Section 3.2 and Supplement, p. 3, Tables S1–S2, mid. O:C rows",
+      "evidence": "The middle hydroxyl fit supplies the two coefficient vectors and scale pair trained against AIOMFAC at 298.15 K for 0.05 < O:C < ϑ_ML + 0.1, where ϑ_ML is the miscibility threshold. It contributes to both transitions."
+    },
+    {
+      "scope": "activity.bat.fit.high",
+      "work": "Gorkowski2019BATMatlab",
+      "category": "Implementation",
+      "priority": "P3",
+      "locator": "BAT_properties_calculation_v1.m, line 117",
+      "evidence": "The high-O:C vector gives the stored precision of the eight interleaved c₁ and c₂ parameters followed by exponent s₂ and multiplier s₁. Particula groups the odd and even entries into a1 and a2."
+    },
+    {
+      "scope": "activity.bat.fit.high",
+      "work": "Gorkowski2019BAT",
+      "category": "Parameterization",
+      "priority": "P1",
+      "locator": "Section 3.2 and Supplement, p. 3, Tables S1–S2, high O:C rows",
+      "evidence": "The upper hydroxyl fit supplies the two coefficient vectors and scale pair trained against AIOMFAC at 298.15 K above the miscibility threshold. It contributes to the upper blend and is used alone at high O:C. Selection does not establish accuracy outside the training data."
+    },
+    {
+      "scope": "activity.bat.threshold",
+      "work": "Gorkowski2019BATMatlab",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "single_phase_O2C_point_KGv3.m, line 4",
+      "evidence": "The executed threshold expression adds 0.225 to 0.205/[1 + exp(26.6(M_water/M_org − 0.12))]^0.843. Supplement Eq. (S14) prints 0.23. The code supplies Particula’s offset. This empirical O:C boundary guides fit selection and does not solve coexistence."
+    },
+    {
+      "scope": "activity.bat.blend",
+      "work": "Gorkowski2019BATMatlab",
+      "category": "Implementation",
+      "priority": "P3",
+      "locator": "BAT_properties_calculation_v1.m, lines 19–23 and 72–111",
+      "evidence": "The five transition constants match the MATLAB sigmoids. Particula includes equality in the lower branch at 0.75 and 2 times the O:C threshold. MATLAB uses strict inequalities."
+    },
+    {
+      "scope": "activity.bat.blend",
+      "work": "Gorkowski2019BAT",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "Supplement, Section 2.3, Eqs. (S15)–(S27) and Table S3",
+      "evidence": "The lower transition normalizes the middle weight by a second sigmoid. The upper transition uses a single sigmoid for the high weight. Complementary weights apply equally to excess energy and its derivative when the fits are combined."
+    },
+    {
+      "scope": "activity.bat.coefficients",
+      "work": "Gorkowski2019BAT",
+      "category": "Theory",
+      "priority": "P1",
+      "locator": "Eqs. (13)–(14) and Supplement, p. 2, Eqs. (S8)–(S11)",
+      "evidence": "With g = Gᴱ/(RT) per mole and x the organic mole fraction, ln γ_water = g − x g′ and ln γ_org = g + (1 − x) g′. Activities equal mole fraction times γ with pure-liquid standard states. This homogeneous binary evaluation performs no phase stability test."
+    },
+    {
+      "scope": "activity.screen",
+      "work": "Gorkowski2019BAT",
+      "category": "Process",
+      "priority": "P2",
+      "locator": "Supplement, Section 3, pp. 6–7, Fig. S2b",
+      "evidence": "Nonmonotonicity and activities above unity motivate screening sampled composition curves. Particula flags changes in the sign of first differences, including transitions to flat segments. The binary flag follows the water curve alone. Candidate indices establish neither equal component activities across phases nor a common tangent."
+    },
+    {
+      "scope": "activity.alpha",
+      "work": "Gorkowski2019BAT",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "Eqs. (20)–(21) and preceding definitions of width and reference fraction",
+      "evidence": "For overlapping liquid branches a sigmoid allocates organic mass to the water-rich phase. The fraction is 0.99 at the separation activity and the half-width is max(1 − a_w,sep, 10⁻⁶). The smoothed allocation approximates a transition without enforcing equilibrium."
+    }
+  ]
+}

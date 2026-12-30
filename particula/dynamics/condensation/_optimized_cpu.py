@@ -21,6 +21,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from particula import _cpu_batch
+from particula._citation_guard import unqualified
 from particula.aerosol import Aerosol
 from particula.dynamics.condensation._native_step import (
     validate_native_step_storage,
@@ -438,8 +439,11 @@ def build_fast_cpu_plan(  # noqa: C901
         )
         from particula.activity.ratio import get_molar_mass_ratio
 
+        # Preparation and fallback candidates do not establish observed use.
+        descriptors = unqualified(get_bat_hydroxyl_equivalent_descriptors)
+        blending = unqualified(get_bat_blending_weights)
         mmr_raw = get_molar_mass_ratio(activity.molar_mass_g)
-        o2c_oh, mmr_oh = get_bat_hydroxyl_equivalent_descriptors(
+        o2c_oh, mmr_oh = descriptors(
             oxygen2carbon=activity.oxygen2carbon,
             molar_mass_ratio=mmr_raw,
             functional_group=activity.functional_group,
@@ -448,7 +452,7 @@ def build_fast_cpu_plan(  # noqa: C901
             o2c_f = float(np.asarray(o2c_oh).item())
             mmr_f = float(np.asarray(mmr_oh).item())
             dens_f = float(np.asarray(activity.density).item())
-            weights_bat = get_bat_blending_weights(mmr_f, o2c_f)
+            weights_bat = blending(mmr_f, o2c_f)
             rhor = 997.0 / dens_f
 
             def _region_tuple(
@@ -680,6 +684,7 @@ def build_fast_cpu_plan(  # noqa: C901
     )
 
 
+@unqualified
 def _compute_activities(  # noqa: C901
     plan: FastCPUPlan,
     masses: NDArray[np.float64],

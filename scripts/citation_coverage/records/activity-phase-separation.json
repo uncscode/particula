@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "module": "particula/activity/phase_separation.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "activity/methods.json",
+  "imports": [
+    "from numpy.typing import NDArray",
+    "from particula.activity._capture import activity_query",
+    "from particula.activity._compat import _deprecated_alias, _warn_renamed",
+    "from particula.util.machine_limit import get_safe_exp, get_safe_log",
+    "from typing import Dict, Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "transfer parameters", "reason": "The dimensionless minimum width 10⁻⁶ and reference fraction 0.99 are from the text preceding Eqs. (20)–(21).", "scope": "activity.alpha", "status": "mapped"}
+      ],
+      "calls": {
+        "_deprecated_alias": {"status": "reviewed", "reason": "Forward a legacy name to its current helper."}
+      }
+    },
+    "get_organic_water_miscibility_threshold": {
+      "decisions": [
+        {"branch": "empirical limit", "reason": "Search for single_phase_O2C_point in the article’s linked MATLAB source resolves 0.225 in the expression despite 0.23 in S14 and 0.22 in the source comment. Dimensionless O:C is a model selector.", "scope": "activity.bat.threshold", "status": "mapped"}
+      ],
+      "calls": {
+        "activity_query": {"status": "reviewed", "reason": "Stage method or branch evidence only under explicit capture."},
+        "get_safe_exp": {"status": "reviewed", "reason": "Evaluate the exponential in the parameterization."},
+        "np.asarray": {"status": "reviewed", "reason": "Convert numerical inputs or collect outputs."}
+      }
+    },
+    "get_activity_phase_separation_indices": {
+      "decisions": [
+        {"branch": "sample screen", "reason": "Require at least four ordered samples. Distinguish activity > 1 from sign changes of successive first differences, including zero slopes. A monotone curve returns the nearest-to-one sample.", "scope": "activity.screen", "status": "mapped"},
+        {"branch": "index details", "reason": "Supplement Fig. S2 motivates a curve screen. Its discussion does not prescribe tie handling, first and last changes or nearest-to-one adjustments. MATLAB finds_PhaseSep_and_activity_curve_dips_v2.m uses different index logic.", "status": "unresolved"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unresolved numerical branch."},
+        "activity_query": {"status": "reviewed", "reason": "Stage method or branch evidence only under explicit capture."},
+        "int": {"status": "reviewed", "reason": "Extract a scalar value or index."},
+        "np.abs": {"status": "reviewed", "reason": "Compare distances or residual magnitudes."},
+        "np.any": {"status": "reviewed", "reason": "Check size or reduce a branch condition."},
+        "np.argmin": {"status": "reviewed", "reason": "Compare distances or residual magnitudes."},
+        "np.asarray": {"status": "reviewed", "reason": "Convert numerical inputs or collect outputs."},
+        "np.diff": {"status": "reviewed", "reason": "Locate sampled changes or crossings."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Locate sampled changes or crossings."},
+        "np.sign": {"status": "reviewed", "reason": "Locate sampled changes or crossings."}
+      }
+    },
+    "get_binary_phase_separation": {
+      "decisions": [
+        {"branch": "water flag", "reason": "Only the water sign-change flag triggers the combined sample bounds. Rising and falling endpoints reverse index ordering and matching search. No crossing falls back to the lower index. This is no test of equality of chemical potentials.", "scope": "activity.screen", "status": "mapped"},
+        {"branch": "no change", "reason": "All three indices default to 2 and point at the third water sample. They have no coexistence interpretation.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unresolved numerical branch."},
+        "activity_query": {"status": "reviewed", "reason": "Stage method or branch evidence only under explicit capture."},
+        "get_activity_phase_separation_indices": {"status": "reviewed", "reason": "Screen an ordered activity series."},
+        "int": {"status": "reviewed", "reason": "Extract a scalar value or index."},
+        "len": {"status": "reviewed", "reason": "Iterate or count samples, materials or iterations."},
+        "max": {"status": "reviewed", "reason": "Bound an interval or choose extrema."},
+        "min": {"status": "reviewed", "reason": "Bound an interval or choose extrema."},
+        "np.asarray": {"status": "reviewed", "reason": "Convert numerical inputs or collect outputs."},
+        "np.sign": {"status": "reviewed", "reason": "Locate sampled changes or crossings."},
+        "np.where": {"status": "reviewed", "reason": "Select values by mask."}
+      }
+    },
+    "get_bat_alpha_phase_fraction": {
+      "decisions": [
+        {"branch": "nonzero separation", "reason": "Broadcast the logistic transfer in dimensionless water activity. Fixed-water inversion selects this use only when both sampled tails cover at least one target. Standalone allocation is not separately captured.", "scope": "activity.alpha", "status": "mapped"},
+        {"branch": "zero sentinel", "reason": "Return one for complete miscibility regardless of the sigmoid.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "get_safe_exp": {"status": "reviewed", "reason": "Evaluate the exponential in the parameterization."},
+        "get_safe_log": {"status": "reviewed", "reason": "Evaluate a guarded logarithm."},
+        "np.asarray": {"status": "reviewed", "reason": "Convert numerical inputs or collect outputs."},
+        "np.maximum": {"status": "reviewed", "reason": "Bound an interval or choose extrema."},
+        "np.where": {"status": "reviewed", "reason": "Select values by mask."}
+      }
+    },
+    "q_alpha": {
+      "decisions": [
+        {"branch": "legacy keyword", "reason": "Translate the misspelled argument and warn before forwarding.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_warn_renamed": {"status": "reviewed", "reason": "Report deprecated spelling."},
+        "get_bat_alpha_phase_fraction": {"status": "reviewed", "reason": "Compute the water-rich allocation curve."}
+      }
+    }
+  }
+}

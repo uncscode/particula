@@ -1,0 +1,51 @@
+[
+  {
+    "id": "Gorkowski2019BAT",
+    "type": "article-journal",
+    "title": "Relative-humidity-dependent organic aerosol thermodynamics via an efficient reduced-complexity model",
+    "author": [
+      {"family": "Gorkowski", "given": "Kyle"},
+      {"family": "Preston", "given": "Thomas C."},
+      {"family": "Zuend", "given": "Andreas"}
+    ],
+    "issued": {"date-parts": [[2019]]},
+    "container-title": "Atmospheric Chemistry and Physics",
+    "volume": "19",
+    "page": "13383-13407",
+    "DOI": "10.5194/acp-19-13383-2019"
+  },
+  {
+    "id": "Gorkowski2019BATMatlab",
+    "type": "software",
+    "title": "Binary Activity Thermodynamics Model",
+    "author": [
+      {"family": "Gorkowski", "given": "Kyle"},
+      {"family": "Preston", "given": "Thomas C."},
+      {"family": "Zuend", "given": "Andreas"}
+    ],
+    "issued": {"date-parts": [[2019]]},
+    "version": "0445af0c7a39bed782b89162d0319a587177da60",
+    "URL": "https://github.com/Gorkowski/Binary_Activity_Thermodynamics_Model/tree/0445af0c7a39bed782b89162d0319a587177da60/Matlab_source_code/Lowlevel_programs/BAT_module"
+  },
+  {
+    "id": "IUPACIdealMixture",
+    "type": "document",
+    "title": "Ideal mixture",
+    "author": [{"literal": "International Union of Pure and Applied Chemistry"}],
+    "issued": {"date-parts": [[2025]]},
+    "container-title": "Compendium of Chemical Terminology",
+    "edition": "5",
+    "DOI": "10.1351/goldbook.I02938"
+  },
+  {
+    "id": "Petters2007Kappa",
+    "type": "article-journal",
+    "title": "A single parameter representation of hygroscopic growth and cloud condensation nucleus activity",
+    "author": [{"family": "Petters", "given": "M. D."}, {"family": "Kreidenweis", "given": "S. M."}],
+    "issued": {"date-parts": [[2007]]},
+    "container-title": "Atmospheric Chemistry and Physics",
+    "volume": "7",
+    "page": "1961-1971",
+    "DOI": "10.5194/acp-7-1961-2007"
+  }
+]

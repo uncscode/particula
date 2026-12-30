@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "module": "particula/activity/convert_functional_group.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "activity/methods.json",
+  "imports": [
+    "from collections.abc import Sequence",
+    "from numpy.typing import NDArray",
+    "from particula.activity._capture import activity_query, selected",
+    "from particula.activity._compat import _deprecated_alias",
+    "from typing import Optional, Tuple, Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "lookup table", "reason": "Alcohol and ether share offsets (1, 16), carboxylic acid uses (2, 45). Table S4 in the BAT supplement gives different group translations.", "scope": "activity.descriptors", "status": "pending"}
+      ],
+      "calls": {
+        "_FUNCTIONAL_GROUP_ADJUSTMENTS.keys": {"status": "reviewed", "reason": "Inspect supported descriptor shifts."},
+        "_deprecated_alias": {"status": "reviewed", "reason": "Forward a legacy name to its current helper."},
+        "tuple": {"status": "reviewed", "reason": "Organize configuration or material names."}
+      }
+    },
+    "_normalize_functional_group": {
+      "decisions": [
+        {"branch": "input shape", "reason": "Accept None, a string or one name in a sequence. Reject longer or empty sequences.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "', '.join": {"status": "reviewed", "reason": "Format a diagnostic for unsupported groups."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unresolved numerical branch."},
+        "isinstance": {"status": "reviewed", "reason": "Identify argument or result representation."},
+        "len": {"status": "reviewed", "reason": "Iterate or count samples, materials or iterations."}
+      }
+    },
+    "get_bat_hydroxyl_equivalent_descriptors": {
+      "decisions": [
+        {"branch": "None", "reason": "Pass through the two dimensionless descriptors.", "status": "no-independent-claim"},
+        {"branch": "named group", "reason": "Add the stored offsets. Neither the supplement nor its fitted translation functions verify adding nominal mass increments to a molar mass ratio. Unknown groups raise.", "scope": "activity.descriptors", "status": "pending"}
+      ],
+      "calls": {
+        "', '.join": {"status": "reviewed", "reason": "Format a diagnostic for unsupported groups."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or an unresolved numerical branch."},
+        "_FUNCTIONAL_GROUP_ADJUSTMENTS.get": {"status": "reviewed", "reason": "Inspect supported descriptor shifts."},
+        "_normalize_functional_group": {"status": "reviewed", "reason": "Resolve one group or no translation."},
+        "activity_query": {"status": "reviewed", "reason": "Stage method or branch evidence only under explicit capture."},
+        "selected": {"status": "reviewed", "reason": "Stage method or branch evidence only under explicit capture."}
+      }
+    }
+  }
+}
