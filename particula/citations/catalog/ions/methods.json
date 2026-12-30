@@ -3,8 +3,8 @@
   "scopes": [
     {"id": "ion", "kind": "family", "parents": ["particula"], "pending": "No single source describes all ion processes."},
     {"id": "ion.attachment.lf2013", "kind": "method", "parents": ["ion"]},
-    {"id": "ion.attachment.lf2013.centered", "kind": "implementation", "parents": ["ion.attachment.lf2013"], "pending": "No independent publication verified for the change of polynomial basis or the extended charge rows in the bundled S1/S2 files."},
-    {"id": "ion.attachment.lf2013.raw", "kind": "implementation", "parents": ["ion.attachment.lf2013"], "pending": "The legacy power sums can suffer cancellation. Accuracy and provenance of the extended charge rows remain unverified."},
+    {"id": "ion.attachment.lf2013.centered", "kind": "implementation", "parents": ["ion.attachment.lf2013"], "pending": "The exact 24-term S1/S2 coefficients at every charge and Particula’s change of polynomial basis lack verified publication provenance."},
+    {"id": "ion.attachment.lf2013.raw", "kind": "implementation", "parents": ["ion.attachment.lf2013"], "pending": "The legacy power sums can suffer cancellation. The exact 24-term coefficients remain unverified at every charge."},
     {"id": "ion.attachment.bound", "kind": "method", "parents": ["ion"], "pending": "Replacing an omitted repulsive rate with zero or 10⁻¹⁵ m³/s is a sensitivity assumption. Neither value is a fitted coefficient."},
     {"id": "ion.attachment.mobility", "kind": "method", "parents": ["ion"]},
     {"id": "ion.attachment.mobility.numpy", "kind": "implementation", "parents": ["ion.attachment.mobility"], "pending": "No source verified for the composite ion model, reference mobilities, independent contact radius or clipping policy."},
@@ -19,10 +19,10 @@
     {
       "scope": "ion.attachment.lf2013",
       "work": "LopezYglesias2013Flux",
-      "category": "Parameterization",
+      "category": "Process",
       "priority": "P1",
-      "locator": "p. 704, Appendix, Empirical Fits. Bundled supplemental index and flux tables S1/S2, S4/S5, S7/S8, S10/S11 and S13/S14",
-      "evidence": "Use the charge and polarity row to predict flux in m³/s over its inclusive radius range within 0.2 nm–10 µm. The centered calculation uses only conductive particles with air ions at 298.15 K and 101325 Pa (S1/S2). The files provide B₀ through B₂₃ in log₁₀(radius in m) and omit rates below 10⁻¹⁵ m³/s. The appendix describes charges through ±10e (±2e for water), while the bundled files extend to ±100e. This credit identifies the fit source without validating those extensions."
+      "locator": "p. 704, Appendix, Empirical Fits. Supplemental Information, Tables S1/S2, S4/S5, S7/S8, S10/S11 and S13/S14 (Caltech record 3d8n9-e1k40)",
+      "evidence": "Model credit for charge- and polarity-dependent ion flux coefficients in m³/s. The paper spans radii from 0.2 nm to 10 µm. S1/S2 cover air ions and conductive particles at 298.15 K and 101325 Pa with a 10⁻¹⁵ m³/s omission threshold. Particula checks each bundled row’s radius limits. The archived fits have 12 terms and the bundled fits have 24, differing even at neutral charge. This citation does not establish the source of the exact coefficients."
     },
     {
       "scope": "ion.attachment.mobility",

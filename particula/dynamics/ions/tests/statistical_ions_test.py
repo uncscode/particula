@@ -453,3 +453,20 @@ def test_observed_omitted_hazard(policy):
         expected.add("ion.population.direct")
     assert set(run.cite().snapshots()[0].data()["observed"]) == expected
     assert "LopezYglesias2013Flux" not in run.cite().data()["works"]
+
+
+def test_observed_race_ignores_hazards_lost_to_rounding():
+    """Small positive channels have zero width after a dominant source."""
+    from particula import citations
+
+    state = _parcel()
+    ions = _inventory(state, [1, 1, 0])
+    with citations.collect() as run:
+        result = advance_statistical_ions(
+            state, ions, 1e-35, production_rate=1e30
+        )
+    assert not np.any(result.pairs)
+    assert set(run.cite().snapshots()[0].data()["observed"]) == {
+        "ion.population.production",
+        "ion.population.direct",
+    }
