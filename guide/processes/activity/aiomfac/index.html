@@ -146,6 +146,18 @@ The supplied <code dir="auto">HCL_298</code> and <code dir="auto">NH3_298</code>
 <code dir="auto">particula_aiomfac.reservoirs</code> apply at 298.15 K. Each <code dir="auto">GasReaction</code>
 specifies stoichiometry, the natural logarithm of the equilibrium constant,
 temperature, reference pressure and signed gas charge.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="check-the-installed-backend">Check the installed backend</h4><a class="sl-anchor-link" href="#check-the-installed-backend"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Check the installed backend”</span></a></div>
+<p>Particula 0.6.0 uses a separately installed backend. With the
+<a href="https://github.com/uncscode/particula/tree/particula-aiomfac-v0.1.5/packages/particula-aiomfac">published 0.1.5 backend</a>,
+a small residual can hide a large relative error in a trace component.
+Check each component’s inventory independently before using wet results.
+Exclude dry NH₄Cl gas–solid exchange. The solver can leave both gases
+unchanged and return a zero residual without evaluating that exchange.
+Recheck earlier results if they depend on either case.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="development-backend-only">Development backend only</h4><a class="sl-anchor-link" href="#development-backend-only"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Development backend only”</span></a></div>
+<p>The <a href="https://github.com/uncscode/particula/tree/7f4c6e70e5f064cf0338a71c5b22c25184868181/packages/particula-aiomfac">development source</a>
+adds the initialization and safeguards below. It still reports 0.1.5.
+Record the backend commit or wheel hash alongside the Particula version.</p>
 <p>With liquid water present, the NH₃ and HCl reactions consume and release
 H⁺, respectively. Their proton contributions can cancel even when both
 gas amounts are appreciable. For this pair, the direct aqueous gas
@@ -175,15 +187,19 @@ the liquid nitrate mass (ion 245) should stay constant. If you also
 specify HNO₃ dissolution to H⁺ and NO₃⁻, compare the sum of liquid nitrate
 and gaseous HNO₃ in <strong>moles</strong> before and after the solve. Each HNO₃
 molecule contributes one nitrate equivalent.</p>
-<p>These reactions need a liquid reference. With both reactions enabled and
+<p>The NH₃ and HCl reactions need a liquid reference. With both enabled and
 NH₄Cl declared as a solid, <code dir="auto">equilibrate_species</code> raises <code dir="auto">ValueError</code> in a
 completely dry parcel if both gases are present or if NH₄Cl is supplied
 or forms from dry ions. The solver does not evaluate dry gas–solid exchange.
 Chloride in halite alone does not count as HCl gas.</p>
-<p>Read <code dir="auto">state.residual</code> as the dimensionless error in the gas or surface
-equations evaluated by the solver. If it skips those equations, the value
-is zero. For example, a dry salt inventory without gas reactions can close
-its mass and charge balances without testing a gas pressure product.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="interpret-the-result-on-either-backend">Interpret the result on either backend</h4><a class="sl-anchor-link" href="#interpret-the-result-on-either-backend"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Interpret the result on either backend”</span></a></div>
+<p>Read <code dir="auto">state.residual</code> as the largest absolute scaled residual reported
+by the selected exchange solver. The solver checks bulk mass and charge
+closure separately. The development backend’s direct wet solve includes
+component balances in the residual, even for the anion determined by
+charge balance. A zero value can also mean that the solver skipped
+the exchange equations. For example, a dry salt inventory can close its
+mass and charge balances without testing a gas pressure product.</p>
 <p>Charged transfer also requires an <code dir="auto">IonSurface</code> with measured or explicitly
 assumed binding constants, site capacity in mol/m³ of air and capacitance in
 F/m³ of air. The equilibrium gas-ion amount depends on these electrochemical
