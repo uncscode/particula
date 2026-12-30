@@ -10,10 +10,9 @@
 # liquid compositions. The humidities below are model predictions.
 # [Feng et al. (2012)](https://doi.org/10.1016/j.fluid.2011.12.023)
 #
-# To run these two examples from this feature checkout, install the local
-# backend and plotting dependencies with
-# `python -m pip install -e ./packages/particula-aiomfac -e ".[plot]"`.
-# Both worked calculations use the CPU.
+# From the repository root, install the local backend and plotting tools
+# with `python -m pip install -e ./packages/particula-aiomfac -e ".[plot]"`.
+# Run this sweep on the CPU.
 #
 # ## Fix the dry inventory
 #
@@ -108,10 +107,10 @@ def simulate():
 # %% [markdown]
 # ## Read the phase compositions
 #
-# Follow the panels from high to low humidity. Dashed curves start where
-# the organic-rich liquid first appears on this grid. Its composition
-# and its share of total liquid mass answer different questions. A small
-# organic-rich phase can already differ sharply from the aqueous phase.
+# The droplet loses water between 82.5% and 81.5% RH even though the
+# water fraction of the water-rich liquid rises. Read left to right as
+# humidity falls. The dashed curves start at the first sampled split.
+# Use the right panel to weight the two water fractions on the left.
 # %%
 @plt.style.context("particula.default")
 def plot_results(data):
@@ -164,8 +163,16 @@ if __name__ == "__main__":
     plt.show()
 
 # %% [markdown]
-# The model gives one liquid at 82.5% RH and two at 81.5% RH. The shaded
-# interval locates separation to the resolution of this grid. The
+# At 82.5% RH the single liquid is 53.1% water by mass. At 81.5% RH
+# the organic-rich liquid accounts for 57.5% of the liquid mass. It is
+# 43.9% water, while the remaining liquid is 58.6% water. The whole
+# droplet is therefore about 50.1% water
+# ($0.575 \times 0.439 + 0.425 \times 0.586$). With dry mass fixed, this
+# lower fraction means less water in the droplet.
+#
+# The shaded interval brackets the onset. The first split sample already
+# has a substantial second phase, so use a finer grid inside that interval
+# to study its appearance. The
 # [tie-line comparison](../../../../theory/thermodynamics/equilibria-theory.md)
 # tests how closely the two compositions reproduce Feng et al.'s measurements.
 # The thermodynamic transition contains no clock and cannot predict

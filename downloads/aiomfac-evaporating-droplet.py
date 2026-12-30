@@ -422,7 +422,7 @@ if __name__ == "__main__":
 
 # %% [markdown]
 # In the water-only run, the second liquid already holds 59% of the
-# droplet mass at 30 ms. Water still makes up 48.4% of the whole droplet
+# droplet mass at 30 ms. Water still makes up 48.5% of the whole droplet
 # then. At 3 s the printed water mass fractions from transport and bulk
 # equilibrium both round to 0.43000. Check the water budget separately.
 # The calculation requires the largest relative imbalance across the
