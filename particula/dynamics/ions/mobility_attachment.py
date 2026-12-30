@@ -132,7 +132,10 @@ def _safe_pair(left, right, *, product=False):
 
 def _native(inputs):
     """Withhold method claims for overloaded or replaced transport laws."""
-    if not all(native_real(x) for x in inputs):
+    # NumPy adds Boolean arrays by logical OR, even for physical quantities.
+    if not all(
+        native_real(x) and np.asarray(x).dtype.kind != "b" for x in inputs
+    ):
         return False
     if not _safe_pair(inputs[0], inputs[8]) or not _safe_pair(
         inputs[1], inputs[5], product=True

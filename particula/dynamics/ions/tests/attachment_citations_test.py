@@ -150,10 +150,13 @@ def test_legacy_non_native_inputs():
 
 
 def test_mobility_unsafe_arithmetic():
-    """Withhold evidence when integer intermediates can wrap."""
+    """Withhold evidence for Boolean sums and integer wraparound."""
     with citations.collect() as run:
         for charge in (np.uint8(2), np.int8(-128), np.array([])):
             mobility(1e-9, 1e-23, charge, 298.15, 101325, 2e-25, 1.4e-4, 1)
+        flags = np.ones(1, dtype=bool)
+        mobility(flags, 5e-19, 0, 298.15, 101325, 2e-25, 1.4e-4, 1, flags)
+        mobility(1e-9, flags, 0, 298.15, 101325, flags, 1.4e-4, 1)
         large, small = np.uint8(200), np.uint8(100)
         mobility(large, 1e-23, 0, 298.15, 101325, 2e-25, 1.4e-4, 1, small)
         mobility(1e-9, large, 0, 298.15, 101325, small, 1.4e-4, 1)

@@ -57,7 +57,7 @@
     },
     "_native": {
       "decisions": [
-        {"branch": "eligibility", "status": "no-independent-claim", "reason": "Withhold attribution for non-native operands, potentially wrapping integer charge negation and replaced transport functions."}
+        {"branch": "eligibility", "status": "no-independent-claim", "reason": "Withhold attribution for Boolean arrays, non-native operands, potentially wrapping integer charge negation and replaced transport functions."}
       ],
       "calls": {
         "_laws": {"status": "reviewed", "reason": "Check the native arithmetic and transport functions before giving credit."},
