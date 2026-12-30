@@ -16,7 +16,7 @@
     },
     "horizontal": {
       "decisions": [
-        {"branch": "device calculation", "status": "mapped", "reason": "Clipped core and stratiform branches, staggered density and derivative, background shear and local density conversion. The public host query owns the observation.", "scope": "flow.kid.squall"}
+        {"branch": "device wind", "status": "mapped", "reason": "Clipped core and stratiform branches, staggered density and derivative, background shear and local density conversion. The public host query owns the observation.", "scope": "flow.kid.squall"}
       ],
       "calls": {
         "F": {"status": "reviewed", "reason": "Convert to device float64."},
@@ -28,7 +28,7 @@
     },
     "vertical": {
       "decisions": [
-        {"branch": "device calculation", "status": "mapped", "reason": "Clipped core and stratiform branches, staggered density and derivative, background shear and local density conversion. The public host query owns the observation.", "scope": "flow.kid.squall"}
+        {"branch": "device wind", "status": "mapped", "reason": "Clipped core and stratiform branches, staggered density and derivative, background shear and local density conversion. The public host query owns the observation.", "scope": "flow.kid.squall"}
       ],
       "calls": {
         "F": {"status": "reviewed", "reason": "Convert to device float64."},
@@ -39,7 +39,7 @@
     },
     "squall": {
       "decisions": [
-        {"branch": "device calculation", "status": "mapped", "reason": "Clipped core and stratiform branches, staggered density and derivative, background shear and local density conversion. The public host query owns the observation.", "scope": "flow.kid.squall"}
+        {"branch": "device wind", "status": "mapped", "reason": "Clipped core and stratiform branches, staggered density and derivative, background shear and local density conversion. The public host query owns the observation.", "scope": "flow.kid.squall"}
       ],
       "calls": {
         "F": {"status": "reviewed", "reason": "Convert to device float64."},

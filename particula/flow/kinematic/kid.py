@@ -125,7 +125,7 @@ class HawaiianCumulus(KidField):
         )
         return strength, shear
 
-    @observe("flow.kid.cumulus.controls")
+    @observe("flow.kid.cumulus.controls", owner=lambda: HawaiianCumulus)
     def controls(self, time):
         """Interpolate crest and shear parameters on 100-second source knots."""
         self._check_time(time)
@@ -234,7 +234,7 @@ class KidColumn:
             times < 600, self.peak_speed * np.sin(np.pi * times / 600), 0.0
         )
         history = TabulatedUpdraft(times, winds)
-        if seen_marks() is not None:
+        if seen_marks() is not None and type(self) is KidColumn:
             from particula.citations._collection import mark
 
             mark("flow.kid.column")

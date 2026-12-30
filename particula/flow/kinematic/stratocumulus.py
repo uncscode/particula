@@ -58,7 +58,7 @@ class StratocumulusEddy:
             np.pi / self.depth
         )
 
-    @observe("flow.eddy")
+    @observe("flow.eddy", owner=lambda: StratocumulusEddy)
     def streamfunction(self, x, z):
         """Return dry-mass streamfunction (kg/m/s) at broadcast x and z (m).
 
@@ -75,7 +75,7 @@ class StratocumulusEddy:
             * np.cos(phase)
         )
 
-    @observe(eddy_velocity)
+    @observe(eddy_velocity, owner=lambda: StratocumulusEddy)
     def velocity(
         self, xyz: ArrayLike, time: float, *, device: object = "cpu"
     ) -> NDArray[np.float64]:

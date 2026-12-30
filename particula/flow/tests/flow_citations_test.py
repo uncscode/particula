@@ -126,20 +126,27 @@ def test_no_inferred_benchmark():
     assert not observed(run)
 
 
-def test_eddy_and_wave_sources():
+@pytest.mark.parametrize("device", ["cpu", "warp:cpu"])
+def test_eddy_and_wave_sources(device):
     """Separate hydrostatics, steady eddy, terrain and parcel oscillation."""
+    if device != "cpu":
+        pytest.importorskip("warp")
     eddy = StratocumulusEddy()
     with citations.collect() as primitive:
         eddy.streamfunction(0, 750)
     assert observed(primitive) == {"flow.eddy"}
     with citations.collect() as wind:
-        eddy.velocity([[375, 0, 750]], 0)
+        eddy.velocity([[375, 0, 750]], 0, device=device)
     assert observed(wind) == {"flow.eddy", "flow.vocals"}
     assert "KiDA" not in wind.cite().data()["works"]
     with citations.collect() as wave:
-        MountainWave(10, 0.01, 5000, 1).velocity([[375, 0, 750]])
+        MountainWave(10, 0.01, 5000, 1).velocity([[375, 0, 750]], device=device)
         CirrusWave().displacement(150)
     assert observed(wave) == {"flow.mountain", "flow.cirrus"}
+    assert {
+        "Lin1998Cirrus",
+        "SmithBarstad2004Orographic",
+    } <= wave.cite().data()["works"].keys()
 
 
 def test_controls_and_replaced_table(monkeypatch):
@@ -206,3 +213,74 @@ def test_modified_density():
     with citations.collect() as run:
         assert profile.density(500) == 1
     assert not observed(run)
+
+
+def test_composed_wind_and_density(monkeypatch):
+    """An explicit density substitution changes the profile credit only."""
+    point = [[375, 0, 750]]
+    roll = StratocumulusEddy(profile=KidProfile("stratocumulus"))
+    with citations.collect() as eddy:
+        roll.velocity(point, 0)
+    assert observed(eddy) == {"flow.eddy", "flow.kid.stratocumulus.profile"}
+    field = HawaiianCumulus()
+    monkeypatch.setitem(field.__dict__, "profile", VocalsProfile())
+    with citations.collect() as shower:
+        field.velocity(point, 900)
+    assert observed(shower) == {"flow.kid.cumulus", "flow.vocals"}
+
+
+def test_eddy_density_backend():
+    """Warp evaluates hydrostatics directly even with custom CPU density."""
+    pytest.importorskip("warp")
+
+    class Supplied(VocalsProfile):
+        def density(self, z):
+            return np.ones_like(z)
+
+    eddy = StratocumulusEddy(profile=Supplied())
+    point = [[375, 0, 750]]
+    with citations.collect() as cpu:
+        assert eddy.velocity(point, 0)[0, 2] == pytest.approx(1.2)
+    assert observed(cpu) == {"flow.eddy"}
+    with citations.collect() as warp:
+        assert eddy.velocity(point, 0, device="warp:cpu")[0, 2] < 1.1
+    assert observed(warp) == {"flow.eddy", "flow.vocals"}
+
+
+def test_overridden_equations():
+    """Custom dispersion and controls need their own review."""
+
+    class CustomWave(MountainWave):
+        @property
+        def vertical_wavenumber_squared(self):
+            return 0.0
+
+    class CustomCloud(HawaiianCumulus):
+        @staticmethod
+        def _controls(t):
+            return 1.0, 0.0
+
+    with citations.collect() as run:
+        CustomWave(10, 0.01, 5000, 1).velocity([[375, 0, 750]])
+        CustomCloud().controls(950)
+    assert not observed(run)
+
+
+def test_section_outside_benchmark():
+    """Raw primitives can return values beyond the benchmark domain."""
+    with citations.collect() as run:
+        KidStratocumulus().section(0.0, 500.0, -1.0)
+        KidSquallLine().section(0.0, 500.0, np.nan)
+        HawaiianCumulus().section(0.0, 3100.0, 100.0)
+    assert not observed(run)
+
+
+def test_periodic_integer_easting():
+    """A Python integer outside int64 can still be reduced by the period."""
+    field = KidStratocumulus()
+    expected = field.section(10**25, 200, 1500)
+    with citations.collect() as run:
+        np.testing.assert_array_equal(
+            field.section(10**25, 200, 1500), expected
+        )
+    assert observed(run) == {"flow.kid.stratocumulus"}

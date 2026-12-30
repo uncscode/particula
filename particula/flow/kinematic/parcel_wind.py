@@ -124,12 +124,12 @@ class CirrusWave:
             raise ValueError("require finite nonnegative elapsed seconds")
         return 2 * np.pi * t / self.period
 
-    @observe("flow.cirrus")
+    @observe("flow.cirrus", owner=lambda: CirrusWave)
     def velocity(self, time):
         """Return the signed vertical speed (m/s) at elapsed seconds."""
         return self.amplitude * np.cos(self._angle(time) + self.phase)
 
-    @observe("flow.cirrus")
+    @observe("flow.cirrus", owner=lambda: CirrusWave)
     def displacement(self, time):
         """Return the wave's signed vertical displacement (m) since zero."""
         half = self._angle(time) / 2

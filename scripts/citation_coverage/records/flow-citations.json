@@ -56,10 +56,12 @@
         "call_unobserved": {"status": "reviewed", "reason": "Isolate callbacks from a transport witness."},
         "isinstance": {"status": "reviewed", "reason": "Language or container operation without source selection."},
         "mark": {"status": "reviewed", "reason": "Publish the selected scope."},
+        "owner": {"status": "reviewed", "reason": "Resolve the concrete model class after module initialization."},
         "query": {"status": "reviewed", "reason": "Call the wrapped flow method."},
         "seen_marks": {"status": "reviewed", "reason": "Check for an open collector."},
         "selection": {"status": "reviewed", "reason": "Resolve scopes for the concrete model."},
         "suppress": {"status": "reviewed", "reason": "Mask incidental nested calculations."},
+        "type": {"status": "reviewed", "reason": "Language or container operation without source selection."},
         "wraps": {"status": "reviewed", "reason": "Declare fields or preserve callable metadata."}
       }
     },
@@ -73,13 +75,30 @@
         "type": {"status": "reviewed", "reason": "Language or container operation without source selection."}
       }
     },
-    "kid_section": {
+    "_kid_scopes": {
       "decisions": [
         {"branch": "primitive or wind", "status": "no-independent-claim", "reason": "Match the concrete field. The squall primitive uses the active profile and any retained source of its normalization. The other two primitives need no density."}
       ],
       "calls": {
+        "_density": {"status": "reviewed", "reason": "Identify the atmosphere used on the host."},
         "field.__dict__.get": {"status": "reviewed", "reason": "Look for provenance of a cached normalization."},
         "kid_profile": {"status": "reviewed", "reason": "Identify the loaded profile."},
+        "type": {"status": "reviewed", "reason": "Language or container operation without source selection."}
+      }
+    },
+    "kid_section": {
+      "decisions": [
+        {"branch": "direct primitive", "status": "no-independent-claim", "reason": "Require native numeric coordinates and a valid case clock and vertical domain even when the raw section returns a finite extrapolation."}
+      ],
+      "calls": {
+        "_kid_scopes": {"status": "reviewed", "reason": "Select the actual section, density and normalization inputs."},
+        "all": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "native_real": {"status": "reviewed", "reason": "Restrict output checks to native real values."},
+        "np.all": {"status": "reviewed", "reason": "Require every height within the active column."},
+        "np.asarray": {"status": "reviewed", "reason": "Normalize array inputs."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check finite inputs or results."},
+        "np.isfinite(x).all": {"status": "reviewed", "reason": "Require finite values throughout."},
+        "np.ndim": {"status": "reviewed", "reason": "Check scalar or array rank."},
         "type": {"status": "reviewed", "reason": "Language or container operation without source selection."}
       }
     },
@@ -88,7 +107,7 @@
         {"branch": "mass flux conversion", "status": "no-independent-claim", "reason": "Select the concrete section with its active density input for NumPy and Warp wind queries."}
       ],
       "calls": {
-        "kid_section": {"status": "reviewed", "reason": "Recognize the built-in section."}
+        "_kid_scopes": {"status": "reviewed", "reason": "Select the actual section, density and normalization inputs."}
       }
     },
     "vocals_profile": {
@@ -99,12 +118,23 @@
         "type": {"status": "reviewed", "reason": "Language or container operation without source selection."}
       }
     },
-    "eddy_velocity": {
+    "_density": {
       "decisions": [
-        {"branch": "steady eddy", "status": "no-independent-claim", "reason": "Select the steady circulation and check the profile separately before including hydrostatics."}
+        {"branch": "composed profiles", "status": "no-independent-claim", "reason": "Identify a packaged KiD or native VOCALS atmosphere separately from the wind provider."}
       ],
       "calls": {
+        "kid_profile": {"status": "reviewed", "reason": "Identify the loaded profile."},
         "vocals_profile": {"status": "reviewed", "reason": "Require native hydrostatics."}
+      }
+    },
+    "eddy_velocity": {
+      "decisions": [
+        {"branch": "steady eddy", "status": "no-independent-claim", "reason": "Resolve the host density provider separately. Warp uses the inline hydrostatic law with native lapse and surface temperature."}
+      ],
+      "calls": {
+        "_density": {"status": "reviewed", "reason": "Identify the atmosphere used on the host."},
+        "isinstance": {"status": "reviewed", "reason": "Language or container operation without source selection."},
+        "type": {"status": "reviewed", "reason": "Language or container operation without source selection."}
       }
     }
   }
