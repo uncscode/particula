@@ -383,3 +383,30 @@ def test_kid_warp_uses_inherited_table():
         field.velocity([[4500, 0, 1700]], 900, device="warp:cpu")
     assert observed(cpu) == {"flow.kid.cumulus"}
     assert observed(device) == {"flow.kid.cumulus", "flow.kid.cumulus.profile"}
+
+
+def test_squall_gradient_is_an_independent_density_input():
+    """Isolate the density slope by supplying the scale and point density."""
+
+    class UnitDensity(KidProfile):
+        def density(self, z):
+            return np.ones_like(z)
+
+    class Constant(UnitDensity):
+        def density_gradient(self, z):
+            return np.zeros_like(z)
+
+    field = KidSquallLine()
+    field.profile.table.setflags(write=True)
+    field.profile.table[:, 4] = 1
+    assert field.normalization == 1
+    point = [[45000, 0, 5500]]
+    field.profile = UnitDensity("squall")
+    with citations.collect() as gradient:
+        wind = field.velocity(point, 0)
+    field.profile = Constant("squall")
+    with citations.collect() as supplied:
+        control = field.velocity(point, 0)
+    assert wind[0, 0] - control[0, 0] == pytest.approx(5.221337187)
+    assert observed(supplied) == {"flow.kid.squall"}
+    assert observed(gradient) == {"flow.kid.squall", "flow.kid.squall.profile"}
