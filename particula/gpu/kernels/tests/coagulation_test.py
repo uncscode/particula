@@ -1408,7 +1408,10 @@ def test_charged_only_fresh_seed_counts_match_pair_rate_oracle(
     so each fresh seed is an independent Bernoulli observation rather than an
     exact stochastic replay assertion.
     """
-    particles = _make_particle_data(n_boxes=1, n_particles=2, n_species=1)
+    # Keep 64 fresh seeds. With 32 box streams per seed the expected
+    # half-rate deficit (204.8) exceeds the four-sigma margin (~73).
+    seeds, boxes = 64, 32
+    particles = _make_particle_data(n_boxes=boxes, n_particles=2, n_species=1)
     particles.masses[:] = 1.0e-21
     particles.charge[:] = [charges]
     radius = (3.0 * 1.0e-21 / (4.0 * np.pi * particles.density[0])) ** (
@@ -1428,9 +1431,9 @@ def test_charged_only_fresh_seed_counts_match_pair_rate_oracle(
     trial_probability = 0.2
     volume = rate / trial_probability
     particles.volume[:] = volume
-    observations = 64
+    observations = seeds * boxes
     accepted = 0
-    for seed in range(observations):
+    for seed in range(seeds):
         gpu_particles = to_warp_particle_data(particles, device=device)
         _, _, counts = coagulation_step_gpu(
             gpu_particles,
@@ -1444,7 +1447,9 @@ def test_charged_only_fresh_seed_counts_match_pair_rate_oracle(
                 mechanisms=(CHARGED_HARD_SPHERE_MECHANISM,)
             ),
         )
-        accepted += int(counts.numpy()[0])
+        events = counts.numpy()
+        assert np.all((events == 0) | (events == 1))
+        accepted += int(events.sum())
 
     expected = observations * trial_probability
     sigma = np.sqrt(
@@ -1466,7 +1471,10 @@ def test_combined_fresh_seed_counts_match_independent_rate_oracle(
     """
     temperature = 298.15
     pressure = 101325.0
-    particles = _make_particle_data(n_boxes=1, n_particles=2, n_species=1)
+    # Keep 64 fresh seeds. With 32 box streams per seed the expected
+    # half-rate deficit (204.8) exceeds the four-sigma margin (~73).
+    seeds, boxes = 64, 32
+    particles = _make_particle_data(n_boxes=boxes, n_particles=2, n_species=1)
     particles.masses[:] = 1.0e-21
     particles.charge[:] = [[0.0, 0.0]]
     radius = (3.0 * 1.0e-21 / (4.0 * np.pi * particles.density[0])) ** (
@@ -1489,9 +1497,9 @@ def test_combined_fresh_seed_counts_match_independent_rate_oracle(
     assert combined_rate > 0.0
     trial_probability = 0.2
     particles.volume[:] = combined_rate / trial_probability
-    observations = 64
+    observations = seeds * boxes
     accepted = 0
-    for seed in range(observations):
+    for seed in range(seeds):
         gpu_particles = to_warp_particle_data(particles, device=device)
         _, _, counts = coagulation_step_gpu(
             gpu_particles,
@@ -1505,7 +1513,9 @@ def test_combined_fresh_seed_counts_match_independent_rate_oracle(
                 mechanisms=(BROWNIAN_MECHANISM, CHARGED_HARD_SPHERE_MECHANISM)
             ),
         )
-        accepted += int(counts.numpy()[0])
+        events = counts.numpy()
+        assert np.all((events == 0) | (events == 1))
+        accepted += int(events.sum())
 
     expected = observations * trial_probability
     sigma = np.sqrt(
@@ -2747,7 +2757,7 @@ def test_additive_sanitizer_rejects_invalid_terms(
 
 
 @pytest.mark.gpu_parity
-@pytest.mark.parametrize("mechanism_mask", [3, 5, 6, 9, 10, 12, 15])
+@pytest.mark.parametrize("mechanism_mask", range(1, 16))
 def test_all_recognized_additive_masks_against_independent_pair_oracles(
     device: str, mechanism_mask: int
 ) -> None:
@@ -2824,6 +2834,7 @@ def test_all_recognized_additive_masks_against_independent_pair_oracles(
     assert np.isfinite(observed_rate) and observed_rate > 0.0
     assert np.isfinite(observed_majorant) and observed_majorant >= observed_rate
     # The two-active fixture makes every component maximum the selected pair.
+    npt.assert_allclose(observed_majorant, expected, rtol=2.0e-10, atol=0.0)
     npt.assert_allclose(observed_rate, expected, rtol=2.0e-10, atol=0.0)
 
 
@@ -4302,6 +4313,7 @@ def _draw_single_random_kernel(rng_states: Any, draws: Any) -> None:
     box_idx = wp.tid()
     state = rng_states[box_idx]
     draws[box_idx] = wp.float64(wp.randf(state))
+    rng_states[box_idx] = state
 
 
 def test_coagulation_step_gpu_signature_keeps_runtime_options_keyword_only() -> (
@@ -5430,7 +5442,10 @@ def test_turbulent_fresh_seed_acceptance_matches_rate_to_majorant_ratio(
     temperature = 298.15
     fluid_density = 1000.0
     dissipation = 1.0
-    particles = _make_particle_data(n_boxes=1, n_particles=2, n_species=1)
+    # Keep 64 fresh seeds. With 32 box streams per seed the expected
+    # half-rate deficit (204.8) exceeds the four-sigma margin (~73).
+    seeds, boxes = 64, 32
+    particles = _make_particle_data(n_boxes=boxes, n_particles=2, n_species=1)
     particles.masses[:] = 1.0e-15
     radius = (3.0e-15 / (4.0 * np.pi * particles.density[0])) ** (1.0 / 3.0)
     viscosity = (
@@ -5443,9 +5458,9 @@ def test_turbulent_fresh_seed_acceptance_matches_rate_to_majorant_ratio(
     rate *= (4.0 * radius) ** 3
     trial_probability = 0.2
     particles.volume[:] = rate / trial_probability
-    observations = 64
+    observations = seeds * boxes
     accepted = 0
-    for seed in range(observations):
+    for seed in range(seeds):
         gpu_particles = to_warp_particle_data(particles, device=device)
         _, _, counts = coagulation_step_gpu(
             gpu_particles,
@@ -5461,7 +5476,9 @@ def test_turbulent_fresh_seed_acceptance_matches_rate_to_majorant_ratio(
             turbulent_dissipation=dissipation,
             fluid_density=fluid_density,
         )
-        accepted += int(counts.numpy()[0])
+        events = counts.numpy()
+        assert np.all((events == 0) | (events == 1))
+        accepted += int(events.sum())
 
     expected = observations * trial_probability
     sigma = np.sqrt(
@@ -6739,12 +6756,40 @@ def test_brownian_kernel_matrix_parity_gpu_cpu(device: str) -> None:
     )
     wp.synchronize()
 
-    npt.assert_allclose(kernel_wp.numpy(), expected, rtol=1.0e-7)
+    npt.assert_allclose(kernel_wp.numpy(), expected, rtol=1.0e-7, atol=0)
+
+    # Independently reconstruct slip, diffusivity, speed and the transition
+    # correction, so a common scale error in the two production paths fails.
+    from particula.gpu.kernels.tests._coagulation_validation_support import (
+        Fixture,
+        brownian_rate_from_properties,
+    )
+
+    fixture = Fixture(
+        name="matrix",
+        radii=radii[None, :],
+        density=(masses / (4 * np.pi / 3 * radii**3))[None, :],
+        charges=np.zeros((1, 3)),
+        temperature=np.array([temperature]),
+        pressure=np.array([pressure]),
+        dissipation=np.zeros(1),
+        fluid_density=np.ones(1),
+        active=((0, 1, 2),),
+    )
+    independent = [
+        [brownian_rate_from_properties(fixture, 0, i, j) for j in range(3)]
+        for i in range(3)
+    ]
+    npt.assert_allclose(kernel_wp.numpy(), independent, rtol=1e-7, atol=0)
 
 
 @pytest.mark.stochastic
 def test_coagulation_statistical_collision_rate(device: str) -> None:
-    """Collision counts follow expected Brownian rate statistics."""
+    """Retain the rare-event trajectory as an upper bound on spurious events.
+
+    Zero is expected here. The sparse Brownian experiment in
+    coagulation_native_test checks the nonzero probabilities and every pair.
+    """
     temperature = 298.15
     pressure = 101325.0
     time_step = 0.5
@@ -7436,7 +7481,7 @@ def test_coagulation_conserves_mass_and_signed_charge_per_box(
     """Coagulation conserves per-box mass and signed charge inventories."""
     temperature = 298.15
     pressure = 101325.0
-    time_step = 1.0
+    time_step = 1e9
     particles = _make_particle_data(n_boxes=2, n_particles=4, n_species=2)
     particles.charge = np.array(
         [[-1.5, 2.5, -3.5, 4.5], [5.5, -6.5, 7.5, -8.5]],
@@ -7446,7 +7491,7 @@ def test_coagulation_conserves_mass_and_signed_charge_per_box(
 
     initial_mass = np.sum(particles.masses, axis=1)
     initial_charge = np.sum(particles.charge, axis=1)
-    coagulation_step_gpu(
+    _, _, counts = _admitted_identity_step(
         gpu_particles,
         temperature=temperature,
         pressure=pressure,
@@ -7456,6 +7501,7 @@ def test_coagulation_conserves_mass_and_signed_charge_per_box(
     )
     result = from_warp_particle_data(gpu_particles, sync=True)
 
+    assert np.all(counts.numpy() > 0)
     final_mass = np.sum(result.masses, axis=1)
     final_charge = np.sum(result.charge, axis=1)
     npt.assert_allclose(final_mass, initial_mass, rtol=1e-12, atol=1e-30)
@@ -8801,10 +8847,12 @@ def test_apply_coagulation_kernel_skips_empty_pair(device: str) -> None:
 
 
 @pytest.mark.gpu_parity
+@pytest.mark.parametrize("equal_weights", [False, True])
 def test_apply_coagulation_kernel_transfers_signed_charge_and_conserves_inventories(
     device: str,
+    equal_weights: bool,
 ) -> None:
-    """Accepted pairs transfer signed charge while conserving inventories."""
+    """Check raw slot arithmetic, then physical budgets at equal weights."""
     masses = np.array(
         [
             [[1.0, 2.0], [3.0, 4.0], [5.0, 6.0], [7.0, 8.0]],
@@ -8833,8 +8881,15 @@ def test_apply_coagulation_kernel_transfers_signed_charge_and_conserves_inventor
         expected_charge[box_idx, recipient] += expected_charge[box_idx, donor]
         expected_charge[box_idx, donor] = 0.0
 
+    # The original unequal counts probe raw slot arithmetic only. Physical
+    # coagulation admits equal active weights within each box.
     initial_mass_inventory = np.sum(masses, axis=1)
     initial_charge_inventory = np.sum(charge, axis=1)
+    if equal_weights:
+        concentration = np.where(concentration > 0, [[0.25], [3.5]], 0.0)
+        expected_concentration = np.where(
+            expected_concentration > 0, concentration, 0.0
+        )
     masses_wp = wp.array(masses, dtype=wp.float64, device=device)
     concentration_wp = wp.array(concentration, dtype=wp.float64, device=device)
     charge_wp = wp.array(charge, dtype=wp.float64, device=device)
@@ -8877,6 +8932,16 @@ def test_apply_coagulation_kernel_transfers_signed_charge_and_conserves_inventor
         rtol=1e-12,
         atol=1e-30,
     )
+
+    if equal_weights:
+        npt.assert_array_equal(
+            (final_masses * final_concentration[..., None]).sum(axis=1),
+            (masses * concentration[..., None]).sum(axis=1),
+        )
+        npt.assert_array_equal(
+            (final_charge * final_concentration).sum(axis=1),
+            (charge * concentration).sum(axis=1),
+        )
 
 
 def test_coagulation_validation_rejects_bad_shapes(device: str) -> None:
@@ -9792,6 +9857,17 @@ def test_coagulation_step_gpu_fractional_skip_advances_rng_state(
     first_state = np.asarray(rng_states.numpy()).copy()
     first_collision_counts = np.asarray(first_counts.numpy())
 
+    # A skipped proposal consumes exactly the scheduling draw. No ranks
+    # or acceptance draws should have been sampled.
+    npt.assert_array_equal(first_state, probe_states.numpy())
+    wp.launch(
+        _draw_single_random_kernel,
+        dim=1,
+        inputs=[probe_states, probe_draws],
+        device=device,
+    )
+    assert probe_draws.numpy()[0] >= first_draw * 0.5
+
     second_particles = to_warp_particle_data(particles, device=device)
     _, _, second_counts = coagulation_step_gpu(
         second_particles,
@@ -9815,6 +9891,7 @@ def test_coagulation_step_gpu_fractional_skip_advances_rng_state(
     )
     assert not np.array_equal(first_state, initial_state)
     assert not np.array_equal(second_state, first_state)
+    npt.assert_array_equal(second_state, probe_states.numpy())
 
 
 def test_coagulation_validation_rejects_device_mismatch(device: str) -> None:

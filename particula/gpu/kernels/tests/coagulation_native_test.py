@@ -205,6 +205,11 @@ def test_native_merges_conserve_all_species_and_charge(  # noqa: C901
                 npt.assert_array_equal(after["masses"][box, donor], 0)
                 assert after["population"][box, donor] == 0
                 assert after["population"][box, recipient] == weight
+                assert after["charge"][box, donor] == 0
+                assert after["charge"][box, recipient] == (
+                    before["charge"][box, recipient]
+                    + before["charge"][box, donor]
+                )
         if positive.size == 0:
             npt.assert_array_equal(after["rng"], before["rng"])
             break
@@ -301,6 +306,91 @@ def test_native_scheduling_matches_independent_pair_hazard(device, row, mode):
         final.sum(axis=1), original.sum(axis=1), rtol=1e-12, atol=1e-30
     )
     assert wp.get_device(device) == particles.masses.device
+
+
+@pytest.mark.stochastic
+def test_sparse_brownian_pair_probabilities_and_streams(device):
+    """Resolve three equiprobable pairs, misses, replay and continuation."""
+    import warp as wp
+
+    from particula.gpu import to_warp_particle_data
+    from particula.gpu.kernels.coagulation import coagulation_step_gpu
+
+    # Identical active spheres make every proposed pair acceptable. Choose
+    # dt so 3 * K * weight * dt / V = 1/2. A miss is then a scheduling skip.
+    fixture = Fixture(
+        name="equal_spheres",
+        radii=np.full((1, 4), 1e-7),
+        density=np.full((1, 4), 1000.0),
+        charges=np.array([[-2.0, 0.0, 1.0, 3.0]]),
+        temperature=np.array([298.15]),
+        pressure=np.array([101325.0]),
+        dissipation=np.zeros(1),
+        fluid_density=np.ones(1),
+        active=((0, 2, 3),),
+    )
+    boxes = 4096
+    weight, volume = 0.25, 2e-12
+    dt = volume / (6 * weight * pair_rate(fixture, 0, 0, 2, 1))
+    particles = ParticleData(
+        masses=np.tile(fixture.masses[..., None], (boxes, 1, 1)),
+        population=np.tile([weight, 0.0, weight, weight], (boxes, 1)),
+        charge=np.tile(fixture.charges, (boxes, 1)),
+        density=np.array([1000.0]),
+        volume=np.full(boxes, volume),
+        distribution_type="particle_resolved",
+    )
+    particles.masses[:, 1] = 0
+    states = wp.zeros(boxes, dtype=wp.uint32, device=device)
+
+    work = wp.empty((boxes, 2), dtype=wp.int32, device=device)
+
+    def sample(seed, reset):
+        _, pairs, counts = coagulation_step_gpu(
+            to_warp_particle_data(particles, device=device),
+            298.15,
+            101325.0,
+            dt,
+            max_collisions=1,
+            rng_states=states,
+            rng_seed=seed,
+            initialize_rng=reset,
+            work_counts=work,
+        )
+        events = counts.numpy()
+        assert np.all((events == 0) | (events == 1))
+        npt.assert_array_equal(work.numpy()[:, 0], events)
+        npt.assert_array_equal(work.numpy()[:, 1], events)
+        # Ignore unused pair storage. Encode unordered pairs by slot indices.
+        codes = np.full(boxes, -1)
+        selected = np.sort(pairs.numpy()[events == 1, 0], axis=1)
+        codes[events == 1] = 4 * selected[:, 0] + selected[:, 1]
+        assert np.isin(codes, [-1, 2, 3, 11]).all()
+        return codes, states.numpy().copy()
+
+    first, advanced = sample(873, True)
+    continued, next_states = sample(873, False)
+    assert np.all(advanced != next_states)
+    assert np.any(first != continued)
+    replay, replay_states = sample(873, True)
+    npt.assert_array_equal(replay, first)
+    npt.assert_array_equal(replay_states, advanced)
+    second, second_states = sample(1793, True)
+    assert np.any(second != first)
+    assert np.all(advanced != second_states)
+
+    # Only distinct roots enter the frequency checks, each with 4096 box
+    # streams. Six sigma is <0.047 for misses and <0.035 for each pair.
+    # Even a 0.10 absolute bias lies over six more standard errors away.
+    for codes in (first, second):
+        for code, probability in (
+            (-1, 0.5),
+            (2, 1 / 6),
+            (3, 1 / 6),
+            (11, 1 / 6),
+        ):
+            sigma = np.sqrt(probability * (1 - probability) / boxes)
+            assert abs(np.mean(codes == code) - probability) < 6 * sigma
 
 
 @pytest.mark.parametrize("row", EXECUTABLE_ROWS, ids=lambda row: str(row.mask))

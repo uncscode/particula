@@ -52,10 +52,10 @@ def population(device):
     return particles, gas
 
 
-def configuration(device):
-    """One edge moving half of source counts at unit duration."""
+def configuration(device, source=(0,), destination=(1,), rates=(0.5,)):
+    """Upload the prescribed particle edges to the device under test."""
     config = _particle_configuration(
-        np.array([0]), np.array([1]), np.array([0.5])
+        np.array(source), np.array(destination), np.array(rates)
     )
     old = config.communication_map
     return replace(
@@ -205,6 +205,91 @@ def test_transport_moves_counts_without_volume_ratio(
         atol=1e-30,
     )
     assert np.sum(particles.charge.numpy() * counts) == -16.0
+
+
+@pytest.mark.parametrize("full", [False, True])
+def test_converging_signed_transfers_use_matching_and_free_slots(device, full):
+    """An unavailable second target must also veto the first valid credit."""
+    from particula.gpu import to_warp_particle_data
+    from particula.gpu.kernels import communication as module
+    from particula.particles import ParticleData
+
+    # Both inflows have identical composition. Only the negative population
+    # matches the occupied key in box 1. Register the positive edge first.
+    counts = np.array([[1.5, 0], [0.5, float(full)], [0, 2.5]])
+    charge = np.array([[-2.0, 0], [-2.0, float(full)], [0, 3.0]])
+    masses = (counts > 0)[..., None] * np.array([2e-18, 5e-18])
+    particles = to_warp_particle_data(
+        ParticleData(
+            masses=masses,
+            population=counts,
+            charge=charge,
+            density=np.array([1000.0, 1500.0]),
+            volume=np.array([0.25, 4.0, 0.5]),
+            distribution_type="particle_resolved",
+        ),
+        device=device,
+    )
+    config = configuration(device, (2, 0), (1, 1), (1.0, 0.5))
+    buffers = module.ParticleCommunicationBuffers(
+        wp.empty((3, 2), dtype=wp.float64, device=device),
+        wp.empty((3, 2), dtype=wp.float64, device=device),
+        wp.empty((2, 2), dtype=wp.int32, device=device),
+        wp.empty((2, 2), dtype=wp.float64, device=device),
+    )
+    fields = (
+        particles.population,
+        particles.masses,
+        particles.charge,
+        particles.volume,
+        particles.density,
+    )
+    before = [field.numpy().copy() for field in fields]
+    module.particle_communication_step_gpu(particles, config, 1.0, buffers)
+    wp.synchronize_device(device)
+    if full:
+        for field, old in zip(fields, before, strict=True):
+            assert field.numpy().tobytes() == old.tobytes()
+        return
+
+    np.testing.assert_array_equal(
+        buffers.assignments.numpy(), [[-1, 1], [0, -1]]
+    )
+    np.testing.assert_array_equal(
+        buffers.request_concentrations.numpy(), [[0, 2.5], [0.75, 0]]
+    )
+    np.testing.assert_array_equal(
+        buffers.source_debits.numpy(), [[0.75, 0], [0, 0], [0, 2.5]]
+    )
+    np.testing.assert_array_equal(
+        buffers.destination_credits.numpy(), [[0, 0], [0.75, 2.5], [0, 0]]
+    )
+    final = particles.population.numpy()
+    np.testing.assert_array_equal(final, [[0.75, 0], [1.25, 2.5], [0, 0]])
+    np.testing.assert_array_equal(
+        particles.charge.numpy(), [[-2, 0], [-2, 3], [0, 0]]
+    )
+    np.testing.assert_array_equal(
+        particles.masses.numpy(), (final > 0)[..., None] * [2e-18, 5e-18]
+    )
+    np.testing.assert_array_equal(particles.volume.numpy(), before[3])
+    np.testing.assert_array_equal(particles.density.numpy(), before[4])
+    # Net transfers are extensive, with no ratio of source to target volumes.
+    delta = np.array([-0.75, 3.25, -2.5])
+    np.testing.assert_array_equal((final - before[0]).sum(axis=1), delta)
+    np.testing.assert_array_equal(
+        (final * particles.charge.numpy() - before[0] * before[2]).sum(axis=1),
+        [1.5, 6.0, -7.5],
+    )
+    np.testing.assert_allclose(
+        (
+            final[..., None] * particles.masses.numpy()
+            - before[0][..., None] * before[1]
+        ).sum(axis=1),
+        delta[:, None] * [2e-18, 5e-18],
+        rtol=1e-14,
+        atol=0,
+    )
 
 
 @pytest.mark.parametrize("final", [[0.0, 2.0], [1e-310, 2.0], [np.nan, 2.0]])

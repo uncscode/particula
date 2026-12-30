@@ -469,9 +469,7 @@ def enabled_pair_rate_sum(case: StochasticCase, box: int) -> float:
 
 def scheduling_concentration(case: StochasticCase, box: int) -> float:
     """Return the selector scheduling concentration for one initial box."""
-    if case.row.mask & 4:
-        return float(case.concentration[box, case.fixture.active[box][0]])
-    return 1.0
+    return float(case.concentration[box, case.fixture.active[box][0]])
 
 
 def scheduler_expectation(case: StochasticCase, box: int) -> float:

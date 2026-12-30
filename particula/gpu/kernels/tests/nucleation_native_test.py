@@ -111,6 +111,34 @@ def test_native_gpu_unit_count_and_independent_species_widths(device, volume):
     )
 
 
+@pytest.mark.parametrize("dt", [0.0, 0.5, 1.0])
+def test_birth_in_fractionally_populated_box(device, dt):
+    """At 4 events/m³/s in 0.25 m³ only a whole birth can consume gas."""
+    from particula.gpu.kernels.nucleation import nucleation_step_gpu
+
+    p, g, config, kwargs = setup(device, volume=0.25, capacity=3)
+    p.population.assign(np.array([[0.5, 0.0, 0.0]]))
+    p.charge.assign(np.array([[-3.0, 0.0, 0.0]]))
+    before = density_inventory(p, g)
+    if dt == 0.5:
+        with pytest.raises(ValueError, match="integral int32 count"):
+            nucleation_step_gpu(p, g, config, dt, **kwargs)
+    else:
+        nucleation_step_gpu(p, g, config, dt, **kwargs)
+
+    births = int(dt == 1)
+    np.testing.assert_array_equal(p.volume.numpy(), [0.25])
+    np.testing.assert_array_equal(p.population.numpy(), [[0.5, births, 0]])
+    np.testing.assert_array_equal(p.charge.numpy(), [[-3, 0, 0]])
+    np.testing.assert_array_equal(
+        p.masses.numpy(), [[[2, 3, 4], [births, 2 * births, 0], [0, 0, 0]]]
+    )
+    np.testing.assert_array_equal(
+        g.concentration.numpy(), [[7, 100 - 8 * births, 100 - 4 * births, 9]]
+    )
+    np.testing.assert_array_equal(density_inventory(p, g), before)
+
+
 def test_native_gpu_scaling_preserves_gas_and_existing_density(device):
     """Scaling reduces counts once; inert gas never receives a scaling factor."""
     import warp as wp
