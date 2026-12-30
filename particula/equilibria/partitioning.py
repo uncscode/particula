@@ -17,6 +17,7 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.optimize import OptimizeResult, brentq
 
+from particula._citation_guard import unqualified
 from particula.activity._capture import activity_query, observing, selected
 from particula.activity.water_activity import get_bat_phases_at_water_activity
 from particula.equilibria._capture import partitioning_query
@@ -717,12 +718,14 @@ def liquid_vapor_partitioning(
     if observing():
         selected("equilibria.partitioning")
         selected("equilibria.partitioning.balance")
-        if np.any(mass_fraction_water_ab == 1):
+        if np.any(
+            (mass_fraction_water_ab == 1)
+            & (concentration_organic_matter[:, None] > 0)
+        ):
             selected("equilibria.partitioning.water_limit")
     return alpha, beta, system, fit_result
 
 
-@activity_query()
 def get_properties_for_liquid_vapor_partitioning(
     water_activity_desired: NDArray[np.float64] | float,
     molar_mass: NDArray[np.float64],
@@ -750,6 +753,21 @@ def get_properties_for_liquid_vapor_partitioning(
             be broadcast to the species dimension, or a target is outside
             [0, 1] or cannot be resolved between BAT interpolation ranges.
     """
+    return _phase_properties(
+        water_activity_desired, molar_mass, oxygen2carbon, density
+    )
+
+
+@activity_query()
+def _phase_properties(
+    water_activity_desired: NDArray[np.float64] | float,
+    molar_mass: NDArray[np.float64],
+    oxygen2carbon: NDArray[np.float64],
+    density: NDArray[np.float64],
+    *,
+    inventory: NDArray[np.float64] | None = None,
+) -> tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]]:
+    """Evaluate every binary, crediting only species in the mass balance."""
     oxygen2carbon = np.asarray(oxygen2carbon, dtype=float)
     molar_mass = np.asarray(molar_mass, dtype=float)
     density = np.asarray(density, dtype=float)
@@ -778,10 +796,21 @@ def get_properties_for_liquid_vapor_partitioning(
 
     molar_mass_ratio = 18.015 / molar_mass
 
+    # A standalone property request uses every row. During a solve, retain
+    # the coefficients of absent species without crediting their BAT fits.
+    present = None
+    if observing() and inventory is not None:
+        amounts = np.asarray(inventory, dtype=float)
+        if amounts.shape == (species_count,):
+            present = amounts > 0
+
     for i, oxy in enumerate(oxygen2carbon):
         water_activity_scalar = float(water_activity_desired_array[i])
         water_activity = np.atleast_1d(water_activity_scalar)
-        alpha_raw, beta_raw, q_alpha_raw = get_bat_phases_at_water_activity(
+        query = get_bat_phases_at_water_activity
+        if present is not None and not present[i]:
+            query = unqualified(query)
+        alpha_raw, beta_raw, q_alpha_raw = query(
             water_activity=water_activity,
             molar_mass_ratio=molar_mass_ratio[i],
             oxygen2carbon=oxy,

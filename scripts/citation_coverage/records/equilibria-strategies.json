@@ -116,7 +116,7 @@
         "_validate_closed_species_reservoir": {"status": "reviewed", "reason": "Check population, reservoir or execution preconditions."},
         "any": {"status": "reviewed", "reason": "Select a branch, mask or bound."},
         "mixture_inputs.setdefault": {"status": "reviewed", "reason": "Prepare keys, options or diagnostics."},
-        "partitioning.get_properties_for_liquid_vapor_partitioning": {"status": "reviewed", "reason": "Get phase properties through the separately inventoried BAT inversion."},
+        "partitioning._phase_properties": {"status": "reviewed", "reason": "Evaluate all binary phase properties. During a solve, only positive inventories supply evidence."},
         "partitioning.liquid_vapor_partitioning": {"status": "reviewed", "reason": "Solve the organic balance for supplied phase properties."},
         "self._convert_to_result": {"status": "reviewed", "reason": "Check residuals and phase structure or convert to the typed result."},
         "self._extract_error": {"status": "reviewed", "reason": "Check residuals and phase structure or convert to the typed result."},

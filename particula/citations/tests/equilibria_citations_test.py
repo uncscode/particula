@@ -1,10 +1,16 @@
 """Separate the organic balance, BAT property queries and scalar searches."""
 
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 from particula import citations
 from particula.activity.water_activity import get_bat_phases_at_water_activity
-from particula.equilibria import LiquidVaporPartitioningStrategy, partitioning
+from particula.equilibria import (
+    Equilibria,
+    LiquidVaporPartitioningStrategy,
+    partitioning,
+)
 
 
 def _scopes(run):
@@ -136,6 +142,9 @@ def test_configured_provider_is_an_opaque_boundary():
             get_bat_phases_at_water_activity(0.5, 0.09, 0.5, 1400.0)
             return kwargs["species_inventory"]
 
+        def apply_species_equilibrium(self, aerosol, layout):
+            return self.equilibrate_species(species_inventory=layout)
+
     strategy = LiquidVaporPartitioningStrategy(activity_model=Provider())
     inventory = object()
     with citations.collect() as run:
@@ -143,7 +152,40 @@ def test_configured_provider_is_an_opaque_boundary():
             strategy.solve(species_inventory=inventory, temperature=298.0)
             is inventory
         )
+        state = SimpleNamespace()
+        Equilibria(strategy, species_layout=inventory).execute(state, 1.0)
+        assert state.equilibria_result is inventory
     assert not run.cite().snapshots()
+
+
+def test_absent_species_keeps_coefficient_without_bat_credit():
+    """Only a property query should count the absent first species' split."""
+    args = (
+        np.array([0.0, 0.01]),
+        np.array([0.0, 1.0]),
+        np.full(2, 200.0),
+        np.array([0.25, 1.0]),
+        np.full(2, 1072.0),
+    )
+    strategy = LiquidVaporPartitioningStrategy(0.993)
+    baseline = strategy.solve(*args)
+    with citations.collect() as solution:
+        result = strategy.solve(*args)
+    with citations.collect() as properties:
+        partitioning.get_properties_for_liquid_vapor_partitioning(
+            0.993, *args[2:]
+        )
+    with citations.collect() as occupied:
+        get_bat_phases_at_water_activity(0.993, 18.015 / 200, 1.0, 1072.0)
+    np.testing.assert_array_equal(
+        result.partition_coefficients, baseline.partition_coefficients
+    )
+    assert result.partition_coefficients[0] == 1
+    assert "activity.alpha" in _scopes(properties)
+    assert "activity.alpha" not in _scopes(solution)
+    assert {
+        s for s in _scopes(solution) if s.startswith("activity.")
+    } == _scopes(occupied)
 
 
 def test_water_endpoint_is_pending_only_for_an_allocated_phase():

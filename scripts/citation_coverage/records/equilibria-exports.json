@@ -21,9 +21,7 @@
     },
     "liquid_vapor_partitioning": {
       "decisions": [
-        {"branch": "role", "reason": "The deprecated shortcut forwards to the checked balance. Only the target records a solve.", "status": "no-independent-claim"},
-        {"branch": "supplied properties", "reason": "Validate species dimensions, mask unallocated columns and use supplied coefficients, water fractions and two-column allocations. Reconstruct organic mass from the fractions and the gas plus liquid inventory in µg/m³. This entry point never infers BAT.", "status": "mapped", "scope": "equilibria.partitioning"},
-        {"branch": "acceptance", "reason": "Check guess shape only. Compare fractions, phase moles and condensed species concentrations at zero absolute and 10⁻¹⁰ relative tolerance. OptimizeResult packages the checked result without optimization.", "status": "pending", "scope": "equilibria.partitioning.balance"}
+        {"branch": "role", "reason": "The deprecated shortcut forwards to the checked balance. Only the target records a solve.", "status": "no-independent-claim"}
       ],
       "calls": {
         "_partitioning.liquid_vapor_partitioning": {"status": "reviewed", "reason": "Solve the organic balance for supplied phase properties."},
@@ -32,8 +30,7 @@
     },
     "get_properties_for_liquid_vapor_partitioning": {
       "decisions": [
-        {"branch": "role", "reason": "The deprecated shortcut delegates to the BAT property query. It supplies no balance.", "status": "no-independent-claim"},
-        {"branch": "BAT inputs", "reason": "Broadcast scalar activity or use species targets. Evaluate BAT per binary using 18.015/M, O:C and kg/m³ density. Package organic γ, water fraction and complementary allocations, zero-filling missing beta. The activity-water-activity record owns inversion, screened tails and overlap. Property evaluation alone earns no partitioning credit.", "status": "no-independent-claim"}
+        {"branch": "role", "reason": "The deprecated shortcut delegates to the BAT property query. It supplies no balance.", "status": "no-independent-claim"}
       ],
       "calls": {
         "_partitioning.get_properties_for_liquid_vapor_partitioning": {"status": "reviewed", "reason": "Get phase properties through the separately inventoried BAT inversion."},
@@ -42,8 +39,7 @@
     },
     "liquid_vapor_obj_function": {
       "decisions": [
-        {"branch": "role", "reason": "The deprecated shortcut delegates to a trial update, which does not establish equilibrium.", "status": "no-independent-claim"},
-        {"branch": "role", "reason": "Describe scalar and detailed return types only.", "status": "no-independent-claim"}
+        {"branch": "role", "reason": "The deprecated shortcut delegates to a trial update, which does not establish equilibrium.", "status": "no-independent-claim"}
       ],
       "calls": {
         "_partitioning.liquid_vapor_obj_function": {"status": "reviewed", "reason": "Evaluate one fraction update and its diagnostic."},
