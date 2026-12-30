@@ -729,11 +729,12 @@ def test_charged_child_requires_own_hook_qualification(monkeypatch, hook):
 
 @pytest.mark.parametrize("mode", ["optimized", "reference"])
 @pytest.mark.parametrize("variant", ["copy", "inplace", "passthrough"])
-@pytest.mark.parametrize("hook", ["net_rate", "kernel"])
+@pytest.mark.parametrize("hook", ["net_rate", "kernel", "net_rate_native"])
 def test_midstep_custom_rate_dispatch(monkeypatch, mode, variant, hook):
     """A child property installs a custom net_rate before _density_step."""
     import numpy as np
 
+    from particula.dynamics.coagulation.coagulation_strategy import _native_step
     from particula.execution import _cpu_kernel_citations
     from particula.recipes.tests.conftest import state
 
@@ -754,13 +755,14 @@ def test_midstep_custom_rate_dispatch(monkeypatch, mode, variant, hook):
     )
     calls = []
 
-    native = getattr(type(combined), hook)
+    target = _native_step if hook == "net_rate_native" else type(combined)
+    native = getattr(target, hook)
 
     def altered(self, particle, temperature, pressure, **kw):
         if hook == "net_rate":
             monkeypatch.delattr(type(combined), hook)
         else:
-            monkeypatch.setattr(type(combined), hook, native)
+            monkeypatch.setattr(target, hook, native)
         net = native(self, particle, temperature, pressure, **kw)
         calls.append(("native-net", bool(np.any(net))))
         if variant == "copy":
@@ -773,7 +775,7 @@ def test_midstep_custom_rate_dispatch(monkeypatch, mode, variant, hook):
         if not calls:
             calls.append("installed")
             monkeypatch.setattr(
-                dynamics.CombineCoagulationStrategy,
+                target,
                 hook,
                 altered,
                 raising=False,
@@ -792,7 +794,7 @@ def test_midstep_custom_rate_dispatch(monkeypatch, mode, variant, hook):
     assert record["observed"] == ["particula"]
     assert (
         "Custom net_rate dispatch in density update"
-        if hook == "net_rate"
+        if hook in ("net_rate", "net_rate_native")
         else "Native gain/loss use of the composite kernel is unverified"
     ) in record["gaps"]
     if variant != "passthrough":

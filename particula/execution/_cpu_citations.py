@@ -207,7 +207,20 @@ def _native_process(process, accepts):
     )
 
 
-def _native_brownian_strategy(obj):
+def _native_rate_path(stage):
+    """Check the rate callable selected by this query or step."""
+    if stage == "kernel":
+        return True
+    owner = rate_strategy if stage == "net" else _native_step
+    return (
+        owner.net_rate_native is _native_step._NATIVE_NET_RATE
+        and _native_step._call_strategy_kernel
+        is _native_step._NATIVE_CALL_KERNEL
+        and _native_rates()
+    )
+
+
+def _native_brownian_strategy(obj, *, stage="step"):
     cls = brownian.BrownianCoagulationStrategy
     if type(obj) is not cls:
         return False
@@ -220,11 +233,7 @@ def _native_brownian_strategy(obj):
         is brownian._NATIVE_SYSTEM_KERNEL
         and brownian._material_kernel is brownian._NATIVE_MATERIAL
         and _native_transport_hooks()
-        and rate_strategy.net_rate_native is _native_step._NATIVE_NET_RATE
-        and _native_step.net_rate_native is _native_step._NATIVE_NET_RATE
-        and _native_step._call_strategy_kernel
-        is _native_step._NATIVE_CALL_KERNEL
-        and _native_rates()
+        and _native_rate_path(stage)
         and _native_dispatch(obj, _STRATEGY_HOOKS, _BROWNIAN_DISPATCH)
         and kernel is brownian._NATIVE_KERNEL
         and vars(kernel).get("_coagulation_material_kernel")
@@ -254,11 +263,10 @@ def _native_charged_strategy(obj):
 
 
 def _native_shear_strategy(obj, *, stage="step"):
-    """Check only the net-rate alias used by this entry point."""
     if type(obj) is not TurbulentShearCoagulationStrategy:
         return False
     distribution = _stored(obj, "distribution_type")
-    if not (
+    return (
         type(distribution) is str
         and distribution == "discrete"
         and native_real(_stored(obj, "fluid_density"))
@@ -270,22 +278,13 @@ def _native_shear_strategy(obj, *, stage="step"):
             "_coagulation_material_kernel"
         )
         is _cpu_kernel_citations._SHEAR_LAW
-    ):
-        return False
-    if stage == "kernel":
-        return True
-    owner = rate_strategy if stage == "net" else _native_step
-    return (
-        owner.net_rate_native is _native_step._NATIVE_NET_RATE
-        and _native_step._call_strategy_kernel
-        is _native_step._NATIVE_CALL_KERNEL
-        and _native_rates()
+        and _native_rate_path(stage)
     )
 
 
 def _indexed_strategy(obj, *, stage="step"):
     return (
-        _native_brownian_strategy(obj)
+        _native_brownian_strategy(obj, stage=stage)
         or _native_charged_strategy(obj)
         or _native_shear_strategy(obj, stage=stage)
     )
@@ -1261,6 +1260,12 @@ def _record_composite(process, strategy, gaps):
             return None
         if not _native_rates():
             gaps.add("Custom discrete gain or loss function dispatch")
+            return None
+        if (
+            _native_step._call_strategy_kernel
+            is not _native_step._NATIVE_CALL_KERNEL
+        ):
+            gaps.add("Custom kernel dispatch in density update")
             return None
         gaps.add(f"Unindexed configured strategy: {_name(strategy)}")
         return _cpu_kernel_citations.KernelScope(children)

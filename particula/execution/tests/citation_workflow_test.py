@@ -475,18 +475,11 @@ def test_direct_shear_rate_and_step(mode):
     ]
 
 
-@pytest.mark.parametrize("entry", ["strategy", "step"])
-def test_replaced_shear_net_rate_is_unqualified(monkeypatch, entry):
-    """Even an in-place overwrite preserves the native return identity."""
+def _replace_net_rate(monkeypatch, entry):
+    """Overwrite the selected rate without changing its return identity."""
     from particula.dynamics.coagulation.coagulation_strategy import (
         _native_step,
         coagulation_strategy_abc,
-    )
-
-    strategy = dynamics.TurbulentShearCoagulationStrategy("discrete", 0.01, 1.2)
-    aerosol = state.__wrapped__()
-    owner = CPUSimulation(
-        aerosol, dynamics.Coagulation(strategy), time_step=0.1
     )
 
     def discard(*args, **kwargs):
@@ -497,6 +490,17 @@ def test_replaced_shear_net_rate_is_unqualified(monkeypatch, entry):
 
     target = coagulation_strategy_abc if entry == "strategy" else _native_step
     monkeypatch.setattr(target, "net_rate_native", discard)
+
+
+@pytest.mark.parametrize("entry", ["strategy", "step"])
+def test_replaced_shear_net_rate_is_unqualified(monkeypatch, entry):
+    """Only calculations that use the overwritten rate lose credit."""
+    strategy = dynamics.TurbulentShearCoagulationStrategy("discrete", 0.01, 1.2)
+    aerosol = state.__wrapped__()
+    owner = CPUSimulation(
+        aerosol, dynamics.Coagulation(strategy), time_step=0.1
+    )
+    _replace_net_rate(monkeypatch, entry)
     with citations.collect() as run:
         if entry == "strategy":
             assert not strategy.net_rate(
@@ -517,15 +521,16 @@ def test_replaced_shear_net_rate_is_unqualified(monkeypatch, entry):
         [dynamics.BrownianCoagulationStrategy("discrete"), strategy]
     )
     args = aerosol.particles, 298.15, 101325.0
-    for kernel in (strategy.kernel, combined.kernel):
+    for child in (strategy, combined):
+        kernel = child.kernel
         expected = kernel(*args)
         with citations.collect() as query:
             actual = kernel(*args)
         np.testing.assert_array_equal(actual, expected, strict=True)
-        assert (
-            "coagulation.shear.kernel"
-            in (query.cite().snapshots()[0].data()["observed"])
-        )
+        observed = query.cite().snapshots()[0].data()["observed"]
+        assert "coagulation.shear.kernel" in observed
+        if child is combined:
+            assert "coagulation.brownian.kernel.optimized" in observed
     with citations.collect() as other:
         if entry == "strategy":
             dynamics.Coagulation(strategy).rate(aerosol)
@@ -542,3 +547,27 @@ def test_replaced_shear_net_rate_is_unqualified(monkeypatch, entry):
             "coagulation.shear.discrete"
             in (step.cite().snapshots()[0].data()["observed"])
         )
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+@pytest.mark.parametrize("entry", ["strategy", "step"])
+def test_composite_requires_the_selected_rate(monkeypatch, entry, mode):
+    """An in-place overwrite defeats an identity-only check on the sum."""
+    _replace_net_rate(monkeypatch, entry)
+    combined = dynamics.CombineCoagulationStrategy(
+        [
+            dynamics.BrownianCoagulationStrategy("discrete"),
+            dynamics.TurbulentShearCoagulationStrategy("discrete", 0.01, 1.2),
+        ]
+    )
+    owner = _run(combined, mode)
+    observed = owner.cite(mode="observed").snapshots()[0].data()["observed"]
+    if entry == "step":
+        np.testing.assert_array_equal(
+            owner.snapshot().particles.population,
+            state.__wrapped__().particles.population * 1e10,
+        )
+        assert observed == ["particula"]
+    else:
+        assert "coagulation.shear.kernel" in observed
+        assert f"coagulation.brownian.kernel.{mode}" in observed

@@ -449,11 +449,15 @@ def _density_step(
         and type(strategy).net_rate is CoagulationStrategyABC.net_rate
     )
     staged = density_uses.get()
+    # A wrapper can restore the module alias and overwrite the native
+    # array in place. Retain the callable selected for this write.
+    if native_dispatch:
+        evaluate = net_rate_native
     if staged is not None and native_dispatch:
         from particula.execution._cpu_citations import observe_density_rate
 
         value, uses = observe_density_rate(
-            net_rate_native,
+            evaluate,
             strategy,
             particle,
             temperature,
@@ -463,7 +467,7 @@ def _density_step(
         rate = np.asarray(value)
     elif native_dispatch:
         rate = np.asarray(
-            net_rate_native(
+            evaluate(
                 strategy,
                 particle,
                 temperature,
@@ -491,7 +495,7 @@ def _density_step(
         density_uses.set(staged | uses)
     observer = _sum_observer.get()
     if observer is not None:
-        observer.updated(rate, native_dispatch)
+        observer.updated(rate, native_dispatch and evaluate is _NATIVE_NET_RATE)
     return particle
 
 
