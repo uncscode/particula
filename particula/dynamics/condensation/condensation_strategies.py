@@ -614,9 +614,7 @@ class CondensationStrategy(ABC):
                     else factors[source],
                 )
         result[particle_data.population[0] == 0] = 0
-        if _citations.observing() is not None and _citations.intact(
-            globals(), _RATE_BINDINGS
-        ):
+        if _citations.observing() is not None:
             _citations.record_rates(
                 self,
                 sources,
@@ -2032,14 +2030,17 @@ _GROWTH_METHODS = _citations._bindings(
     "_resolve_strategies",
     "_native_single_step",
 )
-_GROWTH_METHODS[CondensationIsothermalStaggered]["_native_staggered_step"] = (
-    CondensationIsothermalStaggered._native_staggered_step
+_GROWTH_METHODS[CondensationIsothermalStaggered].update(
+    _native_staggered_step=CondensationIsothermalStaggered._native_staggered_step,
+    _get_theta_values=CondensationIsothermalStaggered._get_theta_values,
+    _make_batches=CondensationIsothermalStaggered._make_batches,
 )
 
 _RATE_BINDINGS = {
     name: globals()[name]
     for name in (
         "_vapor_path",
+        "finalize_native_transfer",
         "_viscosity_path",
         "get_vapor_transition_correction",
         "get_first_order_mass_transport_k",

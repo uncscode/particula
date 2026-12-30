@@ -91,14 +91,19 @@ strategy call or `MassCondensation` call in its own
   A supplied transport coefficient in `get_mass_transfer_rate` establishes
   only the flux equation. A negative rate means evaporation.
 - A positive step also identifies the simultaneous Euler proposal or
-  staggered batch updates. Statistical particles add the node calculation.
+  staggered batch updates. For statistical particles, collect a direct
+  `MassCondensation.rate` or `MassCondensation.execute` call to include
+  the node calculation. `CPUSimulation` reports a coverage gap for
+  `StatisticalCoupling` and its cache reuse.
   The inventory limits, staggered schedule and statistical reconstruction
   still need implementation references.
 - With positive latent heat, look for the linearized thermal resistance
   and air conductivity. The isothermal fallback omits both. Vapor and
   heat ventilation have separate entries for enhancements above one on
   represented slots. Heat ventilation requires a nonzero latent heat term
-  on an enhanced slot. Supplying factors leaves their empirical source to you.
+  on an enhanced slot. Equal molecular transition factors cancel from
+  the thermal correction. Supplying factors leaves their empirical source
+  to you.
 
 A zero-duration setup check adds no growth evidence. Failed calls discard
 their staged citations, even when earlier substeps remain in the state.

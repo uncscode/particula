@@ -293,7 +293,7 @@
         {"branch": "transition", "reason": "Use accommodation and the path to radius ratio in the Fuchs–Sutugin function. The coefficient 0.283 is shared across CPU modes.", "scope": "condensation.transition", "status": "mapped"},
         {"branch": "curvature", "reason": "The exponential uses 2σM/(RTρr), with species density and effective tension. The exponent cap and radius floor have no independent source.", "scope": "condensation.kelvin", "status": "mapped"},
         {"branch": "thermal resistance", "reason": "Positive mapped L in J/kg selects the linearized vapor-density feedback with air conductivity. Absent or zero heat gives no thermal credit.", "scope": "condensation.latent_heat", "status": "mapped"},
-        {"branch": "independent conductances", "reason": "A prescribed molecular heat factor sets the denominator of the transition ratio. The shared factor cancels.", "scope": "condensation.heat_transition", "status": "pending"},
+        {"branch": "independent conductances", "reason": "A prescribed molecular heat factor sets the denominator of the transition ratio. Only unequal factors on nonzero latent heat terms qualify.", "scope": "condensation.heat_transition", "status": "pending"},
         {"branch": "precision", "reason": "Fixed-step plans can use FP64 or mixed geometry. No optimized ventilation path. Adaptive right-hand sides supply no independent observations.", "status": "no-independent-claim"}
       ],
       "calls": {
@@ -337,7 +337,7 @@
         {"branch": "transition", "reason": "Use accommodation and the path to radius ratio in the Fuchs–Sutugin function. The coefficient 0.283 is shared across CPU modes.", "scope": "condensation.transition", "status": "mapped"},
         {"branch": "curvature", "reason": "The exponential uses 2σM/(RTρr), with species density and effective tension. The exponent cap and radius floor have no independent source.", "scope": "condensation.kelvin", "status": "mapped"},
         {"branch": "thermal resistance", "reason": "Positive mapped L in J/kg selects the linearized vapor-density feedback with air conductivity. Absent or zero heat gives no thermal credit.", "scope": "condensation.latent_heat", "status": "mapped"},
-        {"branch": "independent conductances", "reason": "A prescribed molecular heat factor sets the denominator of the transition ratio. The shared factor cancels.", "scope": "condensation.heat_transition", "status": "pending"},
+        {"branch": "independent conductances", "reason": "A prescribed molecular heat factor sets the denominator of the transition ratio. Only unequal factors on nonzero latent heat terms qualify.", "scope": "condensation.heat_transition", "status": "pending"},
         {"branch": "precision", "reason": "Fixed-step plans can use FP64 or mixed geometry. No optimized ventilation path. Adaptive right-hand sides supply no independent observations.", "status": "no-independent-claim"}
       ],
       "calls": {
@@ -459,7 +459,7 @@
         {"branch": "transition", "reason": "Use accommodation and the path to radius ratio in the Fuchs–Sutugin function. The coefficient 0.283 is shared across CPU modes.", "scope": "condensation.transition", "status": "mapped"},
         {"branch": "curvature", "reason": "The exponential uses 2σM/(RTρr), with species density and effective tension. The exponent cap and radius floor have no independent source.", "scope": "condensation.kelvin", "status": "mapped"},
         {"branch": "thermal resistance", "reason": "Positive mapped L in J/kg selects the linearized vapor-density feedback with air conductivity. Absent or zero heat gives no thermal credit.", "scope": "condensation.latent_heat", "status": "mapped"},
-        {"branch": "independent conductances", "reason": "A prescribed molecular heat factor sets the denominator of the transition ratio. The shared factor cancels.", "scope": "condensation.heat_transition", "status": "pending"},
+        {"branch": "independent conductances", "reason": "A prescribed molecular heat factor sets the denominator of the transition ratio. Only unequal factors on nonzero latent heat terms qualify.", "scope": "condensation.heat_transition", "status": "pending"},
         {"branch": "precision", "reason": "Fixed-step plans can use FP64 or mixed geometry. No optimized ventilation path. Adaptive right-hand sides supply no independent observations.", "status": "no-independent-claim"}
       ],
       "calls": {

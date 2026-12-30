@@ -28,7 +28,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from particula.dynamics.condensation._citations import (
-    record_heat_flow,
+    record_heat_corrections,
     transfer_query,
 )
 from particula.dynamics.condensation.mass_transfer_utils import (
@@ -287,6 +287,7 @@ def _thermal_excess(
 
 def _independent_heat_rate(isothermal_rate, excess, base, vapor, heat):
     """Scale both conductances before division to avoid overflow in f_v/f_h."""
+    record_heat_corrections(excess, vapor, heat)
     scale = np.maximum(vapor, heat)
     sensible = base * (heat / scale)
     resistance = sensible + excess * (vapor / scale)
@@ -306,7 +307,7 @@ def _ventilated_heat_rate(
     Even when the final flux fits in float64, the unventilated flux may
     underflow or a product of transition and ventilation factors may overflow.
     """
-    record_heat_flow(heat_flow, excess)
+    record_heat_corrections(excess, vapor, heat, heat_flow)
     gas, gas_exp = np.frexp(base)
     thermal, thermal_exp = np.frexp(excess)
     fv, fv_exp = np.frexp(vapor_flow)

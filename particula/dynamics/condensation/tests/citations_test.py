@@ -377,3 +377,112 @@ def test_replaced_activity_does_not_leak_nested_uses(monkeypatch):
     with citations.collect() as run:
         law.rate(state.particles, state.gas, T, P)
     assert not run.cite().snapshots()
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+@pytest.mark.parametrize(
+    "kind, expected",
+    [
+        ("ideal_mass", {"activity.ideal.mass"}),
+        ("ideal_volume", {"activity.ideal.volume"}),
+        ("ideal_molar", {"activity.ideal.molar"}),
+        ("bat", {"activity.bat.excess", "activity.bat.coefficients"}),
+        ("kappa", {"activity.kappa.dry", "activity.kappa.solute"}),
+    ],
+)
+def test_activity_needs_material(mode, kind, expected):
+    """An occupied, massless discrete slot has no composition."""
+    state, law = _multivapor_fixture(
+        boxes=1, slots=3, n_mat=2, n_vol=2, activity_kind=kind
+    )
+    state.particles.distribution_type = "discrete"
+    state.particles.masses[:] = 0
+    process = dynamics.MassCondensation(law, algorithm_mode=mode)
+    with citations.collect() as empty:
+        process.rate(state)
+    assert "condensation.flux" in _observed(empty)
+    assert not any(k.startswith("activity.") for k in _observed(empty))
+    state.particles.masses[0, 1, 1] = 1e-18
+    with citations.collect() as dry:
+        process.rate(state)
+    assert {k for k in _observed(dry) if k.startswith("activity.")} == expected
+
+
+def test_replaced_step_cannot_claim_native_update(monkeypatch):
+    """An external update may query a rate without using the native solver."""
+    state, law = _case()
+    process = dynamics.MassCondensation(law, algorithm_mode="reference")
+    owner = CPUSimulation(
+        state, process, time_step=0.01, capture_citations=True
+    )
+
+    def replace(self, aerosol, time_step, sub_steps=1):
+        self.condensation_strategy.mass_transfer_rate(
+            aerosol.particles, aerosol.gas, T, P
+        )
+        return aerosol
+
+    monkeypatch.setattr(dynamics.MassCondensation, "_execute_box", replace)
+    with citations.collect() as direct:
+        process.execute(state, 0.01)
+    assert not direct.cite().snapshots()
+    owner.step(0.01)
+    (snapshot,) = owner.cite(mode="observed").snapshots()
+    assert snapshot.data()["observed"] == ["particula"]
+    assert any("Unqualified condensation" in g for g in snapshot.data()["gaps"])
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+def test_replaced_inventory(monkeypatch, mode):
+    """Even a forwarding replacement has no verified update provenance."""
+    from particula.dynamics.condensation import (
+        _optimized_cpu,
+        condensation_strategies,
+    )
+
+    module, name = (
+        (condensation_strategies, "finalize_native_transfer")
+        if mode == "reference"
+        else (_optimized_cpu, "_finalize_species_fast")
+    )
+    original = getattr(module, name)
+    monkeypatch.setattr(module, name, lambda *a, **kw: original(*a, **kw))
+    state, law = _case()
+    process = dynamics.MassCondensation(law, algorithm_mode=mode)
+    with citations.collect() as run:
+        process.execute(state, 0.01)
+    assert not run.cite().snapshots()
+
+
+@pytest.mark.parametrize("heat, expected", [(0.5, False), (0.9, True)])
+def test_supplied_transition_ratio(heat, expected):
+    """A shared transition factor cancels from the thermal correction."""
+    with citations.collect() as run:
+        mass_transfer.get_mass_transfer_rate_latent_heat(
+            -2.0,
+            1e-10,
+            T,
+            0.018,
+            L,
+            0.025,
+            1200.0,
+            2.5e-5,
+            vapor_transition_factor=0.5,
+            heat_transition_factor=heat,
+        )
+    assert ("condensation.heat_transition" in _observed(run)) == expected
+
+
+def test_statistical_coupling_remains_unqualified():
+    """Statistical CPU coupling can reuse cached data outside the direct path."""
+    process, state, _ = _make_case()
+    owner = CPUSimulation(
+        state, process, time_step=1e-6, capture_citations=True
+    )
+    owner.step(1e-6)
+    (snapshot,) = owner.cite(mode="observed").snapshots()
+    assert snapshot.data()["observed"] == ["particula"]
+    assert (
+        "StatisticalCoupling and cache reuse are unqualified"
+        in snapshot.data()["gaps"]
+    )

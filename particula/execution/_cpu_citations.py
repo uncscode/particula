@@ -1171,14 +1171,14 @@ class _CondensationScope(_collection._Boundary):
 
     def __init__(self, process):
         super().__init__()
-        self.strategy = _stored(process, "condensation_strategy")
+        self.process = process
 
     def __enter__(self):
         self._enter()
 
     def _commit(self, frame):
         self.uses = frame.uses
-        if not self.uses and not growth.qualified(self.strategy):
+        if not self.uses and not growth.qualified(self.process):
             self.gaps = frozenset(
                 {"Unqualified condensation strategy or provider"}
             )
