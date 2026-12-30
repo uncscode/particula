@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "module": "particula/util/lf2013_coagulation/__init__.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "ions/methods.json",
+  "imports": [
+    "from particula.util.lf2013_coagulation.src_lf2013_coagulation import lf2013_coag_full"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "re-export", "status": "no-independent-claim", "reason": "Expose lf2013_coag_full from src_lf2013_coagulation. No table selection at import."}
+      ],
+      "calls": {}
+    }
+  }
+}

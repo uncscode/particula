@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/ions/coagulation.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "ions/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "from particula.dynamics.ions.condensation import IonCondensationExclusion",
+    "from particula.gpu.kernels._coagulation_config import CoagulationMechanismConfig, resolve_coagulation_mechanism_config",
+    "from particula.runnable import RunnableABC",
+    "from particula.util.constants import ATOMIC_MASS_UNIT",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "prepared configuration", "status": "outside-scope", "reason": "No observation on import, construction, preflight or preparation. Device branch attribution and validation of the implementation remain outside this direct CPU review."}
+      ],
+      "calls": {}
+    },
+    "AtmosphericCoagulation": {
+      "decisions": [
+        {"branch": "LF2013 configuration", "status": "mapped", "reason": "Default conductive-air conditions. cache_attachment_rates evaluates S1/S2 only for aerosol slots with the corresponding free polarity present. Omitted rows can reject or take sensitivity bounds.", "scope": "ion.attachment.lf2013"},
+        {"branch": "mobility configuration", "status": "mapped", "reason": "cache_mobility_rates selects variable temperature and pressure transport independently of charged_model. No table fit.", "scope": "ion.attachment.mobility"},
+        {"branch": "other pairs", "status": "mapped", "reason": "Opposite free ions use the prescribed m³/s recombination coefficient. Same-sign free ions and neutral products are inactive. Aerosol pairs use a separate charged law.", "scope": "ion.population.recombination"}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Construct or retain local configuration, inventory or staged state."}
+      }
+    },
+    "AtmosphericCoagulation._validate_batch": {
+      "decisions": [
+        {"branch": "preflight", "status": "no-independent-claim", "reason": "Validate controls and compatible particle state. Acceptance of a configuration cannot prove that a pair or transfer occurred."}
+      ],
+      "calls": {
+        "CoagulationMechanismConfig": {"status": "reviewed", "reason": "Check the separate aerosol collision model name only."},
+        "IonCondensationExclusion": {"status": "reviewed", "reason": "Reuse material lane and unit count checks."},
+        "IonCondensationExclusion(self.positive_species, self.negative_species)._validate_batch": {"status": "reviewed", "reason": "Reuse material lane and unit count checks."},
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported input, state or execution without publishing evidence."},
+        "getattr": {"status": "reviewed", "reason": "Iterate, convert or inspect the local inputs and controls."},
+        "isinstance": {"status": "reviewed", "reason": "Iterate, convert or inspect the local inputs and controls."},
+        "np.any": {"status": "reviewed", "reason": "Reduce input, validity or contribution predicates."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check magnitudes, representability or the numeric domain."},
+        "np.isscalar": {"status": "reviewed", "reason": "Check magnitudes, representability or the numeric domain."},
+        "resolve_coagulation_mechanism_config": {"status": "reviewed", "reason": "Check the separate aerosol collision model name only."}
+      }
+    },
+    "AtmosphericCoagulation.execute": {
+      "decisions": [
+        {"branch": "CPU rejection", "status": "no-independent-claim", "reason": "Prepared execution only. Direct CPU requests raise before an update."}
+      ],
+      "calls": {
+        "NotImplementedError": {"status": "reviewed", "reason": "Reject unsupported input, state or execution without publishing evidence."}
+      }
+    }
+  }
+}

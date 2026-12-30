@@ -13,6 +13,8 @@ from pathlib import Path
 
 import numpy as np
 
+from particula._citation_guard import seen_marks, unqualified
+from particula.citations._collection import mark
 from particula.dynamics.ions.attachment_table import centered_attachment_tables
 
 ATTACHMENT_CUTOFF = 1e-15
@@ -51,6 +53,18 @@ def attachment_coefficient(radius, charge, polarity, *, omitted="reject"):
     Raises:
         ValueError: If input is outside the supported fit/bound domain.
     """
+    rates, below = _evaluate(radius, charge, polarity, omitted)
+    if seen_marks() is not None:
+        if np.any(~below):
+            mark("ion.attachment.lf2013.centered")
+        if np.any(below):
+            mark("ion.attachment.bound")
+    return rates
+
+
+@unqualified
+def _evaluate(radius, charge, polarity, omitted):
+    """Return coefficients and the mask of substituted sensitivity bounds."""
     if omitted not in ("reject", "lower", "upper"):
         raise ValueError("omitted must be reject, lower or upper")
     radius, charge, polarity = np.broadcast_arrays(
@@ -94,6 +108,7 @@ def attachment_coefficient(radius, charge, polarity, *, omitted="reject"):
     result = np.asarray(10**exponent, dtype=float)
     if not np.all(np.isfinite(result) & (result > 0)):
         raise ValueError("LF2013 fit produced invalid attachment rates")
-    return np.where(
+    rates = np.where(
         below, 0.0 if omitted == "lower" else ATTACHMENT_CUTOFF, result
     )
+    return rates, below

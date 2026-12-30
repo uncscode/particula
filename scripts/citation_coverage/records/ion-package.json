@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/ions/__init__.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "ions/methods.json",
+  "imports": [
+
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "package", "status": "no-independent-claim", "reason": "Namespace only. Direct queries live in attachment, mobility_attachment and statistical. The prepared configurations execute no native CPU law."}
+      ],
+      "calls": {}
+    }
+  }
+}

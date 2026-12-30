@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "module": "particula/util/lf2013_coagulation/src_lf2013_coagulation.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "ions/methods.json",
+  "imports": [
+    "from particula._citation_guard import native_real, seen_marks, unqualified",
+    "from particula.citations._collection import mark",
+    "import numpy as np",
+    "import os"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "unused files", "status": "outside-scope", "reason": "S3, S6, S9, S12 and S15 contain steady-state distributions. No branch uses them for attachment."}
+      ],
+      "calls": {}
+    },
+    "lf2013_coag_full": {
+      "decisions": [
+        {"branch": "returned arrays", "status": "pending", "reason": "Only a selected positive finite rate qualifies. The original uncentered power sums and NaN sentinel remain subject to cancellation.", "scope": "ion.attachment.lf2013.raw"}
+      ],
+      "calls": {
+        "_evaluate": {"status": "reviewed", "reason": "Run the private calculation with nested observations masked."},
+        "_has_fit": {"status": "reviewed", "reason": "Require a finite positive selected result and supported conditions."},
+        "mark": {"status": "reviewed", "reason": "Publish a selected scope after the complete query or update returns."},
+        "seen_marks": {"status": "reviewed", "reason": "Check the context-local opt-in collection flag."}
+      }
+    },
+    "_has_fit": {
+      "decisions": [
+        {"branch": "selection", "status": "no-independent-claim", "reason": "Exclude all-missing output and unsupported polystyrene conditions. The legacy validator accepts one mismatched forcing value. Numerical validation changes remain separate."}
+      ],
+      "calls": {
+        "all": {"status": "reviewed", "reason": "Reduce input, validity or contribution predicates."},
+        "any": {"status": "reviewed", "reason": "Reduce input, validity or contribution predicates."},
+        "native_real": {"status": "reviewed", "reason": "Check the native arithmetic and transport functions before giving credit."},
+        "np.any": {"status": "reviewed", "reason": "Reduce input, validity or contribution predicates."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check magnitudes, representability or the numeric domain."},
+        "np.ndim": {"status": "reviewed", "reason": "Check magnitudes, representability or the numeric domain."},
+        "type": {"status": "reviewed", "reason": "Iterate, convert or inspect the local inputs and controls."}
+      }
+    },
+    "_evaluate": {
+      "decisions": [
+        {"branch": "conductive air", "status": "mapped", "reason": "Negative and positive pairs S1/S2 at 298.15 K and 101325 Pa or S7/S8 at 218.15 K and 4480 Pa.", "scope": "ion.attachment.lf2013"},
+        {"branch": "conductive water ions", "status": "mapped", "reason": "S4/S5 at 298.15 K and 101325 Pa or S10/S11 at 218.15 K and 4480 Pa.", "scope": "ion.attachment.lf2013"},
+        {"branch": "polystyrene air", "status": "mapped", "reason": "S13/S14 apply at 298.15 K and 101325 Pa. Each pair uses the per-row radius range in metres. Masked powers yield unity, replaced by NaN before charge selection.", "scope": "ion.attachment.lf2013"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported input, state or execution without publishing evidence."},
+        "isinstance": {"status": "reviewed", "reason": "Iterate, convert or inspect the local inputs and controls."},
+        "max": {"status": "reviewed", "reason": "Select the numeric bound or extremum specified by the enclosing branch."},
+        "min": {"status": "reviewed", "reason": "Select the numeric bound or extremum specified by the enclosing branch."},
+        "np.array": {"status": "reviewed", "reason": "Prepare numeric arrays, indices or shapes for the enclosing calculation."},
+        "np.expand_dims": {"status": "reviewed", "reason": "Prepare numeric arrays, indices or shapes for the enclosing calculation."},
+        "np.linspace": {"status": "reviewed", "reason": "Evaluate the legacy log-polynomial power sum."},
+        "np.loadtxt": {"status": "reviewed", "reason": "Read tabulated rows without claiming use of a fit."},
+        "np.log10": {"status": "reviewed", "reason": "Use base-ten log radius in metres."},
+        "np.sum": {"status": "reviewed", "reason": "Evaluate the legacy log-polynomial power sum."},
+        "os.path.dirname": {"status": "reviewed", "reason": "Locate the bundled LF2013 files."},
+        "os.path.join": {"status": "reviewed", "reason": "Locate the bundled LF2013 files."},
+        "os.path.realpath": {"status": "reviewed", "reason": "Locate the bundled LF2013 files."},
+        "radius_vals.squeeze": {"status": "reviewed", "reason": "Prepare numeric arrays, indices or shapes for the enclosing calculation."}
+      }
+    }
+  }
+}

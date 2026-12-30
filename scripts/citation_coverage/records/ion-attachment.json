@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/ions/attachment.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "ions/methods.json",
+  "imports": [
+    "from functools import lru_cache",
+    "from particula._citation_guard import seen_marks, unqualified",
+    "from particula.citations._collection import mark",
+    "from particula.dynamics.ions.attachment_table import centered_attachment_tables",
+    "from pathlib import Path",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "domain", "status": "no-independent-claim", "reason": "Fixed air ions and conductive particles at 298.15 K and 101325 Pa. ATTACHMENT_CUTOFF is the omission threshold from the bundled file index."}
+      ],
+      "calls": {}
+    },
+    "_tables": {
+      "decisions": [
+        {"branch": "reference rows", "status": "no-independent-claim", "reason": "Read S1/S2 as long doubles for independent decimal checks. Never supplies production rates."}
+      ],
+      "calls": {
+        "Path": {"status": "reviewed", "reason": "Locate the bundled LF2013 files."},
+        "Path(__file__).resolve": {"status": "reviewed", "reason": "Locate the bundled LF2013 files."},
+        "lru_cache": {"status": "reviewed", "reason": "Reuse immutable data. Loading a table alone selects no rate."},
+        "np.loadtxt": {"status": "reviewed", "reason": "Read tabulated rows without claiming use of a fit."},
+        "tuple": {"status": "reviewed", "reason": "Construct or retain local configuration, inventory or staged state."}
+      }
+    },
+    "attachment_coefficient": {
+      "decisions": [
+        {"branch": "fitted result", "status": "pending", "reason": "A nonempty returned fit earns credit once even when mixed with bounds. Empty calls and failures contribute nothing.", "scope": "ion.attachment.lf2013.centered"},
+        {"branch": "omission", "status": "pending", "reason": "Below the row minimum only like-sign repulsive pairs may use explicit zero or 10⁻¹⁵ m³/s bounds. Neither uses a polynomial value.", "scope": "ion.attachment.bound"}
+      ],
+      "calls": {
+        "_evaluate": {"status": "reviewed", "reason": "Run the private calculation with nested observations masked."},
+        "mark": {"status": "reviewed", "reason": "Publish a selected scope after the complete query or update returns."},
+        "np.any": {"status": "reviewed", "reason": "Reduce input, validity or contribution predicates."},
+        "seen_marks": {"status": "reviewed", "reason": "Check the context-local opt-in collection flag."}
+      }
+    },
+    "_evaluate": {
+      "decisions": [
+        {"branch": "row and fit", "status": "mapped", "reason": "Negative ions use S1, positive S2. Aerosol charge plus 100 indexes integer rows −100…100. Check the global radius interval and the inclusive limits of the chosen row. Base-ten exponentiation gives m³/s.", "scope": "ion.attachment.lf2013"},
+        {"branch": "rejection and substitution", "status": "no-independent-claim", "reason": "Reject invalid signs, charges, radii and policies. For omitted lanes the safe-radius Horner result is overwritten. Pass the mask to both direct and statistical consumers."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject unsupported input, state or execution without publishing evidence."},
+        "centered_attachment_tables": {"status": "reviewed", "reason": "Reuse the S1/S2 basis transformation, including the row bounds."},
+        "charge.astype": {"status": "reviewed", "reason": "Prepare numeric arrays, indices or shapes for the enclosing calculation."},
+        "np.abs": {"status": "reviewed", "reason": "Check magnitudes, representability or the numeric domain."},
+        "np.all": {"status": "reviewed", "reason": "Reduce input, validity or contribution predicates."},
+        "np.any": {"status": "reviewed", "reason": "Reduce input, validity or contribution predicates."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare numeric arrays, indices or shapes for the enclosing calculation."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "Align the inputs lane by lane."},
+        "np.floor": {"status": "reviewed", "reason": "Check magnitudes, representability or the numeric domain."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check magnitudes, representability or the numeric domain."},
+        "np.log10": {"status": "reviewed", "reason": "Use base-ten log radius in metres."},
+        "np.maximum": {"status": "reviewed", "reason": "Select the numeric bound or extremum specified by the enclosing branch."},
+        "np.where": {"status": "reviewed", "reason": "Select the applicable row, guard or contribution lane by lane."},
+        "range": {"status": "reviewed", "reason": "Iterate, convert or inspect the local inputs and controls."},
+        "rows[..., 23].copy": {"status": "reviewed", "reason": "Prepare numeric arrays, indices or shapes for the enclosing calculation."}
+      }
+    }
+  }
+}

@@ -10,12 +10,14 @@ from numbers import Real
 import numpy as np
 
 from particula import _cpu_batch
+from particula._citation_guard import seen_marks, unqualified
 from particula.aerosol_validation import validate_aerosol_structure
+from particula.citations._collection import mark
 from particula.dynamics.coagulation.statistical_coagulation import (
     StatisticalCoagulationLayout,
     get_statistical_ticket,
 )
-from particula.dynamics.ions.attachment import attachment_coefficient
+from particula.dynamics.ions.attachment import _evaluate as _attachment
 from particula.dynamics.ions.coagulation import (
     NEGATIVE_ION_MASS,
     POSITIVE_ION_MASS,
@@ -208,7 +210,7 @@ def _get_frequency(coefficient, left, right, volume):
     )
 
 
-def _get_rates(stage, box, production, recombination, omitted):
+def _get_rates(stage, box, production, recombination, omitted, uses):
     """Return birth, recombination and attachment hazards in s⁻¹."""
     volume = stage.volume[box]
     positive, negative = stage.pools[box, :2]
@@ -220,7 +222,7 @@ def _get_rates(stage, box, production, recombination, omitted):
     )
     for polarity, available in enumerate((positive, negative)):
         if available > 0 and np.any(active):
-            coefficient = attachment_coefficient(
+            coefficient, below = _attachment(
                 radius,
                 stage.charge[box, active],
                 1 - 2 * polarity,
@@ -229,6 +231,11 @@ def _get_rates(stage, box, production, recombination, omitted):
             rates[active, polarity] = _get_frequency(
                 coefficient, available, count[active], volume
             )
+            if uses is not None:
+                if np.any(~below & (rates[active, polarity] > 0)):
+                    uses.add("ion.attachment.lf2013.centered")
+                if np.any(below):
+                    uses.add("ion.attachment.bound")
     return np.r_[
         production * volume,
         _get_frequency(recombination, positive, negative, volume),
@@ -286,8 +293,24 @@ def _apply_event(stage, box, event, columns):
         count[daughter] = amount
 
 
+def _record_race(uses, rates):
+    """Every competing hazard affects the wait, even on overshoot."""
+    uses.add("ion.population.direct")
+    if rates[0] > 0:
+        uses.add("ion.population.production")
+    if rates[1] > 0:
+        uses.add("ion.population.recombination")
+
+
 def _advance_numpy(
-    stage, columns, duration, production, recombination, omitted, max_events
+    stage,
+    columns,
+    duration,
+    production,
+    recombination,
+    omitted,
+    max_events,
+    uses,
 ):
     """Run independent Gillespie races over each parcel on the CPU."""
     for box, key in enumerate(stage.keys):
@@ -296,14 +319,17 @@ def _advance_numpy(
         for event_count in range(max_events + 1):
             if elapsed >= duration:
                 break
-            prefix = np.cumsum(
-                _get_rates(stage, box, production, recombination, omitted)
+            rates = _get_rates(
+                stage, box, production, recombination, omitted, uses
             )
+            prefix = np.cumsum(rates)
             total = prefix[-1]
             if not np.isfinite(total):
                 raise ValueError("invalid ion frequency")
             if total == 0:
                 break
+            if uses is not None:
+                _record_race(uses, rates)
             wait = -np.log1p(-get_statistical_ticket(key, counter)) / total
             counter += 1
             if wait > duration - elapsed:
@@ -395,6 +421,41 @@ def advance_statistical_ions(
         Aerosol number is unchanged. The ion ledger closes number, charge
         and material transfers. Aerosol-aerosol collisions run separately.
     """
+    uses = set() if seen_marks() is not None else None
+    result = _advance(
+        aerosol,
+        inventory,
+        time_step,
+        production_rate,
+        recombination,
+        cleanup,
+        omitted,
+        max_events,
+        device,
+        algorithm_mode,
+        uses,
+    )
+    if uses:
+        for scope in uses:
+            mark(scope)
+    return result
+
+
+@unqualified
+def _advance(
+    aerosol,
+    inventory,
+    time_step,
+    production_rate,
+    recombination,
+    cleanup,
+    omitted,
+    max_events,
+    device,
+    algorithm_mode,
+    uses,
+):
+    """Stage NumPy evidence until every box and inventory has succeeded."""
     if not isinstance(algorithm_mode, str) or algorithm_mode not in (
         "optimized",
         "reference",
@@ -426,7 +487,7 @@ def advance_statistical_ions(
         max_events,
     )
     if device == "numpy":
-        _advance_numpy(*controls)
+        _advance_numpy(*controls, uses)
     else:
         from particula.gpu.statistical_ions import advance_ion_stage
 
@@ -437,6 +498,11 @@ def advance_statistical_ions(
     if cleanup and duration:
         exported[:] = stage.pools[:, 2]
         stage.pools[:, 2] = 0
+    if uses is not None and device == "numpy":
+        if np.any(stage.ledger[:, 1:] > 0):
+            uses.add("ion.population.transfer")
+        if np.any(exported > 0):
+            uses.add("ion.population.cleanup")
     updated = replace(inventory, counts=stage.pools)
     updated.validate(particles)
     boxes = []

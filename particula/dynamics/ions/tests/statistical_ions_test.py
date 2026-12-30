@@ -400,3 +400,56 @@ def test_last_ion_attachment_zero_duration_and_reactivation_match_reference(
             p_opt.inventory.counts, p_ref.inventory.counts
         )
         np.testing.assert_array_equal(p_opt.attached, p_ref.attached)
+
+
+def test_observed_competing_hazards():
+    """A fit affects the waiting time even when the interval ends first."""
+    from particula import citations
+
+    state = _parcel()
+    ions = _inventory(state, [1, 0, 0])
+    with citations.collect() as run:
+        result = advance_statistical_ions(state, ions, 1e-20)
+    assert not np.any(result.attached)
+    assert set(run.cite().snapshots()[0].data()["observed"]) == {
+        "ion.attachment.lf2013.centered",
+        "ion.population.direct",
+    }
+    with citations.collect() as rejected:
+        advance_statistical_ions(state, ions, 0)
+        with pytest.raises(RuntimeError, match="budget"):
+            advance_statistical_ions(
+                state, ions, 1, production_rate=100e12, max_events=1
+            )
+    assert not rejected.cite().snapshots()
+
+
+def test_observed_population_without_attachment():
+    """Source and recombination compete without any aerosol target."""
+    from particula import citations
+
+    state = _parcel(count=0)
+    ions = _inventory(state, [1, 1, 0])
+    with citations.collect() as run:
+        advance_statistical_ions(state, ions, 1e-20, production_rate=1e12)
+    assert set(run.cite().snapshots()[0].data()["observed"]) == {
+        "ion.population.production",
+        "ion.population.recombination",
+        "ion.population.direct",
+    }
+
+
+@pytest.mark.parametrize("policy", ["lower", "upper"])
+def test_observed_omitted_hazard(policy):
+    """A positive upper bound can set a clock without using the fit."""
+    from particula import citations
+
+    state = _parcel(charge=(20,))
+    ions = _inventory(state, [1, 0, 0])
+    with citations.collect() as run:
+        advance_statistical_ions(state, ions, 1e-20, omitted=policy)
+    expected = {"ion.attachment.bound"}
+    if policy == "upper":
+        expected.add("ion.population.direct")
+    assert set(run.cite().snapshots()[0].data()["observed"]) == expected
+    assert "LopezYglesias2013Flux" not in run.cite().data()["works"]
