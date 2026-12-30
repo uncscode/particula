@@ -290,11 +290,11 @@ class OpticalHeating(BoxProcess):
             )
 
     @contextmanager
-    def _box_substep_observations(self):
+    def _box_substep_observations(self, *, validating=False):
         """Commit optics only when every box in this substep publishes."""
         if seen_marks() is None:
             yield
-        elif not _native(self):
+        elif validating or not _native(self):
             with suppress():
                 yield
         else:
