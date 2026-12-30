@@ -10,6 +10,7 @@ from particula.particles._distribution_citations import (
     array_query,
     record,
     record_array,
+    staged_distribution,
 )
 from particula.util.validate_inputs import validate_inputs
 
@@ -289,6 +290,7 @@ def _lognormal_grid_distribution(
     return population
 
 
+@staged_distribution
 @validate_inputs(
     {
         "mode": "positive",
@@ -437,7 +439,6 @@ def get_lognormal_sample_distribution(
     np.clip(sizes, minimum, upper_bound, out=sizes)
     if not np.all(np.isfinite(sizes)):
         raise ValueError("A bounded size exceeds the finite float64 range.")
-    record("particle.distribution.lognormal.bounded")
     return sizes
 
 
@@ -466,6 +467,7 @@ def _sample_bounded_mode(
     if tail < 8 and b - a >= 0.1:
         reference = scale
         offset = width * truncnorm.rvs(a, b, size=count)
+        record("particle.distribution.lognormal.truncnorm")
     else:
         from_lower = a >= -b
         reference = lower_bound if from_lower else upper_bound
@@ -475,6 +477,7 @@ def _sample_bounded_mode(
             else np.inf
         )
         distance = _sample_normal_offsets(tail, span, count)
+        record("particle.distribution.lognormal.bounded")
         offset = distance * (width if from_lower else -width)
 
     # Preserve offsets smaller than one rounding step in log(reference).

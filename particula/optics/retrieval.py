@@ -9,7 +9,6 @@ from scipy.optimize import least_squares
 from particula.optics.humidity import hydrate_index, subsaturated_growth
 from particula.optics.mie import get_mie_efficiencies
 from particula.optics.state import mix_refractive_index
-from particula.particles._distribution_citations import staged_distribution
 from particula.particles.properties.number_spectrum import (
     get_bin_number_density,
 )
@@ -80,7 +79,6 @@ class OpticalGrid:
         object.__setattr__(self, "wavelength", _freeze(wavelength))
 
     @classmethod
-    @staged_distribution
     def from_diameter_bins(cls, edges, values, wavelength, *, measure):
         """Build a log-midpoint grid from mobility-diameter edges in metres.
 

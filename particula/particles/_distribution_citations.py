@@ -17,12 +17,16 @@ def record(scope: str, *, selected: bool = True) -> None:
 
 def record_array(result, *scopes: str) -> None:
     """Exclude empty, overloaded and nonfinite results from array credit."""
-    if (
-        seen_marks() is not None
-        and type(result) is np.ndarray
-        and result.dtype.kind in "fiu"
-        and result.size
-        and np.isfinite(result).all()
+    if seen_marks() is None:
+        return
+    # NumberSpectrum returns the in-range bins and both tails.
+    arrays = result if isinstance(result, tuple) else (result,)
+    if all(
+        type(values) is np.ndarray
+        and values.dtype.kind in "fiu"
+        and values.size
+        and np.isfinite(values).all()
+        for values in arrays
     ):
         for scope in scopes:
             record(scope)
@@ -51,7 +55,7 @@ def array_query(*scopes: str):
 
 
 def staged_distribution(func):
-    """Discard intermediate selections if the enclosing constructor fails."""
+    """Discard intermediate selections if the enclosing operation fails."""
 
     @wraps(func)
     def wrapped(*args, **kwargs):

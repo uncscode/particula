@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 from particula import citations, particles
-from particula.optics.retrieval import OpticalGrid
+from particula.particles.properties import number_spectrum
 from particula.particles.statistical_archive import (
     _pack_statistical_state,
     load_statistical_particles,
@@ -142,12 +142,19 @@ def test_sample_support_and_single_float_interval():
         )
     with citations.collect() as bounded:
         particles.get_lognormal_sample_distribution(*args, upper_bound=1.0)
+    with citations.collect() as tail:
+        particles.get_lognormal_sample_distribution(
+            *args, lower_bound=30, upper_bound=35
+        )
     with citations.collect() as fixed:
         particles.get_lognormal_sample_distribution(
             *args, lower_bound=np.nextafter(1.0, 0), upper_bound=1.0
         )
     assert _observed(free) == {"particle.distribution.lognormal.sample"}
-    assert _observed(bounded) == {"particle.distribution.lognormal.bounded"}
+    assert _observed(bounded) == {"particle.distribution.lognormal.truncnorm"}
+    assert "SciPyTruncnorm" in bounded.cite().data()["works"]
+    assert _observed(tail) == {"particle.distribution.lognormal.bounded"}
+    assert "SciPyTruncnorm" not in tail.cite().data()["works"]
     assert fixed.cite().snapshots() == ()
 
 
@@ -178,8 +185,8 @@ def test_spectrum_widths_and_failed_conversions():
     with citations.collect() as rejected:
         with pytest.raises(ValueError, match="positive inferred"):
             strategy.convert(np.array([1.0, 3.0, 5.0]), counts, inverse=True)
-        with pytest.raises(ValueError, match="wavelength"):
-            OpticalGrid.from_diameter_bins(
-                edges, counts, -1, measure="dN_dlog10D"
-            )
     assert rejected.cite().snapshots() == ()
+    with citations.collect() as internal:
+        raw = number_spectrum.get_number_per_decade(counts, edges)
+    np.testing.assert_array_equal(raw, per_decade)
+    assert internal.cite().snapshots() == ()

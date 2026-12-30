@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "module": "particula/particles/_spectrum_queries.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "particle-distribution/methods.json",
+  "imports": [
+    "from functools import wraps",
+    "from particula.particles._distribution_citations import array_query",
+    "from particula.particles.properties import number_spectrum as _spectrum"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "role", "reason": "The public spectrum exports preserve the underlying numeric functions as unobserved inputs for archived studies and internal consumers.", "status": "no-independent-claim"}
+      ],
+      "calls": {}
+    },
+    "get_number_per_decade": {
+      "decisions": [
+        {"branch": "supplied edges", "reason": "Use explicit edges in metres and one width per bin. No arithmetic center approximation.", "scope": "particle.distribution.per_decade.edges", "status": "pending"}
+      ],
+      "calls": {
+        "_spectrum.get_number_per_decade": {"status": "reviewed", "reason": "Delegate to the original explicit-edge normalization."},
+        "array_query": {"status": "reviewed", "reason": "Publish only the selected result under opt-in collection."},
+        "wraps": {"status": "reviewed", "reason": "Preserve the public signature and documentation while keeping the wrapper importable."}
+      }
+    },
+    "get_bin_number_density": {
+      "decisions": [
+        {"branch": "supplied edges", "reason": "Use explicit edges in metres and one width per bin. No arithmetic center approximation.", "scope": "particle.distribution.per_decade.edges", "status": "pending"}
+      ],
+      "calls": {
+        "_spectrum.get_bin_number_density": {"status": "reviewed", "reason": "Delegate to the original explicit-edge normalization."},
+        "array_query": {"status": "reviewed", "reason": "Publish only the selected result under opt-in collection."},
+        "wraps": {"status": "reviewed", "reason": "Preserve the public signature and documentation while keeping the wrapper importable."}
+      }
+    },
+    "get_rebinned_number_spectrum": {
+      "decisions": [
+        {"branch": "public rebin", "reason": "Observe only finite output including both tails. The within-bin assumption lacks a verified source.", "scope": "particle.distribution.rebin", "status": "pending"}
+      ],
+      "calls": {
+        "_spectrum.get_rebinned_number_spectrum": {"status": "reviewed", "reason": "Use the original overlap partition and both tails."},
+        "array_query": {"status": "reviewed", "reason": "Publish only the selected result under opt-in collection."},
+        "wraps": {"status": "reviewed", "reason": "Preserve the public signature and documentation while keeping the wrapper importable."}
+      }
+    }
+  }
+}
