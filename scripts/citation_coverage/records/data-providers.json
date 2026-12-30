@@ -72,6 +72,20 @@
         "time.strptime": {"status": "reviewed", "reason": "Retain the archive start time in UTC."}
       }
     },
+    "_matches_path": {
+      "decisions": [
+        {"branch": "archive consistency", "status": "no-independent-claim", "reason": "A recognized directory or filename can contradict a proposed credit. Paths never establish dataset identity on their own."}
+      ],
+      "calls": {
+        "_LAADS_CODES.get": {"status": "reviewed", "reason": "Compare LAADS archive codes with the reviewed CMR version."},
+        "collection_id.endswith": {"status": "reviewed", "reason": "Identify archive conventions for the LAADS and ORNL collections."},
+        "name.rsplit": {"status": "reviewed", "reason": "Remove the ORNL record number to compare the product directory."},
+        "path.lower": {"status": "reviewed", "reason": "Check the filename suffix without case distinctions."},
+        "path.lower().endswith": {"status": "reviewed", "reason": "A checksum sidecar is not an acquisition of the associated dataset."},
+        "re.match": {"status": "reviewed", "reason": "Identify conflicting ORNL dataset directories under a common campaign."},
+        "re.search": {"status": "reviewed", "reason": "Veto conflicting versioned directories, prod-lads names and MODIS-style granule filenames. Opaque URLs supply no separate identity check."}
+      }
+    },
     "_cite_collection": {
       "decisions": [
         {"branch": "_cite_collection", "status": "no-independent-claim", "reason": "Disabled capture, unreviewed concepts and conflicting product paths, versions or query fields yield no mark. A matching collection ID pins the edition even without an explicit version. Only the allowlisted concept enters the scope."},
@@ -119,13 +133,11 @@
       ],
       "calls": {
         "_COLLECTIONS.get": {"status": "reviewed", "reason": "Check public identifiers against the reviewed edition."},
-        "_LAADS_CODES.get": {"status": "reviewed", "reason": "Compare LAADS archive codes with the reviewed CMR version."},
         "_current": {"status": "reviewed", "reason": "Record a public scope only in an active collector."},
-        "asset.collection_id.endswith": {"status": "reviewed", "reason": "Compare LAADS archive codes with the reviewed CMR version."},
+        "_matches_path": {"status": "reviewed", "reason": "Exclude checksum files and conflicting product identifiers before capture."},
         "asset.query.get": {"status": "reviewed", "reason": "Check public identifiers against the reviewed edition."},
         "isinstance": {"status": "reviewed", "reason": "Check the supplied value type or bounds."},
         "mark": {"status": "reviewed", "reason": "Record a public scope only in an active collector."},
-        "re.search": {"status": "reviewed", "reason": "Veto conflicting versioned directories, prod-lads names and MODIS-style granule filenames. Opaque URLs supply no separate identity check."},
         "type": {"status": "reviewed", "reason": "Check the supplied value type or bounds."}
       }
     },

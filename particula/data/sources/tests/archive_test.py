@@ -388,6 +388,52 @@ def test_cmr_citations(
     assert not mismatched.cite().data()["works"]
 
 
+def test_atom_synthesis_citation(monkeypatch, exchange, tmp_path):
+    """Distinguish an ORNL synthesis from an instrument and a checksum."""
+    monkeypatch.setenv("PARTICULA_EARTHDATA_TOKEN", "test")
+    root = "https://data.ornldaac.earthdata.nasa.gov"
+    synthesis = sources.EarthdataFile(
+        f"{root}/protected/atom/ATom_Aerosol_Properties_V2/data/"
+        "ATom_aerosol_profiles.nc",
+        "G1-ORNL_CLOUD",
+        "C2698465642-ORNL_CLOUD",
+        "ATom",
+        None,
+        None,
+        "2.2",
+        "",
+        {},
+    )
+    amp = (
+        f"{root}/protected/atom/ATom_AMP_Instrument_Data/data/"
+        "NAerosol_DC8_20160729_R3.ict"
+    )
+    exchange.side_effect = [
+        reply(b"profiles"),
+        reply(b"counts"),
+        reply(b"hash"),
+    ]
+    with citations.collect() as selected:
+        sources.download_earthdata(synthesis, tmp_path / "profiles")
+    report = selected.cite()
+    datasets = [
+        item["work"]
+        for item in report.data()["works"].values()
+        if item["work"]["type"] == "dataset"
+    ]
+    assert [(w["DOI"], w["version"]) for w in datasets] == [
+        ("10.3334/ORNLDAAC/2111", "2.2")
+    ]
+    with citations.collect() as rejected:
+        sources.download_earthdata(
+            replace(synthesis, url=amp), tmp_path / "amp"
+        )
+        sources.download_earthdata(
+            replace(synthesis, url=synthesis.url + ".sha256"), tmp_path / "hash"
+        )
+    assert not rejected.cite().data()["works"]
+
+
 def test_cmr_unconfirmed_selection(monkeypatch, exchange, tmp_path):
     """Reject ambiguous attribution and never credit a failed transfer."""
     monkeypatch.setenv("PARTICULA_EARTHDATA_TOKEN", "test")
