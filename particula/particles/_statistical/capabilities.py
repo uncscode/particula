@@ -96,7 +96,7 @@ STATISTICAL_CAPABILITY_MATRIX: tuple[StatisticalCapabilityEntry, ...] = (
     StatisticalCapabilityEntry(
         key="condensation_latent_heat",
         process="condensation",
-        strategy="MassCondensation(CondensationLatentHeat)",
+        strategy="MassCondensation(CondensationLatentHeat) without ventilation",
         cpu="qualified",
         warp_cpu="qualified",
         cuda="qualified",

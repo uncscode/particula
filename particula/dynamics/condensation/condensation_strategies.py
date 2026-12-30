@@ -547,7 +547,7 @@ class CondensationStrategy(ABC):
                 and np.any(heat_flow > 1)
                 and (
                     heat is None
-                    or (sources.size and not np.any(heat[sources] > 0))
+                    or not np.any(heat[sources] if sources.size else heat)
                 )
             ):
                 raise ValueError("heat_ventilation_factor requires latent heat")

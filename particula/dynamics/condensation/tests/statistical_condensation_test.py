@@ -557,8 +557,13 @@ def test_cpu_rejects_aliased_gas_before_changing_forcing():
 
 def test_ventilation_requires_stable_slots():
     """A fit may rebuild its quadrature nodes between steps."""
+    from particula.execution.prepared_processes import statistical_capabilities
+
     process, state, _ = _make_case(CondensationLatentHeat)
+    assert statistical_capabilities(process).resident
     process.condensation_strategy.heat_ventilation_factor = 2.0
+    support = statistical_capabilities(process)
+    assert not (support.resident or support.capture or support.checkpoint)
     with pytest.raises(NotImplementedError, match="ventilation"):
         process.rate(state)
     with pytest.raises(NotImplementedError, match="ventilation"):

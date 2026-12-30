@@ -94,16 +94,21 @@ def test_independent_conductances(vapor, heat, transition):
     np.testing.assert_allclose(actual[:, 0], expected, rtol=2e-14, atol=0)
 
 
-def test_still_air_and_equal_enhancements():
+@pytest.mark.parametrize("transition", [None, 0.01, 1.0])
+def test_still_air_and_equal_enhancements(transition):
     """Match the 0.50 mm fixed-gas control and scale both conductances."""
-    state, still = _case(update_gases=False)
+    state, still = _case(update_gases=False, heat_transition_factor=transition)
     args = state.particles, state.gas, T, P
     base = still.mass_transfer_rate(*args)
-    assert base[1, 0] == pytest.approx(-8.899572146554093e-11, rel=1e-12, abs=0)
+    if transition is None:
+        assert base[1, 0] == pytest.approx(
+            -8.899572146554093e-11, rel=1e-12, abs=0
+        )
     for factor in (1.0, np.ones(2), VAPOR):
         _, strategy = _case(
             vapor_ventilation_factor=factor,
             heat_ventilation_factor=factor,
+            heat_transition_factor=transition,
             update_gases=False,
         )
         actual = strategy.mass_transfer_rate(*args)
@@ -324,3 +329,81 @@ def test_nonpositive_ventilated_resistance_is_atomic():
         strategy.step(state.particles, state.gas, T, P, time_step=1.0)
     np.testing.assert_array_equal(state.particles.masses, before)
     np.testing.assert_array_equal(state.gas.concentration, vapor)
+
+
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_common_enhancement_preserves_tiny_heat_limited_flux(sign):
+    """A large common enhancement can rescue a tiny heat-limited rate."""
+    rate = par.dynamics.get_mass_transfer_rate_latent_heat
+    transport = np.array([1e-20, 1e-290])
+    heat = np.array([1e-308, 1e-30])
+    actual = rate(
+        sign,
+        transport,
+        T,
+        M,
+        L,
+        0.0245,
+        SAT,
+        D,
+        vapor_transition_factor=1.0,
+        heat_transition_factor=heat,
+        vapor_ventilation_factor=np.array([1e200, 1e300]),
+        heat_ventilation_factor=1e200,
+    )
+    slope = SAT * M / (R * T**2) * (L * M / (R * T) - 1)
+    # Vapor resistance is negligible in these heat-limited cases.
+    limit = (
+        (sign * transport * 1e200 * M / (R * T))
+        * heat
+        * 0.0245
+        / (D * slope * L)
+    )
+    np.testing.assert_allclose(actual, limit, rtol=1e-14, atol=0)
+
+
+def test_particle_axis_in_broadcast_rate_helper():
+    """A column varies by particle even when species and slot counts match."""
+    rate = par.dynamics.get_mass_transfer_rate_latent_heat
+    args = (
+        np.array([[-2.0, 3.0], [4.0, -5.0]]),
+        1.0e-7,
+        T,
+        M,
+        L,
+        0.0245,
+        SAT,
+        D,
+    )
+    factors = VAPOR[:, None]
+    actual = rate(
+        *args, vapor_ventilation_factor=factors, heat_ventilation_factor=factors
+    )
+    np.testing.assert_allclose(
+        actual, rate(*args) * factors, rtol=1e-14, atol=0
+    )
+
+
+@pytest.mark.parametrize(
+    "law", [None, par.gas.PowerLawLatentHeat(1e6, 270.0, 0.5)]
+)
+def test_no_heat_balance_with_skipped_species(law):
+    """Skipping all species still validates the prescribed heat enhancement."""
+    state, strategy = _case(
+        latent=0.0,
+        latent_heat_strategy=law,
+        heat_ventilation_factor=2.0,
+        skip_partitioning_indices=[0],
+    )
+    with pytest.raises(ValueError, match="requires latent heat"):
+        strategy.mass_transfer_rate(state.particles, state.gas, T, P)
+
+
+def test_public_preparation_rejects_ventilation():
+    """Reject at the public preparation boundary even on Warp CPU."""
+    pytest.importorskip("warp")
+    state, strategy = _case(heat_ventilation_factor=HEAT)
+    with pytest.raises(ValueError, match="ventilation"):
+        par.dynamics.MassCondensation(strategy).prepare(
+            state, device="cpu", time_step=1.0
+        )
