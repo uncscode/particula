@@ -188,16 +188,19 @@ def test_absent_species_keeps_coefficient_without_bat_credit():
     } == _scopes(occupied)
 
 
-def test_water_endpoint_is_pending_only_for_an_allocated_phase():
-    """The singular water ratio uses a local zero-fill convention."""
+@pytest.mark.parametrize("second_mass", [0.0, 1.0])
+def test_water_endpoint_requires_inventory(second_mass):
+    """Only an occupied species uses the singular water ratio convention."""
     with citations.collect() as run:
         alpha, _, _, _ = partitioning.liquid_vapor_partitioning(
-            np.array([0.0]),
-            np.array([1.0]),
-            np.array([200.0]),
-            np.ones((1, 2)),
-            np.array([[1.0, 0.0]]),
-            np.array([[1.0, 0.0]]),
+            np.zeros(2),
+            np.array([1.0, second_mass]),
+            np.full(2, 200.0),
+            np.ones((2, 2)),
+            np.array([[0.0, 0.0], [1.0, 0.0]]),
+            np.array([[1.0, 0.0], [1.0, 0.0]]),
         )
     assert alpha[3] == 0.0
-    assert "equilibria.partitioning.water_limit" in _scopes(run)
+    assert ("equilibria.partitioning.water_limit" in _scopes(run)) == (
+        second_mass > 0
+    )
