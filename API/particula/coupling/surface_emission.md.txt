@@ -21,7 +21,7 @@ to share motion across dust classes. Between stop and start the patch
 begins at rest unless initially_moving is True. Omit start_threshold
 to use independent class thresholds without memory.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L62-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L65-L120)
 
 ### particula.coupling.surface_emission.BedPatch.area
 
@@ -31,7 +31,7 @@ to use independent class thresholds without memory.
 area: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L74-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L77-L77)
 
 ### particula.coupling.surface_emission.BedPatch.available
 
@@ -41,7 +41,7 @@ area: float
 available: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L75-L75)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L78-L78)
 
 ### particula.coupling.surface_emission.BedPatch.cell
 
@@ -51,7 +51,7 @@ available: tuple
 cell: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L73-L73)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L76-L76)
 
 ### particula.coupling.surface_emission.BedPatch.initially_moving
 
@@ -61,7 +61,7 @@ cell: int
 initially_moving: bool = False
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L77-L77)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L80-L80)
 
 ### particula.coupling.surface_emission.BedPatch.name
 
@@ -71,7 +71,7 @@ initially_moving: bool = False
 name: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L72-L72)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L75-L75)
 
 ### particula.coupling.surface_emission.BedPatch.start_threshold
 
@@ -81,7 +81,7 @@ name: str
 start_threshold: float | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L76-L76)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L79-L79)
 
 ### particula.coupling.surface_emission.BedPatch.__init__
 
@@ -103,7 +103,7 @@ def __post_init__()
 
 Check patch identity, physical surface area and inventory.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L79-L110)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L82-L113)
 
 ### particula.coupling.surface_emission.BedPatch._configuration
 
@@ -115,7 +115,7 @@ def _configuration()
 
 Keep existing replay signatures for memoryless patches.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L112-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L115-L120)
 
 ## particula.coupling.surface_emission.DustClass
 
@@ -132,7 +132,7 @@ normalized excess shear, diameter is m, density is kg/m³, slip is
 prescribed downward terminal speed (m/s), fractions are dry mass fractions.
 With patch motion enabled, all classes share the sand's stopping threshold.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L16-L59)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L19-L62)
 
 ### particula.coupling.surface_emission.DustClass.coefficient
 
@@ -142,7 +142,7 @@ With patch motion enabled, all classes share the sand's stopping threshold.
 coefficient: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L28-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L31-L31)
 
 ### particula.coupling.surface_emission.DustClass.density
 
@@ -152,7 +152,7 @@ coefficient: float
 density: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L30-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L33-L33)
 
 ### particula.coupling.surface_emission.DustClass.diameter
 
@@ -162,7 +162,7 @@ density: float
 diameter: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L29-L29)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L32-L32)
 
 ### particula.coupling.surface_emission.DustClass.fractions
 
@@ -172,7 +172,7 @@ diameter: float
 fractions: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L31-L31)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L34-L34)
 
 ### particula.coupling.surface_emission.DustClass.name
 
@@ -182,7 +182,7 @@ fractions: tuple
 name: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L29-L29)
 
 ### particula.coupling.surface_emission.DustClass.slip
 
@@ -192,7 +192,7 @@ name: str
 slip: float = 0.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L32-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L35-L35)
 
 ### particula.coupling.surface_emission.DustClass.threshold
 
@@ -202,7 +202,7 @@ slip: float = 0.0
 threshold: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L27-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L30-L30)
 
 ### particula.coupling.surface_emission.DustClass.mass
 
@@ -214,7 +214,7 @@ mass
 
 Return kg per physical grain of the emitted diameter.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L57-L59)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L60-L62)
 
 ### particula.coupling.surface_emission.DustClass.__init__
 
@@ -236,7 +236,7 @@ def __post_init__()
 
 Validate the dry mass and material partition.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L34-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L37-L57)
 
 ## particula.coupling.surface_emission.SurfaceEmission
 
@@ -257,7 +257,12 @@ moving is None when all patches use the memoryless law. Contact
 decisions use squared shear from the supplied binary wind and drag
 values. The rounded friction_velocity diagnostic can hide a near miss.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L221-L502)
+Construct the schedule inside `citations.collect()` to record the
+emission law, even for a gust that releases zero mass. A later grid
+run uses the stored releases without evaluating the law again.
+Collection covers the native constructor and subclasses inheriting it.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L237-L527)
 
 ### particula.coupling.surface_emission.SurfaceEmission.forcing_id
 
@@ -267,7 +272,7 @@ values. The rounded friction_velocity diagnostic can hide a near miss.
 forcing_id = forcing.identity
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L293-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L315-L315)
 
 ### particula.coupling.surface_emission.SurfaceEmission.identity
 
@@ -277,7 +282,7 @@ forcing_id = forcing.identity
 identity = digest.hexdigest()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L332-L332)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L354-L354)
 
 ### particula.coupling.surface_emission.SurfaceEmission.materials
 
@@ -287,7 +292,7 @@ identity = digest.hexdigest()
 materials = tuple(materials)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L261-L261)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L283-L283)
 
 ### particula.coupling.surface_emission.SurfaceEmission.records
 
@@ -297,7 +302,7 @@ materials = tuple(materials)
 records = np.argwhere(self.emitted > 0) if representation == 'resolved' else np.empty((0, 3), dtype=int)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L298-L302)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L320-L324)
 
 ### particula.coupling.surface_emission.SurfaceEmission.representation
 
@@ -307,7 +312,7 @@ records = np.argwhere(self.emitted > 0) if representation == 'resolved' else np.
 representation = representation
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L292-L292)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L314-L314)
 
 ### particula.coupling.surface_emission.SurfaceEmission.__init__
 
@@ -323,7 +328,7 @@ reference_height and ejection_height are physical metres above bed.
 capacity limits all resolved source records across the recording.
 Per-class rates use piecewise linear horizontal winds between knots.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L234-L332)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L255-L354)
 
 ### particula.coupling.surface_emission.SurfaceEmission._integrate
 
@@ -333,7 +338,7 @@ Per-class rates use piecewise linear horizontal winds between knots.
 def _integrate(forcing, knots, wind, schedules, drag_coefficient)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L419-L460)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L441-L485)
 
 ### particula.coupling.surface_emission.SurfaceEmission._motion_schedules
 
@@ -343,7 +348,7 @@ def _integrate(forcing, knots, wind, schedules, drag_coefficient)
 def _motion_schedules(knots, records, samples, drag_coefficient)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L396-L417)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L418-L439)
 
 ### particula.coupling.surface_emission.SurfaceEmission._reference_points
 
@@ -353,7 +358,7 @@ def _motion_schedules(knots, records, samples, drag_coefficient)
 def _reference_points(grid, ejection_height, reference_height)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L334-L359)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L356-L381)
 
 ### particula.coupling.surface_emission.SurfaceEmission._sample_and_integrate
 
@@ -363,7 +368,7 @@ def _reference_points(grid, ejection_height, reference_height)
 def _sample_and_integrate(forcing, flow, grid, ref, device, cd)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L361-L394)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L383-L416)
 
 ### particula.coupling.surface_emission.SurfaceEmission.bind
 
@@ -375,7 +380,7 @@ def bind(forcing, layout)
 
 Check compatibility and construct stable weighted resolved slots.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L462-L488)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L487-L513)
 
 ### particula.coupling.surface_emission.SurfaceEmission.field_increment
 
@@ -387,7 +392,19 @@ def field_increment(index, layout, n)
 
 Convert emitted kg to count and dry-material lanes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L490-L502)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L515-L527)
+
+## particula.coupling.surface_emission._complete_schedule
+
+*function*
+
+```python
+def _complete_schedule(source)
+```
+
+A custom constructor can still reject a finished base schedule.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L227-L234)
 
 ## particula.coupling.surface_emission._excess_integral
 
@@ -399,7 +416,7 @@ def _excess_integral(u0, u1, threshold, cd)
 
 Integrate positive normalized excess shear over unit linear-wind time.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L120-L141)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L123-L144)
 
 ## particula.coupling.surface_emission._linear_winds
 
@@ -411,7 +428,7 @@ def _linear_winds(knots, records, wind)
 
 Interpolate the original binary inputs without rounding contacts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L144-L159)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L147-L162)
 
 ## particula.coupling.surface_emission._motion_schedule
 
@@ -423,7 +440,7 @@ def _motion_schedule(knots, records, samples, stop, patch, cd)
 
 Yield the initial state, then mean excess and state at each knot.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L205-L218)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L208-L224)
 
 ## particula.coupling.surface_emission._motion_step
 
@@ -439,7 +456,7 @@ Keep squared speeds and contact decisions exact for the supplied
 binary data. Rounding a near miss to contact can alter all later
 intervals. Only the integrated flux needs floating point roots.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L177-L202)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L180-L205)
 
 ## particula.coupling.surface_emission._to_crossing
 
@@ -455,4 +472,4 @@ The squared speed is a t² + 2 b t + c, with b < 0. For the smaller
 root r, use r = (c - level) / (-b + sqrt(discriminant)). Eliminate
 a r² with the root equation to integrate without cancellation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L162-L174)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/surface_emission.py#L165-L177)

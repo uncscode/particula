@@ -28,7 +28,7 @@ horizontal wind and reflection at the ground.
 _BRIGGS = {'A': (0.22, 0.2, 0.0, 0.0), 'B': (0.16, 0.12, 0.0, 0.0), 'C': (0.11, 0.08, 0.0002, -0.5), 'D': (0.08, 0.06, 0.0015, -0.5), 'E': (0.06, 0.03, 0.0003, -1.0), 'F': (0.04, 0.016, 0.0003, -1.0)}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/dispersion.py#L21-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/dispersion.py#L24-L31)
 
 ## particula.coupling.dispersion._coordinates
 
@@ -38,7 +38,7 @@ _BRIGGS = {'A': (0.22, 0.2, 0.0, 0.0), 'B': (0.16, 0.12, 0.0, 0.0), 'C': (0.11, 
 def _coordinates(x, y, z, height)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/dispersion.py#L31-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/dispersion.py#L34-L42)
 
 ## particula.coupling.dispersion._normal
 
@@ -48,7 +48,7 @@ def _coordinates(x, y, z, height)
 def _normal(distance, sigma)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/dispersion.py#L42-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/dispersion.py#L45-L46)
 
 ## particula.coupling.dispersion.gaussian_plume
 
@@ -75,7 +75,7 @@ range. For a positive rate, the concentration at `y = 0`, `z = height`
 grows without bound as `x` approaches zero from downwind. The function
 returns zero at the source plane and upwind.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/dispersion.py#L46-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/dispersion.py#L49-L89)
 
 ## particula.coupling.dispersion.puff_concentration
 
@@ -105,4 +105,4 @@ semi-axes sqrt(5) times the Gaussian widths, so both profiles have
 variance 2 K t along each axis. Ground reflection adds the image puff
 wherever it overlaps the direct puff.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/dispersion.py#L87-L133)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/dispersion.py#L92-L142)

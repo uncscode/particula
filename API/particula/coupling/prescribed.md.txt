@@ -22,7 +22,7 @@ Bases: `particula.flow.kinematic.dune.DuneWind`
 
 Add parcel tracking and bed interaction to the Gaussian dune wind.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L29-L142)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L30-L145)
 
 ### particula.coupling.prescribed.DuneFlow.height
 
@@ -86,7 +86,7 @@ The sounding supplies initial and subsequent thermodynamics. The
 aerosol template supplies dry mass, represented counts, radii and κ.
 Volume follows the moist gas law. Replay owns aerosol water exchange.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L92-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L93-L107)
 
 ### particula.coupling.prescribed.DuneFlow.pickup
 
@@ -103,7 +103,7 @@ reference_height (m above bed). Above threshold (m/s), release the
 requested pulse capped by available mass (both kg). The caller debits
 the bed once. Cd, threshold and pulse size are experiment inputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L108-L142)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L109-L145)
 
 ### particula.coupling.prescribed.DuneFlow.track
 
@@ -119,7 +119,7 @@ xyz is a world position in metres and time contains increasing sample
 seconds. After first impact a settling particle stays at its impact
 point. A zero-slip air marker follows its initial streamline.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L32-L90)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L33-L91)
 
 ### particula.coupling.prescribed.DuneFlow.__init__
 
@@ -211,7 +211,7 @@ class Track
 
 World positions (m), sample times (s), and optional impact time (s).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L20-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L21-L27)
 
 ### particula.coupling.prescribed.Track.deposition_time
 
@@ -221,7 +221,7 @@ World positions (m), sample times (s), and optional impact time (s).
 deposition_time: float | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L27-L27)
 
 ### particula.coupling.prescribed.Track.time
 
@@ -231,7 +231,7 @@ deposition_time: float | None
 time: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L24-L24)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L25-L25)
 
 ### particula.coupling.prescribed.Track.xyz
 
@@ -241,7 +241,7 @@ time: np.ndarray
 xyz: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L25-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L26-L26)
 
 ### particula.coupling.prescribed.Track.__init__
 
@@ -263,4 +263,4 @@ def make_parcel_trace(parcel_id, track, aerosol, provenance, temperature, pressu
 
 Bind sampled SI thermodynamics and fixed dry air to native replay.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L145-L169)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L148-L172)

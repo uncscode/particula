@@ -20,7 +20,12 @@ CPU uses NumPy for conservative transport. Particle face traversal uses
 the same compiled Warp operation on CPU and CUDA. Observation, checkpoint
 and host-owned input are explicit synchronization boundaries.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L48-L718)
+Inside `citations.collect()`, a completed Particula field update
+records the face exchange method. Host-supplied inventories bypass
+that method. Replaying stored winds or releases gives no information
+about which wind or emission model produced them.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L49-L730)
 
 ### particula.coupling.grid_run.GridRun._faulted
 
@@ -30,7 +35,7 @@ and host-owned input are explicit synchronization boundaries.
 _faulted = False
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L87-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L93-L93)
 
 ### particula.coupling.grid_run.GridRun.device
 
@@ -40,7 +45,7 @@ _faulted = False
 device = wp.get_device(device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L81-L81)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L87-L87)
 
 ### particula.coupling.grid_run.GridRun.dispersion
 
@@ -50,7 +55,7 @@ device = wp.get_device(device)
 dispersion = dispersion
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L88-L88)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L94-L94)
 
 ### particula.coupling.grid_run.GridRun.exports
 
@@ -60,7 +65,7 @@ dispersion = dispersion
 exports = np.zeros_like(a)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L110-L110)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L116-L116)
 
 ### particula.coupling.grid_run.GridRun.forcing
 
@@ -70,7 +75,7 @@ exports = np.zeros_like(a)
 forcing = forcing
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L78-L78)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L84-L84)
 
 ### particula.coupling.grid_run.GridRun.gpu
 
@@ -80,7 +85,7 @@ forcing = forcing
 gpu = self.device.is_cuda
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L82-L82)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L88-L88)
 
 ### particula.coupling.grid_run.GridRun.grid
 
@@ -90,7 +95,7 @@ gpu = self.device.is_cuda
 grid = forcing.grid
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L79-L79)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L85-L85)
 
 ### particula.coupling.grid_run.GridRun.imports
 
@@ -100,7 +105,7 @@ grid = forcing.grid
 imports = np.zeros_like(a)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L109-L109)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L115-L115)
 
 ### particula.coupling.grid_run.GridRun.index
 
@@ -110,7 +115,7 @@ imports = np.zeros_like(a)
 index = 0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L86-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L92-L92)
 
 ### particula.coupling.grid_run.GridRun.inlet
 
@@ -120,7 +125,7 @@ index = 0
 inlet = inlet
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L105-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L111-L111)
 
 ### particula.coupling.grid_run.GridRun.jump_neighbors
 
@@ -130,7 +135,7 @@ inlet = inlet
 jump_neighbors = self.neighbor if self.gpu else self._device_array(self.neighbor, wp.int32)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L140-L144)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L146-L150)
 
 ### particula.coupling.grid_run.GridRun.lanes
 
@@ -140,7 +145,7 @@ jump_neighbors = self.neighbor if self.gpu else self._device_array(self.neighbor
 lanes = uptake.bind(layout) if uptake else ()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L90-L90)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L96-L96)
 
 ### particula.coupling.grid_run.GridRun.layout
 
@@ -150,7 +155,7 @@ lanes = uptake.bind(layout) if uptake else ()
 layout = layout
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L80-L80)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L86-L86)
 
 ### particula.coupling.grid_run.GridRun.manual_records
 
@@ -160,7 +165,7 @@ layout = layout
 manual_records = len(self.releases)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L93-L93)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L99-L99)
 
 ### particula.coupling.grid_run.GridRun.neighbor
 
@@ -170,7 +175,7 @@ manual_records = len(self.releases)
 neighbor = self.grid.neighbors
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L106-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L112-L112)
 
 ### particula.coupling.grid_run.GridRun.owner
 
@@ -180,7 +185,7 @@ neighbor = self.grid.neighbors
 owner = owner
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L85-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L91-L91)
 
 ### particula.coupling.grid_run.GridRun.releases
 
@@ -190,7 +195,7 @@ owner = owner
 releases = tuple(releases)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L91-L91)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L97-L97)
 
 ### particula.coupling.grid_run.GridRun.scratch
 
@@ -200,7 +205,7 @@ releases = tuple(releases)
 scratch = wp.empty_like(self.state)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L138-L138)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L144-L144)
 
 ### particula.coupling.grid_run.GridRun.signature
 
@@ -210,7 +215,7 @@ scratch = wp.empty_like(self.state)
 signature = digest.hexdigest()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L133-L133)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L139-L139)
 
 ### particula.coupling.grid_run.GridRun.state
 
@@ -220,7 +225,7 @@ signature = digest.hexdigest()
 state = a.copy()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L108-L108)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L114-L114)
 
 ### particula.coupling.grid_run.GridRun.surface
 
@@ -230,7 +235,7 @@ state = a.copy()
 surface = surface
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L92-L92)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L98-L98)
 
 ### particula.coupling.grid_run.GridRun.uptake
 
@@ -240,7 +245,7 @@ surface = surface
 uptake = uptake
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L89-L89)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L95-L95)
 
 ### particula.coupling.grid_run.GridRun.volume
 
@@ -250,7 +255,7 @@ uptake = uptake
 volume = self.grid.volume
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L107-L107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L113-L113)
 
 ### particula.coupling.grid_run.GridRun.__init__
 
@@ -266,7 +271,7 @@ inlet supplies kg or count per m³ for volume-based transport.
 inlet_mixing_ratio supplies kg or count per kg dry air for mass
 forcing. Both broadcast to (cell, face, inventory lane).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L56-L144)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L62-L150)
 
 ### particula.coupling.grid_run.GridRun._advance_frame
 
@@ -276,7 +281,7 @@ forcing. Both broadcast to (cell, face, inventory lane).
 def _advance_frame(f, host)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L285-L332)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L293-L341)
 
 ### particula.coupling.grid_run.GridRun._advance_particles
 
@@ -288,7 +293,7 @@ def _advance_particles(i, start, step_dt, speed, k, jumps)
 
 Traverse physical boundaries, then sample mapped mixing faces.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L356-L406)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L365-L415)
 
 ### particula.coupling.grid_run.GridRun._apply_uptake
 
@@ -298,7 +303,7 @@ Traverse physical boundaries, then sample mapped mixing faces.
 def _apply_uptake(dt)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L423-L436)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L432-L446)
 
 ### particula.coupling.grid_run.GridRun._check_checkpoint_particles
 
@@ -308,7 +313,7 @@ def _apply_uptake(dt)
 def _check_checkpoint_particles(values, bed_mass, index)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L684-L718)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L696-L730)
 
 ### particula.coupling.grid_run.GridRun._check_checkpoint_surface
 
@@ -318,7 +323,7 @@ def _check_checkpoint_particles(values, bed_mass, index)
 def _check_checkpoint_surface(archive, idx)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L664-L682)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L676-L694)
 
 ### particula.coupling.grid_run.GridRun._device_array
 
@@ -328,7 +333,7 @@ def _check_checkpoint_surface(archive, idx)
 def _device_array(a, dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L161-L164)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L167-L170)
 
 ### particula.coupling.grid_run.GridRun._emit_binned
 
@@ -338,7 +343,7 @@ def _device_array(a, dtype=wp.float64)
 def _emit_binned()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L408-L421)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L417-L430)
 
 ### particula.coupling.grid_run.GridRun._field_total
 
@@ -348,7 +353,7 @@ def _emit_binned()
 def _field_total(a)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L527-L534)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L539-L546)
 
 ### particula.coupling.grid_run.GridRun._history_id
 
@@ -358,7 +363,7 @@ def _field_total(a)
 def _history_id(index)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L515-L522)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L527-L534)
 
 ### particula.coupling.grid_run.GridRun._init_particles
 
@@ -368,7 +373,7 @@ def _history_id(index)
 def _init_particles(bed)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L166-L258)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L172-L264)
 
 ### particula.coupling.grid_run.GridRun._install_host
 
@@ -378,7 +383,7 @@ def _init_particles(bed)
 def _install_host(a, imp, exp)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L459-L472)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L469-L482)
 
 ### particula.coupling.grid_run.GridRun._prepare_inlet
 
@@ -390,7 +395,7 @@ def _prepare_inlet(volume, ratio, layout, n)
 
 Bind the inlet values to their declared carrier measure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L146-L159)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L152-L165)
 
 ### particula.coupling.grid_run.GridRun._read
 
@@ -400,7 +405,7 @@ Bind the inlet values to their declared carrier measure.
 def _read(a)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L524-L525)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L536-L537)
 
 ### particula.coupling.grid_run.GridRun._require_consistent
 
@@ -410,7 +415,7 @@ def _read(a)
 def _require_consistent()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L509-L513)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L521-L525)
 
 ### particula.coupling.grid_run.GridRun._step_schedule
 
@@ -422,7 +427,7 @@ def _step_schedule(f, dt, cfl)
 
 Bound the outgoing fraction and stochastic first-contact step.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L334-L354)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L343-L363)
 
 ### particula.coupling.grid_run.GridRun._transport
 
@@ -432,7 +437,7 @@ Bound the outgoing fraction and stochastic first-contact step.
 def _transport(outgoing, incoming, measure)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L474-L507)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L484-L519)
 
 ### particula.coupling.grid_run.GridRun._validate_host
 
@@ -442,7 +447,7 @@ def _transport(outgoing, incoming, measure)
 def _validate_host(f, h)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L438-L457)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L448-L467)
 
 ### particula.coupling.grid_run.GridRun.advance
 
@@ -454,7 +459,7 @@ def advance(host=None)
 
 Advance one accepted interval, then apply the local uptake once.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L260-L265)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L266-L272)
 
 ### particula.coupling.grid_run.GridRun.advance_interval
 
@@ -466,7 +471,7 @@ def advance_interval(frame, host=None)
 
 Accept one live host interval and retain forcing for exact replay.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L267-L283)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L274-L291)
 
 ### particula.coupling.grid_run.GridRun.budget
 
@@ -478,7 +483,7 @@ def budget()
 
 Reduce fields and resolved count, charge and kg by fate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L536-L573)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L548-L585)
 
 ### particula.coupling.grid_run.GridRun.checkpoint
 
@@ -490,7 +495,7 @@ def checkpoint(path)
 
 Write the state at a completed coupling boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L593-L618)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L605-L630)
 
 ### particula.coupling.grid_run.GridRun.restore
 
@@ -502,7 +507,7 @@ def restore(path)
 
 Restore matching state at an accepted interval boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L620-L662)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L632-L674)
 
 ### particula.coupling.grid_run.GridRun.snapshot
 
@@ -514,7 +519,7 @@ def snapshot()
 
 Download fields, stable IDs, xyz and event times.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L575-L591)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L587-L603)
 
 ## particula.coupling.grid_run.HostTransport
 
@@ -529,7 +534,7 @@ Already transported extensive inventories at a completed host interval.
 imports and exports are nonnegative per-cell boundary totals over the
 interval. Internal redistribution belongs to the host.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L33-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L34-L46)
 
 ### particula.coupling.grid_run.HostTransport.end
 
@@ -539,7 +544,7 @@ interval. Internal redistribution belongs to the host.
 end: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L42-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L43-L43)
 
 ### particula.coupling.grid_run.HostTransport.exports
 
@@ -549,7 +554,7 @@ end: float
 exports: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L45-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L46-L46)
 
 ### particula.coupling.grid_run.HostTransport.imports
 
@@ -559,7 +564,7 @@ exports: np.ndarray
 imports: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L44-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L45-L45)
 
 ### particula.coupling.grid_run.HostTransport.inventories
 
@@ -569,7 +574,7 @@ imports: np.ndarray
 inventories: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L43-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L44-L44)
 
 ### particula.coupling.grid_run.HostTransport.start
 
@@ -579,7 +584,7 @@ inventories: np.ndarray
 start: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L41-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L42-L42)
 
 ### particula.coupling.grid_run.HostTransport.__init__
 
@@ -604,7 +609,7 @@ One stable particle record, slip (m/s) and launch interval.
 A launch interval of -1 means initially airborne. Other records reserve
 the specified particle inventory in the bed until that interval begins.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L20-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L21-L31)
 
 ### particula.coupling.grid_run.Release.interval
 
@@ -614,7 +619,7 @@ the specified particle inventory in the bed until that interval begins.
 interval: int = -1
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L30-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L31-L31)
 
 ### particula.coupling.grid_run.Release.particle
 
@@ -624,7 +629,7 @@ interval: int = -1
 particle: Particle
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L28-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L29-L29)
 
 ### particula.coupling.grid_run.Release.slip
 
@@ -634,7 +639,7 @@ particle: Particle
 slip: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L29-L29)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_run.py#L30-L30)
 
 ### particula.coupling.grid_run.Release.__init__
 
