@@ -31,7 +31,7 @@ async function checkDisplayInk(page) {
     const display = `<mjx-container jax="SVG" display="true">
       <svg width="40" height="24.25"><path d="M10 10h4v13h8v2H10Z"/></svg>
     </mjx-container>`;
-    fixture.innerHTML = `${display}<p>After</p>
+    fixture.innerHTML = `${display}<p>After</p>${display}<ul><li>List</li></ul>
       <div class="theory-section">
         <div class="theory-equation">${display}<a>(1)</a></div>
         <details class="theory-proof" open><summary>Proof</summary>
@@ -43,7 +43,13 @@ async function checkDisplayInk(page) {
   });
   const fixture = page.locator('#display-ink');
   const displays = fixture.locator('mjx-container');
-  const geometry = () => fixture.locator('mjx-container, svg, p, a').evaluateAll(
+  // The gap after a standalone display is shared with the following block.
+  const gaps = await fixture.locator(':scope > mjx-container').evaluateAll(items =>
+    items.map(item => item.nextElementSibling.getBoundingClientRect().top -
+      item.querySelector('svg').getBoundingClientRect().bottom));
+  const rem = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+  assert.deepEqual(gaps, [rem, rem], 'Preserve the gap before paragraphs and lists');
+  const geometry = () => fixture.locator('mjx-container, svg, p, ul, a').evaluateAll(
     nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
   const before = await geometry();
   assert.ok(before.every(rect => rect.width && rect.height), 'Hidden display fixture');
