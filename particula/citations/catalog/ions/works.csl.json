@@ -2,7 +2,7 @@
   {
     "id": "LopezYglesias2013Flux",
     "type": "article-journal",
-    "title": "Ion–Aerosol Flux Coefficients and the Steady-State Charge Distribution of Aerosols in a Bipolar Ion Environment",
+    "title": "Ion-Aerosol Flux Coefficients and the Steady-State Charge Distribution of Aerosols in a Bipolar Ion Environment",
     "author": [
       {"family": "López-Yglesias", "given": "Xerxes"},
       {"family": "Flagan", "given": "Richard C."}
@@ -17,7 +17,7 @@
   {
     "id": "Stow2017Mobility",
     "type": "article-journal",
-    "title": "An Interlaboratory Evaluation of Drift Tube Ion Mobility–Mass Spectrometry Collision Cross Section Measurements",
+    "title": "An Interlaboratory Evaluation of Drift Tube Ion Mobility-Mass Spectrometry Collision Cross Section Measurements",
     "author": [
       {"family": "Stow", "given": "Sarah M."},
       {"family": "Causon", "given": "Tim J."},
@@ -54,7 +54,7 @@
   {
     "id": "ZaunerWieczorek2022Recombination",
     "type": "article-journal",
-    "title": "The ion–ion recombination coefficient α: comparison of temperature- and pressure-dependent parameterisations for the troposphere and stratosphere",
+    "title": "The ion-ion recombination coefficient alpha: comparison of temperature- and pressure-dependent parameterisations for the troposphere and stratosphere",
     "author": [
       {"family": "Zauner-Wieczorek", "given": "Marcel"},
       {"family": "Curtius", "given": "Joachim"},

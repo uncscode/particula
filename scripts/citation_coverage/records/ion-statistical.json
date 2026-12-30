@@ -108,7 +108,7 @@
     },
     "_get_frequency": {
       "decisions": [
-        {"branch": "packet frequency", "status": "pending", "reason": "Divide coefficient times the count product by volume and packet size min(1,left,right) for positive counts. This preserves the mean count flux. Zero pools have zero hazard.", "scope": "ion.population.transfer"}
+        {"branch": "packet frequency", "status": "unresolved", "reason": "Divide coefficient times the count product by volume and packet size min(1,left,right) for positive counts. Fractional scaling can affect a wait even if the event never occurs. Its derivation remains unverified. The pending transfer scope records actual debits only."}
       ],
       "calls": {
         "np.asarray": {"status": "reviewed", "reason": "Prepare numeric arrays, indices or shapes for the enclosing calculation."},

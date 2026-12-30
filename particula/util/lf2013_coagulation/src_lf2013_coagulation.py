@@ -21,7 +21,7 @@ def lf2013_coag_full(
     radius_vals=None,
 ):
     """Calculate ion--particle coagulation according to lf2013."""
-    rates = _evaluate(
+    inputs = (
         ion_type,
         particle_type,
         temperature_val,
@@ -29,17 +29,32 @@ def lf2013_coag_full(
         charge_vals,
         radius_vals,
     )
-    if seen_marks() is not None and _has_fit(
-        rates, particle_type, temperature_val, pressure_val
-    ):
+    rates = _evaluate(*inputs)
+    if seen_marks() is not None and _has_fit(rates, *inputs):
         mark("ion.attachment.lf2013.raw")
     return rates
 
 
+def _native_charges(charges):
+    """Require native charge indices with room for the +100 row offset."""
+    if type(charges) is list:
+        return all(_native_charges(value) for value in charges)
+    if not native_real(charges):
+        return False
+    dtype = np.asarray(charges).dtype
+    return dtype.kind in "iu" and int(np.max(charges)) + 100 <= int(
+        np.iinfo(dtype).max
+    )
+
+
 @unqualified
-def _has_fit(rates, particle_type, temperature, pressure):
-    """Check returned lanes only, excluding unsupported polystyrene states."""
-    if type(particle_type) is not str or not all(
+def _has_fit(rates, ion, particle_type, temperature, pressure, charges, radii):
+    """Check returned lanes only, excluding overloaded input and bad states."""
+    if type(ion) is not str or type(particle_type) is not str:
+        return False
+    if not native_real(radii) or not _native_charges(charges):
+        return False
+    if not all(
         native_real(x) and np.ndim(x) == 0 for x in (temperature, pressure)
     ):
         return False

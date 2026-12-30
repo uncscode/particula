@@ -424,7 +424,7 @@ def test_observed_competing_hazards():
     assert not rejected.cite().snapshots()
 
 
-def test_observed_population_without_attachment():
+def test_observed_population_without_attachment(tmp_path):
     """Source and recombination compete without any aerosol target."""
     from particula import citations
 
@@ -437,6 +437,11 @@ def test_observed_population_without_attachment():
         "ion.population.recombination",
         "ion.population.direct",
     }
+    path = tmp_path / "population.bib"
+    run.cite().export(path, format="bibtex")
+    text = path.read_text(encoding="ascii")
+    assert "Gillespie1977Exact" in text
+    assert "ZaunerWieczorek2022Recombination" in text
 
 
 @pytest.mark.parametrize("policy", ["lower", "upper"])
@@ -499,3 +504,15 @@ def test_observed_transfer_and_cleanup_require_direct_update():
         updated = coupling.advance(staged, (), None, 10000, 0.0)
     np.testing.assert_array_equal(updated.ions.counts, result.inventory.counts)
     assert not candidate.cite().snapshots()
+
+
+def test_observed_ion_device_exclusion():
+    """Warp on the CPU executes a fit without a NumPy observation."""
+    from particula import citations
+
+    state = _parcel()
+    ions = _inventory(state, [1, 0, 0])
+    with citations.collect() as run:
+        result = advance_statistical_ions(state, ions, 10000, device="cpu")
+    np.testing.assert_array_equal(result.attached, [[1, 0]])
+    assert not run.cite().snapshots()

@@ -43,12 +43,25 @@
         "seen_marks": {"status": "reviewed", "reason": "Check the context-local opt-in collection flag."}
       }
     },
+    "_safe_pair": {
+      "decisions": [
+        {"branch": "integer checks", "status": "no-independent-claim", "reason": "Bound radius and mass sums and the mass product with Python integer extrema for positive inputs."}
+      ],
+      "calls": {
+        "int": {"status": "reviewed", "reason": "Iterate, convert or inspect the local inputs and controls."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare numeric arrays, indices or shapes for the enclosing calculation."},
+        "np.iinfo": {"status": "reviewed", "reason": "Check magnitudes, representability or the numeric domain."},
+        "np.max": {"status": "reviewed", "reason": "Check that native integer intermediates can represent the result before promotion."},
+        "np.result_type": {"status": "reviewed", "reason": "Check that native integer intermediates can represent the result before promotion."}
+      }
+    },
     "_native": {
       "decisions": [
         {"branch": "eligibility", "status": "no-independent-claim", "reason": "Withhold attribution for non-native operands, potentially wrapping integer charge negation and replaced transport functions."}
       ],
       "calls": {
         "_laws": {"status": "reviewed", "reason": "Check the native arithmetic and transport functions before giving credit."},
+        "_safe_pair": {"status": "reviewed", "reason": "Check that native integer intermediates can represent the result before promotion."},
         "all": {"status": "reviewed", "reason": "Reduce input, validity or contribution predicates."},
         "native_real": {"status": "reviewed", "reason": "Check the native arithmetic and transport functions before giving credit."},
         "np.any": {"status": "reviewed", "reason": "Reduce input, validity or contribution predicates."},

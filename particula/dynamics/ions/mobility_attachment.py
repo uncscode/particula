@@ -120,9 +120,23 @@ def get_ion_attachment_coefficient_via_mobility(
     return rate
 
 
+def _safe_pair(left, right, *, product=False):
+    """Bound integer sums and products before floating-point promotion."""
+    dtype = np.result_type(np.asarray(left), np.asarray(right))
+    if dtype.kind not in "iu":
+        return True
+    a, b = int(np.max(left)), int(np.max(right))
+    limit = int(np.iinfo(dtype).max)
+    return a + b <= limit and (not product or a * b <= limit)
+
+
 def _native(inputs):
     """Withhold method claims for overloaded or replaced transport laws."""
     if not all(native_real(x) for x in inputs):
+        return False
+    if not _safe_pair(inputs[0], inputs[8]) or not _safe_pair(
+        inputs[1], inputs[5], product=True
+    ):
         return False
     # The potential negates q before floating-point promotion. An unsigned
     # charge or the most negative signed integer can wrap in that operation.

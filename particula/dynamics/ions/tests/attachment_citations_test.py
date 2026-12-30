@@ -114,3 +114,66 @@ def test_legacy_polystyrene_requires_both_reference_conditions():
         rates = lf2013_coag_full("air", "polystyrene", 298.15, 4480, [0], 1e-6)
     assert np.all(np.isfinite(rates))
     assert not run.cite().snapshots()
+
+
+def test_export_selected_rates(tmp_path):
+    """Both ion models can share a classic BibTeX bibliography."""
+    with citations.collect() as run:
+        attachment_coefficient(50e-9, 0, 1)
+        mobility(50e-9, 5e-19, 0, 298.15, 101325, 2e-25, 1.4e-4, 1)
+    path = tmp_path / "rates.bib"
+    run.cite().export(path, format="bibtex")
+    text = path.read_text(encoding="ascii")
+    assert "LopezYglesias2013Flux" in text
+    assert "Stow2017Mobility" in text
+
+
+def test_legacy_non_native_inputs():
+    """Overloaded dispatch, charge offsets or radii cannot prove fit use."""
+
+    class Label(str):
+        pass
+
+    class Radius(np.ndarray):
+        pass
+
+    class Charge(int):
+        pass
+
+    with citations.collect() as run:
+        lf2013_coag_full(Label("air"), charge_vals=[0], radius_vals=1e-6)
+        lf2013_coag_full(charge_vals=[Charge(0)], radius_vals=1e-6)
+        lf2013_coag_full(
+            charge_vals=[0], radius_vals=np.array([1e-6]).view(Radius)
+        )
+    assert not run.cite().snapshots()
+
+
+def test_mobility_unsafe_arithmetic():
+    """Withhold evidence when integer intermediates can wrap."""
+    with citations.collect() as run:
+        for charge in (np.uint8(2), np.int8(-128), np.array([])):
+            mobility(1e-9, 1e-23, charge, 298.15, 101325, 2e-25, 1.4e-4, 1)
+        large, small = np.uint8(200), np.uint8(100)
+        mobility(large, 1e-23, 0, 298.15, 101325, 2e-25, 1.4e-4, 1, small)
+        mobility(1e-9, large, 0, 298.15, 101325, small, 1.4e-4, 1)
+    assert not run.cite().snapshots()
+
+
+def test_mobility_mixed_cutoff_and_replaced_law(monkeypatch):
+    """A mixed result uses both branches only under native transport."""
+    args = (1e-9, 1e-23, np.array([10, 0]), 298.15, 101325, 2e-25, 1.4e-4, 1)
+    with citations.collect() as run:
+        guarded, retained = mobility(*args)
+    assert guarded == 0 < retained
+    assert {
+        "coagulation.charged.cutoff",
+        "ion.attachment.mobility.numpy",
+    } <= set(run.cite().snapshots()[0].data()["observed"])
+    original = particles.get_cunningham_slip_correction
+    monkeypatch.setattr(
+        particles, "get_cunningham_slip_correction", lambda kn: original(kn)
+    )
+    with citations.collect() as replaced:
+        np.testing.assert_array_equal(mobility(*args), [guarded, retained])
+    assert not replaced.cite().snapshots()
