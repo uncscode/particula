@@ -1,0 +1,218 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/optical_heating.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "parcel/methods.json",
+  "imports": [
+    "from dataclasses import astuple, dataclass",
+    "from json import dumps",
+    "from particula._citation_guard import seen_marks, unqualified",
+    "from particula.box_process import BoxProcess",
+    "from particula.citations._collection import attempt, suppress",
+    "from particula.dynamics import _parcel_citations as evidence",
+    "from particula.extension_fields import FieldSpec",
+    "from particula.gas.vapor_pressure_strategies import WaterBuckStrategy",
+    "from particula.optics.state import OpticalConfig, particle_optics",
+    "from particula.particles._population import slot_density",
+    "from particula.util.constants import GAS_CONSTANT",
+    "from scipy.constants import Stefan_Boltzmann",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module", "status": "no-independent-claim", "reason": "Imports and constants do not run a parcel or heating calculation."}
+      ],
+      "calls": {
+        "WaterBuckStrategy": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."}
+      }
+    },
+    "HeatingPhysics": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "The type declaration alone selects no physical method."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."}
+      }
+    },
+    "HeatingPhysics.__post_init__": {
+      "decisions": [
+        {"branch": "input checks", "status": "no-independent-claim", "reason": "Check domain and layout without advancing physical state."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "all": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "astuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "min": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."}
+      }
+    },
+    "heating_step": {
+      "decisions": [
+        {"branch": "balance", "status": "mapped", "reason": "Frozen geometry, uniform temperature and conduction plus latent and sensible heat in J per droplet. Directly supplied absorbed power does not identify optics. The native owner selects the implementation.", "scope": "heating.droplet"},
+        {"branch": "implicit closure", "status": "pending", "reason": "Bracket the root in liquid water, include grey exchange, take positive evaporation only and cap by water inventory. Suppress intermediate saturation probes.", "scope": "heating.droplet.implicit"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.full_like": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.where": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "range": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "residual": {"status": "reviewed", "reason": "Delegate to residual under the enclosing branch decision."},
+        "terms": {"status": "reviewed", "reason": "Delegate to terms under the enclosing branch decision."}
+      }
+    },
+    "heating_step.terms": {
+      "decisions": [
+        {"branch": "balance", "status": "mapped", "reason": "Frozen geometry, uniform temperature and conduction plus latent and sensible heat in J per droplet. Directly supplied absorbed power does not identify optics. The native owner selects the implementation.", "scope": "heating.droplet"},
+        {"branch": "implicit closure", "status": "pending", "reason": "Bracket the root in liquid water, include grey exchange, take positive evaporation only and cap by water inventory. Suppress intermediate saturation probes.", "scope": "heating.droplet.implicit"}
+      ],
+      "calls": {
+        "_WATER.pure_vapor_pressure": {"status": "reviewed", "reason": "Liquid Buck fit within the temperature bracket. Probes are masked."},
+        "np.maximum": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.minimum": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."}
+      }
+    },
+    "heating_step.residual": {
+      "decisions": [
+        {"branch": "balance", "status": "mapped", "reason": "Frozen geometry, uniform temperature and conduction plus latent and sensible heat in J per droplet. Directly supplied absorbed power does not identify optics. The native owner selects the implementation.", "scope": "heating.droplet"},
+        {"branch": "implicit closure", "status": "pending", "reason": "Bracket the root in liquid water, include grey exchange, take positive evaporation only and cap by water inventory. Suppress intermediate saturation probes.", "scope": "heating.droplet.implicit"}
+      ],
+      "calls": {
+        "sum": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "terms": {"status": "reviewed", "reason": "Delegate to terms under the enclosing branch decision."}
+      }
+    },
+    "OpticalHeating": {
+      "decisions": [
+        {"branch": "resident adapter", "status": "outside-scope", "reason": "optical_heating_gpu.py stages Warp updates and publication separately. No CPU evidence is transferred to resident runs."}
+      ],
+      "calls": {}
+    },
+    "OpticalHeating.__init__": {
+      "decisions": [
+        {"branch": "configuration and dispatch", "status": "no-independent-claim", "reason": "Material and species bindings, field registration and native dispatch checks have no independent optical credit."}
+      ],
+      "calls": {
+        "HeatingPhysics": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "TypeError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "float": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "isinstance": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "len": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "name.isidentifier": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.iscomplexobj": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "self.configuration": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "super": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "super().__init__": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "tuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "type": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "OpticalHeating.configuration": {
+      "decisions": [
+        {"branch": "configuration and dispatch", "status": "no-independent-claim", "reason": "Material and species bindings, field registration and native dispatch checks have no independent optical credit."}
+      ],
+      "calls": {
+        "astuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "dumps": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "float": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "self.optics.metadata": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "tuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "OpticalHeating._specs": {
+      "decisions": [
+        {"branch": "configuration and dispatch", "status": "no-independent-claim", "reason": "Material and species bindings, field registration and native dispatch checks have no independent optical credit."}
+      ],
+      "calls": {
+        "FieldSpec": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."}
+      }
+    },
+    "OpticalHeating._validate_representation": {
+      "decisions": [
+        {"branch": "configuration and dispatch", "status": "no-independent-claim", "reason": "Material and species bindings, field registration and native dispatch checks have no independent optical credit."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."}
+      }
+    },
+    "OpticalHeating.attach_fields": {
+      "decisions": [
+        {"branch": "configuration and dispatch", "status": "no-independent-claim", "reason": "Material and species bindings, field registration and native dispatch checks have no independent optical credit."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "aerosol.fields.add": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "any": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "self._specs": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "self._validate_representation": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "OpticalHeating.validate": {
+      "decisions": [
+        {"branch": "configuration and dispatch", "status": "no-independent-claim", "reason": "Material and species bindings, field registration and native dispatch checks have no independent optical credit."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "aerosol.fields.specs.get": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "aerosol.gas.name.index": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "self._specs": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "self._validate_representation": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "self.optics.validate_materials": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "OpticalHeating.execute": {
+      "decisions": [
+        {"branch": "absorbed energy", "status": "pending", "reason": "Stage live wet-sphere optical cross sections and heat through batch acceptance. For positive incident energy in J per particle, attribute the implicit droplet balance. No solar spectrum is inferred from supplied bands.", "scope": "heating.droplet.implicit"}
+      ],
+      "calls": {
+        "_native": {"status": "reviewed", "reason": "Delegate to _native under the enclosing branch decision."},
+        "accept": {"status": "reviewed", "reason": "Stage, filter or publish observations within the owning result."},
+        "attempt": {"status": "reviewed", "reason": "Stage, filter or publish observations within the owning result."},
+        "dict": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "execute": {"status": "reviewed", "reason": "BoxProcess.execute publishes after all boxes validate."},
+        "seen_marks": {"status": "reviewed", "reason": "Stage, filter or publish observations within the owning result."},
+        "super": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "suppress": {"status": "reviewed", "reason": "Stage, filter or publish observations within the owning result."}
+      }
+    },
+    "OpticalHeating.advance": {
+      "decisions": [
+        {"branch": "absorbed energy", "status": "pending", "reason": "Stage live wet-sphere optical cross sections and heat through batch acceptance. For positive incident energy in J per particle, attribute the implicit droplet balance. No solar spectrum is inferred from supplied bands.", "scope": "heating.droplet.implicit"},
+        {"branch": "evaporation", "status": "no-independent-claim", "reason": "Positive water loss uses activity.kappa and gas.vapor_pressure.buck.liquid. The dry limit, cap and zero loss alone do not establish those uses."},
+        {"branch": "empty, dark or transparent", "status": "no-independent-claim", "reason": "Empty slots skip the update. Zero absorbed power supplies no illumination evidence even if thermal transfer continues."}
+      ],
+      "calls": {
+        "_native": {"status": "reviewed", "reason": "Delegate to _native under the enclosing branch decision."},
+        "aerosol.gas.name.index": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "attempt": {"status": "reviewed", "reason": "Stage, filter or publish observations within the owning result."},
+        "evidence.accepted": {"status": "reviewed", "reason": "Stage, filter or publish observations within the owning result."},
+        "evidence.record": {"status": "reviewed", "reason": "Stage, filter or publish observations within the owning result."},
+        "heating_step": {"status": "reviewed", "reason": "Delegate to heating_step under the enclosing branch decision."},
+        "illuminated": {"status": "reviewed", "reason": "Stage, filter or publish observations within the owning result."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.where": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "particle_optics": {"status": "reviewed", "reason": "Evaluate wet Mie cross sections on occupied slots. Retain optics only for absorbed power."},
+        "seen_marks": {"status": "reviewed", "reason": "Stage, filter or publish observations within the owning result."},
+        "slot_density": {"status": "reviewed", "reason": "Convert physical counts to counts per m³ for the box ledger."},
+        "zip": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "_native": {
+      "decisions": [
+        {"branch": "configuration and dispatch", "status": "no-independent-claim", "reason": "Material and species bindings, field registration and native dispatch checks have no independent optical credit."}
+      ],
+      "calls": {
+        "type": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "vars": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "{'advance', 'validate', 'execute'}.intersection": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    }
+  }
+}

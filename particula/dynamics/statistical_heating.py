@@ -4,6 +4,7 @@ from typing import NamedTuple
 
 import numpy as np
 
+from particula.dynamics import _parcel_citations as evidence
 from particula.optics.column import SpectralColumn
 from particula.optics.radiative_transfer import ShortwaveFlux, solve_shortwave
 from particula.optics.state import population_optics
@@ -26,6 +27,7 @@ class StatisticalHeating(NamedTuple):
     temperature_rate: np.ndarray
 
 
+@evidence.accepted("population_optics", "solve_shortwave")
 def get_statistical_heating(
     particles,
     config,
@@ -102,4 +104,5 @@ def get_statistical_heating(
     rate = power / capacity
     if not np.all(np.isfinite(rate)):
         raise FloatingPointError("unresolved layer heating rate")
+    evidence.record("heating.layer")
     return StatisticalHeating(flux, power, rate)

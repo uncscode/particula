@@ -201,6 +201,30 @@ Nonzero rates require single-water CPU Radau. With a scalar or changing
 wind, the solver adds the external heat to pressure work and latent heat.
 Warp and multi-vapor runs reject nonzero rates.
 
+### Cite a heating calculation
+
+Two runs can reach the same temperature with different sources of heat.
+To record the parcel calculation above, import `citations` from `particula`,
+put the `run_parcel` call inside `with citations.collect() as run:` and
+inspect `run.cite()` after the block. The supplied `heating_rate` tells
+the solver how much power to add per kilogram of dry air. It gives no
+information about the origin of that power.
+
+If you calculate shortwave heating with `get_statistical_heating` from
+`particula.dynamics.statistical_heating`, include that call in the same
+block to record the layer energy balance and the optical methods used.
+To impose its temperature tendency in K/s on this parcel, multiply it by
+the parcel heat capacity of 1005 J/(kg dry air K). Passing a saved rate
+alone leaves those references out. Likewise, replay can credit new water
+growth without crediting the ascent that produced a trace.
+
+[Heating individual droplets](../optics/optical-heating.md) solves a
+separate particle energy balance. In a native CPU simulation, set
+`capture_citations=True` when constructing `CPUSimulation` and inspect
+`simulation.cite(mode="observed")` after stepping. Only accepted cycles
+with absorbed energy select the illuminated-droplet reference. A dark
+droplet can still lose water.
+
 ### Slow vapor and heat transfer at small drops
 
 Repeat the ten-second ascent called `direct` with `mass_accommodation=0.1`

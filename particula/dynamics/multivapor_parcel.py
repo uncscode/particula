@@ -13,6 +13,8 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.integrate import Radau
 
+from particula._citation_guard import unqualified
+from particula.dynamics import _parcel_citations as evidence
 from particula.gas.properties.thermal_conductivity import (
     _unobserved_conductivity as get_thermal_conductivity,
 )
@@ -392,6 +394,11 @@ class ParcelTendencies:
         return dp, dtemp, dq, flux
 
 
+_RATES = ParcelTendencies.rates
+_CONDUCTIVITY = get_thermal_conductivity
+
+
+@evidence.accepted("Radau", "ParcelTendencies", "multivapor_trajectory")
 def cpu_multivapor_reference(
     initial, time, updraft, phase_exchange=True, rtol=2e-10
 ):
@@ -422,6 +429,7 @@ def cpu_multivapor_reference(
             masses,
         )
 
+    @unqualified
     def rhs(_, y):
         dp, dt, dq, flux = law.rates(*decode(y))
         return np.r_[
@@ -472,6 +480,11 @@ def cpu_multivapor_reference(
     pressure, temperature, vapor, masses = map(
         np.stack, zip(*results, strict=True)
     )
-    return multivapor_trajectory(
+    result = multivapor_trajectory(
         initial, time, pressure, temperature, vapor, masses, updraft
     )
+    if ParcelTendencies.rates is _RATES:
+        evidence.multivapor(
+            result, law.enabled, get_thermal_conductivity is _CONDUCTIVITY
+        )
+    return result

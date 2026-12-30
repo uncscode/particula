@@ -1,0 +1,246 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/multivapor_parcel.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "parcel/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "from numpy.typing import NDArray",
+    "from operator import index",
+    "from particula._citation_guard import unqualified",
+    "from particula.dynamics import _parcel_citations as evidence",
+    "from particula.gas.properties.thermal_conductivity import _unobserved_conductivity as get_thermal_conductivity",
+    "from particula.particles.activity_strategies import ActivityStrategy",
+    "from particula.util.constants import GAS_CONSTANT, MOLECULAR_WEIGHT_AIR, STANDARD_GRAVITY",
+    "from scipy.integrate import Radau",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module", "status": "no-independent-claim", "reason": "Imports and constants do not run a parcel or heating calculation."}
+      ],
+      "calls": {}
+    },
+    "ParcelVapor": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "The type declaration alone selects no physical method."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."}
+      }
+    },
+    "ParcelVapor.__post_init__": {
+      "decisions": [
+        {"branch": "input checks", "status": "no-independent-claim", "reason": "Check domain and layout without advancing physical state."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "index": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "isinstance": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "min": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."}
+      }
+    },
+    "MultiVaporParcelInitialState": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "The type declaration alone selects no physical method."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."}
+      }
+    },
+    "MultiVaporParcelInitialState.__post_init__": {
+      "decisions": [
+        {"branch": "input checks", "status": "no-independent-claim", "reason": "Check domain and layout without advancing physical state."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "all": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "getattr": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "isinstance": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "len": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "max": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "min": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.array": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "object.__setattr__": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "self.masses.sum": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "set": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "tuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "validate": {"status": "unindexed", "reason": "validate has no separately verified provider or numerical implementation evidence at this boundary."},
+        "value.setflags": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "MultiVaporParcelTrajectory": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "The type declaration alone selects no physical method."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."}
+      }
+    },
+    "multivapor_trajectory": {
+      "decisions": [
+        {"branch": "output conversion", "status": "no-independent-claim", "reason": "Compute volume and water supersaturation from accepted fields. Only the qualified CPU owner attributes the constant latent heat saturation relation."}
+      ],
+      "calls": {
+        "MultiVaporParcelTrajectory": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "[v.name for v in initial.vapors].index": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "map": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.array": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.cbrt": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.einsum": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.exp": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."}
+      }
+    },
+    "_TrialDomainError": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "The type declaration alone selects no physical method."}
+      ],
+      "calls": {}
+    },
+    "_uncertain_fluxes": {
+      "decisions": [
+        {"branch": "enabled occupied lanes", "status": "pending", "reason": "Form kg/s per particle from continuum diffusion and one linearized surface temperature. Hybrid uncertainty may trigger refinement. Clip evaporation on dry lanes. No independent activity or trial credit.", "scope": "parcel.surface_balance"}
+      ],
+      "calls": {
+        "abs": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.expm1": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.where": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."}
+      }
+    },
+    "_activity_intervals": {
+      "decisions": [
+        {"branch": "enabled occupied lanes", "status": "pending", "reason": "Form kg/s per particle from continuum diffusion and one linearized surface temperature. Hybrid uncertainty may trigger refinement. Clip evaporation on dry lanes. No independent activity or trial credit.", "scope": "parcel.surface_balance"}
+      ],
+      "calls": {
+        "getattr": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "hasattr": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "len": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.ones": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "provider.neutral_activities": {"status": "unindexed", "reason": "provider.neutral_activities has no separately verified provider or numerical implementation evidence at this boundary."},
+        "provider.neutral_with_error": {"status": "unindexed", "reason": "provider.neutral_with_error has no separately verified provider or numerical implementation evidence at this boundary."}
+      }
+    },
+    "ParcelTendencies": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "The type declaration alone selects no physical method."}
+      ],
+      "calls": {}
+    },
+    "ParcelTendencies.__init__": {
+      "decisions": [
+        {"branch": "pressure and heat", "status": "pending", "reason": "Use total vapor and condensable loading, dry-air heat capacity and pressure work. Finite vapor reservoirs supply a sum of latent terms in W/kg dry air.", "scope": "parcel.multivapor"}
+      ],
+      "calls": {
+        "initial.masses[:, self.targets].sum": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "initial.vapor.sum": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.array": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."}
+      }
+    },
+    "ParcelTendencies.rates": {
+      "decisions": [
+        {"branch": "pressure and heat", "status": "pending", "reason": "Use total vapor and condensable loading, dry-air heat capacity and pressure work. Finite vapor reservoirs supply a sum of latent terms in W/kg dry air.", "scope": "parcel.multivapor"},
+        {"branch": "enabled occupied lanes", "status": "pending", "reason": "Form kg/s per particle from continuum diffusion and one linearized surface temperature. Hybrid uncertainty may trigger refinement. Clip evaporation on dry lanes. No independent activity or trial credit.", "scope": "parcel.surface_balance"},
+        {"branch": "empty or disabled", "status": "no-independent-claim", "reason": "Zero flux, no surface or heat conductivity calculation."}
+      ],
+      "calls": {
+        "_TrialDomainError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "_activity_intervals": {"status": "reviewed", "reason": "Delegate to _activity_intervals under the enclosing branch decision."},
+        "_uncertain_fluxes": {"status": "reviewed", "reason": "Delegate to _uncertain_fluxes under the enclosing branch decision."},
+        "active.any": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "get_thermal_conductivity": {"status": "reviewed", "reason": "Private air conductivity fit in W/(m K). Attribute with accepted transport."},
+        "getattr": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "int": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "len": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.cbrt": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.exp": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.maximum": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.where": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.zeros": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "self.enabled.any": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "state.activity_strategy.refine_neutrals": {"status": "unindexed", "reason": "state.activity_strategy.refine_neutrals has no separately verified provider or numerical implementation evidence at this boundary."},
+        "surface_rates": {"status": "reviewed", "reason": "Delegate to surface_rates under the enclosing branch decision."},
+        "uncertain.any": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."}
+      }
+    },
+    "ParcelTendencies.rates.surface_rates": {
+      "decisions": [
+        {"branch": "enabled occupied lanes", "status": "pending", "reason": "Form kg/s per particle from continuum diffusion and one linearized surface temperature. Hybrid uncertainty may trigger refinement. Clip evaporation on dry lanes. No independent activity or trial credit.", "scope": "parcel.surface_balance"}
+      ],
+      "calls": {
+        "np.exp": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."}
+      }
+    },
+    "cpu_multivapor_reference": {
+      "decisions": [
+        {"branch": "pressure and heat", "status": "pending", "reason": "Use total vapor and condensable loading, dry-air heat capacity and pressure work. Finite vapor reservoirs supply a sum of latent terms in W/kg dry air.", "scope": "parcel.multivapor"},
+        {"branch": "enabled occupied lanes", "status": "pending", "reason": "Form kg/s per particle from continuum diffusion and one linearized surface temperature. Hybrid uncertainty may trigger refinement. Clip evaporation on dry lanes. No independent activity or trial credit.", "scope": "parcel.surface_balance"}
+      ],
+      "calls": {
+        "(mass0 / scale).ravel": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "ParcelTendencies": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "_TrialDomainError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "abs": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "decode": {"status": "reviewed", "reason": "Delegate to decode under the enclosing branch decision."},
+        "dense": {"status": "unindexed", "reason": "dense has no separately verified provider or numerical implementation evidence at this boundary."},
+        "evidence.accepted": {"status": "reviewed", "reason": "Stage, filter or publish observations within the owning result."},
+        "evidence.multivapor": {"status": "reviewed", "reason": "Stage, filter or publish observations within the owning result."},
+        "float": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "initial.masses.sum": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "len": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "map": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "max": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "min": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "multivapor_trajectory": {"status": "reviewed", "reason": "Delegate to multivapor_trajectory under the enclosing branch decision."},
+        "new_solver": {"status": "reviewed", "reason": "Delegate to new_solver under the enclosing branch decision."},
+        "np.finfo": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.maximum": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "results.append": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "rhs": {"status": "reviewed", "reason": "Delegate to rhs under the enclosing branch decision."},
+        "solver.dense_output": {"status": "unindexed", "reason": "solver.dense_output has no separately verified provider or numerical implementation evidence at this boundary."},
+        "solver.step": {"status": "unindexed", "reason": "solver.step has no separately verified provider or numerical implementation evidence at this boundary."},
+        "solver.y.copy": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "zip": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "cpu_multivapor_reference.decode": {
+      "decisions": [
+        {"branch": "array layout", "status": "no-independent-claim", "reason": "Pack or unpack the numerical state and output lanes without a new physical method."}
+      ],
+      "calls": {
+        "initial.masses.copy": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "y[2 + nv:].reshape": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."}
+      }
+    },
+    "cpu_multivapor_reference.rhs": {
+      "decisions": [
+        {"branch": "internal trials", "status": "no-independent-claim", "reason": "Radau can retry rejected stages. Suppress callback observations through every RHS evaluation and select only from the completed trajectory."}
+      ],
+      "calls": {
+        "(flux / scale).ravel": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "decode": {"status": "reviewed", "reason": "Delegate to decode under the enclosing branch decision."},
+        "law.rates": {"status": "reviewed", "reason": "Delegate to law.rates under the enclosing branch decision."}
+      }
+    },
+    "cpu_multivapor_reference.new_solver": {
+      "decisions": [
+        {"branch": "internal trials", "status": "no-independent-claim", "reason": "Radau can retry rejected stages. Suppress callback observations through every RHS evaluation and select only from the completed trajectory."}
+      ],
+      "calls": {
+        "Radau": {"status": "unindexed", "reason": "Radau has no separately verified provider or numerical implementation evidence at this boundary."},
+        "min": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    }
+  }
+}

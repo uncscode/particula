@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/statistical_parcel.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "parcel/methods.json",
+  "imports": [
+    "from particula.aerosol import Aerosol",
+    "from particula.aerosol_validation import validate_aerosol_structure",
+    "from particula.dynamics.condensation.statistical_condensation import StatisticalCondensationLayout, _validate_statistical_water_index",
+    "from particula.dynamics.multivapor_parcel import RD, MultiVaporParcelInitialState, MultiVaporParcelTrajectory, ParcelVapor",
+    "from particula.gas import EnvironmentData, GasData",
+    "from particula.particles.activity_strategies import ActivityStrategy",
+    "from particula.particles.statistical_particle_data import StatisticalParticleData",
+    "from particula.util.constants import GAS_CONSTANT",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module", "status": "no-independent-claim", "reason": "Imports and constants do not run a parcel or heating calculation."}
+      ],
+      "calls": {}
+    },
+    "_bind_parcel_layout": {
+      "decisions": [
+        {"branch": "wet state handoff", "status": "unresolved", "reason": "Bind rank or subgroup nodes, represented counts and dry air from partial pressures. Layout and quadrature need separate sources. Construction alone does not integrate the parcel."}
+      ],
+      "calls": {
+        "StatisticalCondensationLayout.from_particles": {"status": "unindexed", "reason": "StatisticalCondensationLayout.from_particles has no separately verified provider or numerical implementation evidence at this boundary."},
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "len": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "max": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "StatisticalParcelHandoff": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "The type declaration alone selects no physical method."}
+      ],
+      "calls": {}
+    },
+    "StatisticalParcelHandoff.__init__": {
+      "decisions": [
+        {"branch": "wet state handoff", "status": "unresolved", "reason": "Bind rank or subgroup nodes, represented counts and dry air from partial pressures. Layout and quadrature need separate sources. Construction alone does not integrate the parcel."}
+      ],
+      "calls": {
+        "MultiVaporParcelInitialState": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "TypeError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "_bind_parcel_layout": {"status": "reviewed", "reason": "Delegate to _bind_parcel_layout under the enclosing branch decision."},
+        "_validate_statistical_water_index": {"status": "reviewed", "reason": "Delegate to _validate_statistical_water_index under the enclosing branch decision."},
+        "getattr": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "isinstance": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "list": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "materials.insert": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "names.count": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "names.index": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "np.array": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.array_equal": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "tuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "validate_aerosol_structure": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "validate_names": {"status": "unindexed", "reason": "validate_names has no separately verified provider or numerical implementation evidence at this boundary."}
+      }
+    },
+    "StatisticalParcelHandoff.aerosol_at": {
+      "decisions": [
+        {"branch": "reconstruction", "status": "no-independent-claim", "reason": "Restore accepted masses and box volume and compute diagnostic saturation ratios. No fresh evolution or optical feedback. Separate diagnostic capture remains outside this review."}
+      ],
+      "calls": {
+        "Aerosol": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "EnvironmentData": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "GasData": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "np.array": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.exp": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "self._layout.restore": {"status": "unindexed", "reason": "self._layout.restore has no separately verified provider or numerical implementation evidence at this boundary."},
+        "self._nodes.copy": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "zip": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    }
+  }
+}

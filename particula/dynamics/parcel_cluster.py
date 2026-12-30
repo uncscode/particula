@@ -7,6 +7,7 @@ from types import MappingProxyType
 
 import numpy as np
 
+from particula.dynamics import _parcel_citations as evidence
 from particula.dynamics.parcel_trace import ParcelTrace
 
 
@@ -177,6 +178,7 @@ def _geometry(ids, xyz, bounds):
     return boxes, faces
 
 
+@evidence.accepted()
 def run_cluster(
     cluster, *, max_step, device="cpu", gradient=None, humidity_amplitude=0.0
 ):

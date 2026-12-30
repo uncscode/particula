@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "scopes": [
+    {"id": "parcel", "kind": "family", "parents": ["particula"], "pending": "No common reference covers prescribed histories, evolving parcels and radiative heating."},
+    {"id": "parcel.thermodynamics", "kind": "method", "parents": ["parcel"]},
+    {"id": "parcel.multivapor", "kind": "implementation", "parents": ["parcel.thermodynamics"], "pending": "The extension to several finite vapors, their loading and summed latent heat needs separate verification."},
+    {"id": "parcel.surface_balance", "kind": "method", "parents": ["parcel"], "pending": "The multivapor surface offset, its curvature derivative, dry-lane clipping and activity refinement have no verified joint reference."},
+    {"id": "parcel.equilibrium", "kind": "method", "parents": ["parcel"]},
+    {"id": "parcel.growth", "kind": "method", "parents": ["parcel"]},
+    {"id": "parcel.mass_accommodation", "kind": "method", "parents": ["parcel"]},
+    {"id": "parcel.thermal_accommodation", "kind": "method", "parents": ["parcel"]},
+    {"id": "parcel.motion", "kind": "method", "parents": ["parcel"]},
+    {"id": "parcel.replay", "kind": "method", "parents": ["parcel"], "pending": "Midpoint forcing, inventory restoration, first-order tracer uptake and face transfers require separate implementation sources."},
+    {"id": "heating.droplet", "kind": "method", "parents": ["parcel"]},
+    {"id": "heating.droplet.implicit", "kind": "implementation", "parents": ["heating.droplet"], "pending": "The grey bath, frozen geometry, one-way inventory cap and implicit bisection update lack a verified combined source."},
+    {"id": "heating.layer", "kind": "method", "parents": ["parcel"]}
+  ],
+  "rules": [
+    {
+      "scope": "parcel.thermodynamics",
+      "work": "Rothenberg2016Activation",
+      "category": "Theory",
+      "priority": "P1",
+      "locator": "Appendix A, pp. 1269–1270, Eqs. (A2), (A3) and (A11)",
+      "evidence": "A closed parcel follows hydrostatic pressure change and a temperature budget with adiabatic work and latent heat where vapor exchanges with liquid. Particula uses specific volume per kg dry air and retains condensate loading in the work term. The paper supports the dilute framework only. The wind history, any external power, additional vapors and numerical integrator are separate."
+    },
+    {
+      "scope": "parcel.equilibrium",
+      "work": "Petters2007Kappa",
+      "category": "Theory",
+      "priority": "P1",
+      "locator": "Section 2.1, p. 1962, Eq. (6)",
+      "evidence": "The κ-Köhler saturation ratio combines water activity and the exponential Kelvin factor. Replacing diameters by twice the radii gives the factor 2σ/(ρ_w R_v T r) in the exponent. The subsaturated initial root can use this relation even with subsequent exchange disabled."
+    },
+    {
+      "scope": "parcel.growth",
+      "work": "Rothenberg2016Activation",
+      "category": "Process",
+      "priority": "P1",
+      "locator": "Appendix A, p. 1269, Eqs. (A5)–(A6) and (A9)",
+      "evidence": "Multiplying the radius tendency by 2r gives the squared-radius tendency in m²/s. Ambient and equilibrium saturation ratios share the same unit offset. Vapor diffusion and conductive heat removal contribute additively to reciprocal G. Particula uses uncorrected coefficients in the continuum limit. This use excludes particular coefficient fits, relaxation, integration and dry bounds."
+    },
+    {
+      "scope": "parcel.mass_accommodation",
+      "work": "Rothenberg2016Activation",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "Appendix A, p. 1269, Eq. (A7)",
+      "evidence": "The optional denominator correction uses D/(α_c r) times √(2π/(R_v T)). The caller chooses the mass accommodation coefficient."
+    },
+    {
+      "scope": "parcel.thermal_accommodation",
+      "work": "Rothenberg2016Activation",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "Appendix A, p. 1269, Eq. (A8)",
+      "evidence": "The optional heat correction uses thermal diffusivity divided by α_T r times √(2π/(R_d T)). Particula approximates density by p/(R_d T). The coefficient is supplied independently of mass accommodation."
+    },
+    {
+      "scope": "parcel.motion",
+      "work": "Mailler2023AerSett",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "Sections 2 and 5, Eqs. (6), (19) and (22)",
+      "evidence": "The terminal velocity subtracts the slip-corrected Stokes fall speed from the vertical air velocity. Particula uses diameter 2r, neglects air buoyancy and checks the creeping-flow regime. The citation covers the settling contribution only. Immediate terminal response, mesh translation, face events and boundary policies are separate assumptions."
+    },
+    {
+      "scope": "heating.droplet",
+      "work": "Sageev1984LaserHeating",
+      "category": "Process",
+      "priority": "P1",
+      "locator": "p. 4369, Eq. (1) and explanation of its source and surface terms",
+      "evidence": "Absorbed energy raises a uniform droplet temperature and supplies conduction and evaporative cooling. This supports the balance of terms only. Particula takes absorbed power from spectral Mie cross sections and irradiance, uses dilute diffusion and adds grey infrared exchange. It does not adopt the paper’s absorption approximation or its full surface flux laws."
+    },
+    {
+      "scope": "heating.layer",
+      "work": "Crnivec2019HeatingRates",
+      "category": "Process",
+      "priority": "P1",
+      "locator": "Section 2.2, Eq. (2)",
+      "evidence": "Net radiative flux absorbed across a layer in W/m² divided by its thickness and volumetric air heat capacity gives the local temperature tendency in K/s before conversion to days. Only this conversion is used here. The shortwave solver and aerosol optics have separate evidence."
+    }
+  ]
+}

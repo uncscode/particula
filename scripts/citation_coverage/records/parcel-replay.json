@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/parcel_replay.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "parcel/methods.json",
+  "imports": [
+    "from dataclasses import asdict, dataclass",
+    "from particula.dynamics._parcel_experiment import integrate",
+    "from particula.dynamics.parcel_trace import OrganicForcing, ParcelTrace",
+    "from pathlib import Path",
+    "import json",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module", "status": "no-independent-claim", "reason": "Imports and constants do not run a parcel or heating calculation."}
+      ],
+      "calls": {}
+    },
+    "ReplayCheckpoint": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "The type declaration alone selects no physical method."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."}
+      }
+    },
+    "ReplayCheckpoint.save": {
+      "decisions": [
+        {"branch": "serialization", "status": "no-independent-claim", "reason": "Checkpoint identity and inventory continuity carry no method observations."}
+      ],
+      "calls": {
+        "Path": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "Path(path).write_text": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "asdict": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "json.dumps": {"status": "reviewed", "reason": "Read, write or identify stored input and output."}
+      }
+    },
+    "ReplayCheckpoint.load": {
+      "decisions": [
+        {"branch": "serialization", "status": "no-independent-claim", "reason": "Checkpoint identity and inventory continuity carry no method observations."}
+      ],
+      "calls": {
+        "Path": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "Path(path).read_text": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "cls": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
+        "json.loads": {"status": "reviewed", "reason": "Read, write or identify stored input and output."},
+        "tuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    },
+    "ReplayResult": {
+      "decisions": [
+        {"branch": "declaration", "status": "no-independent-claim", "reason": "The type declaration alone selects no physical method."}
+      ],
+      "calls": {}
+    },
+    "replay": {
+      "decisions": [
+        {"branch": "elapsed forcing", "status": "pending", "reason": "Interpolate prescribed fields, restore the vapor budget in kg and apply organic uptake with interval sources and endpoint impulses. A zero-length restart supplies no new observation.", "scope": "parcel.replay"},
+        {"branch": "occupied growth", "status": "mapped", "reason": "Warp local calls _grown_radius for positive counts after exchange. Reuse the driving force and resistance only. The relaxation and dry floor are separate. No pressure work or optical calculation follows from input records.", "scope": "parcel.growth"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
+        "integrate": {"status": "reviewed", "reason": "Delegate to integrate under the enclosing branch decision."},
+        "len": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "set": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "tuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+      }
+    }
+  }
+}
