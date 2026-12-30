@@ -53,16 +53,18 @@ def water_box(volume=0.25, ratio=1.02):
     )
 
 
-def _direct_runnable():
+def _direct_runnable(*, diffusion=2.5e-5, accommodation=1.0, tension=0.072):
     return par.dynamics.MassCondensation(
         par.dynamics.CondensationIsothermal(
             molar_mass=np.array([0.029, 0.01801528]),
-            diffusion_coefficient=2.5e-5,
-            accommodation_coefficient=1.0,
+            diffusion_coefficient=diffusion,
+            accommodation_coefficient=accommodation,
             update_gases=True,
             species_map=CondensationSpeciesMap(("air", "water"), ((1, 0),)),
             activity_strategy=par.particles.ActivityIdealMass(),
-            surface_strategy=par.particles.SurfaceStrategyVolume(0.072, 1000.0),
+            surface_strategy=par.particles.SurfaceStrategyVolume(
+                tension, 1000.0
+            ),
             vapor_pressure_strategy=par.gas.WaterBuckStrategy(),
         ),
         algorithm_mode="reference",
@@ -258,6 +260,74 @@ def test_inventory_failure(tmp_path):
         with pytest.raises(ValueError, match="inventory"):
             run_simulation(WATER, aerosol=path, output=output)
     assert output.read_bytes() == b"old"
+
+
+def test_transport_round_trip(tmp_path):
+    """Replay nondefault SI settings against independently stepped water."""
+    binding = tmp_path / "initial"
+    save_aerosol(water_box(), binding)
+    config = json.loads(WATER)
+    process = config["processes"][0]
+    process["parameters"].update(
+        diffusion_coefficient=1.7e-5,
+        accommodation_coefficient=0.35,
+        surface_tension=0.061,
+    )
+    process["sub_steps"] = 2
+    config["integration"].update(steps=5, time_step_s=2e-4)
+    config["observations"]["every_steps"] = 3
+    source = json.dumps(config).encode()
+    plan = resolve_simulation(source, aerosol=binding)
+    result = run_simulation(
+        source,
+        aerosol=binding,
+        output=tmp_path / "history",
+        expected_sha256=plan.sha256,
+    )
+    assert result.metadata["configuration"]["processes"] == [process]
+    assert (
+        result.metadata["source_identity"]["simulation_sha256"] == plan.sha256
+    )
+    np.testing.assert_array_equal(
+        result.arrays["time"], np.array([0, 3, 5]) * 2e-4
+    )
+
+    # The last interval has only two outer steps. Advance the native
+    # strategy one half step at a time without consulting the resolved plan.
+    state = water_box()
+    native = _direct_runnable(
+        diffusion=1.7e-5, accommodation=0.35, tension=0.061
+    )
+    for row, updates in enumerate((0, 6, 4)):
+        for _ in range(updates):
+            native.execute(state, time_step=1e-4)
+        np.testing.assert_array_equal(
+            result.arrays["particle_masses"][row], state.particles.masses
+        )
+        np.testing.assert_array_equal(
+            result.arrays["gas_concentration"][row], state.gas.concentration
+        )
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "diffusion_coefficient",
+        "diffusion_coefficient_units",
+        "surface_tension",
+        "surface_tension_units",
+    ],
+)
+def test_missing_transport_field(tmp_path, field):
+    """Neither a value nor its SI unit can be inferred from its partner."""
+    config = json.loads(WATER)
+    del config["processes"][0]["parameters"][field]
+    output = tmp_path / "history"
+    with pytest.raises(ValueError, match=rf"missing \['{field}'\]"):
+        run_simulation(
+            json.dumps(config), aerosol=tmp_path / "absent", output=output
+        )
+    assert not output.exists()
 
 
 def test_equal_substeps(tmp_path):
