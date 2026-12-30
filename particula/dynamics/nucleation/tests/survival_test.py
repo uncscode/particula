@@ -6,6 +6,7 @@ from typing import Any
 import numpy as np
 import particula as par
 import pytest
+from particula import citations
 from particula.dynamics import (
     get_brownian_coagulation_sink,
     get_nucleation_survival_probability,
@@ -43,6 +44,28 @@ def test_brownian_sink_and_survival() -> None:
         diameter, loss, 2e-9 / 3600
     )
     assert probability == pytest.approx(0.1536, abs=5e-5)
+
+
+def test_survival_helpers_do_not_publish_internal_kernel_queries() -> None:
+    """A sink calculation can fail after the first kernel block succeeds."""
+    probes = [1.5e-9, 3e-9]
+    background = np.geomspace(1e-8, 1e-6, 257)
+    spectrum = np.full_like(background, 1e17)
+    with citations.collect() as calls:
+        sink = get_brownian_coagulation_sink(
+            probes, background, spectrum, **_STATE
+        )
+        assert 0 < get_nucleation_survival_probability(probes, sink, 1e-9) < 1
+        with pytest.raises(ValueError, match="numerical limits"):
+            get_brownian_coagulation_sink(
+                probes,
+                np.r_[background, 1e200],
+                np.r_[spectrum, 1e17],
+                **_STATE,
+            )
+        with pytest.raises(ValueError, match="growth_rate"):
+            get_nucleation_survival_probability(probes, sink, 0)
+    assert not calls.cite().snapshots()
 
 
 def test_only_background_contributes() -> None:

@@ -10,6 +10,7 @@ import math
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from particula._citation_guard import unqualified
 from particula.dynamics.coagulation.brownian_kernel import (
     get_brownian_kernel_via_system_state,
 )
@@ -48,6 +49,8 @@ def _grid(values: ArrayLike, name: str) -> NDArray[np.float64]:
     return grid
 
 
+# A completed kernel block does not establish an accepted sink integral.
+@unqualified
 def get_brownian_coagulation_sink(
     probe_diameter: ArrayLike,
     background_diameter: ArrayLike,
@@ -137,6 +140,7 @@ def _integrate_background(
     return sink
 
 
+@unqualified
 def get_nucleation_survival_probability(
     diameter: ArrayLike,
     coagulation_sink: ArrayLike,
