@@ -180,6 +180,19 @@ def _check_dark(case, states, seconds):
         raise ValueError("nonzero dark production")
 
 
+def _check_inactive(case, states):
+    """A masked channel cannot accumulate events, even at roundoff scale."""
+    explicit = case.mode != "prompt"
+    sinks = MODES[case.mode]
+    active = np.array([True, explicit, True, *sinks, case.thermal], dtype=bool)
+    if np.any(states[:, 6:14][:, ~active]):
+        raise ValueError("inactive channel extent")
+    if not explicit and np.any(states[:, 4]):
+        raise ValueError("inactive atom inventory")
+    if not (sinks[-1] or case.thermal) and np.any(states[:, 5]):
+        raise ValueError("inactive nitrate inventory")
+
+
 def audit(case, states, atol=ATOL, *, seconds=None):
     """Reject invalid accepted states and return extrema in ppb and mol."""
     atol = np.asarray(atol, dtype=float)
@@ -205,6 +218,7 @@ def audit(case, states, atol=ATOL, *, seconds=None):
     ):
         raise ValueError("negative or decreasing gross integral")
     _check_dark(case, states, seconds)
+    _check_inactive(case, states)
     start = case.initial[:6]
     change = states[:, :6] - start
     expected = extents @ case.net

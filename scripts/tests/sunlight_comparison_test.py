@@ -232,3 +232,107 @@ def test_sunset_decay():
     states[:, :6] += states[:, 6:14] @ CASE.net
     audit(CASE, states, seconds=[64800, 64800.00004])
     assert states[0, 4] > states[1, 4] > 0
+
+
+def test_same_dose_different_history(tmp_path):
+    """A zero-integral sine harmonic preserves dawn and whole-day dose."""
+
+    class Alternate(Case):
+        def light(self, t):
+            phase = np.pi * (t - 21600) / 43200
+            return super().light(t) * (1 + 0.8 * np.cos(phase))
+
+    path = tmp_path / "prefix.npz"
+    changed = Alternate("all", "background", 0.01)
+    assert changed.light(21600) == CASE.light(21600)
+    assert changed.light(30000) != CASE.light(30000)
+    digest = restart.save(path, CASE, 21600)
+    with pytest.raises(ValueError, match="canonical"):
+        restart.resume(path, digest, changed, 21600)
+    with pytest.raises(ValueError, match="canonical"):
+        restart.save(path, changed, 21600)
+
+
+@pytest.mark.parametrize("split", [21600, 32123])
+def test_resealed_prefix(tmp_path, split):
+    """Reject a balanced disabled flux and a monotone interior dose edit."""
+    path = tmp_path / "prefix.npz"
+    restart.save(path, CASE, split)
+    with np.load(path) as data:
+        t, y, metadata = data["seconds"], data["states"], data["metadata"]
+    if split == 21600:
+        y[-1, 13] += 0.01
+        y[-1, :6] += 0.01 * CASE.net[7]
+        reason = "inactive"
+    else:
+        y[t == 30000, 14] += 0.005
+        assert np.all(np.diff(y[:, 14]) >= 0)
+        reason = "dose"
+    np.savez(path, seconds=t, states=y, metadata=metadata)
+    with pytest.raises(ValueError, match=reason):
+        restart.resume(path, sha256(path.read_bytes()).hexdigest(), CASE, split)
+
+
+@pytest.mark.parametrize(
+    "mode,disabled",
+    [
+        ("prompt", [7, 9, 10, 11, 12, 13]),
+        ("delay", [9, 10, 11, 12, 13]),
+        ("abstraction", [9, 10, 12, 13]),
+        ("association", [9, 10, 11, 13]),
+        ("return", [9, 11, 12, 13]),
+        ("without_association", [12, 13]),
+        ("all", [13]),
+    ],
+)
+def test_inactive_modes(mode, disabled):
+    """A disabled channel is exactly zero even below balance tolerances."""
+    case = replace(CASE, mode=mode)
+    for col in disabled:
+        state = case.initial
+        state[col] = 1e-20
+        with pytest.raises(ValueError, match="inactive"):
+            audit(case, state[None])
+
+
+def test_native_ramp():
+    """Compare one native sunrise ramp to a scalar prompt balance."""
+    from scipy.integrate import solve_ivp
+
+    case, history, _ = controls.forcing("linear")
+    history["times_s"] = [0, 300]
+    series = history["series"]
+    series.update(values=series["values"][72:74], qc=[0, 0])
+    peak = series["values"][1]
+    assert peak > 0
+    k = case.scale * 3e-12 * np.exp(-1500 / 275.154)
+
+    def rhs(t, y):
+        no = y[0]
+        light = peak * t / 300 * (20 - no)
+        return [light - k * no * (40 + no), light]
+
+    solution = solve_ivp(
+        rhs, (0, 300), [0.0, 0.0], method="DOP853", rtol=1e-12, atol=1e-14
+    )
+    assert solution.success
+    no, light = solution.y[:, -1]
+    observed = controls.native(case, history)[-1]
+    expected = np.array([no, 20 - no, 40 + no, -no, light, light - no])
+    comparison.agreement(observed[[0, 1, 2, 3, 6, 8]], expected)
+
+
+def test_suffix_dose(tmp_path, monkeypatch):
+    """A correct prefix and endpoint cannot excuse drift in the suffix."""
+    path = tmp_path / "prefix.npz"
+    digest = restart.save(path, CASE, 21600)
+    march = restart._march
+
+    def corrupt(*args):
+        trace = march(*args)
+        trace.states[trace.seconds == 30000, 14] += 0.005
+        return trace
+
+    monkeypatch.setattr(restart, "_march", corrupt)
+    with pytest.raises(ValueError, match="dose"):
+        restart.resume(path, digest, CASE, 21600)

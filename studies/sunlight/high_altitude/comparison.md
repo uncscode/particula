@@ -195,6 +195,22 @@ integration. This tests solver continuation only. It makes no native
 checkpoint or bitwise reproducibility claim. The tests also inject
 corruption, mismatched inputs, clock errors and spurious night production.
 
+Both writer and reader require the canonical Case and the versioned
+half-sine law, including peak, open light interval and zero exterior.
+Every disabled channel must have exactly zero extent. A separately
+retained digest checks file integrity. The producer and code must
+still be trusted. These checks cannot prove that a producer integrated
+every permitted flux correctly.
+
+At every stored and resumed time, compare accumulated dose to
+2 J_peak D sin²(π u / (2D)) / π, with D = 43200 s and u the elapsed
+daylight capped at D. This form avoids subtraction near dawn.
+For interior samples, including cubic dense interpolation, use the
+Radau error scale 10⁻¹¹ + 2 × 10⁻⁹ times the analytic dose (absolute
+plus relative tolerance). Require exact zero through dawn and for
+all-dark controls, relative error ≤10⁻¹² at the split and sunset,
+and unchanged dose and light extent thereafter.
+
 ### Numerical results and native control
 
 In the saved CPU replay (Python 3.12, NumPy 2.3.4, SciPy 1.16.2),
