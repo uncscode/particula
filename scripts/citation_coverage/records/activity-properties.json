@@ -62,6 +62,7 @@
         "get_mole_fraction_from_mass": {"status": "reviewed", "reason": "Normalize component amounts to mole fractions."},
         "get_volume_fraction_from_mass": {"status": "reviewed", "reason": "Normalize component volumes from mass and density."},
         "np.any": {"status": "reviewed", "reason": "Check size or reduce a branch condition."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "Match the species and row shape used for the volume calculation before excluding the water lane."},
         "np.delete": {"status": "reviewed", "reason": "Exclude water from the solute weights, retained mole fractions and dry mass check."},
         "np.divide": {"status": "reviewed", "reason": "Divide with an explicit fallback for zero denominators."},
         "np.full_like": {"status": "reviewed", "reason": "Allocate working arrays or defaults."},
