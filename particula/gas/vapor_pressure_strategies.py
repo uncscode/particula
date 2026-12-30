@@ -41,6 +41,23 @@ def _native_polynomial(law):
     )
 
 
+def _native_hybrid(law):
+    """Check both child implementations without invoking descriptors."""
+    if type(law) is not LiquidClausiusHybridStrategy:
+        return False
+    liquid = vars(law).get("liquid_strategy")
+    clausius = vars(law).get("clausius_strategy")
+    return (
+        type(liquid) is ArblasterLiquidVaporPressureStrategy
+        and type(clausius) is ClausiusClapeyronStrategy
+        and "pure_vapor_pressure" not in vars(liquid)
+        and "pure_vapor_pressure" not in vars(clausius)
+        and vars(type(liquid)).get("pure_vapor_pressure") is _LIQUID_METHOD
+        and vars(type(clausius)).get("pure_vapor_pressure") is _CLAUSIUS_METHOD
+        and get_clausius_clapeyron_vapor_pressure is _CLAUSIUS_HELPER
+    )
+
+
 def _pressure_uses(supplied, result):
     """Identify direct strategies that do not delegate to a single helper."""
     law = supplied["self"]
@@ -62,17 +79,11 @@ def _pressure_uses(supplied, result):
         return
     elif _native_polynomial(law):
         yield "gas.vapor_pressure.liquid_polynomial"
-    elif type(law) is LiquidClausiusHybridStrategy:
+    elif _native_hybrid(law):
         liquid = law.liquid_strategy
         clausius = law.clausius_strategy
         if (
             _native_polynomial(liquid)
-            and type(clausius) is ClausiusClapeyronStrategy
-            and "pure_vapor_pressure" not in vars(liquid)
-            and "pure_vapor_pressure" not in vars(clausius)
-            and vars(type(liquid)).get("pure_vapor_pressure") is _LIQUID_METHOD
-            and vars(type(clausius)).get("pure_vapor_pressure")
-            is _CLAUSIUS_METHOD
             and _positive_real(clausius.latent_heat)
             and _positive_real(clausius.temperature_initial)
             and _positive_real(clausius.pressure_initial)
@@ -689,7 +700,7 @@ class LiquidClausiusHybridStrategy(VaporPressureStrategy):
         self.boiling_point = boiling_point
         self.transition_width = transition_width
 
-    @gas_query(select=_pressure_uses)
+    @gas_query(select=_pressure_uses, check_strategy=_native_hybrid)
     def pure_vapor_pressure(
         self, temperature: Union[float, NDArray[np.float64]]
     ) -> Union[float, NDArray[np.float64]]:
@@ -717,3 +728,4 @@ class LiquidClausiusHybridStrategy(VaporPressureStrategy):
 
 _LIQUID_METHOD = ArblasterLiquidVaporPressureStrategy.pure_vapor_pressure
 _CLAUSIUS_METHOD = ClausiusClapeyronStrategy.pure_vapor_pressure
+_CLAUSIUS_HELPER = get_clausius_clapeyron_vapor_pressure

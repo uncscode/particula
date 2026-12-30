@@ -32,6 +32,18 @@
         "_finite": {"status": "reviewed", "reason": "Reject non-native or non-finite coefficients."}
       }
     },
+    "_native_hybrid": {
+      "decisions": [
+        {"branch": "dispatch check", "status": "no-independent-claim", "reason": "Check the two pressure methods and Clausius helper before and after a direct blend calculation."}
+      ],
+      "calls": {
+        "type": {"status": "reviewed", "reason": "Require the native blend and child types."},
+        "vars": {"status": "reviewed", "reason": "Inspect child and class dictionaries without invoking descriptors."},
+        "vars(law).get": {"status": "reviewed", "reason": "Check the stored component strategies."},
+        "vars(type(liquid)).get": {"status": "reviewed", "reason": "Exclude substitutions of the liquid pressure method."},
+        "vars(type(clausius)).get": {"status": "reviewed", "reason": "Exclude substitutions of the Clausius pressure method."}
+      }
+    },
     "_pressure_uses": {
       "decisions": [
         {"branch": "strategy selection", "status": "no-independent-claim", "reason": "Allow zero for prescribed or tabulated pressures. Require positive fitted pressures and check both native children of the hybrid."}
@@ -41,9 +53,7 @@
         "np.min": {"status": "reviewed", "reason": "Reject negative pressure values."},
         "_native_polynomial": {"status": "reviewed", "reason": "Check the direct or nested liquid law."},
         "np.all": {"status": "reviewed", "reason": "Require strictly increasing temperatures for table interpolation."},
-        "vars": {"status": "reviewed", "reason": "Inspect child and class dictionaries without invoking descriptors."},
-        "vars(type(liquid)).get": {"status": "reviewed", "reason": "Exclude substitutions of the liquid pressure method."},
-        "vars(type(clausius)).get": {"status": "reviewed", "reason": "Exclude substitutions of the Clausius pressure method."},
+        "_native_hybrid": {"status": "reviewed", "reason": "Require a native blend at completion."},
         "_positive_real": {"status": "reviewed", "reason": "Check native positive finite operands without coercing opaque values."},
         "type": {"status": "reviewed", "reason": "Check the concrete input or strategy type."}
       }
