@@ -95,6 +95,53 @@ def test_diagnostic_viscosity_preserves_shear_credit(collect, nested_kernel):
     )
 
 
+@pytest.mark.parametrize("kernel", ["brownian", "shear"])
+def test_diagnostic_shear_preserves_accepted_rate(kernel):
+    """An unrelated shear query during a rate must leave its uses intact."""
+    strategy = (
+        dynamics.BrownianCoagulationStrategy("discrete")
+        if kernel == "brownian"
+        else dynamics.TurbulentShearCoagulationStrategy("discrete", 0.01, 1.2)
+    )
+
+    def step():
+        aerosol = state.__wrapped__()
+        aerosol.particles.population[0, 0] = 1e-310
+        owner = CPUSimulation(
+            aerosol,
+            dynamics.Coagulation(strategy),
+            time_step=0.1,
+            capture_citations=True,
+        )
+        owner.step(0.1)
+        return owner
+
+    events = []
+
+    def diagnostic(message, flag):
+        events.append(message)
+        dynamics.get_turbulent_shear_kernel_st1956_via_system_state(
+            np.array([1e-6]), 0.01, 298.15, 1.2
+        )
+
+    with np.errstate(under="ignore"):
+        control = step()
+    with np.errstate(under="call", call=diagnostic):
+        actual = step()
+    assert "underflow" in events
+    np.testing.assert_array_equal(
+        actual.snapshot().particles.population,
+        control.snapshot().particles.population,
+        strict=True,
+    )
+    expected = control.cite(mode="observed").snapshots()[0].data()["observed"]
+    assert f"coagulation.{kernel}.discrete" in expected
+    assert (
+        actual.cite(mode="observed").snapshots()[0].data()["observed"]
+        == expected
+    )
+
+
 @pytest.mark.parametrize("mode", ["optimized", "reference"])
 def test_diagnostic_viscosity_preserves_brownian_credit(mode):
     """Squaring a tiny collection length triggers one benign underflow."""

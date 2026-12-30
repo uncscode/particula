@@ -439,21 +439,32 @@ def run_supplied_query(parent, *args, **options):
     return result
 
 
+def _nested_shear_query(func, native, args):
+    """Match each shear return to its immediate consumer."""
+    if native is shear._NATIVE_EVALUATE:
+        viscosity = args[2]
+        result = call_unobserved(func, *args)
+        if func is native and _matches("air", viscosity):
+            _remember("shear_evaluation", viscosity, result)
+        return result
+    # A diagnostic query during a rate calculation has no shear
+    # consumer. Keep its intermediates out of the caller's receipt.
+    if _receipt.get() != ("shear_strategy",):
+        return call_unobserved(func, *args)
+    _child_return.set(())
+    if func is not native:
+        return call_unobserved(func, *args)
+    result, uses = _observe_return("shear_pair", func, *args)
+    if uses:
+        _remember("shear_pair", result, target=_child_return, uses=uses)
+    return result
+
+
 def run_shear_query(func, native, radius, dissipation, *inputs):
     """Separate supplied viscosity from the validated air calculation."""
     args = (radius, dissipation, *inputs)
     if current_witness() is not None:
-        # A discarded query in a callback cannot invalidate its caller.
-        # Only the selected native pair can certify the matrix consumed
-        # by the system helper, even if a replacement restores its binding.
-        if func is not native:
-            return call_unobserved(func, *args)
-        if func is shear._NATIVE_EVALUATE:
-            result = call_unobserved(func, *args)
-            if _matches("air", inputs[0]):
-                _remember("shear_evaluation", inputs[0], result)
-            return result
-        return func(*args)
+        return _nested_shear_query(func, native, args)
     if _collection._current() is None:
         return func(*args)
     with _collection.suppress():
@@ -702,11 +713,13 @@ def _observe_return(stage, func, *args, **kwargs):
     child = _child_return.set(())
     standalone = stage == "system" and current_witness() is None
     # Only an admitted shear query or child starts the air-to-kernel chain.
-    if stage == "shear_pair" or (
+    if stage == "shear_pair":
+        receipt = _receipt.set(("shear",))
+    elif (
         stage in ("kernel", "material")
         and type(args[0]) is TurbulentShearCoagulationStrategy
     ):
-        receipt = _receipt.set(("shear",))
+        receipt = _receipt.set(("shear_strategy",))
     else:
         receipt = _receipt.set(("standalone",) if standalone else ())
     token = transport_witness.set(_TransportUse)
@@ -890,8 +903,10 @@ class _TransportUse:
 
     @staticmethod
     def shear_material(system, result):
-        if system is shear._NATIVE_SYSTEM and _matches("shear_pair", result):
-            _remember("material", result)
+        if system is shear._NATIVE_SYSTEM and _matches(
+            "shear_pair", result, target=_child_return
+        ):
+            _remember("material", result, uses=_child_return.get()[-1])
         else:
             _receipt.set(())
 
