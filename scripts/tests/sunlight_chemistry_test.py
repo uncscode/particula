@@ -283,7 +283,8 @@ def test_atom_pulse():
         expected = state[4] * np.exp(-lifetimes) + 20 * light / (
             frequency - light
         ) * (np.exp(-light * solution.t) - np.exp(-lifetimes))
-        assert_allclose(solution.y[4], expected, atol=1e-16, rtol=1e-4)
+        assert_allclose(solution.y[4], expected, atol=1e-12, rtol=0)
+        assert_allclose(solution.y[4], expected, atol=1e-17, rtol=1e-7)
         assert solution.y[4, -1] > 0
         state = solution.y[:, -1]
 

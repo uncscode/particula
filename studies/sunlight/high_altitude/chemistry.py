@@ -158,6 +158,28 @@ def prompt_jacobian(case, time, state):
     return np.vstack((case.net.T @ flux, flux, np.zeros(15)))
 
 
+def _check_dark(case, states, seconds):
+    """Audit the day clock and light counters independently of atom decay."""
+    # Pulse controls have no day clock. After sunset residual atoms may decay.
+    dark = states if not case.peak else states[:0]
+    if seconds is not None:
+        seconds = np.asarray(seconds)
+        if (
+            seconds.shape != (len(states),)
+            or not np.isfinite(seconds).all()
+            or not np.all(seconds[1:] > seconds[:-1])
+            or not np.all((seconds >= 0) & (seconds <= 86400))
+        ):
+            raise ValueError("invalid elapsed clock")
+        if case.peak:
+            dark = states[seconds <= BOUNDARIES[1]]
+        night = states[seconds >= BOUNDARIES[2]][:, [6, 14]]
+        if len(night) and np.any(night != night[0]):
+            raise ValueError("light extent or dose changed after sunset")
+    if np.any(dark[:, [4, 6, 7, 9, 10, 11, 12, 14]]):
+        raise ValueError("nonzero dark production")
+
+
 def audit(case, states, atol=ATOL, *, seconds=None):
     """Reject invalid accepted states and return extrema in ppb and mol."""
     atol = np.asarray(atol, dtype=float)
@@ -182,12 +204,7 @@ def audit(case, states, atol=ATOL, *, seconds=None):
         np.diff(states[:, 6:], axis=0) < -slack[1:]
     ):
         raise ValueError("negative or decreasing gross integral")
-    # Pulse controls have no day clock. After sunset residual atoms may decay.
-    dark = states if not case.peak else states[:0]
-    if case.peak and seconds is not None:
-        dark = states[seconds <= BOUNDARIES[1]]
-    if np.any(dark[:, [4, 6, 7, 9, 10, 11, 12, 14]]):
-        raise ValueError("nonzero dark production")
+    _check_dark(case, states, seconds)
     start = case.initial[:6]
     change = states[:, :6] - start
     expected = extents @ case.net
@@ -274,14 +291,23 @@ def integrate(case, samples=(), *, step=300, tighten=1):
     state = case.initial
     if not np.all(np.isfinite(state) & (state >= 0)):
         raise ValueError("invalid initial inventory")
+    trace = _march(case, samples, state, BOUNDARIES, step, tighten)
+    dose = 86400 * case.peak / pi
+    if abs(trace.states[-1, -1] - dose) > 1e-12 * dose:
+        raise ValueError("photolysis dose mismatch")
+    return trace
+
+
+def _march(case, samples, state, boundaries, step=300, tighten=1):
+    """Advance a contiguous prefix or suffix split at every light edge."""
     atol = ATOL / tighten
 
     def jacobian(time, y):
         return prompt_jacobian(case, time, y)
 
-    times = [np.array([0.0])]
+    times = [np.array([float(boundaries[0])])]
     rows = [state[None, :]]
-    for left, right in zip(BOUNDARIES[:-1], BOUNDARIES[1:], strict=True):
+    for left, right in zip(boundaries[:-1], boundaries[1:], strict=True):
         result = solve_ivp(
             lambda time, y: derivative(case, y, case.light(time)),
             (left, right),
@@ -307,7 +333,4 @@ def integrate(case, samples=(), *, step=300, tighten=1):
     order = seconds.argsort()
     states = np.vstack(rows)[order]
     diagnostics = audit(case, states, atol, seconds=seconds[order])
-    dose = 86400 * case.peak / pi
-    if abs(states[-1, -1] - dose) > 1e-12 * dose:
-        raise ValueError("photolysis dose mismatch")
     return Trace(case, seconds[order], states, diagnostics)
