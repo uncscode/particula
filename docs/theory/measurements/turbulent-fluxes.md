@@ -415,7 +415,7 @@ samples = round(record_length / time_step)
 lag = round(line_delay / time_step)
 spare = 100  # extra readings at each end, 10 s, so that shifts fit
 
-# The model: parts of the flux kept (Equations 10.34.1.5 and 10.34.1.8).
+# Fractions of the flux retained after lag and response losses.
 fast_no_shift = np.exp(-line_delay / eddy_time)
 slow_at_delay = eddy_time / (eddy_time + response_time)
 extra_shift = np.log(2 * slow_at_delay) / (1 / response_time - 1 / eddy_time)

@@ -408,7 +408,7 @@ import numpy as np
 from particula import optics
 from particula.optics.humidity import hydrate_index, subsaturated_growth
 
-# Fine mode of Section 10.23: 1000 per cm³, median diameter 0.20 µm, spread 1.6.
+# Nephelometer fine mode, 1000 per cm³, median diameter 0.20 µm, spread 1.6.
 steps = np.linspace(-5, 6, 400)
 number = 1e9 * np.exp(-(steps**2) / 2) / np.exp(-(steps**2) / 2).sum()  # m⁻³
 dry_radius = 0.10e-6 * 1.6**steps  # m

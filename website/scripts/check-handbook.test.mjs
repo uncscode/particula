@@ -3,7 +3,7 @@ import test from 'node:test';
 import { checkArticle, checkIndexes, inspect } from './check-handbook.mjs';
 
 const route = 'theory/clouds/kohler-activation';
-const article = { title: '6.1 Köhler theory and cloud activation', ids: ['theory-6.1'] };
+const article = { title: 'II.1.1 Köhler theory and cloud activation', ids: ['theory-6.1'] };
 const anchor = '<a id="theory-6.1"></a>';
 const page = content => inspect(`<main><h1>${article.title}</h1>${content}</main>`);
 

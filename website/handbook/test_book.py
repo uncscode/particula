@@ -124,9 +124,9 @@ class EditionTests(unittest.TestCase):
         )
         self.assertIn(TITLE, pages["cover"].find("img").get("alt"))
         guidance = " ".join(pages["copyright"].text_content().split())
-        self.assertIn("edition and the permanent key", guidance)
+        self.assertIn("edition and the section number", guidance)
         self.assertIn(
-            "If the heading has no key, cite the edition and article title.",
+            "For an unnumbered article, cite the edition and article title.",
             guidance,
         )
         self.assertIn(

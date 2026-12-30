@@ -347,7 +347,7 @@ This holds while $r_i$ is constant and much smaller than $\lambda+k_i$, so that 
 from scipy.linalg import expm
 
 for size, back, out, down in zip(diameter, lift_rate, total, settling):
-    # Equation 5.4.3.1 for whole-room counts V*N and A*B, over 1000 h
+    # Balance for whole-room counts V*N and A*B, over 1000 h
     rates = np.array([[-out, back], [down, -back]])
     air, ground = expm(rates * 1000) @ [0, 1]
     exact = -np.log(air + ground) / 1000

@@ -145,3 +145,23 @@ def test_parallel_verification_preserves_section_errors(tmp_path):
     with ProcessPoolExecutor(max_workers=2) as pool:
         result = theory.verify(tmp_path, dist, routes, map_pages=pool.map)
     assert result == expected
+
+
+def test_edition_labels_and_permanent_targets():
+    """Readers see the current locator while links use the source key."""
+    page = "theory/clouds/kohler-activation.md"
+    title = "6.1 Köhler theory and cloud activation"
+    assert theory.display_title(page, title, {"theorySection": True}) == (
+        "II.1.1 Köhler theory and cloud activation"
+    )
+    assert theory.display_title(page, title, {}) == title
+    assert (
+        theory.display_title(theory.TEMPLATE, title, {"theorySection": True})
+        == title
+    )
+    text = HTML.replace(">4.2.", ">I.4.2.").replace(" 4.2.", " I.4.2.")
+    article = BeautifulSoup(text, "html.parser").div
+    assert not theory.check_article(
+        article, "4.2", DATA, MEANINGS, display="I.4.2"
+    )
+    assert check(text)

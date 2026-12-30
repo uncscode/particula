@@ -86,9 +86,9 @@ github.com/uncscode/particula</a></p>
 <p>Particula contributors. <em>{TITLE}.</em>
 {label}. <a href="https://particula.science/theory/">
 https://particula.science/theory/</a></p>
-<p>Cite the edition and the permanent key in the article heading. If the
-heading has no key, cite the edition and article title. Roman numerals in
-the contents may change between editions.
+<p>Cite the edition and the section number in the article heading.
+For an unnumbered article, cite the edition and article title.
+Roman numerals identify parts. Section numbers may change between editions.
 For a specific result, also cite the original research in that section.</p>
 <h2>Sources and credits</h2>
 <p>The <a href="https://github.com/uncscode/particula">

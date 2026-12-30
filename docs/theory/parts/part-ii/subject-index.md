@@ -8,7 +8,7 @@ description: Find a measurement method, instrument or worked example by name or 
 
 [Return to Part III · Aerosol Measurement and Characterization](index.md) or [look up a symbol](index.md#symbols).
 
-Follow **main** for the explanation. A **worked example** follows a calculation or comparison. An **application** uses the method in another setting. The section numbers here follow the handbook outline. Each link opens the relevant passage on a page numbered 10.x.
+Follow **main** for the explanation. A **worked example** follows a calculation or comparison. An **application** uses the method in another setting. The section numbers here follow the handbook outline.
 
 [A](#a) · [B](#b) · [C](#c) · [D](#d) · [E](#e) · [F](#f) · [G](#g) · [H](#h) · [I](#i) · [K](#k) · [L](#l) · [M](#m) · [N](#n) · [O](#o) · [P](#p) · [R](#r) · [S](#s) · [T](#t) · [V](#v) · [W](#w) · [X](#x)
 

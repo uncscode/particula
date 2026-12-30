@@ -613,7 +613,7 @@ $$
 If $D_z$ stays at $D_0$, this is Equation 6.4.3.1. Add these lines to the program of 6.4.2 to print the table of efficiencies above and the shares for shrinking drops. Multiply a share by the tracer below the cloud to get the masses above. That is its concentration times the depth of the layer, here 2 µg m⁻³ times 1 km. For denser particles, pass `density=1770` to `caught` or `collection`.
 
 ```python
-# Continues the program of Section 6.4.2.
+# Continue the drop collection program above.
 def collection(size, drop, density=1000):  # Slinn; diameters in m, kg/m3
     speed = fall_speed(drop)  # m/s
     path = 7.0e-8 * (AIR_T / 283.15) * (9.0e4 / PRESSURE)  # mean free path, m

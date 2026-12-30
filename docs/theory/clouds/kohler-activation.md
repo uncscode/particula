@@ -762,12 +762,12 @@ temperature, pressure = 288.15, 85000.0  # K, Pa
 diffusivity = 2.11e-5 * (temperature / 273.15) ** 1.94 * 101325 / pressure
 conductivity = 0.0249  # W/(m K)
 density = pressure / (287.05 * temperature)  # kg/m³
-# Lengths in m from Equation 6.1.3.10 for full exchange.
+# Vapor and heat transfer lengths in m for full exchange.
 vapor_length = diffusivity * np.sqrt(2 * np.pi / (461.5 * temperature))
 heat_length = conductivity / (density * 1005) * np.sqrt(
     2 * np.pi / (287.05 * temperature)
 )
-# Weight the lengths by the two resistances in Equation 6.1.3.6.
+# Weight the lengths by the vapor and heat resistances.
 full_length = (2.79 * vapor_length + 6.02 * heat_length) / 8.81
 print(f"Full sticking length: {full_length * 1e6:.3f} um")
 print("wet um   D'/D   G'/G   G'/G")

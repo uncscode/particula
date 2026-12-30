@@ -2,7 +2,9 @@
 description: Follow particles from fields, factories, rooms and vehicles to a measurement, and find the symbols and examples used in Part VI.
 ---
 
-# VI · Aerosols and Human Activity
+# Part VI · Aerosols and Human Activity
+
+<a id="vi--aerosols-and-human-activity"></a>
 
 <a id="iv--aerosols-and-human-activity"></a>
 
@@ -37,8 +39,6 @@ After the equation, follow the local filter loop back to the room. A [duct share
 raises a different question. How much dust did it deliver to the second room?
 
 ## Read in chapter order
-
-In the Markdown sources, chapters 17, 18, 19 and 20 correspond to VI.1, VI.2, VI.3 and VI.4 respectively.
 
 - **VI.1 · Agriculture.** Start [above a crop](../../agriculture/canopy-exchange.md#theory-17.1-p1). Rain can move a deposit
   between leaves and soil below the instrument. Follow the spray drops, look

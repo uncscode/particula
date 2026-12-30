@@ -2,7 +2,9 @@
 description: Find definitions, worked examples and applications across agriculture, industry, indoor air and transportation.
 ---
 
-# Index for Part VI · Aerosols and Human Activity
+# Part VI · Subject index
+
+<a id="index-for-part-vi--aerosols-and-human-activity"></a>
 
 <a id="index-for-part-iv--aerosols-and-human-activity"></a>
 

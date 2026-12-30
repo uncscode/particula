@@ -2,7 +2,9 @@
 description: Follow a grain from a cloud or a collecting plate to an orbit or a camera image. Look up the symbols, frames of reference and worked examples in Part VII.
 ---
 
-# VII · Planetary Aerosols and Cosmic Dust
+# Part VII · Planetary Aerosols and Cosmic Dust
+
+<a id="vii--planetary-aerosols-and-cosmic-dust"></a>
 
 <a id="v--planetary-aerosols-and-cosmic-dust"></a>
 

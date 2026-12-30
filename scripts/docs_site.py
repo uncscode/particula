@@ -486,6 +486,8 @@ def prepare_article(page, catalog):
             + f'<a id="{anchor}"></a>\n'
             + text[heading.end() :]
         )
+    # The original title fragment and all theory-* IDs remain permanent.
+    title = docs_theory.display_title(page, title, metadata)
     key = "docs/" + page
     # Present the correction without changing the frozen protocol bytes.
     if key == (
@@ -551,6 +553,9 @@ def prepare():
     topic_graph = docs_topics.require_valid()
     catalog = docs_studies.StudyCatalog.load(ROOT, topic_graph)
     write_catalog(catalog)
+    (SITE / ".cache/handbook-numbers.json").write_text(
+        json.dumps(docs_theory.handbook_numbers())
+    )
     if CONTENT.exists():
         shutil.rmtree(CONTENT)
     CONTENT.mkdir(parents=True)

@@ -1,10 +1,12 @@
 """Check numbered Theory articles and the live contributor template."""
 
+import csv
 import html
 import re
 import unicodedata
 from collections import Counter
-from functools import partial
+from functools import cache, partial
+from pathlib import Path
 from urllib.parse import unquote
 
 import yaml
@@ -16,6 +18,22 @@ PRIVATE = re.compile(
     r"|[a-z]:\\Users\\|<!--\s*(?:private|reviewer-only)\b",
     re.I,
 )
+
+
+@cache
+def handbook_numbers():
+    """Resolve permanent section keys to the current edition's locators."""
+    path = Path(__file__).resolve().parents[1] / "website/handbook/sections.csv"
+    with path.open(encoding="utf-8", newline="") as stream:
+        return {row["key"]: row["january"] for row in csv.DictReader(stream)}
+
+
+def display_title(page, title, metadata):
+    """Keep the contributor example and supplementary readings unmodified."""
+    if not page.startswith("theory/") or not metadata.get("theorySection"):
+        return title
+    permanent, name = title.split(" ", 1)
+    return f"{handbook_numbers()[permanent]} {name}"
 
 
 def registry(guide):
@@ -102,7 +120,7 @@ def check_sources(article):
     return errors
 
 
-def check_addresses(article, section):
+def check_addresses(article, section, display):
     """Check structure after Markdown, links and MathJax have rendered."""
     errors = []
     prefix = "theory-" + section
@@ -130,8 +148,8 @@ def check_addresses(article, section):
     for heading in headings[1:-1]:
         number = heading.get_text(strip=True).split(" ", 1)[0]
         if (
-            not re.fullmatch(re.escape(section) + r"\.\d+", number)
-            or "theory-" + number not in ids
+            not re.fullmatch(re.escape(display) + r"\.\d+", number)
+            or prefix + number.removeprefix(display) not in ids
         ):
             errors.append(f"Check subsection number and anchor {number}")
     return errors
@@ -156,7 +174,7 @@ def check_overview(image, src, index):
     return []
 
 
-def check_figures(article):
+def check_figures(article, section, display):
     """Check opening layout, alternative text and stable figure labels."""
     errors = []
     images = article.select("img")
@@ -172,7 +190,9 @@ def check_figures(article):
         if i < 2:
             errors.extend(check_overview(image, src, i))
         if i >= 2 and marker:
-            label = marker["id"].removeprefix("theory-").replace("-fig", ".")
+            label = display + marker["id"].removeprefix(
+                "theory-" + section
+            ).replace("-fig", ".")
             caption = image.parent.find_next_sibling()
             if not caption or not caption.get_text(strip=True).startswith(
                 "Figure " + label
@@ -182,7 +202,7 @@ def check_figures(article):
     return errors
 
 
-def check_math(article):
+def check_math(article, section, display):
     """Require numbered results and accessible intermediate steps."""
     errors = []
     displays = article.select('mjx-container[display="true"]')
@@ -197,7 +217,9 @@ def check_math(article):
             errors.append("Missing equation anchor before display")
             continue
         key = marker["id"]
-        label = key.removeprefix("theory-").replace("-eq", ".")
+        label = display + key.removeprefix("theory-" + section).replace(
+            "-eq", "."
+        )
         if not p.find("a", href="#" + key, string="Equation " + label):
             errors.append(f"Check self-link for Equation {label}")
     proofs = article.select("details.theory-proof")
@@ -217,11 +239,12 @@ def check_math(article):
     return errors
 
 
-def check_article(article, section, metadata, meanings):
+def check_article(article, section, metadata, meanings, *, display=None):
     """Check the shared public template and sections against one contract."""
-    errors = check_addresses(article, section)
-    errors.extend(check_figures(article))
-    errors.extend(check_math(article))
+    display = display or section
+    errors = check_addresses(article, section, display)
+    errors.extend(check_figures(article, section, display))
+    errors.extend(check_math(article, section, display))
     errors.extend(check_sources(article))
     errors.extend(
         check_symbols(article, metadata.get("theorySymbols"), meanings)
@@ -256,7 +279,9 @@ def check_page(dist, route, text, number, data, meanings):
     )
     if not article:
         return ["Missing shared Theory component"]
-    errors = check_article(article, number, data, meanings)
+    errors = check_article(
+        article, number, data, meanings, display=handbook_numbers().get(number)
+    )
     if has_private_material(text, rendered, article, dist):
         errors.append("Private path or review marker in article or artwork")
     return errors

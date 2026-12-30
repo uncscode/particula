@@ -2,7 +2,9 @@
 description: Find definitions, applications and worked examples for planetary aerosols, cosmic dust, planet-forming disks and airless worlds.
 ---
 
-# Part VII subject index
+# Part VII · Subject index
+
+<a id="part-vii-subject-index"></a>
 
 <a id="part-v-subject-index"></a>
 

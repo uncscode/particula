@@ -22,8 +22,6 @@ Start with two ideas. A number concentration tells you how many particles occupy
 
 **A detour into Part IV.** What if the readings agree? Jump to [IV.3.5](../../measurements/field-closure.md#theory-10.5-p1). In a different synthetic example, two estimates of extinction agree exactly. Trace the air back to the inlet they share to find what both missed.
 
-The comparison in III.1.8 uses both instruments, so section 10.2 follows the sections that introduce them. The key 10.2 stays with the article when the order changes. The Roman numerals show the reading order.
-
 Next, [weigh a filter](../../measurements/filter-gravimetry.md) and ask what share of the mass you can identify. Then [humidify the particles](../../measurements/hygroscopic-growth.md) to see how much their diameters change.
 
 ## Keywords
