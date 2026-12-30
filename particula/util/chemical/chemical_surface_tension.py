@@ -53,6 +53,7 @@ def get_chemical_surface_tension(
         "util.chemical.surface_tension",
         Chemical,
         chemical_identifier,
+        temperature,
         temps,
         result,
     )
@@ -64,7 +65,7 @@ def _evaluate(chemical_identifier, temperature):
     """Isolate conversion and backend calls until the whole grid succeeds."""
     if Chemical is None:
         raise ImportError(
-            "The 'thermo' package is required for vapor pressure calculations."
+            "The 'thermo' package is required for surface tension. "
             'Please install it using pip install "particula[thermo]".'
         )
 

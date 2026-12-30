@@ -2,9 +2,10 @@
 
 from typing import Dict
 
-from particula._citation_guard import seen_marks, unqualified
+from particula._citation_guard import unqualified
 
 from . import thermo_import
+from ._capture import observing
 from .thermo_import import Chemical
 
 
@@ -23,11 +24,7 @@ def get_chemical_stp_properties(identifier: str) -> Dict[str, float]:
         - [Thermo Chemical](https://thermo.readthedocs.io/thermo.chemical.html)
     """
     result = _properties(identifier)
-    if (
-        seen_marks() is not None
-        and Chemical is thermo_import.Chemical
-        and type(identifier) is str
-    ):
+    if observing(identifier) and Chemical is thermo_import._ORIGINAL_CHEMICAL:
         from particula.citations._collection import mark
 
         mark("util.chemical.properties")

@@ -14,6 +14,11 @@ except ImportError:  # pragma: no cover
     CHEMICALS_AVAILABLE = False
     Chemical = None  # type: ignore
 
+# Keep the original providers for attribution when callers replace a lookup.
+_ORIGINAL_CHEMICAL = Chemical
+_ORIGINAL_RESOLVER = CAS_from_any
+_ORIGINAL_DATABASE = get_pubchem_db
+
 __all__ = [
     "Chemical",
     "CAS_from_any",

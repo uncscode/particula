@@ -5,7 +5,7 @@
   "topic": "util/methods.json",
   "imports": [
     "from . import thermo_import",
-    "from particula._citation_guard import seen_marks",
+    "from particula._citation_guard import native_real, seen_marks",
     "from particula.citations._collection import mark",
     "import numpy as np"
   ],
@@ -16,6 +16,28 @@
       ],
       "calls": {}
     },
+    "observing": {
+      "decisions": [
+        {"branch": "identifier", "status": "no-independent-claim", "reason": "Blank input can resolve to a CAS number in some versions. Only nonblank strings can supply evidence."}
+      ],
+      "calls": {
+        "bool": {"status": "reviewed", "reason": "Test the stripped text for content."},
+        "identifier.strip": {"status": "reviewed", "reason": "Discard whitespace only for the evidence check."},
+        "seen_marks": {"status": "reviewed", "reason": "Check for an active collection."},
+        "type": {"status": "reviewed", "reason": "Exclude string subclasses before stripping."}
+      }
+    },
+    "_numeric": {
+      "decisions": [
+        {"branch": "temperature operands", "status": "no-independent-claim", "reason": "Accept native real scalars, numeric arrays and lists or tuples of those values. Boolean, text or opaque inputs can convert to valid temperatures but provide no evidence."}
+      ],
+      "calls": {
+        "_numeric": {"status": "reviewed", "reason": "Inspect nested sequences without invoking conversion hooks."},
+        "all": {"status": "reviewed", "reason": "Require every item to qualify."},
+        "native_real": {"status": "reviewed", "reason": "Recognize supported scalar types."},
+        "type": {"status": "reviewed", "reason": "Exclude custom containers and array subclasses."}
+      }
+    },
     "record_grid": {
       "decisions": [
         {"branch": "common path", "status": "no-independent-claim", "reason": "Credit a nonempty finite grid at positive finite temperatures in K only for the imported backend and an ordinary identifier. An exception or missing result cannot earn a partial grid citation."}
@@ -24,8 +46,8 @@
         "mark": {"status": "reviewed", "reason": "Publish the selected scope to the active owner."},
         "np.all": {"status": "reviewed", "reason": "Require every element to pass."},
         "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
-        "seen_marks": {"status": "reviewed", "reason": "Check for a collection before doing evidence work."},
-        "type": {"status": "reviewed", "reason": "Check the native representation."}
+        "_numeric": {"status": "reviewed", "reason": "Check the original temperature operands."},
+        "observing": {"status": "reviewed", "reason": "Check the collection and identifier."}
       }
     }
   }

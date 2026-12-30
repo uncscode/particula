@@ -10,7 +10,7 @@
   "symbols": {
     "<module>": {
       "decisions": [
-        {"branch": "module setup", "status": "no-independent-claim", "reason": "Bind Thermo and chemicals together or expose unavailable sentinels on ImportError. Importing either library establishes no property use."}
+        {"branch": "module setup", "status": "no-independent-claim", "reason": "Bind Thermo and chemicals together or expose unavailable sentinels on ImportError. Retain the import-time identities for citation checks. Importing either library establishes no property use."}
       ],
       "calls": {}
     }

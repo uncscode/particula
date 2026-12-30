@@ -46,7 +46,7 @@ def get_reduced_value(
         arrA = np.array([1.0, 2.0, 3.0])
         arrB = np.array([2.0, 5.0, 10.0])
         print(get_reduced_value(arrA, arrB))
-        # Output: [0.666..., 1.428..., 2.142...]
+        # Output: [0.666..., 1.428..., 2.307...]
         ```
 
     References:
