@@ -274,3 +274,28 @@ def test_prepared_capture_requires_a_new_step(device):
             assert resumed.process_diagnostics()["number"][0] > 0
     assert not restored.cite().snapshots()
     assert _sink_scope("optimized", device) in _observed(advanced)
+
+
+@pytest.mark.warp
+@pytest.mark.parametrize("survival", ["expected", "binomial"])
+def test_guarded_sphere_omits_geometry(device, survival):
+    """The optimized sphere exits before evaluating a vanished path."""
+    import warp as wp
+
+    from particula.gpu.statistical_loss import WarpStatisticalLoss
+
+    fit = _population(integer=survival == "binomial")
+    owner = WarpStatisticalLoss(fit, device=device)
+    process = WallLoss(_wall_strategies()[0], statistical_survival=survival)
+    gas = wp.array(np.ones((2, 1)), device=device)
+    # A numerical boundary case only. The molecular path rounds to zero.
+    with citations.collect() as run:
+        sink = owner.step(process, 1e-100, 1e300, 1.0, gas_concentration=gas)
+        wp.synchronize_device(device)
+    np.testing.assert_array_equal(sink["number"], 0.0)
+    np.testing.assert_array_equal(owner.to_cpu().population, fit.population)
+    assert _observed(run) == {
+        f"loss.statistical.{survival}",
+        _sink_scope("optimized", device),
+    }
+    assert "Crump1981Deposition" not in run.cite().data()["works"]

@@ -21,7 +21,7 @@ share the following scientific decisions.
 | --- | --- |
 | Positive dilution frequency, nonempty gas matrix | `gas_survival` applies exponential decay to kg/m³ even when particle counts are random. Reuse `dilution.decay`. The frequency is supplied. |
 | Positive dilution frequency, live expected counts | The same factor scales counts at fixed volume. Above depth 700, attenuation can use the logarithm of the amount. Binomial thinning alone does not return the deterministic concentration. |
-| Live neutral wall calculation | Reuse `wall.spherical`, `wall.rectangular` or `wall.cylindrical` from the translated input geometry. For a cylinder of radius R the two box widths are 2R, so the side term contains 1/R. Charged and coupled configurations lack a per-member witness for the electric branch. |
+| Live neutral wall calculation | Reuse `wall.spherical`, `wall.rectangular` or `wall.cylindrical` from the translated input geometry. For the optimized sphere, require a positive removal because `_spherical_wall_rate_fast` can return zero before evaluating the law. Valid zero-removal steps are indistinguishable here. For a cylinder of radius R the two box widths are 2R, so the side term contains 1/R. Charged and coupled configurations lack a per-member witness for the electric branch. |
 | Positive removed count or finite positive survivor minimum | The accepted particle inventory selects `loss.statistical.expected` or `loss.statistical.binomial`. An extinct population still counts on the step that removed it. Padding, zero and the fused kernel's positive infinity sentinel supply no evidence. |
 | Reference inventory | `reduce_sink` loops over slots per box and field. Select `loss.statistical.sink.serial.cpu` or `.cuda` according to the bound Warp device. Different fields can run in parallel. |
 | Optimized inventory | Expected dilution and the field-free, uncharged spherical kernel fuse the update with the sink. Other branches use `reduce_sink_tiled`. CUDA uses Warp tile sums and minima in both paths (`loss.statistical.sink.tiled.cuda`). Warp CPU selects `loss.statistical.sink.optimized.cpu`, pending implementation evidence. |
@@ -43,6 +43,23 @@ helper, synchronize the selected device and dispatch the native process
 after an unavailable Warp request. Only the standalone CPU helper records
 decay. Native statistical execution, including explicit CPU fallback, has
 no observations yet.
+
+## Source coverage independent of device execution
+
+The following are candidate physical references, never automatic additions
+to a device report. “Pending” means the method is registered without a
+verified source. “Unverified” means this inventory did not establish a
+specific source for the branch. This distinction also applies when another
+backend has already documented the physical model.
+
+| Branch | Existing catalog evidence | Outstanding source review |
+| --- | --- | --- |
+| Air and particle transport | `gas.viscosity.sutherland`, `gas.mean_free_path`, `particle.transport.knudsen`, `particle.transport.slip`, `particle.transport.mobility`, `particle.transport.friction` and `particle.transport.mean_thermal_speed` carry reviewed uses. | Device-specific Debye quadrature, series and Chebyshev approximations, hyperbolic limits and the κ barrier search remain unverified. A transport law does not establish the algorithm for its limiting cases. |
+| Wall loss and dilution | The three neutral shapes and `dilution.decay` above have sources. `dilution.exchange` requires an actual flow-to-volume calculation. | `wall.charged`, `wall.coupled` and whole-slot `wall.resolved` remain pending. |
+| Collision rates | `coagulation.brownian.collection` and `coagulation.brownian.kernel` cover physical terms. `particle.coulomb.potential`, `particle.coulomb.kinetic`, `particle.coulomb.continuum` and `coagulation.charged.hard_sphere` have sources. | `coagulation.charged.cutoff` is pending. Device table interpolation, optimized pair reuse, subcycling and statistical event sampling remain unverified. |
+| Thermodynamics and growth | `gas.vapor_pressure.buck.ice`, `gas.vapor_pressure.buck.liquid`, `gas.thermal_conductivity` and `activity.kappa` have sources for their own assumptions. | `gas.vapor_pressure.constant` is pending. The four-step coupled limiter, weighted node update and device heat reductions have no verified implementation source here. |
+| Birth and exchange | `nucleation.activation`, `nucleation.kinetic` and the linear balance `particle.statistical.exchange` have sources. | `nucleation.demand`, `nucleation.resolved`, `nucleation.statistical`, `particle.statistical.exchange.network` and `particle.statistical.exchange.parcel` remain pending. Device resampling and regrouping are unverified. |
+| Other device algorithms | For ion fits versus mobility, accepted RK23 versus ROS3 stages, and Mie versus shortwave calculations, compare the corresponding CPU attribution before reuse. | No implementation source verified here for conditioned ion tables, omitted bounds, parcel solves or replay, optical recurrences, adjoints, retrieval and layer adding. |
 
 ## Remaining backend gaps
 
