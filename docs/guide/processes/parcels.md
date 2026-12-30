@@ -724,7 +724,25 @@ give kg per cell, while gas density times cell volume gives kg per gas lane.
 `unpack` scales cell counts to the target sample volume, divides occupied-bin
 mass by cell counts, and retains the template mass coordinates in empty bins.
 [Air volumes in particle studies](../migration/v0.4.0/index.md)
+
 Supply `Uptake` for first-order transfer of a named gas into an occupied bin.
+`GridRun` completes all transport substeps, then applies uptake once over
+the full forcing interval in each cell where the bin is now occupied.
+
+Consider three equal cells in a row with 8 mg of gas on the left and
+seed particles on the right. During each of two 1.5 s transport substeps,
+neighboring cells exchange a quarter of their volume. The first seeds
+reach the left cell on the second substep. Uptake still acts on the 5 mg
+of gas remaining there for the full 3 s. With a 3 s uptake half-life,
+2.5 mg of gas remains in the left cell.
+
+Automatic substeps keep transport stable, but splitting transport and
+uptake can still introduce large errors. Fresh gas entering
+through an open boundary late in the interval can undergo a full interval
+of uptake. Repeat the same physical duration with shorter forcing intervals
+and compare the change in your quantity of interest, such as final gas
+mass in the inlet cell, with your accuracy target.
+
 Prescribed humidity belongs to the flow. For resolved grains, `Release`
 takes a native particle record, a terminal slip speed in m/s, and a launch
 interval. An interval of -1 starts airborne. Grid cells have stable row IDs
