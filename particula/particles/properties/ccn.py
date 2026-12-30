@@ -5,6 +5,15 @@ from operator import index
 
 import numpy as np
 
+from particula._citation_guard import native_real
+from particula.particles._property_citations import (
+    activation_uses,
+    checked,
+    observing,
+    property_query,
+    require_native,
+    select,
+)
 from particula.particles.properties.kappa_kohler import (
     get_kappa_kohler_critical_dry_diameter,
 )
@@ -76,7 +85,7 @@ class CCNConfig:
     @property
     def kelvin_temperature_product(self):
         """Return A times T in m K for constant water properties."""
-        return 2 * get_kelvin_radius(
+        return 2 * checked(get_kelvin_radius, _KELVIN)(
             self.surface_tension, self.water_density, self.water_molar_mass, 1.0
         )
 
@@ -125,6 +134,21 @@ class CCNResult:
     critical_dry_diameter: np.ndarray
 
 
+def _spectrum_uses(seed, common, config, kappa):
+    """Distinguish a returned common threshold from empty mixed padding."""
+    if np.any(seed):
+        select("particle.activation.ccn")
+    elif common is None:
+        return
+    if config.kelvin_diameter is None:
+        select("particle.activation.kelvin_length")
+    if common is not None:
+        activation_uses(common)
+    else:
+        select("particle.activation.mixing")
+        activation_uses(kappa[seed])
+
+
 def _evaluate(
     masses,
     population,
@@ -135,6 +159,15 @@ def _evaluate(
     config,
     fixed=None,
 ):
+    if observing():
+        require_native(
+            type(config) is CCNConfig
+            and all(
+                native_real(v) for v in (masses, population, volume, density)
+            )
+            and (config.kelvin_diameter is not None or native_real(temperature))
+            and fixed is None
+        )
     boxes, slots, materials = masses.shape
     common, length = config.bind(boxes, materials, distribution)
     if length is None:
@@ -146,11 +179,12 @@ def _evaluate(
     seed = (population > 0) & (dry > 0)
     diameter = np.cbrt(dry * (6.0 / np.pi))
     ratios = np.asarray(config.saturation_ratios)
+    kappa = None
     if fixed is not None:
         critical = fixed
         threshold = fixed[:, None, :]
     elif common is not None:
-        critical = get_kappa_kohler_critical_dry_diameter(
+        critical = checked(get_kappa_kohler_critical_dry_diameter, _THRESHOLD)(
             common[:, None], ratios, length[:, None]
         )
         threshold = np.asarray(critical)[:, None, :]
@@ -163,9 +197,9 @@ def _evaluate(
         )
         kappa = fractions @ np.asarray(config.material_kappa)
         threshold = np.full((boxes, slots, len(ratios)), np.nan)
-        threshold[seed] = get_kappa_kohler_critical_dry_diameter(
-            kappa[seed][:, None], ratios, length[np.nonzero(seed)[0], None]
-        )
+        threshold[seed] = checked(
+            get_kappa_kohler_critical_dry_diameter, _THRESHOLD
+        )(kappa[seed][:, None], ratios, length[np.nonzero(seed)[0], None])
         critical = threshold
     # Admit ties within 32 float64 epsilons to accommodate backend rounding
     # of the dry-volume cube root and stationary-point solve.
@@ -177,9 +211,12 @@ def _evaluate(
         raise FloatingPointError(
             "CCN number concentration outside float64 range"
         )
+    if observing():
+        _spectrum_uses(seed, common, config, kappa)
     return CCNResult(number, np.asarray(critical))
 
 
+@property_query(spectrum=True)
 def evaluate_ccn(state, config: CCNConfig) -> CCNResult:
     """Evaluate CCN number [m⁻³] and dry thresholds [m] on a snapshot.
 
@@ -216,6 +253,7 @@ def _sample_state(state, config, fixed):
     )
 
 
+@property_query(spectrum=True)
 def evaluate_ccn_history(history, config: CCNConfig) -> CCNResult:
     """Evaluate a saved native history on a new saturation grid.
 
@@ -256,3 +294,7 @@ def evaluate_ccn_history(history, config: CCNConfig) -> CCNResult:
         np.stack([row.equilibrium_ccn_number_concentration for row in rows]),
         np.stack([row.critical_dry_diameter for row in rows]),
     )
+
+
+_THRESHOLD = get_kappa_kohler_critical_dry_diameter
+_KELVIN = get_kelvin_radius

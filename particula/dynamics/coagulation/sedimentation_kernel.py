@@ -22,6 +22,7 @@ from numbers import Real
 import numpy as np
 from numpy.typing import NDArray
 
+from particula._citation_guard import unqualified
 from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity
 from particula.gas.properties.mean_free_path import _unobserved_path
 from particula.particles.properties.knudsen_number_module import (
@@ -255,6 +256,7 @@ def _drag_speeds(
     return np.atleast_1d(speed)
 
 
+@unqualified
 @validate_inputs({"temperature": "positive", "pressure": "positive"})
 def get_sedimentation_kernel_sp2016_via_system_state(
     particle_radius: NDArray[np.float64],

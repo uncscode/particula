@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "module": "particula/particles/properties/kappa_kohler.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "particle-transport/methods.json",
+  "imports": [
+    "from numpy.typing import ArrayLike, NDArray",
+    "from particula.particles._property_citations import activation_uses, property_query",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "support", "status": "no-independent-claim", "reason": "Bind the CPU helpers and decorators. Importing this module records no calculation."}
+      ],
+      "calls": {}
+    },
+    "_log_activity_penalty": {
+      "decisions": [
+        {"branch": "support", "status": "no-independent-claim", "reason": "Evaluate the log activity contribution without overflowing the exponential."}
+      ],
+      "calls": {
+        "np.expm1": {"status": "reviewed", "reason": "Preserve precision for a small exponential increment."},
+        "np.log": {"status": "reviewed", "reason": "Take the natural logarithm."},
+        "np.logaddexp": {"status": "reviewed", "reason": "Evaluate a sum in log space."}
+      }
+    },
+    "_peak": {
+      "decisions": [
+        {"branch": "support", "status": "no-independent-claim", "reason": "Bisect the log-coordinate stationary condition for the inverse dry threshold."}
+      ],
+      "calls": {
+        "_log_activity_penalty": {"status": "reviewed", "reason": "Delegate to the reviewed _log_activity_penalty branch in this module."},
+        "np.exp": {"status": "reviewed", "reason": "Convert from logarithmic coordinates."},
+        "np.expm1": {"status": "reviewed", "reason": "Preserve precision for a small exponential increment."},
+        "np.log": {"status": "reviewed", "reason": "Take the natural logarithm."},
+        "np.logaddexp": {"status": "reviewed", "reason": "Evaluate a sum in log space."},
+        "np.where": {"status": "reviewed", "reason": "Select the appropriate numerical branch elementwise."},
+        "range": {"status": "reviewed", "reason": "Use a fixed iteration budget for bisection."}
+      }
+    },
+    "_threshold_scale": {
+      "decisions": [
+        {"branch": "support", "status": "no-independent-claim", "reason": "For κ above 18 + √288 compare both candidate maxima. Bisection and endpoint handling are local numerical choices."}
+      ],
+      "calls": {
+        "_peak": {"status": "reviewed", "reason": "Delegate to the reviewed _peak branch in this module."},
+        "np.any": {"status": "reviewed", "reason": "Detect a represented branch or invalid lane."},
+        "np.full_like": {"status": "reviewed", "reason": "Initialize the upper bisection bound for each κ."},
+        "np.log": {"status": "reviewed", "reason": "Take the natural logarithm."},
+        "np.maximum": {"status": "reviewed", "reason": "Retain the larger operand at the specified numerical boundary."},
+        "np.sqrt": {"status": "reviewed", "reason": "Evaluate the square root in the reviewed formula."}
+      }
+    },
+    "get_kappa_kohler_critical_dry_diameter": {
+      "decisions": [
+        {"branch": "kelvin limit", "status": "mapped", "scope": "particle.activation.kelvin_limit", "reason": "At zero κ a wettable insoluble seed reaches the Kelvin limit at its dry size."},
+        {"branch": "kohler", "status": "mapped", "scope": "particle.activation.kohler", "reason": "For positive κ use the maximum of the full constant-κ equilibrium curve. The supplied Kelvin diameter in m does not establish its calculation."},
+        {"branch": "inverse threshold", "status": "no-independent-claim", "reason": "Return the critical dry diameter in m for S > 1. At κ = 0 use A/log S. Reject nonrepresentable thresholds."}
+      ],
+      "calls": {
+        "FloatingPointError": {"status": "reviewed", "reason": "Reject a nonrepresentable output."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input before publishing a use."},
+        "_threshold_scale": {"status": "reviewed", "reason": "Delegate to the reviewed _threshold_scale branch in this module."},
+        "activation_uses": {"status": "reviewed", "reason": "Separate zero and positive κ on represented lanes."},
+        "float": {"status": "reviewed", "reason": "Return a scalar or normalize a configuration value."},
+        "inputs.append": {"status": "reviewed", "reason": "Retain validated arrays in parameter order."},
+        "np.all": {"status": "reviewed", "reason": "Require the condition across the array."},
+        "np.any": {"status": "reviewed", "reason": "Detect a represented branch or invalid lane."},
+        "np.array": {"status": "reviewed", "reason": "Create a writable numeric result even for scalar operands."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare the numerical array for the reviewed operation."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "Align the inputs without changing their units."},
+        "np.errstate": {"status": "reviewed", "reason": "Use the local floating-point error policy."},
+        "np.iscomplexobj": {"status": "reviewed", "reason": "Reject non-real inputs before conversion."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check for nonfinite values."},
+        "np.log": {"status": "reviewed", "reason": "Take the natural logarithm."},
+        "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."}
+      }
+    }
+  }
+}

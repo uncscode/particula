@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "module": "particula/particles/properties/inertia_time.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "particle-transport/methods.json",
+  "imports": [
+    "from numpy.typing import NDArray",
+    "from particula.particles._property_citations import property_query",
+    "from particula.util.validate_inputs import validate_inputs",
+    "from typing import Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "support", "status": "no-independent-claim", "reason": "Bind the CPU helpers and decorators. Importing this module records no calculation."}
+      ],
+      "calls": {}
+    },
+    "get_particle_inertia_time": {
+      "decisions": [
+        {"branch": "inertia", "status": "mapped", "scope": "particle.transport.inertia", "reason": "Compute the no-slip spherical response time in seconds from radius, density ratio and kinematic viscosity. Neither slip nor a drag correction runs."}
+      ],
+      "calls": {
+        "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."},
+        "validate_inputs": {"status": "reviewed", "reason": "Validate physical operands before arithmetic."}
+      }
+    }
+  }
+}

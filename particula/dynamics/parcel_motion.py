@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 import warp as wp
 
+from particula._citation_guard import unqualified
 from particula.dynamics.parcel import RD
 from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity
 from particula.gpu.kernels.parcel_motion import arrivals, displace
@@ -163,6 +164,7 @@ def _destination(cluster, cell, axis, sign, x, boxes, periodic=False):
     return min(candidates) if candidates else None, face
 
 
+@unqualified
 def _initial_motion(
     state, boxes, air_velocity, mesh, capacity, temperature, pressure
 ):

@@ -1,0 +1,184 @@
+{
+  "schema_version": 1,
+  "module": "particula/particles/properties/settling_velocity.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "particle-transport/methods.json",
+  "imports": [
+    "from math import log",
+    "from numpy.typing import NDArray",
+    "from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity",
+    "from particula.gas.properties.kinematic_viscosity import _unobserved_conversion as get_kinematic_viscosity",
+    "from particula.gas.properties.mean_free_path import _unobserved_path",
+    "from particula.particles._property_citations import AIR, checked, observing, positive_intermediates, property_query, select",
+    "from particula.particles.properties.knudsen_number_module import get_knudsen_number",
+    "from particula.particles.properties.reynolds_number import get_particle_reynolds_number",
+    "from particula.particles.properties.slip_correction_module import get_cunningham_slip_correction",
+    "from particula.util.constants import STANDARD_GRAVITY",
+    "from particula.util.validate_inputs import validate_inputs",
+    "from scipy.optimize import brentq, fminbound",
+    "from typing import Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "consumers", "status": "outside-scope", "reason": "Direct completed scalar and NumPy queries only. Device paths, parcel motion, sedimentation kernels, turbulent DNS, wall strategies and automatic process capture require separate evidence."}
+      ],
+      "calls": {}
+    },
+    "_shape_factor": {
+      "decisions": [
+        {"branch": "support", "status": "no-independent-claim", "reason": "Check finite scalar or vector drag ratios ≥ 1 before and after float64 conversion."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input before publishing a use."},
+        "float": {"status": "reviewed", "reason": "Return a scalar or normalize a configuration value."},
+        "np.all": {"status": "reviewed", "reason": "Require the condition across the array."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare the numerical array for the reviewed operation."},
+        "np.errstate": {"status": "reviewed", "reason": "Use the local floating-point error policy."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check for nonfinite values."},
+        "np.ma.is_masked": {"status": "reviewed", "reason": "Require an explicit shape factor for each bin."},
+        "type": {"status": "reviewed", "reason": "Require an exact native type."}
+      }
+    },
+    "_bin_factor": {
+      "decisions": [
+        {"branch": "support", "status": "no-independent-claim", "reason": "Match the final bin axis or extract the single scalar factor."}
+      ],
+      "calls": {
+        "_shape_factor": {"status": "reviewed", "reason": "Delegate to the reviewed _shape_factor branch in this module."},
+        "float": {"status": "reviewed", "reason": "Return a scalar or normalize a configuration value."},
+        "isinstance": {"status": "reviewed", "reason": "Distinguish supported input representations."}
+      }
+    },
+    "_scale_stokes": {
+      "decisions": [
+        {"branch": "support", "status": "no-independent-claim", "reason": "Unity preserves the original dtype and speed."},
+        {"branch": "shape", "status": "mapped", "scope": "particle.transport.shape", "reason": "A supplied nonunity ratio divides the creeping speed. Keeping that multiplier at finite Re is an assumption."}
+      ],
+      "calls": {
+        "_bin_factor": {"status": "reviewed", "reason": "Delegate to the reviewed _bin_factor branch in this module."},
+        "np.all": {"status": "reviewed", "reason": "Require the condition across the array."},
+        "np.shape": {"status": "reviewed", "reason": "Check the final bin axis of the Stokes result."},
+        "type": {"status": "reviewed", "reason": "Require an exact native type."}
+      }
+    },
+    "get_particle_settling_velocity": {
+      "decisions": [
+        {"branch": "stokes", "status": "mapped", "scope": "particle.transport.stokes", "reason": "Use radius, density difference, gravity, viscosity and supplied slip for speed in m/s. No evidence for a slip fit from the input alone."},
+        {"branch": "shape", "status": "mapped", "scope": "particle.transport.shape", "reason": "A supplied nonunity ratio divides the creeping speed. Keeping that multiplier at finite Re is an assumption."}
+      ],
+      "calls": {
+        "checked": {"status": "reviewed", "reason": "Check the actual helper binding at dispatch, including self-restoring replacements."},
+        "checked(_scale_stokes, _SCALE)": {"status": "reviewed", "reason": "Apply the supplied drag ratio only if needed."},
+        "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."},
+        "validate_inputs": {"status": "reviewed", "reason": "Validate physical operands before arithmetic."}
+      }
+    },
+    "get_particle_settling_velocity_via_inertia": {
+      "decisions": [
+        {"branch": "supplied inertia", "status": "mapped", "scope": "particle.transport.supplied_inertia", "reason": "Scale the caller’s time by gravity and slip, with no buoyancy term or terminal-speed search. Even a value equal to the Stokes time supplies no evidence of computing it."},
+        {"branch": "reynolds", "status": "mapped", "scope": "particle.transport.reynolds", "reason": "Use diameter 2r and a relative speed with supplied or converted kinematic viscosity in m²/s."},
+        {"branch": "schiller naumann", "status": "mapped", "scope": "particle.transport.schiller_naumann", "reason": "Apply the 1 + 0.15 Re^0.687 multiplier at the specified relative speed, independently of how inertia was obtained."},
+        {"branch": "shape", "status": "mapped", "scope": "particle.transport.shape", "reason": "A supplied nonunity ratio divides the creeping speed. Keeping that multiplier at finite Re is an assumption."}
+      ],
+      "calls": {
+        "checked": {"status": "reviewed", "reason": "Check the actual helper binding at dispatch, including self-restoring replacements."},
+        "checked(_scale_stokes, _SCALE)": {"status": "reviewed", "reason": "Apply the supplied drag ratio only if needed."},
+        "checked(get_particle_reynolds_number, _REYNOLDS)": {"status": "reviewed", "reason": "Compute diameter-based Re."},
+        "positive_intermediates": {"status": "reviewed", "reason": "Require finite positive values throughout this chain."},
+        "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."},
+        "validate_inputs": {"status": "reviewed", "reason": "Validate physical operands before arithmetic."}
+      }
+    },
+    "get_particle_settling_velocity_via_system_state": {
+      "decisions": [
+        {"branch": "knudsen", "status": "mapped", "scope": "particle.transport.knudsen", "reason": "The air path in metres is divided by radius in metres, equivalent to twice that path over diameter."},
+        {"branch": "slip", "status": "mapped", "scope": "particle.transport.slip", "reason": "Evaluate the Davies fit at the resulting Kn. Reuse the existing gas viscosity and path defaults, including air molar mass."},
+        {"branch": "stokes", "status": "mapped", "scope": "particle.transport.stokes", "reason": "Use calculated viscosity and slip and default zero fluid density in the speed balance. Neither inertia nor a finite-Re law runs."},
+        {"branch": "shape", "status": "mapped", "scope": "particle.transport.shape", "reason": "A supplied nonunity ratio divides the creeping speed. Keeping that multiplier at finite Re is an assumption."}
+      ],
+      "calls": {
+        "checked": {"status": "reviewed", "reason": "Check the actual helper binding at dispatch, including self-restoring replacements."},
+        "checked(_unobserved_path, _PATH)": {"status": "reviewed", "reason": "Use the same viscosity in the air mean free path."},
+        "checked(_unobserved_viscosity, _VISCOSITY)": {"status": "reviewed", "reason": "Use Sutherland viscosity with air defaults."},
+        "checked(get_cunningham_slip_correction, _SLIP)": {"status": "reviewed", "reason": "Apply the Davies fit to the computed Knudsen number."},
+        "checked(get_knudsen_number, _KNUDSEN)": {"status": "reviewed", "reason": "Divide mean free path by radius."},
+        "checked(get_particle_settling_velocity, _STOKES)": {"status": "reviewed", "reason": "Use the Stokes balance for the returned speed or solver scale."},
+        "positive_intermediates": {"status": "reviewed", "reason": "Require finite positive values throughout this chain."},
+        "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."}
+      }
+    },
+    "get_particle_settling_velocity_with_drag": {
+      "decisions": [
+        {"branch": "stokes", "status": "mapped", "scope": "particle.transport.stokes", "reason": "Every bin uses the Stokes speed for scaling or the search bound. Below the configured standard threshold return it directly."},
+        {"branch": "reynolds", "status": "mapped", "scope": "particle.transport.reynolds", "reason": "Use diameter 2r and a relative speed with supplied or converted kinematic viscosity in m²/s."},
+        {"branch": "shape", "status": "mapped", "scope": "particle.transport.shape", "reason": "A supplied nonunity ratio divides the creeping speed. Keeping that multiplier at finite Re is an assumption."},
+        {"branch": "dense", "status": "pending", "scope": "particle.transport.dense", "reason": "The dense root retains slip, omits buoyancy and rejects Re above 1000. The root finder itself is unverified."},
+        {"branch": "schiller naumann", "status": "mapped", "scope": "particle.transport.schiller_naumann", "reason": "Dense mode solves the implicit speed ratio with this multiplier even below the standard switch."},
+        {"branch": "gas conversion", "status": "no-independent-claim", "reason": "Convert supplied dynamic viscosity and fluid density to ν. Credit only the gas kinematic conversion. Abort the whole vector on rejection."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input before publishing a use."},
+        "_bin_factor": {"status": "reviewed", "reason": "Delegate to the reviewed _bin_factor branch in this module."},
+        "_select_standard_drag": {"status": "reviewed", "reason": "Delegate to the reviewed _select_standard_drag branch in this module."},
+        "abs": {"status": "reviewed", "reason": "Use speed or Reynolds magnitude for the switch and interval."},
+        "checked": {"status": "reviewed", "reason": "Check the actual helper binding at dispatch, including self-restoring replacements."},
+        "checked(brentq, _BRENT)": {"status": "unindexed", "reason": "SciPy solves the dense speed ratio. Implementation attribution remains open."},
+        "checked(fminbound, _MINIMIZE)": {"status": "unindexed", "reason": "SciPy minimizes the force-balance speed mismatch. Implementation attribution remains open."},
+        "checked(get_kinematic_viscosity, _KINEMATIC)": {"status": "reviewed", "reason": "Divide dynamic viscosity by fluid density."},
+        "checked(get_particle_reynolds_number, _REYNOLDS)": {"status": "reviewed", "reason": "Compute diameter-based Re."},
+        "checked(get_particle_settling_velocity, _STOKES)": {"status": "reviewed", "reason": "Use the Stokes balance for the returned speed or solver scale."},
+        "float": {"status": "reviewed", "reason": "Return a scalar or normalize a configuration value."},
+        "isinstance": {"status": "reviewed", "reason": "Distinguish supported input representations."},
+        "it.iternext": {"status": "reviewed", "reason": "Advance the broadcast iterator by one particle bin."},
+        "it[0].item": {"status": "reviewed", "reason": "Extract the current bin value for the scalar solve."},
+        "it[1].item": {"status": "reviewed", "reason": "Extract the current bin value for the scalar solve."},
+        "it[2].item": {"status": "reviewed", "reason": "Extract the current bin value for the scalar solve."},
+        "it[3].item": {"status": "reviewed", "reason": "Extract the current bin value for the scalar solve."},
+        "max": {"status": "reviewed", "reason": "Choose a search bound or the higher candidate peak."},
+        "min": {"status": "reviewed", "reason": "Bound the scaled tolerance of the dense solve."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "Align the inputs without changing their units."},
+        "np.nditer": {"status": "reviewed", "reason": "Visit the broadcast particle bins in order."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Initialize the output or mask with the input shape."},
+        "observing": {"status": "reviewed", "reason": "Skip evidence work when collection is absent or masked."},
+        "positive_intermediates": {"status": "reviewed", "reason": "Require finite positive values throughout this chain."},
+        "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."},
+        "select": {"status": "reviewed", "reason": "Stage only the selected branch in this direct query."},
+        "validate_inputs": {"status": "reviewed", "reason": "Validate physical operands before arithmetic."},
+        "velocities.item": {"status": "reviewed", "reason": "Extract the only element of a scalar solve."}
+      }
+    },
+    "_select_standard_drag": {
+      "decisions": [
+        {"branch": "drag balance", "status": "mapped", "scope": "particle.transport.drag_balance", "reason": "Use the regime at the returned speed, excluding discarded minimizer probes. A finite return does not certify convergence."}
+      ],
+      "calls": {
+        "select": {"status": "reviewed", "reason": "Stage only the selected branch in this direct query."}
+      }
+    },
+    "_drag_coefficient": {
+      "decisions": [
+        {"branch": "creeping drag", "status": "mapped", "scope": "particle.transport.creeping_drag", "reason": "Use 24/Re through 0.2. Zero has an infinite guard and is excluded by positive velocity validation."},
+        {"branch": "drag transition", "status": "pending", "scope": "particle.transport.drag_transition", "reason": "Join endpoint forces on logarithmic axes for 0.2 < Re < 1."},
+        {"branch": "schiller naumann", "status": "mapped", "scope": "particle.transport.schiller_naumann", "reason": "Use nonlinear sphere drag for 1 ≤ Re < 1000."},
+        {"branch": "drag plateau", "status": "mapped", "scope": "particle.transport.drag_plateau", "reason": "Set C_d = 0.44 from Re = 1000 in standard mode."}
+      ],
+      "calls": {
+        "log": {"status": "reviewed", "reason": "Calculate the log-log interpolation slope."}
+      }
+    },
+    "_velocity_mismatch": {
+      "decisions": [
+        {"branch": "drag balance", "status": "mapped", "scope": "particle.transport.drag_balance", "reason": "Minimize squared speed error with buoyancy and shape. Slip enters the upper bound only."},
+        {"branch": "reynolds", "status": "mapped", "scope": "particle.transport.reynolds", "reason": "Use diameter 2r and a relative speed with supplied or converted kinematic viscosity in m²/s."}
+      ],
+      "calls": {
+        "checked": {"status": "reviewed", "reason": "Check the actual helper binding at dispatch, including self-restoring replacements."},
+        "checked(_drag_coefficient, _DRAG)": {"status": "reviewed", "reason": "Evaluate the piecewise coefficient at the trial Reynolds number."},
+        "checked(get_particle_reynolds_number, _REYNOLDS)": {"status": "reviewed", "reason": "Compute diameter-based Re."},
+        "np.sqrt": {"status": "reviewed", "reason": "Evaluate the square root in the reviewed formula."}
+      }
+    }
+  }
+}

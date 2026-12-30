@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "module": "particula/particles/properties/aerodynamic_size.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "particle-transport/methods.json",
+  "imports": [
+    "from numpy.typing import NDArray",
+    "from particula.particles._property_citations import observing, property_query, require_native",
+    "from particula.util.validate_inputs import validate_inputs",
+    "from typing import Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "support", "status": "no-independent-claim", "reason": "Bind the CPU helpers and decorators. Importing this module records no calculation."}
+      ],
+      "calls": {
+        "AERODYNAMIC_SHAPE_FACTOR_DICT.copy": {"status": "reviewed", "reason": "Retain the reviewed ratios independently of the mutable public table."}
+      }
+    },
+    "get_aerodynamic_length": {
+      "decisions": [
+        {"branch": "aerodynamic length", "status": "mapped", "scope": "particle.transport.aerodynamic_length", "reason": "Scale a volume-equivalent length by the square root of the density and slip ratios divided by χ. Both slip factors are supplied, even if equal. No settling or drag solver runs."}
+      ],
+      "calls": {
+        "np.sqrt": {"status": "reviewed", "reason": "Evaluate the square root in the reviewed formula."},
+        "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."},
+        "validate_inputs": {"status": "reviewed", "reason": "Validate physical operands before arithmetic."}
+      }
+    },
+    "get_aerodynamic_shape_factor": {
+      "decisions": [
+        {"branch": "shape lookup", "status": "mapped", "scope": "particle.transport.shape_lookup", "reason": "Case-normalized shape lookup supplies an empirical ratio. Hinds, p. 20, Table 3.2 distinguishes orientation-averaged cylinders from straight chains. The coal entry takes the range midpoint. Changed table values are excluded. Unknown keys raise."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input before publishing a use."},
+        "_TABULATED.get": {"status": "reviewed", "reason": "Check the normalized key against the original table."},
+        "observing": {"status": "reviewed", "reason": "Skip evidence work when collection is absent or masked."},
+        "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."},
+        "require_native": {"status": "reviewed", "reason": "Disqualify opaque inputs or an invalid physical domain."},
+        "shape_key.strip": {"status": "reviewed", "reason": "Discard surrounding whitespace."},
+        "shape_key.strip().lower": {"status": "reviewed", "reason": "Normalize key case."},
+        "type": {"status": "reviewed", "reason": "Require an exact native type."}
+      }
+    }
+  }
+}

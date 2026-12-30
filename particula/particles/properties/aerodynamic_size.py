@@ -5,6 +5,11 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.particles._property_citations import (
+    observing,
+    property_query,
+    require_native,
+)
 from particula.util.validate_inputs import validate_inputs
 
 AERODYNAMIC_SHAPE_FACTOR_DICT = {
@@ -20,8 +25,10 @@ AERODYNAMIC_SHAPE_FACTOR_DICT = {
     "sand": 1.57,
     "talc": 1.88,
 }
+_TABULATED = AERODYNAMIC_SHAPE_FACTOR_DICT.copy()
 
 
+@property_query("particle.transport.aerodynamic_length")
 @validate_inputs(
     {
         "physical_length": "nonnegative",
@@ -148,6 +155,7 @@ def get_aerodynamic_length(
     )
 
 
+@property_query("particle.transport.shape_lookup")
 def get_aerodynamic_shape_factor(shape_key: str) -> float:
     """Retrieve the aerodynamic shape factor for a given particle shape.
 
@@ -188,7 +196,12 @@ def get_aerodynamic_shape_factor(shape_key: str) -> float:
 
     # Retrieve the shape factor from the dictionary, or raise an error
     try:
-        return AERODYNAMIC_SHAPE_FACTOR_DICT[shape_key]
+        value = AERODYNAMIC_SHAPE_FACTOR_DICT[shape_key]
+        if observing():
+            require_native(
+                type(value) is float and _TABULATED.get(shape_key) == value
+            )
+        return value
     except KeyError as exc:
         raise ValueError(
             f"The shape factor for the shape '{shape_key}' is not available."

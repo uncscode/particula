@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "module": "particula/particles/properties/collision_radius_module.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "particle-transport/methods.json",
+  "imports": [
+    "from numpy.typing import NDArray",
+    "from particula.particles._property_citations import property_query",
+    "from particula.util.validate_inputs import validate_inputs",
+    "from typing import Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "source verification", "status": "unresolved", "reason": "The Qian et al. compilation is identifiable by DOI 10.1016/j.jaerosci.2021.105868. Searches for the paper title, 0.973 and gyration radius located the publisher record but no inspectable coefficient table. The approaching-radius argument in 10.1080/02786829308959656 does not establish exact equality for every aggregate. Verify the individual models, coefficients and pair convention before adding rules. Each direct model records only its own pending method."}
+      ],
+      "calls": {}
+    },
+    "get_collision_radius_mg1988": {
+      "decisions": [
+        {"branch": "mg1988", "status": "pending", "scope": "particle.collision.mg1988", "reason": "Return gyration radius unchanged. The input and returned radii are in m."}
+      ],
+      "calls": {
+        "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."},
+        "validate_inputs": {"status": "reviewed", "reason": "Validate physical operands before arithmetic."}
+      }
+    },
+    "get_collision_radius_sr1992": {
+      "decisions": [
+        {"branch": "sr1992", "status": "pending", "scope": "particle.collision.sr1992", "reason": "Scale by √((D_f + 2)/3). The input and returned radii are in m."}
+      ],
+      "calls": {
+        "np.sqrt": {"status": "reviewed", "reason": "Evaluate the square root in the reviewed formula."},
+        "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."},
+        "validate_inputs": {"status": "reviewed", "reason": "Validate physical operands before arithmetic."}
+      }
+    },
+    "get_collision_radius_mzg2002": {
+      "decisions": [
+        {"branch": "mzg2002", "status": "pending", "scope": "particle.collision.mzg2002", "reason": "Scale by 1.037 times the prefactor raised to 0.077. The input and returned radii are in m."}
+      ],
+      "calls": {
+        "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."},
+        "validate_inputs": {"status": "reviewed", "reason": "Validate physical operands before arithmetic."}
+      }
+    },
+    "get_collision_radius_tt2012": {
+      "decisions": [
+        {"branch": "tt2012", "status": "pending", "scope": "particle.collision.tt2012", "reason": "Use log monomer count and halve the fitted pair length. The input and returned radii are in m."}
+      ],
+      "calls": {
+        "np.log": {"status": "reviewed", "reason": "Take the natural logarithm."},
+        "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."},
+        "validate_inputs": {"status": "reviewed", "reason": "Validate physical operands before arithmetic."}
+      }
+    },
+    "get_collision_radius_wq2022_rg": {
+      "decisions": [
+        {"branch": "wq2022 rg", "status": "pending", "scope": "particle.collision.wq2022_rg", "reason": "Use linear dependence on gyration radius. The input and returned radii are in m."}
+      ],
+      "calls": {
+        "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."},
+        "validate_inputs": {"status": "reviewed", "reason": "Validate physical operands before arithmetic."}
+      }
+    },
+    "get_collision_radius_wq2022_rg_df": {
+      "decisions": [
+        {"branch": "wq2022 rg df", "status": "pending", "scope": "particle.collision.wq2022_rg_df", "reason": "Add fractal dimension scaling. The input and returned radii are in m."}
+      ],
+      "calls": {
+        "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."},
+        "validate_inputs": {"status": "reviewed", "reason": "Validate physical operands before arithmetic."}
+      }
+    },
+    "get_collision_radius_wq2022_rg_df_k0": {
+      "decisions": [
+        {"branch": "wq2022 rg df k0", "status": "pending", "scope": "particle.collision.wq2022_rg_df_k0", "reason": "Include fractal prefactor terms. The input and returned radii are in m."}
+      ],
+      "calls": {
+        "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."},
+        "validate_inputs": {"status": "reviewed", "reason": "Validate physical operands before arithmetic."}
+      }
+    },
+    "get_collision_radius_wq2022_rg_df_k0_a13": {
+      "decisions": [
+        {"branch": "wq2022 rg df k0 a13", "status": "pending", "scope": "particle.collision.wq2022_rg_df_k0_a13", "reason": "Include the anisotropy term as well. The input and returned radii are in m."}
+      ],
+      "calls": {
+        "property_query": {"status": "reviewed", "reason": "Mask nested calls and publish only completed native results."},
+        "validate_inputs": {"status": "reviewed", "reason": "Validate physical operands before arithmetic."}
+      }
+    }
+  }
+}

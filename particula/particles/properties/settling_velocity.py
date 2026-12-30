@@ -20,6 +20,14 @@ from particula.gas.properties.kinematic_viscosity import (
 from particula.gas.properties.mean_free_path import (
     _unobserved_path,
 )
+from particula.particles._property_citations import (
+    AIR,
+    checked,
+    observing,
+    positive_intermediates,
+    property_query,
+    select,
+)
 from particula.particles.properties.knudsen_number_module import (
     get_knudsen_number,
 )
@@ -80,6 +88,7 @@ def _scale_stokes(speed, shape_factor: ShapeFactor):
     return speed / factor
 
 
+@property_query("particle.transport.stokes")
 @validate_inputs(
     {
         "particle_radius": "nonnegative",
@@ -171,9 +180,14 @@ def get_particle_settling_velocity(
         / (18 * dynamic_viscosity)
     )
 
-    return _scale_stokes(settling_velocity, shape_factor)
+    return checked(_scale_stokes, _SCALE)(settling_velocity, shape_factor)
 
 
+@property_query(
+    "particle.transport.supplied_inertia",
+    "particle.transport.reynolds",
+    "particle.transport.schiller_naumann",
+)
 @validate_inputs(
     {
         "particle_inertia_time": "positive",
@@ -258,11 +272,12 @@ def get_particle_settling_velocity_via_inertia(
           simulation." New Journal of Physics, 10.
           https://doi.org/10.1088/1367-2630/10/7/075015
     """
-    re_p = get_particle_reynolds_number(
+    re_p = checked(get_particle_reynolds_number, _REYNOLDS)(
         particle_radius=particle_radius,
         particle_velocity=relative_velocity,
         kinematic_viscosity=kinematic_viscosity,
     )
+    positive_intermediates(re_p)
     drag_correction = 1 + 0.15 * re_p**0.687
     speed = (
         gravitational_acceleration
@@ -270,9 +285,10 @@ def get_particle_settling_velocity_via_inertia(
         * slip_correction_factor
         / drag_correction
     )
-    return _scale_stokes(speed, shape_factor)
+    return checked(_scale_stokes, _SCALE)(speed, shape_factor)
 
 
+@property_query("particle.transport.stokes", *AIR)
 def get_particle_settling_velocity_via_system_state(
     particle_radius: Union[float, NDArray[np.float64]],
     particle_density: Union[float, NDArray[np.float64]],
@@ -320,27 +336,35 @@ def get_particle_settling_velocity_via_system_state(
           Chemistry and Physics. Wiley-Interscience.
     """
     # Step 1: Calculate the dynamic viscosity of the gas
-    dynamic_viscosity = _unobserved_viscosity(temperature=temperature)
+    dynamic_viscosity = checked(_unobserved_viscosity, _VISCOSITY)(
+        temperature=temperature
+    )
 
     # Step 2: Calculate the mean free path of the gas molecules
-    mean_free_path = _unobserved_path(
+    mean_free_path = checked(_unobserved_path, _PATH)(
         temperature=temperature,
         pressure=pressure,
         dynamic_viscosity=dynamic_viscosity,
     )
 
     # Step 3: Calculate the Knudsen number (characterizes flow regime)
-    knudsen_number = get_knudsen_number(
+    knudsen_number = checked(get_knudsen_number, _KNUDSEN)(
         mean_free_path=mean_free_path, particle_radius=particle_radius
     )
 
     # Step 4: Calculate the slip correction factor (Cunningham correction)
-    slip_correction_factor = get_cunningham_slip_correction(
+    slip_correction_factor = checked(get_cunningham_slip_correction, _SLIP)(
         knudsen_number=knudsen_number,
     )
 
+    positive_intermediates(
+        dynamic_viscosity,
+        mean_free_path,
+        knudsen_number,
+        slip_correction_factor,
+    )
     # Step 5: Calculate the particle settling velocity
-    return get_particle_settling_velocity(
+    return checked(get_particle_settling_velocity, _STOKES)(
         particle_radius=particle_radius,
         particle_density=particle_density,
         slip_correction_factor=slip_correction_factor,
@@ -349,6 +373,11 @@ def get_particle_settling_velocity_via_system_state(
     )
 
 
+@property_query(
+    "particle.transport.stokes",
+    "particle.transport.reynolds",
+    "gas.viscosity.kinematic",
+)
 @validate_inputs(
     {
         "particle_radius": "positive",
@@ -499,7 +528,7 @@ def get_particle_settling_velocity_with_drag(
             raise ValueError("dense particles must be denser than the fluid")
 
         # Step 2: Compute the Stokes velocity guess (with slip correction).
-        v_stokes = get_particle_settling_velocity(
+        v_stokes = checked(get_particle_settling_velocity, _STOKES)(
             particle_radius=radius,
             particle_density=rho_p,
             slip_correction_factor=ccf,
@@ -510,19 +539,20 @@ def get_particle_settling_velocity_with_drag(
         )
 
         # -- Step 3: Check the Reynolds number for that Stokes guess. --
-        kinematic_viscosity = get_kinematic_viscosity(
+        kinematic_viscosity = checked(get_kinematic_viscosity, _KINEMATIC)(
             dynamic_viscosity=dynamic_viscosity, fluid_density=fluid_density
         )
-        re_stokes = get_particle_reynolds_number(
+        re_stokes = checked(get_particle_reynolds_number, _REYNOLDS)(
             particle_radius=radius,
             particle_velocity=v_stokes,
             kinematic_viscosity=kinematic_viscosity,
         )
 
+        positive_intermediates(v_stokes, kinematic_viscosity, re_stokes)
         if dense:
             # Solve in units of the slip-corrected Stokes speed. This
             # keeps the root bracket well scaled even for fine dust.
-            ratio = brentq(
+            ratio = checked(brentq, _BRENT)(
                 lambda x, re: x * (1 + 0.15 * (re * x) ** 0.687) - 1,
                 0.0,
                 1.0,
@@ -532,6 +562,10 @@ def get_particle_settling_velocity_with_drag(
             )
             if ratio * re_stokes > 1000:
                 raise ValueError("schiller_naumann_dense requires Re <= 1000")
+            select(
+                "particle.transport.dense",
+                "particle.transport.schiller_naumann",
+            )
             velocities[idx] = v_stokes * ratio
             it.iternext()
             continue
@@ -546,8 +580,8 @@ def get_particle_settling_velocity_with_drag(
         v_upper = max(abs(v_stokes) / 10, abs(v_stokes))
 
         # Minimize mismatch in [0, v_upper]
-        v_solution = fminbound(
-            _velocity_mismatch,
+        v_solution = checked(fminbound, _MINIMIZE)(
+            checked(_velocity_mismatch, _MISMATCH),
             0.0,
             v_upper,
             args=(
@@ -561,6 +595,10 @@ def get_particle_settling_velocity_with_drag(
             xtol=tol,
             maxfun=max_iter,
         )
+        if observing():
+            # Attribute the returned speed, never a discarded search probe.
+            re = (2 * radius * v_solution) / kinematic_viscosity
+            _select_standard_drag(re)
         velocities[idx] = v_solution
 
         it.iternext()
@@ -569,6 +607,19 @@ def get_particle_settling_velocity_with_drag(
     if velocities.size == 1:
         return float(velocities.item())
     return velocities
+
+
+def _select_standard_drag(re):
+    """Select only the returned speed's branch of the piecewise fit."""
+    select("particle.transport.drag_balance")
+    if re <= 0.2:
+        select("particle.transport.creeping_drag")
+    elif re < 1:
+        select("particle.transport.drag_transition")
+    elif re < 1000:
+        select("particle.transport.schiller_naumann")
+    else:
+        select("particle.transport.drag_plateau")
 
 
 def _drag_coefficient(reynolds_number: float) -> float:
@@ -620,15 +671,33 @@ def _velocity_mismatch(
         Squared difference between predicted and actual velocities.
     """
     # Compute Reynolds number at velocity v
-    reynolds = get_particle_reynolds_number(
+    reynolds = checked(get_particle_reynolds_number, _REYNOLDS)(
         particle_radius=radius,
         particle_velocity=velocity,
         kinematic_viscosity=kinematic_viscosity,
     )
-    c_d = _drag_coefficient(reynolds_number=reynolds) * shape_factor
+    c_d = (
+        checked(_drag_coefficient, _DRAG)(reynolds_number=reynolds)
+        * shape_factor
+    )
     # Predicted velocity from force balance:
     velocity_pred = np.sqrt(
         (8.0 * radius * (rho_p - fluid_density) * gravitational_acceleration)
         / (3.0 * fluid_density * c_d)
     )
     return (velocity_pred - velocity) ** 2
+
+
+# Compare the functions actually dispatched during a direct query.
+_VISCOSITY = _unobserved_viscosity
+_PATH = _unobserved_path
+_KNUDSEN = get_knudsen_number
+_SLIP = get_cunningham_slip_correction
+_STOKES = get_particle_settling_velocity
+_KINEMATIC = get_kinematic_viscosity
+_REYNOLDS = get_particle_reynolds_number
+_BRENT = brentq
+_MINIMIZE = fminbound
+_DRAG = _drag_coefficient
+_SCALE = _scale_stokes
+_MISMATCH = _velocity_mismatch

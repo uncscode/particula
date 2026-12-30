@@ -1,0 +1,144 @@
+"""Stage direct CPU property uses until a native calculation succeeds."""
+
+from collections.abc import Callable
+from contextvars import ContextVar
+from functools import wraps
+from inspect import signature
+from typing import TypeVar
+
+import numpy as np
+
+from particula._citation_guard import call_unobserved, native_real, seen_marks
+from particula.gas.properties.dynamic_viscosity import (
+    _DEFAULT_USES as _VISCOSITY,
+)
+from particula.gas.properties.dynamic_viscosity import _positive_real
+from particula.gas.properties.mean_free_path import _DEFAULT_USES as _PATH
+
+AIR = (
+    _VISCOSITY
+    | _PATH
+    | {
+        "particle.transport.knudsen.numpy",
+        "particle.transport.slip.numpy",
+    }
+)
+
+_F = TypeVar("_F", bound=Callable)
+# A masked callback must never contribute to the enclosing calculation.
+_selected: ContextVar[frozenset[str] | None] = ContextVar(
+    "particle_property_uses", default=None
+)
+
+
+def observing() -> bool:
+    """Whether the active property can still publish evidence."""
+    return _selected.get() is not None
+
+
+def positive_intermediates(*quantities) -> None:
+    """Require finite positive intermediates through the calculation."""
+    if observing():
+        require_native(all(_positive_real(v) for v in quantities))
+
+
+def select(*scopes: str) -> None:
+    """Add an evaluated branch, ignoring masked and unqualified queries."""
+    current = _selected.get()
+    if current is not None:
+        _selected.set(current.union(scopes))
+
+
+def require_native(condition) -> None:
+    """Discard the chain if any consumed helper or intermediate is opaque."""
+    if not condition and observing():
+        _selected.set(None)
+
+
+def checked(actual: _F, original: _F) -> _F:
+    """Check the binding used, even if a replacement restores itself."""
+    if _selected.get() is not None:
+        require_native(actual is original)
+    return actual
+
+
+def _finite(value):
+    if type(value) is int:
+        return True
+    return native_real(value) and np.size(value) and np.all(np.isfinite(value))
+
+
+def _operand(name, value):
+    if name in ("drag_model", "shape_key"):
+        return type(value) is str
+    if type(value) is tuple or type(value) is list:
+        return all(_finite(item) for item in value)
+    return _finite(value)
+
+
+def _completed(inputs, result, uses, spectrum):
+    if spectrum:
+        # _evaluate checks the actual arrays and dry seeds.
+        return (
+            uses if _finite(result.equilibrium_ccn_number_concentration) else ()
+        )
+    outputs = result if type(result) is tuple else (result,)
+    if not all(_finite(v) for v in outputs):
+        return ()
+    shape = inputs.get("shape_factor")
+    if shape is not None and np.any(np.asarray(shape) != 1):
+        uses = uses | {"particle.transport.shape"}
+    return uses
+
+
+def property_query(*scopes: str, spectrum: bool = False) -> Callable[[_F], _F]:
+    """Isolate validation, diagnostics and nested calls from direct credit."""
+
+    def decorate(func):
+        parameters = signature(func)
+
+        @wraps(func)
+        def wrapped(*args, **kwargs):
+            if seen_marks() is None:
+                return func(*args, **kwargs)
+            from particula.citations._collection import _current, mark, suppress
+
+            token = _selected.set(None)
+            try:
+                if _current() is None:
+                    return call_unobserved(func, *args, **kwargs)
+                with suppress():
+                    if not all(type(k) is str for k in kwargs):
+                        return call_unobserved(func, *args, **kwargs)
+                    try:
+                        inputs = parameters.bind(*args, **kwargs).arguments
+                    except TypeError:
+                        return call_unobserved(func, *args, **kwargs)
+                    if not spectrum and not all(
+                        _operand(k, v) for k, v in inputs.items()
+                    ):
+                        return call_unobserved(func, *args, **kwargs)
+                    _selected.set(frozenset(scopes))
+                    result = call_unobserved(func, *args, **kwargs)
+                    uses = _selected.get()
+                    if not uses:
+                        return result
+                    uses = _completed(inputs, result, uses, spectrum)
+            finally:
+                _selected.reset(token)
+            for scope in uses:
+                mark(scope)
+            return result
+
+        return wrapped
+
+    return decorate
+
+
+def activation_uses(kappa) -> None:
+    """Separate wettable insoluble seeds from finite solute effects."""
+    if observing() and np.size(kappa):
+        if np.any(kappa == 0):
+            select("particle.activation.kelvin_limit")
+        if np.any(kappa > 0):
+            select("particle.activation.kohler")

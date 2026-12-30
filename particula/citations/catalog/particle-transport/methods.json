@@ -11,7 +11,38 @@
     {"id": "particle.transport.mean_thermal_speed", "kind": "method", "parents": ["particle.transport"]},
     {"id": "particle.transport.mean_thermal_speed.numpy", "kind": "implementation", "parents": ["particle.transport.mean_thermal_speed"], "pending": "No contributor publication has been verified for Particula's scalar and NumPy mean thermal speed calculation."},
     {"id": "particle.transport.friction", "kind": "method", "parents": ["particle.transport"]},
-    {"id": "particle.transport.friction.numpy", "kind": "implementation", "parents": ["particle.transport.friction"], "pending": "No contributor publication has been verified for Particula's scalar and NumPy friction calculation."}
+    {"id": "particle.transport.friction.numpy", "kind": "implementation", "parents": ["particle.transport.friction"], "pending": "No contributor publication has been verified for Particula's scalar and NumPy friction calculation."},
+    {"id": "particle.transport.inertia", "kind": "method", "parents": ["particle.transport"]},
+    {"id": "particle.transport.reynolds", "kind": "method", "parents": ["particle.transport"]},
+    {"id": "particle.transport.schiller_naumann", "kind": "method", "parents": ["particle.transport"]},
+    {"id": "particle.transport.supplied_inertia", "kind": "method", "parents": ["particle.transport"]},
+    {"id": "particle.transport.stokes", "kind": "method", "parents": ["particle.transport"]},
+    {"id": "particle.transport.shape", "kind": "method", "parents": ["particle.transport"]},
+    {"id": "particle.transport.drag_balance", "kind": "method", "parents": ["particle.transport"]},
+    {"id": "particle.transport.creeping_drag", "kind": "method", "parents": ["particle.transport"]},
+    {"id": "particle.transport.drag_transition", "kind": "method", "parents": ["particle.transport"], "pending": "The log-log interpolation for 0.2 < Re < 1 matches endpoint forces. Independent calibration remains unverified."},
+    {"id": "particle.transport.drag_plateau", "kind": "method", "parents": ["particle.transport"]},
+    {"id": "particle.transport.dense", "kind": "method", "parents": ["particle.transport"], "pending": "The combined dense-particle root solve retains supplied slip, neglects buoyancy and requires terminal Re ≤ 1000. No source for this exact implementation has been verified."},
+    {"id": "particle.transport.diffusion", "kind": "method", "parents": ["particle.transport"]},
+    {"id": "particle.transport.aerodynamic_length", "kind": "method", "parents": ["particle.transport"]},
+    {"id": "particle.transport.shape_lookup", "kind": "method", "parents": ["particle.transport"]},
+    {"id": "particle.collision", "kind": "family", "parents": ["particula"], "pending": "A gyration radius alone does not identify a universal collision model."},
+    {"id": "particle.collision.mg1988", "kind": "method", "parents": ["particle.collision"], "pending": "Identifying collision and gyration radii still needs verification against the published model."},
+    {"id": "particle.collision.sr1992", "kind": "method", "parents": ["particle.collision"], "pending": "The square-root fractal dimension scaling still needs verification against the published model."},
+    {"id": "particle.collision.mzg2002", "kind": "method", "parents": ["particle.collision"], "pending": "The prefactor exponent and fitted normalization still needs verification against the published model."},
+    {"id": "particle.collision.tt2012", "kind": "method", "parents": ["particle.collision"], "pending": "The monomer-count fit and conversion from pair to single radius still needs verification against the published model."},
+    {"id": "particle.collision.wq2022_rg", "kind": "method", "parents": ["particle.collision"], "pending": "The linear gyration-radius fit still needs verification against the published model."},
+    {"id": "particle.collision.wq2022_rg_df", "kind": "method", "parents": ["particle.collision"], "pending": "The fractal dimension fit still needs verification against the published model."},
+    {"id": "particle.collision.wq2022_rg_df_k0", "kind": "method", "parents": ["particle.collision"], "pending": "The prefactor and fractal dimension fit still needs verification against the published model."},
+    {"id": "particle.collision.wq2022_rg_df_k0_a13", "kind": "method", "parents": ["particle.collision"], "pending": "The anisotropy-dependent fit still needs verification against the published model."},
+    {"id": "particle.activation", "kind": "family", "parents": ["particula"], "pending": "No single source describes all growth, threshold and counting operations."},
+    {"id": "particle.activation.volumes", "kind": "method", "parents": ["particle.activation"]},
+    {"id": "particle.activation.volume_limits", "kind": "method", "parents": ["particle.activation"], "pending": "Dry selection, the κ floor and the near-unity activity cap are local numerical conventions."},
+    {"id": "particle.activation.kohler", "kind": "method", "parents": ["particle.activation"]},
+    {"id": "particle.activation.kelvin_limit", "kind": "method", "parents": ["particle.activation"]},
+    {"id": "particle.activation.kelvin_length", "kind": "method", "parents": ["particle.activation"]},
+    {"id": "particle.activation.mixing", "kind": "method", "parents": ["particle.activation"]},
+    {"id": "particle.activation.ccn", "kind": "method", "parents": ["particle.activation"]}
   ],
   "rules": [
     {
@@ -93,6 +124,158 @@
       "priority": "P3",
       "locator": "NISTIR 6935, Section 2, Eq. (2)",
       "evidence": "The steady Stokes force balance gives drag per unit speed 3πμd/C. With diameter d = 2r this is the spherical friction coefficient for supplied viscosity and slip factor. The electric driving force is outside this calculation."
+    },
+    {
+      "scope": "particle.transport.inertia",
+      "work": "Zhou2001InertialParticles",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "Eq. (2.1)",
+      "evidence": "The spherical Stokes response time in seconds is (ρₚ/ρ_f) d²/(18ν). With d = 2r this gives the no-slip time before any shape or finite-Re correction. Computing this time is a separate use from consuming it."
+    },
+    {
+      "scope": "particle.transport.reynolds",
+      "work": "Zhou2001InertialParticles",
+      "category": "Definition",
+      "priority": "P3",
+      "locator": "Section 6.2, immediately after Eq. (6.2)",
+      "evidence": "Particle Reynolds number uses diameter times relative speed divided by kinematic viscosity. This definition alone selects no drag fit."
+    },
+    {
+      "scope": "particle.transport.schiller_naumann",
+      "work": "Zhou2001InertialParticles",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "Section 6.2, Eqs. (6.1)–(6.2)",
+      "evidence": "The Schiller–Naumann multiplier on linear drag is 1 + 0.15 Re^0.687. This supports the factor at a prescribed speed or on a selected solver branch, independently of slip, buoyancy, shape and the search algorithm."
+    },
+    {
+      "scope": "particle.transport.supplied_inertia",
+      "work": "Kulkarni2011Transport",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "Section 2.6.1.2, Eqs. (2-37)–(2-38)",
+      "evidence": "The gravitational speed scale is g times the slip-corrected relaxation time. Here the caller supplies the no-slip time and slip factor separately. The subsequent drag correction uses prescribed relative speed, without solving for a terminal speed."
+    },
+    {
+      "scope": "particle.transport.stokes",
+      "work": "Mailler2023AerSett",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "Eqs. (1) and (6)",
+      "evidence": "The creeping-flow speed is g d²(ρₚ − ρ_f)/(18μ) before slip and shape corrections. The system-state and dense paths neglect buoyancy. The drag solver also uses this expression to set its initial speed scale. No AerSett fit is implied."
+    },
+    {
+      "scope": "particle.transport.stokes",
+      "work": "Kulkarni2011Transport",
+      "category": "Theory",
+      "priority": "P3",
+      "locator": "Section 2.6.1, Eq. (2-31)",
+      "evidence": "The low-Re sphere speed includes one multiplicative slip factor in the negligible-buoyancy limit. A supplied factor identifies no particular slip law."
+    },
+    {
+      "scope": "particle.transport.shape",
+      "work": "DeCarlo2004Morphology",
+      "category": "Definition",
+      "priority": "P3",
+      "locator": "Eqs. (15)–(16) and (26)",
+      "evidence": "At equal volume and speed, χ scales sphere drag and divides the creeping-flow speed. This use identifies a nonunity supplied ratio. Holding χ fixed at finite Reynolds number is a modeling assumption."
+    },
+    {
+      "scope": "particle.transport.drag_balance",
+      "work": "Mailler2023AerSett",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "Eq. (1)",
+      "evidence": "Balancing drag against weight less buoyancy for a sphere gives v² = 8r(ρₚ − ρ_f)g/(3ρ_f C_d). The standard numerical search uses this balance with a supplied shape multiplier. The source does not establish the solver or its convergence."
+    },
+    {
+      "scope": "particle.transport.creeping_drag",
+      "work": "Mailler2023AerSett",
+      "category": "Theory",
+      "priority": "P3",
+      "locator": "Eqs. (2)–(3)",
+      "evidence": "The source uses 12/Re with radius-based Re. Doubling Re to use diameter gives 24/Re. The local switch at diameter-based Re = 0.2 is a separate implementation choice."
+    },
+    {
+      "scope": "particle.transport.drag_plateau",
+      "work": "Karunarathne2017Drag",
+      "category": "Parameterization",
+      "priority": "P3",
+      "locator": "Section 2.1, p. 152, Eq. (4)",
+      "evidence": "The high-Re branch gives a constant sphere drag coefficient of 0.44. The printed ranges overlap at 1000. Particula uses the constant at equality in the standard solver. No mixing simulation or validation transfers to this use."
+    },
+    {
+      "scope": "particle.transport.diffusion",
+      "work": "Kulkarni2011Transport",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "Section 2.5.2, p. 22, Eq. (2-25)",
+      "evidence": "The Einstein relation D = k_B T B converts mechanical mobility in s/kg to diffusivity in m²/s. A supplied B does not identify its drag law. The system-state path separately calculates slip and mobility."
+    },
+    {
+      "scope": "particle.transport.shape_lookup",
+      "work": "Hinds2007Mechanics",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "p. 20, Table 3.2, Dynamic Shape Factors",
+      "evidence": "Lookup of geometric, compact cluster and dust drag ratios. Cylinders use the orientation-averaged row (1.09, 1.23 and 1.43 for axial ratios 2, 5 and 10). For bituminous coal the source gives 1.05–1.11. Particula uses the midpoint 1.08."
+    },
+    {
+      "scope": "particle.transport.aerodynamic_length",
+      "work": "DeCarlo2004Morphology",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "p. 1191, Eqs. (26)–(29)",
+      "evidence": "Equal settling speeds imply dₐ = dᵥₑ √[ρₚ C(dᵥₑ)/(χ ρ₀ C(dₐ))]. The same ratio applies to radii. Both slip factors are inputs and the expression alone does not iterate for dₐ."
+    },
+    {
+      "scope": "particle.activation.volumes",
+      "work": "Petters2007Kappa",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "p. 1962, Eqs. (2)–(5)",
+      "evidence": "With additive volumes, Vw = κ Vs aw/(1 − aw) and total volume is Vs + Vw. The helpers solve for water, dry solute or κ from supplied activity and volumes. The source does not prescribe numerical clipping."
+    },
+    {
+      "scope": "particle.activation.kohler",
+      "work": "Petters2007Kappa",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "p. 1962, Eq. (6) and the paragraph after Eq. (7)",
+      "evidence": "For positive constant κ, critical saturation is the maximum of the equilibrium curve including the Kelvin exponential. The inverse threshold uses that same maximum at prescribed S. Neither direction uses a dilute approximation. The numerical peak searches are local."
+    },
+    {
+      "scope": "particle.activation.kelvin_limit",
+      "work": "Petters2007Kappa",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "pp. 1962–1963, κ = 0 discussion after Eq. (7)",
+      "evidence": "For an insoluble wettable particle the water activity is unity. The maximum is at the dry diameter with S = exp(A/Ddry), or Ddry = A/log S. No positive-κ stationary point is required."
+    },
+    {
+      "scope": "particle.activation.kelvin_length",
+      "work": "Petters2007Kappa",
+      "category": "Definition",
+      "priority": "P3",
+      "locator": "p. 1962, Eqs. (1) and (6)",
+      "evidence": "The diameter-basis Kelvin length is 4σMw/(RTρw), twice the radius-basis coefficient. CCN sampling computes it at box temperature only when a length was not supplied."
+    },
+    {
+      "scope": "particle.activation.mixing",
+      "work": "Petters2007Kappa",
+      "category": "Definition",
+      "priority": "P2",
+      "locator": "p. 1962, Eqs. (5) and (7)",
+      "evidence": "Weight component κ by dry component volume divided by total dry volume, excluding any designated water lane. Supplying a common κ does not establish mixing."
+    },
+    {
+      "scope": "particle.activation.ccn",
+      "work": "Ren2018CCN",
+      "category": "Process",
+      "priority": "P2",
+      "locator": "Sections 3.2.1–3.2.2, Eq. (6) and the binary criterion preceding Eq. (8)",
+      "evidence": "The spectrum sums number above a common or composition-dependent dry cutoff at each setting. Only the threshold counting principle applies. Particula uses represented counts per air volume, includes numerical ties and computes the full equilibrium threshold instead of the approximate cutoffs in Eqs. (7) and (9)."
     }
   ]
 }

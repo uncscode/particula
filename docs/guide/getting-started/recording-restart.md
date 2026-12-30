@@ -710,9 +710,9 @@ values and check that they describe the same conditions.
 
 Only nonempty, positive, finite native calculations qualify. The report
 leaves the implementation publication pending. These gas credits exclude
-condensation preflights, settling, particle diffusion, standalone shear
-queries, wall strategies, ion attachment, parcel motion, inline formulas, cached
-values and device calculations. An [accepted native discrete CPU shear
+condensation preflights, standalone shear queries, wall strategies,
+ion attachment, parcel motion, inline formulas, cached values and device
+calculations. An [accepted native discrete CPU shear
 step](#save-the-evidence-for-each-accepted-run) can credit both dynamic
 and kinematic viscosity. It does not calculate a molecular mean free path.
 
@@ -803,10 +803,71 @@ The example records only the mobility calculation and inherits Particula
 P1. Supply $C$ and $\mu$ directly to omit credit for computing them.
 Calling their helpers inside the collection records their own successful
 calculations. An empty, nonfinite, rejected or overloaded result supplies
-no mobility credit. Standalone system-state diffusion, wall strategies,
-statistical reuse and device kernels remain outside this mobility coverage.
+no mobility credit. Wall strategies, statistical reuse and device kernels
+remain outside this mobility coverage.
 [Direct wall queries](../processes/wall-loss.md#distinguish-deposition-from-dilution)
 can record mobility and air properties when they compute transport.
+
+### Compare supplied inertia with system-state settling
+
+For a 1 µm sphere, prepare the no-slip response time and slip factor before
+opening the first collection. Use the same air conditions in both calls.
+The inertia route uses a prescribed relative speed of 0.1 mm/s. Remove its
+finite-Re correction to compare with Stokes settling at zero buoyancy.
+
+```python
+import numpy as np
+from particula import citations, gas, particles
+
+radius = 0.5e-6  # m
+temperature, pressure = 298.15, 101325.0  # K, Pa
+nu = gas.get_dynamic_viscosity(temperature) / 1.184  # m²/s
+tau = particles.get_particle_inertia_time(radius, 1000.0, 1.184, nu)
+path = gas.get_molecule_mean_free_path(temperature=temperature, pressure=pressure)
+slip = particles.get_cunningham_slip_correction(path / radius)
+
+with citations.collect(label="supplied time") as supplied:
+    speed = particles.get_particle_settling_velocity_via_inertia(
+        tau, radius, 1e-4, slip, 9.80665, nu
+    )
+with citations.collect(label="air state") as air:
+    stokes = particles.get_particle_settling_velocity_via_system_state(
+        radius, 1000.0, temperature, pressure
+    )
+
+correction = 1 + 0.15 * (2 * radius * 1e-4 / nu) ** 0.687
+np.testing.assert_allclose(speed * correction, stokes, rtol=2e-15, atol=0)
+for run in (supplied, air):
+    print(run.cite().snapshots()[0].data()["observed"])
+```
+
+Both speeds are about 35 µm/s. The first report records the supplied-time
+balance, diameter-based Reynolds number and Schiller–Naumann factor.
+Move the `tau` calculation inside that collection to add
+`particle.transport.inertia`. The second records Stokes settling and the
+air viscosity, mean free path, Knudsen number and slip calculations.
+[Zhou et al., Eqs. (2.1) and (6.1)–(6.2)](https://doi.org/10.1017/S0022112000003372)
+distinguish the response time from the drag factor.
+
+The standard drag solver records the Stokes estimate and, when it searches,
+the force balance and drag regime at the returned speed. Trial speeds do
+not select extra fits. The interpolation between Reynolds numbers 0.2 and 1
+and the dense solver implementation remain pending. A citation report
+does not certify convergence.
+
+Direct system-state diffusion also records the air path and slip, then
+mechanical mobility and the Einstein relation. Passing mobility directly
+records only the Einstein relation. Aerodynamic length takes both slip
+factors as inputs. The shape lookup credits the tabulated ratios.
+Individual collision-radius fits remain pending.
+
+For equilibrium CCN, direct snapshot and history queries distinguish a
+supplied Kelvin length from one calculated at box temperature. Only material
+κ selects dry-volume mixing. Zero κ uses the wettable insoluble limit.
+The [κ-Köhler equations](https://doi.org/10.5194/acp-7-1961-2007) also
+support interior water-volume conversions. Dry defaults, floors and caps
+are recorded separately. Recorder setup and device execution remain
+outside these direct queries.
 
 ### Cite particle friction with supplied inputs
 
