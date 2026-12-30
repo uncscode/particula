@@ -65,6 +65,9 @@ def test_legacy_flux_tables(ion, particle, t, p):
     with citations.collect() as run:
         rates = lf2013_coag_full(ion, particle, t, p, [0], 1e-6)
     assert np.all(np.isfinite(rates))
+    assert run.cite().snapshots()[0].data()["observed"] == [
+        "ion.attachment.lf2013.raw"
+    ]
     assert "LopezYglesias2013Flux" in run.cite().data()["works"]
 
 

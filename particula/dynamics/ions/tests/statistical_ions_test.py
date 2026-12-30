@@ -470,3 +470,32 @@ def test_observed_race_ignores_hazards_lost_to_rounding():
         "ion.population.production",
         "ion.population.direct",
     }
+
+
+def test_observed_transfer_and_cleanup_require_direct_update():
+    """An accepted direct update and a staged coupling have distinct scope."""
+    from particula import citations
+    from particula.execution.statistical_coupling import (
+        StatisticalCoupling,
+        StatisticalIonConfig,
+    )
+
+    state = _parcel()
+    staged = deepcopy(state)
+    ions = _inventory(state, [1, 0, 1])
+    with citations.collect() as direct:
+        result = advance_statistical_ions(state, ions, 10000, cleanup=True)
+    np.testing.assert_array_equal(result.attached, [[1, 0]])
+    np.testing.assert_array_equal(result.exported, [1])
+    assert set(direct.cite().snapshots()[0].data()["observed"]) == {
+        "ion.attachment.lf2013.centered",
+        "ion.population.direct",
+        "ion.population.transfer",
+        "ion.population.cleanup",
+    }
+
+    coupling = StatisticalCoupling(ions, StatisticalIonConfig(cleanup=True))
+    with citations.collect() as candidate:
+        updated = coupling.advance(staged, (), None, 10000, 0.0)
+    np.testing.assert_array_equal(updated.ions.counts, result.inventory.counts)
+    assert not candidate.cite().snapshots()
