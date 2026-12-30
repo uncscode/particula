@@ -99,7 +99,7 @@ def load_case() -> dict:
 
 @dataclass(frozen=True)
 class Cell:
-    """Constant density or integrated photons on one vacuum interval."""
+    """Constant spectral flux or photon total between vacuum edges in nm."""
 
     left_nm: float
     right_nm: float
@@ -107,7 +107,7 @@ class Cell:
 
 @dataclass(frozen=True)
 class Quadrature(Cell):
-    """Explicit vacuum samples and positive metre weights within a cell."""
+    """Increasing vacuum nodes in nm and one positive weight in m per node."""
 
     nodes_nm: tuple[float, ...]
     weights_m: tuple[float, ...]
@@ -115,7 +115,13 @@ class Quadrature(Cell):
 
 @dataclass(frozen=True, kw_only=True)
 class Spectrum:
-    """One synthetic grid, with flattened samples in cell then node order."""
+    """Synthetic 4π actinic flux at fixed temperature (K) and pressure (Pa).
+
+    Each flux row corresponds to an elapsed time in seconds. Flatten samples
+    in cell order, one per ordinary cell or per quadrature node. Supply
+    spectral actinic flux density in W/m²/m or photons/cm²/s/nm, or photon
+    totals in photons/cm²/s for ordinary cells only. Use vacuum nm throughout.
+    """
 
     cells: tuple[Cell, ...]
     kind: Literal["density", "integral"]
@@ -242,8 +248,17 @@ def _digest(mapping):
 def integrate(spec: Spectrum) -> Evidence:
     """Build branch-inclusive light forcing for a short synthetic control.
 
-    Require complete 350–356 nm support at the v1 box conditions. Reject
-    invalid declarations, unresolved edges and out-of-range rates.
+    Args:
+        spec: Complete 350–356 nm spectrum at v1 box conditions. Each of
+            the N flux rows must resolve all molecular band boundaries.
+
+    Returns:
+        A light history with N frequencies in 1/s, its SHA-256 digest
+        and an N × 3 tuple of band contributions in 1/s.
+
+    Raises:
+        ValueError: Invalid case, declarations, grid, clock, flux or
+            unrepresentable reported rate.
     """
     _check_structure(spec)
     case = load_case()
