@@ -2,12 +2,14 @@
 
 import hashlib
 import json
+from dataclasses import asdict
 from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
 import pytest
 
+from particula import citations
 from particula.execution.archive import read_archive, write_archive
 from particula.recipes import (
     analysis_catalog,
@@ -86,6 +88,35 @@ def water_parent(tmp_path):
     save_aerosol(water_box(), tmp_path / "box")
     run_simulation(WATER, aerosol=tmp_path / "box", output=path)
     return path
+
+
+def test_histogram_evidence_excludes_parent_and_verification(water_parent):
+    """Separate a requested analysis from remote integrity replay."""
+    from particula.remote._evidence import verify_science
+
+    request = request_for(water_parent, time_row=0)
+    with citations.collect() as analysis:
+        result = run_analysis(request, parent=water_parent)
+    assert analysis.cite().snapshots()[0].data()["observed"] == [
+        "analysis.size_histogram"
+    ]
+
+    attempt = water_parent.parent
+    water_parent.rename(attempt / "parent.analysis")
+    (attempt / "work").mkdir()
+    (attempt / "work" / "histogram.json").write_text(
+        json.dumps({"schema_version": "1", **asdict(result)})
+    )
+    run = {
+        "job": {"kind": "analysis", "analysis": json.loads(request)},
+        "scientific_sha256": result.sha256,
+    }
+    with citations.collect() as replay:
+        verify_science(run, attempt)
+        with pytest.raises(ValueError, match="time_row"):
+            bad = request_for(attempt / "parent.analysis", time_row=5)
+            run_analysis(bad, parent=attempt / "parent.analysis")
+    assert not replay.cite().snapshots()
 
 
 def test_edges_and_time(water_parent):

@@ -11,6 +11,7 @@ from copy import copy, deepcopy
 import numpy as np
 
 from particula import _cpu_batch
+from particula._citation_guard import unqualified
 from particula.aerosol import Aerosol
 from particula.dynamics.condensation.condensation_strategies import (
     CondensationIsothermal,
@@ -42,6 +43,7 @@ class CondensationODE:
     reconstruct the deformed distribution from accepted node coordinates.
     """
 
+    @unqualified
     def __init__(  # noqa: C901
         self,
         aerosol,

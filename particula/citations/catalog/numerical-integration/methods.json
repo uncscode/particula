@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "scopes": [
+    {"id": "integration", "kind": "family", "parents": ["particula"], "pending": "The embedded pairs do not establish Particula's maximum error norm, step bounds or domain rejection policy."},
+    {"id": "integration.rk23", "kind": "method", "parents": ["integration"]},
+    {"id": "integration.ros2", "kind": "method", "parents": ["integration"]},
+    {"id": "integration.ros3", "kind": "method", "parents": ["integration"]},
+    {"id": "splitting", "kind": "family", "parents": ["particula"], "pending": "Component accuracy, absolute clocks and forcing boundaries need separate justification for each composition."},
+    {"id": "splitting.sequential", "kind": "method", "parents": ["splitting"]},
+    {"id": "splitting.strang", "kind": "method", "parents": ["splitting"]},
+    {"id": "analysis", "kind": "family", "parents": ["particula"], "pending": "No common reference for the physical interpretation of derived archive products."},
+    {"id": "analysis.size_histogram", "kind": "method", "parents": ["analysis"]}
+  ],
+  "rules": [
+    {
+      "scope": "integration.rk23",
+      "work": "Bogacki1989Pair",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "pp. 321–325, embedded 3(2) pair. Tableau cross-check at https://fncbook.com/adaptive-rk/ §6.5, BS23.",
+      "evidence": "In execution/ode.py, _rk23_stages advances with weights (2/9, 1/3, 4/9, 0) at fractions 0, 1/2, 3/4 and 1. Subtracting the embedded weights (7/24, 1/4, 1/3, 1/8) gives the signed defect used by AdaptiveSolver. Reusing the first derivative is optional."
+    },
+    {
+      "scope": "integration.ros2",
+      "work": "KPPRosenbrock",
+      "category": "Implementation",
+      "priority": "P2",
+      "locator": "int/rosenbrock.f90, Ros2, g and ros_A, C, M, E, Alpha and Gamma arrays",
+      "evidence": "In execution/ode.py, AdaptiveSolver._ros2 uses the two-stage 2(1) coefficients with g = 1 + 1/sqrt(2), stage coupling -2/g, opposite partial-time terms and solution weights (3, 1)/(2g). The embedded defect uses (1, 1)/(2g). Particula supplies its own linear solves."
+    },
+    {
+      "scope": "integration.ros3",
+      "work": "KPPRosenbrock",
+      "category": "Implementation",
+      "priority": "P2",
+      "locator": "int/rosenbrock.f90, Ros3, ros_A, C, NewF, M, E, Alpha and Gamma arrays",
+      "evidence": "AdaptiveSolver._ros3 in execution/ode.py uses the full-precision three-stage ROS-3 pair with gamma about 0.43586652. Stages two and three share the rate at the same offset and state. The M and E weights give the third-order update and its defect against the second-order estimate. KPP supplies coefficients only, independent of Particula's Jacobian storage and residual corrections."
+    },
+    {
+      "scope": "splitting.sequential",
+      "work": "Blanes2024Splitting",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "§1.2, Algorithm 1.1 and Eq. (1.11)",
+      "evidence": "In execution/splitting.py, _advance passes the output of each child to the next in listed order. Each child advances a full interval. This extends the two-flow Lie–Trotter ordering to the supplied group."
+    },
+    {
+      "scope": "splitting.strang",
+      "work": "Blanes2024Splitting",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "§1.2, Algorithm 1.2 and Eq. (1.12)",
+      "evidence": "In execution/splitting.py, _advance applies half steps around a full final child and reverses the outer order for the second halves. This nests the two-flow Strang pattern. The schedule alone cannot guarantee second-order accuracy for arbitrary components."
+    },
+    {
+      "scope": "analysis.size_histogram",
+      "work": "NumPyHistogram",
+      "category": "Definition",
+      "priority": "P3",
+      "locator": "numpy.histogram, bins, weights, density and Notes on the final interval",
+      "evidence": "In recipes/analysis.py, run_analysis implements the weighted histogram convention with searchsorted and bincount. Each recorded count divided by air volume contributes to one covered spherical-radius interval in metres. Only the last interval includes its upper edge. Totals are in m⁻³ without normalization by bin width. This calculation does not execute the parent solver."
+    }
+  ]
+}

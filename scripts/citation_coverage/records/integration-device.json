@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "module": "particula/execution/_ros3_coefficients.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "numerical-integration/methods.json",
+  "imports": ["import warp as wp"],
+  "symbols": {
+    "<module>": {
+      "decisions": [{"branch": "FP64 constants", "status": "outside-scope", "reason": "KPP 3.5.0 int/rosenbrock.f90 Ros3 coefficients match at binary64 precision. _condensation_ros3_kernels subtracts the stored magnitudes C21, M3 and E2. _condensation_device_control also subtracts C21. Constant construction establishes no executed step. Device RK23, scalar and block ROS3, resident graph and coupled event acceptance are outside CPU capture."}],
+      "calls": {
+        "wp.constant": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "wp.float64": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."}
+      }
+    }
+  }
+}

@@ -1,0 +1,237 @@
+{
+  "schema_version": 1,
+  "module": "particula/execution/ode.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "numerical-integration/methods.json",
+  "imports": ["from dataclasses import dataclass", "from math import isfinite", "from particula._citation_guard import seen_marks, unqualified", "from particula.citations._collection import mark", "from scipy.linalg import lu_factor", "from scipy.linalg.lapack import dgetrs", "from scipy.sparse import eye as sparse_eye", "from scipy.sparse import issparse, sparray, spmatrix", "from scipy.sparse.linalg import splu", "from typing import Any, Callable, cast", "import numpy as np"],
+  "symbols": {
+    "<module>": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Defines CPU callbacks and type aliases. No step runs on import."}],
+      "calls": {}
+    },
+    "TrialDomainError": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Signals retryable physical rejection."}],
+      "calls": {}
+    },
+    "ODEProblem": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Declares derivatives per second and domain checks. The callbacks own the state units."}],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Standard type, iteration or control operation."}
+      }
+    },
+    "StepStatistics": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Counts attempted work, including rejected trials."}],
+      "calls": {}
+    },
+    "_readonly": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Detaches caller data for callbacks."}],
+      "calls": {
+        "np.array": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."}
+      }
+    },
+    "_rk23_stages": {
+      "decisions": [{"status": "mapped", "branch": "rk23", "scope": "integration.rk23", "reason": "Bogacki-Shampine 3(2) update and signed embedded defect. Only acceptance in AdaptiveSolver.step selects it."}, {"branch": "other callers", "status": "outside-scope", "reason": "Parcel exchange can call this arithmetic without selecting a complete solver step."}],
+      "calls": {
+        "combine": {"status": "unindexed", "reason": "Opaque derivative, state check or linear algebra provider. No attribution inferred from dispatch."},
+        "rate": {"status": "unindexed", "reason": "Opaque derivative, state check or linear algebra provider. No attribution inferred from dispatch."}
+      }
+    },
+    "_step_factor": {
+      "decisions": [{"branch": "controller", "status": "unresolved", "reason": "Local bounded safety factors and domain retry policy have no separately verified source."}],
+      "calls": {
+        "isfinite": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "max": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "min": {"status": "reviewed", "reason": "Standard type, iteration or control operation."}
+      }
+    },
+    "_mark_method": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Maps the three accepted dispatch values to stable keys without formatting user values."}],
+      "calls": {
+        "mark": {"status": "reviewed", "reason": "Collection bookkeeping at the reviewed selection boundary."}
+      }
+    },
+    "AdaptiveSolver": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Owns the last accepted state and time in seconds."}],
+      "calls": {}
+    },
+    "AdaptiveSolver.__init__": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Configuration, initial domain validation and tolerances are masked. No integration yet."}],
+      "calls": {
+        "StepStatistics": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "TypeError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "bool": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "isinstance": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "np.array": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "self._check": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "self._scalar": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "self._tolerance": {"status": "reviewed", "reason": "Local delegation covered by the named definition."}
+      }
+    },
+    "AdaptiveSolver._scalar": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Validates finite scalar times and controls."}],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "float": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "isfinite": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "isinstance": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "np.ndim": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "type": {"status": "reviewed", "reason": "Standard type, iteration or control operation."}
+      }
+    },
+    "AdaptiveSolver._tolerance": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Broadcasts and validates component tolerances."}],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "_readonly": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "np.all": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.any": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."}
+      }
+    },
+    "AdaptiveSolver.state": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Returns a copy only."}],
+      "calls": {
+        "self._state.copy": {"status": "reviewed", "reason": "Update scratch storage or detach an array."}
+      }
+    },
+    "AdaptiveSolver.time": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Reads the committed clock."}],
+      "calls": {}
+    },
+    "AdaptiveSolver._check": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Checks finite values and admissibility without clipping."}],
+      "calls": {
+        "TrialDomainError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "_readonly": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.isfinite(state).all": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "self.problem.admissible": {"status": "unindexed", "reason": "Opaque derivative, state check or linear algebra provider. No attribution inferred from dispatch."}
+      }
+    },
+    "AdaptiveSolver._rate": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Validates a detached derivative per second. Trial callbacks are masked, including validation and rejected states."}],
+      "calls": {
+        "TrialDomainError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "_readonly": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.isfinite(result).all": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "result.copy": {"status": "reviewed", "reason": "Update scratch storage or detach an array."},
+        "self._check": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "self.problem.rate": {"status": "unindexed", "reason": "Opaque derivative, state check or linear algebra provider. No attribution inferred from dispatch."}
+      }
+    },
+    "AdaptiveSolver._rk23_candidate": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Adds the weighted increment to the current state."}],
+      "calls": {}
+    },
+    "AdaptiveSolver._rk23": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Delegates to the shared tableau with a fresh or cached first derivative. Cache reuse adds no callback evidence."}],
+      "calls": {
+        "_rk23_stages": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "self._rate": {"status": "reviewed", "reason": "Local delegation covered by the named definition."}
+      }
+    },
+    "AdaptiveSolver._linearize": {
+      "decisions": [{"branch": "dense, sparse or custom", "status": "outside-scope", "reason": "One shifted Jacobian per trial. Linear algebra and partial-time providers are independent of the coefficient source."}],
+      "calls": {
+        "TrialDomainError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "_readonly": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "cast": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "issparse": {"status": "reviewed", "reason": "Select dense or sparse storage."},
+        "jacobian": {"status": "unindexed", "reason": "Opaque derivative, state check or linear algebra provider. No attribution inferred from dispatch."},
+        "lu_factor": {"status": "unindexed", "reason": "SciPy factorization or triangular solve outside the embedded pair."},
+        "np.asarray": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.eye": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.isfinite(jac.data if sparse else jac).all": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.isfinite(partial).all": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "raw_jac.astype": {"status": "reviewed", "reason": "Storage, conversion or identity check only."},
+        "raw_jac.astype(np.float64).tocsc": {"status": "reviewed", "reason": "Storage, conversion or identity check only."},
+        "self._rate": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "self.problem.linear_solver": {"status": "unindexed", "reason": "Opaque derivative, state check or linear algebra provider. No attribution inferred from dispatch."},
+        "sparse_eye": {"status": "reviewed", "reason": "Construct the shifted sparse identity."},
+        "splu": {"status": "unindexed", "reason": "SciPy factorization or triangular solve outside the embedded pair."},
+        "time_derivative": {"status": "unindexed", "reason": "Opaque derivative, state check or linear algebra provider. No attribution inferred from dispatch."}
+      }
+    },
+    "AdaptiveSolver._linearize.solve_custom": {
+      "decisions": [{"branch": "custom solve", "status": "outside-scope", "reason": "Two residual corrections with caller-provided matrix actions."}],
+      "calls": {
+        "matvec": {"status": "unindexed", "reason": "Opaque derivative, state check or linear algebra provider. No attribution inferred from dispatch."},
+        "range": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "raw_solve": {"status": "unindexed", "reason": "Opaque derivative, state check or linear algebra provider. No attribution inferred from dispatch."}
+      }
+    },
+    "AdaptiveSolver._linearize.raw_solve": {
+      "decisions": [{"branch": "dense solve", "status": "outside-scope", "reason": "LAPACK back substitution on existing factors."}],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "dgetrs": {"status": "unindexed", "reason": "SciPy factorization or triangular solve outside the embedded pair."},
+        "np.asarray_chkfinite": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."}
+      }
+    },
+    "AdaptiveSolver._linearize.solve": {
+      "decisions": [{"branch": "dense or sparse solve", "status": "outside-scope", "reason": "Two residual corrections are local policy, outside KPP coefficient credit."}],
+      "calls": {
+        "range": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "raw_solve": {"status": "unindexed", "reason": "Opaque derivative, state check or linear algebra provider. No attribution inferred from dispatch."}
+      }
+    },
+    "AdaptiveSolver._ros2": {
+      "decisions": [{"status": "mapped", "branch": "ros2", "scope": "integration.ros2", "reason": "KPP ROS-2, two stages with g = 1 + 1/sqrt(2) and embedded first-order weights."}],
+      "calls": {
+        "np.sqrt": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "self._check": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "self._linearize": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "self._rate": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "solve": {"status": "reviewed", "reason": "Stage solve returned by _linearize."}
+      }
+    },
+    "AdaptiveSolver._ros3": {
+      "decisions": [{"status": "mapped", "branch": "ros3", "scope": "integration.ros3", "reason": "KPP ROS-3, three stages from two rates with the second rate reused. Partial derivatives are at fixed state."}],
+      "calls": {
+        "self._check": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "self._linearize": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "self._rate": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "solve": {"status": "reviewed", "reason": "Stage solve returned by _linearize."}
+      }
+    },
+    "AdaptiveSolver._trial": {
+      "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "Dispatch only. Suppression keeps rate, Jacobian, partial-time and candidate probes out of the report."}],
+      "calls": {
+        "_readonly": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "self._rk23": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "self.problem.validate_candidate": {"status": "unindexed", "reason": "Opaque derivative, state check or linear algebra provider. No attribution inferred from dispatch."},
+        "trial": {"status": "reviewed", "reason": "Dispatch to _ros2 or _ros3."}
+      }
+    },
+    "AdaptiveSolver.step": {
+      "decisions": [{"status": "mapped", "branch": "rk23", "scope": "integration.rk23", "reason": "Bogacki-Shampine 3(2) update and signed embedded defect. Only acceptance in AdaptiveSolver.step selects it."}, {"status": "mapped", "branch": "ros2", "scope": "integration.ros2", "reason": "KPP ROS-2, two stages with g = 1 + 1/sqrt(2) and embedded first-order weights."}, {"status": "mapped", "branch": "ros3", "scope": "integration.ros3", "reason": "KPP ROS-3, three stages from two rates with the second rate reused. Partial derivatives are at fixed state."}, {"branch": "no advance", "status": "no-independent-claim", "reason": "Rejected, failed and equal-bound attempts add no credit. Earlier accepted direct steps stand."}, {"branch": "other owners", "status": "outside-scope", "reason": "Chemistry intervals can discard accepted work and are masked in _integrate_problem. Subclasses may change the tableau or error estimate and are excluded."}],
+      "calls": {
+        "(np.abs(error) / scale).max": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "RuntimeError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs or a failed trial."},
+        "_mark_method": {"status": "reviewed", "reason": "Collection bookkeeping at the reviewed selection boundary."},
+        "_step_factor": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "float": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "int": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "max": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "min": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "np.abs": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.errstate": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "np.maximum": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
+        "range": {"status": "reviewed", "reason": "Standard type, iteration or control operation."},
+        "seen_marks": {"status": "reviewed", "reason": "Collection bookkeeping at the reviewed selection boundary."},
+        "self._scalar": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "self._trial": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
+        "type": {"status": "reviewed", "reason": "Standard type, iteration or control operation."}
+      }
+    }
+  }
+}

@@ -19,6 +19,9 @@ from scipy.sparse import eye as sparse_eye
 from scipy.sparse import issparse, sparray, spmatrix
 from scipy.sparse.linalg import splu
 
+from particula._citation_guard import seen_marks, unqualified
+from particula.citations._collection import mark
+
 Array = np.ndarray
 Rate = Callable[[float, Array], Array]
 Jacobian = Callable[[float, Array], Array | spmatrix | sparray]
@@ -96,6 +99,16 @@ def _step_factor(method, norm):
     return max(0.1, min(0.5, 0.9 * norm**exponent))
 
 
+def _mark_method(method):
+    """Use the dispatch value even for a string enum with a custom display."""
+    if method == "rk23":
+        mark("integration.rk23")
+    elif method == "ros2":
+        mark("integration.ros2")
+    elif method == "ros3":
+        mark("integration.ros3")
+
+
 class AdaptiveSolver:
     """Own accepted ODE state and advance one error-controlled step at a time.
 
@@ -107,6 +120,7 @@ class AdaptiveSolver:
     orchestration observes this owner only between successful step() calls.
     """
 
+    @unqualified
     def __init__(
         self,
         problem,
@@ -366,6 +380,9 @@ class AdaptiveSolver:
         )
         return candidate, error
 
+    # Opaque callbacks, validation probes and reused first derivatives are
+    # not independent observations of the physics used by an accepted step.
+    @unqualified
     def _trial(self, h, end):
         if self.method == "rk23":
             return self._rk23(self.time, self._state, h, end=end)
@@ -428,6 +445,8 @@ class AdaptiveSolver:
                 self.next_step = min(
                     self.max_step, max(self.min_step, h * factor)
                 )
+                if seen_marks() is not None and type(self) is AdaptiveSolver:
+                    _mark_method(self.method)
                 return self.time
             self.statistics.rejected += 1
             self.statistics.domain_rejected += int(domain_failure)

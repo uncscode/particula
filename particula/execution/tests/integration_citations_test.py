@@ -1,0 +1,125 @@
+"""Numerical method evidence follows accepted CPU work."""
+
+import numpy as np
+import pytest
+
+from particula import citations
+from particula.dynamics.chemistry.process import (
+    ChemistrySolver,
+    _integrate_problem,
+)
+from particula.execution.condensation_ode import CondensationODE
+from particula.execution.ode import AdaptiveSolver, ODEProblem, TrialDomainError
+from particula.execution.splitting import (
+    Flow,
+    SplitGroup,
+    SplitSimulation,
+    condensation_flow,
+)
+from particula.execution.tests.condensation_ode_test import case
+from particula.gas.properties.dynamic_viscosity import get_dynamic_viscosity
+
+
+@pytest.mark.parametrize("method", ["rk23", "ros2", "ros3"])
+def test_condensation_selects_one_pair(method):
+    """Keep accepted state and work identical with capture on and off."""
+    initial, strategy = case()
+
+    def solve():
+        owner = CondensationODE(
+            initial, strategy, method=method, first_step=0.1, rtol=1e-8
+        )
+        while owner.time < 0.2:
+            owner.step(0.2)
+        return owner.solver
+
+    control = solve()
+    with citations.collect() as run:
+        observed = solve()
+    np.testing.assert_array_equal(observed.state, control.state)
+    assert observed.statistics == control.statistics
+    assert observed.statistics.rejected > 0
+    assert run.cite().snapshots()[0].data()["observed"] == [
+        f"integration.{method}"
+    ]
+    with citations.collect() as noop:
+        observed.step(observed.time)
+    assert not noop.cite().snapshots()
+
+
+@pytest.mark.parametrize("domain", [False, True])
+def test_rejected_trial_has_no_evidence(domain):
+    """Only the discarded step evaluates viscosity at late stage times."""
+
+    def rate(time, state):
+        if time > 0.2:
+            get_dynamic_viscosity(298.15)
+            if domain:
+                raise TrialDomainError("outside rate domain")
+        return -state
+
+    problem = ODEProblem(rate, lambda state: True)
+    solver = AdaptiveSolver(
+        problem, [1.0], first_step=0.5, rtol=1e-6, max_trials=1
+    )
+    with citations.collect() as failed:
+        with pytest.raises(RuntimeError, match="maximum trial"):
+            solver.step(0.5)
+    assert not failed.cite().snapshots()
+    assert solver.time == 0
+
+    solver.max_trials = 10
+    with citations.collect() as run:
+        solver.step(0.5)
+    assert solver.statistics.rejected >= 2
+    assert 0 < solver.time < 0.2
+    assert solver.state[0] == pytest.approx(np.exp(-solver.time), rel=1e-6)
+    assert run.cite().snapshots()[0].data()["observed"] == ["integration.rk23"]
+
+
+def test_unpublished_chemistry_interval():
+    """A box can exhaust its budget after an internal accepted step."""
+    with citations.collect() as run:
+        with pytest.raises(RuntimeError, match="trial budget"):
+            _integrate_problem(
+                ODEProblem(lambda t, y: -y, lambda y: True),
+                [1.0],
+                1.0,
+                ChemistrySolver(max_trials=1),
+                "box",
+            )
+    assert not run.cite().snapshots()
+
+
+@pytest.mark.parametrize("method", ["sequential", "strang"])
+def test_splitting_requires_a_complete_cycle(method):
+    """A later flow failure discards both composition and solver credit."""
+    initial, strategy = case()
+    growth = condensation_flow("growth", strategy, method="ros3")
+
+    def fail(state, time, duration):
+        raise ValueError("failed flow")
+
+    def cycle(second):
+        group = SplitGroup((growth, Flow("other", second)), method)
+        return SplitSimulation(initial, group, time_step=0.001)
+
+    with citations.collect() as failed:
+        with pytest.raises(ValueError, match="failed flow"):
+            cycle(fail).step(0.001)
+    assert not failed.cite().snapshots()
+    with citations.collect() as run:
+        cycle(lambda state, t, dt: state).step(0.001)
+    assert run.cite().snapshots()[0].data()["observed"] == [
+        "integration.ros3",
+        f"splitting.{method}",
+    ]
+
+
+def test_single_child_is_not_a_split():
+    """A wrapper around one flow contributes no composition."""
+    initial, strategy = case()
+    with citations.collect() as run:
+        group = SplitGroup((condensation_flow("growth", strategy),))
+        SplitSimulation(initial, group, time_step=0.001).step(0.001)
+    assert run.cite().snapshots()[0].data()["observed"] == ["integration.rk23"]
