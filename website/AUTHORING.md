@@ -39,7 +39,7 @@ After building, set `CHROMIUM_EXECUTABLE` to the path of Chrome or Chromium
 and run `npm --prefix website run test:theory`. This uses the installed
 Playwright Core and the routes in `website/.cache/verification.json`.
 The local command checks every numbered section at both widths. It also checks
-print contrast in both themes on a guide, its worked tutorial, an API page
+print contrast in both themes on a guide, two worked tutorials, an API page
 and a Theory section. When changing print colors, inspect A4 PDFs with
 background graphics on and off to check the page margins. Documentation
 CI always builds and verifies the full site. A push to upstream `main`
