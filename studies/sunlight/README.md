@@ -47,18 +47,24 @@ inapplicable to the cycle.
 
 All three contiguous cells are constant on their interiors, left closed
 and right open with the final endpoint included. Use only the stated
-box T and P. The scalar energy density includes all directions per metre
-of vacuum wavelength. Absorption excludes branching. The last illuminated
+box T and P. The field is spectral actinic flux density (W m⁻² m⁻¹),
+integrated over all directions per metre of vacuum wavelength.
+Absorption excludes branching. The last illuminated
 cell has zero yield. No support outside the edges is implied. Use the
 listed field, its double and exact darkness. The synthetic k is constant
 only for this fixture. All values are invented, exact by construction,
 with no instrument, calibration or physical uncertainty. No daily forcing
-or reaction solver is supplied.
+or reaction solver is supplied. Any synthetic column calculation must
+use original synthetic optical inputs only, including illumination,
+gas depths, scattering and surface properties. Version that optical
+fixture separately before evaluation. Keep AFGL and reference solar
+data outside the synthetic case.
 
 ## Acceptance criteria fixed before evaluation
 
-- Begin with a cloudless, aerosol-free AFGL column from 120 km down,
-  Lambertian albedo 0.1, geometric center horizon and zero dark sky.
+- For a future physical case begin with a cloudless, aerosol-free AFGL
+  column from 120 km down, Lambertian albedo 0.1, geometric center
+  horizon and zero dark sky.
   Treat aerosol, terrain, twilight and cutoff changes separately. Compare
   against independent geometry and matched UV transfer at dawn, noon and
   dusk. Check energy closure with irradiance. Keep low-light absolute

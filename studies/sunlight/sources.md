@@ -70,9 +70,13 @@ Transform spectral densities with the coordinate Jacobian or conserve
 bin totals. Resolve the product before averaging to retain covariance.
 
 The [IUPAC evaluation](https://doi.org/10.5194/acp-4-1461-2004), reaction 68,
-pp. 1605–1606, agrees at the threshold but adopts Troe and draws on
-Vandaele. Its 298 K absorption heading differs from JPL's 294 K.
-It cannot independently validate the pair. The independent second
+pp. 1605–1606, reviews Vandaele's high-resolution measurements.
+Its tabulated 5 nm absorption averages come from Mérienne et al.
+(1995, 1997), Coquart et al. (1995) and Jenouvrier et al. (1996).
+They offer a separate absorption comparison after matching the averaging
+window and temperature (298 K heading versus JPL's 294 K). Both
+evaluations adopt Troe's corrected yield, so agreement at the threshold
+cannot independently validate the pair. The independent second
 transcription, tail envelopes and matched 275.154 K response are missing.
 
 ## Kinetic screen
@@ -102,14 +106,29 @@ dated evaluation, with no claim of currency.
   This yields about 55,585 s⁻¹ or 18 μs under low-pressure scaling.
 - Screen O + O₃, O + NO association, O + NO₂ abstraction and association
   (2, 31, 32, 33, valid respectively at 200–400, 200–300, 220–420
-  and 200–400 K). Bound NO and NO₂ individually at 25 ppb and O₃
-  at 60 ppb from conserved sums. Use high-pressure ceilings for both
-  associations. Increase all rates by their tabulated log allowances
-  plus absolute slope shifts as above or (300 K/T) raised to the
-  exponent uncertainty. The loose sum 58.31 s⁻¹ allows a loss fraction
-  up to about 0.105%, insufficient to certify <0.1%. This does not
-  demonstrate excessive loss. Check falloff, collider applicability,
-  other sinks, repeated cycling and forcing timescales before admission.
+  and 200–400 K). Use the Table 1 high-pressure ceilings for both
+  associations. For 2 and 32 apply the log and slope allowances as for
+  54. For 31 apply ±0.3 log units and ±0.3 in the exponent. For 33
+  apply only ±0.2 log units across 200–400 K (Appendix A3, p. 1537).
+  The ±1 exponent allowance belongs to the low-pressure limit alone.
+
+Let S be the lower stabilization frequency above and L the sum of upper
+competing frequencies. The earlier 0.105% estimate wrongly applied the
+±1 allowance to the high-pressure limit. With that corrected, independent
+maxima of 25 ppb each for NO and NO₂ and 60 ppb for O₃ give L ≈ 56.62 s⁻¹
+and L/(S + L) ≈ 0.102%. Those maxima cannot occur together.
+
+For each case conserve N = NO + NO₂ and X = O₃ + NO₂ in ppb. With
+x = NO₂, multiply the upper rate coefficients for reactions 31, 32 + 33
+and 2 by N − x, x and X − x respectively, sum and scale by 10⁻⁹ times
+air number density in cm⁻³. This linear function reaches its maximum at
+x = 0 or min(N, X). For (N, X) = (20, 20), (20, 60) and (25, 60),
+the maximum occurs at zero in each case. The largest L is 31.283 s⁻¹,
+giving **<0.057% for these four pathways only** at the reference T and P.
+This passes the instantaneous fraction criterion conditionally. Even
+the dark control is included as an inventory envelope, without implying
+atom production in darkness. Check falloff, collider applicability,
+other sinks, repeated cycling and forcing timescales before admission.
 
 ## Radiation, comparisons and observations
 
