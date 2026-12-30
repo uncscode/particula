@@ -220,10 +220,34 @@ class LiquidVaporPartitioningStrategy(EquilibriaStrategy):
         partition_coefficient_guess: Optional[NDArray[np.float64]] = None,
         **mixture_inputs,
     ) -> EquilibriumResult | SpeciesEquilibrium:
-        """Solve for equilibrium state using liquid-vapor partitioning.
+        """Solve for liquid-vapor equilibrium.
 
-        The built-in BAT solver brackets liquid mole balances independently
-        of the optional initial guess. A failed balance raises RuntimeError.
+        For the built-in BAT model, supply nonempty arrays of shape (n,)
+        in the same order for all n organic species. Multiply each species'
+        total organic mass concentration by its returned partition coefficient
+        to obtain its particle-phase organic mass concentration.
+
+        Args:
+            c_star_j_dry: Dry pure-liquid saturation concentrations [µg/m³].
+                BAT applies the activity coefficients and molar masses.
+            concentration_organic_matter: Total organic mass concentration
+                of each species, gas plus particle [µg/m³], excluding water.
+            molar_mass: Organic molar masses [g/mol].
+            oxygen2carbon: Atomic oxygen-to-carbon ratios [-].
+            density: Organic material densities [kg/m³].
+            partition_coefficient_guess: Optional partition coefficients [-]
+                retained for compatibility. BAT checks the shape (n,) but
+                brackets the liquid mole balances without using the values.
+            **mixture_inputs (Any): For a configured activity model only.
+                Omit the BAT arrays and pass `temperature` [K] with either
+                `species_inventory` or both `inventories` and
+                `saturation_concentrations`.
+
+        Raises:
+            TypeError: If required BAT inputs are missing or the two input
+                interfaces are mixed.
+            ValueError: If BAT input arrays are empty or lengths disagree.
+            RuntimeError: If a BAT balance fails.
         """
         legacy = (
             c_star_j_dry,
