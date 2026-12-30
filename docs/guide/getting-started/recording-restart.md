@@ -1032,9 +1032,10 @@ transport laws. When the kinetic cutoff forces every rate to zero, only
 the contact, kinetic and cutoff scopes remain.
 
 For a direct NumPy `advance_statistical_ions` call, a fitted attachment
-hazard counts if it increases the cumulative rate used to sample the
-[waiting time](https://doi.org/10.1021/j100540a008), even if no event
-occurs before the interval ends. A rate lost to rounding adds no credit.
+hazard counts when removing the fitted rates changes the total used for
+the [waiting time](https://doi.org/10.1021/j100540a008) or changes which
+event the same draw selects. The total matters even when the interval
+ends before the first event. A rate lost to rounding adds no credit.
 Failed updates discard the evidence.
 [Pair production and recombination](https://doi.org/10.5194/acp-22-12443-2022)
 alone earn no table credit. Preparing an ion source, excluding ion-only

@@ -166,11 +166,14 @@
       "decisions": [
         {"branch": "production", "status": "mapped", "reason": "Include only positive supplied pair rate times box volume in s⁻¹.", "scope": "ion.population.production"},
         {"branch": "recombination", "status": "mapped", "reason": "Require the cumulative sum to increase when the free-pool rate is added. A configured coefficient alone gives no evidence.", "scope": "ion.population.recombination"},
-        {"branch": "finite precision", "status": "pending", "reason": "A fitted attachment contributes only if its lane increases the cumulative hazard actually sampled. A positive term can be lost to rounding.", "scope": "ion.attachment.lf2013.centered"}
+        {"branch": "finite precision", "status": "pending", "reason": "Remove fitted hazards in the original summation order. Require a change to the total or to the channel selected by the same ticket. This excludes terms lost to rounding even after a later bound.", "scope": "ion.attachment.lf2013.centered"}
       ],
       "calls": {
         "fitted.ravel": {"status": "reviewed", "reason": "Prepare numeric arrays, indices or shapes for the enclosing calculation."},
         "np.any": {"status": "reviewed", "reason": "Reduce input, validity or contribution predicates."},
+        "np.cumsum": {"status": "reviewed", "reason": "Build cumulative hazards and select the event using the second draw."},
+        "np.searchsorted": {"status": "reviewed", "reason": "Build cumulative hazards and select the event using the second draw."},
+        "rates.copy": {"status": "reviewed", "reason": "Prepare numeric arrays, indices or shapes for the enclosing calculation."},
         "uses.add": {"status": "reviewed", "reason": "Stage candidate scope IDs until the direct interval succeeds."}
       }
     },

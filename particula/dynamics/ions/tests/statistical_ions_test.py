@@ -516,3 +516,22 @@ def test_observed_ion_device_exclusion():
         result = advance_statistical_ions(state, ions, 10000, device="cpu")
     np.testing.assert_array_equal(result.attached, [[1, 0]])
     assert not run.cite().snapshots()
+
+
+def test_fit_rounded_out_by_later_bound():
+    """An intermediate increment alone does not establish use of a fit."""
+    from particula.dynamics.ions.statistical import _record_race
+
+    # Production, recombination, then two cohorts with two polarities.
+    # The second cohort's bound rounds the total back to exactly 2**53.
+    rates = np.array([2**52 + 1, 0, 1, 0, 2**52 - 1, 0], dtype=float)
+    prefix = np.cumsum(rates)
+    fitted = np.array([[True, False], [False, False]])
+    assert prefix[2] > prefix[1] and prefix[-1] == 2**53
+    uses = set()
+    _record_race(uses, rates, prefix, fitted)
+    assert "ion.attachment.lf2013.centered" not in uses
+    # With equal totals, a draw that switches channels still uses the fit.
+    ticket = (0.5 + 2**-53) * prefix[-1]
+    _record_race(uses, rates, prefix, fitted, ticket=ticket)
+    assert "ion.attachment.lf2013.centered" in uses
