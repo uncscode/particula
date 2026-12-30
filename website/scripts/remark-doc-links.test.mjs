@@ -137,3 +137,18 @@ test('pairs a Python study after its execution banner, only on its own page', ()
   assert.ok(render(value, 'studies/literature/index.md').children.every(n => n.type !== 'studyIntro'));
   assert.ok(render(value.replace('Measured growth.', '## Heading'), study).children.every(n => n.type !== 'studyIntro'));
 });
+
+test('Handbook covers follow part routes, including the renumbered measurement volume', async () => {
+  const processor = await createMarkdownProcessor({ remarkPlugins: [remarkDocLinks] });
+  const render = async (path, md) => (await processor.render(md, {
+    fileURL: new URL('file:///site/src/content/docs/theory/' + path),
+  })).code;
+  const route = 'parts/part-ii/';
+  const subtitle = '*[Making the Invisible Measurable](parts/part-ii/index.md)*';
+  const outline = await render('index.md', subtitle + '\n\n### Part III\n\n' + subtitle);
+  assert.equal(outline.match(/data-handbook-cover/g)?.length, 1);
+  assert.ok(outline.includes('<a href="/theory/parts/part-ii/"><img src="/handbook/v0.2.0/part-3.webp" alt=""'));
+  const intro = await render(route + 'index.md', '*Making the Invisible Measurable*');
+  assert.match(intro, /part-3\.webp" alt="Light scatters/);
+  assert.doesNotMatch(await render(route + 'subject-index.md', 'Index'), /data-handbook-cover/);
+});
