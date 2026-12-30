@@ -331,7 +331,7 @@ The second program applies both formulas at six albedos. The “shared” column
 ```python
 import numpy as np
 
-absorption = 16.79e-6  # m⁻¹, the soot of Section 10.24 at 530 nm
+absorption = 16.79e-6  # m⁻¹, filter example soot at 530 nm
 
 
 def absorption_error(albedo, extinction_error, scattering_error, correlation):

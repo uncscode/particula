@@ -266,7 +266,7 @@ edges = np.geomspace(5e-9, 5e-6, 1201)  # m, wide enough for all the mass
 diameter = np.sqrt(edges[1:] * edges[:-1])
 number = np.diff(edges) * get_lognormal_pdf_distribution(
     diameter, np.array([80e-9]), np.array([1.6]), np.array([2000e6])
-)  # per m³ in each bin: the soot-like group of section 10.24
+)  # per m³ in each bin: soot-like group from the filter example
 mass = 1800 * np.pi / 6 * diameter**3 * number * 1e9  # µg/m³, at 1800 kg/m³
 
 
@@ -329,7 +329,7 @@ import numpy as np
 import particula as par
 from particula import optics
 
-core_mass = 2.17e-18  # kg, the soot particle of section 10.17
+core_mass = 2.17e-18  # kg, soot particle from the mass classifier example
 coating_mass = core_mass * np.array([0.0, 0.5, 1.0, 2.0, 3.0])  # invented
 density = [1800.0, 1400.0]  # kg/m³: carbon, coating (assumed)
 wavelength = np.array([880e-9, 1064e-9])  # m

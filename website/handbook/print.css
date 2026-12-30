@@ -8,6 +8,8 @@ body { margin: 0; color: #172725; font: 10.5pt/1.43 "Liberation Serif", serif; }
 article { break-before: page; }
 h1, h2, h3, h4, .summary, a { color: #125d56; }
 h1 { border-top: 3pt solid; padding-top: 10pt; margin-top: 0; }
+/* Chromium otherwise drops the space at a line wrap in PDF bookmarks. */
+.sl-markdown-content h1, .theory-section h2 { white-space: pre-wrap; }
 .sl-heading-wrapper, p:has(+ mjx-container), p:has(> a[id]:only-child:empty) { break-after: avoid; }
 img { max-height: 155mm; max-width: 100%; object-fit: contain; }
 img.diagram { max-height: 220mm; }

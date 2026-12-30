@@ -40,7 +40,11 @@ test('keep values, code, published locators and already numbered labels intact',
 
 ## Sources
 
-Paper, §6.1, Figure 6.1.1.1. [Section 6.5](/theory/clouds/dry-deposition/#theory-6.5)`);
+Paper, §6.1, Figure 6.1.1.1. [Section 6.5](/theory/clouds/dry-deposition/#theory-6.5)
+
+Return to [6.1 ¶3](#theory-6.1-p3) and [6.1 nm](#theory-6.1.1-p4).`);
+  assert.ok(html.includes('href="#theory-6.1-p3">II.1.1 ¶3</a>'));
+  assert.ok(html.includes('>6.1 nm</a>'));
   assert.ok(html.includes('6.1 nm, Figure 6.5, Eq. 6.5.37, §II.1.1 and <code>Section 6.1</code>'));
   assert.ok(html.includes('title="Section 6.1">§6.1</a>'));
   assert.ok(html.includes('Paper, §6.1, Figure 6.1.1.1.'));

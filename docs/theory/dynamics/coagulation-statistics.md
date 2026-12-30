@@ -238,10 +238,10 @@ units = np.arange(1, 161)                     # up to 160 units per particle
 size = 100e-9 * units ** (1 / 3)              # m, merged spheres
 fuchs = par.dynamics.get_brownian_kernel_via_system_state(
     size / 2, 1000 * np.pi / 6 * size**3, 293.15, 101325)
-shear = np.add.outer(size, size) ** 3         # Equation 5.2.5.1, scaled
+shear = np.add.outer(size, size) ** 3         # scaled shear kernel
 constant = np.ones_like(shear)
 
-def change(theta, share, kernel):             # Equation 5.2.2.1, doubled
+def change(theta, share, kernel):             # doubled population balance
     pairs = kernel * np.outer(share, share)
     gain = [np.trace(pairs[:n, :n][::-1]) for n in range(len(share))]
     return np.array(gain) - 2 * share * (kernel @ share)

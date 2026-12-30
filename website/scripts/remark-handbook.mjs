@@ -42,7 +42,7 @@ export default function remarkHandbook(numbers) {
         }
       }
       if (node.type === 'text') {
-        if (internal && /^\d+\.\d+(?:\.\d+)*$/.test(node.value)) {
+        if (internal && /^\d+\.\d+(?:\.\d+)*(?: ¶\d+)?$/.test(node.value)) {
           node.value = node.value.replace(/^\d+\.\d+/, number);
         } else if (internal || (key && !sources)) {
           node.value = prose(node.value, key);

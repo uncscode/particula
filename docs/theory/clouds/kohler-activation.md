@@ -525,7 +525,7 @@ def kohler_peak(dry, kappa, kelvin_radius):
     cube = dry**3
     wet = dry * np.geomspace(1.001, 200.0, 20001)  # m
     activity = (wet**3 - cube) / (wet**3 - (1 - kappa) * cube)
-    ratio = activity * np.exp(kelvin_radius / wet)  # Equation 6.1.1.2
+    ratio = activity * np.exp(kelvin_radius / wet)  # Köhler ratio
     peak = np.argmax(ratio)
     return wet[peak], ratio[peak] - 1
 
@@ -944,7 +944,7 @@ def growth_and_length(temperature, pressure, alpha):
             - 2336 * np.log(temperature / 273.15)
         )
         / 461.5
-    )  # Pa, Section 1.4
+    )  # Pa, saturation vapor pressure
     diffusivity = 2.11e-5 * (temperature / 273.15) ** 1.94 * 101325 / pressure
     conductivity = 4.1868e-3 * (5.69 + 0.0168 * warmer)  # W/(m K)
     vapor_term = 461.5 * temperature / (saturation * diffusivity)

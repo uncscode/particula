@@ -112,7 +112,7 @@ density = np.full(3, 2000.0)                  # kg/m³, mineral grains
 grain_mass = density * np.pi / 6 * diameter**3               # kg
 flux = np.array([2e6, 2e5, 2e3])              # grains/m²/s while sweeping
 
-source = flux * swept / volume                # Equation 5.4.2.1, grains/m³/s
+source = flux * swept / volume                # grains/m³/s
 for size, number in zip(diameter, source):
     print(f"{size * 1e6:3.0f} um {number:9.0f} grains per m3 per s")
 share = source * grain_mass / (source @ grain_mass)
@@ -245,8 +245,8 @@ peak = 3600 * source / total * (1 - np.exp(-total * duration))
 dust = 1e-4 * np.array([0.05, 0.25, 0.70])    # kg/m² once the swept dust settles
 stock = dust / grain_mass                     # grains/m², held fixed here
 lift_rate = np.array([2e-5, 8e-5, 4e-4])      # 1/h, chosen for this example
-fed = lift_rate * stock * floor / volume / total      # Equation 5.4.3.2
-crossover = np.log(peak / fed) / total        # Equation 5.4.3.3, h after sweeping
+fed = lift_rate * stock * floor / volume / total  # steady concentration
+crossover = np.log(peak / fed) / total        # h after sweeping
 for row in zip(diameter * 1e6, settling / total, peak, fed, crossover):
     print("{:3.0f} um  to floor {:4.0%}  peak {:.1e}  fed {:.1e} per m3"
           "  crossover {:.2f} h".format(*row))
