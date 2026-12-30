@@ -82,7 +82,7 @@
   }
   :root[data-theme='dark'] .sl-markdown-content :is(
     figure.scientific-figure img,
-    img[src$='.webp' i],
+    img[src$='.webp' i]:not([data-handbook-cover]),
     img[src*='/results/'][src$='.png'],
     img[src*='/images/coagulation/'][src$='.png'],
     .theory-section img,
@@ -293,7 +293,6 @@ mobile-starlight-toc > nav { translate: 0 var(--toc-offset, 0px); }
     border-radius: .15rem;
     box-shadow: 0 2px 4px #0002, 0 6px 16px #0002;
   }
-  :root[data-theme='dark'] .sl-markdown-content img[data-handbook-cover] { opacity: 1; }
   img[data-handbook-cover='outline'] {
     float: left;
     width: clamp(5rem, 18%, 7rem);

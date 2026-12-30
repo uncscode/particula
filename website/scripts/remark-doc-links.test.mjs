@@ -149,6 +149,6 @@ test('Handbook covers follow part routes, including the renumbered measurement v
   assert.equal(outline.match(/data-handbook-cover/g)?.length, 1);
   assert.ok(outline.includes('<a href="/theory/parts/part-ii/"><img src="/handbook/v0.2.0/part-3.webp" alt=""'));
   const intro = await render(route + 'index.md', '*Making the Invisible Measurable*');
-  assert.match(intro, /part-3\.webp" alt="Light scatters/);
+  assert.match(intro, /part-3\.webp" alt="Part cover. Light scatters/);
   assert.doesNotMatch(await render(route + 'subject-index.md', 'Index'), /data-handbook-cover/);
 });

@@ -1,7 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { downloadGroups, downloads, numberingNote } from '../src/components/handbook-downloads.mjs';
+import { access } from 'node:fs/promises';
+import { coverDirectory, downloadGroups, downloads, numberingNote } from '../src/components/handbook-downloads.mjs';
 import accessibleMath from './accessible-math.mjs';
+
+test('show covers only for editions with verified artwork', async () => {
+  for (const edition of ['', 'v0.1.1', 'v1.0.0']) assert.equal(coverDirectory(edition), null);
+  assert.equal(coverDirectory(), '/handbook/v0.2.0');
+  for (const file of ['cover', ...Array.from({ length: 7 }, (_, i) => `part-${i + 1}`)]) {
+    await access(new URL(`../public${coverDirectory()}/${file}.webp`, import.meta.url));
+  }
+});
 
 test('only advertise a published Handbook edition', () => {
   assert.deepEqual(downloads(''), []);

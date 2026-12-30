@@ -111,7 +111,9 @@ build, even when the edition and sources match.
 4. In a reviewed site change, set the default edition in
    [handbook-downloads.mjs](../src/components/handbook-downloads.mjs) to the
    verified identifier. Register standalone titles for that edition only
-   after checking their filenames. The empty default hides all links when no
+   after checking their filenames. Register the [web covers](covers/README.md)
+   in `coverDirectory` after verifying them against that edition.
+   The empty default hides all links and covers when no
    verified edition is available. The stable landing address is
    [Handbook downloads](https://particula.science/theory/#downloads).
    Complete Handbook links use the edition tag and fixed `particula-handbook.pdf` and
