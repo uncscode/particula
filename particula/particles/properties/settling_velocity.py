@@ -73,7 +73,9 @@ def _shape_factor(
 
 def _bin_factor(value: ShapeFactor, shape: tuple[int, ...]) -> ShapeFactor:
     """Match the last axis without creating new broadcast dimensions."""
-    factor = _shape_factor(value, bins=shape[-1] if shape else 1)
+    factor = checked(_shape_factor, _SHAPE)(
+        value, bins=shape[-1] if shape else 1
+    )
     if isinstance(factor, np.ndarray) and not shape:
         return float(factor[0])
     return factor
@@ -83,7 +85,7 @@ def _scale_stokes(speed, shape_factor: ShapeFactor):
     """Retain the spherical calculation, including its dtype, at unity."""
     if type(shape_factor) is float and shape_factor == 1.0:
         return speed
-    factor = _bin_factor(shape_factor, np.shape(speed))
+    factor = checked(_bin_factor, _BIN)(shape_factor, np.shape(speed))
     if np.all(factor == 1):
         return speed
     return speed / factor
@@ -290,7 +292,9 @@ def get_particle_settling_velocity_via_inertia(
 
 
 def _stokes_method():
-    """Check both bindings before entering the masked Stokes query."""
+    """Check the shape helpers before entering the masked Stokes query."""
+    checked(_shape_factor, _SHAPE)
+    checked(_bin_factor, _BIN)
     checked(_scale_stokes, _SCALE)
     return checked(get_particle_settling_velocity, _STOKES)
 
@@ -517,7 +521,7 @@ def get_particle_settling_velocity_with_drag(
     )
 
     # Prepare output array (same shape as the broadcast arrays).
-    factor = _bin_factor(shape_factor, particle_radius_arr.shape)
+    factor = checked(_bin_factor, _BIN)(shape_factor, particle_radius_arr.shape)
     velocities = np.zeros_like(particle_radius_arr, dtype=float)
 
     # --- Main loop: handle each element individually. ---
@@ -713,5 +717,7 @@ _REYNOLDS = get_particle_reynolds_number
 _BRENT = brentq
 _MINIMIZE = fminbound
 _DRAG = _drag_coefficient
+_SHAPE = _shape_factor
+_BIN = _bin_factor
 _SCALE = _scale_stokes
 _MISMATCH = _velocity_mismatch

@@ -255,13 +255,19 @@ def test_sedimentation_does_not_claim_a_direct_settling_query():
     assert not run.cite().snapshots()
 
 
-def test_replaced_scale_disqualifies_nested_settling(monkeypatch):
+@pytest.mark.parametrize(
+    "binding", ["_scale_stokes", "_bin_factor", "_shape_factor"]
+)
+def test_replaced_scale_disqualifies_nested_settling(monkeypatch, binding):
     """The two composed queries must use the native Stokes scaling."""
     from particula.dynamics.properties import wall_loss_coefficient as wall
     from particula.particles.properties import settling_velocity as settling
 
-    monkeypatch.setattr(settling, "_scale_stokes", lambda speed, factor: speed)
+    monkeypatch.setattr(settling, binding, lambda *args, **kwargs: 1.0)
     with citations.collect() as run:
+        settling.get_particle_settling_velocity(
+            1e-6, 1000.0, 1.0, 1.8e-5, shape_factor=1.5
+        )
         settling.get_particle_settling_velocity_via_system_state(
             1e-6, 1000.0, 298.15, 101325.0, shape_factor=1.5
         )
@@ -294,6 +300,9 @@ def test_out_of_domain_transport_is_not_observed():
         )
         particles.get_particle_settling_velocity_with_drag(
             50e-6, 1000.0, 1.2, 1.8e-5, 1.0, tol=0.0
+        )
+        particles.get_particle_settling_velocity_with_drag(
+            1e-6, 1000.0, 1.2, 1.8e-5, 1.0, tol=np.array([1e-6, 1e-6])
         )
     assert not run.cite().snapshots()
 
