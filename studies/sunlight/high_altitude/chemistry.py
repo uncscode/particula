@@ -142,8 +142,27 @@ def derivative(case, state, light):
     return np.concatenate((flux @ case.net, flux, [light]))
 
 
-def audit(case, states, atol=ATOL):
+def prompt_jacobian(case, time, state):
+    """Differentiate the active prompt fluxes without probing inert columns."""
+    if case.mode != "prompt":
+        raise ValueError("prompt Jacobian requires prompt mode")
+    no, dioxide, ozone = state[:3]
+    # Both active pair coefficients are independent of collider density.
+    scale = case.scale
+    k = coefficients(DRY[case.dry][0], 1e9 * scale, case.stress)
+    flux = np.zeros((8, 15))
+    flux[0, 1] = case.light(time)
+    flux[2, [0, 2]] = k.titration * scale * np.array([ozone, no])
+    if case.thermal:
+        flux[7, [1, 2]] = k.thermal * scale * np.array([ozone, dioxide])
+    return np.vstack((case.net.T @ flux, flux, np.zeros(15)))
+
+
+def audit(case, states, atol=ATOL, *, seconds=None):
     """Reject invalid accepted states and return extrema in ppb and mol."""
+    atol = np.asarray(atol, dtype=float)
+    if atol.shape != ATOL.shape or not np.all((atol > 0) & (atol <= ATOL)):
+        raise ValueError("invalid absolute tolerances")
     if (
         states.ndim != 2
         or states.shape[1] != 15
@@ -163,7 +182,11 @@ def audit(case, states, atol=ATOL):
         np.diff(states[:, 6:], axis=0) < -slack[1:]
     ):
         raise ValueError("negative or decreasing gross integral")
-    if not case.peak and np.any(states[:, [4, 6, 7, 9, 10, 11, 12, 14]]):
+    # Pulse controls have no day clock. After sunset residual atoms may decay.
+    dark = states if not case.peak else states[:0]
+    if case.peak and seconds is not None:
+        dark = states[seconds <= BOUNDARIES[1]]
+    if np.any(dark[:, [4, 6, 7, 9, 10, 11, 12, 14]]):
         raise ValueError("nonzero dark production")
     start = case.initial[:6]
     change = states[:, :6] - start
@@ -235,7 +258,7 @@ class Trace:
     @property
     def delta_ppb(self):
         """Total gas change in ppb, including the O2 change and fixed N2."""
-        return (self.states[:, :6] - self.states[0, :6]).sum(axis=1)
+        return (self.states[:, :6] - self.case.initial[:6]).sum(axis=1)
 
 
 def integrate(case, samples=(), *, step=300, tighten=1):
@@ -252,6 +275,10 @@ def integrate(case, samples=(), *, step=300, tighten=1):
     if not np.all(np.isfinite(state) & (state >= 0)):
         raise ValueError("invalid initial inventory")
     atol = ATOL / tighten
+
+    def jacobian(time, y):
+        return prompt_jacobian(case, time, y)
+
     times = [np.array([0.0])]
     rows = [state[None, :]]
     for left, right in zip(BOUNDARIES[:-1], BOUNDARIES[1:], strict=True):
@@ -260,6 +287,7 @@ def integrate(case, samples=(), *, step=300, tighten=1):
             (left, right),
             state,
             method="Radau",
+            jac=jacobian if case.mode == "prompt" else None,
             dense_output=True,
             max_step=step,
             rtol=2e-9 / tighten,
@@ -278,7 +306,7 @@ def integrate(case, samples=(), *, step=300, tighten=1):
     seconds = np.concatenate(times)
     order = seconds.argsort()
     states = np.vstack(rows)[order]
-    diagnostics = audit(case, states, atol)
+    diagnostics = audit(case, states, atol, seconds=seconds[order])
     dose = 86400 * case.peak / pi
     if abs(states[-1, -1] - dose) > 1e-12 * dose:
         raise ValueError("photolysis dose mismatch")

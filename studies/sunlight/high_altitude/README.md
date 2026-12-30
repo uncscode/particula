@@ -87,7 +87,9 @@ recycling and N₂O₅ chemistry.
 
 ## Numerical controls
 
-SciPy Radau splits at light edges. The native photolysis budget uses
+SciPy Radau splits at light edges. Prompt uses an exact Jacobian to avoid
+finite differences probing inactive species outside the density domain.
+The native photolysis budget uses
 RK23 and excludes ROS3. Native mechanism tests check signed changes and
 orders only. State columns follow SPECIES with ΔO₂ in place of O₂,
 then CHANNELS gross extents in ppb and dimensionless integrated J.
@@ -102,7 +104,9 @@ and atom amount u, require Δgas = u + e + g, ΔNOₓ = −w − h and
 Δ(NO₂ + O₃) = −u − 2(e + g + w + h). Check these, N, O, mass in
 equivalent mol and reconstruction within 10⁻⁹ of initial NOₓ mol in
 changes. Only the additional inventory checks allow 64 inventory ulps.
-Require exact dark zeros for light and atom channels, relative dose
+Require exact zeros for light and atom channels through sunrise and for
+the entire dark control. Residual atoms may decay after sunset.
+Require relative dose
 error ≤10⁻¹² for lit days and absolute refinement agreement ≤2×10⁻⁵ ppb.
 
 The separate prompt criteria require competition below 0.1%, lifetime
