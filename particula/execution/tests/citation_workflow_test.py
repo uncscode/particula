@@ -393,3 +393,76 @@ def test_rate_then_accepted_shear_update_adds_pending_update():
     observed = run.cite().snapshots()[0].data()["observed"]
     assert "coagulation.shear.discrete" in observed
     assert "coagulation.shear.kernel" in observed
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+def test_direct_shear_rate_and_step(mode):
+    """Only a successful standalone write adds the update scope."""
+    strategy = dynamics.TurbulentShearCoagulationStrategy("discrete", 0.01, 1.2)
+    particles = state.__wrapped__().particles
+    args = particles, 298.15, 101325.0
+    with citations.collect() as rate:
+        actual = strategy.net_rate(*args, algorithm_mode=mode)
+    np.testing.assert_array_equal(
+        actual, strategy.net_rate(*args, algorithm_mode=mode), strict=True
+    )
+    observed = set(rate.cite().snapshots()[0].data()["observed"])
+    loss = "contraction" if mode == "optimized" else "outer"
+    assert {
+        "coagulation.shear.kernel",
+        f"coagulation.discrete.loss.{loss}",
+    } <= observed
+    assert "coagulation.shear.discrete" not in observed
+    with citations.collect() as zero:
+        strategy.step(*args, 0.0, algorithm_mode=mode)
+    assert not zero.cite().snapshots()
+    with citations.collect() as step:
+        strategy.step(*args, 0.1, algorithm_mode=mode)
+    assert set(step.cite().snapshots()[0].data()["observed"]) == observed | {
+        "coagulation.shear.discrete"
+    }
+
+    particles.masses[:] = 0
+    particles.population[:] = 0
+    particles.charge[:] = 0
+    with citations.collect() as vacant:
+        strategy.step(*args, 0.1, algorithm_mode=mode)
+    assert vacant.cite().snapshots()[0].data()["observed"] == [
+        f"coagulation.discrete.loss.{loss}"
+    ]
+
+
+@pytest.mark.parametrize("entry", ["strategy", "step"])
+def test_replaced_shear_net_rate_is_unqualified(monkeypatch, entry):
+    """Even an in-place overwrite preserves the native return identity."""
+    from particula.dynamics.coagulation.coagulation_strategy import (
+        _native_step,
+        coagulation_strategy_abc,
+    )
+
+    strategy = dynamics.TurbulentShearCoagulationStrategy("discrete", 0.01, 1.2)
+    aerosol = state.__wrapped__()
+    owner = CPUSimulation(
+        aerosol, dynamics.Coagulation(strategy), time_step=0.1
+    )
+
+    def discard(*args, **kwargs):
+        result = _native_step._NATIVE_NET_RATE(*args, **kwargs)
+        assert np.any(result)
+        result.fill(0)
+        return result
+
+    target = coagulation_strategy_abc if entry == "strategy" else _native_step
+    monkeypatch.setattr(target, "net_rate_native", discard)
+    with citations.collect() as run:
+        if entry == "strategy":
+            assert not strategy.net_rate(
+                aerosol.particles, 298.15, 101325.0
+            ).any()
+        else:
+            strategy.step(aerosol.particles, 298.15, 101325.0, 0.1)
+    assert not run.cite().snapshots()
+    assert not any(
+        row.get("scope") == "coagulation.shear.kernel"
+        for row in owner.cite().data()["components"]
+    )

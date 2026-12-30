@@ -274,6 +274,8 @@ def _native_shear_strategy(obj):
             "_coagulation_material_kernel"
         )
         is _cpu_kernel_citations._SHEAR_LAW
+        and rate_strategy.net_rate_native is _native_step._NATIVE_NET_RATE
+        and _native_step.net_rate_native is _native_step._NATIVE_NET_RATE
         and _native_step._call_strategy_kernel
         is _native_step._NATIVE_CALL_KERNEL
         and _native_rates()
