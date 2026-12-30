@@ -62,7 +62,7 @@ from .coagulation.statistical_coagulation import (
     DEFAULT_MAX_EVENTS,
     DEFAULT_MAX_PAIR_EVALUATIONS,
 )
-from .condensation._citations import observe as observe_condensation
+from .condensation import _citations as growth
 from .condensation.condensation_strategies import (
     CondensationLatentHeat,
     CondensationStrategy,
@@ -651,7 +651,7 @@ class MassCondensation(_NativeBatchRunnable):
         self.statistical_water_index = statistical_water_index
         self.statistical_flank_intervals = statistical_flank_intervals
 
-    @observe_condensation
+    @growth.observe
     def execute(
         self, aerosol, time_step, sub_steps=1, *, context=None, time=0.0
     ):
@@ -732,7 +732,7 @@ class MassCondensation(_NativeBatchRunnable):
             )
         return False
 
-    @observe_condensation
+    @growth.observe
     def rate(self, aerosol):
         """Get material mass-rate contributions by box and particle row.
 
@@ -851,6 +851,19 @@ class MassCondensation(_NativeBatchRunnable):
             temperature=temperature,
             pressure=pressure,
         )
+
+
+_CONDENSATION_METHODS = growth._bindings(
+    (MassCondensation,),
+    "execute",
+    "rate",
+    "_use_fast_cpu_rates",
+    "_execute_box",
+    "_rate_box",
+    "_advance_box",
+    "_box_worker",
+    "_prepare_commit",
+)
 
 
 class Coagulation(_NativeBatchRunnable):

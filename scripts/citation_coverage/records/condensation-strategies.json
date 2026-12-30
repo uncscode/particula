@@ -33,6 +33,7 @@
         {"branch": "imports", "reason": "Bind implementation dependencies. Importing the module observes no calculation.", "status": "no-independent-claim"}
       ],
       "calls": {
+        "_GROWTH_METHODS[CondensationIsothermalStaggered].update": {"status": "reviewed", "reason": "Delegate to _GROWTH_METHODS[CondensationIsothermalStaggered].update within the enclosing branch. No additional independent selection."},
         "_citations._bindings": {"status": "reviewed", "reason": "Stage, select or suppress evidence within the owning call."},
         "globals": {"status": "reviewed", "reason": "Delegate to globals within the enclosing branch. No additional independent selection."},
         "logging.getLogger": {"status": "reviewed", "reason": "Diagnostic only."},
@@ -219,13 +220,12 @@
         {"branch": "conductance", "reason": "Form 4πrDβ in m³/s for one sphere. A supplied β alone gives no evidence for a transition model.", "scope": "condensation.transport", "status": "mapped"},
         {"branch": "signed mass flux", "reason": "Convert the gas minus equilibrium pressure in Pa to a vapor density gap and multiply by the per-particle conductance for kg/s. A rate query alone advances no clock.", "scope": "condensation.flux", "status": "mapped"},
         {"branch": "thermal resistance", "reason": "Positive mapped L in J/kg selects the linearized vapor-density feedback with air conductivity. Absent or zero heat gives no thermal credit.", "scope": "condensation.latent_heat", "status": "mapped"},
-        {"branch": "independent conductances", "reason": "A prescribed molecular heat factor sets the denominator of the transition ratio. The shared factor cancels.", "scope": "condensation.heat_transition", "status": "pending"},
+        {"branch": "independent conductances", "reason": "A prescribed molecular heat factor sets the denominator of the transition ratio. Only unequal factors on nonzero latent heat terms qualify.", "scope": "condensation.heat_transition", "status": "pending"},
         {"branch": "vapor airflow", "reason": "Only factors above one on occupied slots enhance the numerator. The vapor factor can also apply without latent heat.", "scope": "condensation.ventilation.vapor", "status": "mapped"},
         {"branch": "heat airflow", "reason": "Enhancements above one on represented slots scale the nonzero latent heat term on those slots. The implementation accepts supplied factors.", "scope": "condensation.ventilation.heat", "status": "mapped"}
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
-        "_citations.intact": {"status": "reviewed", "reason": "Stage, select or suppress evidence within the owning call."},
         "_citations.observing": {"status": "reviewed", "reason": "Stage, select or suppress evidence within the owning call."},
         "_citations.record_rates": {"status": "reviewed", "reason": "Stage, select or suppress evidence within the owning call."},
         "_vapor_path": {"status": "reviewed", "reason": "Delegate to _vapor_path within the enclosing branch. No additional independent selection."},
@@ -236,7 +236,6 @@
         "get_mass_transfer_rate_latent_heat": {"status": "reviewed", "reason": "Delegate to get_mass_transfer_rate_latent_heat within the enclosing branch. No additional independent selection."},
         "get_thermal_conductivity": {"status": "reviewed", "reason": "Use the reviewed transport or curvature equation for the selected rate."},
         "get_vapor_transition_correction": {"status": "reviewed", "reason": "Use the reviewed transport or curvature equation for the selected rate."},
-        "globals": {"status": "reviewed", "reason": "Delegate to globals within the enclosing branch. No additional independent selection."},
         "isinstance": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
         "np.any": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.nan_to_num": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},

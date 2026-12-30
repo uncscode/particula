@@ -35,7 +35,8 @@ For Kelvin curvature, `surface_strategies.py` can use a fixed tension,
 interpolate material tensions or average within each phase by mass,
 moles or volume. Only the curvature relation has a verified source here.
 Native ideal activities, the wet, dry and solute branches of κ and the
-homogeneous BAT calculation reuse activity scopes. Individual BAT fit
+homogeneous BAT calculation reuse activity scopes. Massless rows do not
+establish an activity model even with positive population. Individual BAT fit
 regions remain unqualified. The organic-only `ActivityNonIdealBinary`
 and prepared, hybrid or custom providers leave the whole call unqualified.
 Gas records cover mapped pressure laws, the selected Buck phase, latent
@@ -57,7 +58,9 @@ query boundaries. The growth observer does not replay those queries.
 - `_citations.py` stages selected uses for a complete direct call.
   `particle_process.MassCondensation` includes the statistical restore.
   `execution._cpu_citations` transfers the observations to the existing
-  CPU cycle or recipe transaction. Custom dispatch can leave the whole
+  CPU cycle or recipe transaction. Statistical CPU owners use
+  `StatisticalCoupling` and report a cache reuse gap. Only direct
+  statistical calls qualify here. Custom dispatch can leave the whole
   call unqualified. A failed direct call can retain earlier numerical
   substeps without publishing citation evidence.
 - Configuration previews, adaptive callbacks and device kernels are

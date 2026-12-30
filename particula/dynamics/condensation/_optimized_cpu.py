@@ -1897,6 +1897,11 @@ def execute_mass_condensation_cpu(  # noqa: C901
 _RATE_BINDINGS = {
     name: globals()[name]
     for name in (
+        "rate_mass_condensation_cpu",
+        "execute_mass_condensation_cpu",
+        "execute_staggered_box_cpu",
+        "_finalize_species_fast",
+        "_independent_heat_rate",
         "evaluate_fast_box_rates",
         "_evaluate_batched_3d_rates",
         "_evaluate_box_rates_blocked",

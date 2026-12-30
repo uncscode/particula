@@ -657,3 +657,9 @@ def _execute_statistical(process, aerosol, time_step, sub_steps, context, time):
     if step:
         publish()
     return aerosol
+
+
+_ENTRY_POINTS = {
+    "_get_node_aerosol": _get_node_aerosol,
+    "_execute_statistical": _execute_statistical,
+}

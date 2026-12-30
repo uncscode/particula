@@ -28,11 +28,21 @@ def _enhanced(factor, active):
     return np.any((np.asarray(factor) > 1) & active)
 
 
-def record_heat_flow(heat_flow, excess):
-    """Use the evaluated resistance after the strategy zeros empty slots."""
+def _heat_corrections(excess, vapor, heat, heat_flow):
+    affected = excess != 0
+    if heat is not None and np.any((np.asarray(vapor) != heat) & affected):
+        yield "condensation.heat_transition"
+    if _enhanced(heat_flow, affected):
+        yield "condensation.ventilation.heat"
+
+
+def record_heat_corrections(excess, vapor, heat, heat_flow=None):
+    """Use the actual transition ratio after empty slots have been masked."""
     previous = observing()
-    if previous is not None and _enhanced(heat_flow, excess != 0):
-        _uses.set(previous | {"condensation.ventilation.heat"})
+    if previous is not None:
+        _uses.set(
+            previous.union(_heat_corrections(excess, vapor, heat, heat_flow))
+        )
 
 
 def _direct_flow_uses(args, heated, thermal_excess):
@@ -40,7 +50,10 @@ def _direct_flow_uses(args, heated, thermal_excess):
     if _enhanced(args.get("vapor_ventilation_factor"), True):
         yield "condensation.ventilation.vapor"
     flow = args.get("heat_ventilation_factor")
-    if thermal_excess is not None and _enhanced(flow, heated):
+    heat = args.get("heat_transition_factor")
+    if thermal_excess is not None and (
+        heat is not None or _enhanced(flow, heated)
+    ):
         excess = thermal_excess(
             np.asarray(args["diffusion_coefficient"]),
             np.asarray(args["latent_heat"]),
@@ -49,8 +62,9 @@ def _direct_flow_uses(args, heated, thermal_excess):
             np.asarray(args["temperature"]),
             np.asarray(args["molar_mass"]),
         )
-        if _enhanced(flow, excess != 0):
-            yield "condensation.ventilation.heat"
+        yield from _heat_corrections(
+            excess, args.get("vapor_transition_factor"), heat, flow
+        )
 
 
 def transfer_query(scope, thermal_excess=None):
@@ -75,8 +89,6 @@ def transfer_query(scope, thermal_excess=None):
             heated = np.asarray(args["latent_heat"]) > 0
             if np.any(heated):
                 yield "condensation.latent_heat"
-                if args.get("heat_transition_factor") is not None:
-                    yield "condensation.heat_transition"
             yield from _direct_flow_uses(args, heated, thermal_excess)
 
     return gas_query(select=select)
@@ -113,6 +125,9 @@ _ACTIVITY_METHODS = _bindings(
     "activity",
     "partial_pressure",
     "neutral_activities",
+)
+_ACTIVITY_METHODS[activity.ActivityBAT]["_activity_pair"] = (
+    activity.ActivityBAT._activity_pair
 )
 _SURFACE_METHODS = _bindings(
     _TENSION,
@@ -155,13 +170,31 @@ def _native(obj, bindings):
     return False
 
 
-def qualified(strategy):
+def qualified(owner):
     """Check native dispatch before allowing evidence from a growth call."""
-    from particula.dynamics.condensation.condensation_strategies import (
-        _GROWTH_METHODS,
+    from particula.dynamics.condensation import condensation_strategies as cs
+    from particula.dynamics.particle_process import (
+        _CONDENSATION_METHODS,
+        MassCondensation,
     )
 
-    if not _native(strategy, _GROWTH_METHODS):
+    strategy = owner
+    if type(owner) is MassCondensation:
+        from particula.dynamics.condensation import _optimized_cpu as fast
+        from particula.dynamics.condensation import (
+            statistical_condensation as stat,
+        )
+
+        if not (
+            _native(owner, _CONDENSATION_METHODS)
+            and intact(vars(fast), fast._RATE_BINDINGS)
+            and intact(vars(stat), stat._ENTRY_POINTS)
+        ):
+            return False
+        strategy = vars(owner).get("condensation_strategy")
+    if not _native(strategy, cs._GROWTH_METHODS) or not intact(
+        vars(cs), cs._RATE_BINDINGS
+    ):
         return False
     raw = vars(strategy)
     heat = raw.get("_latent_heat_strategy")
@@ -177,6 +210,9 @@ def qualified(strategy):
 
 
 def _activity_uses(law, masses, active, targets):
+    active = active & np.any(masses > 0, axis=1)
+    if not np.any(active):
+        return
     if type(law) in _IDEAL:
         yield _IDEAL[type(law)]
     elif type(law) is activity.ActivityBAT:
@@ -259,8 +295,6 @@ def _heat_uses(strategy, temperature, heat):
     if np.any(heat > 0):
         yield "condensation.latent_heat"
         yield "gas.thermal_conductivity"
-        if getattr(strategy, "heat_transition_factor", None) is not None:
-            yield "condensation.heat_transition"
     law = vars(strategy).get("_latent_heat_strategy")
     yield from latent._heat_uses(
         {"self": law, "temperature": temperature}, heat
@@ -312,10 +346,6 @@ def record_rates(
 def record_fast(plan, masses, population):
     """Read the selected box plan while the input composition is still live."""
     if observing() is None:
-        return
-    from particula.dynamics.condensation import _optimized_cpu as fast
-
-    if not intact(vars(fast), fast._RATE_BINDINGS):
         return
     for box, bp in enumerate(plan.boxes):
         if not np.any(population[box] > 0):
@@ -370,7 +400,7 @@ def observe(func):
             strategy = (
                 vars(owner).get("condensation_strategy") if process else owner
             )
-            if not qualified(strategy):
+            if not qualified(owner):
                 return func(*args, **kwargs)
             if step and not _advancing(supplied["time_step"]):
                 return func(*args, **kwargs)

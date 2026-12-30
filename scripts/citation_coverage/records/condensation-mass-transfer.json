@@ -5,7 +5,7 @@
   "topic": "condensation/methods.json",
   "imports": [
     "from numpy.typing import NDArray",
-    "from particula.dynamics.condensation._citations import record_heat_flow, transfer_query",
+    "from particula.dynamics.condensation._citations import record_heat_corrections, transfer_query",
     "from particula.dynamics.condensation.mass_transfer_utils import apply_condensation_limit, apply_evaporation_limit, apply_per_bin_limit, calc_mass_to_change",
     "from particula.util.constants import GAS_CONSTANT",
     "from particula.util.validate_inputs import validate_inputs",
@@ -61,13 +61,14 @@
     "_independent_heat_rate": {
       "decisions": [
         {"branch": "thermal resistance", "reason": "Positive mapped L in J/kg selects the linearized vapor-density feedback with air conductivity. Absent or zero heat gives no thermal credit.", "scope": "condensation.latent_heat", "status": "mapped"},
-        {"branch": "independent conductances", "reason": "A prescribed molecular heat factor sets the denominator of the transition ratio. The shared factor cancels.", "scope": "condensation.heat_transition", "status": "pending"}
+        {"branch": "independent conductances", "reason": "A prescribed molecular heat factor sets the denominator of the transition ratio. Only unequal factors on nonzero latent heat terms qualify.", "scope": "condensation.heat_transition", "status": "pending"}
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
         "np.all": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
-        "np.maximum": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."}
+        "np.maximum": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "record_heat_corrections": {"status": "reviewed", "reason": "Stage, select or suppress evidence within the owning call."}
       }
     },
     "_ventilated_heat_rate": {
@@ -85,7 +86,7 @@
         "np.ldexp": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.maximum": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.where": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
-        "record_heat_flow": {"status": "reviewed", "reason": "Stage, select or suppress evidence within the owning call."}
+        "record_heat_corrections": {"status": "reviewed", "reason": "Stage, select or suppress evidence within the owning call."}
       }
     },
     "_transition_factor": {
@@ -114,7 +115,7 @@
       "decisions": [
         {"branch": "signed mass flux", "reason": "Convert the gas minus equilibrium pressure in Pa to a vapor density gap and multiply by the per-particle conductance for kg/s. A rate query alone advances no clock.", "scope": "condensation.flux", "status": "mapped"},
         {"branch": "thermal resistance", "reason": "Positive mapped L in J/kg selects the linearized vapor-density feedback with air conductivity. Absent or zero heat gives no thermal credit.", "scope": "condensation.latent_heat", "status": "mapped"},
-        {"branch": "independent conductances", "reason": "A prescribed molecular heat factor sets the denominator of the transition ratio. The shared factor cancels.", "scope": "condensation.heat_transition", "status": "pending"},
+        {"branch": "independent conductances", "reason": "A prescribed molecular heat factor sets the denominator of the transition ratio. Only unequal factors on nonzero latent heat terms qualify.", "scope": "condensation.heat_transition", "status": "pending"},
         {"branch": "vapor airflow", "reason": "Only factors above one on occupied slots enhance the numerator. The vapor factor can also apply without latent heat.", "scope": "condensation.ventilation.vapor", "status": "mapped"},
         {"branch": "heat airflow", "reason": "Enhancements above one on represented slots scale the nonzero latent heat term on those slots. The implementation accepts supplied factors.", "scope": "condensation.ventilation.heat", "status": "mapped"}
       ],
