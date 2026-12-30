@@ -16,7 +16,7 @@ class WarpStatisticalLoss
 
 Keep wet masses, survivor counts and box RNG state on one device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L185-L847)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L231-L908)
 
 ### particula.gpu.statistical_loss.WarpStatisticalLoss._charge
 
@@ -26,7 +26,7 @@ Keep wet masses, survivor counts and box RNG state on one device.
 _charge = wp.array(charge, device=self.device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L247-L247)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L293-L293)
 
 ### particula.gpu.statistical_loss.WarpStatisticalLoss._count
 
@@ -36,7 +36,7 @@ _charge = wp.array(charge, device=self.device)
 _count = wp.array(count, device=self.device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L246-L246)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L292-L292)
 
 ### particula.gpu.statistical_loss.WarpStatisticalLoss._counter
 
@@ -46,7 +46,7 @@ _count = wp.array(count, device=self.device)
 _counter = wp.array(np.array([box.rng[1] for box in particles.boxes], dtype=np.uint64), device=self.device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L252-L255)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L298-L301)
 
 ### particula.gpu.statistical_loss.WarpStatisticalLoss._effective
 
@@ -56,7 +56,7 @@ _counter = wp.array(np.array([box.rng[1] for box in particles.boxes], dtype=np.u
 _effective = wp.array(effective, device=self.device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L245-L245)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L291-L291)
 
 ### particula.gpu.statistical_loss.WarpStatisticalLoss._elapsed
 
@@ -66,7 +66,7 @@ _effective = wp.array(effective, device=self.device)
 _elapsed = 0.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L212-L212)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L258-L258)
 
 ### particula.gpu.statistical_loss.WarpStatisticalLoss._key
 
@@ -76,7 +76,7 @@ _elapsed = 0.0
 _key = wp.array(get_stream_keys(particles, stream_keys).copy(), device=self.device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L249-L251)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L295-L297)
 
 ### particula.gpu.statistical_loss.WarpStatisticalLoss._layout
 
@@ -86,7 +86,7 @@ _key = wp.array(get_stream_keys(particles, stream_keys).copy(), device=self.devi
 _layout = get_loss_layout(particles)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L209-L209)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L255-L255)
 
 ### particula.gpu.statistical_loss.WarpStatisticalLoss._mass
 
@@ -96,7 +96,7 @@ _layout = get_loss_layout(particles)
 _mass = wp.array(mass, device=self.device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L243-L243)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L289-L289)
 
 ### particula.gpu.statistical_loss.WarpStatisticalLoss._opt_scratch
 
@@ -106,7 +106,7 @@ _mass = wp.array(mass, device=self.device)
 _opt_scratch = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L257-L257)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L303-L303)
 
 ### particula.gpu.statistical_loss.WarpStatisticalLoss._radius
 
@@ -116,7 +116,7 @@ _opt_scratch = None
 _radius = wp.array(radius, device=self.device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L244-L244)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L290-L290)
 
 ### particula.gpu.statistical_loss.WarpStatisticalLoss._shape
 
@@ -126,7 +126,7 @@ _radius = wp.array(radius, device=self.device)
 _shape = (self.n_boxes, slots)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L215-L215)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L261-L261)
 
 ### particula.gpu.statistical_loss.WarpStatisticalLoss._survivor_check_floor
 
@@ -136,7 +136,7 @@ _shape = (self.n_boxes, slots)
 _survivor_check_floor = np.zeros(self.n_boxes)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L222-L222)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L268-L268)
 
 ### particula.gpu.statistical_loss.WarpStatisticalLoss._volume
 
@@ -146,7 +146,7 @@ _survivor_check_floor = np.zeros(self.n_boxes)
 _volume = wp.array(particles.volume.copy(), device=self.device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L248-L248)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L294-L294)
 
 ### particula.gpu.statistical_loss.WarpStatisticalLoss.algorithm_mode
 
@@ -156,7 +156,7 @@ _volume = wp.array(particles.volume.copy(), device=self.device)
 algorithm_mode = _validate_algorithm_mode(algorithm_mode)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L208-L208)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L254-L254)
 
 ### particula.gpu.statistical_loss.WarpStatisticalLoss.device
 
@@ -166,7 +166,7 @@ algorithm_mode = _validate_algorithm_mode(algorithm_mode)
 device = str(wp.get_device(device))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L210-L210)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L256-L256)
 
 ### particula.gpu.statistical_loss.WarpStatisticalLoss.last_sink
 
@@ -176,7 +176,7 @@ device = str(wp.get_device(device))
 last_sink = empty_sink(self.n_boxes, particles.n_species, 0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L256-L256)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L302-L302)
 
 ### particula.gpu.statistical_loss.WarpStatisticalLoss.n_boxes
 
@@ -186,7 +186,7 @@ last_sink = empty_sink(self.n_boxes, particles.n_species, 0)
 n_boxes = particles.n_boxes
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L211-L211)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L257-L257)
 
 ### particula.gpu.statistical_loss.WarpStatisticalLoss.__init__
 
@@ -205,7 +205,7 @@ Bind the initial shape geometry and resident extensive inventory.
 - `stream_keys` (`Sequence[int]`) (default: `None`) — One distinct unsigned 64-bit sampling key per box in logical parcel order.
 - `algorithm_mode` (`str`) (default: `'optimized'`) — Implementation mode: ``"optimized"`` (default, per-box gas reuse, fused expected survival, tiled sink reduction, and reused scratch) or ``"reference"`` (textbook per-slot kernels).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L188-L257)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L234-L303)
 
 ### particula.gpu.statistical_loss.WarpStatisticalLoss._field
 
@@ -217,7 +217,7 @@ def _field(value, name)
 
 Bind scalar or per-box fp64 forcing on the selected device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L327-L348)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L373-L394)
 
 ### particula.gpu.statistical_loss.WarpStatisticalLoss._field_into
 
@@ -229,7 +229,7 @@ def _field_into(value, name, target)
 
 Bind scalar, host, or device fp64 forcing reusing target buffer.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L302-L325)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L348-L371)
 
 ### particula.gpu.statistical_loss.WarpStatisticalLoss._forcing
 
@@ -241,7 +241,7 @@ def _forcing(temperature, pressure, gas, dilution, *, cache=None)
 
 Bind parcel forcing and validate the mutable gas destination.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L350-L379)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L396-L425)
 
 ### particula.gpu.statistical_loss.WarpStatisticalLoss._get_opt_scratch
 
@@ -253,7 +253,7 @@ def _get_opt_scratch(gas_shape)
 
 Allocate or reuse device scratch for algorithm_mode='optimized'.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L259-L300)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L305-L346)
 
 ### particula.gpu.statistical_loss.WarpStatisticalLoss.checkpoint_state
 
@@ -265,7 +265,7 @@ def checkpoint_state()
 
 Export detached numeric fields for exact continuation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L798-L821)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L859-L882)
 
 ### particula.gpu.statistical_loss.WarpStatisticalLoss.from_checkpoint_state
 
@@ -277,7 +277,7 @@ def from_checkpoint_state(state, *, device)
 
 Restore member geometry, survivors and RNG continuation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L829-L847)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L890-L908)
 
 ### particula.gpu.statistical_loss.WarpStatisticalLoss.step
 
@@ -307,7 +307,7 @@ Advance weighted survivors and atomically remove diluted gas.
 unsupported sampling conditions.
 - `OverflowError` — If a box exhausts its sampling counter.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L381-L774)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L427-L835)
 
 ### particula.gpu.statistical_loss.WarpStatisticalLoss.to_cpu
 
@@ -319,7 +319,7 @@ def to_cpu()
 
 Return a native population with its clocks, RNG and live flanks.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L776-L796)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L837-L857)
 
 ### particula.gpu.statistical_loss.WarpStatisticalLoss.validate_checkpoint_state
 
@@ -331,7 +331,7 @@ def validate_checkpoint_state(state)
 
 Validate the checkpoint on the host and return its box count.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L823-L827)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L884-L888)
 
 ## particula.gpu.statistical_loss._chamber
 
@@ -343,7 +343,7 @@ def _chamber(process, dilution)
 
 Copy validated physical chamber constants, preserving signed fields.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L32-L67)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L33-L35)
 
 ## particula.gpu.statistical_loss._check_status
 
@@ -355,7 +355,19 @@ def _check_status(codes)
 
 Raise a physical or RNG error before publishing a staged operation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L70-L88)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L116-L134)
+
+## particula.gpu.statistical_loss._loss_configuration
+
+*function*
+
+```python
+def _loss_configuration(process, dilution)
+```
+
+Retain the neutral geometry before a cylinder maps to a box.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L38-L73)
 
 ## particula.gpu.statistical_loss._read_state
 
@@ -367,7 +379,19 @@ def _read_state(state)
 
 Reconstruct host geometry and validate device ledger coordinates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L91-L182)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L137-L228)
+
+## particula.gpu.statistical_loss._record_loss
+
+*function*
+
+```python
+def _record_loss(values, gas, dilution, geometry, stochastic, *, optimized, fused_depth=None)
+```
+
+Use the accepted host ledger without reading any more device state.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L76-L113)
 
 ## particula.gpu.statistical_loss._validate_algorithm_mode
 
@@ -379,4 +403,4 @@ def _validate_algorithm_mode(algorithm_mode)
 
 Validate statistical loss algorithm_mode.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L22-L29)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_loss.py#L23-L30)
