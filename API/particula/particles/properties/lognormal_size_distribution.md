@@ -16,7 +16,7 @@ def _check_modal_inventory(realized: np.float64 | NDArray[np.float64], requested
 
 Reject a lost mode before summing could hide its contribution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L174-L185)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L182-L193)
 
 ## particula.particles.properties.lognormal_size_distribution._log_ratio
 
@@ -28,7 +28,7 @@ def _log_ratio(value: float, scale: float) -> float
 
 Avoid both cancellation near the scale and overflow far from it.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L434-L440)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L445-L451)
 
 ## particula.particles.properties.lognormal_size_distribution._lognormal_grid_distribution
 
@@ -43,7 +43,7 @@ Normalize each column before mixing modes.
 When the factory supplies represented counts and an air volume in m³,
 also check each mode after conversion back to number density.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L188-L282)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L196-L290)
 
 ## particula.particles.properties.lognormal_size_distribution._sample_bounded_mode
 
@@ -55,7 +55,7 @@ def _sample_bounded_mode(scale: float, width: float, lower_bound: float, upper_b
 
 Draw offsets from the median or the nearest end of a distant tail.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L443-L474)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L454-L487)
 
 ## particula.particles.properties.lognormal_size_distribution._sample_normal_offsets
 
@@ -67,7 +67,7 @@ def _sample_normal_offsets(tail: float, span: float, count: int) -> NDArray[np.f
 
 Draw inward distances from the endpoint nearest the normal mean.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L477-L504)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L490-L517)
 
 ## particula.particles.properties.lognormal_size_distribution._sample_unbounded_modes
 
@@ -79,7 +79,7 @@ def _sample_unbounded_modes(mode: NDArray[np.float64], geometric_standard_deviat
 
 Preserve the seeded draw matrix used for resolved initialization.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L507-L532)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L520-L545)
 
 ## particula.particles.properties.lognormal_size_distribution.get_lognormal_pdf_distribution
 
@@ -152,7 +152,7 @@ par.particles.get_lognormal_pdf_distribution(
 > - [Probability Density Function Wikipedia](https://en.wikipedia.org/wiki/Probability_density_function)
 > - [Scipy Lognorm Documentation](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.lognorm.html)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L12-L91)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L18-L98)
 
 ## particula.particles.properties.lognormal_size_distribution.get_lognormal_pmf_distribution
 
@@ -223,7 +223,7 @@ par.particles.get_lognormal_pmf_distribution(
 > - [Probability Mass Function Wikipedia](https://en.wikipedia.org/wiki/Probability_mass_function)
 > - [Scipy Lognorm Documentation](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.lognorm.html)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L94-L171)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L101-L179)
 
 ## particula.particles.properties.lognormal_size_distribution.get_lognormal_sample_distribution
 
@@ -283,4 +283,4 @@ par.particles.get_lognormal_sample_distribution(
 > - [Probability Density Function Wikipedia](https://en.wikipedia.org/wiki/Probability_density_function)
 > - [Scipy Lognorm Documentation](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.lognorm.html)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L285-L431)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L293-L442)

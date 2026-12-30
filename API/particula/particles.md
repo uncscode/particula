@@ -9,7 +9,9 @@ Import all the particle classes and functions, so they can be accessed from
 
 **Modules**
 
+- `particula.particles._distribution_citations`
 - `particula.particles._population`
+- `particula.particles._spectrum_queries`
 - `particula.particles._statistical`
 - `particula.particles.activity_builders`
 - `particula.particles.activity_factories`

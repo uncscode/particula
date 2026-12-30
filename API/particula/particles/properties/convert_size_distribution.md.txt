@@ -81,7 +81,7 @@ class CustomStrategy(ConversionStrategy):
         return concentration
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L49-L95)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L51-L97)
 
 ### particula.particles.properties.convert_size_distribution.ConversionStrategy.convert
 
@@ -107,7 +107,7 @@ Convert distribution data from one scale to another.
 
 - `NotImplementedError` — If not overridden by a subclass.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L73-L95)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L75-L97)
 
 ## particula.particles.properties.convert_size_distribution.DNdlogDPtoPDFConversionStrategy
 
@@ -137,7 +137,7 @@ result_pdf = strategy.convert(diameters, dn_dlogdp_data)
 # result_pdf is now in PDF format
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L210-L262)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L212-L269)
 
 ### particula.particles.properties.convert_size_distribution.DNdlogDPtoPDFConversionStrategy.convert
 
@@ -162,7 +162,7 @@ reverse if inverse is True.
 
 - (`np.ndarray`) — np.ndarray of the distribution in the target format.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L229-L262)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L231-L269)
 
 ## particula.particles.properties.convert_size_distribution.DNdlogDPtoPMFConversionStrategy
 
@@ -189,7 +189,7 @@ result = strategy.convert(diameters, dn_dlogdp_conc)
 # result is now in PMF format
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L136-L169)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L138-L171)
 
 ### particula.particles.properties.convert_size_distribution.DNdlogDPtoPMFConversionStrategy.convert
 
@@ -211,7 +211,7 @@ Perform the conversion between dn/dlogdp and PMF formats.
 
 - (`np.ndarray`) — np.ndarray of the distribution in the target format.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L152-L169)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L154-L171)
 
 ## particula.particles.properties.convert_size_distribution.PMFtoPDFConversionStrategy
 
@@ -238,7 +238,7 @@ result_pdf = strategy.convert(diameters, PMF_data, inverse=False)
 # result_pdf is now in PDF format
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L172-L207)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L174-L209)
 
 ### particula.particles.properties.convert_size_distribution.PMFtoPDFConversionStrategy.convert
 
@@ -260,7 +260,7 @@ Perform the conversion between PMF and PDF formats.
 
 - (`np.ndarray`) — np.ndarray of the distribution in the target format.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L188-L207)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L190-L209)
 
 ## particula.particles.properties.convert_size_distribution.SameScaleConversionStrategy
 
@@ -290,7 +290,7 @@ result = strategy.convert(diameters, concentration)
 # result is identical to concentration
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L98-L133)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L100-L135)
 
 ### particula.particles.properties.convert_size_distribution.SameScaleConversionStrategy.convert
 
@@ -312,7 +312,7 @@ Return the concentration unchanged, since no conversion is needed.
 
 - (`np.ndarray`) — np.ndarray identical to the input concentration.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L117-L133)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L119-L135)
 
 ## particula.particles.properties.convert_size_distribution.SizerConverter
 
@@ -344,7 +344,7 @@ recovered = converter.convert(diameters, per_bin, inverse=True)
 np.testing.assert_allclose(recovered, per_decade)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L265-L313)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L272-L320)
 
 ### particula.particles.properties.convert_size_distribution.SizerConverter.strategy
 
@@ -354,7 +354,7 @@ np.testing.assert_allclose(recovered, per_decade)
 strategy = strategy
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L294-L294)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L301-L301)
 
 ### particula.particles.properties.convert_size_distribution.SizerConverter.__init__
 
@@ -370,7 +370,7 @@ Initializes the converter with a conversion strategy.
 
 - `strategy` (`ConversionStrategy`) — The strategy to use for conversion.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L288-L294)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L295-L301)
 
 ### particula.particles.properties.convert_size_distribution.SizerConverter.convert
 
@@ -392,7 +392,7 @@ Convert the particle size distribution data.
 
 - (`np.ndarray`) — np.ndarray of the converted distribution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L296-L313)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L303-L320)
 
 ## particula.particles.properties.convert_size_distribution.get_distribution_conversion_strategy
 
@@ -429,7 +429,7 @@ strategy = get_distribution_conversion_strategy("dn/dlogdp", "pdf")
 converted_data = strategy.convert(diameters, per_decade)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L316-L377)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L323-L384)
 
 ## particula.particles.properties.convert_size_distribution.get_distribution_in_dn
 
@@ -497,7 +497,7 @@ np.testing.assert_allclose(geometric, np.log10(2))
 >     https://tsi.com/getmedia/1621329b-f410-4dce-992b-e21e1584481a/
 >     PR-001-RevA_Aerosol-Statistics-AppNote?ext=.pd)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L380-L461)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L387-L469)
 
 ## particula.particles.properties.convert_size_distribution.get_pdf_distribution_in_pmf
 
@@ -540,4 +540,4 @@ np.testing.assert_allclose(pdf, PMF)  # Each bin has unit width.
 > - Detailed bin width discussion in: TSI Application Note
 >   "Aerosol Statistics and Densities."
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L464-L508)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L472-L517)
