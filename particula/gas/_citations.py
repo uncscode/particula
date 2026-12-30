@@ -29,12 +29,14 @@ def gas_query(*scopes, select=None):
 
         @wraps(calculate)
         def wrapped(*args, **kwargs):
+            # A diagnostic callback can run inside a native shear step
+            # even when public collection is absent or suppressed.
             if seen_marks() is None:
-                return calculate(*args, **kwargs)
+                return call_unobserved(calculate, *args, **kwargs)
             from particula.citations._collection import _current, mark, suppress
 
             if _current() is None:
-                return calculate(*args, **kwargs)
+                return call_unobserved(calculate, *args, **kwargs)
             with suppress():
                 result = call_unobserved(calculate, *args, **kwargs)
             if not all(type(key) is str for key in kwargs) or not _finite(

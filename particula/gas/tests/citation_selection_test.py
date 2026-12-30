@@ -85,6 +85,7 @@ def test_buck_credits_only_selected_surfaces(phase, temperatures, surfaces):
         (gas.AntoineVaporPressureStrategy(8, 1500, 40), "antoine"),
         (gas.ClausiusClapeyronStrategy(40000, 300, 1000), "clausius_clapeyron"),
         (gas.ConstantVaporPressureStrategy(1000), "constant"),
+        (gas.ConstantVaporPressureStrategy(0), "constant"),
         (
             gas.ArblasterLiquidVaporPressureStrategy((1, 0, -1000, 0, 0)),
             "liquid_polynomial",
@@ -109,6 +110,33 @@ def test_selected_pressure_law(law, method):
     with citations.collect() as run:
         assert law.pure_vapor_pressure(300.0) == expected
     assert _observed(run) == {f"gas.vapor_pressure.{method}"}
+
+
+def test_unverified_pressure_calls_keep_results_without_credit():
+    """Reject invalid pressures and substituted inputs only for capture."""
+
+    class CustomFloat(float):
+        pass
+
+    hybrid = gas.LiquidClausiusHybridStrategy(
+        (1, 0, -1000, 0, 0), 40000, 300, 1000, 300
+    )
+    hybrid.liquid_strategy = gas.ConstantVaporPressureStrategy(500.0)
+    laws = [
+        gas.ConstantVaporPressureStrategy(-100),
+        gas.TableVaporPressureStrategy(
+            np.array([-50.0, -10.0]), np.array([290.0, 300.0])
+        ),
+        gas.ArblasterLiquidVaporPressureStrategy((-1000, 0, 0, 0, 0)),
+        gas.ArblasterLiquidVaporPressureStrategy((CustomFloat(1), 0, 0, 0, 0)),
+        hybrid,
+    ]
+    with np.errstate(under="ignore"):
+        expected = [law.pure_vapor_pressure(300.0) for law in laws]
+        with citations.collect() as run:
+            actual = [law.pure_vapor_pressure(300.0) for law in laws]
+    np.testing.assert_array_equal(actual, expected)
+    assert not run.cite().snapshots()
 
 
 @pytest.mark.parametrize(
