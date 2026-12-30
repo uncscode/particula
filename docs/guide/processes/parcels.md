@@ -728,9 +728,13 @@ Supply `Uptake` for first-order transfer of a named gas into an occupied bin.
 Prescribed humidity belongs to the flow. For resolved grains, `Release`
 takes a native particle record, a terminal slip speed in m/s, and a launch
 interval. An interval of -1 starts airborne. Grid cells have stable row IDs
-represented as strings on particle records. A deposited grain retains its
-identity and payload at the bed. The grid bins and resolved releases represent
-separate populations.
+represented as strings on particle records.
+
+The grid bins and resolved releases represent separate populations. A
+`"deposit"` floor captures only resolved grains. Each grain retains its
+identity and payload at the bed and counts toward `run.budget()["deposited"]`.
+For gridded gases and bins the same floor acts like a closed face, so even
+vertical mixing removes nothing through it.
 
 `forcing.save(path)` writes versioned gridded forcing for
 `FlowFactory().get_strategy("grid_replay", {"path": path})`. It retains
@@ -753,6 +757,61 @@ accepted forcing until `recording().save(path)`. For a host restart, load the
 matching forcing prefix into `LiveGrid(..., history=prefix)` before restoring
 the aerosol checkpoint.
 
+### Model ground loss from a gridded layer
+
+Use an `"open"` floor and prescribe a positive outward volume in each
+`GridInterval`. For deposition velocity $v$ (m/s), floor area $A$ (m²)
+and interval $\Delta t$ (s), set the bottom-face `transfer` to
+$v A \Delta t$ (m³). The sign is positive even though the flow is downward.
+Opening the floor alone gives no loss in still air.
+
+This example represents one well-mixed layer of depth $h$ (m) with a
+single aerosol bin. The imposed outflow removes the same fraction
+$v \Delta t / h$ of every gridded amount, including any gas present.
+Use short intervals to keep this fraction small. Check both the remaining
+mass and the budget for particle count and mass.
+
+```python
+import numpy as np
+from particula.coupling import FlowGrid
+from particula.coupling.flow_replay import LiveGrid
+from particula.coupling.flows import UniformFlow
+from particula.coupling.grid_inventory import InventoryLayout
+from particula.coupling.grid_run import GridRun
+
+h, v = 2.0, 0.01  # m, m/s
+area = 2.0 * 3.0  # m²
+grid = FlowGrid((1, 1, 1), ((0, 2), (0, 3), (0, h)),
+                ("closed",) * 4 + ("open", "closed"))
+still = UniformFlow((0, 0, 0), 290, 1e5, 0.008)
+layout = InventoryLayout(gases=(), bins=("fine",), materials=("smoke",))
+initial = np.array([1e6, 1e-9])  # particle count, kg
+run = GridRun(LiveGrid(grid, 0, "ground loss"), layout, initial[None, :])
+
+duration = 100.0  # s
+steps = 100
+dt = duration / steps
+for i in range(steps):
+    frame = still.interval(grid, i * dt, (i + 1) * dt, mixing=None)
+    frame.transfer[0, 4] = v * area * dt  # cell 0, bottom face, m³ outward
+    run.advance_interval(frame)
+
+budget = run.budget()
+remaining = budget["state"][1] / initial[1]
+np.testing.assert_allclose(remaining, np.exp(-v * duration / h), rtol=0.002)
+np.testing.assert_allclose(
+    budget["state"] + budget["exports"], initial, rtol=1e-12, atol=0
+)
+```
+
+After 100 s the remaining mass fraction is 0.60577. Increase `steps` to
+1,000 and it rises to 0.60645, closer to the continuous prediction
+$\exp(-v t / h) = 0.60653$ at this time.
+The loss appears in `exports`. This example deliberately allows net
+volume outflow from a fixed cell. With fixed `dry_air_mass`, transfers
+are in kg of dry air and must balance in each cell, so this one-sided
+volume transfer is invalid.
+
 ### Changing wind, turbulent spread and finite dust sources
 
 Use the `sounding_sequence` factory entry to drive parcels and fixed grids
@@ -767,7 +826,10 @@ an external driver. [Turning wind and wet radius](../../studies/examples/gas-tra
 
 To compare a resolved puff with a gridded one, give both runs the same
 diffusivity and release mass. Enable particle dispersion on the resolved
-run and inspect both variance and boundary losses. [Particle and grid dispersion](../../studies/examples/gas-transport/turbulent_puff.py)
+run and inspect both variance and boundary losses. A `"deposit"` floor
+removes particles from the resolved puff only. For a gridded puff, check
+the [prescribed ground loss](#model-ground-loss-from-a-gridded-layer)
+under `exports`. [Particle and grid dispersion](../../studies/examples/gas-transport/turbulent_puff.py)
 
 For finite bed patches, specify a mass and threshold for each size class.
 Use the remaining bed inventory and the airborne, deposited and exported
