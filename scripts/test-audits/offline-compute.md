@@ -70,6 +70,49 @@ the provider files and their selectors remained identical. A separate
 run on 656293e with this patch passed 34 selected cases including parent
 analysis, cancellation, publication recovery and SSH transport.
 
+<details>
+<summary>Reproduce the parent command counts</summary>
+
+Save the following as `count_commands.py` outside the checkout. Put its
+directory on `PYTHONPATH` and add `-p count_commands` after `-m pytest`
+in the coverage command above. Start each run with a fresh output file
+next to the plugin.
+Each line of `commands.jsonl` records one call in the test protocol, including
+setup and teardown. Count lines by node and command, or sum the final
+column for elapsed seconds. Only the parent records calls.
+
+```python
+import json
+import subprocess
+import time
+from pathlib import Path
+from unittest.mock import patch
+
+import pytest
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_protocol(item):
+    run = subprocess.run
+    with Path(__file__).with_name("commands.jsonl").open("a") as log:
+        def timed(*args, **kwargs):
+            argv = args[0] if args else kwargs["args"]
+            name = Path(argv[0]).name
+            if name == "colab":
+                name += " " + argv[1]
+            start = time.monotonic()
+            try:
+                return run(*args, **kwargs)
+            finally:
+                elapsed = time.monotonic() - start
+                print(json.dumps([item.nodeid, name, elapsed]), file=log)
+
+        with patch.object(subprocess, "run", timed):
+            yield
+```
+
+</details>
+
 ### Colab
 
 The four teardown priority cases share the staged launch used by
@@ -92,9 +135,17 @@ passed all 19 cases.
 
 ### Slurm
 
-In a separate cProfile run, six routine cases made 48 calls to
-`_plan.environment`, accounting for 12.8 of 15.9 s. Each call walked and
-hashed the package source. The in-process cluster now hashes a private
+To isolate hashing on dbe525e, profile the six routine cases separately.
+
+```bash
+python -m cProfile -o slurm.prof -m pytest -q -Werror particula/remote/tests/slurm_test.py \
+  -k 'test_identity or test_final_accounting or test_cancel and not finished'
+python -c 'import pstats; pstats.Stats("slurm.prof").strip_dirs().print_stats("_plan.py:.*environment")'
+```
+
+The 48 calls to `_plan.environment` accounted for 10.68 of 14.17 s in
+the repeat profile, including pytest startup in the total. Each call walked
+and hashed the package source. The in-process cluster now hashes a private
 one-file installation on every check. Integration cases still hash the
 whole package because workers reconstruct their own plan. No result is
 cached. The scheduler and rsync doubles still start isolated processes

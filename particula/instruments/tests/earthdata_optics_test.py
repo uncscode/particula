@@ -173,6 +173,9 @@ def test_merra_native_level_and_flux(
         columns=slice(1, 3),
     )
     assert selected.model_level == (72 if level is not None else None)
+    np.testing.assert_array_equal(selected.latitude, [-3, 4])
+    np.testing.assert_array_equal(selected.longitude, [6, 7])
+    assert selected.time_utc == datetime(1980, 1, 1, 3, tzinfo=timezone.utc)
     np.testing.assert_array_equal(
         selected.values,
         [[np.nan, 2e-12], [4e-12, 5e-12 if level is not None else -5e-12]],
