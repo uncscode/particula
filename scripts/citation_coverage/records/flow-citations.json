@@ -153,7 +153,7 @@
       ],
       "calls": {
         "_kid_case": {"status": "reviewed", "reason": "Resolve the concrete case and verify its forcing clock."},
-        "vars": {"status": "reviewed", "reason": "Identify instance replacements of case methods or domain constants."}
+        "vars": {"status": "reviewed", "reason": "Check whether the instance replaces the original forcing controls."}
       }
     },
     "kid_section": {
@@ -179,7 +179,7 @@
       "calls": {
         "_kid_case": {"status": "reviewed", "reason": "Resolve the concrete case and verify its forcing clock."},
         "_kid_scopes": {"status": "reviewed", "reason": "Select the actual section, density and normalization inputs."},
-        "vars": {"status": "reviewed", "reason": "Identify instance replacements of case methods or domain constants."}
+        "vars": {"status": "reviewed", "reason": "Check whether the instance supplies its own section."}
       }
     },
     "kid_velocity": {
