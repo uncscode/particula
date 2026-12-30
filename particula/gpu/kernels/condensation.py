@@ -559,12 +559,14 @@ def _condensation_mass_transfer_impl(  # noqa: C901
     time_step: Any,
     mass_transfer: Any,
     particle_to_gas: Any,
+    partitioning: Any,
     native: wp.int32,
     kelvin_density: Any,
     box_idx: int,
     particle_idx: int,
-) -> None:
-    """Shared raw proposal with explicit gas lookup only for native calls."""
+) -> int:
+    """Write each proposal once and report invalid active heat balances."""
+    invalid_heat = int(0)
     dynamic_viscosity_value = dynamic_viscosity[box_idx]
     mean_free_path_value = mean_free_path[box_idx]
     temperature_value = temperature[box_idx]
@@ -573,10 +575,10 @@ def _condensation_mass_transfer_impl(  # noqa: C901
     if concentration[box_idx, particle_idx] == wp.float64(0.0):
         if n_species == 1:
             mass_transfer[box_idx, particle_idx, 0] = wp.float64(0.0)
-            return
+            return invalid_heat
         for species_idx in range(n_species):
             mass_transfer[box_idx, particle_idx, species_idx] = wp.float64(0.0)
-        return
+        return invalid_heat
 
     # Warp does not replay dynamic loops in a backward pass.  Preserve the
     # general multi-species path below, but keep the common one-species raw
@@ -588,12 +590,12 @@ def _condensation_mass_transfer_impl(  # noqa: C901
             gas_idx = int(particle_to_gas[0])
         if gas_idx < 0:
             mass_transfer[box_idx, particle_idx, 0] = wp.float64(0.0)
-            return
+            return invalid_heat
         species_mass = masses[box_idx, particle_idx, 0]
         total_volume = species_mass / density[0]
         if total_volume <= wp.float64(0.0):
             mass_transfer[box_idx, particle_idx, 0] = wp.float64(0.0)
-            return
+            return invalid_heat
 
         radius = particle_radius_from_volume_wp(total_volume)
         if native == wp.int32(1):
@@ -712,8 +714,13 @@ def _condensation_mass_transfer_impl(  # noqa: C901
                 independent_heat,
                 gas_idx,
             )
-        mass_transfer[box_idx, particle_idx, 0] = mass_rate * time_step
-        return
+        proposal = mass_rate * time_step
+        if independent_heat != 0 and not wp.isfinite(proposal):
+            if int(partitioning[box_idx, gas_idx]) == 1:
+                invalid_heat = int(1)
+            proposal = wp.float64(0.0)
+        mass_transfer[box_idx, particle_idx, 0] = proposal
+        return invalid_heat
 
     total_volume = wp.float64(0.0)
     total_mass = wp.float64(0.0)
@@ -725,7 +732,7 @@ def _condensation_mass_transfer_impl(  # noqa: C901
     if total_volume <= wp.float64(0.0):  # type: ignore[operator]
         for species_idx in range(n_species):
             mass_transfer[box_idx, particle_idx, species_idx] = wp.float64(0.0)
-        return
+        return invalid_heat
 
     radius = particle_radius_from_volume_wp(total_volume)
     if native == wp.int32(1):
@@ -872,9 +879,13 @@ def _condensation_mass_transfer_impl(  # noqa: C901
                 independent_heat,
                 gas_idx,
             )
-        mass_transfer[box_idx, particle_idx, species_idx] = (
-            mass_rate * time_step
-        )
+        proposal = mass_rate * time_step
+        if independent_heat != 0 and not wp.isfinite(proposal):
+            if int(partitioning[box_idx, gas_idx]) == 1:
+                invalid_heat = int(1)
+            proposal = wp.float64(0.0)
+        mass_transfer[box_idx, particle_idx, species_idx] = proposal
+    return invalid_heat
 
 
 @wp.kernel
@@ -976,6 +987,7 @@ def condensation_mass_transfer_kernel(  # noqa: C901
         time_step,
         mass_transfer,
         density,
+        gas_concentration,  # Unused partitioning placeholder for raw rates.
         wp.int32(0),
         wp.float64(0.0),
         box_idx,
@@ -1019,7 +1031,7 @@ def _mapped_condensation_mass_transfer_kernel(  # noqa: C901
 ) -> None:
     """Compute particle-ordered proposals from full-gas mapped sources."""
     box_idx, particle_idx = wp.tid()  # type: ignore[misc]
-    _condensation_mass_transfer_impl(
+    invalid_heat = _condensation_mass_transfer_impl(
         masses,
         concentration,
         density,
@@ -1048,22 +1060,14 @@ def _mapped_condensation_mass_transfer_kernel(  # noqa: C901
         time_step,
         mass_transfer,
         particle_to_gas,
+        partitioning,
         wp.int32(1),
         kelvin_density,
         box_idx,
         particle_idx,
     )
-    if independent_heat != 0:
-        for material in range(masses.shape[2]):
-            source = particle_to_gas[material]
-            if source >= 0 and partitioning[box_idx, source] == 1:
-                if not wp.isfinite(
-                    mass_transfer[box_idx, particle_idx, material]
-                ):
-                    wp.atomic_cas(failure, 0, 0, 15)
-                    mass_transfer[box_idx, particle_idx, material] = wp.float64(
-                        0.0
-                    )
+    if invalid_heat != 0:
+        wp.atomic_cas(failure, 0, 0, 15)
 
 
 @wp.kernel  # pragma: no cover - device kernels execute outside Python coverage
