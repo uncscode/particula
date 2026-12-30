@@ -7,6 +7,11 @@ The [source and rights ledger](sources.md) explains why there is no
 physical day or field validation. Check the specification offline from
 the repository root with `python -m pytest scripts/tests/sunlight*py -Werror`.
 
+A [separate atomic oxygen comparison](high_altitude/comparison.md)
+tests how repeated cycling affects the prompt approximation under
+imposed light. It has its own dry box, rate convention and input contract.
+The v1 admission and results below remain unchanged.
+
 ## Air and clock
 
 Use both endpoints, local midnight July 1 to local midnight July 2, 2025

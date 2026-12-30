@@ -8,6 +8,9 @@ They carry no measured or modeled sunlight, atmospheric prediction or
 physical rate qualification. The existing synthetic cycle retains its own
 inputs, including its separate fixed titration coefficient.
 
+See the [24-hour comparison](comparison.md) for the paired results,
+uncertainty stresses and offline replay command.
+
 Run `python -m pytest -Werror scripts/tests/sunlight_chemistry_test.py` from
 the repository root. To inspect a single trajectory in Python use
 
@@ -47,7 +50,9 @@ lists [file 100158](https://dataverse.jpl.nasa.gov/api/access/datafile/100158)
 as unrestricted under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 The downloaded PDF SHA256 was
 `835496c8fd180b29ff9fc456e038dc8fd34e829e5f6e00346b0837ad71b4169c`.
-This implementation evaluates selected laws and adds synthetic stresses.
+The deposit lists MD5 `fe4c9048ec4e113e27c7eac31f2fd8fb`. The PDF
+itself carries a 2025 California Institute of Technology copyright notice.
+We use selected equations and numerical parameters for calculation.
 No third-party tables or figures are distributed.
 
 Use the Arrhenius fits for O + O₃, NO + O₃ and NO₂ + O₃ (PDF pages
@@ -58,7 +63,11 @@ Use the Arrhenius fits for O + O₃, NO + O₃ and NO₂ + O₃ (PDF pages
 with no inferred high limit, and full falloff for O + NO and O + NO₂
 (pages 468, 473, 475, 518–519). Multiply k₀ in cm⁶ molecule⁻² s⁻¹ by
 current M once. Effective coefficients are in cm³ molecule⁻¹ s⁻¹.
-Low-limit applicability, bath transfer and falloff remain assumptions.
+The stabilization note A1 on page 473 averages studies in N₂ and Ar
+at 200 < T < 268 K. All four dry pairs extrapolate above that range.
+The evaluation also reports agreement with Hippler et al. and a fit
+to their lower-pressure N₂ data down to 100 K. That comparison leaves
+transfer to these dry boxes, low-limit applicability and falloff uncertain.
 
 Prompt combines light and stabilization into NO₂ + O₂ → NO + O₃ with
 rate J[NO₂]. Delay resolves the intermediate. Both include NO titration.
@@ -68,12 +77,18 @@ from all. These switches suppress fluxes without renormalizing. In every
 case K1 abstraction uses the intercept times (1 − k_assoc/k∞), even with
 association switched off.
 
+The stress factors come from C19 on PDF page 85 (titration), A1 on
+468 (stabilization), K1 on 518 (total rate at low pressure) and the
+K1 note on 519 (NO₃ formation).
 For F(f,g) = f exp(g |1/T − 1/298|), g in K, slow and fast divide or
 multiply titration alone by F(1.07,130). Separate loss stresses divide
 stabilization by F(1.10,50)ᵖ and multiply the K1 intercept by F(1.06,80)ᵖ
 and post-falloff association by F(1.35,100)^(±p), p = 1 or 2. Recompute
-abstraction with unchanged k∞. Both directions matter because the sign
-of 1 − 2 k_int/k∞ can change. K1 notes about 2.2-fold disagreement
+abstraction with unchanged k∞. At fixed state the derivative of
+2 k_abs + k_assoc with respect to k_assoc is 1 − 2 k_int/k∞.
+This weighting follows from the O₃ deficit after removing the NO
+change. It can reverse sign when the intercept increases.
+K1 notes about 2.2-fold disagreement
 between pressure studies. The intercept stress borrows low-pressure
 total-rate factors. These choices give no statistical interval, pressure
 covariance or worst case.
@@ -112,5 +127,4 @@ error ≤10⁻¹² for lit days and absolute refinement agreement ≤2×10⁻⁵
 The separate prompt criteria require competition below 0.1%, lifetime
 below 1 ms and 0.001 times the shortest forcing or bulk timescale,
 and cumulative trace effects below 0.1 ppb. Numerical agreement alone
-cannot establish these criteria. No comparison matrix, independent solver
-agreement, restart evidence or physical clearance is claimed here.
+cannot establish these criteria. The comparison does not clear physical use.

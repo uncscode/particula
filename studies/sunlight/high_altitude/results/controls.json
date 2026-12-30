@@ -1,0 +1,32 @@
+{
+  "isolated": {
+    "remaining_ppb": 7.682985128502351,
+    "stored_ppb": 12.317014871497648,
+    "error_ppb": 4.594369329424808e-11
+  },
+  "nonaligned_ppb": 3.6394385460880585e-07,
+  "restart_21600_ppb": 0.0,
+  "restart_32123_ppb": 3.9964561437955126e-07,
+  "restart_64800_ppb": 0.0,
+  "dark": {
+    "trace_ppb": 1.2163781093477155e-10,
+    "extent_ppb": 1.2163692275635185e-10,
+    "dose": 0.0,
+    "dose_error": 0.0
+  },
+  "constant": {
+    "trace_ppb": 1.5471499636987573e-09,
+    "extent_ppb": 9.21893672511942e-10,
+    "dose": 864.000000000001,
+    "dose_error": 1.0231815394945443e-12
+  },
+  "linear": {
+    "trace_ppb": 1.056665865917239e-10,
+    "extent_ppb": 1.0868461686186492e-10,
+    "dose": 275.00883326843615,
+    "dose_error": 2.2737367544323206e-13,
+    "interpolation_ppb": 0.00010692099260900534,
+    "interpolation_extent_ppb": 0.09176706619200559,
+    "relative_dose": -3.966404117261568e-05
+  }
+}
