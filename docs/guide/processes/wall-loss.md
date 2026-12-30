@@ -10,8 +10,9 @@ shows the total number and remaining spectrum together.
 
 Three calculations can give the same initial rate of −100 particles per
 cubic metre per second. For a settling speed of 10⁻⁴ m/s and zero mixing,
-choose a sphere of radius 0.75 m and a box of height 1 m. Their horizontal projections have
-area per volume of 1 m⁻¹. Compare these settling limits with
+choose a sphere of radius 0.75 m and a box of height 1 m. In both cases
+the horizontally projected area divided by volume is 1 m⁻¹.
+Compare these settling limits with
 [clean-air dilution](dilution.md) at the same frequency. Collect each
 query separately to see why the references differ.
 
