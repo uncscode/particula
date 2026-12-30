@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "module": "particula/coupling/kid.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "coupling/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "from particula.abc_builder import BuilderABC",
+    "from particula.coupling.flows import DirectionalMixing, GridInterval, SpatialFlow",
+    "from particula.coupling.kinematic import streamfunction_transfers",
+    "from particula.flow.kinematic.kid import HawaiianCumulus, KidField, KidStratocumulus",
+    "from particula.flow.kinematic.kid_squall import KidSquallLine",
+    "from particula.util.convert_units import get_unit_conversion",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module bindings", "status": "no-independent-claim", "reason": "KiD adapters call the independent flow package."}
+      ],
+      "calls": {}
+    },
+    "KidFlow": {
+      "decisions": [
+        {"branch": "KidFlow", "status": "no-independent-claim", "reason": "Pairs a KiD wind and initialized atmosphere. Instantiation does not identify a field evaluation."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define the record and initialization contract."}
+      }
+    },
+    "KidFlow.sample": {
+      "decisions": [
+        {"branch": "sample", "status": "no-independent-claim", "reason": "Combine upstream velocity and thermodynamic queries. Their evidence belongs to the flow package."}
+      ],
+      "calls": {
+        "np.asarray": {"status": "reviewed", "reason": "Prepare numeric array storage."},
+        "np.column_stack": {"status": "reviewed", "reason": "Assemble arrays along the required axis."},
+        "self.field.profile.sample": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."},
+        "self.field.velocity": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."}
+      }
+    },
+    "KidFlow._transfers": {
+      "decisions": [
+        {"branch": "transfers", "status": "no-independent-claim", "reason": "Match periodic corner values and convert a sampled streamfunction to mass rates."}
+      ],
+      "calls": {
+        "self.field.streamfunction": {"status": "reviewed", "reason": "The upstream KiD field owns the streamfunction."},
+        "streamfunction_transfers": {"status": "reviewed", "reason": "Difference corners, orient faces and scale by slice thickness and time."}
+      }
+    },
+    "KidFlow.interval": {
+      "decisions": [
+        {"branch": "forcing quadrature", "status": "unresolved", "reason": "Use reference kg, zero unresolved mixing and trapezoidal rates split at knots and resolvable sign changes. No separate reference for the reversal algorithm was established."}
+      ],
+      "calls": {
+        "GridInterval": {"status": "reviewed", "reason": "Build the GridInterval record or provider."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "abs": {"status": "reviewed", "reason": "Take magnitudes independently of orientation."},
+        "any": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
+        "float": {"status": "reviewed", "reason": "Convert a scalar or identifier."},
+        "future.min": {"status": "reviewed", "reason": "Select the earliest resolvable reversal."},
+        "isinstance": {"status": "reviewed", "reason": "Check the input type or native implementation."},
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "max": {"status": "reviewed", "reason": "Select a bound or limiting value."},
+        "min": {"status": "reviewed", "reason": "Select a bound or limiting value."},
+        "next": {"status": "reviewed", "reason": "Iterate through ordered elements."},
+        "np.any": {"status": "reviewed", "reason": "Reduce an array of conditions."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "Align values on common array axes."},
+        "np.broadcast_to(mass, grid.shape).ravel": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
+        "np.prod": {"status": "reviewed", "reason": "Form products of scaled quantities."},
+        "np.spacing": {"status": "reviewed", "reason": "Resolve floating-point comparison limits."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Allocate the required array shape."},
+        "self._transfers": {"status": "reviewed", "reason": "Compute rates from the upstream corner streamfunction."},
+        "self.field._check_time": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."},
+        "self.field.profile.column_mass": {"status": "reviewed", "reason": "Delegate profile, time or wind lookup to the configured provider."},
+        "self.sample": {"status": "unindexed", "reason": "Delegate air sampling to the selected spatial model."}
+      }
+    },
+    "KidBuilder": {
+      "decisions": [
+        {"branch": "KidBuilder", "status": "no-independent-claim", "reason": "Select a configured domain case."}
+      ],
+      "calls": {}
+    },
+    "KidBuilder.__init__": {
+      "decisions": [
+        {"branch": "init", "status": "no-independent-claim", "reason": "Register required parameters."}
+      ],
+      "calls": {
+        "super": {"status": "reviewed", "reason": "Reuse inherited builder behavior."},
+        "super().__init__": {"status": "reviewed", "reason": "Reuse inherited builder behavior."}
+      }
+    },
+    "KidBuilder.set_peak_speed": {
+      "decisions": [
+        {"branch": "set peak speed", "status": "no-independent-claim", "reason": "Convert the provided speed to m/s."}
+      ],
+      "calls": {
+        "float": {"status": "reviewed", "reason": "Convert a scalar or identifier."},
+        "get_unit_conversion": {"status": "reviewed", "reason": "Normalize supplied quantities to SI units."}
+      }
+    },
+    "KidBuilder.build": {
+      "decisions": [
+        {"branch": "build", "status": "no-independent-claim", "reason": "Wrap Hawaiian, squall or stratocumulus fields without claiming model execution."}
+      ],
+      "calls": {
+        "HawaiianCumulus": {"status": "reviewed", "reason": "Build the HawaiianCumulus record or provider."},
+        "KidFlow": {"status": "reviewed", "reason": "Build the KidFlow record or provider."},
+        "KidSquallLine": {"status": "reviewed", "reason": "Build the KidSquallLine record or provider."},
+        "KidStratocumulus": {"status": "reviewed", "reason": "Build the KidStratocumulus record or provider."},
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."}
+      }
+    }
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "module": "particula/coupling/grid_inventory.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "coupling/methods.json",
+  "imports": [
+    "from dataclasses import dataclass",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module bindings", "status": "no-independent-claim", "reason": "The inventory types hold extensive quantities independently of any wind."}
+      ],
+      "calls": {}
+    },
+    "InventoryLayout": {
+      "decisions": [
+        {"branch": "InventoryLayout", "status": "no-independent-claim", "reason": "Lane order defines gas kg, bin counts and bin-major material kg."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define the record and initialization contract."}
+      }
+    },
+    "InventoryLayout.__post_init__": {
+      "decisions": [
+        {"branch": "post init", "status": "no-independent-claim", "reason": "Checks names and paired particle axes. Construction never exchanges inventories."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "any": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
+        "bool": {"status": "reviewed", "reason": "Convert a scalar or identifier."},
+        "getattr": {"status": "reviewed", "reason": "Read or bind a named attribute."},
+        "isinstance": {"status": "reviewed", "reason": "Check the input type or native implementation."},
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "object.__setattr__": {"status": "reviewed", "reason": "Read or bind a named attribute."},
+        "s.strip": {"status": "reviewed", "reason": "Check for a nonblank label."},
+        "set": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."},
+        "tuple": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."}
+      }
+    },
+    "InventoryLayout.width": {
+      "decisions": [
+        {"branch": "width", "status": "no-independent-claim", "reason": "Counts lanes without interpreting a physical concentration."}
+      ],
+      "calls": {
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."}
+      }
+    },
+    "InventoryLayout.validate": {
+      "decisions": [
+        {"branch": "validate", "status": "no-independent-claim", "reason": "Requires finite nonnegative lanes and coincident occupied number and material bins."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "a[:, g + b:].reshape": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "np.all": {"status": "reviewed", "reason": "Reduce an array of conditions."},
+        "np.any": {"status": "reviewed", "reason": "Reduce an array of conditions."},
+        "np.asarray": {"status": "reviewed", "reason": "Prepare numeric array storage."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "np.isfinite(a).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."}
+      }
+    },
+    "InventoryLayout._check_native": {
+      "decisions": [
+        {"branch": "check native", "status": "no-independent-claim", "reason": "Checks neutral discrete native boxes, gas order, array shapes and positive sample volumes."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "np.all": {"status": "reviewed", "reason": "Reduce an array of conditions."},
+        "np.any": {"status": "reviewed", "reason": "Reduce an array of conditions."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "tuple": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."}
+      }
+    },
+    "InventoryLayout.pack": {
+      "decisions": [
+        {"branch": "pack", "status": "no-independent-claim", "reason": "Gas kg/m³ times grid m³ gives kg. Scale the represented count by cell/sample volume and multiply per-grain kg by the scaled count. These conversions supply inputs to transport."}
+      ],
+      "calls": {
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "mass.reshape": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
+        "np.column_stack": {"status": "reviewed", "reason": "Assemble arrays along the required axis."},
+        "self._check_native": {"status": "reviewed", "reason": "Require compatible neutral discrete boxes."},
+        "self.validate": {"status": "reviewed", "reason": "Validate extensive quantities and bin occupancy."}
+      }
+    },
+    "InventoryLayout.unpack": {
+      "decisions": [
+        {"branch": "unpack", "status": "no-independent-claim", "reason": "Restore detached native kg/m³, sample counts and per-grain kg, dividing only occupied bins. Neither direction selects a grid exchange."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "a[:, g + b:].reshape": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
+        "gas.copy": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "np.all": {"status": "reviewed", "reason": "Reduce an array of conditions."},
+        "np.divide": {"status": "reviewed", "reason": "Divide material kg by occupied-bin count with an explicit mask."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "particles.copy": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
+        "self._check_native": {"status": "reviewed", "reason": "Require compatible neutral discrete boxes."},
+        "self.validate": {"status": "reviewed", "reason": "Validate extensive quantities and bin occupancy."}
+      }
+    },
+    "Uptake": {
+      "decisions": [
+        {"branch": "Uptake", "status": "no-independent-claim", "reason": "Defines a supplied s⁻¹ rate and named lanes, independent of surface supply."}
+      ],
+      "calls": {
+        "dataclass": {"status": "reviewed", "reason": "Define the record and initialization contract."}
+      }
+    },
+    "Uptake.bind": {
+      "decisions": [
+        {"branch": "bind", "status": "no-independent-claim", "reason": "Checks the rate and resolves gas, count and material offsets. The subsequent transfer is in GridRun._apply_uptake."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "layout.bins.index": {"status": "reviewed", "reason": "Map a named inventory lane to its index."},
+        "layout.gases.index": {"status": "reviewed", "reason": "Map a named inventory lane to its index."},
+        "layout.materials.index": {"status": "reviewed", "reason": "Map a named inventory lane to its index."},
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."}
+      }
+    }
+  }
+}

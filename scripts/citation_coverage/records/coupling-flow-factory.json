@@ -1,0 +1,285 @@
+{
+  "schema_version": 1,
+  "module": "particula/coupling/flow_factory.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "coupling/methods.json",
+  "imports": [
+    "from particula.abc_builder import BuilderABC",
+    "from particula.abc_factory import StrategyFactoryABC",
+    "from particula.coupling.flow_replay import GridReplay, TrajectoryReplay",
+    "from particula.coupling.flows import DuneFlowStrategy, SoundingFlow, UniformFlow",
+    "from particula.coupling.kid import KidBuilder",
+    "from particula.coupling.kinematic import StratocumulusBuilder",
+    "from particula.coupling.prescribed import DuneFlow, Sounding",
+    "from particula.coupling.sounding_sequence import ChangingSoundingFlow, SoundingSequence",
+    "from particula.dynamics.parcel_trace import ParcelTrace",
+    "from particula.util.convert_units import get_unit_conversion"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module bindings", "status": "no-independent-claim", "reason": "Import strategies and builders without sampling a model."}
+      ],
+      "calls": {}
+    },
+    "_convert": {
+      "decisions": [
+        {"branch": "convert", "status": "no-independent-claim", "reason": "Convert user quantities to the requested SI units only when units differ."}
+      ],
+      "calls": {
+        "get_unit_conversion": {"status": "reviewed", "reason": "Normalize supplied quantities to SI units."}
+      }
+    },
+    "UniformFlowBuilder": {
+      "decisions": [
+        {"branch": "UniformFlowBuilder", "status": "no-independent-claim", "reason": "Configure a uniform atmosphere."}
+      ],
+      "calls": {}
+    },
+    "UniformFlowBuilder.__init__": {
+      "decisions": [
+        {"branch": "init", "status": "no-independent-claim", "reason": "Declare required velocity, temperature, pressure and vapor fields."}
+      ],
+      "calls": {
+        "super": {"status": "reviewed", "reason": "Reuse inherited builder behavior."},
+        "super().__init__": {"status": "reviewed", "reason": "Reuse inherited builder behavior."}
+      }
+    },
+    "UniformFlowBuilder.set_velocity": {
+      "decisions": [
+        {"branch": "set velocity", "status": "no-independent-claim", "reason": "Normalize supplied vector components to m/s."}
+      ],
+      "calls": {
+        "_convert": {"status": "reviewed", "reason": "Normalize supplied quantities to SI units."},
+        "tuple": {"status": "reviewed", "reason": "Organize inputs or collect distinct values."}
+      }
+    },
+    "UniformFlowBuilder.set_temperature": {
+      "decisions": [
+        {"branch": "set temperature", "status": "no-independent-claim", "reason": "Normalize temperature to K."}
+      ],
+      "calls": {
+        "_convert": {"status": "reviewed", "reason": "Normalize supplied quantities to SI units."}
+      }
+    },
+    "UniformFlowBuilder.set_pressure": {
+      "decisions": [
+        {"branch": "set pressure", "status": "no-independent-claim", "reason": "Normalize pressure to Pa."}
+      ],
+      "calls": {
+        "_convert": {"status": "reviewed", "reason": "Normalize supplied quantities to SI units."}
+      }
+    },
+    "UniformFlowBuilder.set_vapor": {
+      "decisions": [
+        {"branch": "set vapor", "status": "no-independent-claim", "reason": "Normalize vapor per dry mass to kg/kg."}
+      ],
+      "calls": {
+        "_convert": {"status": "reviewed", "reason": "Normalize supplied quantities to SI units."}
+      }
+    },
+    "UniformFlowBuilder.build": {
+      "decisions": [
+        {"branch": "build", "status": "no-independent-claim", "reason": "Check completeness and instantiate a constant provider."}
+      ],
+      "calls": {
+        "UniformFlow": {"status": "reviewed", "reason": "Build the UniformFlow record or provider."},
+        "self.pre_build_check": {"status": "reviewed", "reason": "Require complete builder parameters."}
+      }
+    },
+    "SoundingFlowBuilder": {
+      "decisions": [
+        {"branch": "SoundingFlowBuilder", "status": "no-independent-claim", "reason": "Accept either normalized sounding or CSV."}
+      ],
+      "calls": {}
+    },
+    "SoundingFlowBuilder.__init__": {
+      "decisions": [
+        {"branch": "init", "status": "no-independent-claim", "reason": "Require a vertical profile."}
+      ],
+      "calls": {
+        "super": {"status": "reviewed", "reason": "Reuse inherited builder behavior."},
+        "super().__init__": {"status": "reviewed", "reason": "Reuse inherited builder behavior."}
+      }
+    },
+    "SoundingFlowBuilder.set_sounding": {
+      "decisions": [
+        {"branch": "set sounding", "status": "no-independent-claim", "reason": "Retain a supplied profile or load SI columns."}
+      ],
+      "calls": {
+        "Sounding.from_csv": {"status": "reviewed", "reason": "Load a supplied forcing record."},
+        "isinstance": {"status": "reviewed", "reason": "Check the input type or native implementation."}
+      }
+    },
+    "SoundingFlowBuilder.build": {
+      "decisions": [
+        {"branch": "build", "status": "no-independent-claim", "reason": "Wrap the validated sounding without sampling it."}
+      ],
+      "calls": {
+        "SoundingFlow": {"status": "reviewed", "reason": "Build the SoundingFlow record or provider."},
+        "self.pre_build_check": {"status": "reviewed", "reason": "Require complete builder parameters."}
+      }
+    },
+    "SoundingSequenceBuilder": {
+      "decisions": [
+        {"branch": "SoundingSequenceBuilder", "status": "no-independent-claim", "reason": "Configure time-dependent profile input."}
+      ],
+      "calls": {}
+    },
+    "SoundingSequenceBuilder.__init__": {
+      "decisions": [
+        {"branch": "init", "status": "no-independent-claim", "reason": "Require a sequence."}
+      ],
+      "calls": {
+        "super": {"status": "reviewed", "reason": "Reuse inherited builder behavior."},
+        "super().__init__": {"status": "reviewed", "reason": "Reuse inherited builder behavior."}
+      }
+    },
+    "SoundingSequenceBuilder.set_sequence": {
+      "decisions": [
+        {"branch": "set sequence", "status": "no-independent-claim", "reason": "Check the supplied sequence type."}
+      ],
+      "calls": {
+        "TypeError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "isinstance": {"status": "reviewed", "reason": "Check the input type or native implementation."}
+      }
+    },
+    "SoundingSequenceBuilder.build": {
+      "decisions": [
+        {"branch": "build", "status": "no-independent-claim", "reason": "Wrap the sequence without running the time integrator."}
+      ],
+      "calls": {
+        "ChangingSoundingFlow": {"status": "reviewed", "reason": "Build the ChangingSoundingFlow record or provider."},
+        "self.pre_build_check": {"status": "reviewed", "reason": "Require complete builder parameters."}
+      }
+    },
+    "DuneFlowBuilder": {
+      "decisions": [
+        {"branch": "DuneFlowBuilder", "status": "no-independent-claim", "reason": "Configure terrain and atmospheric inputs."}
+      ],
+      "calls": {}
+    },
+    "DuneFlowBuilder.__init__": {
+      "decisions": [
+        {"branch": "init", "status": "no-independent-claim", "reason": "Require height, width and lid in addition to a sounding."}
+      ],
+      "calls": {
+        "super": {"status": "reviewed", "reason": "Reuse inherited builder behavior."},
+        "super().__init__": {"status": "reviewed", "reason": "Reuse inherited builder behavior."}
+      }
+    },
+    "DuneFlowBuilder.set_sounding": {
+      "decisions": [
+        {"branch": "set sounding", "status": "no-independent-claim", "reason": "Support steady profiles or a sequence."}
+      ],
+      "calls": {
+        "isinstance": {"status": "reviewed", "reason": "Check the input type or native implementation."},
+        "super": {"status": "reviewed", "reason": "Reuse inherited builder behavior."},
+        "super().set_sounding": {"status": "reviewed", "reason": "Reuse inherited builder behavior."}
+      }
+    },
+    "DuneFlowBuilder.set_height": {
+      "decisions": [
+        {"branch": "set height", "status": "no-independent-claim", "reason": "Convert crest elevation to metres."}
+      ],
+      "calls": {
+        "_convert": {"status": "reviewed", "reason": "Normalize supplied quantities to SI units."}
+      }
+    },
+    "DuneFlowBuilder.set_width": {
+      "decisions": [
+        {"branch": "set width", "status": "no-independent-claim", "reason": "Convert horizontal standard deviation to metres."}
+      ],
+      "calls": {
+        "_convert": {"status": "reviewed", "reason": "Normalize supplied quantities to SI units."}
+      }
+    },
+    "DuneFlowBuilder.set_lid": {
+      "decisions": [
+        {"branch": "set lid", "status": "no-independent-claim", "reason": "Convert lid height to metres."}
+      ],
+      "calls": {
+        "_convert": {"status": "reviewed", "reason": "Normalize supplied quantities to SI units."}
+      }
+    },
+    "DuneFlowBuilder.build": {
+      "decisions": [
+        {"branch": "build", "status": "no-independent-claim", "reason": "Choose changing or steady dune forcing without computing emission."}
+      ],
+      "calls": {
+        "ChangingSoundingFlow": {"status": "reviewed", "reason": "Build the ChangingSoundingFlow record or provider."},
+        "DuneFlow": {"status": "reviewed", "reason": "Build the DuneFlow record or provider."},
+        "DuneFlowStrategy": {"status": "reviewed", "reason": "Build the DuneFlowStrategy record or provider."},
+        "isinstance": {"status": "reviewed", "reason": "Check the input type or native implementation."},
+        "self.pre_build_check": {"status": "reviewed", "reason": "Require complete builder parameters."}
+      }
+    },
+    "TrajectoryReplayBuilder": {
+      "decisions": [
+        {"branch": "TrajectoryReplayBuilder", "status": "no-independent-claim", "reason": "Configure a trace file."}
+      ],
+      "calls": {}
+    },
+    "TrajectoryReplayBuilder.__init__": {
+      "decisions": [
+        {"branch": "init", "status": "no-independent-claim", "reason": "Require a recording path."}
+      ],
+      "calls": {
+        "super": {"status": "reviewed", "reason": "Reuse inherited builder behavior."},
+        "super().__init__": {"status": "reviewed", "reason": "Reuse inherited builder behavior."}
+      }
+    },
+    "TrajectoryReplayBuilder.set_path": {
+      "decisions": [
+        {"branch": "set path", "status": "no-independent-claim", "reason": "Store the caller path."}
+      ],
+      "calls": {}
+    },
+    "TrajectoryReplayBuilder.build": {
+      "decisions": [
+        {"branch": "build", "status": "no-independent-claim", "reason": "Load an existing parcel trajectory by path."}
+      ],
+      "calls": {
+        "ParcelTrace.load": {"status": "reviewed", "reason": "Load a supplied forcing record."},
+        "TrajectoryReplay": {"status": "reviewed", "reason": "Build the TrajectoryReplay record or provider."},
+        "self.pre_build_check": {"status": "reviewed", "reason": "Require complete builder parameters."}
+      }
+    },
+    "GridReplayBuilder": {
+      "decisions": [
+        {"branch": "GridReplayBuilder", "status": "no-independent-claim", "reason": "Configure a grid archive."}
+      ],
+      "calls": {}
+    },
+    "GridReplayBuilder.build": {
+      "decisions": [
+        {"branch": "build", "status": "no-independent-claim", "reason": "Load and verify intervals without grid advancement."}
+      ],
+      "calls": {
+        "GridReplay.load": {"status": "reviewed", "reason": "Load a supplied forcing record."},
+        "self.pre_build_check": {"status": "reviewed", "reason": "Require complete builder parameters."}
+      }
+    },
+    "FlowFactory": {
+      "decisions": [
+        {"branch": "FlowFactory", "status": "no-independent-claim", "reason": "Group spatial providers and replay loaders."}
+      ],
+      "calls": {}
+    },
+    "FlowFactory.get_builders": {
+      "decisions": [
+        {"branch": "get builders", "status": "no-independent-claim", "reason": "Return independent builders including the three KiD cases. Names carry no execution evidence."}
+      ],
+      "calls": {
+        "DuneFlowBuilder": {"status": "reviewed", "reason": "Build the DuneFlowBuilder record or provider."},
+        "GridReplayBuilder": {"status": "reviewed", "reason": "Build the GridReplayBuilder record or provider."},
+        "KidBuilder": {"status": "reviewed", "reason": "Build the KidBuilder record or provider."},
+        "SoundingFlowBuilder": {"status": "reviewed", "reason": "Build the SoundingFlowBuilder record or provider."},
+        "SoundingSequenceBuilder": {"status": "reviewed", "reason": "Build the SoundingSequenceBuilder record or provider."},
+        "StratocumulusBuilder": {"status": "reviewed", "reason": "Build the StratocumulusBuilder record or provider."},
+        "TrajectoryReplayBuilder": {"status": "reviewed", "reason": "Build the TrajectoryReplayBuilder record or provider."},
+        "UniformFlowBuilder": {"status": "reviewed", "reason": "Build the UniformFlowBuilder record or provider."}
+      }
+    }
+  }
+}

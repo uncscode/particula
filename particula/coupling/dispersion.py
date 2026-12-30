@@ -17,6 +17,8 @@ horizontal wind and reflection at the ground.
 
 import numpy as np
 
+from particula._citation_guard import native_real, seen_marks
+
 # Horizontal slope, vertical slope, vertical curvature (1/m), exponent.
 _BRIGGS = {
     "A": (0.22, 0.20, 0.0, 0.0),
@@ -41,6 +43,17 @@ def _coordinates(x, y, z, height):
 
 def _normal(distance, sigma):
     return np.exp(-0.5 * (distance / sigma) ** 2) / (np.sqrt(2 * np.pi) * sigma)
+
+
+def _observed(result, *scopes):
+    """Record completed, finite dispersion queries in an explicit scope."""
+    if seen_marks() is not None and native_real(result) and np.size(result):
+        from particula.citations._collection import mark
+
+        if np.isfinite(result).all():
+            for scope in scopes:
+                mark(scope)
+    return result
 
 
 def gaussian_plume(x, y, z, *, rate, wind, height, stability):
@@ -81,6 +94,8 @@ def gaussian_plume(x, y, z, *, rate, wind, height, stability):
             + _normal(z[downwind] + height, sz)
         )
     )
+    if seen_marks() is not None and np.any(downwind):
+        return _observed(result, "coupling.plume", "coupling.briggs")
     return result
 
 
@@ -122,12 +137,16 @@ def puff_concentration(
         direct = horizontal + ((z - height) / axes[2]) ** 2 <= 1
         image = horizontal + ((z + height) / axes[2]) ** 2 <= 1
         volume = (4 * np.pi / 3) * np.prod(axes)
-        return (mass / volume) * (direct.astype(float) + image)
+        return _observed(
+            (mass / volume) * (direct.astype(float) + image),
+            "coupling.puff.top_hat",
+        )
     if shape != "gaussian":
         raise ValueError("shape must be gaussian or top_hat")
-    return (
+    return _observed(
         mass
         * _normal(x - wind * age, sx)
         * _normal(y, sy)
-        * (_normal(z - height, sz) + _normal(z + height, sz))
+        * (_normal(z - height, sz) + _normal(z + height, sz)),
+        "coupling.puff.gaussian",
     )

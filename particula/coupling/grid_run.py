@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass
 import numpy as np
 import warp as wp
 
+from particula._citation_guard import seen_marks
 from particula.coupling import grid_warp as kernels
 from particula.coupling.flow_replay import (
     LiveGrid,
@@ -51,6 +52,11 @@ class GridRun:
     CPU uses NumPy for conservative transport. Particle face traversal uses
     the same compiled Warp operation on CPU and CUDA. Observation, checkpoint
     and host-owned input are explicit synchronization boundaries.
+
+    Inside `citations.collect()`, a completed Particula field update
+    records the face exchange method. Host-supplied inventories bypass
+    that method. Replaying stored winds or releases gives no information
+    about which wind or emission model produced them.
     """
 
     def __init__(
@@ -283,6 +289,20 @@ class GridRun:
         return end
 
     def _advance_frame(self, f, host):
+        if seen_marks() is None:
+            return self._run_frame(f, host)
+        from particula.citations._collection import attempt, mark
+
+        # Discard provisional dispersion coefficients if host validation
+        # or a later operation fails. Host fields bypass our face update.
+        with attempt() as accept:
+            end = self._run_frame(f, host)
+            if host is None and type(self) is GridRun:
+                mark("coupling.grid.exchange")
+            accept()
+        return end
+
+    def _run_frame(self, f, host):
         self._require_consistent()
         if (host is not None) != (self.owner == "host"):
             raise ValueError(

@@ -1,0 +1,66 @@
+[
+  {
+    "id": "ParticulaPrescribedTransport",
+    "type": "document",
+    "title": "Transport in prescribed wind fields",
+    "author": [{"literal": "Particula Developers"}],
+    "issued": {"date-parts": [[2026]]},
+    "URL": "https://github.com/uncscode/particula/blob/e12677b7d8b95e4b0b508781f8f6609a666c08b3/docs/theory/dynamics/prescribed-transport.md",
+    "note": "Particula theory documentation at revision e12677b7d8b9"
+  },
+  {
+    "id": "ParticulaSurfaceEmission",
+    "type": "document",
+    "title": "Wind-driven emission from a finite dust bed",
+    "author": [{"literal": "Particula Developers"}],
+    "issued": {"date-parts": [[2026]]},
+    "URL": "https://github.com/uncscode/particula/blob/900efd71c0c38335d79c4ecb2f3de77423222634/docs/theory/dynamics/surface-emission.md",
+    "note": "Particula theory documentation at revision 900efd71c0c3"
+  },
+  {
+    "id": "Visser1997RandomWalk",
+    "type": "article-journal",
+    "title": "Using random walk models to simulate the vertical distribution of particles in a turbulent water column",
+    "author": [{"family": "Visser", "given": "André W."}],
+    "issued": {"date-parts": [[1997]]},
+    "container-title": "Marine Ecology Progress Series",
+    "volume": "158",
+    "page": "275-281",
+    "DOI": "10.3354/meps158275"
+  },
+  {
+    "id": "MartinKok2018Thresholds",
+    "type": "article-journal",
+    "title": "Distinct Thresholds for the Initiation and Cessation of Aeolian Saltation From Field Measurements",
+    "author": [
+      {"family": "Martin", "given": "Raleigh L."},
+      {"family": "Kok", "given": "Jasper F."}
+    ],
+    "issued": {"date-parts": [[2018]]},
+    "container-title": "Journal of Geophysical Research: Earth Surface",
+    "volume": "123",
+    "issue": "7",
+    "page": "1546-1565",
+    "DOI": "10.1029/2017JF004416"
+  },
+  {
+    "id": "Briggs1973Diffusion",
+    "type": "document",
+    "title": "Diffusion estimation for small emissions. Preliminary report",
+    "author": [{"family": "Briggs", "given": "Gary A."}],
+    "issued": {"date-parts": [[1973]]},
+    "DOI": "10.2172/5118833"
+  },
+  {
+    "id": "Hanna1982Diffusion",
+    "type": "book",
+    "title": "Handbook on Atmospheric Diffusion",
+    "author": [
+      {"family": "Hanna", "given": "Steven R."},
+      {"family": "Briggs", "given": "Gary A."},
+      {"family": "Hosker", "given": "Rayford P.", "suffix": "Jr."}
+    ],
+    "issued": {"date-parts": [[1982]]},
+    "DOI": "10.2172/5591108"
+  }
+]

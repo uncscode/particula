@@ -9,6 +9,7 @@ from numbers import Real
 
 import numpy as np
 
+from particula._citation_guard import native_real, seen_marks
 from particula.coupling.flow_replay import GridReplay
 from particula.dynamics.parcel_motion import Particle
 
@@ -229,6 +230,10 @@ class SurfaceEmission:
     moving is None when all patches use the memoryless law. Contact
     decisions use squared shear from the supplied binary wind and drag
     values. The rounded friction_velocity diagnostic can hide a near miss.
+
+    Construct the schedule inside `citations.collect()` to record the
+    emission law, even for a gust that releases zero mass. A later grid
+    run uses the stored releases without evaluating the law again.
     """
 
     def __init__(
@@ -330,6 +335,31 @@ class SurfaceEmission:
             digest.update(a.tobytes())
             a.setflags(write=False)
         self.identity = digest.hexdigest()
+        if seen_marks() is not None and type(self) is SurfaceEmission:
+            self._observe_schedule()
+
+    def _observe_schedule(self):
+        """Credit flux evaluation once, even when the bed releases zero kg."""
+        from particula.citations._collection import mark
+
+        if not (
+            np.isfinite(self.emitted).all()
+            and np.isfinite(self.remaining).all()
+            and np.isfinite(self.friction_velocity).all()
+        ):
+            return
+        mark("coupling.emission.excess")
+        if self.moving is None or type(self.classes[0]) is not DustClass:
+            return
+        # Equal thresholds have no hysteresis band.
+        stop = self.classes[0].threshold
+        if native_real(stop) and any(
+            type(p) is BedPatch
+            and p.start_threshold is not None
+            and p.start_threshold > float(stop)
+            for p in self.patches
+        ):
+            mark("coupling.emission.hysteresis")
 
     def _reference_points(self, grid, ejection_height, reference_height):
         self.cells = np.array([p.cell for p in self.patches], dtype=int)
