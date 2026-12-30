@@ -504,3 +504,22 @@ def test_extending_an_instance_clock_does_not_extend_the_source():
         field.streamfunction(1000, 500, 5000)
         field.velocity([[1000, 0, 500]], 5000)
     assert not observed(run)
+
+
+@pytest.mark.parametrize(
+    "dimension, value, z", [("depth", 6000.0, 3030), ("width", 12000.0, 500)]
+)
+def test_replaced_geometry_is_not_the_published_spatial_case(
+    dimension, value, z
+):
+    """Changing the domain cannot extend the audited spatial benchmark."""
+    field = HawaiianCumulus()
+    setattr(field, dimension, value)
+    with citations.collect() as spatial:
+        field.section(1000, z, 0)
+        field.streamfunction(1000, z, 0)
+        field.velocity([[1000, 0, z]], 0)
+    assert not observed(spatial)
+    with citations.collect() as clock:
+        field.controls(0)
+    assert observed(clock) == {"flow.kid.cumulus.controls"}
