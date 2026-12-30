@@ -321,7 +321,12 @@ def test_profile_columns_used_by_query():
 def test_reinterpreted_table():
     """Identical storage bytes can represent different physical quantities."""
     profile = KidProfile("cumulus")
-    profile.table.dtype = np.int64
+    table, original, case = profile._source_table
+    # Seed the cache before the first table access so the live array and
+    # the recorded source still share identity after reinterpretation.
+    view = table.view(np.int64)
+    profile.__dict__["_source_table"] = (view, original, case)
+    assert profile.table is view
     with citations.collect() as run:
         profile.density(profile.table[0, 0])
     assert not observed(run)
