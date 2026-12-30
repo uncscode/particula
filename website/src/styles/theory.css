@@ -92,6 +92,10 @@
 .theory-section .theory-equation.stack-number > a { grid-row: 3; margin-top: .2rem; }
 details.theory-proof mjx-container[display="true"] > svg { max-width: 100%; height: auto; }
 @media screen {
+  /* The grid owns the spacing here. Offset the display's scroll padding. */
+  .theory-section .theory-equation > mjx-container[jax="SVG"][display="true"] {
+    margin-block-end: -2px;
+  }
   details.theory-proof :is(summary:focus-visible, [id]:focus) {
     outline: 2px solid var(--sl-color-text-accent);
     outline-offset: .25rem;

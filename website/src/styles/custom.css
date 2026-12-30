@@ -95,6 +95,21 @@
 }
 .sl-markdown-content mjx-container:not([display='true']) > svg { display: inline; }
 .sl-markdown-content mjx-container[display='true'] { display: block; overflow-x: auto; margin-block: 1.5rem; }
+@media screen {
+  /* Horizontal scrolling also clips vertically. Leave room for ink past the
+     fractional SVG edge, borrowing it from MathJax's 1em bottom margin. */
+  .sl-markdown-content mjx-container[jax='SVG'][display='true'] {
+    padding-block-end: 2px;
+    margin-block-end: calc(1em - 2px);
+  }
+  /* The larger of two adjoining margins determines the gap. */
+  .sl-markdown-content mjx-container[display='true'] + p {
+    margin-block-start: calc(var(--sl-content-gap-y) - 2px);
+  }
+  .sl-markdown-content mjx-container[display='true'] + mjx-container[display='true'] {
+    margin-block-start: calc(1em - 2px);
+  }
+}
 .result-output { max-height: 20rem; overflow: auto; }
 .result-meta { font-size: .85rem; color: var(--sl-color-gray-2); border-left: 3px solid var(--sl-color-accent); padding: .5rem 1rem; }
 .demo-banner { font-size: .85rem; padding: .7rem 1rem; border-radius: .4rem; background: var(--sl-color-accent-low); }

@@ -19,6 +19,56 @@ const { routes, reason } = selectTheoryRoutes(
 console.log(`Checking ${routes.length}/${all.length} Theory pages at both widths (${reason})`);
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE });
 
+async function checkDisplayInk(page) {
+  // A font-independent descender paints just past the SVG's fractional edge.
+  // Exercise the built styles without depending on any particular formula.
+  await page.evaluate(async () => {
+    const fixture = document.createElement('div');
+    fixture.id = 'display-ink';
+    fixture.className = 'sl-markdown-content';
+    fixture.style.cssText =
+      'position:fixed;inset:0 auto auto 0;width:240px;background:white;color:black;z-index:9999';
+    const display = `<mjx-container jax="SVG" display="true">
+      <svg width="40" height="24.25"><path d="M10 10h4v13h8v2H10Z"/></svg>
+    </mjx-container>`;
+    fixture.innerHTML = `${display}<p>After</p>
+      <div class="theory-section">
+        <div class="theory-equation">${display}<a>(1)</a></div>
+        <details class="theory-proof" open><summary>Proof</summary>
+          <div class="theory-equation">${display}<a>(2)</a></div>
+        </details>
+      </div>`;
+    document.body.append(fixture);
+    await document.fonts.ready;
+  });
+  const fixture = page.locator('#display-ink');
+  const displays = fixture.locator('mjx-container');
+  const geometry = () => fixture.locator('mjx-container, svg, p, a').evaluateAll(
+    nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
+  const before = await geometry();
+  assert.ok(before.every(rect => rect.width && rect.height), 'Hidden display fixture');
+  const actual = await fixture.screenshot();
+  await displays.evaluateAll(items => items.forEach(item => item.style.overflow = 'visible'));
+  assert.deepEqual(await geometry(), before, 'Unclipped control changed the layout');
+  const control = await fixture.screenshot();
+  assert.ok(actual.equals(control), 'Display math clips the bottom of the SVG ink');
+  // Prove the comparison sees the foot even if the surrounding styles change.
+  await fixture.locator('svg').evaluateAll(items =>
+    items.forEach(svg => svg.style.overflow = 'hidden'));
+  assert.ok(!control.equals(await fixture.screenshot()), 'Fixture did not expose clipped ink');
+
+  // A genuinely over-wide formula must still scroll inside the display.
+  for (const display of await displays.all()) {
+    assert.ok(await display.evaluate(math => {
+      math.style.overflow = '';
+      math.querySelector('svg').style.cssText = 'width:500px;max-width:none';
+      math.scrollLeft = 100;
+      return getComputedStyle(math).overflowX === 'auto' && math.scrollLeft === 100;
+    }), 'Long math should scroll horizontally');
+  }
+  await fixture.evaluate(node => node.remove());
+}
+
 async function checkLayout(article) {
   const errors = await article.evaluate(async root => {
     await document.fonts.ready;
@@ -292,6 +342,7 @@ try {
     }
     // Check the chapter sequence and the usable scrolling area on a deep arrival.
     await page.goto(origin + navigationPage);
+    await checkDisplayInk(page);
     await page.getByRole('button', { name: 'Open navigation menu' }).click();
     const drawer = page.locator('.navigation-drawer');
     const current = drawer.locator('a[aria-current="page"]');
