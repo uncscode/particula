@@ -5,9 +5,11 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.gas._citations import gas_query
 from particula.util.validate_inputs import validate_inputs
 
 
+@gas_query("gas.turbulence.acceleration_variance")
 @validate_inputs({"re_lambda": "positive"})
 def get_normalized_accel_variance_ao2008(
     re_lambda: Union[float, NDArray[np.float64]],
@@ -39,7 +41,7 @@ def get_normalized_accel_variance_ao2008(
         ```py title="Example Usage"
         import particula as par
         par.gas.get_normalized_accel_variance_ao2008(500.0)
-        # Output: ~0.05
+        # Output: ~4.98
         ```
 
     References:

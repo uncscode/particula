@@ -1,0 +1,137 @@
+"""Exercise gas law selection independently of the size of the bibliography."""
+
+import numpy as np
+import pytest
+from particula import citations, gas
+
+
+def _observed(run):
+    (snapshot,) = run.cite().snapshots()
+    return set(snapshot.data()["observed"])
+
+
+def test_equal_viscosities_have_different_provenance():
+    """Supplied μ earns the conversion alone, including at the air value."""
+    mu = gas.get_dynamic_viscosity(300.0)
+    with citations.collect() as supplied:
+        converted = gas.get_kinematic_viscosity(mu, 1.2)
+    with citations.collect() as computed:
+        actual = gas.get_kinematic_viscosity_via_system_state(300.0, 1.2)
+    assert converted == actual == mu / 1.2
+    assert actual == pytest.approx(1.53826354266465e-5, rel=1e-14, abs=0)
+    assert _observed(supplied) == {"gas.viscosity.kinematic"}
+    assert "Sutherland1893Viscosity" not in supplied.cite().data()["works"]
+    assert "Sutherland1893Viscosity" in computed.cite().data()["works"]
+    base = {
+        "gas.viscosity.kinematic",
+        "gas.viscosity.sutherland.numpy",
+        "gas.viscosity.air_constant",
+    }
+    assert _observed(computed) == base | {
+        "gas.viscosity.reference_temperature",
+        "gas.viscosity.reference_viscosity",
+    }
+    with citations.collect() as explicit:
+        assert (
+            gas.get_kinematic_viscosity_via_system_state(
+                300.0, 1.2, 1.716e-5, reference_temperature=273.15
+            )
+            == actual
+        )
+    assert _observed(explicit) == base
+
+
+def test_failed_or_indirect_gas_queries_do_not_publish():
+    """A rejected conversion and incidental shear work leave no uses."""
+    from particula.dynamics.coagulation.turbulent_shear_kernel import (
+        get_turbulent_shear_kernel_st1956_via_system_state,
+    )
+
+    with citations.collect() as run:
+        with pytest.raises(ValueError):
+            gas.get_kinematic_viscosity_via_system_state(300, 1.2, -1)
+        with pytest.raises(ValueError):
+            gas.get_buck_vapor_pressure(300, phase="unknown")
+        gas.get_buck_vapor_pressure(np.array([]))
+        get_turbulent_shear_kernel_st1956_via_system_state(
+            np.array([1e-6]), 0.01, 300.0, 1.2
+        )
+    assert not run.cite().snapshots()
+
+
+@pytest.mark.parametrize(
+    ("phase", "temperatures", "surfaces"),
+    [
+        ("auto", [258.15], {"ice"}),
+        ("auto", [273.15], {"liquid"}),
+        ("auto", [258.15, 273.15], {"ice", "liquid"}),
+        ("liquid", [258.15], {"liquid"}),
+        ("ice", [280.0], {"ice"}),
+    ],
+)
+def test_buck_credits_only_selected_surfaces(phase, temperatures, surfaces):
+    """The automatic branch can evaluate an unused exponential."""
+    values = np.array(temperatures)
+    expected = gas.get_buck_vapor_pressure(values, phase)
+    with citations.collect() as run:
+        actual = gas.WaterBuckStrategy(phase).pure_vapor_pressure(values)
+    np.testing.assert_array_equal(actual, expected)
+    assert _observed(run) == {f"gas.vapor_pressure.buck.{s}" for s in surfaces}
+
+
+@pytest.mark.parametrize(
+    ("law", "method"),
+    [
+        (gas.AntoineVaporPressureStrategy(8, 1500, 40), "antoine"),
+        (gas.ClausiusClapeyronStrategy(40000, 300, 1000), "clausius_clapeyron"),
+        (gas.ConstantVaporPressureStrategy(1000), "constant"),
+        (gas.TableVaporPressureStrategy([500, 1000], [290, 300]), "table"),
+        (
+            gas.LiquidClausiusHybridStrategy(
+                (1, 0, -1000, 0, 0), 40000, 300, 1000, 300
+            ),
+            "hybrid",
+        ),
+    ],
+)
+def test_selected_pressure_law(law, method):
+    """A blend has no independent evidence for its component weights."""
+    expected = law.pure_vapor_pressure(300.0)
+    with citations.collect() as run:
+        assert law.pure_vapor_pressure(300.0) == expected
+    assert _observed(run) == {f"gas.vapor_pressure.{method}"}
+
+
+@pytest.mark.parametrize(
+    ("law", "methods"),
+    [
+        (gas.ConstantLatentHeat(10), {"constant"}),
+        (gas.LinearLatentHeat(10, 1, 290), {"linear", "zero_limit"}),
+        (gas.PowerLawLatentHeat(10, 300, 0), {"power", "zero_limit"}),
+        (gas.PowerLawLatentHeat(10, 280, 0.4), {"zero_limit"}),
+    ],
+)
+def test_selected_heat_law(law, methods):
+    """A zero-only critical branch does not use the power relation."""
+    temperatures = np.array([290.0, 300.0])
+    expected = law.latent_heat(temperatures)
+    with citations.collect() as run:
+        np.testing.assert_array_equal(law.latent_heat(temperatures), expected)
+    assert _observed(run) == {f"gas.latent_heat.{m}" for m in methods}
+
+
+def test_supplied_turbulence_scale_and_pending_conductivity():
+    """The RMS query computes a speed. Integral time consumes a speed."""
+    with citations.collect() as computed:
+        speed = gas.get_fluid_rms_velocity(100.0, 1.5e-5, 0.01)
+    assert _observed(computed) == {
+        "gas.turbulence.rms_velocity",
+        "gas.turbulence.kolmogorov_velocity",
+    }
+    with citations.collect() as supplied:
+        assert gas.get_lagrangian_integral_time(speed, 0.01) == speed**2 / 0.01
+    assert _observed(supplied) == {"gas.turbulence.lagrangian_time"}
+    with citations.collect() as pending:
+        assert gas.get_thermal_conductivity(300.0) == pytest.approx(0.02569)
+    assert _observed(pending) == {"gas.thermal_conductivity"}
+    assert set(pending.cite().data()["works"]) == {"Particula"}

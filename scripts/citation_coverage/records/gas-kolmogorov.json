@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "module": "particula/gas/properties/kolmogorov_module.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "gas-transport/methods.json",
+  "imports": [
+    "from numpy.typing import NDArray",
+    "from particula.gas._citations import gas_query",
+    "from particula.util.validate_inputs import validate_inputs",
+    "from typing import Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module binding", "status": "no-independent-claim", "reason": "Imports and public exports select no calculation. Only completed direct queries qualify."}
+      ],
+      "calls": {}
+    },
+    "get_kolmogorov_time": {
+      "decisions": [
+        {"branch": "direct query", "status": "mapped", "reason": "Time in s. Supplied inputs imply no upstream law.", "scope": "gas.turbulence.kolmogorov_time"}
+      ],
+      "calls": {
+        "gas_query": {"status": "reviewed", "reason": "Enroll a successful explicit query and mask nested observations."},
+        "np.sqrt": {"status": "reviewed", "reason": "Evaluate the principal real square root."},
+        "validate_inputs": {"status": "reviewed", "reason": "Apply the original argument constraints before evaluating the formula."}
+      }
+    },
+    "get_kolmogorov_length": {
+      "decisions": [
+        {"branch": "direct query", "status": "mapped", "reason": "Length in m. Supplied inputs imply no upstream law.", "scope": "gas.turbulence.kolmogorov_length"}
+      ],
+      "calls": {
+        "gas_query": {"status": "reviewed", "reason": "Enroll a successful explicit query and mask nested observations."},
+        "np.sqrt": {"status": "reviewed", "reason": "Evaluate the principal real square root."},
+        "validate_inputs": {"status": "reviewed", "reason": "Apply the original argument constraints before evaluating the formula."}
+      }
+    },
+    "get_kolmogorov_velocity": {
+      "decisions": [
+        {"branch": "direct query", "status": "mapped", "reason": "Speed in m/s. Supplied inputs imply no upstream law.", "scope": "gas.turbulence.kolmogorov_velocity"}
+      ],
+      "calls": {
+        "gas_query": {"status": "reviewed", "reason": "Enroll a successful explicit query and mask nested observations."},
+        "validate_inputs": {"status": "reviewed", "reason": "Apply the original argument constraints before evaluating the formula."}
+      }
+    }
+  }
+}

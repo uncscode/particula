@@ -15,9 +15,12 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula._citation_guard import unqualified
+from particula.gas._citations import gas_query
 from particula.gas.properties.concentration_function import (
     get_concentration_from_pressure,
 )
+from particula.gas.properties.dynamic_viscosity import _positive_real
 from particula.gas.properties.pressure_function import (
     get_partial_pressure,
 )
@@ -27,6 +30,21 @@ from particula.gas.properties.vapor_pressure_module import (
     get_buck_vapor_pressure,
     get_clausius_clapeyron_vapor_pressure,
 )
+
+
+def _pending_pressure(supplied, result):
+    """Keep prescribed pressures and unverified fits separate."""
+    law = supplied["self"]
+    if not _positive_real(supplied["temperature"]):
+        return
+    if type(law) is ConstantVaporPressureStrategy:
+        yield "gas.vapor_pressure.constant"
+    elif type(law) is TableVaporPressureStrategy:
+        yield "gas.vapor_pressure.table"
+    elif type(law) is ArblasterLiquidVaporPressureStrategy:
+        yield "gas.vapor_pressure.liquid_polynomial"
+    elif type(law) is LiquidClausiusHybridStrategy:
+        yield "gas.vapor_pressure.hybrid"
 
 
 class VaporPressureStrategy(ABC):
@@ -115,6 +133,7 @@ class VaporPressureStrategy(ABC):
             partial_pressure, molar_mass, temperature
         )
 
+    @unqualified
     def saturation_ratio(
         self,
         concentration: Union[float, NDArray[np.float64]],
@@ -145,6 +164,7 @@ class VaporPressureStrategy(ABC):
             concentration, molar_mass, temperature
         ) / self.pure_vapor_pressure(temperature)
 
+    @unqualified
     def saturation_concentration(
         self,
         molar_mass: Union[float, NDArray[np.float64]],
@@ -222,6 +242,7 @@ class ConstantVaporPressureStrategy(VaporPressureStrategy):
         """
         self.vapor_pressure = vapor_pressure
 
+    @gas_query(select=_pending_pressure)
     def pure_vapor_pressure(
         self, temperature: Union[float, NDArray[np.float64]]
     ) -> Union[float, NDArray[np.float64]]:
@@ -518,6 +539,7 @@ class TableVaporPressureStrategy(VaporPressureStrategy):
         self.vapor_pressures = table_pressures[idx]
         self.temperatures = table_temps[idx]
 
+    @gas_query(select=_pending_pressure)
     def pure_vapor_pressure(
         self, temperature: Union[float, NDArray[np.float64]]
     ) -> Union[float, NDArray[np.float64]]:
@@ -561,6 +583,7 @@ class ArblasterLiquidVaporPressureStrategy(VaporPressureStrategy):
         """
         self.coefficients = coefficients
 
+    @gas_query(select=_pending_pressure)
     def pure_vapor_pressure(
         self, temperature: Union[float, NDArray[np.float64]]
     ) -> Union[float, NDArray[np.float64]]:
@@ -627,6 +650,7 @@ class LiquidClausiusHybridStrategy(VaporPressureStrategy):
         self.boiling_point = boiling_point
         self.transition_width = transition_width
 
+    @gas_query(select=_pending_pressure)
     def pure_vapor_pressure(
         self, temperature: Union[float, NDArray[np.float64]]
     ) -> Union[float, NDArray[np.float64]]:

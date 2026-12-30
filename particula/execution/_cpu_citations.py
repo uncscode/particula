@@ -99,7 +99,7 @@ _RATE_USES = {
     )
 }
 _SHEAR_USES = {
-    mode: _AIR_VISCOSITY | (uses - _KERNEL_USES[mode])
+    mode: kinematic_viscosity._AIR_USES | (uses - _KERNEL_USES[mode])
     for mode, uses in _RATE_USES.items()
 }
 _STEP_USES = {
@@ -788,20 +788,19 @@ class _TransportUse:
 
     @staticmethod
     def viscosity(law, convert, dynamic, kinematic):
-        # Native shear omits both air reference arguments. Only the
-        # dynamic viscosity has reviewed rules along this part of the path.
+        # Native shear omits both air reference arguments.
         if (
             _receipt.get() == ("shear",)
             and law is dynamic_viscosity._unobserved_viscosity
             and convert is kinematic_viscosity._NATIVE_CONVERSION
             and _positive_real(dynamic)
         ):
-            _remember("air", kinematic, uses=_AIR_VISCOSITY)
+            _remember("air", kinematic, uses=kinematic_viscosity._AIR_USES)
 
     @staticmethod
     def shear(air, kernel, kinematic, result):
         if (
-            air is kinematic_viscosity._NATIVE_AIR
+            air is kinematic_viscosity._unobserved_air
             and kernel is shear._NATIVE_PAIR
             and _matches("air", kinematic)
         ):
@@ -1206,7 +1205,7 @@ class AcceptedEvidence:
                 and _native_dispatch(process, _PROCESS_HOOKS, _PROCESS_DISPATCH)
                 and _native_process(process, _native_shear_strategy)
             ):
-                gaps.add("Unindexed shear kernel and kinematic viscosity")
+                gaps.add("Unindexed shear kernel")
                 mode = _stored(process, "algorithm_mode")
                 if previous is not None and _SHEAR_USES[mode] <= previous:
                     return None

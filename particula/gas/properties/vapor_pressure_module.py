@@ -5,10 +5,13 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.gas._citations import gas_query
+from particula.gas.properties.dynamic_viscosity import _positive_real
 from particula.util.constants import GAS_CONSTANT
 from particula.util.validate_inputs import validate_inputs
 
 
+@gas_query("gas.vapor_pressure.antoine")
 @validate_inputs(
     {
         "a": "finite",
@@ -63,6 +66,7 @@ def get_antoine_vapor_pressure(
     return vapor_pressure * 133.32238741499998  # Convert mmHg to Pa
 
 
+@gas_query("gas.vapor_pressure.clausius_clapeyron")
 @validate_inputs(
     {
         "latent_heat": "positive",
@@ -127,6 +131,25 @@ def _validate_buck_phase(phase: str) -> str:
     return phase
 
 
+def _buck_uses(supplied, result):
+    """Credit only surfaces selected in the returned pressure array."""
+    phase = supplied.get("phase", "auto")
+    temperature = supplied["temperature"]
+    if type(phase) is not str or not (
+        _positive_real(temperature) and _positive_real(result)
+    ):
+        return
+    if phase != "auto":
+        yield f"gas.vapor_pressure.buck.{phase}"
+        return
+    celsius = np.asarray(temperature) - 273.15
+    if np.any(celsius < 0.0):
+        yield "gas.vapor_pressure.buck.ice"
+    if np.any(celsius >= 0.0):
+        yield "gas.vapor_pressure.buck.liquid"
+
+
+@gas_query(select=_buck_uses)
 @validate_inputs({"temperature": "positive"})
 def get_buck_vapor_pressure(
     temperature: Union[float, NDArray[np.float64]],

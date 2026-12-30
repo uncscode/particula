@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "module": "particula/gas/properties/vapor_pressure_module.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "gas-transport/methods.json",
+  "imports": [
+    "from numpy.typing import NDArray",
+    "from particula.gas._citations import gas_query",
+    "from particula.gas.properties.dynamic_viscosity import _positive_real",
+    "from particula.util.constants import GAS_CONSTANT",
+    "from particula.util.validate_inputs import validate_inputs",
+    "from typing import Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module binding", "status": "no-independent-claim", "reason": "Imports and public exports select no calculation. Only completed direct queries qualify."}
+      ],
+      "calls": {}
+    },
+    "get_antoine_vapor_pressure": {
+      "decisions": [
+        {"branch": "direct query", "status": "mapped", "reason": "The denominator uses T − c in K. The base-10 result in mmHg is converted to Pa. User parameters carry no substance attribution.", "scope": "gas.vapor_pressure.antoine"}
+      ],
+      "calls": {
+        "gas_query": {"status": "reviewed", "reason": "Enroll a successful explicit query and mask nested observations."},
+        "validate_inputs": {"status": "reviewed", "reason": "Apply the original argument constraints before evaluating the formula."}
+      }
+    },
+    "get_clausius_clapeyron_vapor_pressure": {
+      "decisions": [
+        {"branch": "direct query", "status": "mapped", "reason": "For a positive reference pressure in Pa use constant J/mol and matching molar gas constant. A zero reference returns zero and earns no fit credit.", "scope": "gas.vapor_pressure.clausius_clapeyron"}
+      ],
+      "calls": {
+        "gas_query": {"status": "reviewed", "reason": "Enroll a successful explicit query and mask nested observations."},
+        "np.exp": {"status": "reviewed", "reason": "Exponentiate the expression in natural units."},
+        "validate_inputs": {"status": "reviewed", "reason": "Apply the original argument constraints before evaluating the formula."}
+      }
+    },
+    "_validate_buck_phase": {
+      "decisions": [
+        {"branch": "surface", "status": "no-independent-claim", "reason": "Check the phase name without selecting any fit."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid inputs before returning a value."},
+        "isinstance": {"status": "reviewed", "reason": "Check that the phase is a string."}
+      }
+    },
+    "_buck_uses": {
+      "decisions": [
+        {"branch": "phase mask", "status": "no-independent-claim", "reason": "The automatic mask can select both fits in one native array. Evaluating both exponentials alone is insufficient."}
+      ],
+      "calls": {
+        "_positive_real": {"status": "reviewed", "reason": "Check native positive finite operands without coercing opaque values."},
+        "np.any": {"status": "reviewed", "reason": "Check whether any element selects this branch."},
+        "np.asarray": {"status": "reviewed", "reason": "Read scalar or array values for the branch or shape in use."},
+        "supplied.get": {"status": "reviewed", "reason": "Use the automatic phase only when the caller omits it."},
+        "type": {"status": "reviewed", "reason": "Check the concrete input or strategy type."}
+      }
+    },
+    "get_buck_vapor_pressure": {
+      "decisions": [
+        {"branch": "ice", "status": "mapped", "reason": "Explicit ice at any T or automatic below 273.15 K. The result is in Pa with no enhancement factor. Above freezing is extrapolation.", "scope": "gas.vapor_pressure.buck.ice"},
+        {"branch": "liquid", "status": "mapped", "reason": "Explicit liquid including supercooled water, or automatic at and above freezing. Convert the millibar fit to Pa.", "scope": "gas.vapor_pressure.buck.liquid"}
+      ],
+      "calls": {
+        "_validate_buck_phase": {"status": "reviewed", "reason": "Validate the explicit surface or automatic selection."},
+        "gas_query": {"status": "reviewed", "reason": "Enroll a successful explicit query and mask nested observations."},
+        "np.array": {"status": "reviewed", "reason": "Form the temperature array for the calculation."},
+        "np.exp": {"status": "reviewed", "reason": "Exponentiate the expression in natural units."},
+        "validate_inputs": {"status": "reviewed", "reason": "Apply the original argument constraints before evaluating the formula."}
+      }
+    }
+  }
+}

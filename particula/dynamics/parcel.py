@@ -29,7 +29,7 @@ from particula.flow.kinematic.parcel_wind import CirrusWave, TabulatedUpdraft
 from particula.gas.environment_data import EnvironmentData
 from particula.gas.gas_data import GasData
 from particula.gas.properties.thermal_conductivity import (
-    get_thermal_conductivity,
+    _unobserved_conductivity as get_thermal_conductivity,
 )
 from particula.particles.particle_data import ParticleData
 from particula.util.constants import (

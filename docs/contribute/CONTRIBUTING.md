@@ -637,6 +637,14 @@ The `gas-viscosity.json` review separates Sutherland's law, the two optional
 reference values and the fixed air constant. The `gas-mean-free-path.json`
 review distinguishes the length convention from the default dry-air molar
 mass. It tracks whether viscosity was computed or supplied.
+The [kinematic viscosity comparison](../guide/getting-started/recording-restart.md#distinguish-supplied-and-computed-viscosity)
+exercises both routes in `gas-kinematic-viscosity.json`. The other
+`gas-*.json` records cover conductivity, turbulence scales and the selected
+vapor pressure and latent heat laws. Gas and environment containers,
+builders, factories and re-exports configure inputs. They supply no law
+evidence on their own. The ideal gas pressure and concentration conversions,
+derived saturation ratios, composite pressure consumers and device
+implementations remain outside this inventory of direct methods.
 The `particle-mobility.json` review covers mechanical mobility with supplied
 slip factor and viscosity. Neither input automatically selects its own model.
 The `particle-friction.json` review covers the

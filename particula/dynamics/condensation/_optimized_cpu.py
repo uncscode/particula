@@ -21,6 +21,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from particula import _cpu_batch
+from particula._citation_guard import unqualified
 from particula.aerosol import Aerosol
 from particula.dynamics.condensation._native_step import (
     validate_native_step_storage,
@@ -40,7 +41,7 @@ from particula.dynamics.condensation.species_mapping import (
     condensation_population_weights,
 )
 from particula.gas.properties.thermal_conductivity import (
-    get_thermal_conductivity,
+    _unobserved_conductivity as get_thermal_conductivity,
 )
 from particula.gas.vapor_pressure_strategies import VaporPressureStrategy
 from particula.particles.activity_strategies import (
@@ -1001,6 +1002,7 @@ def _evaluate_box_rates_blocked(  # noqa: C901
     return out
 
 
+@unqualified
 def evaluate_fast_box_rates(  # noqa: C901
     plan: FastCPUPlan,
     box: int,
@@ -1324,6 +1326,7 @@ def _can_batch_multibox_cpu(plan: FastCPUPlan) -> bool:
     return True
 
 
+@unqualified
 def _batched_box_thermo(  # noqa: C901
     plan: FastCPUPlan,
     temps: NDArray[np.float64] | None,

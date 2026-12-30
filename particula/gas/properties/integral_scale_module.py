@@ -5,9 +5,11 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.gas._citations import gas_query
 from particula.util.validate_inputs import validate_inputs
 
 
+@gas_query("gas.turbulence.lagrangian_time")
 @validate_inputs(
     {"fluid_rms_velocity": "positive", "turbulent_dissipation": "positive"}
 )
@@ -49,6 +51,7 @@ def get_lagrangian_integral_time(
     return (fluid_rms_velocity**2) / turbulent_dissipation
 
 
+@gas_query("gas.turbulence.eulerian_length")
 @validate_inputs(
     {"fluid_rms_velocity": "positive", "turbulent_dissipation": "positive"}
 )
@@ -79,7 +82,7 @@ def get_eulerian_integral_length(
         ``` py title="Example"
         import particula as par
         par.gas.get_eulerian_integral_length(0.3, 1e-4)
-        # Output: 1350.0
+        # Output: 135.0
         ```
 
     References:

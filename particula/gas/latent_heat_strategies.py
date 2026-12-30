@@ -10,7 +10,47 @@ from abc import ABC, abstractmethod
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.gas._citations import _finite, gas_query
+from particula.gas.properties.dynamic_viscosity import _positive_real
 from particula.util.validate_inputs import validate_inputs
+
+
+def _heat_uses(supplied, result):
+    """Separate evaluated temperature laws from supplied values and limits."""
+    law = supplied["self"]
+    temperature = supplied["temperature"]
+    if not _positive_real(temperature):
+        return
+    if type(law) is ConstantLatentHeat:
+        if _positive_real(law.latent_heat_ref):
+            yield "gas.latent_heat.constant"
+    elif type(law) is LinearLatentHeat:
+        if not all(
+            _finite(x)
+            for x in (law.latent_heat_ref, law.slope, law.temperature_ref)
+        ):
+            return
+        yield from _active_heat(
+            "gas.latent_heat.linear", np.asarray(result) > 0
+        )
+    elif type(law) is PowerLawLatentHeat:
+        if not all(
+            _finite(x)
+            for x in (law.latent_heat_ref, law.beta, law.critical_temperature)
+        ):
+            return
+        below = (
+            np.asarray(temperature, dtype=np.float64) < law.critical_temperature
+        )
+        yield from _active_heat("gas.latent_heat.power", below)
+
+
+def _active_heat(scope, active):
+    """Preserve both reasons when a vector includes a zero limit."""
+    if np.any(active):
+        yield scope
+    if not np.all(active):
+        yield "gas.latent_heat.zero_limit"
 
 
 class LatentHeatStrategy(ABC):
@@ -61,6 +101,7 @@ class ConstantLatentHeat(LatentHeatStrategy):
         """
         self.latent_heat_ref: float = latent_heat_ref
 
+    @gas_query(select=_heat_uses)
     def latent_heat(
         self, temperature: float | NDArray[np.float64]
     ) -> float | NDArray[np.float64]:
@@ -121,6 +162,7 @@ class LinearLatentHeat(LatentHeatStrategy):
         self.slope: float = slope
         self.temperature_ref: float = temperature_ref
 
+    @gas_query(select=_heat_uses)
     def latent_heat(
         self, temperature: float | NDArray[np.float64]
     ) -> float | NDArray[np.float64]:
@@ -183,6 +225,7 @@ class PowerLawLatentHeat(LatentHeatStrategy):
         self.critical_temperature: float = critical_temperature
         self.beta: float = beta
 
+    @gas_query(select=_heat_uses)
     def latent_heat(
         self, temperature: float | NDArray[np.float64]
     ) -> float | NDArray[np.float64]:

@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "module": "particula/gas/properties/normalize_accel_variance.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "gas-transport/methods.json",
+  "imports": [
+    "from numpy.typing import NDArray",
+    "from particula.gas._citations import gas_query",
+    "from particula.util.validate_inputs import validate_inputs",
+    "from typing import Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "module binding", "status": "no-independent-claim", "reason": "Imports and public exports select no calculation. Only completed direct queries qualify."}
+      ],
+      "calls": {}
+    },
+    "get_normalized_accel_variance_ao2008": {
+      "decisions": [
+        {"branch": "direct query", "status": "mapped", "reason": "Dimensionless fit evaluated at the shifted Reynolds number. The numerical offset is a separate implementation choice. Supplied inputs imply no upstream law.", "scope": "gas.turbulence.acceleration_variance"}
+      ],
+      "calls": {
+        "gas_query": {"status": "reviewed", "reason": "Enroll a successful explicit query and mask nested observations."},
+        "validate_inputs": {"status": "reviewed", "reason": "Apply the original argument constraints before evaluating the formula."}
+      }
+    }
+  }
+}

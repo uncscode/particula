@@ -56,7 +56,7 @@ from particula.gas.latent_heat_strategies import (
     LatentHeatStrategy,
 )
 from particula.gas.properties.thermal_conductivity import (
-    get_thermal_conductivity,
+    _unobserved_conductivity as get_thermal_conductivity,
 )
 from particula.gas.vapor_pressure_strategies import VaporPressureStrategy
 from particula.particles import (
@@ -101,6 +101,7 @@ def _vapor_path(
 MIN_PARTICLE_RADIUS_M = 1e-10  # meters
 
 
+@unqualified
 def _pure_vapor_pressure_from_strategy(
     vapor_pressure_strategy: VaporPressureStrategy
     | Sequence[VaporPressureStrategy],
@@ -178,6 +179,7 @@ def _native_neutral_activities(activity, particle, temperature, targets):
     return fractions
 
 
+@unqualified
 def _native_gas_pressures(vapor, gas, temperature):
     """Validate and return pure and ambient pressures in gas order (Pa)."""
     if isinstance(vapor, Sequence) and len(vapor) != len(gas.name):
@@ -589,6 +591,7 @@ class CondensationStrategy(ABC):
             )
         return np.broadcast_to(factors, (len(gas.name),))
 
+    @unqualified
     def _native_latent_heat_values(
         self, gas: GasData, temperature: float
     ) -> NDArray[np.float64] | None:

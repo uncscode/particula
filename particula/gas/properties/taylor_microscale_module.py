@@ -7,9 +7,11 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.gas._citations import gas_query
 from particula.util.validate_inputs import validate_inputs
 
 
+@gas_query("gas.turbulence.lagrangian_taylor_time")
 @validate_inputs(
     {
         "kolmogorov_time": "positive",
@@ -45,7 +47,7 @@ def get_lagrangian_taylor_microscale_time(
         ``` py title="Example Usage"
         import particula as par
         par.gas.get_lagrangian_taylor_microscale_time(0.387, 500, 0.05)
-        # Output: 0.3872983346207417
+        # Output: 27.81013826594272
         ```
     Returns:
         Lagrangian Taylor microscale time [s]
@@ -55,6 +57,7 @@ def get_lagrangian_taylor_microscale_time(
     )
 
 
+@gas_query("gas.turbulence.taylor_length")
 @validate_inputs(
     {
         "fluid_rms_velocity": "positive",
@@ -105,6 +108,7 @@ def get_taylor_microscale(
     )
 
 
+@gas_query("gas.turbulence.taylor_reynolds")
 @validate_inputs(
     {
         "fluid_rms_velocity": "positive",
@@ -140,7 +144,7 @@ def get_taylor_microscale_reynolds_number(
         ``` py title="Example Usage"
         import particula as par
         par.gas.get_taylor_microscale_reynolds_number(0.35, 0.00021, 1.5e-5)
-        # Output: 500.0
+        # Output: 4.9
         ```
 
     References:

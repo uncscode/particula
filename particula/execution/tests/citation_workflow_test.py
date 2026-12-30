@@ -36,6 +36,7 @@ def test_shear_records_only_consumed_viscosity_and_rates(mode):
     assert set(record["observed"]) == {
         "particula",
         "gas.viscosity.sutherland.numpy",
+        "gas.viscosity.kinematic",
         "gas.viscosity.air_constant",
         "gas.viscosity.reference_temperature",
         "gas.viscosity.reference_viscosity",
@@ -43,7 +44,7 @@ def test_shear_records_only_consumed_viscosity_and_rates(mode):
         f"coagulation.discrete.loss.{loss}",
     }
     assert any("shear kernel" in gap for gap in record["gaps"])
-    assert any("kinematic viscosity" in gap for gap in record["gaps"])
+    assert not any("kinematic viscosity" in gap for gap in record["gaps"])
 
 
 @pytest.mark.parametrize("mode", ["optimized", "reference"])
