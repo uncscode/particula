@@ -10,7 +10,6 @@ are rejected here rather than being silently passed through symmetric stages.
 from copy import deepcopy
 from dataclasses import dataclass
 from math import isclose
-from sys import float_info
 from typing import Callable
 
 import numpy as np
@@ -94,9 +93,11 @@ def _leaves(node):
             yield from _leaves(child)
 
 
-# Allow a few rounding operations on elapsed intervals. Scaling by the much
-# larger absolute clock would accept a one-tick then two-tick Strang split.
-_INTERVAL_RTOL = 8 * float_info.epsilon
+# Rounding a decimal step on a late clock can cost a clock tick, much
+# larger than the precision of the step itself. For citation only, require
+# the resulting elapsed spans to agree to one part in a thousand. This
+# excludes poorly resolved splits such as a one-tick then two-tick pair.
+_INTERVAL_RTOL = 1e-3
 
 
 def _advance(node, state, time, duration, end, knot):
