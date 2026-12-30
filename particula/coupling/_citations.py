@@ -8,7 +8,11 @@ from particula._citation_guard import native_real, seen_marks
 
 
 def staged(func=None, *, accept_owner=None):
-    """Publish nested uses on normal return and optional owner acceptance."""
+    """Publish nested uses on normal return and optional owner acceptance.
+
+    A completed native step or interval keeps its credit if an external
+    caller raises later. A schedule also needs constructor acceptance.
+    """
     if func is None:
         return partial(staged, accept_owner=accept_owner)
 

@@ -19,7 +19,7 @@
     },
     "staged": {
       "decisions": [
-        {"branch": "staged", "status": "no-independent-claim", "reason": "Wrap spatial intervals, recording, emission construction and grid advance at their synchronous acceptance boundaries."}
+        {"branch": "staged", "status": "no-independent-claim", "reason": "Wrap spatial intervals, recording, emission construction and grid advance at their synchronous acceptance boundaries. A completed native step or interval retains credit if an external caller fails later."}
       ],
       "calls": {
         "partial": {"status": "reviewed", "reason": "Bind the optional owner acceptance predicate."}

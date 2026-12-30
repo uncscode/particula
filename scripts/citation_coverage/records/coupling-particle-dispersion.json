@@ -34,17 +34,25 @@
         "type": {"status": "reviewed", "reason": "Check the input type or native implementation."}
       }
     },
+    "_forward_interval": {
+      "decisions": [
+        {"branch": "forward interval", "status": "no-independent-claim", "reason": "Check forward order and a finite positive difference in the supplied time arithmetic."}
+      ],
+      "calls": {
+        "all": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
+        "native_real": {"status": "reviewed", "reason": "Restrict extra observation checks to ordinary real data."},
+        "np.errstate": {"status": "reviewed", "reason": "Confine overflow handling to checking citation eligibility."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "np.ndim": {"status": "reviewed", "reason": "Check scalar time or axis rank."}
+      }
+    },
     "_eligible_walk": {
       "decisions": [
         {"branch": "eligible walk", "status": "no-independent-claim", "reason": "Check for increasing finite scalar times on direct frame queries. A replaced uniformity selector cannot establish the reviewed volume path. The dry carrier uses its own check."}
       ],
       "calls": {
-        "all": {"status": "reviewed", "reason": "Check conditions across the supplied sequence."},
-        "getattr_static": {"status": "reviewed", "reason": "Check a stored value or method without calling custom descriptors."},
-        "native_real": {"status": "reviewed", "reason": "Restrict extra observation checks to ordinary real data."},
-        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
-        "np.ndim": {"status": "reviewed", "reason": "Check scalar time or axis rank."},
-        "type": {"status": "reviewed", "reason": "Check the input type or native implementation."}
+        "_forward_interval": {"status": "reviewed", "reason": "Require finite positive elapsed time in the supplied arithmetic."},
+        "getattr_static": {"status": "reviewed", "reason": "Check a stored value or method without calling custom descriptors."}
       }
     },
     "ParticleDispersion": {

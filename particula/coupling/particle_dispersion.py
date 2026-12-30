@@ -10,22 +10,27 @@ import numpy as np
 from particula._citation_guard import native_real, seen_marks
 
 
+def _forward_interval(start, end):
+    """Check the duration in the supplied arithmetic without changing it."""
+    if not all(native_real(t) and np.ndim(t) == 0 for t in (start, end)):
+        return False
+    try:
+        with np.errstate(over="ignore", invalid="ignore", under="ignore"):
+            duration = end - start
+            return end > start and np.isfinite(duration) and duration > 0
+    except (TypeError, OverflowError, ValueError):
+        return False
+
+
 def _eligible_walk(owner, frame):
     """Require forward time and the native rule for selecting the walk."""
-    start = getattr_static(frame, "start", None)
-    end = getattr_static(frame, "end", None)
-    return (
-        all(
-            type(t) is int
-            or (native_real(t) and np.ndim(t) == 0 and np.isfinite(t))
-            for t in (start, end)
-        )
-        and end > start
-        and (
-            getattr_static(frame, "dry_air_mass", None) is not None
-            or getattr_static(owner, "_uniform_cartesian")
-            is getattr_static(ParticleDispersion, "_uniform_cartesian")
-        )
+    return _forward_interval(
+        getattr_static(frame, "start", None),
+        getattr_static(frame, "end", None),
+    ) and (
+        getattr_static(frame, "dry_air_mass", None) is not None
+        or getattr_static(owner, "_uniform_cartesian")
+        is getattr_static(ParticleDispersion, "_uniform_cartesian")
     )
 
 
