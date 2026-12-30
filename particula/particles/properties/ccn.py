@@ -278,7 +278,12 @@ def evaluate_ccn_history(history, config: CCNConfig) -> CCNResult:
     elif "particle_concentration" in data:
         pop = data["particle_concentration"]
         if observing():
-            require_native(native_real(pop))
+            # Check before scaling: integer multiplication may wrap.
+            require_native(
+                native_real(pop)
+                and np.all(np.isfinite(pop))
+                and np.all(pop >= 0)
+            )
         if distribution == "discrete":
             pop = pop * data["volume"][..., None]
     else:
