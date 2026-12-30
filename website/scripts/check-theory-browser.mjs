@@ -144,9 +144,13 @@ async function checkPrintThemes(page) {
     color: getComputedStyle(document.body).color,
     background: getComputedStyle(document.body).backgroundColor,
   }));
+  // Saved-result notices can switch between note and caution after a rerun.
+  // Check the actual notice text and caption regardless of that status.
+  const tutorial = ['.starlight-aside__content', '.scientific-figure figcaption'];
   for (const [path, selectors] of [
     ['/guide/getting-started/first-simulation/', ['.expressive-code .ec-line span']],
-    ['/studies/tutorials/first_cpu_workflow/', ['.starlight-aside--note', '.scientific-figure figcaption']],
+    ['/studies/tutorials/first_cpu_workflow/', tutorial],
+    ['/studies/tutorials/figure_styles/', tutorial],
     ['/API/particula/util/convert_units/', ['.pyd-tok', '.pyd-aside-title']],
     ['/theory/properties/size-distributions/', ['.theory-equation > a', '.theory-equation > p']],
   ]) {
@@ -171,6 +175,8 @@ async function checkPrintThemes(page) {
       assert.deepEqual(await appearance(), before, path + ' should restore ' + theme);
     }
   }
+  // Leave the next navigation with the fresh context's default preference.
+  await page.evaluate(() => localStorage.removeItem('starlight-theme'));
 }
 
 try {
