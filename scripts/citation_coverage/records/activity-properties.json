@@ -5,8 +5,7 @@
   "topic": "activity/methods.json",
   "imports": [
     "from numpy.typing import NDArray",
-    "from particula._citation_guard import seen_marks",
-    "from particula.activity._capture import activity_query, selected",
+    "from particula.activity._capture import activity_query, observing, selected",
     "from particula.particles.properties.convert_mass_concentration import get_mass_fraction_from_mass, get_mole_fraction_from_mass, get_volume_fraction_from_mass",
     "from particula.util.validate_inputs import validate_inputs",
     "from typing import Union",
@@ -55,21 +54,21 @@
     "get_kappa_activity": {
       "decisions": [
         {"branch": "wet water lane", "reason": "Delete the water lane. Use the single solute κ directly for a one-solute batch or normalize dry volume fractions and weight κ. Water activity depends on the ratio of dry to water volume.", "scope": "activity.kappa", "status": "mapped"},
-        {"branch": "dry fallback", "reason": "Zero water volume gives zero water activity through a masked divide. Only dry rows containing solute contribute.", "scope": "activity.kappa.dry", "status": "pending"},
-        {"branch": "other lanes", "reason": "Retain normalized mole fractions in solute lanes. Petters and Kreidenweis Eq. (2) covers only water. The hybrid convention remains unverified where solute is present.", "scope": "activity.kappa.solute", "status": "pending"}
+        {"branch": "dry fallback", "reason": "Zero water volume gives zero water activity through a masked divide. Require positive solute mass even if computed solute volume underflows.", "scope": "activity.kappa.dry", "status": "pending"},
+        {"branch": "other lanes", "reason": "Retain normalized mole fractions in solute lanes. Petters and Kreidenweis Eq. (2) covers only water. The hybrid convention remains unverified for retained nonzero solute mole fractions.", "scope": "activity.kappa.solute", "status": "pending"}
       ],
       "calls": {
         "activity_query": {"status": "reviewed", "reason": "Stage method or branch evidence only under explicit capture."},
         "get_mole_fraction_from_mass": {"status": "reviewed", "reason": "Normalize component amounts to mole fractions."},
         "get_volume_fraction_from_mass": {"status": "reviewed", "reason": "Normalize component volumes from mass and density."},
         "np.any": {"status": "reviewed", "reason": "Check size or reduce a branch condition."},
-        "np.delete": {"status": "reviewed", "reason": "Exclude water from the solute weights."},
+        "np.delete": {"status": "reviewed", "reason": "Exclude water from the solute weights, retained mole fractions and dry mass check."},
         "np.divide": {"status": "reviewed", "reason": "Divide with an explicit fallback for zero denominators."},
         "np.full_like": {"status": "reviewed", "reason": "Allocate working arrays or defaults."},
         "np.ones_like": {"status": "reviewed", "reason": "Allocate working arrays or defaults."},
         "np.sum": {"status": "reviewed", "reason": "Accumulate dry volume or weighted κ."},
         "np.zeros_like": {"status": "reviewed", "reason": "Allocate working arrays or defaults."},
-        "seen_marks": {"status": "reviewed", "reason": "Check context-local collection state."},
+        "observing": {"status": "reviewed", "reason": "Check context-local collection state."},
         "selected": {"status": "reviewed", "reason": "Stage method or branch evidence only under explicit capture."},
         "validate_inputs": {"status": "reviewed", "reason": "Check configured numeric input domains before arithmetic."}
       }

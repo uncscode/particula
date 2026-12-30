@@ -7,7 +7,8 @@
     "from functools import wraps",
     "from inspect import signature",
     "from particula._citation_guard import call_unobserved, native_real, seen_marks",
-    "from particula.citations._collection import _current, attempt, mark, suppress",
+    "from particula.citations._collection import _current",
+    "from particula.citations._collection import attempt, mark, suppress",
     "from particula.citations._collection import mark",
     "import numpy as np"
   ],
@@ -65,6 +66,15 @@
         "seen_marks": {"status": "reviewed", "reason": "Check context-local collection state."}
       }
     },
+    "observing": {
+      "decisions": [
+        {"branch": "active observation", "reason": "Skip selection checks in masked calls and outside a collection.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "_current": {"status": "reviewed", "reason": "Require an active unmasked collection."},
+        "seen_marks": {"status": "reviewed", "reason": "Check context-local collection state."}
+      }
+    },
     "activity_query": {
       "decisions": [
         {"branch": "registration", "reason": "Associate successful returns with method IDs without opening a collection.", "status": "no-independent-claim"}
@@ -84,7 +94,6 @@
         {"branch": "commit or discard", "reason": "Bypass inactive capture. Under collection stage nested calls through completion, discarding exceptions, nonfinite results and empty arrays. A method receiver is separate from the mass argument.", "status": "no-independent-claim"}
       ],
       "calls": {
-        "_current": {"status": "reviewed", "reason": "Check context-local collection state."},
         "_finite": {"status": "reviewed", "reason": "Check returned values before committing nested terms."},
         "_supported": {"status": "reviewed", "reason": "Check native input types before observing a query."},
         "accept": {"status": "reviewed", "reason": "Stage nested uses and commit after a successful query."},
@@ -96,7 +105,8 @@
         "mark": {"status": "reviewed", "reason": "Stage method or branch evidence only under explicit capture."},
         "_in_domain": {"status": "reviewed", "reason": "Exclude extrapolations and zero mass queries."},
         "parameters.bind": {"status": "reviewed", "reason": "Resolve positional and named arguments after a successful call."},
-        "seen_marks": {"status": "reviewed", "reason": "Check context-local collection state."},
+        "np.any": {"status": "reviewed", "reason": "Exclude all-zero normalized ideal fractions, including underflow."},
+        "observing": {"status": "reviewed", "reason": "Check context-local collection state."},
         "suppress": {"status": "reviewed", "reason": "Mask opaque operations and their nested evidence."},
         "wraps": {"status": "reviewed", "reason": "Preserve callable signature and metadata."}
       }

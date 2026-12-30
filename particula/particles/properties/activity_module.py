@@ -5,8 +5,7 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
-from particula._citation_guard import seen_marks
-from particula.activity._capture import activity_query, selected
+from particula.activity._capture import activity_query, observing, selected
 from particula.particles.properties.convert_mass_concentration import (
     get_mass_fraction_from_mass,
     get_mole_fraction_from_mass,
@@ -15,7 +14,7 @@ from particula.particles.properties.convert_mass_concentration import (
 from particula.util.validate_inputs import validate_inputs
 
 
-@activity_query("activity.ideal.molar")
+@activity_query("activity.ideal.molar", require_nonzero=True)
 @validate_inputs(
     {
         "mass_concentration": "nonnegative",
@@ -63,7 +62,7 @@ def get_ideal_activity_molar(
     )
 
 
-@activity_query("activity.ideal.volume")
+@activity_query("activity.ideal.volume", require_nonzero=True)
 @validate_inputs(
     {
         "mass_concentration": "nonnegative",
@@ -111,7 +110,7 @@ def get_ideal_activity_volume(
     )
 
 
-@activity_query("activity.ideal.mass")
+@activity_query("activity.ideal.mass", require_nonzero=True)
 @validate_inputs(
     {
         "mass_concentration": "nonnegative",
@@ -255,14 +254,17 @@ def get_kappa_activity(
         where=volume_term != -1,
     )
 
-    if seen_marks() is not None:
+    if observing():
         if np.any(water_volume_fraction > 0):
             selected("activity.kappa")
-        has_solute = np.any(solute_volume_fractions > 0, axis=1)
-        if np.any(has_solute):
+        # A nonzero mass can yield zero volume after floating-point division.
+        if np.any(np.delete(activity, water_index, axis=-1) > 0):
             selected("activity.kappa.solute")
-        if np.any(has_solute & (water_volume_fraction == 0)):
-            selected("activity.kappa.dry")
+        if np.any(water_volume_fraction == 0):
+            solute_mass = np.delete(mass_concentration, water_index, axis=-1)
+            occupied = np.any(solute_mass > 0, axis=-1)
+            if np.any(occupied & (water_volume_fraction == 0)):
+                selected("activity.kappa.dry")
 
     # Replace water activity with kappa activity
     if expanded:
