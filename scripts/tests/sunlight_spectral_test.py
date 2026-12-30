@@ -171,29 +171,9 @@ def test_overlap(spec):
         dict(kind="integral"),
         dict(units="photons/cm^2/s"),
         dict(units="W/m^2/nm"),
-        dict(times_s=(0, 0, 20)),
-        dict(times_s=(0, 10, 311)),
-        dict(times_s=(0, 10)),
-        dict(flux=((1, 2),) * 3),
-        dict(flux=(FIELD,) * 2),
         *(
             dict(flux=((x, 0, 0),) * 3)
             for x in (-1, True, 1e-300, float("inf"), float("nan"))
-        ),
-        dict(cells=CELLS[:-1]),
-        dict(cells=CELLS + (Cell(356, 357),)),
-        *(
-            dict(cells=(first, *CELLS[1:]))
-            for first in (
-                Cell(349, 352),
-                Cell(350, 351),
-                Cell(350, 353),
-                Cell(350, 350),
-                Quadrature(350, 352, (351,), (1e-9,)),
-                Quadrature(350, 352, (352,), (2e-9,)),
-                Quadrature(350, 352, (351,), (-2e-9,)),
-                Quadrature(350, 352, (), (2e-9,)),
-            )
         ),
         dict(
             kind="integral",
@@ -203,9 +183,84 @@ def test_overlap(spec):
     ],
 )
 def test_reject(changes):
-    """Fail closed on declarations, missing support and arithmetic loss."""
+    """Fail closed on declarations and arithmetic loss."""
     with pytest.raises(ValueError):
         integrate(replace(SPEC, **changes))
+
+
+@pytest.mark.parametrize(
+    "times", [(0,), (1, 10, 20), (0, 10, 9), (0, 0, 20), (0, 10, 311)]
+)
+def test_invalid_clock(times):
+    """Keep a complete flux row at each invalid time."""
+    with pytest.raises(ValueError, match="invalid synthetic clock"):
+        integrate(replace(SPEC, times_s=times, flux=(FIELD,) * len(times)))
+
+
+@pytest.mark.parametrize(
+    "flux,reason",
+    [
+        ((FIELD,) * 2, "shorter"),
+        ((FIELD,) * 4, "longer"),
+        ((FIELD[:2],) * 3, "longer"),
+        ((FIELD + (1e8,),) * 3, "shorter"),
+    ],
+)
+def test_flux_shape(flux, reason):
+    """Check each direction of the row and sample count mismatches."""
+    with pytest.raises(ValueError, match=f"argument 2 is {reason}"):
+        integrate(replace(SPEC, flux=flux))
+
+
+def test_incomplete_support():
+    """Dropping the zero-yield band leaves a well-shaped partial spectrum."""
+    with pytest.raises(ValueError, match="incomplete support"):
+        integrate(replace(SPEC, cells=CELLS[:-1], flux=(FIELD[:2],) * 3))
+
+
+@pytest.mark.parametrize(
+    "cells",
+    [
+        (Cell(349, 352), *CELLS[1:]),
+        (Cell(350, 351), *CELLS[1:]),
+        (CELLS[0], Cell(351, 355), CELLS[2]),
+        (Cell(350, 353), Cell(353, 355), CELLS[2]),
+        (Cell(350, 350), *CELLS),
+        (*CELLS, Cell(356, 357)),
+    ],
+)
+def test_invalid_support(cells):
+    """Keep one sample per cell for gaps, overlaps and unresolved edges."""
+    with pytest.raises(ValueError, match="resolve contiguous support"):
+        integrate(replace(SPEC, cells=cells, flux=((1e8,) * len(cells),) * 3))
+
+
+@pytest.mark.parametrize(
+    "nodes,reason", [((), "longer"), ((350.5, 351.5), "shorter")]
+)
+def test_node_count(nodes, reason):
+    """Match the row size that silent truncation would otherwise accept."""
+    cell = Quadrature(350, 352, nodes, (2e-9,))
+    row = FIELD[1:] if not nodes else FIELD
+    with pytest.raises(ValueError, match=f"argument 2 is {reason}"):
+        integrate(replace(SPEC, cells=(cell, *CELLS[1:]), flux=(row,) * 3))
+
+
+@pytest.mark.parametrize(
+    "weights,reason",
+    [
+        ((0, 2e-9), "invalid quadrature node or weight"),
+        ((-1e-9, 3e-9), "finite nonnegative number"),
+        ((0.5e-9, 0.5e-9), "weights must integrate a constant"),
+    ],
+)
+def test_invalid_weights(weights, reason):
+    """Use ordered nodes and isolate positivity from total width."""
+    cell = Quadrature(350, 352, (350.5, 351.5), weights)
+    with pytest.raises(ValueError, match=reason):
+        integrate(
+            replace(SPEC, cells=(cell, *CELLS[1:]), flux=((1e8,) * 4,) * 3)
+        )
 
 
 @pytest.mark.parametrize(
@@ -242,9 +297,10 @@ def test_rehashed(monkeypatch, tmp_path, path, value):
         target = target[key]
     target[path[-1]] = value
     raw = json.dumps(case).encode()
-    ledger = (spectral._ROOT / "sources.md").read_text()
+    ledger = (spectral._ROOT / "sources.md").read_text(encoding="utf-8")
     (tmp_path / "sources.md").write_text(
-        ledger.replace(spectral._CASE, sha256(raw).hexdigest())
+        ledger.replace(spectral._CASE, sha256(raw).hexdigest()),
+        encoding="utf-8",
     )
     (tmp_path / "case-v1.json").write_bytes(raw)
     monkeypatch.setattr(spectral, "_ROOT", tmp_path)
@@ -265,7 +321,7 @@ def test_ledger_and_duplicate(monkeypatch, tmp_path):
     """A stray digest and duplicate nested key must both fail."""
     raw = (spectral._ROOT / "case-v1.json").read_bytes()
     (tmp_path / "case-v1.json").write_bytes(raw)
-    (tmp_path / "sources.md").write_text(spectral._CASE)
+    (tmp_path / "sources.md").write_text(spectral._CASE, encoding="utf-8")
     monkeypatch.setattr(spectral, "_ROOT", tmp_path)
     with pytest.raises(ValueError, match="ledger"):
         integrate(SPEC)
@@ -488,14 +544,14 @@ def test_narrow_energy_moment():
 def test_independent_pins(monkeypatch, tmp_path, edit):
     """Change only case bytes or only ledger multiplicity, never both."""
     raw = (spectral._ROOT / "case-v1.json").read_bytes()
-    ledger = (spectral._ROOT / "sources.md").read_text()
+    ledger = (spectral._ROOT / "sources.md").read_text(encoding="utf-8")
     if edit == "case":
         raw += b" "
         assert json.loads(raw) == CASE
     else:
         ledger += "\nThe [case](case-v1.json) digest is\n`ambiguous`.\n"
     (tmp_path / "case-v1.json").write_bytes(raw)
-    (tmp_path / "sources.md").write_text(ledger)
+    (tmp_path / "sources.md").write_text(ledger, encoding="utf-8")
     monkeypatch.setattr(spectral, "_ROOT", tmp_path)
     with pytest.raises(ValueError, match="case identity or ledger mismatch"):
         spectral.load_case()
