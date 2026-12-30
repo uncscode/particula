@@ -330,6 +330,34 @@ References:
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L234-L341)
 
+### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy._diffusive_potential_ratio
+
+*method*
+
+```python
+def _diffusive_potential_ratio(particle: ParticleData, temperature: float) -> float | NDArray[np.float64]
+```
+
+Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
+
+Return the potential ratio for the selected contact model.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L657-L663)
+
+### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy._transport_radius
+
+*method*
+
+```python
+def _transport_radius(particle: ParticleData) -> NDArray[np.float64]
+```
+
+Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
+
+Return radii [m] for friction and diffusive contact diagnostics.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L653-L655)
+
 ### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy.coulomb_potential_ratio
 
 *method*
@@ -365,7 +393,7 @@ for ``n_boxes == 1``.
 phi = strategy.coulomb_potential_ratio(particle, 298.15)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L706-L741)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L717-L752)
 
 ### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy.diffusive_knudsen
 
@@ -403,7 +431,7 @@ supported only for ``n_boxes == 1``.
 knudsen_nums = strategy.diffusive_knudsen(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L653-L704)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L665-L715)
 
 ### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy.friction_factor
 
@@ -441,7 +469,7 @@ inputs are supported only for ``n_boxes == 1``.
 fr = strategy.friction_factor(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L743-L799)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L754-L811)
 
 ### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy.gain_rate
 

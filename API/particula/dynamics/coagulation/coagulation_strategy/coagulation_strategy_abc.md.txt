@@ -17,7 +17,7 @@ coagulation processes in aerosol simulations.
 _NATIVE_STEP = CoagulationStrategyABC.step
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L803-L803)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L815-L815)
 
 ## particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc._ORIG_GAIN_DISCRETE
 
@@ -107,7 +107,7 @@ strategy = ExampleCoagulation("discrete")
 > Seinfeld, J. H. & Pandis, S. N. (2016). Atmospheric Chemistry and
 > Physics: From Air Pollution to Climate Change (3rd ed.). Wiley.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L249-L799)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L249-L811)
 
 ### particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC.distribution_type
 
@@ -193,6 +193,30 @@ Initialize the coagulation strategy.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L288-L332)
 
+### particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC._diffusive_potential_ratio
+
+*method*
+
+```python
+def _diffusive_potential_ratio(particle: ParticleData, temperature: float) -> float | NDArray[np.float64]
+```
+
+Return the potential ratio for the selected contact model.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L657-L663)
+
+### particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC._transport_radius
+
+*method*
+
+```python
+def _transport_radius(particle: ParticleData) -> NDArray[np.float64]
+```
+
+Return radii [m] for friction and diffusive contact diagnostics.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L653-L655)
+
 ### particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC.coulomb_potential_ratio
 
 *method*
@@ -226,7 +250,7 @@ for ``n_boxes == 1``.
 phi = strategy.coulomb_potential_ratio(particle, 298.15)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L706-L741)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L717-L752)
 
 ### particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC.diffusive_knudsen
 
@@ -262,7 +286,7 @@ supported only for ``n_boxes == 1``.
 knudsen_nums = strategy.diffusive_knudsen(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L653-L704)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L665-L715)
 
 ### particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC.dimensionless_kernel
 
@@ -326,7 +350,7 @@ inputs are supported only for ``n_boxes == 1``.
 fr = strategy.friction_factor(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L743-L799)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L754-L811)
 
 ### particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC.gain_rate
 

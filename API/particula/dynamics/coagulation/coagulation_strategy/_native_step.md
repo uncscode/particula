@@ -20,7 +20,7 @@ RNG draws are not rolled back if selection or proposal validation fails.
 _NATIVE_CALL_KERNEL = _call_strategy_kernel
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L656-L656)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L664-L664)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step._NATIVE_NET_RATE
 
@@ -30,7 +30,7 @@ _NATIVE_CALL_KERNEL = _call_strategy_kernel
 _NATIVE_NET_RATE = net_rate_native
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L657-L657)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L665-L665)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step._ORIG_PR_STEP
 
@@ -180,7 +180,7 @@ def step_native(strategy: Any, particle: ParticleData, temperature: float, press
 
 Apply an admitted native step without changing process/RNG ownership.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L498-L653)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L498-L661)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step.validate_bin_controls
 

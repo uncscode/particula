@@ -258,7 +258,7 @@ Inherited from: `particula.dynamics._settling.SettlingShape`
 
 Apply the material mask to χ without changing process state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_settling.py#L45-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_settling.py#L49-L59)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy._validate_shape_mode
 
@@ -273,6 +273,34 @@ Inherited from: `particula.dynamics._settling.SettlingShape`
 Recheck mutable distribution controls even for empty populations.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_settling.py#L20-L25)
+
+### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy._diffusive_potential_ratio
+
+*method*
+
+```python
+def _diffusive_potential_ratio(particle: ParticleData, temperature: float) -> float | NDArray[np.float64]
+```
+
+Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
+
+Return the potential ratio for the selected contact model.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L657-L663)
+
+### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy._transport_radius
+
+*method*
+
+```python
+def _transport_radius(particle: ParticleData) -> NDArray[np.float64]
+```
+
+Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
+
+Return radii [m] for friction and diffusive contact diagnostics.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L653-L655)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.coulomb_potential_ratio
 
@@ -309,7 +337,7 @@ for ``n_boxes == 1``.
 phi = strategy.coulomb_potential_ratio(particle, 298.15)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L706-L741)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L717-L752)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.diffusive_knudsen
 
@@ -347,7 +375,7 @@ supported only for ``n_boxes == 1``.
 knudsen_nums = strategy.diffusive_knudsen(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L653-L704)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L665-L715)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.friction_factor
 
@@ -385,7 +413,7 @@ inputs are supported only for ``n_boxes == 1``.
 fr = strategy.friction_factor(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L743-L799)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L754-L811)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.gain_rate
 

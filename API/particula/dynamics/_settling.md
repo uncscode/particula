@@ -18,7 +18,7 @@ Bases: `particula.abc_builder.BuilderABC`
 
 Accept an optional drag ratio alongside required process settings.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_settling.py#L58-L81)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_settling.py#L62-L85)
 
 ### particula.dynamics._settling.SettlingBuilder.shape_factor
 
@@ -28,7 +28,7 @@ Accept an optional drag ratio alongside required process settings.
 shape_factor: ShapeFactor = 1.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_settling.py#L61-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_settling.py#L65-L65)
 
 ### particula.dynamics._settling.SettlingBuilder.required_parameters
 
@@ -52,7 +52,7 @@ def check_keys(parameters: dict) -> None
 
 Allow the optional dimensionless setting alongside required keys.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_settling.py#L68-L72)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_settling.py#L72-L76)
 
 ### particula.dynamics._settling.SettlingBuilder.set_parameters
 
@@ -64,7 +64,7 @@ def set_parameters(parameters: dict) -> Self
 
 Load the dimensionless shape factor and required settings.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_settling.py#L74-L81)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_settling.py#L78-L85)
 
 ### particula.dynamics._settling.SettlingBuilder.set_shape_factor
 
@@ -76,7 +76,7 @@ def set_shape_factor(shape_factor: ShapeFactor) -> Self
 
 Set common or per-bin drag relative to equal-volume spheres.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_settling.py#L63-L66)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_settling.py#L67-L70)
 
 ### particula.dynamics._settling.SettlingBuilder.__init__
 
@@ -152,7 +152,7 @@ class SettlingShape
 
 Own a fixed drag ratio for each size bin, or one for all particles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_settling.py#L15-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_settling.py#L15-L59)
 
 ### particula.dynamics._settling.SettlingShape.distribution_type
 
@@ -186,7 +186,7 @@ def _select_bins(size: int, selected: np.ndarray) -> Self
 
 Apply the material mask to χ without changing process state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_settling.py#L45-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_settling.py#L49-L59)
 
 ### particula.dynamics._settling.SettlingShape._validate_shape_mode
 

@@ -53,6 +53,7 @@ helpers remain concrete-only.
 - `particula.dynamics.equilibrium_parcel`
 - `particula.dynamics.forced_parcel`
 - `particula.dynamics.ions`
+- `particula.dynamics.mass_mobility`
 - `particula.dynamics.material_vapor`
 - `particula.dynamics.multivapor_parcel`
 - `particula.dynamics.nucleation`

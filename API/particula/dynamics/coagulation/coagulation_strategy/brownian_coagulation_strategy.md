@@ -14,7 +14,7 @@ Brownian coagulation strategy class.
 _NATIVE_KERNEL = BrownianCoagulationStrategy.kernel
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/brownian_coagulation_strategy.py#L175-L175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/brownian_coagulation_strategy.py#L206-L206)
 
 ## particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy._NATIVE_LAW
 
@@ -24,7 +24,7 @@ _NATIVE_KERNEL = BrownianCoagulationStrategy.kernel
 _NATIVE_LAW = vars(_NATIVE_KERNEL)['_coagulation_material_kernel']
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/brownian_coagulation_strategy.py#L176-L176)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/brownian_coagulation_strategy.py#L207-L207)
 
 ## particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy._NATIVE_MATERIAL
 
@@ -34,7 +34,7 @@ _NATIVE_LAW = vars(_NATIVE_KERNEL)['_coagulation_material_kernel']
 _NATIVE_MATERIAL = _material_kernel
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/brownian_coagulation_strategy.py#L179-L179)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/brownian_coagulation_strategy.py#L210-L210)
 
 ## particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy._NATIVE_RATE_HOOKS
 
@@ -44,7 +44,7 @@ _NATIVE_MATERIAL = _material_kernel
 _NATIVE_RATE_HOOKS = {name: getattr(CoagulationStrategyABC, name) for name in ('step', 'net_rate', 'gain_rate', 'loss_rate')}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/brownian_coagulation_strategy.py#L171-L174)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/brownian_coagulation_strategy.py#L202-L205)
 
 ## particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy._NATIVE_SYSTEM_KERNEL
 
@@ -54,7 +54,7 @@ _NATIVE_RATE_HOOKS = {name: getattr(CoagulationStrategyABC, name) for name in ('
 _NATIVE_SYSTEM_KERNEL = get_brownian_kernel_via_system_state
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/brownian_coagulation_strategy.py#L178-L178)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/brownian_coagulation_strategy.py#L209-L209)
 
 ## particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.logger
 
@@ -64,17 +64,17 @@ _NATIVE_SYSTEM_KERNEL = get_brownian_kernel_via_system_state
 logger = logging.getLogger('particula')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/brownian_coagulation_strategy.py#L22-L22)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/brownian_coagulation_strategy.py#L23-L23)
 
 ## particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.BrownianCoagulationStrategy
 
 *class*
 
 ```python
-class BrownianCoagulationStrategy(CoagulationStrategyABC)
+class BrownianCoagulationStrategy(MobilityStrategy, CoagulationStrategyABC)
 ```
 
-Bases: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
+Bases: `particula.dynamics.mass_mobility.MobilityStrategy`, `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
 Discrete Brownian coagulation strategy class for aerosol simulations.
 
@@ -119,7 +119,19 @@ kernel_values = brownian_strat.kernel(
 > - Jacobson et al. (1994), §3.3, Eqs. (17), (20)–(22),
 >   doi:10.1016/1352-2310(94)90280-1.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/brownian_coagulation_strategy.py#L25-L148)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/brownian_coagulation_strategy.py#L26-L175)
+
+### particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.BrownianCoagulationStrategy._mobility_diameter
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+_mobility_diameter: MassMobility | None = None
+```
+
+Inherited from: `particula.dynamics.mass_mobility.MobilityStrategy`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/mass_mobility.py#L81-L81)
 
 ### particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.BrownianCoagulationStrategy.distribution_type
 
@@ -193,12 +205,26 @@ Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L332-L332)
 
+### particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.BrownianCoagulationStrategy.mobility_diameter
+
+*property*
+
+```python
+mobility_diameter: MassMobility | None
+```
+
+Inherited from: `particula.dynamics.mass_mobility.MobilityStrategy`
+
+Return the calibration, or None for volume-equivalent spheres.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/mass_mobility.py#L89-L91)
+
 ### particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.BrownianCoagulationStrategy.__init__
 
 *method*
 
 ```python
-def __init__(distribution_type: str)
+def __init__(distribution_type: str, *, mobility_diameter: MassMobility | None = None)
 ```
 
 Initialize the BrownianCoagulationStrategy.
@@ -206,8 +232,33 @@ Initialize the BrownianCoagulationStrategy.
 **Parameters**
 
 - `distribution_type` (`str`) — String specifying the distribution type (e.g., "discrete", "continuous_pdf", "particle_resolved").
+- `mobility_diameter` (`MassMobility | None`) (default: `None`) — Optional CPU mass–mobility law. Its radius sets both slip drag and the assumed collision radius. With this law, diffusive_knudsen reports neutral transport even for charged rows. Omitting it preserves the original spherical diagnostics including the Coulomb correction.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/brownian_coagulation_strategy.py#L68-L75)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/brownian_coagulation_strategy.py#L69-L87)
+
+### particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.BrownianCoagulationStrategy._diffusive_potential_ratio
+
+*method*
+
+```python
+def _diffusive_potential_ratio(particle: ParticleData, temperature: float) -> float | NDArray[np.float64]
+```
+
+Keep neutral aggregate contact independent of material charge.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/brownian_coagulation_strategy.py#L96-L102)
+
+### particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.BrownianCoagulationStrategy._transport_radius
+
+*method*
+
+```python
+def _transport_radius(particle: ParticleData) -> NDArray[np.float64]
+```
+
+Use the kernel's mobility sphere for drag and pair diagnostics.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/brownian_coagulation_strategy.py#L89-L94)
 
 ### particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.BrownianCoagulationStrategy.dimensionless_kernel
 
@@ -232,7 +283,7 @@ Brownian kernels are not defined here.
 - `NotImplementedError` — Always, as no dimensionless kernel is
 provided.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/brownian_coagulation_strategy.py#L77-L100)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/brownian_coagulation_strategy.py#L104-L127)
 
 ### particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.BrownianCoagulationStrategy.kernel
 
@@ -265,7 +316,19 @@ and pressure. The kernel typically has units of volume per time.
 kernel_matrix = brownian_strat.kernel(particle_rep, 300, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/brownian_coagulation_strategy.py#L102-L148)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/brownian_coagulation_strategy.py#L129-L175)
+
+### particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.BrownianCoagulationStrategy._set_mobility
+
+*method*
+
+```python
+def _set_mobility(relation: MassMobility | None) -> None
+```
+
+Inherited from: `particula.dynamics.mass_mobility.MobilityStrategy`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/mass_mobility.py#L83-L86)
 
 ### particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.BrownianCoagulationStrategy.coulomb_potential_ratio
 
@@ -302,7 +365,7 @@ for ``n_boxes == 1``.
 phi = strategy.coulomb_potential_ratio(particle, 298.15)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L706-L741)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L717-L752)
 
 ### particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.BrownianCoagulationStrategy.diffusive_knudsen
 
@@ -340,7 +403,7 @@ supported only for ``n_boxes == 1``.
 knudsen_nums = strategy.diffusive_knudsen(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L653-L704)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L665-L715)
 
 ### particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.BrownianCoagulationStrategy.friction_factor
 
@@ -378,7 +441,7 @@ inputs are supported only for ``n_boxes == 1``.
 fr = strategy.friction_factor(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L743-L799)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L754-L811)
 
 ### particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.BrownianCoagulationStrategy.gain_rate
 
@@ -550,4 +613,4 @@ def _material_kernel(particle, temperature, pressure, *, algorithm_mode='optimiz
 
 Apply the supplied system kernel to the admitted material rows.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/brownian_coagulation_strategy.py#L151-L167)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/brownian_coagulation_strategy.py#L178-L198)

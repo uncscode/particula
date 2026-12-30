@@ -173,7 +173,7 @@ class _FullPairProposal
 
 Upper-triangle event table for one fixed physical population.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L885-L906)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L889-L910)
 
 ### particula.dynamics.coagulation.statistical_coagulation._FullPairProposal.amount
 
@@ -183,7 +183,7 @@ Upper-triangle event table for one fixed physical population.
 amount: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L891-L891)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L895-L895)
 
 ### particula.dynamics.coagulation.statistical_coagulation._FullPairProposal.first
 
@@ -193,7 +193,7 @@ amount: np.ndarray
 first: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L889-L889)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L893-L893)
 
 ### particula.dynamics.coagulation.statistical_coagulation._FullPairProposal.pair_prefix
 
@@ -203,7 +203,7 @@ first: np.ndarray
 pair_prefix: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L892-L892)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L896-L896)
 
 ### particula.dynamics.coagulation.statistical_coagulation._FullPairProposal.second
 
@@ -213,7 +213,7 @@ pair_prefix: np.ndarray
 second: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L890-L890)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L894-L894)
 
 ### particula.dynamics.coagulation.statistical_coagulation._FullPairProposal.__init__
 
@@ -243,7 +243,7 @@ Select an unordered physical pair by its cumulative event rate.
 
 - Both cohort indices and physical daughter multiplicity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L894-L906)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L898-L910)
 
 ## particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache
 
@@ -258,7 +258,7 @@ Cache symmetric pairwise kernels across statistical box collisions.
 Surviving cohort pairs reuse their exact kernel entries while each newly
 formed daughter computes only one row/column against surviving cohorts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L375-L661)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L379-L665)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.charge
 
@@ -268,7 +268,7 @@ formed daughter computes only one row/column against surviving cohorts.
 charge = charge
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L406-L406)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L410-L410)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.components
 
@@ -278,7 +278,7 @@ charge = charge
 components = components
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L399-L399)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L403-L403)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.density
 
@@ -288,7 +288,7 @@ components = components
 density = density
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L400-L400)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L404-L404)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.diffusivity
 
@@ -298,7 +298,7 @@ density = density
 diffusivity = diffusivity
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L404-L404)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L408-L408)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.g_sq
 
@@ -308,7 +308,7 @@ diffusivity = diffusivity
 g_sq = g_sq
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L407-L407)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L411-L411)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.kernel
 
@@ -318,7 +318,7 @@ g_sq = g_sq
 kernel = kernel
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L412-L412)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L416-L416)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.kt
 
@@ -328,7 +328,7 @@ kernel = kernel
 kt = kt
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L411-L411)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L415-L415)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.mfp
 
@@ -338,7 +338,7 @@ kt = kt
 mfp = mfp
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L410-L410)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L414-L414)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.mu
 
@@ -348,7 +348,7 @@ mfp = mfp
 mu = mu
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L409-L409)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L413-L413)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.pressure
 
@@ -358,7 +358,7 @@ mu = mu
 pressure = float(pressure)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L402-L402)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L406-L406)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.radii
 
@@ -368,7 +368,7 @@ pressure = float(pressure)
 radii = radii
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L403-L403)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L407-L407)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.temperature
 
@@ -378,7 +378,7 @@ radii = radii
 temperature = float(temperature)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L401-L401)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L405-L405)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.thermal_u
 
@@ -388,7 +388,7 @@ temperature = float(temperature)
 thermal_u = thermal_u
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L405-L405)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L409-L409)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.v_sq
 
@@ -398,7 +398,7 @@ thermal_u = thermal_u
 v_sq = v_sq
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L408-L408)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L412-L412)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.__init__
 
@@ -408,7 +408,7 @@ v_sq = v_sq
 def __init__(components, density, temperature, pressure, radii, diffusivity, thermal_u, charge, g_sq, v_sq, mu, mfp, kt, kernel)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L382-L412)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L386-L416)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.create
 
@@ -420,7 +420,7 @@ def create(components, mass, charge, density, temperature, pressure)
 
 Build initial per-cohort transport and symmetric kernel matrix.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L414-L542)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L418-L546)
 
 ### particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache.update
 
@@ -432,7 +432,7 @@ def update(live, daughter_mass, daughter_charge)
 
 Drop exhausted parents and append one daughter row/column in O(C).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L544-L661)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L548-L665)
 
 ## particula.dynamics.coagulation.statistical_coagulation._advance_box
 
@@ -458,7 +458,7 @@ Advance a detached physical box with ordered exponential waiting times.
 - Updated statistical box and RNG continuation after a complete substep.
 - A budget failure leaves the source population untouched.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L970-L1093)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L974-L1097)
 
 ## particula.dynamics.coagulation.statistical_coagulation._build_proposal
 
@@ -485,7 +485,7 @@ Choose the exact full table or the Brownian size envelope for a race.
 
 - A fixed-state proposal carrying cumulative rates in inverse seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L909-L967)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L913-L971)
 
 ## particula.dynamics.coagulation.statistical_coagulation._collide_cohorts
 
@@ -514,7 +514,7 @@ Replace selected parent measures with a conservative point daughter.
 - Updated wet masses, counts, charges, subgroup labels and origins in
 - stable order, with the new daughter appended after surviving parents.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L852-L882)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L856-L886)
 
 ## particula.dynamics.coagulation.statistical_coagulation._collide_cohorts_with_delta
 
@@ -526,7 +526,7 @@ def _collide_cohorts_with_delta(mass, count, charge, subgroup, origin, left, rig
 
 Replace selected parent measures with a conservative point daughter.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L800-L849)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L804-L853)
 
 ## particula.dynamics.coagulation.statistical_coagulation._daughter_rows
 
@@ -580,7 +580,7 @@ Evaluate the unordered kernel with finite-subgroup and diagonal factors.
 - Upper-triangle pair indices and corrected kernels (m³/s). For a
 - subgroup of count N the distinct-pair factor is max(1 − 1/N, 0).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L695-L748)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L699-L752)
 
 ## particula.dynamics.coagulation.statistical_coagulation._get_pair_race
 
@@ -597,7 +597,7 @@ Each event consumes at most one member from either parent. The event
 intensity includes the inverse of the packet size to preserve the
 physical number loss when a parent carries fractional multiplicity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L768-L797)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L772-L801)
 
 ## particula.dynamics.coagulation.statistical_coagulation._get_pair_race_from_kernel
 
@@ -609,7 +609,7 @@ def _get_pair_race_from_kernel(first, second, pair_kernel, count, volume)
 
 Compute packet sizes and event frequencies from pair kernels.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L751-L765)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L755-L769)
 
 ## particula.dynamics.coagulation.statistical_coagulation._get_size_first_cohort_limit
 
@@ -630,7 +630,7 @@ Bound refinement by linear scratch storage before creating new flanks.
 - Cohort limit based on a 256 MiB per-box allowance for geometry and
 - transient arrays (12 wet component vectors and 32 scalars per cohort).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1153-L1163)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1162-L1172)
 
 ## particula.dynamics.coagulation.statistical_coagulation._pair_kernel_from_matrix
 
@@ -642,7 +642,7 @@ def _pair_kernel_from_matrix(kernel, count, subgroup, pair_budget)
 
 Extract upper-triangle finite-subgroup-corrected rates from a matrix.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L664-L692)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L668-L696)
 
 ## particula.dynamics.coagulation.statistical_coagulation._pairwise_components
 
@@ -658,7 +658,7 @@ Only un-patched built-in Brownian, charged, and additive combinations
 thereof depend strictly on the two colliding cohorts' masses, radii, and
 charges without parcel-average density coupling.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L338-L372)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L338-L376)
 
 ## particula.dynamics.coagulation.statistical_coagulation._validate_inputs
 
@@ -675,7 +675,7 @@ Check the statistical kernel, physical forcing and numerical work limits.
 - `process` — Configured native coagulation runnable.
 - `aerosol` — Statistical aerosol supplying all box volumes and environments.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1096-L1150)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1100-L1159)
 
 ## particula.dynamics.coagulation.statistical_coagulation.execute_statistical_coagulation
 
@@ -700,7 +700,7 @@ Advance all statistical boxes atomically per completed CPU substep.
 
 - The original aerosol with updated statistical box state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1166-L1220)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1175-L1229)
 
 ## particula.dynamics.coagulation.statistical_coagulation.get_max_statistical_cohorts
 
@@ -741,7 +741,7 @@ Return expected net physical number change (m⁻³ s⁻¹), one value per box.
 
 - Negative physical collision frequency per unit air volume for each box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1223-L1281)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1232-L1290)
 
 ## particula.dynamics.coagulation.statistical_coagulation.get_statistical_ticket
 

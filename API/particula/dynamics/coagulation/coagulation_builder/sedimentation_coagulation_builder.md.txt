@@ -78,7 +78,7 @@ shape_factor: ShapeFactor = 1.0
 
 Inherited from: `particula.dynamics._settling.SettlingBuilder`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_settling.py#L61-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_settling.py#L65-L65)
 
 ### particula.dynamics.coagulation.coagulation_builder.sedimentation_coagulation_builder.SedimentationCoagulationBuilder.required_parameters
 
@@ -205,7 +205,7 @@ Inherited from: `particula.dynamics._settling.SettlingBuilder`
 
 Set common or per-bin drag relative to equal-volume spheres.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_settling.py#L63-L66)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/_settling.py#L67-L70)
 
 ### particula.dynamics.coagulation.coagulation_builder.sedimentation_coagulation_builder.SedimentationCoagulationBuilder.pre_build_check
 

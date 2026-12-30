@@ -21,10 +21,10 @@ parameters are set before returning the final strategy.
 *class*
 
 ```python
-class BrownianCoagulationBuilder(BuilderABC, BuilderDistributionTypeMixin)
+class BrownianCoagulationBuilder(MobilityBuilder, BuilderDistributionTypeMixin)
 ```
 
-Bases: `particula.abc_builder.BuilderABC`, `particula.dynamics.coagulation.coagulation_builder.coagulation_builder_mixin.BuilderDistributionTypeMixin`
+Bases: `particula.dynamics.mass_mobility.MobilityBuilder`, `particula.dynamics.coagulation.coagulation_builder.coagulation_builder_mixin.BuilderDistributionTypeMixin`
 
 Brownian Coagulation builder class.
 
@@ -52,7 +52,19 @@ strategy = builder.build()
 # strategy is now a BrownianCoagulationStrategy instance
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/brownian_coagulation_builder.py#L26-L80)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/brownian_coagulation_builder.py#L26-L81)
+
+### particula.dynamics.coagulation.coagulation_builder.brownian_coagulation_builder.BrownianCoagulationBuilder.mobility_diameter
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+mobility_diameter: MassMobility | None = None
+```
+
+Inherited from: `particula.dynamics.mass_mobility.MobilityBuilder`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/mass_mobility.py#L97-L97)
 
 ### particula.dynamics.coagulation.coagulation_builder.brownian_coagulation_builder.BrownianCoagulationBuilder.required_parameters
 
@@ -111,40 +123,49 @@ before creating and returning a `BrownianCoagulationStrategy`.
 - `BrownianCoagulationStrategy` (`CoagulationStrategyABC`) — The newly created
 - (`CoagulationStrategyABC`) — Brownian coagulation strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/brownian_coagulation_builder.py#L66-L80)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_builder/brownian_coagulation_builder.py#L66-L81)
 
 ### particula.dynamics.coagulation.coagulation_builder.brownian_coagulation_builder.BrownianCoagulationBuilder.check_keys
 
 *method*
 
 ```python
-def check_keys(parameters: dict[str, Any]) -> None
+def check_keys(parameters: dict) -> None
 ```
 
-Inherited from: `particula.abc_builder.BuilderABC`
+Inherited from: `particula.dynamics.mass_mobility.MobilityBuilder`
 
-Check if the keys are present and valid.
+Allow the optional relation alongside required parameters.
 
-**Parameters**
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/mass_mobility.py#L107-L111)
 
-- `parameters` (`dict[str, Any]`) — The parameters dictionary to check.
+### particula.dynamics.coagulation.coagulation_builder.brownian_coagulation_builder.BrownianCoagulationBuilder.set_mobility_diameter
 
-**Raises**
+*method*
 
-- `ValueError` — If any required key is missing or if trying to set
-an invalid parameter.
-
-**Examples**
-
-```py
-builder = Builder()
-builder.check_keys({
-    "parameter1": 1,
-    "parameter2": 2,
-})
+```python
+def set_mobility_diameter(mobility_diameter: MassMobility | None) -> Self
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/abc_builder.py#L53-L94)
+Inherited from: `particula.dynamics.mass_mobility.MobilityBuilder`
+
+Set the calibration or restore volume-equivalent transport.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/mass_mobility.py#L99-L105)
+
+### particula.dynamics.coagulation.coagulation_builder.brownian_coagulation_builder.BrownianCoagulationBuilder.set_parameters
+
+*method*
+
+```python
+def set_parameters(parameters: dict) -> Self
+```
+
+Inherited from: `particula.dynamics.mass_mobility.MobilityBuilder`
+
+Read the relation and required process parameters.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/mass_mobility.py#L113-L118)
 
 ### particula.dynamics.coagulation.coagulation_builder.brownian_coagulation_builder.BrownianCoagulationBuilder.pre_build_check
 
@@ -170,43 +191,6 @@ builder.pre_build_check()
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/abc_builder.py#L132-L151)
-
-### particula.dynamics.coagulation.coagulation_builder.brownian_coagulation_builder.BrownianCoagulationBuilder.set_parameters
-
-*method*
-
-```python
-def set_parameters(parameters: dict[str, Any]) -> BuilderABC
-```
-
-Inherited from: `particula.abc_builder.BuilderABC`
-
-Set parameters from a dictionary, handling any '_units' suffix.
-
-**Parameters**
-
-- `parameters` (`dict[str, Any]`) — The parameters dictionary to set.
-
-**Returns**
-
-- `BuilderABC` (`BuilderABC`) — This builder object with the set parameters.
-
-**Raises**
-
-- `ValueError` — If any required key is missing.
-- `Warning` — If using default units for any parameter.
-
-**Examples**
-
-```py
-builder = Builder().set_parameters({
-    "parameter1": 1,
-    "parameter2": 2,
-    "parameter2_units": "K",
-})
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/abc_builder.py#L96-L130)
 
 ### particula.dynamics.coagulation.coagulation_builder.brownian_coagulation_builder.BrownianCoagulationBuilder.set_distribution_type
 
