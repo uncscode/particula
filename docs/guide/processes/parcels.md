@@ -612,6 +612,22 @@ by name in `gas_species` when reading `gas_masses`.
 Use `advance_motion` with a `MotionState` when the observable is a crossing
 time or an individual's destination. Supply cell bounds, a stable ID and
 world position for each particle, an air velocity and per-cell capacity.
+
+In free flight the particle immediately moves with the local air plus a
+downward Stokes–Cunningham terminal slip under standard Earth gravity.
+For motion relative to the cells, `advance_motion` also subtracts the mesh
+velocity. It omits particle inertia and acceleration due to electric forces.
+
+The Reynolds number check tests for creeping flow. A particle can pass
+that check even if it has had too little time to reach terminal speed.
+For a release from rest or a sudden change in wind, compare the flight
+time or the timescale of the wind change with the
+[particle response time](../../theory/properties/drag-inertia-settling.md#theory-3.3.2-p2).
+Estimate it in seconds by dividing the terminal slip speed in m/s by
+9.80665 m/s². If the flight or wind change takes about this long or less,
+the initial acceleration can matter. A shorter numerical step cannot
+recover it.
+
 Each returned event identifies the particle, time, source, destination and
 boundary action. At a retaining wall a particle can slide along the face.
 On entering a neighboring cell it moves inward if the local velocity points
