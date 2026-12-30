@@ -6,6 +6,7 @@ from numbers import Real
 import numpy as np
 
 from particula import _cpu_batch
+from particula._citation_guard import unqualified
 from particula.aerosol_validation import validate_aerosol_structure
 from particula.box_process import validate_time
 from particula.dynamics.nucleation.particle_source import (
@@ -460,6 +461,7 @@ def validate_statistical_source(
     )
 
 
+@unqualified
 def _get_formation_rates(strategy, precursor, gas, environment, domain_only):
     """Check the formation-law domain and optionally evaluate its rates.
 

@@ -1,0 +1,41 @@
+[
+  {
+    "id": "Kulmala2006Activation",
+    "type": "article-journal",
+    "title": "Cluster activation theory as an explanation of the linear dependence between formation rate of 3nm particles and sulphuric acid concentration",
+    "author": [
+      {"family": "Kulmala", "given": "M."},
+      {"family": "Lehtinen", "given": "K. E. J."},
+      {"family": "Laaksonen", "given": "A."}
+    ],
+    "issued": {"date-parts": [[2006]]},
+    "container-title": "Atmospheric Chemistry and Physics",
+    "volume": "6",
+    "page": "787-793",
+    "DOI": "10.5194/acp-6-787-2006"
+  },
+  {
+    "id": "Sihto2006Nucleation",
+    "type": "article-journal",
+    "title": "Atmospheric sulphuric acid and aerosol formation: implications from atmospheric measurements for nucleation and early growth mechanisms",
+    "author": [
+      {"family": "Sihto", "given": "S.-L."},
+      {"family": "Kulmala", "given": "M."},
+      {"family": "Kerminen", "given": "V.-M."},
+      {"family": "Dal Maso", "given": "M."},
+      {"family": "Petäjä", "given": "T."},
+      {"family": "Riipinen", "given": "I."},
+      {"family": "Korhonen", "given": "H."},
+      {"family": "Arnold", "given": "F."},
+      {"family": "Janson", "given": "R."},
+      {"family": "Boy", "given": "M."},
+      {"family": "Laaksonen", "given": "A."},
+      {"family": "Lehtinen", "given": "K. E. J."}
+    ],
+    "issued": {"date-parts": [[2006]]},
+    "container-title": "Atmospheric Chemistry and Physics",
+    "volume": "6",
+    "page": "4079-4091",
+    "DOI": "10.5194/acp-6-4079-2006"
+  }
+]

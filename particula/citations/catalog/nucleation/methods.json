@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "scopes": [
+    {"id": "nucleation", "kind": "family", "parents": ["particula"], "pending": "No single work verified across nucleation rates, survival and particle sources."},
+    {"id": "nucleation.activation", "kind": "method", "parents": ["nucleation"]},
+    {"id": "nucleation.activation.numpy", "kind": "implementation", "parents": ["nucleation.activation"], "pending": "No contributor paper verified for scaled activation arithmetic or the configured domain gates."},
+    {"id": "nucleation.kinetic", "kind": "method", "parents": ["nucleation"]},
+    {"id": "nucleation.kinetic.numpy", "kind": "implementation", "parents": ["nucleation.kinetic"], "pending": "No contributor paper verified for scaled kinetic arithmetic or the configured domain gates."},
+    {"id": "nucleation.sink", "kind": "method", "parents": ["nucleation"], "pending": "Probe-background Brownian sink quadrature needs separate attribution."},
+    {"id": "nucleation.survival", "kind": "method", "parents": ["nucleation"], "pending": "Diameter-dependent loss and growth integration needs separate attribution."},
+    {"id": "nucleation.demand", "kind": "method", "parents": ["nucleation"], "pending": "No verified source for the gas-limited demand calculation."},
+    {"id": "nucleation.mapping", "kind": "method", "parents": ["nucleation"], "pending": "No verified source for the full-gas to particle species map."},
+    {"id": "nucleation.resolved", "kind": "method", "parents": ["nucleation"], "pending": "No verified source for resolved slot admission and capacity recovery."},
+    {"id": "nucleation.statistical", "kind": "method", "parents": ["nucleation"], "pending": "No verified source for statistical point allocation and refill."}
+  ],
+  "rules": [
+    {
+      "scope": "nucleation.activation",
+      "work": "Kulmala2006Activation",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "p. 790, Eq. (12a) and discussion following Eq. (12c)",
+      "evidence": "The activation term preceding the survival exponential is linear in sulfuric acid number concentration C. Its coefficient C₁ corresponds to A in s⁻¹. With C in m⁻³, AC is a potential rate in m⁻³ s⁻¹. Only this dependence is credited. The caller supplies the precursor, coefficient, validity intervals, formation size and survival factor."
+    },
+    {
+      "scope": "nucleation.kinetic",
+      "work": "Sihto2006Nucleation",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "p. 4082, Eq. (6) and following paragraph, p. 4087, Table 2",
+      "evidence": "The 1 nm sulfuric acid rate is K times squared number concentration. The fitted K includes stabilization probability and multiplies C² directly, with no extra factor of one half. Multiply K in cm³/s by 10⁻⁶ for C in m⁻³ and a rate in m⁻³ s⁻¹. The campaign fits do not establish universal bounds or validate a caller's precursor, coefficient, formation size or survival factor."
+    }
+  ]
+}

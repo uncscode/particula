@@ -89,6 +89,40 @@ source = NucleationSourceConfig(
 )
 ```
 
+## Cite the potential rate
+
+To record which concentration law you evaluated, call the strategy directly
+inside an explicit collector. The example above uses an illustrative
+coefficient and domain.
+
+```python
+from particula import citations
+
+with citations.collect() as calls:
+    rate = strategy.potential_rate(1e-12, 0.1, 298.15)
+print(rate, calls.cite())
+```
+
+The activation calculation selects the linear term in
+[Kulmala et al. (2006), Eq. (12a)](https://doi.org/10.5194/acp-6-787-2006).
+Doubling $C$ doubles this rate. With a kinetic strategy it quadruples the
+rate and selects [Sihto et al. (2006), Eq. (6)](https://doi.org/10.5194/acp-6-4079-2006).
+Use the fitted $K$ directly after unit conversion. The kinetic builder
+multiplies values in cm³/s by $10^{-6}$ to obtain m³/s.
+
+Both studies concern sulfuric acid. Check the precursor, formation size,
+coefficient and domain for your application. For nonzero inputs, the
+concentration and temperature bounds are inclusive. If a saturation
+interval is configured, values below it skip the law and values above it
+raise an error. Neither path selects a paper. Zero precursor, coefficient
+or survival also skips the law after input validation.
+
+The citation covers the potential rate before gas limitation. A supplied
+survival factor gives no evidence of how it was obtained. Internal rate calls
+during process queries and particle injection are outside this direct
+collection boundary. The rate papers provide no attribution for species
+mapping, slot allocation or statistical particle admission.
+
 ## Estimate survival to a larger diameter
 
 Suppose a coefficient describes formation at 1.5 nm and you want the steady

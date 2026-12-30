@@ -1,12 +1,13 @@
 """Tests for bounded scalar nucleation potential-rate strategies."""
 
-from dataclasses import FrozenInstanceError
+from dataclasses import FrozenInstanceError, replace
 from typing import cast
 
 import numpy as np
 import numpy.testing as npt
 import particula.dynamics
 import pytest
+from particula import citations
 from particula.dynamics.nucleation.nucleation_strategies import (
     AVOGADRO_NUMBER,
     ActivationNucleationStrategy,
@@ -627,3 +628,59 @@ def test_strategies_reject_invalid_coefficient_provenance(
             metadata,
             coefficient_provenance=provenance,  # type: ignore[arg-type]
         )
+
+
+@pytest.mark.parametrize(
+    ("index", "law", "work", "other", "factor"),
+    [
+        (0, "activation", "Kulmala2006Activation", "Sihto2006Nucleation", 2),
+        (1, "kinetic", "Sihto2006Nucleation", "Kulmala2006Activation", 4),
+    ],
+)
+def test_direct_rate_cites_only_evaluated_law(
+    strategies, index, law, work, other, factor
+):
+    """Doubling in-domain mass distinguishes the two potential rates."""
+    strategy = strategies[index]
+    base = strategy.potential_rate(1e-12, 0.1, 298.15, 1.0)
+    with citations.collect() as calls:
+        assert strategy.potential_rate(1e-12, 0.1, 298.15, 1.0) == base
+        assert strategy.potential_rate(2e-12, 0.1, 298.15, 2.0) == factor * base
+    report = calls.cite()
+    assert [s.data()["observed"] for s in report.snapshots()] == [
+        [f"nucleation.{law}.numpy"]
+    ]
+    works = report.data()["works"]
+    assert other not in works
+    assert any(
+        use["scope"] == f"nucleation.{law}"
+        and use["category"] == "Parameterization"
+        and use["priority"] == "P2"
+        for use in works[work]["uses"]
+    )
+
+
+def test_skipped_or_rejected_rates_do_not_select_laws(strategies):
+    """Preflight, domain gates and arithmetic failures earn no law credit."""
+    with citations.collect() as calls:
+        for strategy in strategies:
+            assert strategy.potential_rate(0, 0.1, 298.15, 1.0) == 0
+            assert strategy.potential_rate(1e-12, 0.1, 298.15, 0.5) == 0
+            for field in ("coefficient", "survival_factor"):
+                zero = replace(strategy, **{field: 0.0})
+                assert zero.potential_rate(1e-12, 0.1, 298.15, 1.0) == 0
+            with pytest.raises(ValueError, match="outside validity domain"):
+                strategy.potential_rate(1e-12, 0.1, 330.0, 1.0)
+            with pytest.raises(ValueError, match="potential_rate"):
+                replace(strategy, coefficient=1e308).potential_rate(
+                    1e-12, 0.1, 298.15, 1.0
+                )
+    assert not calls.cite().snapshots()
+
+
+def test_evaluated_underflow_is_distinct_from_skipping_a_law(strategies):
+    """A rounded float64 zero can still represent a completed calculation."""
+    tiny = replace(strategies[0], coefficient=1e-300, survival_factor=1e-300)
+    with citations.collect() as calls:
+        assert tiny.potential_rate(1e-12, 0.1, 298.15, 1.0) == 0
+    assert "Kulmala2006Activation" in calls.cite().data()["works"]
