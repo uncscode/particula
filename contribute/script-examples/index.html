@@ -89,8 +89,10 @@ content, so changing that figure triggers the full run.</p>
 <p>The shorter run covers library and test changes, selected CI and helper
 tooling, and standalone study scripts, Markdown, CSV and JSON under
 <code dir="auto">studies/&#x3C;study>/</code>. Python citation records (<code dir="auto">methods.json</code> and
-<code dir="auto">works.csl.json</code> in the package catalog) and citation coverage JSON records
-can also use it. Direct book inputs take precedence over these rules.</p>
+<code dir="auto">works.csl.json</code> in the package catalog), JSON records under
+<code dir="auto">scripts/citation_coverage/records/</code> and Markdown reports directly in
+<code dir="auto">scripts/citation_coverage/</code> can also use it. Direct book inputs take
+precedence over these rules.</p>
 <p>The Git tree determines the two rotating pages, so retrying
 the same content repeats the selection. Chrome logs both picks.
 To reproduce the shorter selection locally, set <code dir="auto">THEORY_BASE_SHA</code> to the full
