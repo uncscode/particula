@@ -115,11 +115,13 @@
     },
     "_squall_sources": {
       "decisions": [
-        {"branch": "density contributions", "status": "no-independent-claim", "reason": "On the host an inherited gradient can use the packaged table even when the point density is supplied. Both backends also use the cached scale. Count each contributing dataset once."}
+        {"branch": "density contributions", "status": "no-independent-claim", "reason": "On the host the full section and velocity use the gradient independently of point density. The streamfunction discards this term. Both backends also use the cached scale. Count each contributing dataset once."}
       ],
       "calls": {
         "_kid_source": {"status": "reviewed", "reason": "Check contributing columns against the loaded dataset."},
-        "field.__dict__.get": {"status": "reviewed", "reason": "Look for provenance of a cached normalization."}
+        "dict.fromkeys": {"status": "reviewed", "reason": "Deduplicate dataset contributions in query order."},
+        "field.__dict__.get": {"status": "reviewed", "reason": "Look for provenance of a cached normalization."},
+        "tuple": {"status": "reviewed", "reason": "Language or container operation without source selection."}
       }
     },
     "_kid_scopes": {
@@ -148,6 +150,15 @@
         "np.isfinite(x).all": {"status": "reviewed", "reason": "Require finite values throughout."},
         "np.ndim": {"status": "reviewed", "reason": "Check scalar or array rank."},
         "type": {"status": "reviewed", "reason": "Language or container operation without source selection."}
+      }
+    },
+    "kid_streamfunction": {
+      "decisions": [
+        {"branch": "primitive only", "status": "no-independent-claim", "reason": "The validated streamfunction returns the primitive alone. Do not attribute inputs used only by the derivatives or a substituted section."}
+      ],
+      "calls": {
+        "_kid_scopes": {"status": "reviewed", "reason": "Select the actual section, density and normalization inputs."},
+        "vars": {"status": "reviewed", "reason": "Identify instance replacements of case methods."}
       }
     },
     "kid_velocity": {

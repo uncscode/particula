@@ -410,3 +410,42 @@ def test_squall_gradient_is_an_independent_density_input():
     assert wind[0, 0] - control[0, 0] == pytest.approx(5.221337187)
     assert observed(supplied) == {"flow.kid.squall"}
     assert observed(gradient) == {"flow.kid.squall", "flow.kid.squall.profile"}
+
+
+def test_squall_streamfunction_discards_gradient():
+    """Only the vertical derivative of the primitive uses the density slope."""
+
+    class UnitDensity(KidProfile):
+        def density(self, z):
+            return np.ones_like(z)
+
+    field = KidSquallLine()
+    field.normalization = 1.0
+    field.profile = UnitDensity("squall")
+    with citations.collect() as primitive:
+        value = field.streamfunction(45000, 5500, 0)
+    with citations.collect() as section:
+        assert field.section(45000, 5500, 0)[0] == value
+    assert observed(primitive) == {"flow.kid.squall"}
+    assert observed(section) == {"flow.kid.squall", "flow.kid.squall.profile"}
+
+
+def test_squall_composes_hydrostatic_density_and_packaged_gradient():
+    """The density and slope can come from independent sources."""
+
+    class Hybrid(VocalsProfile, KidProfile):
+        __init__ = KidProfile.__init__
+
+    field = KidSquallLine()
+    field.normalization = 1.0
+    field.profile = Hybrid("squall")
+    with citations.collect() as wind:
+        field.velocity([[45000, 0, 5500]], 0)
+    with citations.collect() as primitive:
+        field.streamfunction(45000, 5500, 0)
+    assert observed(primitive) == {"flow.kid.squall", "flow.vocals"}
+    assert observed(wind) == {
+        "flow.kid.squall",
+        "flow.kid.squall.profile",
+        "flow.vocals",
+    }

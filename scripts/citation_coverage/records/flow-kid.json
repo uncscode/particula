@@ -9,7 +9,7 @@
     "from numpy.typing import ArrayLike, NDArray",
     "from particula._citation_guard import seen_marks",
     "from particula.citations._collection import mark",
-    "from particula.flow._citations import kid_section, kid_velocity, observe",
+    "from particula.flow._citations import kid_section, kid_streamfunction, kid_velocity, observe",
     "from particula.flow.fields import _points",
     "from particula.flow.kinematic._kid_warp import cumulus",
     "from particula.flow.kinematic._kid_warp import sample",
@@ -58,7 +58,7 @@
     },
     "KidField.streamfunction": {
       "decisions": [
-        {"branch": "validated primitive", "status": "no-independent-claim", "reason": "Checks time and broadcasts x and z in metres, then selects the concrete section. Only the squall uses density here."}
+        {"branch": "validated primitive", "status": "no-independent-claim", "reason": "Checks time and broadcasts x and z in metres, then selects the concrete section. Only the squall uses point density and a normalization here. Discard both derivatives and any slope-only source."}
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
@@ -68,6 +68,7 @@
         "np.isfinite": {"status": "reviewed", "reason": "Check finite inputs or results."},
         "np.isfinite(x).all": {"status": "reviewed", "reason": "Require finite values throughout."},
         "np.isfinite(z).all": {"status": "reviewed", "reason": "Require finite values throughout."},
+        "observe": {"status": "reviewed", "reason": "Wrap the host query for optional result capture."},
         "self._check_time": {"status": "reviewed", "reason": "Check the case clock."},
         "self.section": {"status": "reviewed", "reason": "Dispatch to the selected field."}
       }

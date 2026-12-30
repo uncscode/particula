@@ -13,7 +13,12 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from particula._citation_guard import seen_marks
-from particula.flow._citations import kid_section, kid_velocity, observe
+from particula.flow._citations import (
+    kid_section,
+    kid_streamfunction,
+    kid_velocity,
+    observe,
+)
 from particula.flow.fields import _points
 from particula.flow.kinematic.kid_profile import KidProfile
 
@@ -49,6 +54,7 @@ class KidField:
         """Return psi, dpsi/dx and dpsi/dz at coordinates in metres."""
         raise NotImplementedError
 
+    @observe(kid_streamfunction)
     def streamfunction(self, x, z, time):
         """Sample the mass streamfunction (kg/m/s) at broadcast x and z."""
         self._check_time(time)
