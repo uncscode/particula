@@ -253,11 +253,12 @@ def _native_charged_strategy(obj):
     )
 
 
-def _native_shear_strategy(obj):
+def _native_shear_strategy(obj, *, stage="step"):
+    """Check only the net-rate alias used by this entry point."""
     if type(obj) is not TurbulentShearCoagulationStrategy:
         return False
     distribution = _stored(obj, "distribution_type")
-    return (
+    if not (
         type(distribution) is str
         and distribution == "discrete"
         and native_real(_stored(obj, "fluid_density"))
@@ -269,19 +270,24 @@ def _native_shear_strategy(obj):
             "_coagulation_material_kernel"
         )
         is _cpu_kernel_citations._SHEAR_LAW
-        and rate_strategy.net_rate_native is _native_step._NATIVE_NET_RATE
-        and _native_step.net_rate_native is _native_step._NATIVE_NET_RATE
+    ):
+        return False
+    if stage == "kernel":
+        return True
+    owner = rate_strategy if stage == "net" else _native_step
+    return (
+        owner.net_rate_native is _native_step._NATIVE_NET_RATE
         and _native_step._call_strategy_kernel
         is _native_step._NATIVE_CALL_KERNEL
         and _native_rates()
     )
 
 
-def _indexed_strategy(obj):
+def _indexed_strategy(obj, *, stage="step"):
     return (
         _native_brownian_strategy(obj)
         or _native_charged_strategy(obj)
-        or _native_shear_strategy(obj)
+        or _native_shear_strategy(obj, stage=stage)
     )
 
 
@@ -494,7 +500,7 @@ def run_strategy_query(
             and native_real(temperature)
             and native_real(pressure)
             and type(options.get("algorithm_mode", "optimized")) is str
-            and _indexed_strategy(strategy)
+            and _indexed_strategy(strategy, stage=stage)
         )
 
     if (

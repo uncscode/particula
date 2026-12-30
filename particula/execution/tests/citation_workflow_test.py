@@ -462,7 +462,40 @@ def test_replaced_shear_net_rate_is_unqualified(monkeypatch, entry):
         else:
             strategy.step(aerosol.particles, 298.15, 101325.0, 0.1)
     assert not run.cite().snapshots()
-    assert not any(
+    preview = any(
         row.get("scope") == "coagulation.shear.kernel"
         for row in owner.cite().data()["components"]
     )
+    assert preview == (entry == "strategy")
+
+    # Kernel queries use neither net-rate alias. Steps and process rates
+    # use the alias in _native_step, independent of the strategy method.
+    combined = dynamics.CombineCoagulationStrategy(
+        [dynamics.BrownianCoagulationStrategy("discrete"), strategy]
+    )
+    args = aerosol.particles, 298.15, 101325.0
+    for kernel in (strategy.kernel, combined.kernel):
+        expected = kernel(*args)
+        with citations.collect() as query:
+            actual = kernel(*args)
+        np.testing.assert_array_equal(actual, expected, strict=True)
+        assert (
+            "coagulation.shear.kernel"
+            in (query.cite().snapshots()[0].data()["observed"])
+        )
+    with citations.collect() as other:
+        if entry == "strategy":
+            dynamics.Coagulation(strategy).rate(aerosol)
+        else:
+            strategy.net_rate(*args)
+    assert (
+        "coagulation.shear.kernel"
+        in (other.cite().snapshots()[0].data()["observed"])
+    )
+    if entry == "strategy":
+        with citations.collect() as step:
+            strategy.step(*args, 0.1)
+        assert (
+            "coagulation.shear.discrete"
+            in (step.cite().snapshots()[0].data()["observed"])
+        )
