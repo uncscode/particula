@@ -104,10 +104,11 @@ contributed to your analysis.
 A successful download by search asset or single-file granule ID can identify
 a reviewed CMR collection. Listing, verifying a file, passing a plain URL or
 using an unknown collection adds no citation. Particula checks the CMR
-identifiers and skips conflicts in recognized product directories and
-MODIS-style filenames. It cannot authenticate a manually edited asset.
-Keep the original search result. The Sentinel-5P aerosol index remains
-outside the current citation coverage.
+identifiers and skips conflicts in versioned directories, ORNL dataset
+paths, LAADS product folders and MODIS-style filenames. Files ending in
+`.sha256`, `.sha1` or `.md5` add no citation. Keep the original search result
+because Particula cannot authenticate a manually edited asset. The Sentinel-5P
+aerosol index remains outside the current citation coverage.
 
 For the OMPS limb profile, include the access date from your receipt.
 The [provider’s citation instructions](https://omps.gesdisc.eosdis.nasa.gov/data/SNPP_OMPS_Level2/OMPS_NPP_LP_L2_AER_DAILY.2.5/doc/README.OMPS_NPP_LP_L2_AER_DAILY_v2.5.pdf)

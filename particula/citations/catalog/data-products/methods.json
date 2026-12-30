@@ -251,7 +251,7 @@
       "work": "NASA.ATom_Aerosol_Properties_V2_2111.2.2",
       "category": "Dataset",
       "priority": "P1",
-      "locator": "https://data.ornldaac.earthdata.nasa.gov/public/atom/ATom_Aerosol_Properties_V2/comp/ATom_Aerosol_Properties_V2.pdf — Dataset Version, Citation and §8 Dataset Revisions (2026-09-22)",
+      "locator": "https://data.ornldaac.earthdata.nasa.gov/public/atom/ATom_Aerosol_Properties_V2/comp/ATom_Aerosol_Properties_V2.pdf — Dataset Version, Citation and §7 Dataset Revisions, row 2.2 (released 2026-09-21, guide revised 2026-09-22)",
       "evidence": "The ORNL DAAC guide identifies the revised ATom synthesis files as version 2.2 and retains the Version 2 DOI. The registry still lists 2.1. Credit the synthesis without inferring use of the separate instrument datasets."
     },
     {

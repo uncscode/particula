@@ -125,6 +125,45 @@ _COLLECTIONS = {
 }
 
 
+def _matches_path(
+    path: str, collection_id: str, name: str, version: str
+) -> bool:
+    """Reject sidecars and recognizable conflicts with a CMR edition."""
+    if path.lower().endswith((".sha256", ".sha1", ".md5")):
+        return False
+    # ORNL collection names append the archive record number to the
+    # dataset directory. Instrument files and syntheses can share a campaign.
+    ornl = re.match(r"/(?:protected|public)/.+?/([^/]+)/data/", path)
+    if ornl and (
+        not collection_id.endswith("-ORNL_CLOUD")
+        or ornl[1] != name.rsplit("_", 1)[0]
+    ):
+        return False
+    # Use recognizable archive metadata only to veto conflicting evidence.
+    # The product path alone never selects a work.
+    code = version
+    if collection_id.endswith("-LAADS"):
+        code = _LAADS_CODES.get(version, version)
+    elif name == "MIL3DAE":
+        code = "004"
+    directory = re.search(r"/([A-Za-z][\w-]*)\.(\d+(?:\.\d+)*)/", path)
+    if directory and (
+        directory[1] != name or directory[2] not in (version, code)
+    ):
+        return False
+    # LAADS places the edition in the filename, e.g. MOD04_L2.A...0005.061.
+    archive = re.search(r"/prod-lads/([^/]+)/", path)
+    if archive and archive[1] != name:
+        return False
+    granule = re.search(
+        r"/([\w-]+)\.A\d{7}\.(?:(?:\d{4}|h\d{2}v\d{2})\.)?(\d{3})\.[^/]+$",
+        path,
+    )
+    if granule and (granule[1] != name or granule[2] != code):
+        return False
+    return True
+
+
 def _cite_collection(asset: EarthdataFile, path: str) -> None:
     """Credit a selected CMR edition only when its identifiers agree."""
     if _current() is None or type(asset.collection_id) is not str:
@@ -133,34 +172,13 @@ def _cite_collection(asset: EarthdataFile, path: str) -> None:
     if edition is None or not isinstance(asset.query, dict):
         return
     name, version = edition
-    # Use recognizable archive metadata only to veto conflicting evidence.
-    # The product path alone never selects a work.
-    code = version
-    if asset.collection_id.endswith("-LAADS"):
-        code = _LAADS_CODES.get(version, version)
-    elif name == "MIL3DAE":
-        code = "004"
-    directory = re.search(r"/([A-Za-z][\w-]*)\.(\d+(?:\.\d+)*)/", path)
-    if directory and (
-        directory[1] != name or directory[2] not in (version, code)
-    ):
-        return
-    # LAADS places the edition in the filename, e.g. MOD04_L2.A...0005.061.
-    archive = re.search(r"/prod-lads/([^/]+)/", path)
-    if archive and archive[1] != name:
-        return
-    granule = re.search(
-        r"/([\w-]+)\.A\d{7}\.(?:(?:\d{4}|h\d{2}v\d{2})\.)?(\d{3})\.[^/]+$",
-        path,
-    )
-    if granule and (granule[1] != name or granule[2] != code):
-        return
     if (
         asset.version in (None, version)
         and asset.query.get("short_name", name) == name
         and asset.query.get("version", version) == version
         and asset.query.get("collection_concept_id", asset.collection_id)
         == asset.collection_id
+        and _matches_path(path, asset.collection_id, name, version)
     ):
         mark(f"data.earthdata.{asset.collection_id}")
 
