@@ -463,6 +463,47 @@ def test_shear_underflows_only_in_native_kernel_conversion():
         assert "coagulation.shear.kernel" in observed
 
 
+@pytest.mark.skipif(
+    np.finfo(np.longdouble).minexp >= 3 * np.finfo(np.float64).minexp,
+    reason="Requires extended precision for the shear controls",
+)
+@pytest.mark.parametrize("mixed", [False, True])
+def test_shear_peaks_must_refer_to_the_same_pair(mixed):
+    """An underflow callback moves the largest bin between evaluations."""
+    particles = state.__wrapped__().particles
+    args = particles, 298.15, 101325.0
+    density = np.float64(1e305)
+    shear = dynamics.TurbulentShearCoagulationStrategy
+    smallest = np.longdouble(np.finfo(np.float64).smallest_subnormal)
+    with np.errstate(under="ignore"):
+        unit = shear("discrete", np.longdouble(1), density).kernel(*args)
+        epsilon = (0.3 * smallest / unit.max()) ** 2
+        children = [shear("discrete", epsilon, density) for _ in range(2)]
+        settling = dynamics.SedimentationCoagulationStrategy("discrete")
+        combined = dynamics.CombineCoagulationStrategy(
+            [*children, settling] if mixed else children
+        )
+        assert combined.kernel(*args).diagonal().max() == smallest
+
+    original = particles.masses.copy()
+    events = []
+
+    def reverse(message, flag):
+        events.append(message)
+        if len(events) <= 2:
+            particles.masses[:] = particles.masses[:, ::-1].copy()
+
+    with citations.collect() as query, np.errstate(under="call", call=reverse):
+        result = combined.kernel(*args)
+    assert events[:2] == ["underflow", "underflow"]
+    np.testing.assert_array_equal(particles.masses, original)
+    if mixed:
+        np.testing.assert_array_equal(result, settling.kernel(*args))
+    else:
+        assert not result.any()
+    assert not query.cite().snapshots()
+
+
 def test_substituted_shear_pair_cannot_claim_native_credit(monkeypatch):
     """A replacement can return a valid matrix without using the shear law."""
     from particula.dynamics.coagulation import turbulent_shear_kernel as shear
