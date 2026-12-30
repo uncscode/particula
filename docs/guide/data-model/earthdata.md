@@ -105,7 +105,8 @@ A successful download by search asset or single-file granule ID can identify
 a reviewed CMR collection. Listing, verifying a file, passing a plain URL or
 using an unknown collection adds no citation. Particula checks the CMR
 identifiers and skips conflicts in versioned directories, ORNL dataset
-paths, LAADS product folders and MODIS-style filenames. Files ending in
+paths, LAADS product folders and MODIS-style filenames. ORNL companion
+documents under `comp/` receive no dataset credit. Files ending in
 `.sha256`, `.sha1` or `.md5` add no citation. Keep the original search result
 because Particula cannot authenticate a manually edited asset. The Sentinel-5P
 aerosol index remains outside the current citation coverage.

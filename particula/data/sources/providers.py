@@ -133,12 +133,14 @@ def _matches_path(
         return False
     # ORNL collection names append the archive record number to the
     # dataset directory. Instrument files and syntheses can share a campaign.
-    ornl = re.match(r"/(?:protected|public)/.+?/([^/]+)/data/", path)
-    if ornl and (
-        not collection_id.endswith("-ORNL_CLOUD")
-        or ornl[1] != name.rsplit("_", 1)[0]
-    ):
-        return False
+    if path.startswith(("/protected/", "/public/")):
+        ornl = re.match(r"/(?:protected|public)/.+?/([^/]+)/data/", path)
+        if (
+            not collection_id.endswith("-ORNL_CLOUD")
+            or ornl is None
+            or ornl[1] != name.rsplit("_", 1)[0]
+        ):
+            return False
     # Use recognizable archive metadata only to veto conflicting evidence.
     # The product path alone never selects a work.
     code = version

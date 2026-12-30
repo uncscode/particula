@@ -82,7 +82,8 @@
         "name.rsplit": {"status": "reviewed", "reason": "Remove the ORNL record number to compare the product directory."},
         "path.lower": {"status": "reviewed", "reason": "Check the filename suffix without case distinctions."},
         "path.lower().endswith": {"status": "reviewed", "reason": "A checksum sidecar is not an acquisition of the associated dataset."},
-        "re.match": {"status": "reviewed", "reason": "Identify conflicting ORNL dataset directories under a common campaign."},
+        "path.startswith": {"status": "reviewed", "reason": "Recognize the public and protected ORNL archive layouts."},
+        "re.match": {"status": "reviewed", "reason": "Require the matching dataset's data directory. Companion documents and other instrument directories do not qualify."},
         "re.search": {"status": "reviewed", "reason": "Veto conflicting versioned directories, prod-lads names and MODIS-style granule filenames. Opaque URLs supply no separate identity check."}
       }
     },

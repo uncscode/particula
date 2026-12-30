@@ -411,6 +411,7 @@ def test_atom_synthesis_citation(monkeypatch, exchange, tmp_path):
     exchange.side_effect = [
         reply(b"profiles"),
         reply(b"counts"),
+        reply(b"companion"),
         reply(b"hash"),
     ]
     with citations.collect() as selected:
@@ -427,6 +428,10 @@ def test_atom_synthesis_citation(monkeypatch, exchange, tmp_path):
     with citations.collect() as rejected:
         sources.download_earthdata(
             replace(synthesis, url=amp), tmp_path / "amp"
+        )
+        companion = f"{root}/public/atom/ATom_AMP_Instrument_Data/comp/AMP.pdf"
+        sources.download_earthdata(
+            replace(synthesis, url=companion), tmp_path / "companion"
         )
         sources.download_earthdata(
             replace(synthesis, url=synthesis.url + ".sha256"), tmp_path / "hash"
