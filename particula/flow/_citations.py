@@ -97,23 +97,19 @@ def kid_thermodynamics(profile, *args, **kwargs):
     return _kid_source(profile, (0, 1, 2, 3), "_segment", "_value")
 
 
-def _squall_sources(field, sources, warp):
-    """A native slope or cached scale can contribute without point density."""
-    if not warp and not sources:
-        sources = _kid_source(
+def _squall_sources(field, sources, *, gradient):
+    """Combine distinct inputs to the requested part of the section."""
+    if gradient:
+        sources += _kid_source(
             field.profile, (0, 4), "_segment", "density_gradient"
         )
     cached = field.__dict__.get("_scale_source")
-    if (
-        cached is not None
-        and cached[0] is field.normalization
-        and cached[1] != sources
-    ):
-        return (*sources, *cached[1])
-    return sources
+    if cached is not None and cached[0] is field.normalization:
+        sources += cached[1]
+    return tuple(dict.fromkeys(sources))
 
 
-def _kid_scopes(field, *, wind=False, warp=False):
+def _kid_scopes(field, query, *, warp=False):
     """Match the actual wind path separately from the density conversion."""
     from particula.flow.kinematic.kid import HawaiianCumulus, KidStratocumulus
     from particula.flow.kinematic.kid_squall import KidSquallLine
@@ -127,6 +123,7 @@ def _kid_scopes(field, *, wind=False, warp=False):
     else:
         return ()
 
+    wind = query == "velocity"
     if warp and "_warp_parameters" in vars(field):
         return ()
     if wind and not warp and "section" in vars(field):
@@ -142,7 +139,9 @@ def _kid_scopes(field, *, wind=False, warp=False):
             else _density(field.profile)
         )
     if type(field) is KidSquallLine:
-        sources = _squall_sources(field, sources, warp)
+        sources = _squall_sources(
+            field, sources, gradient=not warp and query != "streamfunction"
+        )
     if type(field) is HawaiianCumulus and (
         "controls" in vars(field) or "_controls" in vars(field)
     ):
@@ -161,13 +160,20 @@ def kid_section(field, x, z, time):
         or not np.all((0 <= np.asarray(z)) & (np.asarray(z) <= field.depth))
     ):
         return ()
-    return _kid_scopes(field)
+    return _kid_scopes(field, "section")
+
+
+def kid_streamfunction(field, *args, **kwargs):
+    """The validated scalar primitive discards both section derivatives."""
+    if "section" in vars(field):
+        return ()
+    return _kid_scopes(field, "streamfunction")
 
 
 def kid_velocity(field, *args, device="cpu", **kwargs):
     """All native wind conversions divide by the selected density."""
     warp = not (isinstance(device, str) and device == "cpu")
-    return _kid_scopes(field, wind=True, warp=warp)
+    return _kid_scopes(field, "velocity", warp=warp)
 
 
 def _vocals(profile, *methods):
