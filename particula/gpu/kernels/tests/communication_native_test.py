@@ -248,6 +248,13 @@ def test_converging_signed_transfers_use_matching_and_free_slots(device, full):
     module.particle_communication_step_gpu(particles, config, 1.0, buffers)
     wp.synchronize_device(device)
     if full:
+        # Planning reached capacity after staging the negative inflow.
+        np.testing.assert_array_equal(
+            buffers.assignments.numpy(), [[-1, -1], [0, -1]]
+        )
+        np.testing.assert_array_equal(
+            buffers.destination_credits.numpy(), [[0, 0], [0.75, 0], [0, 0]]
+        )
         for field, old in zip(fields, before, strict=True):
             assert field.numpy().tobytes() == old.tobytes()
         return

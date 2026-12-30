@@ -207,7 +207,9 @@ def test_dry_pair_pass_rates_and_member_debits(device):
         dim=4,
         inputs=[
             wp.array(np.arange(8).reshape(4, 2), dtype=wp.int64, device=device),
-            wp.array([0.0, 0.0, 0.0, 0.9], dtype=wp.float64, device=device),
+            # Straddle 0.4 inside the 0.5 admission bound. Both unequal
+            # pairs have the same probability despite reversed weights.
+            wp.array([0.0, 0.0, 0.399, 0.401], dtype=wp.float64, device=device),
             wp.array(np.tile(props, 4), dtype=wp.float64, device=device),
             7.0,
             volume,
@@ -226,6 +228,10 @@ def test_dry_pair_pass_rates_and_member_debits(device):
         probabilities, [0.1, 0.3, 0.4, 0.4], rtol=1e-12, atol=0
     )
     np.testing.assert_array_equal(debits, [1, 3, 2, 0])
+    expected = material.copy()
+    expected[0] = 0
+    expected[1:5] = fixture.masses[0]
+    np.testing.assert_array_equal(masses.numpy(), expected)
     np.testing.assert_array_equal(counts.numpy(), [0, 1, 1, 2, 2, 2, 4, 2])
     np.testing.assert_array_equal(
         (initial - counts.numpy()).reshape(4, 2).sum(axis=1), debits

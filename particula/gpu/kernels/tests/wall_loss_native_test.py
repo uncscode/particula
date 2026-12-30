@@ -184,6 +184,8 @@ def test_complete_removal_accounts_for_unequal_count_species_and_charge(
     npt.assert_array_equal(lost, before["population"] > 0)
     # Count the removed population independently by size, including the
     # fractional representatives. Inactive slots carry sentinel charges.
+    # Complete removal gives the same extensive sink in each box. Only its
+    # density changes with the represented air volume.
     removed = before["population"] * lost
     npt.assert_array_equal(removed.sum(axis=1), 16.25)
     npt.assert_array_equal((removed * before["charge"]).sum(axis=1), 4.0)

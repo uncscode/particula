@@ -353,7 +353,16 @@ def test_public_stochastic_call_retains_rng_lifecycle_coverage() -> None:
     )
     assert particles is not None and pairs is not None and counts is not None
     assert states is not None and final["states"].dtype == np.uint32
-    assert np.all(final["states"] != _seed_for_trial(case.row.mask, 0))
+    from particula.gpu.kernels.coagulation import (
+        initialize_coagulation_rng_states,
+    )
+
+    wp = _require_warp()
+    initial_states = wp.empty_like(states)
+    initialize_coagulation_rng_states(
+        _seed_for_trial(case.row.mask, 0), initial_states
+    )
+    assert np.all(final["states"] != initial_states.numpy())
     _assert_public_invariants(
         initial,
         final,
