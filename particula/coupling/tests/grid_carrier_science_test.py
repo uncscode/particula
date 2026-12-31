@@ -217,6 +217,34 @@ def test_volume_exchange_precedes_uptake_over_the_full_interval(device):
     )
 
 
+@pytest.mark.parametrize("dry_mass", [8.0, 2.0**1023])
+@pytest.mark.parametrize("units", [1, 12])
+def test_face_transfer_with_subnormal_fraction(device, dry_mass, units):
+    """Preserve the flux when the carrier fraction loses significant bits."""
+    grid = _two_cells(open_ends=True)
+    flux = units * np.finfo(float).smallest_subnormal
+    right = dry_mass / 2
+    frame = replace(
+        _still_interval(grid), dry_air_mass=np.array([dry_mass, right])
+    )
+    frame.transfer[:, :2] = [-flux, flux]
+    # Each donor carries one kg of its own tracer per kg of dry air.
+    # For 12 units over 8 kg the fraction rounds from 1.5 units to 2.
+    run = GridRun(
+        GridReplay(grid, [frame], "trace dry-air flux"),
+        GASES,
+        [[dry_mass, 0], [0, right]],
+        device=device,
+    )
+    with np.errstate(under="raise", over="raise"):
+        run.advance()
+    result = run.snapshot()
+    np.testing.assert_array_equal(
+        result["state"], [[dry_mass, 0], [flux, right]]
+    )
+    np.testing.assert_array_equal(result["exports"], [[0, 0], [0, flux]])
+
+
 def test_host_grid_transport_balances_advection_mixing_and_open_boundaries():
     """One substep uses each donor's fixed dry-air mass and separate ledgers."""
     grid = _two_cells(open_ends=True)

@@ -23,6 +23,16 @@
       ],
       "calls": {}
     },
+    "_face_amount": {
+      "decisions": [
+        {"branch": "donor fraction", "status": "mapped", "scope": "coupling.grid.exchange", "reason": "Multiply each extensive donor lane by the transferred carrier fraction. Rescale subnormal fractions by powers of two to preserve representable transfers."}
+      ],
+      "calls": {
+        "np.any": {"status": "reviewed", "reason": "Detect faces needing rescaling."},
+        "np.errstate": {"status": "reviewed", "reason": "Allow a trial fraction to underflow before rescaling."},
+        "np.finfo": {"status": "reviewed", "reason": "Identify the smallest normal float64 fraction."}
+      }
+    },
     "Release": {
       "decisions": [
         {"branch": "Release", "status": "no-independent-claim", "reason": "A negative-one interval starts airborne. A scheduled particle reserves material until launch. Slip in m/s is prescribed."}
@@ -161,6 +171,7 @@
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "np.errstate": {"status": "reviewed", "reason": "Allow a tiny outgoing fraction to round to zero for the substep bound."},
         "np.max": {"status": "reviewed", "reason": "Select a bound or limiting value."},
         "np.maximum": {"status": "reviewed", "reason": "Apply elementwise bounds."},
         "outgoing.sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},
@@ -307,12 +318,12 @@
     },
     "GridRun._transport": {
       "decisions": [
-        {"branch": "NumPy and Warp", "status": "mapped", "scope": "coupling.grid.exchange", "reason": "Retain one minus the sum of outgoing fractions and gather old donor concentrations weighted by incoming transfers. Boundary imports use prescribed concentrations or mixing ratios. Multiply each outgoing boundary fraction by its cell inventory for exports."}
+        {"branch": "NumPy and Warp", "status": "mapped", "scope": "coupling.grid.exchange", "reason": "Retain one minus the sum of outgoing fractions. Gather fractions of donor inventories for internal transfers and exports. Boundary imports use prescribed concentrations or mixing ratios."}
       ],
       "calls": {
-        "np.any": {"status": "reviewed", "reason": "Locate cells supplying internal faces."},
-        "np.divide": {"status": "reviewed", "reason": "Compute concentrations only for internal donors."},
-        "np.zeros_like": {"status": "reviewed", "reason": "Initialize inactive donor concentrations to zero."},
+        "_face_amount": {"status": "reviewed", "reason": "Compute internal gains and exports from donor fractions."},
+        "np.any": {"status": "reviewed", "reason": "Skip unused internal and boundary faces."},
+        "np.errstate": {"status": "reviewed", "reason": "Allow tiny outflow fractions that leave the retained fraction indistinguishable from one."},
         "outgoing.sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},
         "range": {"status": "reviewed", "reason": "Iterate through ordered elements."},
         "selected": {"status": "reviewed", "reason": "Stage evidence for this scientific branch inside an explicit collection."},

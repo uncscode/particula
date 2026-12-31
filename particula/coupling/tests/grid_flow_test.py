@@ -859,6 +859,62 @@ def test_half_cell_export_of_subnormal_inventory(device):
     np.testing.assert_array_equal(result["imports"], 0)
 
 
+@pytest.mark.parametrize(
+    "initial, expected",
+    [
+        ([[1], [1e300]], [[0.5], [5e299]]),
+        ([[1], [1e300], [1]], [[0.5], [5e299], [5e299]]),
+        ([[1e300]], [[1e300]]),
+        (
+            [[1, 1, 1, 0], [1e300, 1, 1, 0]],
+            [[0.5, 0.5, 0.5, 0], [5e299, 1, 1, 0]],
+        ),
+    ],
+)
+def test_half_cell_transfer_without_finite_donor_density(
+    device, initial, expected
+):
+    """Half a finite inventory fits even when its concentration overflows."""
+    cells = len(initial)
+    grid = FlowGrid(
+        (cells, 1, 1),
+        ((0, cells * 1e-4), (0, 1e-4), (0, 1e-4)),
+        PERIODIC if cells == 1 else OPEN,
+    )
+    flow = UniformFlow((5e-5, 0, 0), 298.15, 101325, 0.008)
+    layout = (
+        GAS
+        if len(initial[0]) == 1
+        else InventoryLayout(("gas",), ("fine",), ("seed", "product"))
+    )
+    run = GridRun(record(grid, flow), layout, initial, device=device)
+    with np.errstate(over="raise", invalid="raise"):
+        run.advance()
+    state = run.snapshot()
+    np.testing.assert_allclose(state["state"], expected, rtol=2e-15, atol=0)
+    np.testing.assert_allclose(
+        (state["state"] + state["exports"]).sum(axis=0),
+        np.sum(initial, axis=0),
+        rtol=2e-15,
+        atol=0,
+    )
+
+
+def test_half_cell_internal_transfer_of_subnormal_inventory(device):
+    """Keep both halves even if the donor's count per m³ rounds to zero."""
+    grid = FlowGrid((2, 1, 1), ((0, 50), (0, 25), (0, 25)), OPEN)
+    flow = UniformFlow((12.5, 0, 0), 298.15, 101325, 0.008)
+    layout = InventoryLayout(("gas",), ("fine",), ("seed", "product"))
+    tiny = np.finfo(float).smallest_subnormal
+    half = np.array([0.5, tiny, tiny, 0])
+    run = GridRun(
+        record(grid, flow), layout, [2 * half, np.zeros(4)], device=device
+    )
+    with np.errstate(under="raise"):
+        run.advance()
+    np.testing.assert_array_equal(run.snapshot()["state"], [half, half])
+
+
 @pytest.mark.parametrize("cells", [1, 2])
 @pytest.mark.parametrize("gas_only", [False, True])
 def test_zero_exchange_needs_no_donor_concentration(device, cells, gas_only):

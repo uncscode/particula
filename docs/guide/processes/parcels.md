@@ -822,6 +822,12 @@ in the inlet cell, with your accuracy target.
 
 ### Check very dilute particle bins
 
+For each internal transfer or export, `GridRun` multiplies the donor's
+inventory by the fraction of its volume or dry-air mass that crosses
+the face. This avoids losing a finite transfer when the intermediate
+concentration would round to zero or overflow. A transfer too small
+to represent in float64 can still round to zero.
+
 At the edge of a plume, transport can round the count or the material
 mass to zero while the other stays positive. Even when both remain
 positive, dividing the condensed mass by a tiny count can overflow.

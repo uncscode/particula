@@ -33,12 +33,21 @@
         "wp.array": {"status": "reviewed", "reason": "Declare or allocate typed Warp arrays."}
       }
     },
+    "_face_amount": {
+      "decisions": [
+        {"branch": "donor fraction", "status": "mapped", "scope": "coupling.grid.exchange", "reason": "Apply the same donor fractions and power-of-two rescaling as the NumPy gather for internal transfers and exports."}
+      ],
+      "calls": {
+        "F": {"status": "reviewed", "reason": "Preserve the kernel scalar type."}
+      }
+    },
     "transport": {
       "decisions": [
         {"branch": "field gather", "status": "mapped", "scope": "coupling.grid.exchange", "reason": "Subtract each outgoing carrier fraction from unity, gather neighbor or inlet values and update import/export ledgers. The volume argument can contain dry kg."}
       ],
       "calls": {
         "F": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."},
+        "_face_amount": {"status": "reviewed", "reason": "Compute internal gains and exports from donor fractions."},
         "range": {"status": "reviewed", "reason": "Iterate through ordered elements."},
         "wp.tid": {"status": "reviewed", "reason": "Select the current device work item."}
       }
