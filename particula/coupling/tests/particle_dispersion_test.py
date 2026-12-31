@@ -7,7 +7,11 @@ import pytest
 import warp as wp
 from particula.coupling.flow_factory import FlowFactory
 from particula.coupling.flow_replay import GridReplay
-from particula.coupling.flows import DirectionalMixing, UniformFlow
+from particula.coupling.flows import (
+    DirectionalMixing,
+    StabilityMixing,
+    UniformFlow,
+)
 from particula.coupling.grid import FlowGrid
 from particula.coupling.grid_inventory import InventoryLayout
 from particula.coupling.grid_run import GridRun, Release
@@ -79,6 +83,51 @@ def test_gaussian_puff_moments(seed, device):
     np.testing.assert_array_equal(
         run.budget()["airborne"], [2 * n, -2 * n, n / 2]
     )
+
+
+def test_internal_corner_before_vertical_mixing(device):
+    """Use the eastern lower cell for mixing even at an exact x/z tie."""
+    grid = FlowGrid(
+        (2, 1, 2),
+        ((100, 120), (0, 10), (0, 20)),
+        ("open", "open", "closed", "closed", "open", "closed"),
+    )
+    wind = UniformFlow((2, 0, 0), 290, 1e5, 0.006)
+    forcing = _forcing(
+        grid, wind, [0, 2.5], StabilityMixing("D", source_x=0), device
+    )
+    # No horizontal mixing. With identical draws a slightly earlier layer
+    # crossing must give the same fates, regardless of how many escape.
+    results = []
+    for z in (15 - 1e-6, 15):
+        releases = [
+            Release(
+                Particle(
+                    f"p{i}", "1", (105, 5, z), 20e-6, 1500, 2, (0.25,), -1
+                ),
+                slip=2,
+            )
+            for i in range(256)
+        ]
+        run = _runner(forcing, releases, ParticleDispersion(17, 2.5), device)
+        run.advance()
+        state = run.snapshot()
+        assert np.all(np.isin(state["cells"], [2, 3]))
+        escaped = state["status"] == 3
+        np.testing.assert_array_equal(
+            state["event_time"], np.where(escaped, 2.5, -1)
+        )
+        budget = run.budget()
+        payload = np.array([2, -2, 0.5])
+        np.testing.assert_array_equal(
+            budget["escaped"], escaped.sum() * payload
+        )
+        np.testing.assert_array_equal(
+            budget["airborne"], (~escaped).sum() * payload
+        )
+        results.append(state)
+    for key in ("cells", "status", "event_time"):
+        np.testing.assert_array_equal(results[0][key], results[1][key])
 
 
 def test_absorbing_first_passage_convergence(device):

@@ -290,7 +290,7 @@ def move_particles(  # noqa: C901 - single-device face traversal
     origin = Position3(pos[p, 0], pos[p, 1], pos[p, 2])
     origin_time = Position3()
     elapsed = F(0.0)
-    while elapsed < dt:
+    while True:
         axis = int(-1)
         sign = int(0)
         arrival = dt
@@ -342,6 +342,10 @@ def move_particles(  # noqa: C901 - single-device face traversal
             status[p] = mode
             event_time[p] = start + elapsed
             break
+        if elapsed == dt:
+            # This axis is at its final position. Exclude it from the next
+            # scan so each other axis can finish an exact endpoint hit once.
+            vel[axis] = F(0.0)
     cell[p] = (idx[0] * shape[1] + idx[1]) * shape[2] + idx[2]
     for a in range(3):
         pos[p, a] = origin[a] + vel[a] * (elapsed - origin_time[a])
