@@ -475,6 +475,46 @@ def test_zero_pressure_outside_gate(backend, statistical, gated, lane):
     state.environment.temperature[:] = 1.5
     result = _run(backend, state, sequence)
     np.testing.assert_allclose(_molecules(result), [96, 48], rtol=1e-12, atol=0)
+    if backend in ("cpu", "cuda:0"):
+        assert result.environment.saturation_ratio[0, lane] == 0.0
+
+
+@pytest.mark.warp
+@pytest.mark.parametrize(
+    "backend",
+    ["cpu", pytest.param("cuda:0", marks=pytest.mark.cuda)],
+    indirect=True,
+)
+@pytest.mark.parametrize("statistical", [False, True])
+@pytest.mark.parametrize("gated", [False, True])
+@pytest.mark.parametrize(
+    "concentration,mass,pure",
+    [
+        (0.0, 0.03, np.finfo(float).smallest_subnormal),
+        (1e-300, 0.03, np.finfo(float).smallest_subnormal),
+        (1e304, 0.03, 1e300),
+        (1e-300, 1e30, 1e-300),
+        (1e-300, 1e22, 1e-300),
+        (1e270, 1e30, 1e300),
+    ],
+)
+def test_spectator_ratio_range(
+    backend, statistical, gated, concentration, mass, pure
+):
+    """A representable spectator ratio must not prevent a source pulse."""
+    state, source, provider = _case(statistical, gated=gated)
+    strategy = provider.condensation_strategy
+    state.gas.concentration[0, 3] = concentration
+    state.gas.molar_mass[3] = strategy.molar_mass[3] = mass
+    strategy.vapor_pressure_strategy[3] = ConstantVaporPressureStrategy(pure)
+    result = _run(backend, state, source | provider)
+    np.testing.assert_allclose(_molecules(result), [96, 48], rtol=1e-12, atol=0)
+    assert result.gas.concentration[0, 3] == concentration
+    # Scale c by pure pressure first to keep the reference finite.
+    expected = (concentration / pure) * GAS_CONSTANT * 298.15 / mass
+    np.testing.assert_allclose(
+        result.environment.saturation_ratio[0, 3], expected, rtol=1e-12, atol=0
+    )
 
 
 @pytest.mark.parametrize("statistical", [False, True])

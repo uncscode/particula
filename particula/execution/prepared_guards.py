@@ -1,5 +1,6 @@
 """Persistent device failure admission for prepared scientific sequences."""
 
+from sys import float_info
 from typing import no_type_check
 
 import warp as wp
@@ -7,6 +8,7 @@ import warp as wp
 from particula.util.constants import GAS_CONSTANT
 
 _GAS_CONSTANT = wp.constant(wp.float64(GAS_CONSTANT))
+_MIN_NORMAL = wp.constant(wp.float64(float_info.min))
 
 
 @no_type_check
@@ -93,16 +95,24 @@ def refresh_saturation(
         saturation[box, species] = wp.float64(0.0)
         return
     numerator = concentration[box, species] * _GAS_CONSTANT * temperature[box]
-    if species == gated_precursor:
-        # Match native partial pressure rounding before comparing the gate.
-        # Multiplying the two divisors can also underflow to zero.
-        partial = numerator / molar_mass[species]
-        ratio = partial / pure
-        if not wp.isfinite(ratio) or ratio < wp.float64(0.0):
-            wp.atomic_max(failure, 0, 17)
-            return
+    # Match native gate rounding and avoid underflow in mass * pure.
+    mass = molar_mass[species]
+    partial = numerator / mass
+    if species != gated_precursor and (
+        (partial < _MIN_NORMAL and mass > 1.0 and pure < 1.0)
+        or (not wp.isfinite(partial) and mass < 1.0 and pure > 1.0)
+    ):
+        # Preserve the range of spectator ratios when partial pressure
+        # alone loses precision or overflows. The divisors straddle one,
+        # so their product stays between them.
+        ratio = numerator / (mass * pure)
     else:
-        ratio = numerator / (molar_mass[species] * pure)
+        ratio = partial / pure
+    if species == gated_precursor and (
+        not wp.isfinite(ratio) or ratio < wp.float64(0.0)
+    ):
+        wp.atomic_max(failure, 0, 17)
+        return
     saturation[box, species] = ratio
 
 
