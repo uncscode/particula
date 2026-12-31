@@ -94,12 +94,13 @@ def _signed_removal(
     before: wp.array2d(dtype=wp.float64),
     after: wp.array2d(dtype=wp.float64),
     prior: wp.float64,
+    scale: wp.float64,
     box: int,
     channel: int,
 ):
-    """Recompute a mixed-sign ledger without rounding between slots."""
+    """Recompute a cancelling or tiny ledger, including its prior."""
     parts = _Partials()
-    parts[0] = prior
+    parts[0] = prior * scale
     size = int(1)
     minimum = wp.float64(0)
     for slot in range(after.shape[1]):
@@ -109,6 +110,9 @@ def _signed_removal(
         # slot is cleared. Check the same weighted loss as the fast sum.
         if not wp.isfinite(count * tag):
             return wp.float64(0), False
+        # Only a subnormal gross is scaled. A nonzero count is at
+        # least 2**-1074, so its label then has ample exponent headroom.
+        tag = wp.where(count == wp.float64(0), wp.float64(0), tag) * scale
         weights = wp.vec2d(count, tail)
         for i in range(2):
             weight = weights[i]
@@ -131,7 +135,9 @@ def _signed_removal(
     total = wp.float64(0)
     for index in range(size):
         total += parts[index]
-    return total, minimum == wp.float64(0) or wp.abs(total) > minimum
+    net = total / scale
+    valid = minimum == wp.float64(0) or wp.abs(total) > minimum
+    return net, valid and (total == wp.float64(0) or net != wp.float64(0))
 
 
 @no_type_check
@@ -240,8 +246,8 @@ def _plan_retirement(
         )
         if uniform and wp.isfinite(net):
             return net, retired, int(0)
-    positive = prior > wp.float64(0)
-    negative = prior < wp.float64(0)
+    positive = bool(False)
+    negative = bool(False)
     retired = bool(False)
     block = wp.float64(0)
     subtotal = wp.float64(0)
@@ -272,8 +278,12 @@ def _plan_retirement(
             )
     total = prior + inventory
     valid = bool(True)
-    underflow = total == wp.float64(0) and (positive or negative)
-    if (positive and negative) or underflow:
+    # A same-sign prior can mask losses rounded to zero per slot.
+    underflow = wp.abs(total) < _TINY and (positive or negative)
+    mixed = (positive or prior > wp.float64(0)) and (
+        negative or prior < wp.float64(0)
+    )
+    if mixed or underflow:
         total = prior + (subtotal + block) + correction
         # Seven adds per block, subtraction, product and three final
         # additions cost at most 12 rounds per path. Allow 32 unit
@@ -288,8 +298,11 @@ def _plan_retirement(
             or not wp.isfinite(margin)
             or wp.abs(total) <= margin * _REMOVAL_INVERSE_RTOL
         ):
+            # Sum fractions of a subnormal unit before rounding the
+            # combined ledger. A small net alone cannot ensure headroom.
+            scale = wp.where(gross < _TINY, _RESCALE, wp.float64(1))
             total, valid = _signed_removal(
-                values, before, after, prior, box, channel
+                values, before, after, prior, scale, box, channel
             )
     if not valid or not wp.isfinite(total):
         return prior, retired, int(90)
