@@ -16,7 +16,7 @@ from particula.dynamics import (
     RectangularWallLossStrategy,
     SphericalWallLossStrategy,
 )
-from particula.particles import ParticleData
+from particula.particles import ParticleData, get_coulomb_enhancement_ratio
 
 FAMILIES = [
     "spherical",
@@ -133,6 +133,53 @@ def _image_warning(family, kind):
     ):
         return pytest.warns(RuntimeWarning, match="image.*thermal flux")
     return nullcontext()
+
+
+@pytest.mark.parametrize("geometry", ["spherical", "rectangular"])
+def test_resolved_image_matches_self_pair_diagonal(geometry):
+    """At zero field only active slots receive the capped image multiplier."""
+    particle = _particle(volume=0.25)
+    particle.charge[0, 4] = -50.0  # Beyond both the pair and image caps.
+    wall = ChargedWallLossStrategy(
+        1e-3,
+        geometry,
+        chamber_radius=0.5,
+        chamber_dimensions=(1.0, 0.6, 0.3),
+        distribution_type="particle_resolved",
+    )
+    active = particle.population[0] > 0
+    radius = particle.radii[0, active]
+    charge = particle.charge[0, active]
+    neutral = wall.loss_coefficient_for_particles(
+        radius, particle.effective_density[0, active], 298.15, 101325.0
+    )
+    pairs = get_coulomb_enhancement_ratio(radius, charge, 298.15)
+    exponent = np.abs(np.diag(pairs))
+    assert exponent[-1] > 50
+    expected = np.zeros(particle.n_particles)
+    expected[active] = neutral * np.exp(np.minimum(exponent, 50.0))
+
+    before = _snapshot(particle)
+    with pytest.warns(RuntimeWarning, match="image.*thermal flux"):
+        coefficient = wall.loss_coefficient(particle, 298.15, 101325.0)
+    _unchanged(particle, before)
+    npt.assert_allclose(coefficient, expected, rtol=2e-14, atol=0)
+
+
+def test_image_factor_does_not_tile_particle_pairs(monkeypatch):
+    """Reject the pair helper's square allocations before they occur."""
+    wall = ChargedWallLossStrategy(0.05, "spherical", chamber_radius=1.0)
+    radius = np.full(512, 60e-9)
+    charge = np.ones_like(radius)
+
+    def reject_tile(*args, **kwargs):
+        pytest.fail("Image enhancement must not tile the particle vectors")
+
+    monkeypatch.setattr(np, "tile", reject_tile)
+    factor = wall._electrostatic_factor(radius, charge, 298.15)
+    assert factor.shape == radius.shape
+    assert factor[0] > 1
+    npt.assert_array_equal(factor, factor[0])
 
 
 @pytest.mark.parametrize("family", FAMILIES)

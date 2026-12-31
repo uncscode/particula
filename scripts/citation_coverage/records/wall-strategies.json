@@ -14,10 +14,9 @@
     "from particula.dynamics.properties.wall_loss_coefficient import _absorbing_face_velocities, _curved_film_speed, get_cylindrical_wall_loss_coefficient, get_rectangle_wall_loss_coefficient, get_rectangle_wall_loss_coefficient_via_system_state, get_spherical_wall_loss_coefficient, get_spherical_wall_loss_coefficient_via_system_state",
     "from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity",
     "from particula.particles.particle_data import ParticleData",
-    "from particula.particles.properties.coulomb_enhancement import _unobserved_potential",
     "from particula.particles.properties.diffusion_coefficient import get_diffusion_coefficient_via_system_state",
     "from particula.particles.properties.settling_velocity import ShapeFactor, get_particle_settling_velocity_via_system_state",
-    "from particula.util.constants import BOLTZMANN_CONSTANT, ELEMENTARY_CHARGE_VALUE",
+    "from particula.util.constants import BOLTZMANN_CONSTANT, ELECTRIC_PERMITTIVITY, ELEMENTARY_CHARGE_VALUE",
     "from particula.util.validate_inputs import validate_inputs",
     "from typing import Callable, Tuple, Union, cast",
     "import numpy as np",
@@ -238,18 +237,16 @@
     },
     "ChargedWallLossStrategy._electrostatic_factor": {
       "decisions": [
-        {"branch": "image enhancement", "status": "pending", "reason": "Use unity for zero charge. Otherwise exponentiate the capped absolute self-pair potential from the scalar or matrix diagonal, even with zero wall potential. The pair energy alone does not justify this image model.", "scope": "wall.charged"}
+        {"branch": "image enhancement", "status": "pending", "reason": "Use unity for zero charge. Otherwise exponentiate the capped self-pair energy magnitude at separation 2r, even with zero wall potential. The pair energy alone does not justify this image model.", "scope": "wall.charged"}
       ],
       "calls": {
-        "_unobserved_potential": {"status": "reviewed", "reason": "Evaluate the scalar self-pair or the pair matrix without crediting a collision model."},
         "np.abs": {"status": "reviewed", "reason": "NumPy abs for local array arithmetic or validation."},
         "np.any": {"status": "reviewed", "reason": "NumPy any for local array arithmetic or validation."},
         "np.asarray": {"status": "reviewed", "reason": "NumPy asarray for local array arithmetic or validation."},
         "np.exp": {"status": "reviewed", "reason": "NumPy exp for local array arithmetic or validation."},
         "np.minimum": {"status": "reviewed", "reason": "Cap the absolute exponent at 50 for numerical reasons. This cap provides no physical qualification."},
         "np.ones_like": {"status": "reviewed", "reason": "NumPy ones_like for local array arithmetic or validation."},
-        "np.where": {"status": "reviewed", "reason": "NumPy where for local array arithmetic or validation."},
-        "phi_raw.diagonal": {"status": "reviewed", "reason": "Select self-pair energies from the matrix for the heuristic multiplier."}
+        "np.where": {"status": "reviewed", "reason": "NumPy where for local array arithmetic or validation."}
       }
     },
     "ChargedWallLossStrategy._resolve_electric_field": {
