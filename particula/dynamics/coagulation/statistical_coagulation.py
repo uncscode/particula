@@ -3,7 +3,7 @@
 from copy import deepcopy
 from dataclasses import dataclass
 from fractions import Fraction
-from math import isqrt
+from math import isqrt, nextafter
 from numbers import Integral
 
 import numpy as np
@@ -329,6 +329,7 @@ class StatisticalCoagulationLayout:
         # the floor. Subtract the larger share back to close the sum exactly.
         smaller = fractions.argmin(axis=1)
         small = total * (fractions.min(axis=1) / fractions.sum(axis=1))
+        large = total - small
         # Each active endpoint on a linear flank carries at least a third
         # of its count. Near the lower limit, round the exact share once:
         # rounding the row division and endpoint ratio separately can move
@@ -339,14 +340,22 @@ class StatisticalCoagulationLayout:
             if not left or not right:
                 continue  # A point has no split.
             edge = flank[k]
+            weight = float(weights[rows[edge]])
             physical = Fraction(count[edge]) * min(left, right) / (left + right)
-            small[k] = float(physical / Fraction(weights[rows[edge]]))
-            if min(float(physical), small[k]) < MIN_POSITIVE_COUNT:
+            share = float(physical / Fraction(weight))
+            if min(float(physical), share) < MIN_POSITIVE_COUNT:
                 raise ValueError(
                     "invalid statistical shape with endpoint below "
                     "MIN_POSITIVE_COUNT"
                 )
-        large = total - small
+            # Check the stored complement after scaling back to members.
+            # If it rounds below the floor, step the larger endpoint down
+            # once so the subtraction still preserves the exact total.
+            # Both endpoints must pass box validation before publication.
+            large[k] = total[k] - share
+            stored = float(total[k] - large[k])
+            if min(stored, stored * weight) < MIN_POSITIVE_COUNT:
+                large[k] = nextafter(large[k], 0.0)
         relative_count[flank, 1 - smaller] = large
         relative_count[flank, smaller] = total - large
         masses[~parent, 1] = member_mass[~parent]
