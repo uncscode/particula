@@ -993,9 +993,34 @@ def test_direct_kernel_reference_mode_uses_reference_implementation(
     assert int(np.sum(aero.particles.population > 0)) < 40
 
 
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+@pytest.mark.parametrize("charge", [0.0, 2.0**-55, -(2.0**-54)])
+def test_resolved_pair_rate_approaches_neutral_limit(mode, charge):
+    """A residual charge changes the 25 and 45 nm pair rate only by roundoff."""
+    radii = np.array([25.0, 45.0]) * 1e-9
+    masses = (4000.0 * np.pi / 3.0) * radii**3
+    particles = create_resolved_particle_data(
+        masses=masses,
+        density=1000.0,
+        charge=np.array([-3.0, charge]),
+        population=[2.0**34, 2.0**34],
+        volume=0.25,
+    )
+    strategy = ChargedCoagulationStrategy(
+        "particle_resolved",
+        CoulombGopalakrishnan2012KernelStrategy(),
+        use_direct_kernel=True,
+    )
+    neutral = _independent_pair_oracle(
+        "gopalakrishnan2012", *radii, *masses, -3.0, 0.0, 298.15, 101325.0
+    )
+    rates = strategy.kernel(particles, 298.15, 101325.0, algorithm_mode=mode)
+    npt.assert_allclose(rates[0, 1], neutral, rtol=1e-14, atol=0.0)
+
+
 @pytest.mark.parametrize("model", CHARGED_MODELS, ids=lambda m: m[0])
 def test_near_neutral_charged_pairs_use_reference_continuum(model):
-    """Preserve reference cancellation for mixed and single-sign batches."""
+    """Preserve reference fallback for mixed and single-sign batches."""
     _, model_id, kernel, _ = model
     radii = np.full(2, 50e-9)
     masses = (4.0 / 3.0) * np.pi * radii**3 * 1200.0

@@ -113,8 +113,10 @@ Even within those bounds, `"optimized"` also falls back to `"reference"`
 automatically in locally ill-conditioned or discontinuous regimes so collision
 rates stay faithful to the reference equations:
 
-- Tiny nonzero Coulomb potentials ($0 < |\phi| < 10^{-4}$, such as small
-  fractional charges where the reference $1 - e^{-\phi}$ factor cancels).
+- Tiny nonzero Coulomb potentials ($0 < |\phi| < 10^{-4}$), which can
+  arise when fractional charges nearly cancel. Both modes evaluate the
+  continuum factor as `phi / -expm1(-phi)` in this range. It approaches
+  one from above for attraction and from below for repulsion.
 - Discontinuous regime cutoffs in Gopalakrishnan (2012) ($\phi \approx 0.5$ or
   $\min(\mathrm{Kn}_D, 1.5\,\mathrm{Kn}_D/\phi) \approx 2.5$).
 - Near-singular generalized extreme value exponents in Chahl (2019)
