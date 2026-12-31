@@ -559,8 +559,12 @@ rate among distinct active slots in each bin pair at the start of the step.
 The smallest and largest radii alone can give a repulsive pair even when
 other pairs attract. Within an interpolation cell, the rate varies linearly
 in each radius with the other held fixed. Checking the occupied extremes
-on both axes therefore bounds every pair. Within a single bin the sampler
-also checks the next slot at each end to exclude self-pairs.
+on both axes therefore bounds every pair in exact arithmetic. Within a
+single bin the sampler also checks the next slot at each end to exclude
+self-pairs. It uses constant cells exactly. Near floating-point underflow,
+rounding can make an interior rate larger than the endpoint rates. The
+sampler then scans distinct pairs in that cell in bounded tiles, which
+can take quadratic work in the number of slots there.
 
 With `use_direct_kernel=True`, supported charged CPU strategies use the
 original slot properties. Oppositely charged particles can attract even when
