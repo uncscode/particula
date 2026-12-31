@@ -1,5 +1,6 @@
 """Saturation gates must see the gas present at the source operation."""
 
+from contextvars import copy_context
 from dataclasses import replace
 from fractions import Fraction
 
@@ -166,16 +167,26 @@ def test_statistical_restart_subclass(lower):
     owner.step(1)
     saved = owner.checkpoint()
 
-    class Derived(CPUSimulation):
+    nested = False
+
+    class Meta(type):
+        def __call__(cls, *args, **kwargs):
+            obj = super().__call__(*args, **kwargs)
+            obj.ready = True
+            return obj
+
+    class Derived(CPUSimulation, metaclass=Meta):
         def __init__(self, aerosol, process, *, statistical_coupling, **kwargs):
+            nonlocal nested
             assert statistical_coupling.ions is None
             assert type(statistical_coupling) is StatisticalCoupling
-            if lower == 4.5e16:
-                # This fresh owner gets the same state and arguments.
+            if lower == 4.5e16 and not nested:
+                # Even a fresh owner of the same class gets initial checks.
+                nested = True
                 with pytest.raises(
                     ValueError, match="precursor_number_concentration"
                 ):
-                    CPUSimulation(
+                    Derived(
                         aerosol,
                         process,
                         statistical_coupling=statistical_coupling,
@@ -190,7 +201,34 @@ def test_statistical_restart_subclass(lower):
 
     restored = Derived.resume(saved, sequence)
     assert type(restored) is Derived
+    assert restored.ready
+    assert nested == (lower == 4.5e16)
     _assert_statistical_restart(restored, saved)
+
+
+def test_statistical_restart_copied_context():
+    """A metaclass cannot pass restart admission to a fresh context."""
+    state, source, _ = _case(True, gated=False)
+    _set_precursor_domain(source, 26, 100)
+    sequence = Dilution(DilutionStrategy(np.log(2))) | source
+    owner = CPUSimulation(state, sequence, time_step=1)
+    owner.step(1)
+    saved = owner.checkpoint()
+
+    class Meta(type):
+        def __call__(cls, *args, **kwargs):
+            construct = super().__call__
+            with pytest.raises(
+                ValueError, match="precursor_number_concentration"
+            ):
+                copy_context().run(construct, *args, **kwargs)
+            return construct(*args, **kwargs)
+
+    class Derived(CPUSimulation, metaclass=Meta):
+        def __new__(cls, *args, **kwargs):
+            return super().__new__(cls)
+
+    _assert_statistical_restart(Derived.resume(saved, sequence), saved)
 
 
 @pytest.mark.parametrize("mode", ["unmapped", "other", "disabled", "skipped"])

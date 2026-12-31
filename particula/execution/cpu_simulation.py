@@ -6,6 +6,8 @@ Restart compares signatures of explicitly supported native configurations.
 It does not infer custom code identity or impose GPU capability restrictions.
 """
 
+from collections.abc import Callable
+from contextvars import ContextVar
 from copy import deepcopy
 from dataclasses import dataclass
 
@@ -90,7 +92,55 @@ class CPUCheckpoint:
     auxiliary: tuple
 
 
-class CPUSimulation:
+_claim_restart: ContextVar[Callable | None] = ContextVar(
+    "cpu_statistical_restart", default=None
+)
+
+
+class _CPUAllocation:
+    """Identify the restored instance before subclass initialization."""
+
+    def __new__(cls, *args, **kwargs):
+        owner = super().__new__(cls)
+        claim = _claim_restart.get()
+        if claim is not None:
+            claim(owner, *args, **kwargs)
+        return owner
+
+
+def _resume_statistical(cls, state, process, options):
+    """Claim one allocation while preserving normal metaclass dispatch."""
+    # A copied context must not retain a potentially large checkpoint.
+    expected = (id(state), id(process), id(options["statistical_coupling"]))
+
+    def claim(owner, /, aerosol=None, process=None, *args, **kwargs):
+        if type(owner) is not cls:
+            return
+        # A subclass may forward only cls to super().__new__. Check the
+        # actual arguments again when the base initializer receives them.
+        supplied = (
+            id(aerosol),
+            id(process),
+            id(kwargs.get("statistical_coupling")),
+        )
+        if aerosol is not None and supplied != expected:
+            return
+        # A copied context cannot consume the originating context's token.
+        try:
+            _claim_restart.reset(token)
+        except (ValueError, RuntimeError):
+            return
+        owner.__dict__["_restart_inputs"] = expected
+
+    token = _claim_restart.set(claim)
+    try:
+        return cls(state, process, **options)
+    finally:
+        if _claim_restart.get() is claim:
+            _claim_restart.reset(token)
+
+
+class CPUSimulation(_CPUAllocation):
     """Own a detached CPU simulation with explicit duration and RNG identity.
 
     Supported built-in configuration is compiled for identity only; numerical
@@ -128,7 +178,11 @@ class CPUSimulation:
                 population. Ion kinetics precede end-of-cycle exchange.
         """
         self._coupling = None
-        resuming = self.__dict__.pop("_resuming_statistical", False)
+        resuming = self.__dict__.pop("_restart_inputs", None) == (
+            id(aerosol),
+            id(process),
+            id(statistical_coupling),
+        )
         if isinstance(
             getattr(aerosol, "particles", None), StatisticalParticleData
         ):
@@ -486,11 +540,7 @@ class CPUSimulation:
         if capture_citations:
             options["capture_citations"] = True
         if coupling is not None and checkpoint.completed_steps:
-            # Mark only this instance before the subclass constructor runs.
-            # Nested fresh owners can receive exactly the same arguments.
-            owner = cls.__new__(cls, state, process, **options)
-            owner._resuming_statistical = True
-            owner.__init__(state, process, **options)
+            owner = _resume_statistical(cls, state, process, options)
         else:
             owner = cls(state, process, **options)
         if owner._plans != checkpoint.processes:
