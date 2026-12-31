@@ -1991,3 +1991,177 @@ def test_slide_alternating_transfer_axes(trace, device, shelf, shift):
     else:
         assert order == ["q", "p"]
         assert advance_motion(cluster, start, capacity=1, **opts) == free
+
+
+@pytest.mark.parametrize("speed", [0.25, 0.5, 1.0])
+def test_slide_keeps_contact_across_fractional_floor_transfer(
+    trace, device, speed
+):
+    """The exact y at the x transfer lies just short of the floor opening."""
+    edge = float(np.nextafter(1.0, np.inf))
+    cluster = _custom_cluster(
+        trace,
+        {
+            "source": ((0, -2, 1), (1, 1, 2)),
+            "inlet": ((-1, 0, 0), (0, 2, 1)),
+            "outlet": ((0, 0, 0), (1, 1, 1)),
+            "floor": ((0, 0.2, -1), (1, 1, 0)),
+        },
+    )
+    p = Particle("p", "source", (0.5, -edge, 1), 1e-6, 1000, 1, (4e-15,), 0)
+    q = replace(p, id="q", cell="inlet", position=(-1, 0, 0))
+    start = MotionState(0.0, (p, q))
+    slip = parcel_motion.get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    opts = dict(
+        duration=0.11,
+        air_velocity={
+            "source": (0, 10, -1 + slip),
+            "inlet": (10, 2, -1 + slip),
+            "outlet": (0, speed, -1 + slip),
+            "floor": (0, 0, -1 + slip),
+        },
+        device=device,
+    )
+    entry = Fraction(edge) / 10
+    departure = Fraction(1, 10) + (Fraction(0.2) - Fraction(1, 5)) / Fraction(
+        speed
+    )
+    free = advance_motion(cluster, start, capacity=2, **opts)
+    # The same-axis tie follows stable particle order and shares a slot.
+    incoming = ("p", float(entry), "outlet")
+    outgoing = ("q", float(departure), "floor")
+    assert [(e.particle, e.time, e.destination) for e in free.events[-2:]] == (
+        [incoming, outgoing] if entry <= departure else [outgoing, incoming]
+    )
+    if entry < departure:
+        with pytest.raises(ValueError, match="destination capacity"):
+            advance_motion(cluster, start, capacity=1, **opts)
+    else:
+        assert advance_motion(cluster, start, capacity=1, **opts) == free
+
+
+@pytest.mark.parametrize(
+    "vx, vy, edge, rounded",
+    [
+        (0, 10, 1 - 5e-15, False),
+        (0, 1, 1 - 1e-15, False),
+        (0, 10, 1, False),
+        (1, 0, 2, False),
+        (0, 10, 1, True),
+    ],
+)
+def test_slide_starts_at_individual_floor_contact(
+    trace, device, vx, vy, edge, rounded
+):
+    """A grouped transfer cannot search behind or beyond its own launch."""
+    speed = 75 if rounded else 3
+    launch = Fraction(1, speed)
+    earlier = float(launch) - 1e-15
+    cluster = _custom_cluster(
+        trace,
+        {
+            "inlet": ((-1, -7, 1), (0, 2, 2)),
+            "outlet": ((0, 0, 1), (1, 10, 2)),
+            "below": ((0.5 if vx else 0, 1 if vx else 0, 0), (1, edge, 1)),
+            "other": ((3, -1, 2), (4, 1, 3)),
+            "side": ((3, 0, 1), (4, 1, 2)),
+            "extra": ((-1, 3, 0), (0, 4, 1)),
+        },
+    )
+    q = Particle(
+        "q", "inlet", (-1, -6 if rounded else 0, 1), 1e-6, 1000, 1, (4e-15,), 0
+    )
+    p = replace(q, id="p", cell="other", position=(3.5, -0.35, 2))
+    u = replace(q, id="u", cell="extra", position=(-earlier, 3.5, 0.5))
+    slip = parcel_motion.get_particle_settling_velocity_via_system_state(
+        q.radius, q.density, 288.15, 101325.0
+    )
+    end = advance_motion(
+        cluster,
+        MotionState(0.0, (p, q) if rounded else (p, q, u)),
+        duration=0.9 if vx else 0.4,
+        air_velocity={
+            "inlet": (speed, 525 if rounded else 3, -1 + slip),
+            "outlet": (vx, vy, -1 + slip),
+            "below": (0, 0, -1 + slip),
+            "other": (0, 1, -1 + slip),
+            "side": (0, 0, -1 + slip),
+            "extra": (1, 0, slip),
+        },
+        boundaries={("extra", 0, 1): "open"},
+        capacity=1,
+        device=device,
+    )
+    # Both inlet trajectories reach y = 1 exactly at x = 0. The new
+    # wind can only reach patches at or ahead of that coordinate.
+    hits = [e for e in end.events if e.particle == "q" and e.kind == "cross"]
+    assert hits[0].time == (float(launch) if rounded else earlier)
+    if edge < 1:
+        assert len(hits) == 1 and ("q", 2, -1) in end.retained
+    else:
+        assert len(hits) == 2 and hits[1].destination == "below"
+        assert hits[1].time == float(launch + Fraction(vx, 2))
+        assert hits[1].record.position[1] == 1
+
+
+@pytest.mark.parametrize(
+    "vx, vy, exit_speed, approach, distance, extra",
+    [
+        (3, 3, 2.5, 11, 3.666666666667106, False),
+        (3, 3, 4, 1, 0.3333333333333582, True),
+        (6, 5, 1, 1, 1 / 3, False),
+    ],
+)
+def test_slide_just_before_occupied_exit(
+    trace, device, vx, vy, exit_speed, approach, distance, extra
+):
+    """A slide may start after the transfer or meet a nonbinary y origin."""
+    edge = 1 + 1e-13 if vx == 3 else 1.0
+    launch = Fraction(1, vx)
+    departure = launch + (Fraction(edge) - vy * launch) / Fraction(exit_speed)
+    entry = Fraction(distance) / approach
+    assert launch < entry < departure
+    height = 1 + float(launch) + 2e-14 if vx == 3 else 1.0
+    if vx == 3:
+        assert launch < Fraction(height) - 1 < entry
+    cluster = _custom_cluster(
+        trace,
+        {
+            "source": ((0, -20, 1), (1, 1, 2)),
+            "inlet": ((-1, 0, 0), (0, 2, 1)),
+            "outlet": ((0, 0, 0), (1, edge, 1)),
+            "extra": ((-1, 3, 0), (0, 4, 1)),
+        },
+    )
+    p = Particle(
+        "p", "source", (0.5, -distance, height), 1e-6, 1000, 1, (4e-15,), 0
+    )
+    q = replace(p, id="q", cell="inlet", position=(-1, 0, 0.5))
+    u = replace(
+        p, id="u", cell="extra", position=(1e-15 - float(launch), 3.5, 0.5)
+    )
+    slip = parcel_motion.get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    start = MotionState(0.0, (p, q, u) if extra else (p, q))
+    opts = dict(
+        duration=0.4,
+        air_velocity={
+            "source": (0, approach, -1 + slip),
+            "inlet": (vx, vy, slip),
+            "outlet": (0, exit_speed, slip),
+            "extra": (1, 0, slip),
+        },
+        boundaries={("outlet", 1, 1): "open", ("extra", 0, 1): "open"},
+        device=device,
+    )
+    free = advance_motion(cluster, start, capacity=2, **opts)
+    assert [(e.particle, e.kind) for e in free.events[-2:]] == [
+        ("p", "cross"),
+        ("q", "open"),
+    ]
+    with pytest.raises(ValueError, match="destination capacity"):
+        advance_motion(cluster, start, capacity=1, **opts)
+    assert not start.events and not start.retained
