@@ -272,26 +272,22 @@ def test_brownian_cohorts_before_binomial_loss(
     assert data.charge_inventory[0] + sink["charge"][0] == -members
 
 
-@pytest.mark.parametrize(
-    "members, mass, colliders", [(5, 1e-18, 2), (3, 1.5, 2), (5, 4e-18, 3)]
-)
-def test_collision_preserves_extreme_row(members, mass, colliders):
-    """Keep relative counts, row totals and dry mass caches representable."""
+def _selective_collision(masses, counts, weight, colliders):
+    """Collide only the second row, leaving a specified first flank."""
 
     class SelectiveKernel(_UnitKernel):
         def kernel(self, particle, temperature, pressure):
             active = particle.masses[0, :, 0] == 2e-18
             return 10.0 * np.outer(active, active)
 
-    weight = 1.5 * np.finfo(float).tiny
     packet = _get_shape_packet(
         np.array([7]),
         np.array([1500.0]),
         np.arange(2),
         np.zeros(2, dtype=int),
         np.arange(2),
-        np.array([[[0, 0], [mass, 0]], [[0, 0], [2e-18, 0]]]),
-        np.array([[0, members / weight], [0, colliders]]),
+        np.array([[[masses[0], 0], [masses[1], 0]], [[0, 0], [2e-18, 0]]]),
+        np.array([counts, [0, colliders]]),
         np.ones(2, dtype=int),
     )
     box = StatisticalParticleBox.from_packet(packet, weight=[weight, 1.0])
@@ -299,6 +295,18 @@ def test_collision_preserves_extreme_row(members, mass, colliders):
     aerosol = _build_test_aerosol(data)
     process = Coagulation(SelectiveKernel("particle_resolved"))
     process.execute(aerosol, time_step=2.5)
+    return data
+
+
+@pytest.mark.parametrize(
+    "members, mass, colliders", [(5, 1e-18, 2), (3, 1.5, 2), (5, 4e-18, 3)]
+)
+def test_collision_preserves_extreme_row(members, mass, colliders):
+    """Keep relative counts, row totals and dry mass caches representable."""
+    weight = 1.5 * np.finfo(float).tiny
+    data = _selective_collision(
+        [0, mass], [0, members / weight], weight, colliders
+    )
 
     layout = StatisticalCoagulationLayout.from_particles(data)
     # With three colliders a monomer survives, so the dimer joins row 0.
@@ -312,6 +320,37 @@ def test_collision_preserves_extreme_row(members, mass, colliders):
         [[members * mass + shared * 4e-18], [2e-18 if shared else 4e-18]],
         rtol=1e-15,
         atol=0,
+    )
+
+
+def test_collision_preserves_unchanged_flank_at_endpoint_floor():
+    """Repartitioning this spectator would push one endpoint below normal."""
+    counts = [np.finfo(float).tiny, float.fromhex("0x1.2147ae147ae15p-1022")]
+    data = _selective_collision([1.0, 3.0], counts, 1.0, 2)
+    packet = data.boxes[0].packet
+    np.testing.assert_array_equal(packet["node_count"][0], counts)
+    np.testing.assert_array_equal(packet["node_mass"][0, :, 0], [1.0, 3.0])
+    np.testing.assert_array_equal(data.population, [[sum(counts), 1.0]])
+
+
+def test_changed_flank_respects_endpoint_floor():
+    """A proportional debit can reach the endpoint floor but cannot cross it."""
+    tiny = np.finfo(float).tiny
+    counts = np.array([tiny, float.fromhex("0x1.2147ae147ae15p-1022")])
+    data = _selective_collision([1.0, 3.0], 2 * counts, 1.0, 2)
+    layout = StatisticalCoagulationLayout.from_particles(data)
+    mass, count, charge, _ = layout.box_arrays(0)
+    count[0] = counts.sum()
+    restored = layout.restore_box(
+        0, mass, count, charge, np.arange(2), elapsed=1
+    )
+    assert restored.packet["node_count"][0, 0] == tiny
+    assert restored.packet["node_count"][0].sum() == count[0]
+    count[0] = tiny
+    with pytest.raises(ValueError, match="invalid statistical shape"):
+        layout.restore_box(0, mass, count, charge, np.arange(2), elapsed=1)
+    np.testing.assert_array_equal(
+        data.boxes[0].packet["node_count"][0], 2 * counts
     )
 
 
