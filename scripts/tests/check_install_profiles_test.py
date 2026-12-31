@@ -32,7 +32,7 @@ def test_extended_install_lifetime(monkeypatch, tmp_path):
     monkeypatch.setattr(profiles, "check_install", check)
     profiles.main()
     assert scenarios == [
-        ("gpu",),
+        ("gpu", "gpu,plot"),
         ("core", "gpu"),
         ("standard", "standard,thermo"),
         ("standard,gpu",),

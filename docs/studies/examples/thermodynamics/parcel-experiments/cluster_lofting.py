@@ -12,6 +12,12 @@
 # and composition stay fixed in uniform air at 293.15 K and 101325 Pa. This
 # CPU example asks which particles change groups and how much of each species
 # they carry through a face.
+#
+# In a fresh environment, run `python -m pip install "particula[gpu,plot]>=0.6.0"`.
+# The `gpu` extra supplies Warp for particle motion on the CPU.
+# No GPU is required. The `plot` extra supplies Matplotlib for the figures.
+# If you already use `standard`, you have Matplotlib and can add Warp with
+# `python -m pip install "particula[standard,gpu]>=0.6.0"`.
 
 # %%
 from collections import Counter

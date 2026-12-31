@@ -671,12 +671,27 @@ deposition. In a translating mesh, compare height both above ground and
 relative to the moving cells. Carry the returned state into the next interval
 to preserve contacts and the geometry phase.
 
-The lofting study runs this workflow on CPU with 1,024 individually identified
-particles per layout. Call its `simulate(replicas_per_stratum=16)` to release
+The [lofting study](../../studies/examples/thermodynamics/parcel-experiments/cluster_lofting.py)
+tracks 1,024 particles per layout. It uses Warp on the CPU for particle motion
+and Matplotlib for the figures. The `gpu` extra supplies Warp. No GPU is
+required. If you already use `standard`, add `gpu` with
+`python -m pip install "particula[standard,gpu]>=0.6.0"`.
+
+In a fresh environment, install the two required extras and run the bundled
+script from your shell.
+
+```bash
+python -m pip install "particula[gpu,plot]>=0.6.0"
+docs="$(python -m particula_docs)"
+python "$docs/studies/examples/thermodynamics/parcel-experiments/cluster_lofting.py"
+```
+
+Look for 704 top exits in the stack and 9,984 group passages in the periodic
+row. Call `simulate(replicas_per_stratum=16)` to release
 2,048 per layout, or supply `device="cuda:0"` for native CUDA. The release
 catalog and final destinations share a row for each ID. Smooth humidity and
 flow sensitivities use the replay and exchange paths. Discrete crossing runs
-reject gradient requests. [Stack, periodic row and translating block](../../studies/examples/thermodynamics/parcel-experiments/cluster_lofting.py)
+reject gradient requests.
 
 ## Use one flow for parcels and stationary grids
 
