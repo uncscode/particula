@@ -1,20 +1,20 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 3.1463020551018417,
-  "package_source_sha256": "158aef234c17c20481bc885dcf3d7671656ddddc7b227ea5706b6ca5671f73d7",
-  "scientific_source_sha256": "4d4d343a81c54d658d98138fbbd9e92f7f83be02cac1bcaf07d65e4fc33e4171",
+  "elapsed_seconds": 3.4380067868623883,
+  "package_source_sha256": "d0099b2520df4ebf84bc4f31ae14b6d750af36ae2298dbb548565cdf3aa29fd3",
+  "scientific_source_sha256": "6564f4cfb2a9a09b7ba44e2b621104bf4c376df9ff2fc4e17c3869e887d2252e",
   "input_sha256": {
-    "particula/particles/statistical_exchange.py": "e4e33b85a84fa078673540110a90c7b2b27b8269d6bf408e2967d524e0e724fb",
+    "particula/particles/statistical_exchange.py": "75849614722e2366129dc0b0489d644df115d885a7f9f9a3433169fe1cecd8de",
     "particula/execution/statistical_coupling.py": "e00ca32e61b3cef34fcbd157f4505cab9ae13c025ab101d700b47adb432d9c21",
     "particula/particles/statistical_particle_data.py": "b7d48fb1305cfb13f3e33791dd518c9b4c653e459e7a2a43b59180c1996d46dd"
   },
   "example": "statistical-particle-exchange",
-  "fingerprint": "bbaa06cefcf5d9a5ab11ad674f025814db7db7737368712136e0db417f6d3e4b",
+  "fingerprint": "7c8d43a485c76b0b291039d1477d89142534c909aac69e23f15f3b8e76c5443b",
   "source": "docs/studies/tutorials/building-an-aerosol/statistical_particle_exchange.py",
-  "revision": "7ca8b640d2e623637c4193910f860fbf49dfb975",
+  "revision": "11b548f81aa0f14b87f7fad548f6f35f6b41c9e9",
   "package_dirty": false,
-  "executed_at": "2026-12-31T22:38:57.690295+00:00",
+  "executed_at": "2026-12-31T22:55:23.310353+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
@@ -46,5 +46,5 @@
     "data.json": "592ae4c013f5a82d4ddf532414061e2d96761c2ceef6175ce83201dbe10934f4",
     "figure-5-1.png": "d31fb4bbae3101c72e30ffbf7ec9f8552748225344b0f9fe754ece956f75e7c8"
   },
-  "simulation_fingerprint": "ce9220b7f1247f85ee1647771ad1e80730fb5a90788cefeec85f8726cfa91d1e"
+  "simulation_fingerprint": "d0c367d6d2afc947b31104fb11690af18ee02e6ee098f6d752a6fac71419da17"
 }
