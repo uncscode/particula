@@ -19,6 +19,25 @@ from particula.coupling.flow_replay import (
 from particula.dynamics.parcel_motion import Particle
 
 
+def _face_amount(transfer, measure, inventory):
+    """Move a donor fraction of each lane, using m³ or kg of dry air."""
+    with np.errstate(under="ignore"):
+        fraction = transfer / measure
+    small = (transfer > 0) & (fraction < np.finfo(float).tiny)
+    if not np.any(small):
+        return fraction[:, None] * inventory
+    # A subnormal fraction may have lost all its significant bits.
+    # Scaling by 2**1080 puts even the smallest positive ratio of
+    # two float64 values in the normal range. Split the scaling
+    # evenly so the products and divisors stay finite.
+    scale = 2.0**540
+    scaled = (transfer[small] * scale) / (measure[small] / scale)
+    fraction[small] = 0
+    amount = fraction[:, None] * inventory
+    amount[small] = scaled[:, None] * (inventory[small] / scale) / scale
+    return amount
+
+
 @dataclass(frozen=True)
 class Release:
     """One stable particle record, slip (m/s) and launch interval.
@@ -312,7 +331,8 @@ class GridRun:
         incoming = np.maximum(-f.transfer, 0) + f.mixing
         measure = self.grid.volume if f.dry_air_mass is None else f.dry_air_mass
         # Limit total outgoing fraction, including all directional diffusion.
-        cfl = np.max(outgoing.sum(axis=1) / measure) if host is None else 0
+        with np.errstate(under="ignore"):
+            cfl = np.max(outgoing.sum(axis=1) / measure) if host is None else 0
         sub, k, jumps = self._step_schedule(f, dt, cfl)
         host_data = self._validate_host(f, host) if host is not None else None
         self._faulted = True
@@ -390,8 +410,7 @@ class GridRun:
         if host_data is not None:
             self._install_host(*host_data)
         elif not (outgoing.any() or incoming.any()):
-            # Zero exchange is the identity. An unused donor concentration
-            # can overflow even when the extensive inventory is finite.
+            # Zero exchange is the identity, including subnormal inventories.
             selected("coupling.grid.exchange")
         else:
             outgoing = outgoing / sub
@@ -424,7 +443,9 @@ class GridRun:
                 cfl = max(cfl, np.max(jumps.sum(axis=1)))
             if np.any(k) or (jumps is not None and np.any(jumps)):
                 dispersion_steps = int(np.ceil(dt / self.dispersion.max_step))
-        sub = max(1, dispersion_steps, int(np.ceil(cfl / 0.8)))
+        # Subnormal fractions already satisfy the bound without division.
+        cfl_steps = 1 if cfl <= 0.8 else int(np.ceil(cfl / 0.8))
+        sub = max(cfl_steps, dispersion_steps)
         if jumps is not None:
             jumps = self._device_array(jumps / sub)
         return sub, k, jumps
@@ -576,26 +597,28 @@ class GridRun:
             )
             self.state, self.scratch = self.scratch, self.state
             return
-        # Only internal donors need a concentration. Boundary exports use
-        # the outgoing fraction directly, as in the Warp gather.
-        donors = np.any((self.neighbor >= 0) & (outgoing > 0), axis=1)
-        c = np.divide(
-            self.state,
-            measure[:, None],
-            out=np.zeros_like(self.state),
-            where=donors[:, None],
-        )
-        new = self.state * (1 - outgoing.sum(axis=1) / measure)[:, None]
+        with np.errstate(under="ignore"):
+            retained = 1 - outgoing.sum(axis=1) / measure
+        new = self.state * retained[:, None]
         for side in range(6):
             nb = self.neighbor[:, side]
-            valid = nb >= 0
-            new[valid] += incoming[valid, side, None] * c[nb[valid]]
-            external = ~valid
+            valid = (nb >= 0) & (incoming[:, side] > 0)
+            if np.any(valid):
+                donors = nb[valid]
+                new[valid] += _face_amount(
+                    incoming[valid, side], measure[donors], self.state[donors]
+                )
+            external = nb < 0
+            if not np.any(external):
+                continue
             added = incoming[external, side, None] * self.inlet[external, side]
             new[external] += added
             self.imports[external] += added
-            fraction = outgoing[external, side] / measure[external]
-            self.exports[external] += fraction[:, None] * self.state[external]
+            self.exports[external] += _face_amount(
+                outgoing[external, side],
+                measure[external],
+                self.state[external],
+            )
         self.state = new
 
     def _require_consistent(self):

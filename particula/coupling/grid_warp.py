@@ -36,6 +36,22 @@ def _array(values, device, dtype=F):
     return wp.array(np.ascontiguousarray(values), dtype=dtype, device=device)
 
 
+_MIN_NORMAL = wp.constant(wp.float64(2.0**-1022))
+_FACE_SCALE = wp.constant(wp.float64(2.0**540))
+
+
+@wp.func
+def _face_amount(transfer: F, measure: F, inventory: F):
+    """Apply the same scaled small-fraction calculation as NumPy."""
+    if transfer == F(0.0):
+        return F(0.0)
+    fraction = transfer / measure
+    if fraction < _MIN_NORMAL:
+        scaled = (transfer * _FACE_SCALE) / (measure / _FACE_SCALE)
+        return scaled * (inventory / _FACE_SCALE) / _FACE_SCALE
+    return fraction * inventory
+
+
 @wp.kernel
 def transport(
     nb: IntMatrix,
@@ -57,12 +73,16 @@ def transport(
         frac = outgoing[i, side] / volume[i]
         retain -= frac
         if neighbor >= 0:
-            gain += incoming[i, side] * (old[neighbor, j] / volume[neighbor])
+            gain += _face_amount(
+                incoming[i, side], volume[neighbor], old[neighbor, j]
+            )
         else:
             added = incoming[i, side] * inlet[i, side, j]
             gain += added
             imports[i, j] += added
-            exports[i, j] += frac * old[i, j]
+            exports[i, j] += _face_amount(
+                outgoing[i, side], volume[i], old[i, j]
+            )
     updated[i, j] = old[i, j] * retain + gain
 
 
