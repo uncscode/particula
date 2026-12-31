@@ -527,16 +527,21 @@ Use represented counts directly, even when the box volume differs from
 particle leaves each of three slots labeled `2**54`, `1` and `-2**54`,
 the net removal is one regardless of slot order.
 
-When signs oppose, including the previous removal, native CPU and prepared
-Warp use a fast sum only if its estimated error bound is below `5e-14`
-of the net. Strong cancellation can make the update slower. CPU then
-recomputes the update exactly from the stored inputs before rounding to
-float64. Warp keeps up to 64 partial sums per component and checks tiny
+When every slot has the same initial count, final count and absolute
+label, the calculation can cancel opposite signs before weighting the
+remaining labels. This works even for an exact zero net. A previous
+removal of the opposite sign can still require a more accurate sum.
+
+For general mixed signs, native CPU and prepared Warp check the fast sum
+against an error bound of `5e-14` relative to the net. Strong cancellation
+can make the update slower. CPU then combines the rounded products with
+their residuals, using exact fractions outside the safe range for splitting
+products. Warp keeps up to 64 partial sums per component and checks tiny
 product residuals by scaling them up. It can fault if the sum needs more
 storage, an intermediate overflows or product underflow leaves the net
 uncertain at relative tolerance `1e-12`.
 
-Same-sign contributions use ordinary float64 summation. Both paths recheck
+General same-sign sums use ordinary float64 arithmetic. Both paths recheck
 a sum that rounds to zero despite nonzero contributions. Subnormal values
 can still have limited relative precision. Each weighted loss and the final
 ledger must be finite. A failed CPU substep leaves the box state unchanged.

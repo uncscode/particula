@@ -130,23 +130,45 @@ def test_signed_removal(device, rate, weights, tags):
         np.testing.assert_allclose(ledger["removal"], net, rtol=1e-15, atol=0)
 
 
-def test_well_conditioned_mixed_signs_stay_vectorized(monkeypatch):
-    """An ordinary signed channel must not pay exact arithmetic per slot."""
+@pytest.mark.parametrize("negative", [2, 8, 9, 10])
+def test_mixed_signs_avoid_slot_fractions(device, negative, monkeypatch):
+    """Balanced and unbalanced channels need no per-slot rational arithmetic."""
 
     def unexpected(*_args):
-        pytest.fail("unnecessary exact inventory for a well-conditioned sink")
+        pytest.fail("unnecessary per-slot fractions for ordinary signed labels")
 
     monkeypatch.setattr(extension_fields, "_exact_inventory", unexpected)
     counts = np.ones((1, 100_000))
     labels = counts.copy()
-    labels[:, ::10] = -1
-    result = _step(_state(counts, labels), None)
+    labels.reshape(-1, 20)[:, :negative] = -1
+    result = _step(_state(counts, labels), device)
+    net = 50_000 - 5_000 * negative
     assert_array_equal(
-        result.fields.inventory_changes("lab.scalar")["removal"], [40_000]
+        result.fields.inventory_changes("lab.scalar")["removal"], [net]
     )
     assert_array_equal(
         result.fields.inventory_changes("lab.vector")["removal"],
-        [[-40_000, 50_000]],
+        [[-net, 50_000]],
+    )
+
+
+def test_balanced_fractional_products(device, monkeypatch):
+    """Nonuniform pairs cancel to the product residual of the last two slots."""
+
+    def unexpected(*_args):
+        pytest.fail("ordinary products can be split exactly")
+
+    monkeypatch.setattr(extension_fields, "_exact_inventory", unexpected)
+    rng = np.random.default_rng(2730)
+    weights = rng.uniform(0.1, 10, 512)
+    tags = rng.uniform(0.1, 1.0, 512)
+    order = rng.permutation(1026)
+    x = 2.0**-27
+    counts = np.r_[weights, weights, 2 * (1 + x), 2.0][order]
+    labels = np.r_[tags, -tags, 1 - x, -1.0][order]
+    result = _step(_state(counts[None, :], labels[None, :]), device)
+    assert_array_equal(
+        result.fields.inventory_changes("lab.scalar")["removal"], [-(x * x)]
     )
 
 
@@ -160,6 +182,29 @@ def test_small_exact_products_cancel(device, power):
     )
     assert_array_equal(
         result.fields.inventory_changes("lab.vector")["removal"], [[0.0, tag]]
+    )
+
+
+def test_combined_subnormal_losses(device):
+    """Two half-subnormal losses sum to one representable unit."""
+    tag = 2.0**-1074
+    result = _step(_state(np.ones((1, 2)), np.array([[tag, tag]])), device)
+    assert_array_equal(
+        result.fields.inventory_changes("lab.scalar")["removal"], [tag]
+    )
+    assert_array_equal(
+        result.fields.inventory_changes("lab.vector")["removal"], [[-tag, tag]]
+    )
+
+
+def test_opposite_tiny_products_with_unrepresentable_tails(device):
+    """A shared factor cancels even when its own rounding error underflows."""
+    eps = 2.0**-52
+    tag = (1 - eps) * 2.0**-1000
+    counts = np.full((1, 2), 2 * (1 + eps))
+    result = _step(_state(counts, np.array([[tag, -tag]])), device)
+    assert_array_equal(
+        result.fields.inventory_changes("lab.scalar")["removal"], [0.0]
     )
 
 
@@ -191,6 +236,22 @@ def test_many_signed_pairs(device):
     result = _step(_state(counts[None, :], labels[None, :]), device)
     assert_array_equal(
         result.fields.inventory_changes("lab.scalar")["removal"], [-0.375]
+    )
+
+
+def test_prior_cancels_uniform_product(device):
+    """The shared magnitude still needs its product tail against a prior."""
+    x = 2.0**-27
+    tag = 0.5 * (1 - x)
+    aerosol = _state(np.full((1, 2), 4 * (1 + x)), np.array([[-tag, 0.0]]))
+    aerosol = _step(aerosol, device)
+    assert_array_equal(
+        aerosol.fields.inventory_changes("lab.scalar")["removal"], [-1.0]
+    )
+    aerosol.fields["lab.scalar"][:] = tag
+    result = _step(aerosol, device)
+    assert_array_equal(
+        result.fields.inventory_changes("lab.scalar")["removal"], [-(x * x)]
     )
 
 

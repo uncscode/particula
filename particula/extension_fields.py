@@ -3,6 +3,7 @@
 from copy import deepcopy
 from dataclasses import dataclass
 from fractions import Fraction
+from itertools import chain
 from math import fsum
 from types import MappingProxyType
 
@@ -252,6 +253,59 @@ def _bounded_removal(terms, prior):
     return None
 
 
+def _split_product(left, right):
+    """Return the rounded product and its exact Dekker residual."""
+    product = left * right
+    # Split both 53-bit significands at bit 27. Keep these operations
+    # separate so no multiplication contracts with an addition.
+    a = (2**27 + 1) * left
+    b = (2**27 + 1) * right
+    high_left = a - (a - left)
+    high_right = b - (b - right)
+    low_left = left - high_left
+    low_right = right - high_right
+    error = high_left * high_right - product
+    error += low_left * high_right
+    error += high_left * low_right
+    error += low_left * low_right
+    return product, error
+
+
+def _accurate_removal(before, after, tags, prior):
+    """Retain count and product residuals through signed cancellation."""
+    if (
+        np.all(before == before[0])
+        and np.all(after == after[0])
+        and np.all(np.abs(tags) == abs(tags[0]))
+    ):
+        # One shared magnitude needs just one exact product, even for
+        # fractional weights and a prior ledger of the opposite sign.
+        balance = 2 * np.count_nonzero(tags == tags[0]) - tags.size
+        loss = Fraction(before[0]) - Fraction(after[0])
+        return Fraction(prior) + balance * loss * Fraction(tags[0])
+
+    # In this range the smallest input bit is 2**-502, so even the
+    # lowest product bit fits in binary64. Splits and sums have headroom.
+    for values in (before, after, tags):
+        magnitude = np.abs(values)
+        if np.any(magnitude > 2.0**450) or np.any(
+            (magnitude != 0) & (magnitude < 2.0**-450)
+        ):
+            return (
+                Fraction(prior)
+                + _exact_inventory(before, tags)
+                - _exact_inventory(after, tags)
+            )
+    # FastTwoSum for before >= after >= 0, then one accurate reduction
+    # across both products and the ledger, with no intermediate net.
+    weights = before - after
+    tail = (before - weights) - after
+    parts = _split_product(weights, tags)
+    if np.any(tail):
+        parts += _split_product(tail, tags)
+    return fsum(chain([prior], *parts))
+
+
 def _removal_ledger(before, after, values, ledger):
     """Accumulate each signed sink with its prior per-box ledger entry."""
     weights = before - after
@@ -278,16 +332,11 @@ def _removal_ledger(before, after, values, ledger):
         if bounded is not None:
             result[index] = bounded
             continue
-        # Even rounding a single count difference or product can dominate
-        # an ill-conditioned net. Recompute from both stored counts.
         box = index[0]
-        tags = values[index]
-        net = (
-            Fraction(ledger[index])
-            + _exact_inventory(before[box], tags)
-            - _exact_inventory(after[box], tags)
-        )
         try:
+            net = _accurate_removal(
+                before[box], after[box], values[index], ledger[index]
+            )
             result[index] = float(net)
         except OverflowError as error:
             raise ValueError("field inventory ledger must be finite") from error
