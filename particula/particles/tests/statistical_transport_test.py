@@ -2,6 +2,7 @@
 
 import numpy as np
 import pytest
+from particula import citations
 from particula.particles import (
     ParticleData,
     StatisticalParticleData,
@@ -330,6 +331,118 @@ def test_exchange_checks_rank_counts_before_commit(backend):
             np.testing.assert_allclose(
                 detached.population.sum(),
                 after.get_inventory(parcel)["number"],
+                rtol=2e-14,
+                atol=0,
+            )
+
+
+@pytest.mark.parametrize("backend", ["numpy", "cpu", "cuda:0"])
+@pytest.mark.parametrize("donor", [0, 1])
+@pytest.mark.parametrize("count,volume", [(1.24e308, 1.0), (6.2e307, 0.5)])
+def test_exchange_rejects_receiver_overflow(
+    backend, donor, count, volume, tmp_path
+):
+    """Finite subgroups can overflow the receiver's total or its density."""
+    parcels = [
+        _fit_parcel(
+            ("a",),
+            (10,),
+            [[1e-18, 0.0]],
+            [0],
+            1.0 if parcel == donor else volume,
+            2,
+            2,
+            weights=[count],
+        )
+        for parcel in (0, 1)
+    ]
+    source = StatisticalParticleTransport.from_populations(*parcels)
+    session = _on_backend(source, backend)
+    before, after = tmp_path / "before.npz", tmp_path / "after.npz"
+    # After a valid quarter transfer, a third of the remainder would
+    # reach the same total as the first attempt without adding a subgroup.
+    for fraction in (0.5, 1 / 3):
+        save_statistical_transport(before, _read_session(session))
+        for mode in ("ignore", "warn", "raise"):
+            with citations.collect() as failed, np.errstate(over=mode):
+                with pytest.raises(OverflowError):
+                    session.exchange(donor, fraction)
+            assert failed.cite().snapshots() == ()
+            save_statistical_transport(after, _read_session(session))
+            with np.load(before) as original, np.load(after) as actual:
+                assert actual.files == original.files
+                for key in original.files:
+                    np.testing.assert_array_equal(actual[key], original[key])
+        if fraction == 0.5:
+            session.exchange(donor, 0.25)
+
+
+@pytest.mark.parametrize("backend", ["numpy", "cpu", "cuda:0"])
+def test_exchange_checks_rounding_at_count_limit(backend):
+    """A four-term sum can round down in catalog order and overflow by row."""
+    maximum = np.finfo(float).max
+    # Two contributions have only one addition. The exact maximum fits.
+    half = _fit_parcel(
+        ("a",), (10,), [[1e-18, 0.0]], [0], 1.0, 2, 2, weights=[maximum / 2]
+    )
+    pair = StatisticalParticleTransport.from_populations(half, half.copy())
+    session = _on_backend(pair, backend)
+    session.exchange(0, 1.0)
+    assert _read_session(session).get_inventory(1)["number"] == maximum
+
+    # Each parcel has two equal subgroups. Sending half from parcel 1
+    # gives 3 * (maximum / 3), a tie that rounds to infinity in float64.
+    count = maximum / 3
+    fit = _fit_parcel(
+        ("a",),
+        (10,),
+        [[1e-18, 0.0]] * 2,
+        [0, 0],
+        1.0,
+        2,
+        2,
+        weights=[count, count],
+    )
+    source = StatisticalParticleTransport.from_populations(fit, fit.copy())
+    session = _on_backend(source, backend)
+    for fraction in (0.5, 0.5 - np.finfo(float).eps):
+        with pytest.raises(OverflowError):
+            session.exchange(1, fraction)
+    session.exchange(1, 0.5 - 1e-14)
+    host = _read_session(session)
+    assert np.isfinite(host.get_inventory(0)["number"])
+    assert np.isfinite(host.to_statistical_particles(0).number_density[0])
+
+
+@pytest.mark.parametrize("backend", ["numpy", "cpu", "cuda:0"])
+@pytest.mark.parametrize("donor", [0, 1])
+def test_exchange_accepts_large_finite_receiver(backend, donor):
+    """The combined count across parcels need not fit in float64."""
+    fit = _fit_parcel(
+        ("a",), (10,), [[1e-18, 0.0]], [0], 1.0, 2, 2, weights=[1e308]
+    )
+    source = StatisticalParticleTransport.from_populations(fit, fit.copy())
+    session = _on_backend(source, backend)
+    for remaining, received in [(5e307, 1.5e308), (2.5e307, 1.75e308)]:
+        session.exchange(donor, 0.5)
+        host = _read_session(session)
+        for parcel, expected in [(donor, remaining), (1 - donor, received)]:
+            inventory = host.get_inventory(parcel)
+            detached = host.to_statistical_particles(parcel)
+            detached.validate_representation()
+            np.testing.assert_allclose(
+                [
+                    inventory["number"],
+                    inventory["number_density"],
+                    detached.number_density[0],
+                ],
+                expected,
+                rtol=2e-14,
+                atol=0,
+            )
+            np.testing.assert_allclose(
+                detached.species_mass_inventory,
+                expected * 1e-18,
                 rtol=2e-14,
                 atol=0,
             )

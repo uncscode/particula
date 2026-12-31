@@ -734,10 +734,18 @@ class StatisticalParticleTransport:
             transfer = original * fraction
             remaining = original - transfer
             arriving = self._weights[receiver] + transfer
-            arriving_count = arriving * self._counts
+            # Distinct subgroups can each fit while their sum overflows.
+            number = (arriving * self._counts).sum()
+            number_density = number / self.volume[receiver]
+        # Catalog and row reductions can round in opposite directions.
+        # Reserve two unit roundoffs per addition when order can vary.
+        limit = np.finfo(float).max
+        active_count = np.count_nonzero(arriving)
+        if active_count > 2:
+            limit *= 1 - (active_count - 1) * np.finfo(float).eps
         if (
             not np.isfinite(arriving).all()
-            or not np.isfinite(arriving_count).all()
+            or not (number <= limit and number_density <= limit)
             or np.any(
                 (original > 0)
                 & (
