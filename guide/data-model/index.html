@@ -622,7 +622,20 @@ resampling because no merge/redistribution rule is defined.</li>
 <li><code dir="auto">additive</code> requires <code dir="auto">float64</code>. A value is an extensive quantity per physical
 particle; its represented inventory is <code dir="auto">sum(count * value)</code>. Native mergers
 sum the actual colliding values. Native resampling uses the same count-overlap
-weights as particle mass, then births receive their declared default.
+weights as particle mass. Each replacement value stays within its contributing
+donors’ range, so a constant at a declared bound stays exact. If rounding
+equal slot counts puts a mean outside that range, resampling recomputes
+the mean using the sum of its donor overlaps. The slot counts stay equal.
+Before births, native CPU and prepared Warp use those equal counts to
+check each component’s represented inventory
+independently (relative tolerance <code dir="auto">1e-12</code>, zero absolute tolerance because
+units are user-defined). For signed tracers the tolerance applies to the net
+inventory. Opposite errors in individual replacement means can cancel in
+that net. Resampling also checks for loss within each replacement and can
+reject a mean if cancellation or underflow makes it unreliable. A nonzero
+count–value product that rounds to zero or a subnormal value can also
+cause rejection. A failed check rejects the remap before it changes
+particles, gas, fields or ledgers. Births then receive their declared default.
 Dilution preserves per-particle values and records removed inventory.</li>
 </ul>
 <p><code dir="auto">inventory_changes(name)</code> returns detached per-box <code dir="auto">source</code> and <code dir="auto">removal</code>

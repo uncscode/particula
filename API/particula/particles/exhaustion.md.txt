@@ -741,7 +741,7 @@ def _build_box_remap(source: _CachedBoxState, required_release_count: int, densi
 
 Build a stable, linear-sweep equal-weight remap from cached state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L822-L972)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L822-L974)
 
 ## particula.particles.exhaustion._cache_particle_state
 
@@ -839,7 +839,7 @@ def _validate_p4_non_aliasing(particles: ParticleData, sidecars: tuple[NDArray[A
 Reject volume scaling sidecar and writable particle-storage overlap
 before writes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1245-L1262)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1247-L1264)
 
 ## particula.particles.exhaustion._validate_p4_sidecar
 
@@ -851,7 +851,7 @@ def _validate_p4_sidecar(name: str, values: object, dtype: np.dtype[np.generic],
 
 Validate one writable contiguous volume scaling per-box sidecar.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1223-L1242)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1225-L1244)
 
 ## particula.particles.exhaustion._validate_particle_schema
 
@@ -900,7 +900,7 @@ def _validate_resampling_plan(plan: object, particles: ParticleData) -> _Resampl
 
 Validate detached remaps before the apply boundary writes anything.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1046-L1140)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1048-L1142)
 
 ## particula.particles.exhaustion._validate_sidecar_schema
 
@@ -980,7 +980,7 @@ dtype.
 - `ValueError` — If schemas, physical values, factor bounds, or selected
 scaled-volume bounds are invalid. Rejection is atomic.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1265-L1398)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1267-L1400)
 
 ## particula.particles.exhaustion.apply_resampling
 
@@ -1013,7 +1013,7 @@ type or dtype.
 - `ValueError` — If the target state or plan is invalid, or the plan no
 longer exactly covers the active slots in a resampling box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1143-L1220)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1145-L1222)
 
 ## particula.particles.exhaustion.get_weighted_inventory
 
@@ -1085,7 +1085,7 @@ an unsupported type or dtype.
 are invalid,
 resampling is infeasible, or a diagnostic exceeds its bound.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L975-L1043)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L977-L1045)
 
 ## particula.particles.exhaustion.resolve_exhaustion
 
