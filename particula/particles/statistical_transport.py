@@ -738,6 +738,27 @@ class StatisticalParticleTransport:
             applied,
         )
 
+    def _receiver_in_range(self, arriving, volume):
+        """Check both the inventory reduction and detached count ordering."""
+        with np.errstate(over="ignore", under="ignore"):
+            number = (arriving * self._counts).sum()
+            density = number / volume
+        limit = np.finfo(float).max
+        if number <= limit / 2 and density <= limit / 2:
+            return True
+        terms = self._count_terms[arriving > 0].sum()
+        if terms > 2:
+            limit *= 1 - (terms - 1) * np.finfo(float).eps
+        elif terms == 2 and np.any(
+            (arriving > 0) & (arriving != 1) & (self._counts != 1)
+        ):
+            # A fused multiply-add can differ from the detached sum by
+            # one float64 step. Division by a sub-unit volume can
+            # magnify that difference to two steps at the ceiling.
+            steps = 2 if volume < 1 else 1
+            limit *= 1 - steps * (np.finfo(float).eps / 2)
+        return number <= limit and density <= limit
+
     def exchange(self, donor, fraction):
         """Transfer an extensive fraction of each donor subgroup atomically.
 
@@ -759,19 +780,9 @@ class StatisticalParticleTransport:
             transfer = original * fraction
             remaining = original - transfer
             arriving = self._weights[receiver] + transfer
-            # Distinct subgroups can each fit while their sum overflows.
-            number = (arriving * self._counts).sum()
-            number_density = number / self.volume[receiver]
-        # Catalog and detached counts can round in opposite directions.
-        # Two unsplit groups need only the same single addition.
-        limit = np.finfo(float).max
-        if number > limit / 2 or number_density > limit / 2:
-            terms = self._count_terms[arriving > 0].sum()
-            if terms > 2:
-                limit *= 1 - (terms - 1) * np.finfo(float).eps
         if (
             not np.isfinite(arriving).all()
-            or not (number <= limit and number_density <= limit)
+            or not self._receiver_in_range(arriving, self.volume[receiver])
             or np.any(
                 (original > 0)
                 & (

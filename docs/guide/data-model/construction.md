@@ -487,9 +487,15 @@ maximum, `exchange` reserves a relative margin of `(n - 1) * eps` for the
 receiver's count and density when `n > 2`. Here `eps` is float64 machine
 epsilon. Count one term per active subgroup in `n`, plus each positive
 endpoint in a split subgroup. For a fitted subgroup, allow up to four
-endpoints per chemistry rank. The margin can reject a finite sum close to
-overflow. A zero fraction or an empty donor leaves both parcels unchanged
-without checking the receiver's range.
+endpoints per chemistry rank.
+
+Even for two unsplit subgroups, a fused multiply-add can round differently
+from separately scaling and summing the counts. If a count and its weight
+both differ from one, the two-term check reserves one float64 step below
+the maximum, or two steps for air volumes below 1 m³. Two unit counts
+can still sum to the exact maximum after weighting. These margins can
+reject a finite sum close to overflow. A zero fraction or an empty donor
+leaves both parcels unchanged without checking the receiver's range.
 
 When new subgroups arrive, the receiver packs them by charge, wet size class,
 dominant dry material and dry representative diameter. Two wet size boundaries

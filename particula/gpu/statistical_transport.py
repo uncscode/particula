@@ -214,6 +214,9 @@ class WarpStatisticalParticleTransport:
         wp.copy(self._staged_weights, self._weights)
         wp.copy(self._staged_starts, self._starts)
         self._status.zero_()
+        # Row priorities are computed only after admission. Reuse their
+        # scratch to carry individually rounded counts between kernels.
+        counts = self._priority
         wp.launch(
             kernels._stage_exchange,
             dim=self._length,
@@ -222,6 +225,7 @@ class WarpStatisticalParticleTransport:
                 self._inventory,
                 self._endpoint_minima,
                 self._staged_weights,
+                counts,
                 self._staged_starts,
                 donor,
                 fraction,
@@ -240,6 +244,8 @@ class WarpStatisticalParticleTransport:
                 self._classes,
                 self._diameter,
                 self._totals,
+                self._inventory,
+                counts,
                 self._count_terms,
                 self._source.volume[receiver],
                 receiver,

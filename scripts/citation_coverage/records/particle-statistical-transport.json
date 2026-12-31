@@ -351,6 +351,18 @@
         "_get_priorities": {"status": "reviewed", "reason": "Check or adjust the row layout subject to the transport constraints."}
       }
     },
+    "StatisticalParticleTransport._receiver_in_range": {
+      "decisions": [
+        {"branch": "range", "reason": "Protect count and density against overflow across separately rounded endpoints, fused products and alternative summation orders.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "(arriving * self._counts).sum": {"status": "reviewed", "reason": "Reduce staged receiver counts before committing either parcel."},
+        "np.any": {"status": "reviewed", "reason": "Identify active products for which fused and separate rounding can differ."},
+        "np.errstate": {"status": "reviewed", "reason": "Handle receiver overflow explicitly regardless of warning settings."},
+        "np.finfo": {"status": "reviewed", "reason": "Read the float64 maximum and machine epsilon for count and density bounds."},
+        "self._count_terms[arriving > 0].sum": {"status": "reviewed", "reason": "Allow for rounding across active subgroups and their detached endpoints."}
+      }
+    },
     "StatisticalParticleTransport.exchange": {
       "decisions": [
         {"branch": "transfer", "reason": "Subtract fraction f from donor multiplicities and add the same amounts to the receiver. The implicit donor column contains 1−f and f.", "scope": "particle.statistical.exchange", "status": "mapped"},
@@ -368,14 +380,12 @@
         "np.errstate": {"status": "reviewed", "reason": "Set local floating-point handling."},
         "np.isfinite": {"status": "reviewed", "reason": "Check finite values before use or publication."},
         "np.isfinite(arriving).all": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
-        "(arriving * self._counts).sum": {"status": "reviewed", "reason": "Reduce staged receiver counts before committing either parcel."},
-        "np.finfo": {"status": "reviewed", "reason": "Read the float64 maximum and machine epsilon for count and density bounds."},
-        "self._count_terms[arriving > 0].sum": {"status": "reviewed", "reason": "Allow for rounding across active subgroups and their detached endpoints."},
         "range": {"status": "reviewed", "reason": "Index or traverse aligned data."},
         "record": {"status": "reviewed", "reason": "Publish only the selected result under opt-in collection."},
         "self._check_exchange": {"status": "reviewed", "reason": "Validate the representation or request."},
         "self._endpoints_underflow": {"status": "reviewed", "reason": "Check both donor and receiver endpoint counts before publishing the transfer."},
         "self._get_priority": {"status": "reviewed", "reason": "Evaluate the allocation target or row priorities."},
+        "self._receiver_in_range": {"status": "reviewed", "reason": "Validate the receiving ledger and detached count range before publishing the transfer."},
         "self._weights[donor].any": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
         "starts.sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."}
       }
