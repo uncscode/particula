@@ -35,6 +35,8 @@ from particula.dynamics.condensation.condensation_strategies import (
     CondensationLatentHeat,
     _native_gas_pressures,
     _native_neutral_activities,
+    _native_pure_pressures,
+    _pure_vapor_pressure_from_strategy,
     _vapor_path,
 )
 from particula.dynamics.condensation.mass_transfer import _independent_heat_rate
@@ -44,7 +46,16 @@ from particula.dynamics.condensation.species_mapping import (
 from particula.gas.properties.thermal_conductivity import (
     _unobserved_conductivity as get_thermal_conductivity,
 )
-from particula.gas.vapor_pressure_strategies import VaporPressureStrategy
+from particula.gas.vapor_pressure_strategies import (
+    AntoineVaporPressureStrategy,
+    ArblasterLiquidVaporPressureStrategy,
+    ClausiusClapeyronStrategy,
+    ConstantVaporPressureStrategy,
+    TableVaporPressureStrategy,
+    VaporPressureStrategy,
+    WaterBuckStrategy,
+    _native_hybrid,
+)
 from particula.particles.activity_strategies import (
     ActivityBAT,
     ActivityIdealMass,
@@ -102,6 +113,7 @@ class FastCPUPlan:
     n_boxes: int
     n_particles: int
     n_species: int
+    n_gas: int
     inv_density: NDArray[np.float64]
     # Activity kind: "ideal" (inv_ref), "kappa", or "general"
     activity_kind: str
@@ -672,6 +684,7 @@ def build_fast_cpu_plan(  # noqa: C901
         n_boxes=n_boxes,
         n_particles=n_particles,
         n_species=n_species,
+        n_gas=len(aerosol.gas.name),
         inv_density=inv_density,
         activity_kind=activity_kind,
         activity_inv_ref=activity_inv_ref,
@@ -1046,24 +1059,9 @@ def evaluate_fast_box_rates(  # noqa: C901
             bp.vol_molar, bp.vol_diff, temp, pres, dynamic_viscosity
         )
         if temperature is not None:
-            # Re-evaluate temperature-dependent vapor pressure / latent heat
-            vp_strat = plan.strategy.vapor_pressure_strategy
-            if isinstance(vp_strat, (list, tuple)):
-                pure_vp = np.array(
-                    [
-                        float(vp_strat[int(s)].pure_vapor_pressure(temp))
-                        for s in bp.sources
-                    ],
-                    dtype=np.float64,
-                )
-            else:
-                vp_raw = np.asarray(
-                    vp_strat.pure_vapor_pressure(temp), dtype=np.float64
-                )
-                if vp_raw.ndim == 0:
-                    pure_vp = np.full(n_vol, float(vp_raw), dtype=np.float64)
-                else:
-                    pure_vp = vp_raw[bp.sources]
+            pure_vp = _native_pure_pressures(
+                plan.strategy.vapor_pressure_strategy, plan.n_gas, temp
+            )[bp.sources]
             heat_strat = getattr(plan.strategy, "_latent_heat_strategy", None)
             if heat_strat is not None:
                 h_raw = np.asarray(
@@ -1338,8 +1336,68 @@ def _can_batch_multibox_cpu(plan: FastCPUPlan) -> bool:
     return True
 
 
+def _can_batch_pressure_law(law):
+    """Require native laws whose coefficients preserve scalar arithmetic."""
+    if type(law) in (TableVaporPressureStrategy, WaterBuckStrategy):
+        coefficients = ()
+    elif type(law) is ConstantVaporPressureStrategy:
+        # The constant law fills a float64 result regardless of input dtype.
+        return (
+            "pure_vapor_pressure" not in vars(law)
+            and np.ndim(law.vapor_pressure) == 0
+        )
+    elif type(law) is AntoineVaporPressureStrategy:
+        coefficients = (law.a, law.b, law.c)
+    elif type(law) is ClausiusClapeyronStrategy:
+        coefficients = (
+            law.latent_heat,
+            law.temperature_initial,
+            law.pressure_initial,
+        )
+    elif type(law) is ArblasterLiquidVaporPressureStrategy:
+        coefficients = law.coefficients
+    elif _native_hybrid(law):
+        if not (
+            _can_batch_pressure_law(law.liquid_strategy)
+            and _can_batch_pressure_law(law.clausius_strategy)
+        ):
+            return False
+        coefficients = (law.boiling_point, law.transition_width)
+    else:
+        return False
+    # NumPy can keep a Python float calculation in the coefficient's dtype
+    # but promote it with a float64 array, reversing flux near equilibrium.
+    return "pure_vapor_pressure" not in vars(law) and all(
+        type(value) in (float, int, np.float64) for value in coefficients
+    )
+
+
 @unqualified
-def _batched_box_thermo(  # noqa: C901
+def _batched_pure_pressures(vapor, n_gas, temperatures):
+    """Return validated pure pressures (Pa) in box by full gas order."""
+    # Custom laws, including either child of a hybrid, may require a scalar.
+    if (
+        isinstance(vapor, (list, tuple))
+        and len(vapor) == n_gas
+        and all(_can_batch_pressure_law(law) for law in vapor)
+    ):
+        pure = _pure_vapor_pressure_from_strategy(vapor, temperatures).T
+        if pure.shape != (temperatures.size, n_gas):
+            raise ValueError(
+                "vapor pressure must be scalar or full-gas ordered"
+            )
+        if not np.all(np.isfinite(pure)) or np.any(pure < 0):
+            raise ValueError(
+                "pure vapor pressure must be finite and nonnegative"
+            )
+        return pure
+    return np.stack(
+        [_native_pure_pressures(vapor, n_gas, temp) for temp in temperatures]
+    )
+
+
+@unqualified
+def _batched_box_thermo(
     plan: FastCPUPlan,
     temps: NDArray[np.float64] | None,
     press: NDArray[np.float64] | None,
@@ -1364,35 +1422,9 @@ def _batched_box_thermo(  # noqa: C901
     )
     if temps is None:
         return b_temps, b_mfps, base_vp
-    n_boxes = b_temps.size
-    n_vol = bp0.sources.size
-    vp_strat = plan.strategy.vapor_pressure_strategy
-    b_vp = np.empty((n_boxes, n_vol), dtype=np.float64)
-    if isinstance(vp_strat, (list, tuple)):
-        for lane, src in enumerate(bp0.sources):
-            strat_s = vp_strat[int(src)]
-            val = np.asarray(
-                strat_s.pure_vapor_pressure(b_temps), dtype=np.float64
-            )
-            if val.ndim == 0:
-                b_vp[:, lane] = float(val)
-            elif val.shape == (n_boxes,):
-                b_vp[:, lane] = val
-            else:
-                for b in range(n_boxes):
-                    b_vp[b, lane] = float(
-                        strat_s.pure_vapor_pressure(float(b_temps[b]))
-                    )
-    else:
-        for b in range(n_boxes):
-            vp_raw = np.asarray(
-                vp_strat.pure_vapor_pressure(float(b_temps[b])),
-                dtype=np.float64,
-            )
-            if vp_raw.ndim == 0:
-                b_vp[b, :] = float(vp_raw)
-            else:
-                b_vp[b, :] = vp_raw[bp0.sources]
+    b_vp = _batched_pure_pressures(
+        plan.strategy.vapor_pressure_strategy, plan.n_gas, b_temps
+    )[:, bp0.sources]
     return b_temps, b_mfps, b_vp
 
 
@@ -1912,6 +1944,7 @@ _RATE_BINDINGS = {
         "_batched_vapor_paths",
         "get_thermal_conductivity",
         "_native_gas_pressures",
+        "_native_pure_pressures",
         "build_fast_cpu_plan",
     )
 }

@@ -276,8 +276,11 @@
         "_hybrid_dispatch.get": {"status": "reviewed", "reason": "Check for an active direct query."},
         "_hybrid_dispatch.set": {"status": "reviewed", "reason": "Confirm both component calls before qualifying the blend."},
         "_native_hybrid": {"status": "reviewed", "reason": "Reject substitutions between the two pressure calculations."},
+        "np.abs": {"status": "reviewed", "reason": "Evaluate the logistic using only a nonpositive exponent."},
         "np.array": {"status": "reviewed", "reason": "Form the temperature array for the calculation."},
-        "np.exp": {"status": "reviewed", "reason": "Exponentiate the expression in natural units."},
+        "np.errstate": {"status": "reviewed", "reason": "Allow logistic saturation and underflow of a vanishing weighted contribution. Both branch pressures retain the caller's error policy."},
+        "np.exp": {"status": "reviewed", "reason": "Compute the decaying exponential for both weights."},
+        "np.where": {"status": "reviewed", "reason": "Assign the logistic weights on each side of the boiling point."},
         "self.clausius_strategy.pure_vapor_pressure": {"status": "reviewed", "reason": "Evaluate the exponential inside the blend, without independent credit."},
         "self.liquid_strategy.pure_vapor_pressure": {"status": "reviewed", "reason": "Evaluate the liquid polynomial inside the blend, without independent credit."}
       }

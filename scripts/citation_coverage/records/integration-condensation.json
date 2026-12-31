@@ -3,7 +3,7 @@
   "module": "particula/execution/condensation_ode.py",
   "catalog": "particula/citations/catalog",
   "topic": "numerical-integration/methods.json",
-  "imports": ["from copy import copy, deepcopy", "from particula import _cpu_batch", "from particula._citation_guard import seen_marks, unqualified", "from particula.aerosol import Aerosol", "from particula.citations._collection import note_gap", "from particula.dynamics.condensation import statistical_condensation", "from particula.dynamics.condensation._optimized_cpu import _batched_box_thermo, _evaluate_batched_3d_rates", "from particula.dynamics.condensation._optimized_cpu import _can_batch_multibox_cpu, build_fast_cpu_plan, supports_fast_cpu_condensation", "from particula.dynamics.condensation._optimized_cpu import evaluate_fast_box_rates", "from particula.dynamics.condensation.condensation_strategies import CondensationIsothermal, CondensationIsothermalStaggered", "from particula.dynamics.condensation.species_mapping import condensation_population_weights, validate_condensation_state", "from particula.execution._condensation_cpu_ros3 import make_cpu_arrowhead_linear_solver, supports_cpu_analytic_arrowhead", "from particula.execution._condensation_jacobian import coordinate_steps, sparse_jacobian, supports_local_rates", "from particula.execution.forcing import _EnvironmentSegment, forcing_interval", "from particula.execution.ode import AdaptiveSolver, ODEProblem, TrialDomainError", "from particula.particles import StatisticalParticleData", "import numpy as np"],
+  "imports": ["from copy import copy, deepcopy", "from particula import _cpu_batch", "from particula._citation_guard import seen_marks, unqualified", "from particula.aerosol import Aerosol", "from particula.citations._collection import note_gap", "from particula.dynamics.condensation import statistical_condensation", "from particula.dynamics.condensation._optimized_cpu import _batched_box_thermo, _evaluate_batched_3d_rates", "from particula.dynamics.condensation._optimized_cpu import _batched_pure_pressures", "from particula.dynamics.condensation._optimized_cpu import _can_batch_multibox_cpu, build_fast_cpu_plan, supports_fast_cpu_condensation", "from particula.dynamics.condensation._optimized_cpu import evaluate_fast_box_rates", "from particula.dynamics.condensation.condensation_strategies import CondensationIsothermal, CondensationIsothermalStaggered, _native_pure_pressures", "from particula.dynamics.condensation.species_mapping import condensation_population_weights, validate_condensation_state", "from particula.execution._condensation_cpu_ros3 import make_cpu_arrowhead_linear_solver, supports_cpu_analytic_arrowhead", "from particula.execution._condensation_jacobian import coordinate_steps, sparse_jacobian, supports_local_rates", "from particula.execution.forcing import _EnvironmentSegment, forcing_interval", "from particula.execution.ode import AdaptiveSolver, ODEProblem, TrialDomainError", "from particula.particles import StatisticalParticleData", "import numpy as np"],
   "symbols": {
     "<module>": {
       "decisions": [{"branch": "all", "status": "no-independent-claim", "reason": "CPU adapter only. Prepared fixed substeps are a different execution path."}],
@@ -117,6 +117,15 @@
         "self._base.particles.masses.copy": {"status": "reviewed", "reason": "Update scratch storage or detach an array."},
         "self._work_masses.sum": {"status": "reviewed", "reason": "Array arithmetic, storage or validity check in this branch."},
         "zip": {"status": "reviewed", "reason": "Standard type, iteration or control operation."}
+      }
+    },
+    "CondensationODE._validate_forced_pressures": {
+      "decisions": [{"branch": "ROS3 endpoint", "status": "no-independent-claim", "reason": "Check pure pressure inputs before publication. This probe is not a rate stage."}],
+      "calls": {
+        "_batched_pure_pressures": {"status": "reviewed", "reason": "Check every gas and box on the active forcing segment."},
+        "_native_pure_pressures": {"status": "reviewed", "reason": "Check each box in full gas order."},
+        "len": {"status": "reviewed", "reason": "Read the full gas width."},
+        "self._eval_forcing": {"status": "reviewed", "reason": "Use the clamped time on the current forcing segment."}
       }
     },
     "CondensationODE._rate": {

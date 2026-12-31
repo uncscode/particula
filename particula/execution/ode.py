@@ -349,11 +349,11 @@ class AdaptiveSolver:
 
         return rate, partial, solve
 
-    def _ros2(self, t, y, h):
+    def _ros2(self, t, y, h, *, end=None):
         gamma = 1 + 1 / np.sqrt(2)
         rate, partial, solve = self._linearize(t, y, h, gamma)
         k1 = solve(rate + h * gamma * partial)
-        rate2 = self._rate(t + h, y + k1 / gamma)
+        rate2 = self._rate(t + h if end is None else end, y + k1 / gamma)
         k2 = solve(rate2 - 2 * k1 / (gamma * h) - h * gamma * partial)
         candidate = y + (3 * k1 + k2) / (2 * gamma)
         self._check(candidate)
@@ -406,10 +406,12 @@ class AdaptiveSolver:
     def _trial(self, h, end):
         if self.method == "rk23":
             return self._rk23(self.time, self._state, h, end=end)
-        trial = {"ros2": self._ros2, "ros3": self._ros3}[self.method]
-        candidate, error = trial(self.time, self._state, h)
+        if self.method == "ros2":
+            candidate, error = self._ros2(self.time, self._state, h, end=end)
+        else:
+            candidate, error = self._ros3(self.time, self._state, h)
         if self.problem.validate_candidate is not None:
-            self.problem.validate_candidate(self.time + h, _readonly(candidate))
+            self.problem.validate_candidate(end, _readonly(candidate))
         return candidate, error
 
     def step(self, bound):
@@ -435,7 +437,7 @@ class AdaptiveSolver:
                         f"{last_domain_error}"
                     ) from last_domain_error
                 raise RuntimeError("accuracy requires a step below min_step")
-            # Use the same endpoint for RK23 stage four and publication.
+            # Use the published endpoint for stages and candidate checks.
             # t + (bound - t) can fall one ulp outside a forcing interval.
             trial_end = bound if h == bound - self.time else self.time + h
             domain_failure = False

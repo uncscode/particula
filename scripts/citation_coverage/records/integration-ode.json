@@ -210,7 +210,8 @@
         "_readonly": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
         "self._rk23": {"status": "reviewed", "reason": "Local delegation covered by the named definition."},
         "self.problem.validate_candidate": {"status": "unindexed", "reason": "Opaque derivative, state check or linear algebra provider. No attribution inferred from dispatch."},
-        "trial": {"status": "reviewed", "reason": "Dispatch to _ros2 or _ros3."}
+        "self._ros2": {"status": "reviewed", "reason": "Dispatch with the same endpoint as publication."},
+        "self._ros3": {"status": "reviewed", "reason": "Dispatch to the ROS3 trial."}
       }
     },
     "AdaptiveSolver.step": {
