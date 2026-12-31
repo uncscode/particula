@@ -113,9 +113,10 @@ def _add_weighted(
     count: wp.float64,
     tag: wp.float64,
 ):
-    """Accumulate a weighted tag with a bound on discarded residuals."""
+    """Return signed addition residuals and any product uncertainty."""
     product = count * tag
     uncertainty = wp.float64(0)
+    lost_tail = wp.float64(0)
     if count != wp.float64(0) and tag != wp.float64(0):
         # Avoid overflowing the split or underflowing its low product.
         if (
@@ -124,18 +125,17 @@ def _add_weighted(
             or wp.abs(tag) > _SPLIT_LIMIT
             or count > _SPLIT_LIMIT
         ):
-            uncertainty += _EPS * wp.abs(product)
+            uncertainty = _EPS * wp.max(wp.abs(product), _TINY)
         else:
             a = _split_high(count)
             b = _split_high(tag)
             da = count - a
             db = tag - b
             tail = (((a * b - product) + da * b) + a * db) + da * db
-            low, lost = _sum_with_error(low, tail)
-            uncertainty += wp.abs(lost)
+            low, lost_tail = _sum_with_error(low, tail)
     total, error = _sum_with_error(total, product)
     low, lost_sum = _sum_with_error(low, error)
-    return total, low, uncertainty + wp.abs(lost_sum)
+    return total, low, lost_tail, lost_sum, uncertainty
 
 
 @no_type_check
@@ -152,7 +152,8 @@ def _add_inventory(
     if count != wp.float64(0) and tag != wp.float64(0):
         if wp.abs(count * tag) < _TINY:
             wp.atomic_max(failure, 0, 1)
-    total, low, lost = _add_weighted(total, low, count, tag)
+    total, low, tail, error, lost = _add_weighted(total, low, count, tag)
+    lost += wp.abs(tail) + wp.abs(error)
     return total, low, uncertainty + lost
 
 
@@ -196,22 +197,40 @@ def remap_fields(
         upper = lower
         amount = wp.float64(0)
         amount_low = wp.float64(0)
+        residual = wp.float64(0)
+        local_error = wp.float64(0)
         while entry < entries[box] and targets[box, entry] == rank:
             value = original[box, donors[box, entry], channel]
             lower = wp.min(lower, value)
             upper = wp.max(upper, value)
-            # The final inventory check uses the actual stored mean.
-            amount, amount_low, _ = _add_weighted(
+            amount, amount_low, tail, error, lost = _add_weighted(
                 amount, amount_low, overlaps[box, entry], value
             )
+            # Deep cancellation can leave only the terms lost from the
+            # low part. Retain their signs and bound anything still lost.
+            residual, lost_tail = _sum_with_error(residual, tail)
+            residual, lost_sum = _sum_with_error(residual, error)
+            local_error += lost + wp.abs(lost_tail) + wp.abs(lost_sum)
             entry += 1
         count = replacement_counts[box, rank]
-        mean = (amount + amount_low) / count
+        amount, amount_low = _sum_with_error(amount, amount_low)
+        amount_low, lost_low = _sum_with_error(amount_low, residual)
+        local_error += wp.abs(lost_low)
+        amount += amount_low
+        mean = amount / count
         if not wp.isfinite(mean):
             wp.atomic_max(failure, 0, 1)
             return
         # Bound roundoff by the actual donors, including constant channels.
         mean = wp.clamp(mean, lower, upper)
+        # Opposite survivor errors can cancel in the box-wide check.
+        # Constant means are exact by construction.
+        if lower != upper:
+            local_error += _EPS * wp.abs(amount)
+            bound = wp.abs(count * mean - amount) + wp.float64(2) * local_error
+            if not wp.isfinite(bound) or bound * _INVERSE_RTOL > wp.abs(amount):
+                wp.atomic_max(failure, 0, 1)
+                return
         values[box, retained[box, rank], channel] = mean
         after, after_low, uncertainty = _add_inventory(
             after, after_low, uncertainty, count, mean, failure

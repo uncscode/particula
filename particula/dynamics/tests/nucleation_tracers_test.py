@@ -294,6 +294,46 @@ def test_one_survivor_retains_small_terms(device, weights, tags):
     )
 
 
+@pytest.mark.parametrize(
+    "powers", [(40, 20), (108, 54), (120, 60), (200, 100), (180, 120, 60)]
+)
+def test_opposite_survivors_preserve_local_inventories(device, powers):
+    """A zero box net must not hide either survivor losing its unit tag."""
+    terms = [2.0**power for power in powers]
+    group = terms + [1.0] + [-term for term in terms]
+    group.extend([0.0] * (8 - len(group)))
+    # Opposite tags cancel pairwise in slot order. Sorting by mass puts
+    # the even slots in the first survivor and the odd slots in the second.
+    tags = np.array([tag for term in group for tag in (term, -term)])
+    state, process = _net_pulse(np.ones(16), tags, survivors=2)
+    order = np.arange(16).reshape(8, 2).T
+    state.particles.masses[0, order.ravel()] = (
+        np.arange(1, 17)[:, None] * 2.0**-70
+    )
+    expected = [sum(map(Fraction, tags[rows])) for rows in order]
+    assert expected == [1, -1]
+    if device is not None and len(powers) == 3:
+        # A fourth separated scale exceeds Warp's local accumulator.
+        _assert_atomic_rejection(state, process, device)
+        return
+    result = _advance(state, process, device)
+    np.testing.assert_array_equal(result.particles.population[0, :2], [8, 8])
+    np.testing.assert_array_equal(
+        result.fields["lab.net"][0, :2], [0.125, -0.125]
+    )
+    np.testing.assert_array_equal(result.fields["lab.net"][0, 2:], 0)
+
+
+@pytest.mark.parametrize("large", [1e14, 1e18])
+def test_opposite_survivors_reject_underflowing_means(device, large):
+    """Subnormal or zero means can lose both inventories at zero net."""
+    state, process = _net_pulse(
+        [1, large, 1, large], [1e-307, 0, -1e-307, 0], survivors=2
+    )
+    assert _exact_net(state) == 0
+    _assert_atomic_rejection(state, process, device)
+
+
 @pytest.mark.parametrize("scale", [0.99, 1.0])
 def test_signed_net_at_relative_limit(device, scale):
     """Two survivors lose x, an error hidden by rounding each net first."""

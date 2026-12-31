@@ -159,7 +159,19 @@ def _tracer_means(weights, source, starts, counts):
     if not np.all(np.isfinite(means)):
         raise ValueError("particle tracer resampling overflow")
     # A weighted mean lies in its donors' range, even at a declared bound.
-    return np.clip(means, lower, upper)
+    bounded = np.clip(means, lower, upper)
+    # Opposite errors can cancel across survivors. Check subnormal, zero
+    # and clipped means against the exact local sum. Constants are exact.
+    uncertain = (lower != upper) & (
+        (np.abs(means) < np.finfo(float).tiny) | (bounded != means)
+    )
+    for rank, channel in np.argwhere(uncertain):
+        group = slice(starts[rank], stops[rank])
+        exact = _exact_inventory(weights[group], source[group, channel])
+        stored = Fraction(counts[rank]) * Fraction(bounded[rank, channel])
+        if abs(stored - exact) * 10**12 > abs(exact):
+            raise ValueError("particle tracer resampling lost local inventory")
+    return bounded
 
 
 class ExtensionFields:
