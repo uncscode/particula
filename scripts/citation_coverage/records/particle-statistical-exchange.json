@@ -184,7 +184,7 @@
         "np.minimum": {"status": "reviewed", "reason": "Keep the next candidate strictly below the failed weight."},
         "np.nextafter": {"status": "reviewed", "reason": "Try one more stored unit for a short inventory or a weight just inside a shared rounding boundary."},
         "np.nonzero": {"status": "reviewed", "reason": "Select positive contributions stored below the normal threshold."},
-        "stalled.any": {"status": "reviewed", "reason": "Try incrementing the individual contributions when an aggregate proposal cannot lower the weight."},
+        "(limit >= scale[affected]).any": {"status": "reviewed", "reason": "Prepare an alternative when a trace proposal stalls. Apply it only if no count or trace update lowers the row weight."},
         "np.unique": {"status": "reviewed", "reason": "Group subnormal trace contributions by row and material."},
         "zip": {"status": "reviewed", "reason": "Match each trace contribution to its row, per-member mass and physical count."}
       }
@@ -206,8 +206,10 @@
         "np.finfo": {"status": "reviewed", "reason": "Read binary64 limits on normal counts and row weights."},
         "np.flatnonzero": {"status": "reviewed", "reason": "Locate splits requiring closure at the transferred total."},
         "np.frexp": {"status": "reviewed", "reason": "Find the binary exponent of the original row weight."},
+        "np.isin": {"status": "reviewed", "reason": "Repack every flank on the rows whose traces still fail."},
         "np.ldexp": {"status": "reviewed", "reason": "Construct the adjacent finite binary scale."},
         "np.minimum": {"status": "reviewed", "reason": "Keep the upper trial for trace-bearing rows within the float64 exponent range."},
+        "np.where": {"status": "reviewed", "reason": "Use half units when physical units already failed to preserve shared trace totals."},
         "relative[repair].argmin": {"status": "reviewed", "reason": "Select the smaller endpoint for stable subtraction."},
         "relative.sum": {"status": "reviewed", "reason": "Check the same endpoint reduction used by physical loss."}
       }
