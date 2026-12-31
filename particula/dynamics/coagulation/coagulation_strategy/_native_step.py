@@ -17,6 +17,7 @@ from numpy.typing import NDArray
 
 from particula._citation_guard import current_witness, density_uses
 from particula.dynamics.coagulation._optimized_cpu import (
+    DEFAULT_TILE_SIZE,
     build_optimized_charged_pair_evaluator,
     validate_algorithm_mode,
 )
@@ -347,7 +348,7 @@ def _direct_kernel(
         if model_id is not None
         else builder
     )
-    reference_func = _build_direct_kernel_index_func(
+    pairwise = _build_direct_kernel_index_func(
         radii,
         masses,
         charges,
@@ -355,7 +356,27 @@ def _direct_kernel(
         temp,
         press,
     )
-    if algorithm_mode == "optimized" and model_id is not None:
+    if model_id is None:
+        return pairwise
+
+    def reference_func(first, second):
+        # Built-in system kernels evaluate a whole tile in one call. Limit
+        # the matrix size even when the sampled pairs span many tiles.
+        first, second = np.broadcast_arrays(
+            np.atleast_1d(first), np.atleast_1d(second)
+        )
+        indices, inverse = np.unique(
+            np.stack((first, second)), return_inverse=True
+        )
+        if indices.size > 2 * DEFAULT_TILE_SIZE:
+            return pairwise(first, second)
+        rates = reference_builder(
+            radii[indices], masses[indices], charges[indices], temp, press
+        )
+        rows, cols = inverse.reshape(2, -1)
+        return rates[rows, cols].reshape(first.shape)
+
+    if algorithm_mode == "optimized":
         fast_func = build_optimized_charged_pair_evaluator(
             model_id,
             radii,

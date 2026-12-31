@@ -359,7 +359,15 @@ def test_real_selector_conserves_species_and_charge(name, volume):
     strategy.use_direct_kernel = name in CHARGED
     strategy.random_generator = np.random.default_rng(123)
     inventory = _inventory(particle)
-    strategy.step(particle, 298.15, 101325.0, 1e16)
+    # Resolve the same interval within the direct selector's work limit,
+    # including the strong Gatti rates at the smallest volume.
+    steps = 256 if name in CHARGED else 1
+    for _ in range(steps):
+        strategy.step(particle, 298.15, 101325.0, 1e16 / steps)
+        if np.count_nonzero(particle.population) < 2:
+            break
+    if name in CHARGED:
+        assert np.count_nonzero(particle.population) < 4
     npt.assert_allclose(_inventory(particle)[0], inventory[0], rtol=2e-15)
     npt.assert_allclose(_inventory(particle)[1], inventory[1], rtol=2e-15)
     assert np.all(particle.population >= 0)
@@ -763,3 +771,55 @@ def test_native_binning_retains_material_and_requested_grid(species, volume):
     )
     assert binned.concentration.sum() == particle.population.sum()
     _unchanged(particle, before)
+
+
+@pytest.mark.parametrize(
+    "mode, volume", [("optimized", 0.25), ("reference", 2.0)]
+)
+@pytest.mark.parametrize(
+    "charge, spread", [(12, 0.0), (3, 0.0), (12, 1e-9), (0, 0.0)]
+)
+@pytest.mark.parametrize("permuted", [False, True])
+def test_direct_charged_distinct_pair_rate(
+    mode, volume, charge, spread, permuted
+):
+    """Dry cores can have the same radius and different collision rates."""
+    size = 128
+    weight = 1e9 * volume
+    radius = 21e-9 * (1 + spread * np.linspace(-1, 1, size))
+    # Like signs at both extrema and a nonzero net charge when charged.
+    signs = np.ones(size)
+    signs[1:-1:2] = -1
+    if permuted:
+        signs = np.random.default_rng(42).permutation(signs)
+    mass = 4 / 3 * np.pi * 1000 * radius**3
+    initial = create_resolved_particle_data(
+        masses=np.column_stack([mass / 4, 3 * mass / 4]),
+        density=[1000.0, 1000.0],
+        charge=charge * signs,
+        population=np.full(size, weight),
+        volume=volume,
+    )
+    strategy = _strategy("gopal", "particle_resolved")
+    strategy.use_direct_kernel = True
+    kernel = strategy.kernel(
+        initial, 298.15, 101325.0, algorithm_mode="reference"
+    )
+    # Use the sum over distinct unordered pairs, independently of binning.
+    expected = 2.0
+    duration = expected * volume / (weight * np.triu(kernel, 1).sum())
+    species, net_charge = _inventory(initial)
+    losses = []
+    for seed in range(32):
+        particle = initial.copy()
+        strategy.random_generator = np.random.default_rng(seed)
+        strategy.step(particle, 298.15, 101325.0, duration, algorithm_mode=mode)
+        losses.append(size - particle.population.sum() / weight)
+        after, signed = _inventory(particle)
+        npt.assert_allclose(after, species, rtol=2e-15, atol=0)
+        assert signed == net_charge
+        inactive = particle.population[0] == 0
+        npt.assert_array_equal(particle.masses[0, inactive], 0)
+        npt.assert_array_equal(particle.charge[0, inactive], 0)
+    # Short step with few repeated donors. Allow four Poisson standard errors.
+    assert abs(np.mean(losses) - expected) < 4 * np.sqrt(expected / len(losses))

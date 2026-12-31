@@ -451,8 +451,21 @@ the median bin charge as a boundary, including transitions to or from zero.
 If all particles occupy one bin, every pair uses that bin's rate. A coarse
 grid can still miss variation within a bin, especially when particles of
 similar size carry different charges. Check sensitivity to
-`particle_resolved_bins_per_decade` when that variation matters. Direct pair
-evaluation uses the original particle data.
+`particle_resolved_bins_per_decade` when that variation matters.
+
+With `use_direct_kernel=True`, supported charged CPU strategies use the
+original slot properties. Oppositely charged particles can attract even when
+all radii coincide, for example after volatile coatings evaporate. Both CPU
+modes use the largest rate among distinct active slot pairs in each bin pair
+to schedule trials. They scan the pairs in tiles, so the work grows
+quadratically with the active slot count without storing a full slot matrix.
+
+If a bin pair needs more trials than ten times the larger bin's slot count,
+the direct selector raises `ValueError` before drawing for that step. Reduce
+the timestep or increase `sub_steps` and check convergence. Rerun earlier
+direct mixed-charge simulations from before the affected interval if
+collision counts matter. A balance of mass and signed charge alone cannot
+detect missed collisions.
 
 Focused native stepping checks:
 

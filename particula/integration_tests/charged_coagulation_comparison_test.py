@@ -119,7 +119,11 @@ def _run_coagulation(
     dt = time[1] - time[0]
 
     for _ in range(n_steps):
-        aerosol = coagulation.execute(aerosol, dt, sub_steps=1)
+        # In the direct attraction case the initial bin needs about 180
+        # times the trial budget for dt. Preserve the full interval.
+        aerosol = coagulation.execute(
+            aerosol, dt, sub_steps=256 if use_direct_kernel else 1
+        )
 
     assert aerosol.particles is resolved_masses
     assert aerosol.gas is gas
