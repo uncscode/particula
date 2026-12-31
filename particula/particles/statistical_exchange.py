@@ -222,6 +222,24 @@ def _group_products(keys, wet_mass, counts):
     return first[order], products, centers
 
 
+def _pack_exchange_counts(counts, rows, weights):
+    """Store physical endpoint counts, adjusting lossy row weights in place."""
+    # Loss sums the relative endpoints before applying the row weight.
+    # Check that order too, even when both endpoints round-trip separately.
+    scale = weights[rows]
+    with np.errstate(over="ignore", under="ignore"):
+        relative = counts / scale[:, None]
+        changed = (relative * scale[:, None] != counts).any(axis=1)
+        changed |= relative.sum(1) * scale != counts.sum(1)
+    if changed.any():
+        # As in coagulation, move toward unity to the adjacent power of
+        # two. Repack the entire row, including its retained local flanks.
+        old = scale[changed]
+        weights[rows[changed]] = np.ldexp(1.0, np.frexp(old)[1] - (old >= 1))
+        relative = counts / weights[rows, None]
+    return relative
+
+
 def _receiver(particles, packets, index, weights):
     """Keep local rows and map incoming shapes by wet mass, without redraws.
 
@@ -337,7 +355,7 @@ def _receiver(particles, packets, index, weights):
         charges[first],
         edge_group,
         masses,
-        counts / box.weight[rows, None],
+        _pack_exchange_counts(counts, rows, box.weight),
         draws,
         resolution=resolution,
         controller=bool(packets[index]["controller"]),

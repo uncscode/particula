@@ -17,6 +17,7 @@ from particula.particles.properties.ccn import CCNConfig, evaluate_ccn
 from particula.particles.statistical_exchange import (
     StatisticalExchange,
     _group_products,
+    _pack_exchange_counts,
     mix_statistical_particles,
 )
 from particula.particles.tests.statistical_transport_test import _fit_parcel
@@ -60,6 +61,17 @@ def test_product_centers_weight_flanks_by_physical_count():
     assert_allclose(
         center[group], np.array([5.5, 2, 5.5]) * 1e-21, rtol=RTOL, atol=0
     )
+
+
+def test_shared_flank_sum_preserves_one_member():
+    """Both endpoints round-trip at weight 45 but their relative sum does not."""
+    counts = np.array([[0.0, 45.0], [0.375, 0.625], [0.0, 47.0]])
+    rows = np.array([0, 0, 1])
+    weights = np.array([45.0, 47.0])
+    relative = _pack_exchange_counts(counts, rows, weights)
+    assert_array_equal(relative * weights[rows, None], counts)
+    assert_array_equal(relative.sum(1) * weights[rows], [45.0, 1.0, 47.0])
+    assert weights[1] == 47.0
 
 
 def test_closed_mixture_conserves_each_donor_column():
