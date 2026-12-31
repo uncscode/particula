@@ -30,7 +30,10 @@ from particula.particles import (
 )
 from particula.particles._statistical.condensation_shape import (
     _get_condensation_shape,
+    _get_draw_repeats,
+    _get_shape_packet,
     _refine_flanks,
+    _validate_shape,
     compress_shape_packet,
 )
 from particula.particles.activity_strategies import (
@@ -173,6 +176,73 @@ def test_compress_shape_packet_caps_growth_and_conserves_exact_inventories(
     np.testing.assert_allclose(
         pop.charge_inventory, fit.charge_inventory, rtol=1e-13
     )
+
+
+def _budget_packet(draws, groups):
+    """Give unit-count point flanks independent integer sample budgets."""
+    n = len(draws)
+    mass = np.zeros((n, 2, 2))
+    mass[:, 1] = [1e-18, 0.5e-18]
+    packet = _get_shape_packet(
+        registry=np.array([0]),
+        density=np.array([1500.0]),
+        row=np.zeros(max(groups) + 1, dtype=int),
+        charge=np.ones(max(groups) + 1, dtype=int),
+        group=np.array(groups),
+        mass=mass,
+        count=np.column_stack((np.zeros(n), np.ones(n))),
+        draws=draws,
+    )
+    _validate_shape(packet, 1)
+    return packet
+
+
+@pytest.mark.parametrize("mode", ["flank", "subgroup", "row"])
+@pytest.mark.parametrize("first", [2**53, 2**63, 2**64 - 4])
+def test_unsigned_draw_budget_is_exact(mode, first):
+    """Inspect stored integers only, including the uint64 upper boundary."""
+    packet = _budget_packet(np.array([first, 1, 2], np.uint64), [0, 0, 0])
+    result = compress_shape_packet(packet, mode=mode)
+    _validate_shape(result, 1)
+    assert result["draws"].tolist() == [first + 3]
+
+
+@pytest.mark.parametrize("mode", ["flank", "subgroup", "row"])
+def test_draw_budget_overflow_per_projected_segment(mode):
+    """Neither a subgroup nor a merged row can wrap to a valid small sum."""
+    draws = np.array([2**62] * 4 + [3], dtype=np.int64)
+    groups = list(range(5)) if mode == "row" else [0] * 5
+    packet = _budget_packet(draws, groups)
+    with pytest.raises(OverflowError, match="draw"):
+        compress_shape_packet(packet, mode=mode)
+    if mode == "row":
+        # The same five budgets remain representable as separate segments.
+        result = compress_shape_packet(packet, mode="subgroup")
+        np.testing.assert_array_equal(result["draws"], draws)
+
+
+@pytest.mark.parametrize("kept", [1, 2**63])
+def test_mixed_flank_draw_budgets(kept):
+    """Unprojected flanks keep separate budgets even if their sum overflows."""
+    packet = _budget_packet(
+        np.array([1, 1, 1, kept, kept], np.uint64), [0, 0, 0, 1, 1]
+    )
+    result = compress_shape_packet(packet, mode="flank")
+    _validate_shape(result, 1)
+    assert result["draws"].tolist() == [3, kept, kept]
+
+
+def test_draw_repeats_check_combined_index_range_without_sampling():
+    """A representable packet can exceed the index range for one sample."""
+    limit = np.iinfo(np.intp).max
+    draws = np.array([limit - 1, 1], dtype=np.uint64)
+    repeats = _get_draw_repeats(draws)
+    assert repeats.dtype == np.intp
+    assert repeats.tolist() == [limit - 1, 1]
+    with pytest.raises(OverflowError, match="draw total"):
+        _get_draw_repeats(np.array([limit, 1], dtype=np.uint64))
+    with pytest.raises(OverflowError, match="draw total"):
+        _get_draw_repeats(np.array([2**62] * 4 + [3], dtype=np.int64))
 
 
 @pytest.mark.parametrize("quadrature", ["subgroup", "row"])

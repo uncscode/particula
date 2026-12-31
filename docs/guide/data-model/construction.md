@@ -318,6 +318,12 @@ or `row` quadrature. Compression adds the draw budgets of the flanks it
 combines. Retaining more chemistry ranks or refining flanks can increase
 the sample size, even at the same physical number.
 
+Compression raises `OverflowError` if one combined budget exceeds the
+unsigned 64-bit range. Separate budgets can still fit in storage even when
+their sum exceeds the NumPy index range. In that case `materialize` raises
+`OverflowError`. For large samples, use `get_distributions` to inspect the
+population without allocating a slot for every draw.
+
 To document how the rows were made, collect the fit and the checkpoint
 read separately. Use the same 32 members from above. Both populations
 have identical stored counts, but only the fit ranks the input masses.
