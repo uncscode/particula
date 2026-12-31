@@ -504,6 +504,24 @@ def test_resampling_plan_is_deterministic_detached_and_conservative() -> None:
     npt.assert_array_equal(target.charge[0, 2:], 0.0)
 
 
+def test_resampling_charge_roundoff_avoids_gross_overflow() -> None:
+    """The gross charge can overflow even when both means are exactly zero."""
+    particles = ParticleData(
+        masses=1e-18 * np.arange(1, 5, dtype=np.float64).reshape(1, 4, 1),
+        population=np.ones((1, 4)),
+        charge=np.array([[1e308, -1e308, 1e308, -1e308]]),
+        density=np.array([1000.0]),
+        volume=np.ones(1),
+    )
+    policy = resolve_exhaustion(
+        _inputs([2], [0], [3], [[-1] * 4]), ExhaustionControls()
+    )
+    plan = plan_resampling(particles, policy)
+    apply_resampling(particles, plan)
+    npt.assert_array_equal(particles.charge, 0)
+    npt.assert_array_equal(particles.population, [[2, 2, 0, 0]])
+
+
 @pytest.mark.parametrize("volume", [0.2, 0.25, 2.5, 3.0])
 @pytest.mark.parametrize("sign", [1, -1, 0])
 def test_balanced_charge_resampling(volume: float, sign: int) -> None:

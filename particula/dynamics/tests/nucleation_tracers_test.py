@@ -122,6 +122,7 @@ def test_resampling_charge_with_tracer(device, order, charges, expected, net):
     "weights,charges",
     [
         ([1] * 4, [2**54, 1, -(2**54), 0]),
+        ([1] * 4, [1e308, 1, -1e308, 0]),
         ([1 + 2**-27, 1, 1, 1 - 2**-27], [1 - 2**-27, -1, 0, 0]),
     ],
 )

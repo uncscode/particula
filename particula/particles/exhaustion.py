@@ -784,18 +784,21 @@ def _charge_conserved(
     with np.errstate(over="ignore", invalid="ignore"):
         before = source.concentrations * source.charges
         after = counts * charges
+    # Scale each magnitude by a power of two before summing. The unscaled
+    # gross charge can overflow even when both signed totals are zero.
+    scale = 4 * np.finfo(float).eps
     try:
-        gross = fsum(abs(before))
-        final_gross = fsum(abs(after))
+        source_margin = fsum(scale * abs(before))
+        final_margin = fsum(scale * abs(after))
         initial = fsum(before)
         final = fsum(after)
     except (OverflowError, ValueError):
         return False
-    if not (np.isfinite(gross) and np.isfinite(final_gross)):
+    if not (np.isfinite(source_margin) and np.isfinite(final_margin)):
         return False
     # Rounded products and the two fsum results can obscure a small net.
     # Use the fast comparison only when those errors cannot change admission.
-    margin = 4 * np.finfo(float).eps * max(gross, final_gross)
+    margin = max(source_margin, final_margin)
     if abs(final - initial) + margin <= 1e-30 + 1e-12 * abs(initial):
         return True
     exact = _exact_inventory(source.concentrations, source.charges)
@@ -803,7 +806,7 @@ def _charge_conserved(
     if exact == 0:
         # Overlap, weighting, accumulation and mean division each round.
         # Bound their combined effect by the source alone, never the proposal.
-        return abs(replacement) <= 1e-30 + 4 * np.finfo(float).eps * gross
+        return abs(replacement) <= 1e-30 + source_margin
     return abs(replacement - exact) <= 1e-30 + abs(exact) / 10**12
 
 

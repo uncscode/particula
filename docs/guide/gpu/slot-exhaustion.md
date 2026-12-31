@@ -181,15 +181,18 @@ in elementary charges. A nonzero source net $Q$ keeps the limit
 $10^{-30} + 10^{-12}|Q|$. When the source is demonstrably neutral, rounding
 the count overlaps, weighted charges, sums and final means can leave a small
 residual. The limit then becomes $10^{-30} + 4\epsilon\sum_i |w_i q_i|$,
-where $\epsilon = 2^{-52}$ is binary64 machine epsilon. Only the source sets
-this rounding allowance. It does not change the stored means or require
-conservation of the sum of absolute charges.
+where $\epsilon = 2^{-52}$ is binary64 machine epsilon. The check scales
+each source magnitude before adding, so the unscaled sum of magnitudes can
+exceed binary64 range. This allowance does not change the stored means or
+require conservation of the sum of absolute charges.
 
 The CPU resolves ambiguous balances with exact products of the stored inputs.
-Warp tracks product and addition residuals and can reject a balance it cannot
-resolve. A tiny nonzero net, including one from a previous remap, still faces
-the nonzero limit. Number, species mass and additive tracers have separate
-checks.
+Individual products and intermediate signed sums must remain finite.
+Warp tracks product and addition residuals. It recognizes multiplication
+by $\pm1$ as exact but can reject extreme products whose rounding errors
+it cannot resolve. A tiny nonzero net, including one from a previous remap,
+still faces the nonzero limit. Number, species mass and additive tracers
+have separate checks.
 
 For a row selected for representative-volume scaling, with $s = requested\_scale$,
 
