@@ -258,7 +258,7 @@ def _first_opening(x, velocity, walls, now, finish, origin):
     # Keep the exact time through comparison with other arrivals. Round
     # the contact point only after selecting the time, axis and destination.
     epoch, initial = origin
-    current = Fraction(float(now))
+    current = Fraction(now)
     drift = tuple(map(Fraction, velocity))
     # A perpendicular retain fixes a new coordinate on its wall but does
     # not restart the other components at rounded intermediate positions.
@@ -285,9 +285,7 @@ def _first_opening(x, velocity, walls, now, finish, origin):
     if first is None:
         return None
     time, axis, dst = first
-    # Only an immediate contact inherits the previous exact instant. Start
-    # positive flights from binary epochs so denominators cannot accumulate.
-    arrival = Fraction(now) if time == 0 else current + time
+    arrival = current + time
     # A finite subnormal speed can give a travel time larger than float64.
     if arrival > np.finfo(float).max or float(arrival) > finish:
         return None
@@ -320,7 +318,7 @@ def _plan_slides(
 
 
 def _merge_arrivals(
-    contacts, hits, next_time, instant, keys, live, origins, bounds, v, deferred
+    contacts, hits, next_time, keys, live, origins, bounds, v, deferred
 ):
     """Compare competing slides and outer faces before rounding their times."""
     candidates = [(time, i, axis) for time, i, axis, _ in contacts]
@@ -347,13 +345,7 @@ def _merge_arrivals(
             speed = v[i, axis]
             face = bounds[i, int(speed > 0), axis]
             distance = Fraction(face) - Fraction(x[axis])
-            # A corner transfer or released normal at zero distance still
-            # belongs to the exact instant of the preceding axis.
-            arrival = (
-                Fraction(instant)
-                if distance == 0
-                else Fraction(start[axis]) + distance / Fraction(speed)
-            )
+            arrival = Fraction(start[axis]) + distance / Fraction(speed)
             latest = max(latest, arrival)
             entry = entries.get(live[key].cell, np.inf)
             candidates.append((arrival, i, axis))
@@ -391,8 +383,8 @@ def _advance_to_face(
     origins=None,
     deferred=None,
 ):
-    # Preserve the selected instant for same-time comparisons only. Warp,
-    # flight origins and public event records continue to use float64.
+    # Round for Warp only. The next flight can be shorter than the error
+    # in its rounded start time, even though its duration is positive.
     instant = now
     now = float(now)
     pos = wp.array(np.stack([positions[k] for k in keys]), **opts)
@@ -420,7 +412,7 @@ def _advance_to_face(
     )
     arrivals_host = times.numpy()
     if contacts:
-        elapsed = np.array([now - origins[k][0] for k in keys])
+        elapsed = now - np.array([origins[k][0] for k in keys], dtype=float)
         arrivals_host = np.maximum(0, arrivals_host - elapsed)
     first = float(arrivals_host.min())
     remaining = finish - now
@@ -440,7 +432,6 @@ def _advance_to_face(
             contacts,
             hits,
             float(next_time),
-            instant,
             keys,
             live,
             origins,
@@ -546,6 +537,8 @@ def _cross_faces(
     deferred=None,
 ):
     # Process one axis at a time. Re-locate corner hits in the new cell.
+    instant = now
+    now = float(now)
     axis = min(a for _, a in hits)
     pending = []
     origins = {} if origins is None else origins
@@ -589,7 +582,7 @@ def _cross_faces(
             if kind == "retain":
                 blocked[k, a] = sign
             else:
-                origins[k] = np.full(3, now, dtype=float), positions[k].copy()
+                origins[k] = [instant] * 3, positions[k].copy()
             relative = _relative_velocity(velocity[dst], mesh, speed[k])
             if sign * relative[a] < 0:
                 raise ValueError(
@@ -605,7 +598,7 @@ def _cross_faces(
                 boxes,
                 policies,
                 origins.get(k),
-                now,
+                instant,
             )
     return occupancy
 
@@ -768,9 +761,10 @@ def advance_motion(
     blocked = _retained_contacts(state.retained, live, velocity, mesh, speed)
     patches = _wall_patches(cluster, boxes)
     openings = {}
-    origins = {
-        k: (np.full(3, now, dtype=float), x) for k, x in positions.items()
-    }
+    # Keep one start per axis. Each exact flight adds a binary distance
+    # divided by a fixed cell speed. Repeated visits cannot add new odd
+    # denominator factors beyond those in the finite set of speeds.
+    origins = {k: ([now] * 3, x) for k, x in positions.items()}
     # Accepted right-endpoint crossings update cell membership before restart.
     while live:
         keys = sorted(live)
@@ -821,7 +815,7 @@ def advance_motion(
             blocked,
             occupancy,
             mesh,
-            float(now),
+            now,
             limits,
             events,
             velocity,
