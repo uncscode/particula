@@ -2,6 +2,7 @@
 
 from collections import Counter
 from dataclasses import replace
+from fractions import Fraction
 
 import numpy as np
 import pytest
@@ -565,11 +566,12 @@ def test_slide_reserves_capacity_with_simultaneous_exit(trace, device):
     assert [(p.id, p.cell) for p in end.particles] == [("p", "outlet")]
 
 
-def test_restart_inside_opening(trace, device):
+@pytest.mark.parametrize("epoch", [1.5, np.float32(1.5)])
+def test_restart_inside_opening(trace, device, epoch):
     """Release a previously blocked contact at the supplied restart time."""
     cluster, start = _side_opening(trace)
     p = replace(start.particles[0], position=(1, 0.875, 0.5))
-    stale = MotionState(1.5, (p,), retained=(("p", 0, 1),))
+    stale = MotionState(epoch, (p,), retained=(("p", 0, 1),))
     end = advance_motion(
         cluster,
         stale,
@@ -712,7 +714,12 @@ def test_slide_shared_rim_uses_cell_id(trace, device, order, restart, vz):
 
 
 @pytest.mark.parametrize(
-    "height", [0.006136363636363635, np.nextafter(0.006136363636363635, 0)]
+    "height",
+    [
+        np.nextafter(0.006136363636363635, 0),
+        0.006136363636363635,
+        np.nextafter(0.006136363636363635, 1),
+    ],
 )
 def test_slide_rim_independent_of_simultaneous_arrival(trace, device, height):
     """An unrelated x arrival cannot erase a simultaneous y opening."""
@@ -742,14 +749,16 @@ def test_slide_rim_independent_of_simultaneous_arrival(trace, device, height):
     alone = advance_motion(cluster, MotionState(0.0, (p,)), **opts)
     both = advance_motion(cluster, MotionState(0.0, (p, q)), **opts)
     assert tuple(e for e in both.events if e.particle == "p") == alone.events
-    # The upper edge coincides with entry in float64. One float lower misses.
-    if height == 0.006136363636363635:
+    # At x=0.09, z/x = 0.375/5.5 = 3/44. Rounding the two times
+    # separately would put the middle case on the rim despite the gap.
+    entry_height = Fraction(0.09) * 3 / 44
+    if Fraction(height) >= entry_height:
         assert [(e.particle, e.kind) for e in both.events] == [
             ("p", "retain"),
             ("q", "retain"),
             ("p", "cross"),
         ]
-        assert both.events[-1].record.position == (0.09, 0, height)
+        assert both.events[-1].record.position == (0.09, 0, float(entry_height))
         assert both.particles[0].cell == "a"
     else:
         assert len(alone.events) == 1
@@ -893,3 +902,128 @@ def test_slide_deferred_floor_corner(trace, device):
     assert other.particle == "q" and other.time == cross.time == 0.1 / 5.5
     assert cross.destination == "floor"
     assert cross.record.position == (0.1, 0.1, 0)
+
+
+@pytest.mark.parametrize("gap", [0.0, 2e-17, 2e-16])
+@pytest.mark.parametrize("restart", [False, True])
+def test_slide_diagonal_requires_intersection(trace, device, gap, restart):
+    """A trajectory with x=y cannot simultaneously have x>=gap and y<=-gap."""
+    cluster = _custom_cluster(
+        trace,
+        {
+            "source": ((-2, -2, 0), (2, 2, 1)),
+            "floor": ((gap, -1, -1), (1, -gap, 0)),
+        },
+    )
+    p = Particle("p", "source", (-1, -1, 0), 1e-6, 1000, 1, (4e-15,), 0)
+    opts = dict(
+        air_velocity={"source": (1, 1, 0), "floor": (0, 0, 0)},
+        capacity=1,
+        device=device,
+    )
+    state = MotionState(0.0, (p,))
+    if restart:
+        state = advance_motion(cluster, state, duration=1, **opts)
+    end = advance_motion(cluster, state, duration=1.25 - state.time, **opts)
+    if gap:
+        assert len(end.events) == 1 and end.retained == (("p", 2, -1),)
+        assert end.particles[0].position == (0.25, 0.25, 0)
+    else:
+        assert end.particles[0].cell == "floor"
+        assert end.events[-1].time == 1
+        assert end.events[-1].record.position == (0, 0, 0)
+
+
+@pytest.mark.parametrize(
+    "earlier", [0.09, 0.09999999999999962, 0.09999999999999996]
+)
+@pytest.mark.parametrize("left", [0.2, np.nextafter(0.2, np.inf)])
+def test_slide_keeps_trajectory_across_other_events(
+    trace, device, earlier, left
+):
+    """Stopping the event loop at another particle's hit cannot move a corner."""
+    cluster = _custom_cluster(
+        trace,
+        {
+            "source": ((-1, 0, 0), (1, 1, 1)),
+            "floor": ((left, 0, -1), (0.3, 0.1, 0)),
+            "extra": ((0, 2, 0), (earlier, 3, 1)),
+        },
+    )
+    p = Particle("p", "source", (-0.1, 0, 0), 1e-6, 1000, 1, (4e-15,), 0)
+    q = replace(p, id="a", cell="extra", position=(0, 2.5, 0.5))
+    opts = dict(
+        air_velocity={
+            "source": (3, 1, 0),
+            "floor": (0, 0, 0),
+            "extra": (1, 0, 0),
+        },
+        duration=0.15,
+        device=device,
+    )
+    # Removing q at the open boundary also changes p's index in the batch.
+    opts["boundaries"] = {("extra", 0, 1): "open"}
+    start = MotionState(0.0, (p, q))
+    limits = {"source": 1, "floor": 0, "extra": 1}
+    if left == 0.2:
+        with pytest.raises(ValueError, match="destination capacity"):
+            advance_motion(cluster, start, capacity=limits, **opts)
+        assert start == MotionState(0.0, (p, q))
+        limits["floor"] = 1
+    end = advance_motion(cluster, start, capacity=limits, **opts)
+    assert (end.events[1].kind, end.events[1].time) == ("open", earlier)
+    if left == 0.2:
+        assert end.particles[0].cell == "floor"
+        assert end.events[-1].time == 0.1
+        assert end.events[-1].record.position == (0.2, 0.1, 0)
+    else:
+        assert len(end.events) == 2 and end.particles[0].cell == "source"
+
+
+def test_slide_subnormal_drift_stays_on_wall(trace, device):
+    """A finite drift too slow to reach a patch must not overflow."""
+    cluster = _custom_cluster(
+        trace,
+        {
+            "source": ((0, 0, 0), (1, 1, 1)),
+            "left": ((-1, 0.1, 0), (0, 0.5, 1)),
+        },
+    )
+    p = Particle("p", "source", (0, 0, 0.5), 1e-6, 1000, 1, (4e-15,), 0)
+    end = advance_motion(
+        cluster,
+        MotionState(0.0, (p,)),
+        duration=1,
+        air_velocity=(-1, 1e-320, 0),
+        capacity=1,
+        device=device,
+    )
+    assert end.retained == (("p", 0, -1),)
+    assert len(end.events) == 1 and end.particles[0].cell == "source"
+
+
+def test_slide_rechecks_opening_after_own_corner_crossing(trace, device):
+    """Crossing x first leaves only an edge contact with the old floor."""
+    cluster = _custom_cluster(
+        trace,
+        {
+            "source": ((0, 0, 0), (1, 2, 1)),
+            "floor": ((0, 1, -1), (1, 2, 0)),
+            "next": ((1, 0, 0), (2, 2, 1)),
+        },
+    )
+    p = Particle("p", "source", (0, 0, 0), 1e-6, 1000, 1, (4e-15,), 0)
+    end = advance_motion(
+        cluster,
+        MotionState(0.0, (p,)),
+        duration=1.25,
+        air_velocity=(1, 1, 0),
+        capacity={"source": 1, "floor": 0, "next": 1},
+        device=device,
+    )
+    assert [(e.axis, e.kind, e.destination) for e in end.events] == [
+        (2, "retain", "source"),
+        (0, "cross", "next"),
+    ]
+    assert end.particles[0].position == (1.25, 1.25, 0)
+    assert end.retained == (("p", 2, -1),)

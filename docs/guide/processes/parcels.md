@@ -686,6 +686,12 @@ deposition. In a translating mesh, compare height both above ground and
 relative to the moving cells. Carry the returned state into the next interval
 to preserve contacts and the geometry phase.
 
+During a slide the solver checks the path against both transverse bounds
+of each opening. An event for a different particle leaves that path intact.
+Restarting uses the position stored in the checkpoint. If rounding moves
+that position onto a rim, a grazing path can cross on restart even when
+the uninterrupted path would miss by less than one coordinate spacing.
+
 At a periodic crossing, the source face must overlap the receiving face
 on the opposite side of the domain over a positive area. A particle sliding
 along a wall can wrap at the edge of that overlap. A cell that touches the

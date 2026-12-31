@@ -190,36 +190,39 @@
         {"branch": "event handling", "status": "unresolved", "reason": "First contact with a shared patch while sliding is part of the event algorithm, outside the terminal slip reference."}
       ],
       "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Start the intersection at zero elapsed time."},
         "max": {"status": "reviewed", "reason": "Intersect the time intervals on the two transverse axes."},
         "min": {"status": "reviewed", "reason": "Intersect the time intervals on the two transverse axes."},
         "range": {"status": "reviewed", "reason": "Select tangential coordinates."}
       }
     },
-    "_exact_opening": {
+    "_first_opening": {
       "decisions": [
-        {"branch": "event handling", "status": "unresolved", "reason": "Resolve ambiguous intervals and disjoint openings with indistinguishable entry times under the existing event algorithm."}
+        {"branch": "event handling", "status": "unresolved", "reason": "Select the first sliding contact by time, axis and cell ID before rounding the crossing point."}
       ],
       "calls": {
-        "_patch_interval": {"status": "reviewed", "reason": "Recompute the intersection with exact ratios of the input coordinates and speeds."},
+        "Fraction": {"status": "reviewed", "reason": "Calculate absolute time from the exact binary inputs."},
+        "_patch_interval": {"status": "reviewed", "reason": "Intersect the two tangential time intervals for each shared patch."},
         "float": {"status": "reviewed", "reason": "Return positions and time in the trajectory precision."},
         "map": {"status": "reviewed", "reason": "Convert binary inputs to exact fractions."},
-        "min": {"status": "reviewed", "reason": "Choose the first true entry."},
         "np.array": {"status": "reviewed", "reason": "Construct the crossing point."},
+        "np.finfo": {"status": "reviewed", "reason": "Reject arrivals beyond the finite time range before conversion."},
         "range": {"status": "reviewed", "reason": "Select spatial coordinates."},
         "tuple": {"status": "reviewed", "reason": "Group exact coordinates by axis."}
       }
     },
-    "_first_opening": {
+    "_plan_slides": {
       "decisions": [
-        {"branch": "event handling", "status": "unresolved", "reason": "Select the earliest sliding contact and resolve ties before applying the existing destination rule."}
+        {"branch": "event handling", "status": "unresolved", "reason": "Keep the same sliding path until an event changes that particle's motion."}
       ],
       "calls": {
-        "_patch_interval": {"status": "reviewed", "reason": "Compute time to each shared patch."},
-        "_exact_opening": {"status": "reviewed", "reason": "Recheck nearly touching intervals and order disjoint patches when entry times round together."},
-        "np.any": {"status": "reviewed", "reason": "Detect an empty intersection."},
-        "np.maximum": {"status": "reviewed", "reason": "Intersect lower bounds of tied patches."},
-        "np.minimum": {"status": "reviewed", "reason": "Intersect upper bounds of tied patches."},
-        "np.spacing": {"status": "reviewed", "reason": "Identify close interval endpoints for an exact check."}
+        "_first_opening": {"status": "reviewed", "reason": "Schedule the first sliding intersection or remember the miss."},
+        "blocked.get": {"status": "reviewed", "reason": "Identify the normal velocity components to suppress."},
+        "contacts.append": {"status": "reviewed", "reason": "Include the entry in the global arrival decision."},
+        "enumerate": {"status": "reviewed", "reason": "Associate the stable particle ID with the current batch index."},
+        "openings.get": {"status": "reviewed", "reason": "Reuse the planned contact until this particle changes state."},
+        "range": {"status": "reviewed", "reason": "Select spatial coordinates."},
+        "walls.append": {"status": "reviewed", "reason": "Collect the patches for the current wall."}
       }
     },
     "_advance_to_face": {
@@ -227,18 +230,15 @@
         {"branch": "event handling", "status": "unresolved", "reason": "Prescribed cell and mesh velocities, first arrival, capacity, deterministic ties and open, depositing, periodic or retaining faces need separate event algorithm evidence."}
       ],
       "calls": {
-        "_first_opening": {"status": "reviewed", "reason": "Include sliding arrivals in the next event."},
         "abs": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "arrivals_host.min": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
-        "first_axes.items": {"status": "reviewed", "reason": "Resolve the first arrival for each particle."},
-        "first_axes.setdefault": {"status": "reviewed", "reason": "Keep the first axis for each particle at a simultaneous arrival."},
-        "first_axes.values": {"status": "reviewed", "reason": "Identify the pending axis without advancing near hits on deferred axes."},
         "float": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "hits.append": {"status": "reviewed", "reason": "Add a sliding arrival at the selected time."},
+        "hits.sort": {"status": "reviewed", "reason": "Restore stable particle and axis order for simultaneous events."},
         "max": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "min": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "np.argwhere": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "np.argwhere(arrivals_host <= first + tol).tolist": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
-        "np.clip": {"status": "reviewed", "reason": "Bound the accepted crossing position to its shared patch."},
         "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "np.spacing": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "np.stack": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
@@ -257,6 +257,7 @@
       ],
       "calls": {
         "_destination": {"status": "reviewed", "reason": "Delegate to _destination under the enclosing branch decision."},
+        "int": {"status": "reviewed", "reason": "Identify the wall coordinate for a scheduled contact."},
         "policies.get": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
       }
     },
@@ -288,6 +289,7 @@
         "min": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "next_occupancy.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "occupancy.copy": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "openings.pop": {"status": "reviewed", "reason": "Invalidate the schedule only for the particle undergoing a crossing."},
         "pending.append": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "replace": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
         "tuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
@@ -367,17 +369,15 @@
         "_cross_faces": {"status": "reviewed", "reason": "Delegate to _cross_faces under the enclosing branch decision."},
         "_initial_motion": {"status": "reviewed", "reason": "Delegate to _initial_motion under the enclosing branch decision."},
         "_native_motion": {"status": "reviewed", "reason": "Delegate to _native_motion under the enclosing branch decision."},
+        "_plan_slides": {"status": "reviewed", "reason": "Prepare retained contacts for the next event."},
         "_record_motion": {"status": "reviewed", "reason": "Delegate to _record_motion under the enclosing branch decision."},
         "_relative_velocity": {"status": "reviewed", "reason": "Delegate to _relative_velocity under the enclosing branch decision."},
         "_retained_contacts": {"status": "reviewed", "reason": "Delegate to _retained_contacts under the enclosing branch decision."},
         "_vector": {"status": "reviewed", "reason": "Delegate to _vector under the enclosing branch decision."},
         "_wall_patches": {"status": "reviewed", "reason": "Index openings by oriented face."},
-        "blocked.get": {"status": "reviewed", "reason": "Check for an outward wall contact."},
         "blocked.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "cluster.bounds.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
-        "contacts.append": {"status": "reviewed", "reason": "Check shared patches along the blocked axis."},
         "dict": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
-        "enumerate": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "list": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "live.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "min": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
@@ -385,8 +385,6 @@
         "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "np.isfinite([state.time, duration, temperature, pressure]).all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "np.stack": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
-        "patches.get": {"status": "reviewed", "reason": "Select shared patches for this contact."},
-        "range": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "replace": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
         "sorted": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "tuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}

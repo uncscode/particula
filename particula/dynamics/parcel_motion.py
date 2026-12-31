@@ -228,15 +228,15 @@ def _wall_patches(cluster, boxes):
     for left, right, axis in cluster.faces:
         lo = np.maximum(boxes[left][0], boxes[right][0])
         hi = np.minimum(boxes[left][1], boxes[right][1])
-        patches.setdefault((left, axis, 1), []).append((lo, hi))
-        patches.setdefault((right, axis, -1), []).append((lo, hi))
+        patches.setdefault((left, axis, 1), []).append((lo, hi, right))
+        patches.setdefault((right, axis, -1), []).append((lo, hi, left))
     return patches
 
 
 def _patch_interval(x, velocity, axis, lo, hi):
     """Intersect the time intervals inside both tangential bounds."""
     # A restored contact already on the patch enters at time zero.
-    enter, leave = 0.0, np.inf
+    enter, leave = Fraction(0), np.inf
     for a in range(3):
         if a == axis:
             continue
@@ -252,58 +252,58 @@ def _patch_interval(x, velocity, axis, lo, hi):
     return enter, leave
 
 
-def _exact_opening(x, velocity, axis, patches):
-    """Resolve ambiguous intervals using exact ratios of the binary inputs."""
+def _first_opening(x, velocity, walls, now, finish):
+    """Find the first intersection of a slide with a positive-area patch."""
+    # A rounded time comparison can both invent and lose corner contacts.
+    # Use exact ratios of the binary inputs for this contact only. Convert
+    # back after choosing the first time, axis and destination in that order.
     start = tuple(map(Fraction, x))
     drift = tuple(map(Fraction, velocity))
-    intervals = (
-        _patch_interval(
-            start,
-            drift,
-            axis,
-            tuple(map(Fraction, lo)),
-            tuple(map(Fraction, hi)),
-        )
-        for lo, hi in patches
-    )
-    time = min(
-        (enter for enter, leave in intervals if enter <= leave), default=np.inf
-    )
-    if time == np.inf:
-        return np.inf, None
-    point = np.array([float(start[a] + drift[a] * time) for a in range(3)])
-    return float(time), (point, point)
-
-
-def _first_opening(x, velocity, axis, patches):
-    """Return the earliest entry and the common rim of tied patches."""
-    first, bounds = np.inf, None
-    for lo, hi in patches:
-        time, leave = _patch_interval(x, velocity, axis, lo, hi)
-        patch = lo, hi
-        if time >= leave:
-            # Subtraction and division can round a true corner apart. Use
-            # an exact intersection to recover the rim, never a wider patch.
-            if leave < 0 or time - leave > 8 * np.spacing(time):
-                continue
-            exact, point = _exact_opening(x, velocity, axis, (patch,))
-            if point is not None:
-                time, patch = exact, point
-            elif time > leave:
-                continue
-            # Equal float64 endpoints already count as touching.
-        if time < first:
-            first, bounds = time, patch
-        elif time == first and bounds is not None:
-            # Using the event-time tolerance here could include a later
-            # patch before the trajectory reaches it.
-            bounds = (
-                np.maximum(bounds[0], patch[0]),
-                np.minimum(bounds[1], patch[1]),
+    first = None
+    for axis, patches in walls:
+        for lo, hi, dst in patches:
+            enter, leave = _patch_interval(
+                start,
+                drift,
+                axis,
+                tuple(map(Fraction, lo)),
+                tuple(map(Fraction, hi)),
             )
-    if bounds is not None and np.any(bounds[0] > bounds[1]):
-        return _exact_opening(x, velocity, axis, patches)
-    return first, bounds
+            if enter <= leave:
+                candidate = enter, axis, dst
+                if first is None or candidate < first:
+                    first = candidate
+    if first is None:
+        return None
+    time, axis, dst = first
+    arrival = Fraction(float(now)) + time
+    # A finite subnormal speed can give a travel time larger than float64.
+    if arrival > np.finfo(float).max or float(arrival) > finish:
+        return None
+    point = np.array([float(start[a] + drift[a] * time) for a in range(3)])
+    return float(arrival), axis, dst, point
+
+
+def _plan_slides(
+    keys, live, positions, v, blocked, patches, openings, now, finish
+):
+    """Keep each slide's hit or miss through other particles' events."""
+    contacts = []
+    for i, k in enumerate(keys):
+        walls = []
+        for axis in range(3):
+            sign = blocked.get((k, axis))
+            if sign is not None:
+                v[i, axis] = 0
+                wall = (live[k].cell, axis, sign)
+                if wall in patches:
+                    walls.append((axis, patches[wall]))
+        if walls and k not in openings:
+            openings[k] = _first_opening(positions[k], v[i], walls, now, finish)
+        if openings.get(k) is not None:
+            time, axis, _, _ = openings[k]
+            contacts.append((time, i, axis))
+    return contacts
 
 
 def _advance_to_face(
@@ -327,12 +327,6 @@ def _advance_to_face(
         device=device,
     )
     arrivals_host = times.numpy()
-    openings = {}
-    for i, axis, patches in contacts:
-        time, patch = _first_opening(positions[keys[i]], v[i], axis, patches)
-        if patch is not None:
-            arrivals_host[i, axis] = time
-            openings[i, axis] = patch
     first = float(arrivals_host.min())
     remaining = finish - now
     tol = 16 * np.spacing(max(abs(now), abs(finish), 1.0))
@@ -342,32 +336,38 @@ def _advance_to_face(
     else:
         h = min(first, remaining)
         hits = np.argwhere(arrivals_host <= first + tol).tolist()
+    # A later slide must not join an earlier arrival by tolerance. Use
+    # the scheduled absolute time even after other particles split the step.
+    next_time = finish if h == remaining else now + h
+    for time, i, axis in contacts:
+        if time < next_time:
+            next_time, h, hits = time, time - now, []
+        if time == next_time:
+            hits.append([i, axis])
+    if contacts:
+        hits.sort()
     out = wp.empty(v.shape, **opts)
     wp.launch(displace, v.shape, [pos, vel, h], [out], device=device)
     positions.update(zip(keys, out.numpy(), strict=True))
     # A simultaneous hit can round past the source rim before the first
     # axis is resolved. Bound only overshoot, leaving near hits inside.
-    first_axes = {}
     for i, axis in hits:
-        first_axes.setdefault(i, axis)  # argwhere orders by particle then axis
         x = positions[keys[i]]
         if v[i, axis] > 0:
             x[axis] = min(x[axis], bounds[i, 1, axis])
         else:
             x[axis] = max(x[axis], bounds[i, 0, axis])
-    # Resolve the pending axis and preserve other particles' simultaneous
-    # rim hits. Leave slightly later hits on deferred axes inside.
-    pending_axis = min(first_axes.values(), default=None)
-    for i, axis in first_axes.items():
-        if (i, axis) in openings and (
-            axis == pending_axis or arrivals_host[i, axis] == first
-        ):
-            lo, hi = openings[i, axis]
-            positions[keys[i]] = np.clip(positions[keys[i]], lo, hi)
-    return finish if h == remaining else now + h, hits
+    return next_time, hits
 
 
-def _face_rule(cluster, cell, a, sign, x, boxes, policies):
+def _face_rule(cluster, cell, a, sign, x, boxes, policies, opening=None):
+    if opening is not None and opening[1] == a:
+        # Preserve the destination selected before rounding the contact
+        # point to float64. A nearby patch may contain the rounded point.
+        _, _, dst, point = opening
+        x[:] = point
+        x[a] = boxes[cell][int(sign > 0), a]
+        return dst, x[a], "cross"
     dst, face = _destination(cluster, cell, a, sign, x, boxes)
     kind = "cross"
     if dst is None:
@@ -416,6 +416,7 @@ def _cross_faces(
     events,
     velocity,
     speed,
+    openings=None,
 ):
     # Process one axis at a time. Re-locate corner hits in the new cell.
     axis = min(a for _, a in hits)
@@ -425,10 +426,12 @@ def _cross_faces(
         k = keys[i]
         p = live[k]
         sign = blocked.pop((k, a), 1 if v[i, a] > 0 else -1)
+        # Only this particle's own event invalidates its planned slide.
+        opening = openings.pop(k, None) if openings is not None else None
         x = positions[k]
         x[a] = boxes[p.cell][int(sign > 0), a]
         dst, face, kind = _face_rule(
-            cluster, p.cell, a, sign, x, boxes, policies
+            cluster, p.cell, a, sign, x, boxes, policies, opening
         )
         if kind == "retain":
             blocked[k, a] = sign
@@ -624,6 +627,7 @@ def advance_motion(
     finish = now + duration
     blocked = _retained_contacts(state.retained, live, velocity, mesh, speed)
     patches = _wall_patches(cluster, boxes)
+    openings = {}
     # Accepted right-endpoint crossings update cell membership before restart.
     while live:
         keys = sorted(live)
@@ -633,14 +637,9 @@ def advance_motion(
                 for k in keys
             ]
         )
-        contacts = []
-        for i, k in enumerate(keys):
-            for a in range(3):
-                sign = blocked.get((k, a))
-                if sign is not None:
-                    v[i, a] = 0
-                    wall = (live[k].cell, a, sign)
-                    contacts.append((i, a, patches.get(wall, ())))
+        contacts = _plan_slides(
+            keys, live, positions, v, blocked, patches, openings, now, finish
+        )
         now, hits = _advance_to_face(
             keys, live, positions, boxes, v, now, finish, opts, device, contacts
         )
@@ -663,6 +662,7 @@ def advance_motion(
             events,
             velocity,
             speed,
+            openings,
         )
     result = MotionState(
         finish,
