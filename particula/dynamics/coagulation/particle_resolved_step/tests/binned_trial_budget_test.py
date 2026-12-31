@@ -338,3 +338,175 @@ def test_exact_zero_support_needs_no_pair_scan(mode, monkeypatch):
     )
     assert not pairs.size
     assert rng.bit_generator.state == before
+
+
+@pytest.mark.parametrize(
+    "radii, kernel, maximum",
+    [
+        (
+            [1.1299215053354716, 1.1894713590842856],
+            [
+                [5.281344336033404e-15, 3.0421841414579574e-15],
+                [3.0421841414579574e-15, 7.028325952142594e-15],
+            ],
+            4.7194170979607214e-15,
+        ),
+        (
+            [1.05, 1.10],
+            np.array([[1, 3], [3, 7]]) * 1e-15,
+            1.3100000000000004e-15,
+        ),
+        # Reversing the slot order changes which orientation gives K=4.5.
+        ([1.75, 1.25], [[1.0, 5.0], [3.0, 7.0]], 4.5),
+        ([1.25, 1.75], [[1.0, 5.0], [3.0, 7.0]], 4.5),
+    ],
+)
+def test_nonflat_work_limit(mode, budgets, radii, kernel, maximum):
+    """Use the correctly rounded bilinear maximum at adjacent volumes."""
+    rng = np.random.default_rng(9)
+    before = rng.bit_generator.state
+
+    def sample(volume):
+        method.get_particle_resolved_coagulation_step(
+            np.array(radii),
+            np.array(kernel),
+            np.array([1.0, 2.0]),
+            volume,
+            20.0,
+            rng,
+            algorithm_mode=mode,
+        )
+
+    with pytest.raises(ValueError, match="smaller timestep"):
+        sample(np.nextafter(maximum, 0.0))
+    assert rng.bit_generator.state == before
+    for volume in (maximum, np.nextafter(maximum, np.inf)):
+        sample(volume)
+        events, tests, probabilities = budgets[-1]
+        assert (events, tests) == (1, 20)
+        np.testing.assert_allclose(
+            max(probabilities), maximum / volume, rtol=5e-16
+        )
+        if maximum == 4.5:
+            np.testing.assert_allclose(
+                min(probabilities), 3.5 / volume, rtol=5e-16
+            )
+
+
+@pytest.mark.parametrize(
+    "rate, duration, volume",
+    [
+        (2.0**-1022, 2.0**-54, 2.0**-1074),
+        (2.0**-1021, 2.0**-55, 2.0**-1074),
+        (2.0**1021, 1.0, 2.0**1023),
+    ],
+)
+def test_extreme_scaled_trials(mode, budgets, rate, duration, volume):
+    """K dt / V is 1/4 even if an intermediate overflows or rounds to zero."""
+    rng = np.random.default_rng(9)
+    before = rng.bit_generator.state
+
+    def sample(count):
+        method.get_particle_resolved_coagulation_step(
+            np.linspace(1.1, 1.9, count),
+            np.full((2, 2), rate),
+            np.array([1.0, 2.0]),
+            volume,
+            duration,
+            rng,
+            algorithm_mode=mode,
+        )
+
+    with pytest.raises(ValueError, match="smaller timestep"):
+        sample(82)  # 830.25 > 820
+    assert rng.bit_generator.state == before
+    sample(2)
+    assert budgets[0][:2] == (1, 1)
+    np.testing.assert_array_equal(budgets[0][2], [0.25])
+    sample(10)
+    assert budgets[1][:2] == (45, 12)
+    np.testing.assert_array_equal(budgets[1][2], np.full(12, 45 / 48))
+
+
+def test_single_precision_nodes_use_binary64_weights(mode):
+    """The work check must use the same normalized radii as interpolation."""
+    rng = np.random.default_rng(9)
+    before = rng.bit_generator.state
+    # Interpolation of the float32 inputs in float64 rounds to this value.
+    maximum = 1.2366863585191231e-15
+    with pytest.raises(ValueError, match="smaller timestep"):
+        method.get_particle_resolved_coagulation_step(
+            np.array([1.05, 1.1], dtype=np.float32),
+            np.array([[1.0, 3.0], [3.0, 7.0]]) * 1e-15,
+            np.array([1.0, 2.3], dtype=np.float32),
+            np.nextafter(maximum, 0.0),
+            20.0,
+            rng,
+            algorithm_mode=mode,
+        )
+    assert rng.bit_generator.state == before
+
+
+@pytest.mark.parametrize(
+    "radii, end, seed",
+    [
+        ([1.03125, 1.40625, 1.484375, 1.53125, 1.734375, 1.796875], -1, 9),
+        ([1.015625, 1.125, 1.40625, 1.484375, 1.71875, 1.84375], -2, 2),
+    ],
+)
+def test_normal_inputs_subnormal_intermediate(mode, budgets, radii, end, seed):
+    """All representable rates give just over one expected event."""
+    scale = 2.0**-24
+    kernel = (1.5 + np.spacing(1.5) * np.array([[-4, 0], [0, end]])) * 2.0**-100
+    method.get_particle_resolved_coagulation_step(
+        np.array(radii) * scale,
+        kernel,
+        np.array([1.0, 2.0]) * scale,
+        3.3349431094284216e-308,
+        300000000000001.0 * 2.0**-974,
+        np.random.default_rng(seed),
+        algorithm_mode=mode,
+    )
+    assert budgets[0][:2] == (15, 2)
+    np.testing.assert_allclose(budgets[0][2], 0.5, rtol=2e-15, atol=0)
+
+
+def test_negative_binned_rates_rejected_before_draws(mode):
+    """Mixed signs cannot define collision probabilities."""
+    rng = np.random.default_rng(11)
+    before = rng.bit_generator.state
+    with pytest.raises(ValueError, match="nonnegative"):
+        method.get_particle_resolved_coagulation_step(
+            np.array([1.0, 1.0, 2.0]),
+            np.array([[-1.0, 2.0], [2.0, -1.0]]),
+            np.array([1.0, 2.0]),
+            1.0,
+            0.1,
+            rng,
+            algorithm_mode=mode,
+        )
+    assert rng.bit_generator.state == before
+
+
+def test_scan_excludes_out_of_grid_slots(mode, monkeypatch, budgets):
+    """Known zeros count toward the proposal budget but need no evaluation."""
+    scan = method._tiled_maximum
+    sizes = []
+
+    def record(left, right, evaluate):
+        sizes.append((left.size, right.size))
+        return scan(left, right, evaluate)
+
+    monkeypatch.setattr(method, "_tiled_maximum", record)
+    unit = np.finfo(float).smallest_subnormal
+    method.get_particle_resolved_coagulation_step(
+        np.array([1.1, 1.2, 1.3, 1.4] + [3.0] * 996),
+        unit * np.array([[1.0, 3.0], [3.0, 3.0]]),
+        np.array([1.0, 2.0]),
+        unit * 1e6,
+        1.0,
+        np.random.default_rng(1),
+        algorithm_mode=mode,
+    )
+    assert sizes == [(4, 4)]
+    assert budgets[0][0] == 499500
