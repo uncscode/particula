@@ -287,6 +287,40 @@ def test_prior_cancels_exact_subnormal_group(device):
     )
 
 
+@pytest.mark.parametrize(
+    "counts, multiples, expected",
+    [
+        ([2, 2, 4], [1, 1, 0], 2),
+        ([2] * 100 + [4], [1] * 100 + [0], 51),
+        ([2, 2], [1, 5], 4),
+        ([2], [1], 2),  # 1.5 units rounds to even.
+        ([2, 2, 2], [1, 1, 1], 2),  # 2.5 units also rounds to even.
+    ],
+)
+def test_subnormal_prior_with_fractional_losses(
+    device, counts, multiples, expected
+):
+    """Accumulate half units before rounding the new ledger, for both signs."""
+    unit = 2.0**-1074
+    weights = np.array([counts], dtype=float)
+    prior = np.zeros_like(weights)
+    prior[0, 0] = unit
+    aerosol = _step(_state(weights, prior), device)
+    labels = np.array([multiples]) * unit
+    aerosol.fields["lab.scalar"][:] = labels
+    aerosol.fields["lab.vector"][:] = np.stack((-labels, labels), axis=-1)
+    for rate, units in [(0.0, 1), (np.log(2.0), expected)]:
+        aerosol = _step(aerosol, device, rate)
+        net = units * unit
+        assert_array_equal(
+            aerosol.fields.inventory_changes("lab.scalar")["removal"], [net]
+        )
+        assert_array_equal(
+            aerosol.fields.inventory_changes("lab.vector")["removal"],
+            [[-net, net]],
+        )
+
+
 def test_prior_cancels_uniform_product(device):
     """The shared magnitude still needs its product tail against a prior."""
     x = 2.0**-27
@@ -314,7 +348,9 @@ def test_prior_removal_participates_in_cancellation(device):
     )
 
 
-@pytest.mark.parametrize("fault", ["overflow", "underflow", "lost_tail"])
+@pytest.mark.parametrize(
+    "fault", ["overflow", "underflow", "scaled_underflow", "lost_tail"]
+)
 def test_unrepresentable_signed_removal(device, fault):
     """Reject a bad ledger, preserving native inputs and faulting device work."""
     maximum = np.finfo(float).max
@@ -327,6 +363,9 @@ def test_unrepresentable_signed_removal(device, fault):
         aerosol = _state(
             np.array([[2.0, 2.0, 1.0]]), np.array([[1.0, -1.0, 2.0**-1074]])
         )
+    elif fault == "scaled_underflow":
+        # Even after scaling the products, the final half-unit cannot fit.
+        aerosol = _state(np.ones((1, 1)), np.array([[2.0**-1074]]))
     else:
         # Both products are normal, but their net -2**-1104 is lost
         # even by an unscaled fused product residual.

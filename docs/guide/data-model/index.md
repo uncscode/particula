@@ -545,9 +545,12 @@ storage, an intermediate overflows or product underflow leaves the net
 uncertain at relative tolerance `1e-12`.
 
 General same-sign sums use ordinary float64 arithmetic. Both paths recheck
-a sum that rounds to zero despite nonzero contributions. Subnormal values
-can still have limited relative precision. Each weighted loss and the final
-ledger must be finite. A failed CPU substep leaves the box state unchanged.
+zero and subnormal totals when there are new contributions. For a tiny
+sum of absolute losses and prior removal, Warp can scale the products
+and prior together so fractions of a subnormal unit add up before the
+final rounding. Subnormal values still have limited relative precision.
+Each weighted loss and the final ledger must be finite. A failed CPU
+substep leaves the box state unchanged.
 A [prepared failure](../gpu/prepared.md#evolving-compatibility-and-failure)
 can leave earlier device writes in place. Both paths store each completed
 update in float64, so later cancellations cannot recover precision lost
