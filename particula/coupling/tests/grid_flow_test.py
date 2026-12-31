@@ -301,6 +301,26 @@ def test_deposition_restart_and_escape(tmp_path, device):
         np.testing.assert_allclose(b["escaped"], [3, 3, 0.003, 0.006])
 
 
+def _reversing_run(device, boundaries, nz, dt, start, wind, slip):
+    grid = FlowGrid((2, 1, nz), ((0, 2), (0, 1), (0, 2)), tuple(boundaries))
+    frames = [
+        UniformFlow(velocity, 290, 1e5, 0.005).interval(
+            grid, t, t + dt, DirectionalMixing(), device=device
+        )
+        for t, velocity in [(0, wind), (dt, tuple(-v for v in wind))]
+    ]
+    forcing = GridReplay(grid, frames, "wind reversal")
+    cell = int(start[0]) * nz + int(start[2] * nz / 2)
+    grain = Particle("p", str(cell), start, 1e-6, 1000, 4, (1e-15,), -2)
+    return GridRun(
+        forcing,
+        GAS,
+        np.zeros((2 * nz, 1)),
+        releases=[Release(grain, slip)],
+        device=device,
+    )
+
+
 @pytest.mark.parametrize(
     "outlet, nz, start, wind, contact",
     [
@@ -324,25 +344,9 @@ def test_outlet_at_substep_end(
     """An outlet hit is final even when wind reverses after a restart."""
     boundaries = ["closed"] * 6
     boundaries[2 * outlet : 2 * outlet + 2] = ["open", "open"]
-    grid = FlowGrid((2, 1, nz), ((0, 2), (0, 1), (0, 2)), tuple(boundaries))
-    frames = [
-        UniformFlow(velocity, 290, 1e5, 0.005).interval(
-            grid, t, t + 0.5, DirectionalMixing(), device=device
-        )
-        for t, velocity in [(0, wind), (0.5, tuple(-v for v in wind))]
-    ]
-    forcing = GridReplay(grid, frames, "wind reversal")
-    cell = int(start[0]) * nz + int(start[2] * nz / 2)
-    grain = Particle("p", str(cell), start, 1e-6, 1000, 4, (1e-15,), -2)
 
     def make():
-        return GridRun(
-            forcing,
-            GAS,
-            np.zeros((2 * nz, 1)),
-            releases=[Release(grain, 1.0)],
-            device=device,
-        )
+        return _reversing_run(device, boundaries, nz, 0.5, start, wind, 1.0)
 
     def advance_and_check(run, time):
         assert run.advance() == time
@@ -370,6 +374,82 @@ def test_outlet_at_substep_end(
     restored.restore(path)
     for current in (run, restored):
         advance_and_check(current, 1.0)
+
+
+@pytest.mark.parametrize(
+    "nz, dt, x, z, wind, slip, deposit",
+    [
+        (1, 0.2, 1.76, 1.14, (1.2, 0, 0), 0.7, False),
+        (2, 0.2, 1.76, 1.14, (1.2, 0, 0), 0.7, False),
+        (1, 0.5, 1.45, 1.15, (1.1, 0, 0), 0.3, False),
+        (2, 0.5, 1.45, 1.15, (1.1, 0, 0), 0.3, False),
+        (1, 0.6, 1.22, 1.82, (1.3, 0, 0.3), 0.0, False),
+        (2, 0.2, 1.14, 1.76, (-0.7, 0, 1.2), 0.0, True),
+    ],
+    ids=["coarse", "layer", "coarse-fma", "layer-fma", "closed-lid", "deposit"],
+)
+def test_uninterrupted_contact_time(
+    tmp_path, device, nz, dt, x, z, wind, slip, deposit
+):
+    """Another face reached a few ulps earlier cannot delay absorption."""
+    boundaries = ("closed",) * 5 + ("deposit",) if deposit else OPEN
+
+    def make():
+        return _reversing_run(
+            device, boundaries, nz, dt, (x, 0.5, z), wind, slip
+        )
+
+    run = make()
+    for i in (1, 2):
+        assert run.advance() == i * dt
+        snapshot = run.snapshot()
+        np.testing.assert_array_equal(snapshot["status"], [2 if deposit else 3])
+        np.testing.assert_array_equal(snapshot["event_time"], [dt])
+        assert snapshot["world"][0, 2 if deposit else 0] == 2.0
+        budget = run.budget()
+        payload = [4, -8, 4e-15]
+        np.testing.assert_array_equal(
+            budget["escaped"], 0 if deposit else payload
+        )
+        np.testing.assert_array_equal(
+            budget["deposited"], payload if deposit else 0
+        )
+        np.testing.assert_array_equal(budget["airborne"], 0)
+        if i == 1:
+            path = tmp_path / "decimal.npz"
+            run.checkpoint(path)
+            run = make()
+            run.restore(path)
+
+
+def test_outlet_miss_despite_rounded_position(device):
+    """An arrival after dt can still round to the outlet coordinate."""
+    wind = (np.nextafter(1.0, 0), 0, 0)
+    run = _reversing_run(device, OPEN, 2, 0.5, (1.5, 0.5, 1.15), wind, 0.3)
+    for x in (2.0, 1.5):
+        run.advance()
+        snapshot = run.snapshot()
+        assert snapshot["world"][0, 0] == x
+        np.testing.assert_array_equal(snapshot["status"], [1])
+        np.testing.assert_array_equal(snapshot["event_time"], [-1])
+        np.testing.assert_array_equal(run.budget()["escaped"], 0)
+
+
+@pytest.mark.parametrize("dt", [0.25, 0.5])
+@pytest.mark.parametrize("periodic", [False, True])
+def test_outlet_before_simultaneous_wrap_or_layer(device, dt, periodic):
+    """Keep the incident cell and coordinate for early and endpoint ties."""
+    boundaries = (*OPEN[:4], "periodic", "periodic") if periodic else OPEN
+    z = 0.25 if periodic else 1.25
+    run = _reversing_run(
+        device, boundaries, 2, dt, (1.75, 0.5, z), (1, 0, 0), 1.0
+    )
+    run.advance()
+    snapshot = run.snapshot()
+    np.testing.assert_array_equal(snapshot["event_time"], [0.25])
+    np.testing.assert_array_equal(snapshot["world"], [[2, 0.5, z - 0.25]])
+    np.testing.assert_array_equal(snapshot["cells"], [2 if periodic else 3])
+    np.testing.assert_array_equal(run.budget()["escaped"], [4, -8, 4e-15])
 
 
 def test_earlier_bed_contact_precedes_outlet(device):

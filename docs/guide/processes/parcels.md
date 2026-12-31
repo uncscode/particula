@@ -881,11 +881,18 @@ identity and payload at the bed and counts toward `run.budget()["deposited"]`.
 For gridded gases and bins the same floor acts like a closed face, so even
 vertical mixing removes nothing through it.
 
-A resolved grain escapes when it reaches an open outlet, even if it reaches
-an internal cell face or a closed wall at the same substep endpoint.
-Check `run.snapshot()["event_time"]` for the contact time in seconds.
-The grain's count, charge and material masses stay in
-`run.budget()["escaped"]` if the wind reverses.
+A resolved grain escapes at an open outlet and deposits at a collecting
+face. Check `run.snapshot()["event_time"]` for the contact time in seconds.
+If the grain reaches an internal, closed or periodic face at the same
+computed time, the snapshot records the cell it came from and the position
+before any wrap. A wind reversal leaves the grain's count, charge and
+material masses in the original `escaped` or `deposited` budget.
+
+Within a substep, crossing another layer leaves the computed outlet time
+unchanged. Each new substep starts from the stored position, so changing
+the step schedule can affect borderline arrivals through rounding. A
+position can round to the outlet even when the computed arrival falls
+after the substep. Use the recorded fate to check for escape.
 
 `forcing.save(path)` writes versioned gridded forcing for
 `FlowFactory().get_strategy("grid_replay", {"path": path})`. It retains
