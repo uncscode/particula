@@ -19,7 +19,10 @@ from particula.dynamics.condensation.species_mapping import (
 from particula.dynamics.condensation.statistical_condensation import (
     StatisticalCondensationLayout,
 )
-from particula.particles import StatisticalParticleData
+from particula.particles import (
+    StatisticalParticleData,
+    StatisticalParticleTransport,
+)
 from particula.particles.tests.statistical_capability_matrix_test import (
     _make_condensation_strategy,
     _make_statistical_aerosol,
@@ -110,7 +113,8 @@ def _get_particle_growth(state, intervals=1):
     return MassCondensation(strategy, statistical_flank_intervals=intervals)
 
 
-def test_nonlinear_mixing_retains_reactant_covariance():
+@pytest.mark.parametrize("detach", [False, True])
+def test_nonlinear_mixing_retains_reactant_covariance(detach):
     """A+B production depends on mean A times B within each member."""
     state, process = _get_mixed_bulk()
     _, nodes = StatisticalCondensationLayout.from_particles(
@@ -136,6 +140,12 @@ def test_nonlinear_mixing_retains_reactant_covariance():
         state.particles, quadrature="subgroup"
     )
     assert initial_rate(averaged) > 1.001 * product_rate
+    if detach:
+        session = StatisticalParticleTransport.from_populations(state.particles)
+        detached = session.to_statistical_particles(0)
+        state.particles = replace(
+            state.particles, boxes=(detached.boxes[0], state.particles.boxes[1])
+        )
     duration = 1e-8
     process.execute(state, duration)
     np.testing.assert_allclose(

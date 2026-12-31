@@ -443,6 +443,15 @@ regrouping changes which subgroups share a row, so their integrated
 distributions survive repeated regrouping to floating-point precision. Error
 introduced by the initial fit is still present.
 
+Use `pair.to_statistical_particles(1)` to detach the receiver for further
+calculations. The independent population keeps the session's dry species
+order and all distinct fitted compositions within each subgroup. Match
+material inputs such as CCN hygroscopicities to that order. To check the
+transfer, compare `species_by_fraction` from `get_distributions` on parcel 1
+of the session and box 0 of the detached population using the same cutoffs.
+Total species masses alone cannot reveal a change in how salt, for example,
+is distributed across particles.
+
 When new subgroups arrive, the receiver packs them by charge, wet size class,
 dominant dry material and dry representative diameter. Two wet size boundaries
 are 2 and 100 µm for water-bearing subgroups. Each mapped row admits at most

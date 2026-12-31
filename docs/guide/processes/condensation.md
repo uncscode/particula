@@ -1208,12 +1208,16 @@ evaporation at `min_step` without retiring nodes. Set
 `statistical_flank_intervals` to subdivide each original flank into
 equal-number intervals before evaluating transfer at sharp dry evaporation
 fronts. Compare survivor counts at increasing resolutions for such cases. A
-finer setting costs more evaluations and storage. By default, fitted subgroups
-use rank-coarsened subgroup-level quadrature (at most 3 nodes per subgroup,
-preserving conditional chemistry slopes along both triangle flanks).
+finer setting costs more evaluations and storage. When standalone condensation
+first decodes a compact fit, its default quadrature averages the chemistry
+ranks within each subgroup while preserving the slopes along both triangle
+flanks. This uses at most three nodes per subgroup before refinement.
 
 After a parcel exchange, use `transport.to_statistical_particles(parcel)` to
 obtain an independently owned population for each parcel's forcing.
+Detachment retains all distinct fitted chemistry ranks, up to nine per
+subgroup. Condensation reuses these flanks, so it can require more storage
+and rate evaluations at the same core and buffer row capacities.
 [GPU support](../gpu/support.md#fixed-step-statistical-condensation) covers
 device binding, fixed-four stepping, and restart. For adaptive integration,
 see [Statistical particles in an adaptive box](numerical-integration.md#statistical-particles-in-an-adaptive-box).
