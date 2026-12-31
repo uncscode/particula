@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 from dataclasses import dataclass, replace
+from math import fsum
 from numbers import Real
 
 import numpy as np
@@ -294,6 +295,18 @@ def _retain_donor(box, packet, fraction):
     return box
 
 
+def _combine_flank(mass, parts, draws, original):
+    """Sum compatible fragments once, retaining the first diagnostic budget."""
+    if len(parts) == 1:
+        counts, total = parts[0]
+        return mass, counts, total, draws, original
+    # A running sum can move a reunited count across the binomial gate.
+    # Sum the physical totals independently of the two shape endpoints.
+    counts, totals = zip(*parts, strict=True)
+    left, right = zip(*counts, strict=True)
+    return mass, np.array([fsum(left), fsum(right)]), fsum(totals), draws, None
+
+
 def _receiver(particles, packets, index, weights):
     """Keep local rows and map incoming shapes by wet mass, without redraws.
 
@@ -339,22 +352,14 @@ def _receiver(particles, packets, index, weights):
             count = nodes * scale * weights[source]
             total = nodes.sum() * scale * weights[source]
             if key in edges:
-                _, prior, prior_total, draws, _ = edges[key]
-                edges[key] = (
-                    mass,
-                    prior + count,
-                    prior_total + total,
-                    draws,
-                    None,
-                )
+                edges[key][1].append((count, total))
             else:
                 original = (
                     nodes if source == index and weights[source] == 1 else None
                 )
                 edges[key] = (
                     mass,
-                    count,
-                    total,
+                    [(count, total)],
                     packet["draws"][edge],
                     original,
                 )
@@ -376,7 +381,7 @@ def _receiver(particles, packets, index, weights):
         )
         return box
     edge_masses, edge_counts, totals, edge_draws, originals = zip(
-        *edges.values(), strict=True
+        *(_combine_flank(*edge) for edge in edges.values()), strict=True
     )
     masses, counts = np.array(edge_masses), np.array(edge_counts)
     totals = np.array(totals)

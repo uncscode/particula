@@ -6,6 +6,7 @@
   "imports": [
     "from copy import deepcopy",
     "from dataclasses import dataclass, replace",
+    "from math import fsum",
     "from numbers import Real",
     "from particula._citation_guard import seen_marks",
     "from particula._cpu_batch import duration",
@@ -179,6 +180,17 @@
         "np.array_equal": {"status": "reviewed", "reason": "Keep the original split when scaling alone preserves each physical total."}
       }
     },
+    "_combine_flank": {
+      "decisions": [
+        {"branch": "reunion", "reason": "Reduce fragments that already match in origin, mass, charge and resolution. Retain the first diagnostic budget and preserve a single local split unchanged.", "status": "no-independent-claim"}
+      ],
+      "calls": {
+        "fsum": {"status": "reviewed", "reason": "Sum physical totals and both endpoint contributions independently to avoid accumulating rounding errors."},
+        "len": {"status": "reviewed", "reason": "Detect a single unmerged contribution."},
+        "np.array": {"status": "reviewed", "reason": "Store the two endpoint sums."},
+        "zip": {"status": "reviewed", "reason": "Group like quantities across compatible fragments."}
+      }
+    },
     "_receiver": {
       "decisions": [
         {"branch": "local or empty", "reason": "Scale a retained donor, or construct an empty receiver if no shapes remain.", "scope": "particle.statistical.exchange.network", "status": "pending"},
@@ -187,6 +199,7 @@
       "calls": {
         "(masses.sum(2) * counts).sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
         "ValueError": {"status": "reviewed", "reason": "Reject unsupported or invalid input."},
+        "_combine_flank": {"status": "reviewed", "reason": "Combine each set of matching fragments after collecting all donors."},
         "_daughter_rows": {"status": "reviewed", "reason": "Assign incoming shapes to rows by wet mass without evaluating a collision rate."},
         "_get_shape_packet": {"status": "reviewed", "reason": "Pack the transported endpoint masses and counts."},
         "_group_products": {"status": "reviewed", "reason": "Coalesce equivalent incoming shapes for row placement."},
@@ -200,6 +213,7 @@
         "deepcopy": {"status": "reviewed", "reason": "Detach mutable arrays from the source."},
         "dict": {"status": "reviewed", "reason": "Collect fields or identities."},
         "edges.values": {"status": "reviewed", "reason": "Collect or access named fields, options or candidate values."},
+        "edges[key][1].append": {"status": "reviewed", "reason": "Keep each contribution until all fragments of this flank are available."},
         "enumerate": {"status": "reviewed", "reason": "Index or traverse aligned data."},
         "int": {"status": "reviewed", "reason": "Convert a scalar for the local calculation or check."},
         "len": {"status": "reviewed", "reason": "Index or traverse aligned data."},

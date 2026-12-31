@@ -1,6 +1,7 @@
 """Independent budgets, replay and failure boundaries for statistical cycles."""
 
 from dataclasses import replace
+from fractions import Fraction
 
 import numpy as np
 import pytest
@@ -117,6 +118,61 @@ def test_closed_network(device):
         pools.counts, expected @ ions.counts, rtol=2e-14, atol=0
     )
     assert all(len(box.weight) == 1 for box in result.boxes)
+
+
+@pytest.mark.parametrize("device", ["numpy", "cpu", "cuda:0"])
+@pytest.mark.parametrize(
+    "boxes,count", [(5, 179.0), (6, 107.0), (5, np.nextafter(179.0, 0.0))]
+)
+def test_reunited_flank_binomial_loss(device, boxes, count):
+    """Reuniting all fragments preserves both integers and their neighbors."""
+    occupied = np.eye(boxes, 1)
+    resolved = ParticleData(
+        masses=occupied[:, :, None] * np.array([1e-18, 0.2e-18]),
+        population=occupied * count,
+        charge=-occupied,
+        density=np.array([1500.0, 1000.0]),
+        volume=np.ones(boxes),
+        distribution_type="particle_resolved",
+    )
+    particles = StatisticalParticleData.from_resolved(
+        resolved, species=("org",), water_index=1, capacity=1, buffer_capacity=0
+    )
+    original = particles.copy()
+    others = range(1, boxes)
+    StatisticalExchange(tuple((0, i, 1 / boxes) for i in others)).apply(
+        particles, 1.0
+    )
+    # Add the actual binary64 fragments as exact rationals, rounding once.
+    split = get_loss_layout(particles)
+    expected = float(
+        sum(Fraction(split.box_arrays(i)[1][0]) for i in range(boxes))
+    )
+    assert expected == count
+    reunion = StatisticalExchange(tuple((i, 0, 1.0) for i in others))
+    if device == "numpy":
+        reunion.apply(particles, 1.0)
+    else:
+        if device.startswith("cuda") and not wp.is_cuda_available():
+            pytest.skip("CUDA unavailable")
+        owner = WarpStatisticalExchange(
+            particles, reunion, device=device, time_step=1
+        )
+        owner.step()
+        wp.synchronize_device(device)
+        particles, _ = owner.snapshot()
+    _check_transport(original, particles, np.eye(boxes))
+    np.testing.assert_array_equal(
+        get_loss_layout(particles).box_arrays(0)[1], [expected]
+    )
+    loss = Dilution(DilutionStrategy(0.05), statistical_survival="binomial")
+    if expected.is_integer():
+        loss.execute(_build_test_aerosol(particles), 1.0)
+        assert particles.boxes[0].rng[1] == expected
+    else:
+        with pytest.raises(ValueError, match="integral cohort counts"):
+            loss.execute(_build_test_aerosol(particles), 1.0)
+        assert all(box.rng[1] == 0 for box in particles.boxes)
 
 
 def _full_receiver(weight, donor=(2.0, 4.0)):
