@@ -15,7 +15,8 @@ stage updates before writing to caller-owned arrays.
 
 Coupled strategies project uniform horizontal electric drift and settling
 onto absorbing walls. They use signed charge numbers from the current
-particle data. Only the separate charged strategy includes image forces.
+particle data. Only the separate charged strategy uses a heuristic
+image multiplier.
 
 References:
     Crump, J. G., & Seinfeld, J. H. (1981). Turbulent deposition and
@@ -23,6 +24,7 @@ References:
     shape. Journal of Aerosol Science, 12(5), 405–415.
 """
 
+import warnings
 from abc import ABC, abstractmethod
 from typing import Callable, Tuple, Union, cast
 
@@ -38,6 +40,7 @@ from particula.dynamics.properties.wall_loss_coefficient import (
     get_cylindrical_wall_loss_coefficient,
     get_rectangle_wall_loss_coefficient,
     get_rectangle_wall_loss_coefficient_via_system_state,
+    get_spherical_wall_loss_coefficient,
     get_spherical_wall_loss_coefficient_via_system_state,
 )
 from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity
@@ -506,6 +509,16 @@ class SphericalWallLossStrategy(WallLossStrategy):
 class ChargedWallLossStrategy(WallLossStrategy):
     """Wall loss strategy with electrostatic effects.
 
+    The image multiplier uses a particle-pair contact energy. Its validity
+    for deposition is unestablished, especially at high charge or small
+    radius. McMurry and Rader (1985), Eqs. (4)–(5), distinguish image
+    attraction and field drift and omit image forces from their chamber
+    calculation. Their results do not validate this multiplier.
+
+    CPU evaluations warn when the enhanced diffusion-only film speed
+    exceeds the incident flux per unit concentration of a Maxwellian.
+    This diagnostic leaves the coefficient unchanged. Warp does not warn.
+
     Like Warp ``mode="charged"``, this adds signed no-slip Stokes drift to
     the image-enhanced neutral coefficient. At fixed temperature the drift
     is independent of pressure. Diffusion and settling still depend on
@@ -520,7 +533,7 @@ class ChargedWallLossStrategy(WallLossStrategy):
     References:
         McMurry, P. H., & Rader, D. J. (1985). Aerosol wall losses in
         electrically charged chambers. Aerosol Science and Technology, 4(3),
-        249–268.
+        249–268. https://doi.org/10.1080/02786828508959054
         Lai, A. C. K., & Nazaroff, W. W. (2000). Modeling indoor particle
         deposition from turbulent flow onto smooth surfaces. J. Aerosol Sci.,
         31(4), 463–476.
@@ -644,49 +657,41 @@ class ChargedWallLossStrategy(WallLossStrategy):
         return 1.0
 
     @unqualified
-    def _neutral_coefficient(
+    def _neutral_transport(
         self,
         particle_radius: NDArray[np.float64],
         particle_density: NDArray[np.float64],
         temperature: float,
         pressure: float,
-    ) -> NDArray[np.float64]:
-        """Return neutral wall loss coefficient for configured geometry.
-
-        Args:
-            particle_radius: Particle radii in meters.
-            particle_density: Particle densities in kg/m³.
-            temperature: Gas temperature in kelvin.
-            pressure: Gas pressure in pascals.
-
-        Returns:
-            Neutral wall loss coefficient in 1/s for each particle size.
-        """
-        if self.chamber_geometry == "spherical":
-            return np.asarray(
-                get_spherical_wall_loss_coefficient_via_system_state(
-                    shape_factor=self.shape_factor,
-                    wall_eddy_diffusivity=self.wall_eddy_diffusivity,
-                    particle_radius=particle_radius,
-                    particle_density=particle_density,
-                    temperature=temperature,
-                    pressure=pressure,
-                    chamber_radius=float(cast(float, self.chamber_radius)),
-                )
-            )
-        return np.asarray(
-            get_rectangle_wall_loss_coefficient_via_system_state(
-                shape_factor=self.shape_factor,
-                wall_eddy_diffusivity=self.wall_eddy_diffusivity,
-                particle_radius=particle_radius,
-                particle_density=particle_density,
-                temperature=temperature,
-                pressure=pressure,
-                chamber_dimensions=cast(
-                    Tuple[float, float, float], self.chamber_dimensions
-                ),
-            )
+    ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+        """Return neutral loss [s⁻¹] and its Brownian diffusivity [m²/s]."""
+        diffusion = get_diffusion_coefficient_via_system_state(
+            particle_radius=particle_radius,
+            temperature=temperature,
+            pressure=pressure,
         )
+        settling = get_particle_settling_velocity_via_system_state(
+            shape_factor=self.shape_factor,
+            particle_radius=particle_radius,
+            particle_density=particle_density,
+            temperature=temperature,
+            pressure=pressure,
+        )
+        if self.chamber_geometry == "spherical":
+            neutral = get_spherical_wall_loss_coefficient(
+                self.wall_eddy_diffusivity,
+                diffusion,
+                settling,
+                cast(float, self.chamber_radius),
+            )
+        else:
+            neutral = get_rectangle_wall_loss_coefficient(
+                self.wall_eddy_diffusivity,
+                diffusion,
+                settling,
+                cast(Tuple[float, float, float], self.chamber_dimensions),
+            )
+        return np.asarray(neutral), np.asarray(diffusion)
 
     def _electrostatic_factor(
         self,
@@ -694,11 +699,10 @@ class ChargedWallLossStrategy(WallLossStrategy):
         particle_charge: NDArray[np.float64],
         temperature: float,
     ) -> NDArray[np.float64]:
-        """Compute electrostatic enhancement factor.
+        """Return the heuristic image multiplier, including at zero field.
 
-        Applies image-charge-derived enhancement based on particle charge.
-        Returns ones when charge is zero so the strategy reduces to neutral
-        even if ``wall_potential`` is zero.
+        Exponentiate the absolute self-pair contact energy in thermal units,
+        capped at 50 for numerical reasons. Zero charge gives exactly one.
 
         Args:
             particle_radius: Particle radii in meters.
@@ -710,17 +714,18 @@ class ChargedWallLossStrategy(WallLossStrategy):
         """
         if not np.any(particle_charge):
             return np.ones_like(particle_radius, dtype=np.float64)
+        # The rate helper also accepts scalar inputs. A zero-dimensional
+        # radius must use the scalar branch of the pair-potential helper.
+        radius = np.asarray(particle_radius)
         phi_raw = np.asarray(
             _unobserved_potential(
-                particle_radius=particle_radius,
+                particle_radius=radius[()] if radius.ndim == 0 else radius,
                 charge=particle_charge,
                 temperature=temperature,
             )
         )
         phi = phi_raw.diagonal() if phi_raw.ndim == 2 else phi_raw
-        phi = np.abs(phi)
-        phi_clipped = np.clip(phi, -50.0, 50.0)
-        factor = np.exp(phi_clipped)
+        factor = np.exp(np.minimum(np.abs(phi), 50.0))
         return np.where(particle_charge == 0, 1.0, factor)
 
     def _resolve_electric_field(self) -> float:
@@ -825,6 +830,10 @@ class ChargedWallLossStrategy(WallLossStrategy):
 
         Returns:
             Wall loss coefficient in 1/s as a scalar or array.
+
+        Warns:
+            RuntimeWarning: If the image multiplier takes diffusion above
+                the one-sided thermal flux benchmark.
         """
         return _native.coefficient(self, particle, temperature, pressure)
 
@@ -850,28 +859,12 @@ class ChargedWallLossStrategy(WallLossStrategy):
         Returns:
             Wall loss coefficient in 1/s for each particle.
         """
-        charge_array = np.zeros_like(particle_radius, dtype=np.float64)
-        neutral = self._neutral_coefficient(
-            particle_radius=particle_radius,
-            particle_density=particle_density,
-            temperature=temperature,
-            pressure=pressure,
-        )
-        electrostatic_factor = self._electrostatic_factor(
-            particle_radius=particle_radius,
-            particle_charge=charge_array,
-            temperature=temperature,
-        )
-        drift_term = self._drift_term(
-            particle_radius=particle_radius,
-            particle_charge=charge_array,
-            temperature=temperature,
-            pressure=pressure,
-        )
-        return self._combine_coefficients(
-            neutral=neutral,
-            electrostatic_factor=electrostatic_factor,
-            drift_term=drift_term,
+        return self.compute_coefficient_from_arrays(
+            particle_radius,
+            particle_density,
+            np.zeros_like(particle_radius, dtype=np.float64),
+            temperature,
+            pressure,
         )
 
     def compute_coefficient_from_arrays(
@@ -887,6 +880,10 @@ class ChargedWallLossStrategy(WallLossStrategy):
         Public method for computing coefficients with explicit charge arrays,
         useful for rate helpers and direct calculations without cached state.
 
+        A RuntimeWarning flags enhanced diffusion above the one-sided
+        thermal flux benchmark, independently of settling and field drift.
+        Smaller enhancements can also be physically inaccurate.
+
         Args:
             particle_radius: Particle radii in meters.
             particle_density: Particle densities in kg/m³.
@@ -897,7 +894,7 @@ class ChargedWallLossStrategy(WallLossStrategy):
         Returns:
             Wall loss coefficient in 1/s for each particle.
         """
-        neutral = self._neutral_coefficient(
+        neutral, diffusion = self._neutral_transport(
             particle_radius=particle_radius,
             particle_density=particle_density,
             temperature=temperature,
@@ -908,6 +905,30 @@ class ChargedWallLossStrategy(WallLossStrategy):
             particle_charge=particle_charge,
             temperature=temperature,
         )
+        if np.any(electrostatic_factor > 1):
+            # Compare the diffusion-only film speed with the positive normal
+            # moment of a Maxwellian. Neither settling nor applied drift is
+            # part of this scale check. It does not cap the coefficient.
+            mass = (
+                (4 * np.pi / 3)
+                * np.asarray(particle_radius, dtype=np.float64) ** 3
+                * particle_density
+            )
+            film = 2 * np.sqrt(self.wall_eddy_diffusivity * diffusion) / np.pi
+            # Cross-multiply to avoid dividing by a zero-density bin.
+            thermal = np.sqrt(BOLTZMANN_CONSTANT * temperature / (2 * np.pi))
+            if np.any(
+                (electrostatic_factor > 1)
+                & (film * electrostatic_factor * np.sqrt(mass) > thermal)
+            ):
+                warnings.warn(
+                    "Charged wall loss image multiplier raises the diffusion "
+                    "estimate above the one-sided thermal flux. The multiplier "
+                    "is unvalidated in this regime. Check the wall model "
+                    "before interpreting the returned loss.",
+                    RuntimeWarning,
+                    stacklevel=2,
+                )
         drift_term = self._drift_term(
             particle_radius=particle_radius,
             particle_charge=particle_charge,

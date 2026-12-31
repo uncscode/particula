@@ -144,6 +144,10 @@ and 22.6 at 10132.5 Pa. These factors apply only to drift speed. Diffusion
 and settling can still change the total loss with pressure.
 
 Image-charge enhancement is active even when `wall_potential` is zero.
+The [image multiplier](../../processes/wall-loss.md#check-the-image-multiplier-before-using-a-loss-rate)
+can give unrealistic losses for small or highly charged particles. Warp
+uses the same expression without the CPU thermal flux warning. Check the
+range of sizes and charges reached during the run.
 Zero-charge slots retain the exact neutral coefficient and RNG path even
 when the charged configuration supplies nonzero potential or electric field.
 
