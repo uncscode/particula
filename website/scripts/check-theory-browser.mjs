@@ -19,6 +19,70 @@ const { routes, reason } = selectTheoryRoutes(
 console.log(`Checking ${routes.length}/${all.length} Theory pages at both widths (${reason})`);
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE });
 
+async function checkDrawerFocus(page) {
+  const menu = page.locator('.navigation-toggle');
+  const drawer = page.locator('.navigation-drawer');
+  const pdf = page.locator('main #downloads a[href$=".pdf"]').first();
+  const press = key => page.keyboard.press(key);
+  async function checkFocus(target = page.locator(':focus')) {
+    const { visible, label } = await target.evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      return {
+        visible: el.matches(':focus-visible') && el.contains(hit),
+        label: el.getAttribute('aria-label') || el.innerText.slice(0, 60),
+      };
+    });
+    assert.ok(visible, `Expected unobscured keyboard focus on ${label}`);
+  }
+  async function open() {
+    await menu.focus();
+    await press('Space');
+    await page.locator('.navigation-toggle[aria-expanded="true"]').waitFor();
+    await press('Tab');
+    await checkFocus(drawer.locator('.drawer-close'));
+  }
+
+  await page.goto(origin + '/theory/');
+  await open();
+  // Follow the real tab order, including the scrollable links and header controls.
+  for (let i = 0; i < 100; i++) {
+    await press('Tab');
+    await checkFocus();
+    if (await pdf.evaluate(el => el.matches(':focus'))) break;
+  }
+  await checkFocus(pdf);
+  assert.ok(await drawer.isHidden());
+  await press('Shift+Tab');
+  await checkFocus();
+
+  await open();
+  await press('Shift+Tab');
+  await checkFocus(menu);
+  await press('Shift+Tab');
+  await checkFocus();
+  assert.ok(await drawer.isHidden());
+  for (const key of ['Escape', 'Enter']) {
+    await open();
+    await press(key);
+    await checkFocus(menu);
+    assert.ok(await drawer.isHidden());
+  }
+
+  await page.setViewportSize({ width: 1280, height: 840 });
+  await open();
+  await pdf.focus();
+  await checkFocus(pdf);
+  assert.ok(await drawer.isVisible(), 'Wide navigation sits beside the article');
+  await page.setViewportSize({ width: 1024, height: 840 });
+  await page.locator('.navigation-toggle[aria-expanded="false"]').waitFor();
+  assert.ok(await drawer.isHidden());
+  await checkFocus(pdf);
+  assert.equal(await page.evaluate(() => localStorage.getItem('particula:sidebar-collapsed')), 'false');
+  await page.setViewportSize({ width: 360, height: 840 });
+  await checkFocus(pdf);
+}
+
 async function checkDisplayInk(page) {
   // A font-independent descender paints just past the SVG's fractional edge.
   // Exercise the built styles without depending on any particular formula.
@@ -269,6 +333,7 @@ try {
       return route.fulfill({ path });
     });
 
+    if (width === 360) await checkDrawerFocus(page);
     // The theme picker is visible in the desktop header.
     if (width === 1280) await checkPrintThemes(page);
     for (const path of routes) {
