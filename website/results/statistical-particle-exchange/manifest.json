@@ -1,20 +1,20 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 3.121834971010685,
-  "package_source_sha256": "98bc006437dc2685c8f16245f0d7a5e0219b3c74ba5db7d3668ea43a9a57cfc9",
-  "scientific_source_sha256": "fcdb3a21b2dd5ea0747d9ec6e46d735e0f2abee393828b717218a8bfd02b769d",
+  "elapsed_seconds": 3.28636078001,
+  "package_source_sha256": "ac36518222d34c2938bbfcd08ddcb2616ebe6d1f7bee973fb087fd57cc5b0147",
+  "scientific_source_sha256": "97c0b2018c8532bdadaf5234c716fd3fffd5bd79fad7548d2f4f7904981c1d86",
   "input_sha256": {
-    "particula/particles/statistical_exchange.py": "01885bdef7e1d0b056a6217ca0786f676364ac24ee611938c6b656aeffef82c3",
+    "particula/particles/statistical_exchange.py": "bb07b8e85488408bbf229cc8d479e11ed1b722f6fc6f8d9ff226e93aa2581598",
     "particula/execution/statistical_coupling.py": "e00ca32e61b3cef34fcbd157f4505cab9ae13c025ab101d700b47adb432d9c21",
     "particula/particles/statistical_particle_data.py": "b7d48fb1305cfb13f3e33791dd518c9b4c653e459e7a2a43b59180c1996d46dd"
   },
   "example": "statistical-particle-exchange",
-  "fingerprint": "a1f46b6c7ab2d9cab00c7f68ebc38cbe854599e0b62ebfaded2211188b36caf2",
+  "fingerprint": "55c9046954b7cb54a00410e9b3fcaf3d549538c0b9137a157bedb84b9c126468",
   "source": "docs/studies/tutorials/building-an-aerosol/statistical_particle_exchange.py",
-  "revision": "28112674d2334b25de9e17866e81c29d7f15895b",
+  "revision": "ae253bd55013ead02af2d3ce514296ab000eec9b",
   "package_dirty": false,
-  "executed_at": "2026-12-31T23:12:36.541615+00:00",
+  "executed_at": "2026-12-31T23:36:35.405387+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
@@ -46,5 +46,5 @@
     "data.json": "592ae4c013f5a82d4ddf532414061e2d96761c2ceef6175ce83201dbe10934f4",
     "figure-5-1.png": "d31fb4bbae3101c72e30ffbf7ec9f8552748225344b0f9fe754ece956f75e7c8"
   },
-  "simulation_fingerprint": "d1a60c46158869f9d86546c9e6b77d14a2341f81bc222f912b03441d7bbd2c0a"
+  "simulation_fingerprint": "1d8a8ff569bed9cac5da89c2cb0075c2b6c23d74d1806d192189c941b0fdc6e1"
 }
