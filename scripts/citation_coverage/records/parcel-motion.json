@@ -172,11 +172,34 @@
         "type": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
       }
     },
+    "_wall_patches": {
+      "decisions": [
+        {"branch": "geometry", "status": "no-independent-claim", "reason": "Index the existing positive-area shared faces for both directions of travel."}
+      ],
+      "calls": {
+        "np.maximum": {"status": "reviewed", "reason": "Intersect the lower bounds of the two cells."},
+        "np.minimum": {"status": "reviewed", "reason": "Intersect the upper bounds of the two cells."},
+        "patches.setdefault": {"status": "reviewed", "reason": "Group patches by wall and side."},
+        "patches.setdefault((left, axis, 1), []).append": {"status": "reviewed", "reason": "Store the patch for positive travel."},
+        "patches.setdefault((right, axis, -1), []).append": {"status": "reviewed", "reason": "Store the patch for negative travel."}
+      }
+    },
+    "_patch_entry": {
+      "decisions": [
+        {"branch": "event handling", "status": "unresolved", "reason": "First contact with a shared patch while sliding is part of the event algorithm, outside the terminal slip reference."}
+      ],
+      "calls": {
+        "max": {"status": "reviewed", "reason": "Intersect the time intervals on the two transverse axes."},
+        "min": {"status": "reviewed", "reason": "Intersect the time intervals on the two transverse axes."},
+        "range": {"status": "reviewed", "reason": "Select tangential coordinates."}
+      }
+    },
     "_advance_to_face": {
       "decisions": [
         {"branch": "event handling", "status": "unresolved", "reason": "Prescribed cell and mesh velocities, first arrival, capacity, deterministic ties and open, depositing, periodic or retaining faces need separate event algorithm evidence."}
       ],
       "calls": {
+        "_patch_entry": {"status": "reviewed", "reason": "Include sliding arrivals in the next event."},
         "abs": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "arrivals_host.min": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "float": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
@@ -184,6 +207,7 @@
         "min": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "np.argwhere": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "np.argwhere(arrivals_host <= first + tol).tolist": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "np.clip": {"status": "reviewed", "reason": "Bound the accepted crossing position to its shared patch."},
         "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "np.spacing": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "np.stack": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
@@ -227,6 +251,7 @@
         "_relative_velocity": {"status": "reviewed", "reason": "Delegate to _relative_velocity under the enclosing branch decision."},
         "_update_wall_contacts": {"status": "reviewed", "reason": "Delegate to _update_wall_contacts under the enclosing branch decision."},
         "any": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "blocked.pop": {"status": "reviewed", "reason": "Release the sliding contact and recover its outward sign."},
         "events.append": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "int": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "min": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
@@ -315,8 +340,11 @@
         "_relative_velocity": {"status": "reviewed", "reason": "Delegate to _relative_velocity under the enclosing branch decision."},
         "_retained_contacts": {"status": "reviewed", "reason": "Delegate to _retained_contacts under the enclosing branch decision."},
         "_vector": {"status": "reviewed", "reason": "Delegate to _vector under the enclosing branch decision."},
+        "_wall_patches": {"status": "reviewed", "reason": "Index openings by oriented face."},
+        "blocked.get": {"status": "reviewed", "reason": "Check for an outward wall contact."},
         "blocked.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "cluster.bounds.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "contacts.append": {"status": "reviewed", "reason": "Check shared patches along the blocked axis."},
         "dict": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "enumerate": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "list": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
@@ -326,6 +354,7 @@
         "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "np.isfinite([state.time, duration, temperature, pressure]).all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "np.stack": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "patches.get": {"status": "reviewed", "reason": "Select shared patches for this contact."},
         "range": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "replace": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
         "sorted": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},

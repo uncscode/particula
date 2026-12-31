@@ -674,8 +674,11 @@ recover it.
 
 Each returned event identifies the particle, time, source, destination and
 boundary action. At a retaining wall a particle can slide along the face.
-On entering a neighboring cell it moves inward if the local velocity points
-away from the wall. Exterior faces retain particles by default. Periodic
+If its velocity relative to the mesh still points through the wall, it
+crosses as soon as it reaches a shared patch, even at the end of a step.
+For example, a particle sliding along a shelf under gravity starts falling
+through an opening when it reaches the rim. The receiving cell's velocity
+then governs its motion. Exterior faces retain particles by default. Periodic
 faces wrap, open faces register departures, and depositing faces record
 deposition. In a translating mesh, compare height both above ground and
 relative to the moving cells. Carry the returned state into the next interval
