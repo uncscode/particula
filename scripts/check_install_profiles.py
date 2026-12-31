@@ -511,7 +511,7 @@ def probe(wheel, profile):
         "pandas": "thermo" in selected,
         "particula-aiomfac": research,
         "pint": research,
-        "matplotlib": research,
+        "matplotlib": research or "plot" in selected,
         "polars": research,
         "tqdm": research,
         "h5py": "full" in selected,
@@ -569,6 +569,18 @@ def probe(wheel, profile):
         np.testing.assert_equal(operation["operation"], "coagulation.brownian")
     if research:
         check_research()
+    if profile == "gpu,plot":
+        from particula_docs import documentation_path
+
+        run(
+            sys.executable,
+            "-I",
+            documentation_path()
+            / "studies/examples/thermodynamics/parcel-experiments"
+            / "cluster_lofting.py",
+            cwd=Path.cwd(),
+            timeout=180,
+        )
     if "thermo" in selected:
         water = par.util.get_chemical_stp_properties("water")
         np.testing.assert_allclose(water["molar_mass"], 0.01801528, rtol=1e-5)
@@ -595,7 +607,7 @@ def main():
     scenarios = [("gpu",), ("core",), ("standard",)]
     if args.extended:
         scenarios = [
-            ("gpu",),
+            ("gpu", "gpu,plot"),
             ("core", "gpu"),
             ("standard", "standard,thermo"),
             ("standard,gpu",),
