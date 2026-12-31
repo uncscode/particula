@@ -47,6 +47,7 @@ class _Frame:
     accepted: bool = False
     uses: frozenset[str] = frozenset()
     sources: frozenset[_runs.Report] = frozenset()
+    gaps: frozenset[str] = frozenset()
 
 
 # Tasks can explicitly share the very same Context. Restore only the
@@ -135,6 +136,13 @@ def mark(scope: str) -> None:
     frame = _current()
     if frame is not None and scope not in frame.uses:
         _bind(replace(frame, uses=frame.uses | {_records._identifier(scope)}))
+
+
+def note_gap(message: str) -> None:
+    """Stage a coverage limit alongside accepted uses without adding credit."""
+    frame = _current()
+    if frame is not None and message not in frame.gaps:
+        _bind(replace(frame, gaps=frame.gaps | {_records._text(message)}))
 
 
 def inherit(source: _runs.Report) -> None:
@@ -234,6 +242,7 @@ class _Attempt(_Boundary):
                     parent,
                     uses=parent.uses | frame.uses,
                     sources=parent.sources | frame.sources,
+                    gaps=parent.gaps | frame.gaps,
                 )
             )
 
@@ -278,6 +287,7 @@ def _noop() -> None:
 class _Completion:
     uses: frozenset[str]
     sources: frozenset[_runs.Report]
+    gaps: frozenset[str]
 
 
 class Collection:
@@ -311,7 +321,10 @@ class Collection:
                 backend="unspecified",
                 observed=completion.uses,
                 coverage="open",
-                gaps=["Open call scope with incomplete method coverage"],
+                gaps=[
+                    "Open call scope with incomplete method coverage",
+                    *completion.gaps,
+                ],
                 version=__version__,
                 inherited_from=selected["runs"],
             )
@@ -337,7 +350,9 @@ class _Collector(_Boundary):
         return run
 
     def _commit(self, frame: _Frame) -> None:
-        self._run._completion = _Completion(frame.uses, frame.sources)
+        self._run._completion = _Completion(
+            frame.uses, frame.sources, frame.gaps
+        )
 
 
 def collect(*, label: str | None = None) -> _Collector:

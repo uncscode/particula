@@ -34,6 +34,13 @@ arrays = history.arrays()
 assert arrays["time"].tolist() == [0.0, 2.0, 5.0, 10.0]
 ```
 
+**Citing this run.** Wrapping this `run_until` call in `citations.collect()`
+can list Particula and the Bogacki–Shampine RK23 integrator even though
+the report omits the physics behind the increase in particle mass.
+`CondensationODE` excludes adaptive trial rates from observed citations.
+Check the [growth models](../processes/condensation.md#identify-the-methods-behind-a-growth-result)
+in the setup and cite their sources separately.
+
 The four rows have distinct purposes. The request for 0 s captures the initial
 state, 2 and 5 s sample the evolving aerosol, and `run_until` always records
 the final time, here 10 s. Output times must be finite, nonnegative and strictly
@@ -491,11 +498,17 @@ configuration and its explanations, extract the provenance file and call
 in one operation, and an existing destination is preserved.
 You can save the same frozen report directly with `preview.save(path)`.
 
-For evidence of accepted numerical work, construct the owner with
-`capture_citations=True` and call `simulation.cite(mode="observed")` after
-running. Capture defaults to off. Requesting observed history on an owner
-with capture disabled raises `RuntimeError`. Only observed run reports can
-be selected with `particula.citations.combine(...)`.
+For **fixed-step CPU** runs, construct `CPUSimulation` with
+`capture_citations=True` before stepping. After the run, call
+`simulation.cite(mode="observed")` for the supported methods from accepted
+cycles. Capture defaults to off. If disabled, requesting observed history
+raises `RuntimeError` and you need to rerun with capture enabled.
+
+An outer `citations.collect()` around `simulation.step(...)` or `run_until`
+receives only software credit for these cycles, even with capture enabled.
+The simulation keeps its own evidence so a failed cycle cannot contribute
+methods. This capture option does not cover adaptive or GPU runs.
+Only observed run reports can be selected with `particula.citations.combine(...)`.
 
 ### Save the evidence for each accepted run
 
@@ -592,9 +605,11 @@ assert citations.load("selected.json") == report
 
 ### Cite a gas viscosity calculation
 
-To see which air parameters contributed, collect a direct calculation and
-inspect the report after leaving the scope. At 300 K the default viscosity
-is about 1.846 × 10⁻⁵ Pa·s.
+Use `citations.collect()` for direct calls like this viscosity calculation.
+To find methods used inside a fixed-step `CPUSimulation`, read the
+[simulation’s observed report](#save-the-evidence-for-each-accepted-run).
+Here, inspect `run.cite()` after leaving the block to see which air parameters
+contributed. At 300 K the default viscosity is about 1.846 × 10⁻⁵ Pa·s.
 
 ```python
 from particula import citations, gas

@@ -21,6 +21,30 @@ def _run(strategy, mode="optimized", capture=True):
     return owner
 
 
+@pytest.mark.parametrize("capture", [False, True])
+def test_outer_collection_explains_separate_cpu_capture(capture):
+    """Only the owner's accepted report can identify the Brownian kernel."""
+    with citations.collect() as outer:
+        owner = _run(
+            dynamics.BrownianCoagulationStrategy("discrete"), capture=capture
+        )
+    report = outer.cite()
+    assert set(report.data()["works"]) == {"Particula"}
+    assert report.snapshots()[0].data()["observed"] == ["particula"]
+    assert "capture_citations=True" in str(report)
+    assert 'simulation.cite(mode="observed")' in str(report)
+    with citations.collect() as noop:
+        owner.step(owner.time)
+        gas.get_dynamic_viscosity(300.0)
+    assert "CPUSimulation" not in str(noop.cite())
+    if capture:
+        observed = owner.cite(mode="observed")
+        assert "Jacobson1994Coagulation" in observed.data()["works"]
+    else:
+        with pytest.raises(RuntimeError, match="capture_citations=True"):
+            owner.cite(mode="observed")
+
+
 @pytest.mark.parametrize("mode", ["optimized", "reference"])
 def test_shear_records_kernel_viscosity_and_rates(mode):
     """The control uses air viscosity, without any particle transport."""
