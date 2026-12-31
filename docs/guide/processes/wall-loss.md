@@ -349,8 +349,14 @@ $$
 For $x\ge X$, the inner integral is at most $b/X$. Discarding the
 region $x<X$ gives a lower bound on $I$ and an upper bound on speed of
 $\exp(b/X)/[\pi/(2\sqrt{k_e D_B})-X/D_B]$ for positive denominator.
-With $X=50$ µm and $D_B\approx2.13\times10^{-7}$ m²/s this gives less
-than $10^{-5}$ m/s. This comparison assumes a plane and an infinite layer.
+
+The independent check uses rounded air properties, a mean free path of
+68 nm and a dynamic viscosity of $1.84\times10^{-5}$ Pa·s. With the
+Cunningham slip correction, these give $D_B\approx2.13\times10^{-7}$ m²/s.
+Particula's air properties at the same temperature and pressure give
+$D_B\approx2.09\times10^{-7}$ m²/s. At $X=50$ µm, the respective upper
+bounds are $9.33\times10^{-6}$ and $9.23\times10^{-6}$ m/s. Both are below
+$10^{-5}$ m/s. This comparison assumes a plane and an infinite layer.
 It does not supply a replacement coefficient for a chamber.
 
 Check the full range of radii and charges reached during a run, including
