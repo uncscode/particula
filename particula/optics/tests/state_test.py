@@ -167,6 +167,55 @@ def test_pdf_material_volume_boundaries(mixed, mass, density, count):
             population_optics(particles, config)
 
 
+@pytest.mark.parametrize(
+    "volume,wavelength,radius",
+    [
+        (1e308, 1e103, 2.879411911484861e102),
+        (5e-324, 1e-107, 1.0565709907915948e-108),
+    ],
+)
+def test_pdf_material_radius_at_float_limits(volume, wavelength, radius):
+    """Scaling a finite volume must preserve its representable optical area.
+
+    Synthetic volumes in m³, with wavelengths chosen for moderate size
+    parameters. Reference radii solve 4πr³/3 = V using 70-digit decimal
+    arithmetic on the exact float64 inputs.
+    """
+    particles = ParticleData(
+        masses=np.full((1, 2, 1), volume),
+        density=np.ones(1),
+        population=np.ones((1, 2)),
+        charge=np.zeros((1, 2)),
+        volume=np.ones(1),
+        distribution_type="continuous_pdf",
+        radius_grid=np.array([1e-7, 2e-7]),
+    )
+    config = OpticalConfig(
+        [wavelength], particle_index=1.5, pdf_radius="material"
+    )
+    result = population_optics(particles, config)
+    q = get_mie_efficiencies(radius, wavelength, 1.5)
+    expected = 1e-7 * np.pi * radius**2 * q.extinction
+    assert expected > 0
+    npt.assert_allclose(result.extinction, expected, rtol=1e-13, atol=0)
+
+
+def test_pdf_material_volume_sum_overflow():
+    """An unrepresentable sum of occupied volumes still fails."""
+    particles = ParticleData(
+        masses=np.full((1, 2, 2), 1e308),
+        density=np.ones(2),
+        population=np.ones((1, 2)),
+        charge=np.zeros((1, 2)),
+        volume=np.ones(1),
+        distribution_type="continuous_pdf",
+        radius_grid=np.array([1e-7, 2e-7]),
+    )
+    config = OpticalConfig([1e103], particle_index=1.5, pdf_radius="material")
+    with pytest.raises(FloatingPointError, match="overflow"):
+        population_optics(particles, config)
+
+
 def test_pdf_radius_configuration():
     """Preserve old history metadata and distinguish the material option."""
     default = OpticalConfig([532e-9], particle_index=1.5)
