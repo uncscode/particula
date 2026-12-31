@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 from dataclasses import dataclass
+from fractions import Fraction
 from math import isqrt
 from numbers import Integral
 
@@ -30,6 +31,7 @@ from particula.particles._statistical.condensation_shape import (
     _get_shape_packet,
     _refine_flanks,
 )
+from particula.particles._statistical.packet_ops import MIN_POSITIVE_COUNT
 from particula.particles.statistical_exchange import _get_rebuilt_origins
 from particula.particles.statistical_particle_data import (
     StatisticalParticleData,
@@ -327,6 +329,23 @@ class StatisticalCoagulationLayout:
         # the floor. Subtract the larger share back to close the sum exactly.
         smaller = fractions.argmin(axis=1)
         small = total * (fractions.min(axis=1) / fractions.sum(axis=1))
+        # Each active endpoint on a linear flank carries at least a third
+        # of its count. Near the lower limit, round the exact share once:
+        # rounding the row division and endpoint ratio separately can move
+        # a valid endpoint below the normal range (or the reverse).
+        near_floor = np.minimum(total, count[flank]) <= 4 * MIN_POSITIVE_COUNT
+        for k in np.flatnonzero(near_floor):
+            left, right = map(Fraction, fractions[k])
+            if not left or not right:
+                continue  # A point has no split.
+            edge = flank[k]
+            physical = Fraction(count[edge]) * min(left, right) / (left + right)
+            small[k] = float(physical / Fraction(weights[rows[edge]]))
+            if min(float(physical), small[k]) < MIN_POSITIVE_COUNT:
+                raise ValueError(
+                    "invalid statistical shape with endpoint below "
+                    "MIN_POSITIVE_COUNT"
+                )
         large = total - small
         relative_count[flank, 1 - smaller] = large
         relative_count[flank, smaller] = total - large
