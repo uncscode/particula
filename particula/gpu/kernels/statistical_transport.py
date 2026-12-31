@@ -35,7 +35,7 @@ def _stage_exchange(
         starts: Candidate row starts, indexed by parcel and catalog member.
         donor: Index of the sending parcel.
         fraction: Fraction of physical multiplicity transferred.
-        status: Transaction error, novel-arrival flag and completed move count.
+        status: Error, arrival (0 empty, 1 repeat, 2 new) and move count.
     """
     member = wp.tid()
     receiver = 1 - donor
@@ -58,8 +58,7 @@ def _stage_exchange(
         ):
             # Request exact counts if the compact lower bound was used.
             wp.atomic_max(status, 0, 3)
-        if received == 0.0:
-            wp.atomic_max(status, 1, 1)
+        wp.atomic_max(status, 1, 2 if received == 0.0 else 1)
     staged[donor, member] = remaining
     staged[receiver, member] = arriving
     if fraction == 1.0:
@@ -165,6 +164,7 @@ def _compute_priorities(
 @wp.func
 def _receiver_in_range(
     weights: wp.array2d(dtype=wp.float64),
+    count_terms: wp.array(dtype=wp.int64),
     parcel: int,
     number: wp.float64,
     volume: wp.float64,
@@ -176,13 +176,15 @@ def _receiver_in_range(
     # Only scan for summation-order risk near the float64 ceiling.
     if wp.max(number, density) <= _MAX_COUNT * wp.float64(0.5):
         return True
-    active = int(0)
+    terms = wp.int64(0)
     for member in range(weights.shape[1]):
         if weights[parcel, member] > 0.0:
-            active += 1
-    if active <= 2:
+            terms += count_terms[member]
+    if terms <= wp.int64(2):
         return True
-    limit = _MAX_COUNT * (wp.float64(1.0) - wp.float64(active - 1) * _EPSILON)
+    limit = _MAX_COUNT * (
+        wp.float64(1.0) - wp.float64(terms - wp.int64(1)) * _EPSILON
+    )
     return number <= limit and density <= limit
 
 
@@ -194,6 +196,7 @@ def _pack_arrivals(
     classes: wp.array(dtype=wp.int32),
     diameter: wp.array(dtype=wp.float64),
     totals: wp.array(dtype=wp.float64),
+    count_terms: wp.array(dtype=wp.int64),
     volume: wp.float64,
     parcel: int,
     ratio: wp.float64,
@@ -210,20 +213,21 @@ def _pack_arrivals(
         classes: Joint charge, wet tier and dominant species label.
         diameter: Representative dry diameter (m) per catalog subgroup.
         totals: Staged receiver inventories, starting with represented count.
+        count_terms: Subgroup and endpoint terms in the count range check.
         volume: Receiving air volume (m³).
         parcel: Target parcel index.
         ratio: Maximum largest/smallest diameter ratio of a merged row.
         limit: Maximum compact subgroups in one mapped row.
         capacity: Available core and buffer slots in the receiver.
-        status: Transaction error, novel-arrival flag and completed move count.
+        status: Error, arrival (0 empty, 1 repeat, 2 new) and move count.
     """
-    if status[0] != 0:
+    if status[0] != 0 or status[1] == 0:
         return
     # An existing subgroup can grow without triggering a new row layout.
-    if not _receiver_in_range(weights, parcel, totals[0], volume):
+    if not _receiver_in_range(weights, count_terms, parcel, totals[0], volume):
         status[0] = 1
         return
-    if status[1] == 0:
+    if status[1] != 2:
         return
     rows = int(0)
     length = int(0)
@@ -488,9 +492,9 @@ def _adjust_layout(
         attempts: Maximum requested direct boundary moves.
         fill_only: One to stop when core slots are filled, zero to redistribute.
         rows: Reusable device workspace of row sums and extrema.
-        status: Transaction error, novel-arrival flag and completed move count.
+        status: Error, arrival (0 empty, 1 repeat, 2 new) and move count.
     """
-    if status[0] != 0 or (fill_only != 0 and status[1] == 0):
+    if status[0] != 0 or (fill_only != 0 and status[1] != 2):
         return
     for _attempt in range(attempts):
         if (

@@ -142,6 +142,28 @@ def _get_shape_inventory(packet):
     return packet_ops.get_subgroup_inventory(packet)
 
 
+def _get_count_terms(packet):
+    """Bound the terms rounded when detaching each compact subgroup.
+
+    Count each subgroup once for the ledger reduction. Split groups also
+    scale endpoints separately before summing them back into a subgroup.
+    Fitted ranks can each produce two flanks with two endpoints apiece.
+    """
+    kind = packet_ops.get_packet_kind(packet)
+    groups = len(packet["count"])
+    if kind == "fitted":
+        return np.full(groups, 1 + 4 * packet["rank_codes"].shape[1], np.int64)
+    if kind == "shape":
+        endpoints = np.zeros(groups, dtype=np.int64)
+        np.add.at(
+            endpoints,
+            packet["edge_group"],
+            np.count_nonzero(packet["node_count"], axis=1),
+        )
+        return np.where(endpoints > 1, 1 + endpoints, 1)
+    return np.ones(groups, dtype=np.int64)
+
+
 def _get_endpoint_minima(packet, *, exact=False):
     """Bound the smallest positive detached count per unit subgroup weight."""
     if packet_ops.get_packet_kind(packet) != "fitted":
@@ -361,6 +383,9 @@ class StatisticalParticleTransport:
         self._relabeled = [False] * len(self._sources)
         origin, row = origin[self._order], row[self._order]
         self._counts = np.concatenate(counts)[self._order]
+        self._count_terms = np.concatenate(
+            [_get_count_terms(box.packet) for box in self._sources]
+        )[self._order]
         self._min_unit_counts = np.concatenate(min_unit_counts)[self._order]
         self._masses = np.concatenate(chemistry)[self._order]
         self._water = np.concatenate(liquids)[self._order]
@@ -737,12 +762,13 @@ class StatisticalParticleTransport:
             # Distinct subgroups can each fit while their sum overflows.
             number = (arriving * self._counts).sum()
             number_density = number / self.volume[receiver]
-        # Catalog and row reductions can round in opposite directions.
-        # Reserve two unit roundoffs per addition when order can vary.
+        # Catalog and detached counts can round in opposite directions.
+        # Two unsplit groups need only the same single addition.
         limit = np.finfo(float).max
-        active_count = np.count_nonzero(arriving)
-        if active_count > 2:
-            limit *= 1 - (active_count - 1) * np.finfo(float).eps
+        if number > limit / 2 or number_density > limit / 2:
+            terms = self._count_terms[arriving > 0].sum()
+            if terms > 2:
+                limit *= 1 - (terms - 1) * np.finfo(float).eps
         if (
             not np.isfinite(arriving).all()
             or not (number <= limit and number_density <= limit)

@@ -54,6 +54,9 @@ class WarpStatisticalParticleTransport:
         self._endpoint_minima: wp.array = wp.array(
             source._min_unit_counts, device=self.device
         )
+        self._count_terms: wp.array = wp.array(
+            source._count_terms, device=self.device
+        )
         self._exact_minima = False
         self._inventory: wp.array = wp.array(
             np.column_stack(
@@ -182,20 +185,23 @@ class WarpStatisticalParticleTransport:
         if not fraction or not self._length:
             return
         receiver = 1 - donor
-        error, changed, _ = self._stage_exchange(donor, fraction)
+        error, arrival, _ = self._stage_exchange(donor, fraction)
         if error == 3 and not self._exact_minima:
             # Resolve coincident ranks once, keeping both ledgers on device.
             self._endpoint_minima.assign(self._source._exact_endpoint_minima())
             self._exact_minima = True
-            error, changed, _ = self._stage_exchange(donor, fraction)
+            error, arrival, _ = self._stage_exchange(donor, fraction)
         if error in (1, 3):
             raise OverflowError(
                 "transfer exceeds float64 multiplicity resolution"
             )
         if error == 2:
             raise OverflowError("receiving statistical row capacity exhausted")
-        self._source._mapped[receiver] |= bool(changed)
-        self._source._relabeled[receiver] |= bool(changed)
+        if arrival == 0:
+            return
+        if arrival == 2:
+            self._source._mapped[receiver] = True
+            self._source._relabeled[receiver] = True
         self._weights, self._staged_weights = (
             self._staged_weights,
             self._weights,
@@ -234,6 +240,7 @@ class WarpStatisticalParticleTransport:
                 self._classes,
                 self._diameter,
                 self._totals,
+                self._count_terms,
                 self._source.volume[receiver],
                 receiver,
                 self._source._ratio,
