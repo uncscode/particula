@@ -475,3 +475,153 @@ def test_zero_pressure_outside_gate(backend, statistical, gated, lane):
     state.environment.temperature[:] = 1.5
     result = _run(backend, state, sequence)
     np.testing.assert_allclose(_molecules(result), [96, 48], rtol=1e-12, atol=0)
+
+
+@pytest.mark.parametrize("statistical", [False, True])
+def test_pressure_failure_keeps_gas_inputs(statistical):
+    """A failed custom pressure law must not publish in-place edits."""
+
+    class FailingPressure(ConstantVaporPressureStrategy):
+        def partial_pressure(self, concentration, molar_mass, temperature):
+            concentration *= 0.5
+            molar_mass *= 2
+            raise ValueError("invalid partial pressure")
+
+    state, source, provider = _case(statistical)
+    provider.condensation_strategy.vapor_pressure_strategy = FailingPressure(1)
+    fields = (
+        state.gas.concentration,
+        state.gas.molar_mass,
+        state.environment.saturation_ratio,
+    )
+    before = [field.copy() for field in fields]
+    with pytest.raises(ValueError, match="invalid partial pressure"):
+        (source | provider).execute(state, 1)
+    for field, original in zip(fields, before, strict=True):
+        np.testing.assert_array_equal(field, original)
+    assert state.particles.population.sum() == 2
+
+
+@pytest.mark.parametrize("initial", [1.5, 280.0])
+def test_sequence_waits_for_second_precursor(initial):
+    """B needs positive vapor pressure only after the warming operation."""
+    from particula import BoxProcess
+    from particula.dynamics import Nucleation
+
+    class Warm(BoxProcess):
+        def advance(self, aerosol, **kwargs):
+            aerosol.environment.temperature[:] = 298.15
+
+    class WarmPressure(ConstantVaporPressureStrategy):
+        def pure_vapor_pressure(self, temperature):
+            if temperature < 290:
+                raise ValueError("outside warm law domain")
+            return 1.0
+
+    state, sequence = _cold_case(False, lane=1)
+    state.environment.temperature[:] = initial
+    first, provider = sequence._leaf_processes()
+    laws = provider.condensation_strategy.vapor_pressure_strategy
+    if initial == 280:
+        laws[1] = WarmPressure(1.0)
+    second = Nucleation(
+        replace(first.source_config, precursor_index=1), first.commit_config
+    )
+    warm = Warm(name="warm", writes=("environment.temperature",))
+    (first | warm | second | provider).execute(state, 1)
+    np.testing.assert_allclose(_molecules(state), [48, 24], rtol=1e-12, atol=0)
+    assert state.particles.population.sum() == pytest.approx(12)
+    ratios = state.environment.saturation_ratio[0]
+    pure = laws[1].pure_vapor_pressure(298.15)
+    expected = 48 * GAS_CONSTANT * 298.15 / AVOGADRO_NUMBER / pure
+    np.testing.assert_allclose(
+        ratios[1:3], [expected, 0.75], rtol=1e-12, atol=0
+    )
+
+
+@pytest.mark.parametrize("backend", ["sequence", "native"])
+@pytest.mark.parametrize("statistical", [False, True])
+def test_second_precursor_after_dilution(backend, statistical):
+    """A synthetic B ratio overflows before dilution but is valid at B's gate."""
+    from particula.dynamics import Nucleation
+
+    state, first, provider = _case(statistical)
+    gas = state.gas
+    gas.concentration[0, 1] = gas.molar_mass[1] * 1e9 / AVOGADRO_NUMBER
+    provider.condensation_strategy.vapor_pressure_strategy[1] = (
+        ConstantVaporPressureStrategy(1e-320)
+    )
+    strategy = first.source_config.strategy
+    domain = replace(
+        strategy.validity_domain, saturation=ClosedInterval(0, 1.5e308)
+    )
+    second = Nucleation(
+        replace(
+            first.source_config,
+            precursor_index=1,
+            strategy=replace(
+                strategy, coefficient=1e-8, validity_domain=domain
+            ),
+        ),
+        first.commit_config,
+    )
+    dilution = Dilution(DilutionStrategy(np.log(4)))
+    result = _run(backend, state, first | dilution | second | provider)
+    # A consumes 32 B and 16 A per m³, then B consumes two B and one A per event.
+    available = (1e9 - 32) / 4
+    events = available * 1e-8
+    np.testing.assert_allclose(
+        _molecules(result),
+        [available - 2 * events, 12 - events],
+        rtol=1e-12,
+        atol=0,
+    )
+    ratios = result.environment.saturation_ratio[0]
+    assert 1e308 < ratios[1] < 1.5e308
+    assert ratios[2] == pytest.approx((12 - events) / 32)
+
+
+@pytest.mark.parametrize("statistical", [False, True])
+@pytest.mark.parametrize(
+    "concentration,pure,expected",
+    [
+        (0.0, np.finfo(float).smallest_subnormal, 0.0),
+        (
+            2.1254900059825236e-23,
+            1.4636106643555552e-19,
+            np.nextafter(1.8, 0.0),
+        ),
+    ],
+)
+def test_gate_pressure_operation_order(
+    backend, statistical, concentration, pure, expected
+):
+    """Compute partial pressure first, including one float below the gate."""
+    state, source, provider = _case(statistical)
+    state.gas.concentration[0, 2] = concentration
+    provider.condensation_strategy.vapor_pressure_strategy[2] = (
+        ConstantVaporPressureStrategy(pure)
+    )
+    before = state.gas.concentration.copy()
+    result = _run(backend, state, source | provider)
+    assert result.environment.saturation_ratio[0, 2] == expected
+    np.testing.assert_array_equal(result.gas.concentration, before)
+    assert result.particles.population.sum() == 2
+
+
+@pytest.mark.parametrize("statistical", [False, True])
+def test_gate_admits_exact_lower_bound(backend, statistical):
+    """The adjacent case at exactly 1.8 still admits an integral pulse."""
+    state, source, provider = _case(statistical)
+    gas = state.gas
+    partial = (
+        gas.concentration[0, 2] * GAS_CONSTANT * 298.15 / gas.molar_mass[2]
+    )
+    pure = partial / 1.8
+    assert partial / pure == 1.8
+    provider.condensation_strategy.vapor_pressure_strategy[2] = (
+        ConstantVaporPressureStrategy(pure)
+    )
+    result = _run(backend, state, source | provider)
+    np.testing.assert_allclose(_molecules(result), [96, 48], rtol=1e-12, atol=0)
+    assert result.particles.population.sum() == pytest.approx(6)

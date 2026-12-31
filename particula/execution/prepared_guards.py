@@ -92,17 +92,17 @@ def refresh_saturation(
     if pure == wp.float64(0.0):
         saturation[box, species] = wp.float64(0.0)
         return
-    ratio = (
-        concentration[box, species]
-        * _GAS_CONSTANT
-        * temperature[box]
-        / (molar_mass[species] * pure)
-    )
-    if species == gated_precursor and (
-        not wp.isfinite(ratio) or ratio < wp.float64(0.0)
-    ):
-        wp.atomic_max(failure, 0, 17)
-        return
+    numerator = concentration[box, species] * _GAS_CONSTANT * temperature[box]
+    if species == gated_precursor:
+        # Match native partial pressure rounding before comparing the gate.
+        # Multiplying the two divisors can also underflow to zero.
+        partial = numerator / molar_mass[species]
+        ratio = partial / pure
+        if not wp.isfinite(ratio) or ratio < wp.float64(0.0):
+            wp.atomic_max(failure, 0, 17)
+            return
+    else:
+        ratio = numerator / (molar_mass[species] * pure)
     saturation[box, species] = ratio
 
 
