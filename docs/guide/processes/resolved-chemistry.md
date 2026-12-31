@@ -183,8 +183,10 @@ rate: {type: reactive_uptake, gamma: 0.1, diffusion_m2_per_s: 1.2e-5}
 
 All uptake channels for the same gas must omit $D$ together or specify
 the same positive, finite value. It stays fixed as temperature changes.
-The probabilities must sum to $\Gamma=\sum_i\gamma_i\leq1$. With $D$
-supplied, every channel shares the same reduction in surface concentration.
+For each gas, the probabilities must sum to $\Gamma=\sum_i\gamma_i\leq1$.
+Binding uses `math.fsum` so reordering channels leaves this total unchanged.
+With $D$ supplied, the same $\Gamma$ determines the reduction in surface
+concentration shared by all channels for that gas.
 Replace $\gamma_i$ in the collision law by
 
 $$
