@@ -272,14 +272,8 @@ def test_brownian_cohorts_before_binomial_loss(
     assert data.charge_inventory[0] + sink["charge"][0] == -members
 
 
-def _selective_collision(masses, counts, weight, colliders):
-    """Collide only the second row, leaving a specified first flank."""
-
-    class SelectiveKernel(_UnitKernel):
-        def kernel(self, particle, temperature, pressure):
-            active = particle.masses[0, :, 0] == 2e-18
-            return 10.0 * np.outer(active, active)
-
+def _two_row_aerosol(masses, counts, weight, colliders):
+    """Build a specified flank and a separate point cohort."""
     packet = _get_shape_packet(
         np.array([7]),
         np.array([1500.0]),
@@ -292,10 +286,21 @@ def _selective_collision(masses, counts, weight, colliders):
     )
     box = StatisticalParticleBox.from_packet(packet, weight=[weight, 1.0])
     data = StatisticalParticleData((box,), ("organic",), np.array([1.0]), 2, 0)
-    aerosol = _build_test_aerosol(data)
+    return _build_test_aerosol(data)
+
+
+def _selective_collision(masses, counts, weight, colliders):
+    """Collide only the second row, leaving a specified first flank."""
+
+    class SelectiveKernel(_UnitKernel):
+        def kernel(self, particle, temperature, pressure):
+            active = particle.masses[0, :, 0] == 2e-18
+            return 10.0 * np.outer(active, active)
+
+    aerosol = _two_row_aerosol(masses, counts, weight, colliders)
     process = Coagulation(SelectiveKernel("particle_resolved"))
     process.execute(aerosol, time_step=2.5)
-    return data
+    return aerosol.particles
 
 
 @pytest.mark.parametrize(
@@ -352,6 +357,67 @@ def test_changed_flank_respects_endpoint_floor():
     np.testing.assert_array_equal(
         data.boxes[0].packet["node_count"][0], 2 * counts
     )
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize(
+    "left_steps, right_steps, weight_steps, expected_steps",
+    [
+        (0, 0, 0, 0),
+        (1, -1, 0, 1),
+        (2, -2, 0, 2),
+        (-2, 2, 0, -1),
+        (-1, 7, -2, -1),  # Separate rounding used to admit this debit.
+    ],
+)
+def test_cross_collision_near_endpoint_floor(
+    reverse, left_steps, right_steps, weight_steps, expected_steps
+):
+    """A one-member debit leaves six members on a barely normal flank."""
+
+    class CrossKernel(_UnitKernel):
+        def kernel(self, particle, temperature, pressure):
+            point = particle.masses[0, :, 0] == 2e-18
+            return 10.0 * np.logical_xor.outer(point, point)
+
+    # Shift each input by ULPs while keeping the same seven members.
+    step = np.finfo(float).smallest_subnormal
+    weight = float.fromhex("0x1.2959311052fd1p+1023")
+    weight += weight_steps * np.spacing(weight)
+    counts = [
+        float.fromhex("0x1.2aaaaaaaaaaabp-1022") + left_steps * step,
+        float.fromhex("0x1.d8bcf9364d778p-1022") + right_steps * step,
+    ]
+    if reverse:
+        counts.reverse()
+    aerosol = _two_row_aerosol([1.0, 3.0], counts, weight, 1)
+    data = aerosol.particles
+    original = data.boxes[0]
+    np.testing.assert_array_equal(data.population, [[7, 1]])
+    process = Coagulation(CrossKernel("particle_resolved"))
+    if expected_steps < 0:
+        # The exact smaller share rounds one ULP below the allowed minimum.
+        with pytest.raises(ValueError, match="invalid statistical shape"):
+            process.execute(aerosol, time_step=2.5)
+        assert data.boxes[0] is original
+        assert original.clock == original.rng[1] == 0
+        np.testing.assert_array_equal(original.packet["node_count"][0], counts)
+        return
+
+    process.execute(aerosol, time_step=2.5)
+    expected = [
+        np.finfo(float).tiny + expected_steps * step,
+        float.fromhex("0x1.953443531dd42p-1022") - expected_steps * step,
+    ]
+    if reverse:
+        expected.reverse()
+    np.testing.assert_array_equal(
+        data.boxes[0].packet["node_count"][0], expected
+    )
+    np.testing.assert_array_equal(data.population, [[6, 1]])
+    loss = Dilution(DilutionStrategy(0.1), statistical_survival="binomial")
+    loss.execute(aerosol, time_step=2.5)
+    assert data.population.sum() + loss.last_statistical_sink["number"][0] == 7
 
 
 @pytest.mark.parametrize("members", [6, 9])
