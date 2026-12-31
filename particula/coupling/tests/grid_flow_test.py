@@ -767,6 +767,51 @@ def test_provider_reuses_buffer_and_host_error():
     np.testing.assert_array_equal(run.snapshot()["state"], a)
 
 
+def test_substep_contact_time_at_nonzero_start(device):
+    """The second step starts halfway between consecutive float16 times."""
+    dt = 2.0**-10
+    grid = FlowGrid((1, 1, 1), ((0, dt), (0, 1), (0, 1)), OPEN)
+    frame = WIND.interval(grid, np.float16(1), np.float16(1 + dt), None)
+    grain = Particle("p", "0", (dt / 4, 0.5, 0.5), 1e-6, 1000, 4, (1e-15,), -2)
+    run = GridRun(
+        GridReplay(grid, [frame], "short interval"),
+        GAS,
+        np.zeros((1, 1)),
+        releases=[Release(grain, 0)],
+        device=device,
+    )
+    run.advance()
+    state = run.snapshot()
+    np.testing.assert_array_equal(state["status"], [3])
+    np.testing.assert_array_equal(state["event_time"], [1 + 0.75 * dt])
+    np.testing.assert_array_equal(run.budget()["escaped"], [4, -8, 4e-15])
+
+
+def test_unrepresentable_particle_step_is_retryable(device):
+    """A two-step exchange cannot split the smallest float64 duration."""
+    from particula.coupling.flow_replay import LiveGrid
+
+    grid = FlowGrid((2, 1, 1), ((0, 2), (0, 1), (0, 1)))
+    live = LiveGrid(grid, 0, "short interval")
+    grain = Particle("p", "0", (0.5, 0.5, 0.5), 1e-6, 1000, 4, (1e-15,), -2)
+    run = GridRun(
+        live, GAS, np.eye(2, 1), releases=[Release(grain, 0, 0)], device=device
+    )
+    frame = WIND.interval(grid, 0.0, 1.0, None)
+    tiny = replace(frame, end=np.finfo(float).smallest_subnormal)
+    before = run.snapshot()
+    with pytest.raises(ValueError, match="particle substep"):
+        run.advance_interval(tiny)
+    assert run.index == 0 and not live.frames and live.times == [0.0]
+    after = run.snapshot()
+    for key in before:
+        np.testing.assert_array_equal(after[key], before[key])
+    assert run.advance_interval(frame) == 1.0
+    np.testing.assert_array_equal(run.snapshot()["state"], [[0.25], [0.75]])
+    np.testing.assert_array_equal(run.snapshot()["cells"], [1])
+    np.testing.assert_array_equal(run.budget()["airborne"], [4, -8, 4e-15])
+
+
 def test_live_step_replay_and_resume(tmp_path, device):
     """Bind before the next host time is known; restart from matching history."""
     from particula.coupling.flow_replay import LiveGrid

@@ -3,7 +3,7 @@
 import hashlib
 import json
 from copy import copy
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from fractions import Fraction
 
 import numpy as np
@@ -337,6 +337,10 @@ class GridRun:
             "mass" if f.dry_air_mass is not None else "volume"
         ):
             raise ValueError("inlet measure differs from face forcing")
+        if self.releases:
+            # Match the replay clock and Warp launch precision. NumPy scalar
+            # endpoints can otherwise narrow subtraction, division and sums.
+            f = replace(f, start=float(f.start), end=float(f.end))
         dt = f.end - f.start
         outgoing = np.maximum(f.transfer, 0) + f.mixing
         incoming = np.maximum(-f.transfer, 0) + f.mixing
@@ -482,6 +486,8 @@ class GridRun:
     def _step_schedule(self, f, dt, cfl):
         """Bound the outgoing fraction and stochastic first-contact step."""
         if self.releases:
+            if not 0 < dt < np.inf:
+                raise ValueError("invalid float64 particle interval")
             rate = np.max(np.abs(f.speed), axis=0)
             rate[2] += self.max_slip / min(
                 self.grid.jacobian(self.grid.coordinates[:, 0])
@@ -499,6 +505,8 @@ class GridRun:
         # Subnormal fractions already satisfy the bound without division.
         cfl_steps = 1 if cfl <= 0.8 else int(np.ceil(cfl / 0.8))
         sub = max(cfl_steps, dispersion_steps)
+        if self.releases and dt / sub == 0:
+            raise ValueError("particle substep rounds to zero in float64")
         if jumps is not None:
             jumps = self._device_array(jumps / sub)
         return sub, k, jumps
