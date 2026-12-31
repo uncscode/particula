@@ -22,8 +22,8 @@ from particula.dynamics.coagulation._optimized_cpu import (
 from particula.particles.particle_data import ParticleData
 
 from ._native_validation import (
+    _check_lookup_rates,
     _evaluate_material_kernel,
-    _lookup_rates,
     _sum_observer,
     _thermal_mechanisms,
     native_kernel,
@@ -209,7 +209,10 @@ def _sum_children(
         ):
             options["exclude_self_pairs"] = True
         child = evaluate(strategy, particle, temperature, pressure, **options)
-        combined_kernel += _lookup_rates(particle, child)
+        # Preserve the public kernel's summation precision. Rounding each
+        # term to float64 first can move the total across the trial cap.
+        _check_lookup_rates(particle, child)
+        combined_kernel += child
     if exclude_self_pairs and isinstance(combined_kernel, np.ndarray):
         np.fill_diagonal(combined_kernel, 0.0)
     return combined_kernel

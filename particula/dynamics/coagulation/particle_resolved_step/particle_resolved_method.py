@@ -8,7 +8,7 @@ from numbers import Real
 from typing import Callable, Optional, Tuple, Union
 
 import numpy as np
-from numpy.typing import NDArray
+from numpy.typing import ArrayLike, NDArray
 from scipy.interpolate import RegularGridInterpolator  # type: ignore
 
 from particula.dynamics.coagulation._optimized_cpu import (
@@ -258,8 +258,8 @@ def _valid_binned_control(
     return bool(limits.smallest_subnormal <= value <= limits.max)
 
 
-def _binned_float64(values: NDArray[np.float64]) -> NDArray[np.float64]:
-    """Convert lookup inputs without turning finite data into zero or inf."""
+def _validate_binned_range(values: ArrayLike) -> None:
+    """Check float64 range without rounding terms of a combined rate."""
     array = np.asarray(values)
     if array.dtype.kind not in "bifu":
         raise ValueError("binned lookup requires real numeric values")
@@ -275,7 +275,12 @@ def _binned_float64(values: NDArray[np.float64]) -> NDArray[np.float64]:
             )
         ):
             raise ValueError("binned lookup value outside float64 range")
-    return np.asarray(array, dtype=np.float64)
+
+
+def _binned_float64(values: NDArray[np.float64]) -> NDArray[np.float64]:
+    """Convert completed lookup inputs without losing finite values."""
+    _validate_binned_range(values)
+    return np.asarray(values, dtype=np.float64)
 
 
 def _flat_cell(kernel: NDArray[np.float64], lo: int, hi: int) -> bool:

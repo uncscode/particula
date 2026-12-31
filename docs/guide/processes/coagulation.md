@@ -534,9 +534,10 @@ and tabulated rates for grid membership, interpolation and sampling.
 The binned selector requires real scalar volumes and timesteps. When a pair
 is eligible, it rejects finite inputs outside the float64 range before
 sampling. A zero timestep remains a no-op. Native binned selection checks
-kernel values before conversion, including each term of a combined kernel
-before addition. Independent kernel queries and sectional rates retain
-their usual conversion to float64. In the standalone binned selector,
+each term of a combined kernel for float64 range before addition. It sums
+the original terms as in the public kernel query and converts the total
+to float64 for the lookup. Rounding each term first can change the trial
+count. In the standalone binned selector,
 nonfinite table entries contribute zero. Near underflow or overflow,
 the sampler sums the weighted rates exactly using the float64 interpolation
 coordinates and rounds the sum once. This keeps a positive rate from

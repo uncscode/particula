@@ -33,11 +33,10 @@ _binned_masses: ContextVar[NDArray[np.float64] | None] = ContextVar(
 )
 
 
-def _lookup_rates(particle: ParticleData, values: Any) -> Any:
+def _check_lookup_rates(particle: ParticleData, values: Any) -> None:
     """Check binned rates before a cast or an in-place sum can lose them."""
     if _binned_masses.get() is particle.masses:
-        return particle_resolved_method._binned_float64(values)
-    return values
+        particle_resolved_method._validate_binned_range(values)
 
 
 _KernelMethod = TypeVar("_KernelMethod", bound=Callable[..., Any])
@@ -248,7 +247,8 @@ def native_kernel(method: _KernelMethod) -> _KernelMethod:
                 volume=particle.volume,
             )
         result = method(self, material, temperature, pressure, **options)
-        values = np.asarray(_lookup_rates(particle, result), dtype=np.float64)
+        _check_lookup_rates(particle, result)
+        values = np.asarray(result, dtype=np.float64)
         if (
             values.shape != (indices.size, indices.size)
             or not np.all(np.isfinite(values))
@@ -300,7 +300,8 @@ def validate_rate_kernel(
         raise ValueError(
             "native coagulation kernel must be finite and nonnegative"
         )
-    return np.asarray(_lookup_rates(particle, values), dtype=np.float64)
+    _check_lookup_rates(particle, values)
+    return np.asarray(values, dtype=np.float64)
 
 
 def rate_radius(particle: ParticleData) -> NDArray[np.float64]:
