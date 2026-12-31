@@ -237,18 +237,39 @@ class ExtensionFields:
         for box, remap in enumerate(plan.box_plans):
             if not remap.retained_indices:
                 continue
+            retained = np.asarray(remap.retained_indices)
+            active = np.asarray(remap.retained_indices + remap.released_indices)
+            before = np.asarray(remap.source_concentrations)[:, None]
+            after = np.asarray(remap.replacement_concentrations)[:, None]
+            # The sweep groups positive overlaps by retained slot, in order.
+            targets, donors, overlaps = zip(*remap.transport, strict=True)
+            starts = np.flatnonzero(np.diff(targets, prepend=-1))
+            weights = np.asarray(overlaps)[:, None]
             for name in self.particle_names():
-                values = self._arrays[name]
-                source = values[box].copy()
-                values[box] = 0
-                for target, donor, overlap in remap.transport:
-                    values[box, target] += overlap * source[donor]
-                retained = np.asarray(remap.retained_indices)
-                counts = np.asarray(remap.replacement_concentrations)
-                divisor = counts if values.ndim == 2 else counts[:, None]
-                values[box, retained] /= divisor
-                if not np.all(np.isfinite(values[box])):
-                    raise ValueError("particle tracer resampling overflow")
+                row = self._arrays[name][box]
+                values = row.reshape(len(row), -1)
+                source = values[list(donors)]
+                with np.errstate(over="ignore", invalid="ignore"):
+                    means = np.add.reduceat(weights * source, starts) / after
+                    if not np.all(np.isfinite(means)):
+                        raise ValueError("particle tracer resampling overflow")
+                    # An exact weighted mean lies in its donors' range. This
+                    # also reproduces constant channels exactly at a bound.
+                    means = np.clip(
+                        means,
+                        np.minimum.reduceat(source, starts),
+                        np.maximum.reduceat(source, starts),
+                    )
+                    old = np.sum(before * values[active], axis=0)
+                    new = np.sum(after * means, axis=0)
+                if not (
+                    np.all(np.isfinite(old))
+                    and np.all(np.isfinite(new))
+                    and np.allclose(new, old, rtol=1e-12, atol=0)
+                ):
+                    raise ValueError(f"{name} resampling lost tracer inventory")
+                values[:] = 0
+                values[retained] = means
 
     def _activate_particles(self, before_counts, after_counts):
         """Initialize newly active slots and record their additive inventory."""

@@ -502,7 +502,12 @@ are explicit:
 - `additive` requires `float64`. A value is an extensive quantity per physical
   particle; its represented inventory is `sum(count * value)`. Native mergers
   sum the actual colliding values. Native resampling uses the same count-overlap
-  weights as particle mass, then births receive their declared default.
+  weights as particle mass. Each replacement value stays within its contributing
+  donors' range, so a constant at a declared bound stays exact. Before births,
+  native CPU and prepared Warp check each component's represented inventory
+  independently (relative tolerance `1e-12`, zero absolute tolerance because
+  units are user-defined). A failed check rejects the remap before it changes
+  particles, gas, fields or ledgers. Births then receive their declared default.
   Dilution preserves per-particle values and records removed inventory.
 
 `inventory_changes(name)` returns detached per-box `source` and `removal`

@@ -509,18 +509,14 @@ def _plan_resampling(  # noqa: C901, PLR0915
         total_number += concentration[box, sorted_indices[box, source]]
     equal = total_number / wp.float64(kept)
     source = int(0)
-    source_end = concentration[box, sorted_indices[box, 0]]
+    # Match the CPU local-count sweep, including every trailing donor even
+    # when its count is smaller than one ULP of the cumulative population.
+    available = concentration[box, sorted_indices[box, 0]]
     for target in range(kept):
-        target_start = wp.float64(target) * equal
-        target_end = wp.float64(target + 1) * equal
-        while source < active and source_end <= target_start:
-            source += 1
-            if source < active:
-                source_end += concentration[box, sorted_indices[box, source]]
-        cursor = target_start
-        while cursor < target_end and source < active:
-            overlap_end = wp.min(target_end, source_end)
-            overlap = overlap_end - cursor
+        needed = equal
+        last = target == kept - 1
+        while source < active and (last or needed > wp.float64(0)):
+            overlap = available if last else wp.min(needed, available)
             source_particle = sorted_indices[box, source]
             if transport_counts:
                 entry = transport_counts[box]
@@ -535,13 +531,12 @@ def _plan_resampling(  # noqa: C901, PLR0915
             replacement_charge[box, target] += (
                 overlap * charge[box, source_particle] / equal
             )
-            cursor = overlap_end
-            if cursor >= source_end:
+            needed -= overlap
+            available -= overlap
+            if available == wp.float64(0):
                 source += 1
                 if source < active:
-                    source_end += concentration[
-                        box, sorted_indices[box, source]
-                    ]
+                    available = concentration[box, sorted_indices[box, source]]
         replacement_concentration[box, target] = equal
     current = int(0)
     for particle in range(n_particles):
@@ -1058,6 +1053,8 @@ class _PreparedResamplingCall:
     planning_failed: Any
     upstream_invalid: Any
     transport: tuple[Any, ...] | None = None
+    field_plans: tuple[tuple[Any, tuple[int, ...], tuple[Any, ...]], ...] = ()
+    field_commits: tuple[tuple[Any, tuple[int, ...], tuple[Any, ...]], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -1337,6 +1334,9 @@ def _enqueue_prepared_resampling_call(
         ],
         device=prepared.device,
     )
+    # Include additive fields in the same all-box decision as particles.
+    for kernel, dim, inputs in prepared.field_plans:
+        wp.launch(kernel, dim=dim, inputs=inputs, device=prepared.device)
     wp.launch(
         _commit_resampling,
         dim=(b, n, s),
@@ -1357,6 +1357,8 @@ def _enqueue_prepared_resampling_call(
         ],
         device=prepared.device,
     )
+    for kernel, dim, inputs in prepared.field_commits:
+        wp.launch(kernel, dim=dim, inputs=inputs, device=prepared.device)
     return prepared.result
 
 

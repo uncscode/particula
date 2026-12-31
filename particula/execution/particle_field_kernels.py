@@ -89,23 +89,59 @@ def remap_fields(
     overlaps: wp.array2d(dtype=wp.float64),
     retained: wp.array2d(dtype=wp.int32),
     replacement_counts: wp.array2d(dtype=wp.float64),
+    counts: wp.array2d(dtype=wp.float64),
     failure: wp.array(dtype=wp.int32),
 ):
-    """Apply the exact native mass remap's recorded interval overlaps."""
+    """Stage each tracer channel and gate the whole remap on its inventory."""
     box, channel = wp.tid()
-    if failure[0] != 0 or entries[box] == 0:
+    if entries[box] == 0:
         return
+    before = wp.float64(0)
+    after = wp.float64(0)
     for slot in range(values.shape[1]):
+        before += counts[box, slot] * original[box, slot, channel]
         values[box, slot, channel] = wp.float64(0)
-    for entry in range(entries[box]):
+    entry = int(0)
+    while entry < entries[box]:
         rank = targets[box, entry]
-        slot = retained[box, rank]
-        donor = donors[box, entry]
-        values[box, slot, channel] += (
-            overlaps[box, entry]
-            * original[box, donor, channel]
-            / replacement_counts[box, rank]
-        )
+        lower = original[box, donors[box, entry], channel]
+        upper = lower
+        amount = wp.float64(0)
+        while entry < entries[box] and targets[box, entry] == rank:
+            value = original[box, donors[box, entry], channel]
+            lower = wp.min(lower, value)
+            upper = wp.max(upper, value)
+            amount += overlaps[box, entry] * value
+            entry += 1
+        count = replacement_counts[box, rank]
+        mean = amount / count
+        if not wp.isfinite(mean):
+            wp.atomic_max(failure, 0, 1)
+            return
+        # Bound roundoff by the actual donors, including constant channels.
+        mean = wp.clamp(mean, lower, upper)
+        values[box, retained[box, rank], channel] = mean
+        after += count * mean
+    if (
+        not wp.isfinite(before)
+        or not wp.isfinite(after)
+        or wp.abs(after - before) > wp.float64(1e-12) * wp.abs(before)
+    ):
+        wp.atomic_max(failure, 0, 1)
+
+
+@no_type_check
+@wp.kernel
+def commit_remap_fields(
+    values: wp.array3d(dtype=wp.float64),
+    staged: wp.array3d(dtype=wp.float64),
+    entries: wp.array(dtype=wp.int32),
+    failure: wp.array(dtype=wp.int32),
+):
+    """Publish staged tracers only when all boxes and fields passed."""
+    box, slot, channel = wp.tid()
+    if failure[0] == 0 and entries[box] != 0:
+        values[box, slot, channel] = staged[box, slot, channel]
 
 
 @no_type_check
