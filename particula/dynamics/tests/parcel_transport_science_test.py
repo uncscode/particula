@@ -2418,3 +2418,134 @@ def test_slide_checkpoint_across_clock_translations(
     assert direct.events[-1].time == float(
         Fraction(epoch) + 1 + (Fraction(width) + 100) / Fraction(speed)
     )
+
+
+@pytest.mark.parametrize("patch", [(1, 3), (-1, 1), (-1, 3)])
+@pytest.mark.parametrize("extra", [0, 4, 128])
+@pytest.mark.parametrize("batch", ["single", "earlier", "deferred"])
+def test_slide_companion_impact(trace, device, patch, extra, batch):
+    """An accepted x impact uses its own y, even at a rounded endpoint."""
+    w = 1e16
+    lo, hi = patch
+    boxes = {
+        "room": ((0, -w - 2, 0), (1, 2, 1)),
+        "outlet": ((1, -w, 0), (2, 100, 1)),
+        "other": ((0, -w, 2), (w + 2, 4, 3)),
+        "receiver": ((w + 2, lo, 2), (w + 10, hi, 3)),
+    }
+    p = Particle("p", "room", (1, -w - 2, 0.5), 1e-6, 1000, 1, (4e-15,), 0)
+    q = replace(p, id="q", cell="other", position=(0, -w, 2.5))
+    slip = parcel_motion.get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    air = {
+        "room": (1, 2, slip),
+        "outlet": (0, 1, slip),
+        "other": (1, 1, slip),
+        "receiver": (0, 0, slip),
+    }
+    particles = (p, q)
+    if batch != "single":
+        # u enters q's full cell in the same x batch. A simultaneous
+        # slide makes q's later departure conditional on that transfer.
+        deferred = batch == "deferred"
+        if deferred:
+            boxes["outlet"] = ((1, 0, 0), (2, 100, 1))
+            air["room"] = (1, 1, slip)
+            p = replace(p, position=(1, -w, 0.5))
+        boxes["inlet"] = ((-w, -w, 2), (0, 4, 3))
+        air["inlet"] = (1, 0, slip)
+        x = -w if deferred else -w + 8
+        u = replace(q, id="u", cell="inlet", position=(x, -w, 2.5))
+        particles = (p, q, u)
+    cluster = _custom_cluster(trace, boxes)
+    start = MotionState(w, particles)
+    opts = dict(
+        duration=w + extra,
+        air_velocity=air,
+        boundaries={("other", 0, 1): "open"},
+        capacity=1,
+        device=device,
+    )
+    end = advance_motion(cluster, start, **opts)
+    live = {p.id: p for p in end.particles}
+    if batch != "deferred" and extra == 0:
+        assert live["p"].position == (1, -1, 0.5)
+    if batch != "single":
+        assert live["u"].cell == "other"
+    # At x = w + 2, q has moved from -w to 2 in y. Its impact time
+    # rounds down to 2w, where a bystander would still have y = 0.
+    (hit,) = [e for e in end.events if e.particle == "q"]
+    assert hit.time == 2 * w - (8 if batch == "earlier" else 0)
+    assert hit.record == replace(q, position=(w + 2, 2, 2.5))
+    if lo <= 2 <= hi:
+        assert hit.kind == "cross" and hit.destination == "receiver"
+        assert live["q"] == replace(hit.record, cell="receiver")
+        with pytest.raises(ValueError, match="destination capacity"):
+            advance_motion(
+                cluster,
+                start,
+                **{
+                    **opts,
+                    "capacity": {**dict.fromkeys(boxes, 1), "receiver": 0},
+                },
+            )
+        assert not start.events and start.particles == particles
+    else:
+        assert hit.kind == "open" and hit.destination is None
+        assert "q" not in live
+        if batch == "single" and extra == 0:
+            # A closed exterior retains q beyond the patch. Rewinding
+            # its y to zero would put it inside the patch on restart.
+            opts["boundaries"] = {}
+            retained = advance_motion(cluster, start, **opts)
+            assert retained.particles[-1] == hit.record
+            assert retained.retained == (("q", 0, 1),)
+            opts["duration"] = 4
+            resumed = advance_motion(cluster, retained, **opts)
+            assert resumed.particles[-1].cell == "other"
+            assert resumed.particles[-1].position == (w + 2, 4, 2.5)
+
+
+@pytest.mark.parametrize("offset", [-2, 0, 2])
+@pytest.mark.parametrize("extra", [0, 128])
+def test_slide_companion_next_flight(trace, device, offset, extra):
+    """Time a y transfer and its new wind on either side of a rounded hit."""
+    w = 1e16
+    face = w + offset
+    cluster = _custom_cluster(
+        trace,
+        {
+            "room": ((0, -w - 2, 0), (1, 2, 1)),
+            "outlet": ((1, -w, 0), (2, 100, 1)),
+            "other": ((-w, 0, 2), (256, face, 3)),
+            "receiver": ((offset - 1, face, 2), (offset + 1, w + 10, 3)),
+        },
+    )
+    p = Particle("p", "room", (1, -w - 2, 0.5), 1e-6, 1000, 1, (4e-15,), 0)
+    q = replace(p, id="q", cell="other", position=(-w, 0, 2.5))
+    slip = parcel_motion.get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    wind = (-1 if offset < 0 else 1) / 256
+    end = advance_motion(
+        cluster,
+        MotionState(w, (p, q)),
+        duration=w + extra,
+        air_velocity={
+            "room": (1, 2, slip),
+            "outlet": (0, 1, slip),
+            "other": (1, 1, slip),
+            "receiver": (wind, 0, slip),
+        },
+        boundaries={("other", 1, 1): "open"},
+        capacity=1,
+        device=device,
+    )
+    (hit,) = [e for e in end.events if e.particle == "q"]
+    assert hit.time == 2 * w and hit.destination == "receiver"
+    assert hit.record.position == (offset, face, 2.5)
+    x = offset + wind * max(0, extra - offset)
+    assert end.particles[-1] == replace(
+        q, cell="receiver", position=(x, face, 2.5)
+    )
