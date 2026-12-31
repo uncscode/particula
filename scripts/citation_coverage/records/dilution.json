@@ -6,14 +6,16 @@
   "imports": [
     "from numbers import Number",
     "from numpy.typing import NDArray",
+    "from particula._array_validation import validate_writable_arrays",
     "from particula._citation_guard import unqualified",
+    "from particula._cpu_batch import arrays as _aerosol_arrays",
     "from particula.aerosol import Aerosol",
     "from particula.aerosol_validation import validate_aerosol_structure",
     "from particula.dynamics._loss_citations import loss_query",
+    "from particula.extension_fields import field_dimensions",
     "from particula.particles._population import slot_density",
     "from particula.particles.statistical_particle_data import _reject_statistical_dynamics",
     "from particula.util.validate_inputs import validate_inputs",
-    "from typing import Any",
     "import numpy as np"
   ],
   "symbols": {
@@ -30,19 +32,38 @@
       "calls": {
         "TypeError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
         "ValueError": {"status": "reviewed", "reason": "Reject invalid or unsupported input before returning a result."},
+        "_aerosol_arrays": {"status": "reviewed", "reason": "Collect native arrays, fields and ledgers for alias checks."},
         "_preflight_concentration": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
         "_reject_statistical_dynamics": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
         "_validate_nonnegative_scalar": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
         "any": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
-        "candidates.append": {"status": "reviewed", "reason": "Stage local storage without changing the physical law."},
-        "enumerate": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
         "get_dilution_step": {"status": "reviewed", "reason": "Evaluate source-free decay or its instantaneous derivative with supplied frequency."},
         "isinstance": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
         "np.shares_memory": {"status": "reviewed", "reason": "NumPy shares_memory for local array arithmetic or validation."},
         "particles.validate_representation": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
-        "target.copy": {"status": "reviewed", "reason": "Stage local storage without changing the physical law."},
-        "tuple": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
-        "validate_aerosol_structure": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
+        "targets.items": {"status": "reviewed", "reason": "Inspect storage overlap for a read-only rate query."},
+        "validate_aerosol_structure": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
+        "validate_writable_arrays": {"status": "reviewed", "reason": "Require independent, writable gas and population destinations."}
+      }
+    },
+    "_stage_field_removal": {
+      "decisions": [
+        {"branch": "direct resolved particle removal", "status": "no-independent-claim", "reason": "Account for the lost count times the tracer amount per particle in each box and component. This bookkeeping uses the existing decay result."}
+      ],
+      "calls": {
+        "_aerosol_arrays": {"status": "reviewed", "reason": "Identify original field and ledger storage."},
+        "candidates.items": {"status": "reviewed", "reason": "Iterate staged destinations."},
+        "candidates.update": {"status": "reviewed", "reason": "Include ledger candidates alongside particle values."},
+        "field_dimensions": {"status": "reviewed", "reason": "Read box and species dimensions for field checks."},
+        "fields.copy": {"status": "reviewed", "reason": "Detach candidates before applying removal."},
+        "fields.particle_names": {"status": "reviewed", "reason": "Select fields associated with particle slots."},
+        "fields.validate_layout": {"status": "reviewed", "reason": "Validate field values and ledgers before staging."},
+        "np.array_equal": {"status": "reviewed", "reason": "Exclude unchanged counts, slot values and inventories from field writes."},
+        "np.errstate": {"status": "reviewed", "reason": "Defer arithmetic overflow detection to finite ledger validation."},
+        "staged.retire_particles": {"status": "reviewed", "reason": "Accumulate additive inventory lost from represented counts and clear retired slots."},
+        "staged.transaction_arrays": {"status": "reviewed", "reason": "Read staged source and removal inventories."},
+        "staged.validate_layout": {"status": "reviewed", "reason": "Reject invalid slot values and nonfinite inventories before publication."},
+        "validate_writable_arrays": {"status": "reviewed", "reason": "Check changed destinations for writability and overlap."}
       }
     },
     "_commit_native_dilution": {
@@ -50,10 +71,12 @@
         {"branch": "commit native dilution", "status": "no-independent-claim", "reason": "Publish validated candidates or restore previous storage if a later write fails."}
       ],
       "calls": {
-        "np.copyto": {"status": "reviewed", "reason": "NumPy copyto for local array arithmetic or validation."},
+        "_aerosol_arrays": {"status": "reviewed", "reason": "Locate the original destinations for publication."},
+        "np.copyto": {"status": "reviewed", "reason": "Publish a staged array by identity."},
         "reversed": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
-        "written.append": {"status": "reviewed", "reason": "Stage local storage without changing the physical law."},
-        "zip": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."}
+        "targets[name].copy": {"status": "reviewed", "reason": "Snapshot destinations for rollback."},
+        "updates.items": {"status": "reviewed", "reason": "Iterate named updates."},
+        "written.append": {"status": "reviewed", "reason": "Track attempted writes for rollback."}
       }
     },
     "_return_scalar_if_appropriate": {
@@ -153,12 +176,14 @@
     },
     "dilute_aerosol": {
       "decisions": [
-        {"branch": "dilute aerosol", "status": "no-independent-claim", "reason": "Apply staged decay to particles and gas. No wall flux is implied."}
+        {"branch": "dilute aerosol", "status": "no-independent-claim", "reason": "Apply staged decay to particles and gas. Account for tracer losses directly unless the runnable owns the box update."}
       ],
       "calls": {
-        "_commit_native_dilution": {"status": "reviewed", "reason": "Stage or commit updates of particle and gas storage."},
+        "_commit_native_dilution": {"status": "reviewed", "reason": "Commit native updates and any changed fields and ledgers together."},
         "_preflight_native_dilution": {"status": "reviewed", "reason": "Stage or commit updates of particle and gas storage."},
-        "_validate_nonnegative_scalar": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."}
+        "_stage_field_removal": {"status": "reviewed", "reason": "Account for a direct step's tracer loss from the staged particle counts."},
+        "_validate_nonnegative_scalar": {"status": "reviewed", "reason": "Check physical domains, supported settings or storage before use."},
+        "updates.update": {"status": "reviewed", "reason": "Include changed fields in the native transaction."}
       }
     },
     "DilutionStrategy": {
