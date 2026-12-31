@@ -1,6 +1,7 @@
 """Immutable physical layout for bulk material reactions and gas uptake."""
 
 from dataclasses import dataclass
+from math import fsum
 from numbers import Integral
 
 import numpy as np
@@ -52,7 +53,7 @@ def _resolve_columns(
 def _reaction_kinds(mechanism, species, lanes, n_gas):
     indices = dict(zip(species, lanes, strict=True))
     kinds, sources = [], []
-    gamma = np.zeros(n_gas)
+    probabilities = [[] for _ in range(n_gas)]
     diffusion = {}
     for reaction in mechanism.reactions:
         source = indices[reaction.reactants[0][0]]
@@ -64,19 +65,21 @@ def _reaction_kinds(mechanism, species, lanes, n_gas):
                     f"{reaction.reactants[0][0]}: all uptake channels must "
                     "specify the same diffusion_m2_per_s or all omit it"
                 )
-            gamma[source] += reaction.coefficient
+            probabilities[source].append(reaction.coefficient)
         else:
             kind = GAS if source < n_gas else BULK
         kinds.append(kind)
         sources.append(source)
-    if np.any(gamma > 1):
+    # Use the same order-independent total for admission and diffusion.
+    gamma = [fsum(channels) for channels in probabilities]
+    if any(total > 1 for total in gamma):
         raise ValueError("summed reactive uptake probabilities exceed one")
 
     # One gas supply per particle, shared across all its product branches.
     transport = ()
     if any(diffusion.values()):
         transport = tuple(
-            (diffusion.get(i) or 0.0, float(gamma[i])) for i in range(n_gas)
+            (diffusion.get(i) or 0.0, total) for i, total in enumerate(gamma)
         )
     return kinds, sources, transport
 
