@@ -287,15 +287,27 @@ removed; and conservation residual. Particle inventory is
 concentration-weighted. Per-box/per-species particle-plus-gas conservation uses
 `rtol=1e-12, atol=1e-30`.
 
-The source relies on fixed-slot activation and slot exhaustion policy resolution. Demand
-is never silently truncated. On exhaustion, enabled resampling is considered
-first and representative-volume scaling is its fallback; if neither can
-represent the requested demand, the attempt raises rather than silently
-discarding it. Native representative-volume scaling scales counts and volume together,
-preserving pre-existing particle density and gas concentration. It differs from
-physical volume evolution. The added source is accounted against that scaled
-extensive inventory. CPU admitted event density is multiplied by current
-volume; `maximum_slot_weight` bounds represented counts per new slot.
+For resolved particles, the CPU multiplies admitted event density by the
+current volume. `maximum_slot_weight` limits the count per new slot. If a box
+needs more slots than it has free, the source selects resampling when enabled
+and the active slots can cover the shortfall while retaining at least one
+representative. If resampling is disabled or cannot release enough slots,
+the source uses representative-volume scaling when enabled.
+
+The source checks the proposed remap **after** selecting the policy. If a
+moment or diversity error exceeds its bound, the substep raises `ValueError`
+and leaves all boxes unchanged. It does not retry with scaling, even when a
+smaller sample would fit. For example, combining two pure particles of
+different species into one mixed particle can conserve both species' masses
+yet exceed `diversity_absolute_error`.
+
+To keep the original particles separate, you can disable resampling and
+enable representative-volume scaling in a box without registered particle
+fields. This changes the represented sample size. Scaling multiplies existing
+counts, source counts and volume by the same factor, preserving pre-existing
+particle density and gas concentration. The source adds the new particles to
+that scaled inventory. If the new slots still do not fit, the substep fails
+without truncating demand.
 
 ## Scope, dependencies, and example
 
@@ -350,10 +362,12 @@ particle width. Exhaustion resolution owns nested slot exhaustion resampling/sca
 Preflight and phase handoffs may perform bounded aggregate device-status
 readbacks for validation; these are not CPU state transfers or a fallback.
 
-Input validation performs read-only preflight, demand planning admits one inventory-limited
-demand, capacity staging stages counts/free-slot prefixes, and exhaustion resolution uses fully viable resampling
-before representative-volume-scaling fallback. Commit fuses selected-slot activation
-and gas transfer. Free-index tails are `-1`; demand is never silently truncated.
+After read-only preflight and inventory admission, the direct step stages
+counts and free-slot prefixes. It selects enabled resampling when the
+releasable slot count covers the entire shortfall. Only the remaining
+exhausted boxes can use representative-volume scaling if enabled.
+Commit fuses selected-slot activation and gas transfer. Free-index tails
+are `-1` and demand is never silently truncated.
 A valid configured gate, no-admission, or zero-work result is a successful
 no-op, not an error or hidden recovery.
 

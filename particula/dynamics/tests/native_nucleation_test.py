@@ -279,6 +279,123 @@ def test_native_resampling_retains_existing_species_inventory():
     np.testing.assert_allclose(p.population[0, 0], 5.0)
 
 
+def _mixed_source(*, resampling, scale, diversity_limit=0.05, slot_weight=1.0):
+    """Request two acid births beside separate acid and water particles."""
+    gas = GasData(
+        name=["H2SO4", "H2O"],
+        molar_mass=np.array([0.098, 0.018]),
+        concentration=np.array([[4e10 * 0.098 / AVOGADRO_NUMBER, 1e-3]]),
+        partitioning=np.array([True, True]),
+    )
+    aerosol = Aerosol(
+        environment=EnvironmentData(
+            np.array([298.15]), np.array([101325.0]), np.zeros((1, 2))
+        ),
+        gas=gas,
+        particles=ParticleData(
+            masses=np.array([[[1e-18, 0.0], [0.0, 1e-18], [0.0, 0.0]]]),
+            population=np.array([[1.0, 1.0, 0.0]]),
+            charge=np.zeros((1, 3)),
+            density=np.array([1000.0, 1000.0]),
+            volume=np.array([1.0]),
+            distribution_type="particle_resolved",
+        ),
+    )
+    strategy = ActivationNucleationStrategy(
+        coefficient=5e-11,
+        validity_domain=NucleationValidityDomain(
+            ClosedInterval(0.0, 1e30), ClosedInterval(200.0, 350.0)
+        ),
+        injection_composition=InjectionComposition((10, 0)),
+        formation_metadata=FormationMetadata(1.7e-9),
+    )
+    mapping = NucleationSpeciesMap(tuple(gas.name), ((0, 0),))
+    return aerosol, Nucleation(
+        NucleationSourceConfig(strategy, 0, mapping),
+        NucleationCommitConfig(
+            maximum_slot_weight=slot_weight,
+            source_charge=0.0,
+            exhaustion_controls=ExhaustionControls(resampling, True),
+            requested_scale=np.array([scale]),
+            minimum_scale=np.array([scale]),
+            minimum_volume=np.array([0.01]),
+            diversity_absolute_error=diversity_limit,
+        ),
+    )
+
+
+@pytest.mark.parametrize(
+    ("resampling", "scale", "error"),
+    [
+        (True, 0.5, "resampling diversity diagnostic exceeds bound"),
+        (True, 0.75, "resampling diversity diagnostic exceeds bound"),
+        (False, 0.75, "free slot capacity"),
+    ],
+)
+def test_resampling_quality_rejection_is_terminal(resampling, scale, error):
+    """A rejected remap ends the attempt even if scaling alone would fit."""
+    aerosol, process = _mixed_source(resampling=resampling, scale=scale)
+    before = aerosol.particles.copy()
+    gas_before = aerosol.gas.concentration.copy()
+    with pytest.raises(ValueError, match=error):
+        process.execute(aerosol, time_step=1.0)
+    for name in ("masses", "population", "charge", "density", "volume"):
+        np.testing.assert_array_equal(
+            getattr(aerosol.particles, name), getattr(before, name)
+        )
+    np.testing.assert_array_equal(aerosol.gas.concentration, gas_before)
+
+
+@pytest.mark.parametrize(
+    ("resampling", "limit", "weight", "scale", "volume", "counts"),
+    [
+        pytest.param(False, 0.05, 1.0, 0.5, 0.5, [0.5, 0.5, 1.0], id="scale"),
+        pytest.param(True, 1.0, 1.0, 0.5, 1.0, [2.0, 1.0, 1.0], id="remap"),
+        # A half-count weight requires four slots. Only one can be released.
+        pytest.param(
+            True,
+            0.05,
+            0.5,
+            0.25,
+            0.25,
+            [0.25, 0.25, 0.5],
+            id="insufficient-releasable-slots",
+        ),
+    ],
+)
+def test_source_selects_policy_by_slot_capacity(
+    resampling, limit, weight, scale, volume, counts
+):
+    """Each successful policy transfers all 20 acid molecules per m³."""
+    aerosol, process = _mixed_source(
+        resampling=resampling,
+        scale=scale,
+        diversity_limit=limit,
+        slot_weight=weight,
+    )
+    gas_before = aerosol.gas.concentration.copy()
+    process.execute(aerosol, time_step=1.0)
+    p = aerosol.particles
+    np.testing.assert_array_equal(p.volume, [volume])
+    np.testing.assert_array_equal(p.population[0], counts)
+    debit = 20 * 0.098 / AVOGADRO_NUMBER
+    np.testing.assert_allclose(
+        gas_before - aerosol.gas.concentration,
+        [[debit, 0.0]],
+        rtol=1e-12,
+        atol=1e-30,
+    )
+    if volume < 1.0:
+        np.testing.assert_array_equal(
+            p.masses[0, :2], [[1e-18, 0.0], [0.0, 1e-18]]
+        )
+    first_birth = 2 if volume < 1.0 else 1
+    births = p.population[0, first_birth:] @ p.masses[0, first_birth:]
+    np.testing.assert_allclose(
+        births / volume, [debit, 0.0], rtol=1e-12, atol=0.0
+    )
+
+
 def test_later_substep_failure_keeps_earlier_commit(monkeypatch):
     """Per-attempt atomicity retains the first successful source transaction."""
     import particula.dynamics.particle_process as process_module
