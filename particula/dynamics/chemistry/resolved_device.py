@@ -6,6 +6,7 @@ from typing import no_type_check
 
 import warp as wp
 
+from particula.dynamics.chemistry.device import _rk23_error
 from particula.util.constants import GAS_CONSTANT
 
 R = wp.constant(wp.float64(GAS_CONSTANT))
@@ -167,11 +168,8 @@ def _integrate(m: Network, w: Stages, b: int, dt: wp.float64):  # noqa: C901
         norm = wp.float64(0)
         if valid:
             for i in range(w.v.shape[2]):
-                error = h * (
-                    -wp.float64(5) * w.v[b, 2, i] / wp.float64(72)
-                    + w.v[b, 3, i] / wp.float64(12)
-                    + w.v[b, 4, i] / wp.float64(9)
-                    - w.v[b, 5, i] / wp.float64(8)
+                error = _rk23_error(
+                    h, w.v[b, 2, i], w.v[b, 3, i], w.v[b, 4, i], w.v[b, 5, i]
                 )
                 scale = m.atol + m.rtol * wp.max(w.v[b, 0, i], w.v[b, 1, i])
                 if not wp.isfinite(error):

@@ -111,6 +111,42 @@ def _rate(m: DeviceMechanism, w: Work, box: int, slot: int, target: int):
 
 
 @wp.func
+def _guard_midpoint(
+    h: wp.float64,
+    k1: wp.float64,
+    k2: wp.float64,
+    k3: wp.float64,
+    error: wp.float64,
+):
+    """Match the chemistry error floor in execution.ode._rk23_stages."""
+    floor = h * ((k1 - k2) / wp.float64(72) + (k3 - k2) / wp.float64(36))
+    # A floating-point max can mask a NaN in either input.
+    if not wp.isfinite(error):
+        return error
+    if not wp.isfinite(floor):
+        return floor
+    return wp.max(wp.abs(error), wp.abs(floor))
+
+
+@wp.func
+def _rk23_error(
+    h: wp.float64,
+    k1: wp.float64,
+    k2: wp.float64,
+    k3: wp.float64,
+    k4: wp.float64,
+):
+    """Compare the embedded defect with the scaled midpoint defect."""
+    error = h * (
+        -wp.float64(5) * k1 / wp.float64(72)
+        + k2 / wp.float64(12)
+        + k3 / wp.float64(9)
+        - k4 / wp.float64(8)
+    )
+    return _guard_midpoint(h, k1, k2, k3, error)
+
+
+@wp.func
 def _rk23(m: DeviceMechanism, w: Work, b: int, h: wp.float64):
     """Bogacki–Shampine embedded 3(2) trial, matching the CPU tableau."""
     if not _rate(m, w, b, Y, K1):
@@ -137,11 +173,12 @@ def _rk23(m: DeviceMechanism, w: Work, b: int, h: wp.float64):
     if not _rate(m, w, b, STAGE, K4):
         return False
     for i in range(n):
-        w.vectors[b, ERROR, i] = h * (
-            -wp.float64(5.0) * w.vectors[b, K1, i] / wp.float64(72.0)
-            + w.vectors[b, K2, i] / wp.float64(12.0)
-            + w.vectors[b, K3, i] / wp.float64(9.0)
-            - w.vectors[b, K4, i] / wp.float64(8.0)
+        w.vectors[b, ERROR, i] = _rk23_error(
+            h,
+            w.vectors[b, K1, i],
+            w.vectors[b, K2, i],
+            w.vectors[b, K3, i],
+            w.vectors[b, K4, i],
         )
     return True
 

@@ -3520,6 +3520,22 @@ accepted and rejected trials per box per interval. Negative trial inventories
 trigger step reduction. Choose the interval and tolerances using independent
 trajectory and budget checks for the mechanism. [Numerical integration](numerical-integration.md)
 
+For first-order decay with rate constant $k$ and trial duration $h$, the
+two RK23 estimates agree at $kh=1$. Both leave a fraction $1/3$ of the
+precursor, while the exact fraction is $e^{-1}$. Ordinary gas and resolved
+chemistry on NumPy and Warp also compare the trial increment with the
+explicit midpoint increment from the second stage. They use the larger of
+the absolute embedded difference and one sixteenth of the absolute midpoint
+difference for each component. This keeps the usual estimate for pure
+decay at $kh \leq 1/2$ and detects cancellation near one lifetime without
+extra rate calls. The specialized CPU checks for isolated decay and
+photolysis networks still apply.
+
+If an earlier run could have taken a trial near one lifetime, rerun from
+before that interval. Compare individual precursor and product concentrations
+and any subsequent particle uptake with a smaller `max_step`. A closed mass
+budget can hide a wrong product split.
+
 For CUDA, register the adapter explicitly. This example starts from whatever
 state is in `aerosol` at preparation.
 

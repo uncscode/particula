@@ -217,6 +217,13 @@ mol/m³ of that particle's **initial volume in the current process interval**.
 That fixed numerical scale preserves meaning near a zero product inventory.
 Physical volume and reaction rates are recomputed at every stage.
 
+When gas conversion competes with uptake, check the gas species and
+deposited mass separately. NumPy and Warp use the same
+[RK23 midpoint check](gas-chemistry.md#integration-failure-and-restart)
+to detect cancellation near one decay lifetime. For a sequence of gas
+chemistry followed by uptake, keep that process order in the reference
+calculation. Simultaneous reactions can give a different product split.
+
 Use `CPUSimulation` for NumPy recording and checkpointing. Register the
 resolved adapter to prepare CUDA. A prepared owner retains rates, trial
 states and the shared inventory on its device.

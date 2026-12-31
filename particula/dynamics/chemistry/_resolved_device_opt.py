@@ -20,6 +20,7 @@ from typing import no_type_check
 
 import warp as wp
 
+from particula.dynamics.chemistry.device import _guard_midpoint
 from particula.dynamics.chemistry.resolved_device import (
     NEGATIVE_THIRD,
     PI,
@@ -43,6 +44,17 @@ _E1 = wp.constant(wp.float64(-5.0 / 72.0))
 _E2 = wp.constant(wp.float64(1.0 / 12.0))
 _E3 = wp.constant(wp.float64(1.0 / 9.0))
 _E4 = wp.constant(wp.float64(-0.125))
+
+
+@no_type_check
+@wp.func
+def _trial_error(w: Stages, b: int, i: int, h: wp.float64):
+    """Guard the optimized tableau with the same midpoint check."""
+    k1 = w.v[b, 2, i]
+    k2 = w.v[b, 3, i]
+    k3 = w.v[b, 4, i]
+    error = h * (_E1 * k1 + _E2 * k2 + _E3 * k3 + _E4 * w.v[b, 5, i])
+    return _guard_midpoint(h, k1, k2, k3, error)
 
 
 @no_type_check
@@ -212,12 +224,7 @@ def stage_independent_optimized(  # noqa: C901
         norm = zero
         if valid:
             for i in range(width):
-                err = h * (
-                    _E1 * w.v[b, 2, i]
-                    + _E2 * w.v[b, 3, i]
-                    + _E3 * w.v[b, 4, i]
-                    + _E4 * w.v[b, 5, i]
-                )
+                err = _trial_error(w, b, i, h)
                 sc = m.atol + m.rtol * wp.max(w.v[b, 0, i], w.v[b, 1, i])
                 if not wp.isfinite(err):
                     valid = False
@@ -523,12 +530,7 @@ def stage_optimized_tiled(  # noqa: C901
                 err_bad = wp.int32(0)
                 i = tid
                 while i < width:
-                    err = h * (
-                        _E1 * w.v[b, 2, i]
-                        + _E2 * w.v[b, 3, i]
-                        + _E3 * w.v[b, 4, i]
-                        + _E4 * w.v[b, 5, i]
-                    )
+                    err = _trial_error(w, b, i, h)
                     sc = m.atol + m.rtol * wp.max(w.v[b, 0, i], w.v[b, 1, i])
                     if not wp.isfinite(err):
                         err_bad = wp.int32(1)
@@ -953,12 +955,7 @@ def chem_mb_slots_stage_tiled(  # noqa: C901
         if stg == 3 and bad == 0:
             for j in range(ns):
                 idx = base + j
-                err = h * (
-                    _E1 * w.v[b, 2, idx]
-                    + _E2 * w.v[b, 3, idx]
-                    + _E3 * w.v[b, 4, idx]
-                    + _E4 * w.v[b, 5, idx]
-                )
+                err = _trial_error(w, b, idx, h)
                 sc = m.atol + m.rtol * wp.max(w.v[b, 0, idx], w.v[b, 1, idx])
                 if not wp.isfinite(err):
                     bad = 1
@@ -1044,12 +1041,7 @@ def chem_mb_decide(  # noqa: C901
     norm = norm_arr[b]
     if valid:
         for gi in range(m.gm.shape[0]):
-            err = h * (
-                _E1 * w.v[b, 2, gi]
-                + _E2 * w.v[b, 3, gi]
-                + _E3 * w.v[b, 4, gi]
-                + _E4 * w.v[b, 5, gi]
-            )
+            err = _trial_error(w, b, gi, h)
             sc = m.atol + m.rtol * wp.max(w.v[b, 0, gi], w.v[b, 1, gi])
             if not wp.isfinite(err):
                 valid = False
