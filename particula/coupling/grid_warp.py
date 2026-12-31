@@ -292,6 +292,7 @@ def move_particles(  # noqa: C901 - single-device face traversal
         axis = int(-1)
         sign = int(0)
         travel = remaining
+        terminal = bool(False)
         for a in range(3):
             v = vel[a]
             if v != F(0.0):
@@ -305,9 +306,18 @@ def move_particles(  # noqa: C901 - single-device face traversal
                     (lo[a] + F(edge) * width[a] - point[a]) / v,
                 )
                 if lag <= travel:
-                    travel = lag
-                    sign = direction
-                    axis = a
+                    # No next iteration can recover an outlet at the
+                    # endpoint. Keep the existing order among absorbing
+                    # faces and always take a strictly earlier crossing.
+                    absorbs = bool(False)
+                    if lag == remaining and (edge == 0 or edge == shape[a]):
+                        side = 2 * a + int(direction > 0)
+                        absorbs = bc[side] >= 2
+                    if lag < travel or not terminal or absorbs:
+                        travel = lag
+                        sign = direction
+                        axis = a
+                        terminal = absorbs
         point += vel * travel
         remaining -= travel
         if axis < 0:

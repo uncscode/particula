@@ -130,7 +130,7 @@
     },
     "move_particles": {
       "decisions": [
-        {"branch": "deterministic motion", "status": "no-independent-claim", "reason": "Activate scheduled records, freeze cell velocity with vertical slip divided by J and traverse every crossed face. Periodic, reflecting, depositing and open faces have distinct fates."},
+        {"branch": "deterministic motion", "status": "no-independent-claim", "reason": "Activate scheduled records, freeze cell velocity with vertical slip divided by J and traverse crossed faces. At the substep endpoint a nonabsorbing face cannot erase a simultaneous escape."},
         {"branch": "positive active diffusivity", "status": "mapped", "scope": "coupling.walk.cartesian", "reason": "For K > 0 add √(2K/h) times a unit normal to velocity, giving free displacement variance 2Kh. Chord contact is approximate. The host credits coefficient selection alone."}
       ],
       "calls": {
@@ -138,6 +138,7 @@
         "Index3": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."},
         "Position3": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."},
         "_normal_draw": {"status": "reviewed", "reason": "Map a pair of uniforms to a standard normal for one active axis."},
+        "bool": {"status": "reviewed", "reason": "Track whether a candidate endpoint face ends the trajectory."},
         "int": {"status": "reviewed", "reason": "Convert a scalar or identifier."},
         "range": {"status": "reviewed", "reason": "Iterate through ordered elements."},
         "wp.max": {"status": "reviewed", "reason": "Bound a device scalar."},

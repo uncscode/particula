@@ -301,6 +301,103 @@ def test_deposition_restart_and_escape(tmp_path, device):
         np.testing.assert_allclose(b["escaped"], [3, 3, 0.003, 0.006])
 
 
+@pytest.mark.parametrize(
+    "outlet, nz, start, wind, contact",
+    [
+        # East outlet at an internal layer face or the closed floor.
+        (0, 2, (1.5, 0.5, 1.5), (1, 0, 0), (2, 0.5, 1)),
+        (0, 2, (1.5, 0.5, 0.5), (1, 0, 0), (2, 0.5, 0)),
+        # South outlet and bottom outlet, with the other axis on either
+        # side of the outlet in traversal order.
+        (1, 2, (0.5, 0.5, 1.5), (0, -1, 0), (0.5, 0, 1)),
+        (2, 2, (0.5, 0.5, 0.5), (1, 0, 0), (1, 0.5, 0)),
+        # No subdivision, a later layer crossing, and a one-ulp near miss.
+        (0, 1, (1.5, 0.5, 1.5), (1, 0, 0), (2, 0.5, 1)),
+        (0, 2, (1.5, 0.5, 1.625), (1, 0, 0), (2, 0.5, 1.125)),
+        (0, 2, (np.nextafter(1.5, 0), 0.5, 1.5), (1, 0, 0), None),
+    ],
+    ids=["layer", "floor", "south", "bottom", "one-layer", "offset", "miss"],
+)
+def test_outlet_at_substep_end(
+    tmp_path, device, outlet, nz, start, wind, contact
+):
+    """An outlet hit is final even when wind reverses after a restart."""
+    boundaries = ["closed"] * 6
+    boundaries[2 * outlet : 2 * outlet + 2] = ["open", "open"]
+    grid = FlowGrid((2, 1, nz), ((0, 2), (0, 1), (0, 2)), tuple(boundaries))
+    frames = [
+        UniformFlow(velocity, 290, 1e5, 0.005).interval(
+            grid, t, t + 0.5, DirectionalMixing(), device=device
+        )
+        for t, velocity in [(0, wind), (0.5, tuple(-v for v in wind))]
+    ]
+    forcing = GridReplay(grid, frames, "wind reversal")
+    cell = int(start[0]) * nz + int(start[2] * nz / 2)
+    grain = Particle("p", str(cell), start, 1e-6, 1000, 4, (1e-15,), -2)
+
+    def make():
+        return GridRun(
+            forcing,
+            GAS,
+            np.zeros((2 * nz, 1)),
+            releases=[Release(grain, 1.0)],
+            device=device,
+        )
+
+    def advance_and_check(run, time):
+        assert run.advance() == time
+        snapshot = run.snapshot()
+        budget = run.budget()
+        hit = contact is not None
+        world = contact if hit else (start[0] + (1 - time), 0.5, 1.5 - time)
+        np.testing.assert_array_equal(snapshot["ids"], ["p"])
+        np.testing.assert_array_equal(snapshot["world"], [world])
+        np.testing.assert_array_equal(snapshot["status"], [3 if hit else 1])
+        np.testing.assert_array_equal(
+            snapshot["event_time"], [0.5 if hit else -1]
+        )
+        payload = [4, -8, 4e-15]
+        np.testing.assert_array_equal(budget["escaped"], payload if hit else 0)
+        np.testing.assert_array_equal(budget["airborne"], 0 if hit else payload)
+        np.testing.assert_array_equal(budget["deposited"], 0)
+        np.testing.assert_array_equal(budget["pending"], 0)
+
+    run = make()
+    advance_and_check(run, 0.5)
+    path = tmp_path / "outlet.npz"
+    run.checkpoint(path)
+    restored = make()
+    restored.restore(path)
+    for current in (run, restored):
+        advance_and_check(current, 1.0)
+
+
+def test_earlier_bed_contact_precedes_outlet(device):
+    """A grain that deposits after 0.25 s cannot reach the outlet at 0.5 s."""
+    grid = FlowGrid(
+        (2, 1, 1),
+        ((0, 2), (0, 1), (0, 1)),
+        ("open", "open", "closed", "closed", "deposit", "closed"),
+    )
+    grain = Particle(
+        "p", "1", (1.5, 0.5, 0.25), 1e-6, 1000, 4, (1e-15, 2e-15), -2
+    )
+    run = GridRun(
+        record(grid, times=(0, 0.5), device=device),
+        GAS,
+        np.zeros((2, 1)),
+        releases=[Release(grain, 1.0)],
+        device=device,
+    )
+    run.advance()
+    snapshot = run.snapshot()
+    np.testing.assert_array_equal(snapshot["event_time"], [0.25])
+    np.testing.assert_array_equal(snapshot["world"], [[1.75, 0.5, 0]])
+    budget = run.budget()
+    np.testing.assert_array_equal(budget["deposited"], [4, -8, 4e-15, 8e-15])
+    np.testing.assert_array_equal(budget["escaped"], 0)
+
+
 @pytest.mark.parametrize("plane", ["xz", "xy"])
 def test_extruded_grid(plane, device):
     """A slice and uniform extrusion produce identical concentrations."""
