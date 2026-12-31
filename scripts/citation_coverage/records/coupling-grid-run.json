@@ -4,6 +4,7 @@
   "catalog": "particula/citations/catalog",
   "topic": "coupling/methods.json",
   "imports": [
+    "from copy import copy",
     "from dataclasses import asdict, dataclass",
     "from particula.coupling import grid_warp as kernels",
     "from particula.coupling._citations import selected, staged",
@@ -164,16 +165,60 @@
         "np.maximum": {"status": "reviewed", "reason": "Apply elementwise bounds."},
         "outgoing.sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},
         "range": {"status": "reviewed", "reason": "Iterate through ordered elements."},
+        "self._advance_fields": {"status": "reviewed", "reason": "Advance gas-only fields directly."},
         "self._advance_particles": {"status": "reviewed", "reason": "Launch frozen-velocity motion and optional face jumps."},
+        "self._device_array": {"status": "reviewed", "reason": "Copy to the selected Warp device."},
+        "self._require_consistent": {"status": "reviewed", "reason": "Guard against partial numerical state."},
+        "self._stage_binned_fields": {"status": "reviewed", "reason": "Stage binned transport and uptake before accepting the interval."},
+        "self._step_schedule": {"status": "reviewed", "reason": "Combine carrier, slip and stochastic step constraints."},
+        "self._validate_host": {"status": "reviewed", "reason": "Check host clock and budgets before particle advancement."},
+        "wp.synchronize_device": {"status": "reviewed", "reason": "Finish outstanding kernels before accepting a frame."}
+      }
+    },
+    "GridRun._stage_binned_fields": {
+      "decisions": [
+        {"branch": "provisional fields", "status": "no-independent-claim", "reason": "Keep previous fields and ledgers intact until the candidate passes validation. Method observations remain provisional."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "a.copy": {"status": "reviewed", "reason": "Detach a NumPy field or ledger."},
+        "candidate._advance_fields": {"status": "reviewed", "reason": "Apply the selected transport and uptake to provisional fields."},
+        "candidate._validate_fields": {"status": "reviewed", "reason": "Check the completed candidate before publishing fields and ledgers."},
+        "copy": {"status": "reviewed", "reason": "Share configuration while staging the mutable field arrays separately."},
+        "getattr": {"status": "reviewed", "reason": "Read or bind a named attribute."},
+        "np.errstate": {"status": "reviewed", "reason": "Raise on invalid or overflowing field arithmetic."},
+        "setattr": {"status": "reviewed", "reason": "Read or bind a named attribute."},
+        "wp.clone": {"status": "reviewed", "reason": "Detach a CUDA field or ledger on device."}
+      }
+    },
+    "GridRun._validate_fields": {
+      "decisions": [
+        {"branch": "completed inventories", "status": "no-independent-claim", "reason": "Check the candidate on its execution device before advancing resolved releases or accepting the interval."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "self.layout.validate": {"status": "reviewed", "reason": "Validate extensive quantities and bin occupancy."},
+        "status.numpy": {"status": "reviewed", "reason": "Read the device admission code."},
+        "wp.launch": {"status": "reviewed", "reason": "Check the binned inventory on device."},
+        "wp.zeros": {"status": "reviewed", "reason": "Initialize the device status."}
+      }
+    },
+    "GridRun._advance_fields": {
+      "decisions": [
+        {"branch": "field update", "status": "no-independent-claim", "reason": "Install host inventories or apply Particula exchange to the extensive fields. Local uptake runs once after transport."},
+        {"branch": "zero face transfers", "status": "mapped", "scope": "coupling.grid.exchange", "reason": "The zero-flux limit preserves each extensive lane without evaluating unused donor concentrations."}
+      ],
+      "calls": {
+        "incoming.any": {"status": "reviewed", "reason": "Check whether any face brings in carrier."},
+        "outgoing.any": {"status": "reviewed", "reason": "Check whether any face removes carrier."},
+        "range": {"status": "reviewed", "reason": "Iterate through ordered elements."},
+        "selected": {"status": "reviewed", "reason": "Stage exchange evidence for the zero-transfer limit."},
         "self._apply_uptake": {"status": "reviewed", "reason": "Apply the occupied-bin sink once after all substeps."},
         "self._device_array": {"status": "reviewed", "reason": "Copy to the selected Warp device."},
         "self._emit_binned": {"status": "reviewed", "reason": "Install cached kg and counts at interval start."},
         "self._install_host": {"status": "reviewed", "reason": "Install already transported inventories and boundary ledgers."},
-        "self._require_consistent": {"status": "reviewed", "reason": "Guard against partial numerical state."},
-        "self._step_schedule": {"status": "reviewed", "reason": "Combine carrier, slip and stochastic step constraints."},
-        "self._transport": {"status": "reviewed", "reason": "Dispatch the conservative gather to NumPy or Warp."},
-        "self._validate_host": {"status": "reviewed", "reason": "Check host clock and budgets before particle advancement."},
-        "wp.synchronize_device": {"status": "reviewed", "reason": "Finish outstanding kernels before accepting a frame."}
+        "self._transport": {"status": "reviewed", "reason": "Dispatch the conservative gather to NumPy or Warp."}
       }
     },
     "GridRun._step_schedule": {
@@ -224,6 +269,7 @@
       ],
       "calls": {
         "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "np.errstate": {"status": "reviewed", "reason": "Allow an overflowing positive rate-duration product to give a saturated transfer fraction."},
         "np.expm1": {"status": "reviewed", "reason": "Retain accuracy for small first-order transfer fractions."},
         "selected": {"status": "reviewed", "reason": "Stage evidence for this scientific branch inside an explicit collection."},
         "wp.launch": {"status": "reviewed", "reason": "Transfer to the occupied material lane."}
@@ -246,7 +292,7 @@
         "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
         "np.isfinite(v).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
         "self._field_total": {"status": "reviewed", "reason": "Reduce extensive lanes for budget checks."},
-        "self.layout.validate": {"status": "reviewed", "reason": "Validate extensive quantities and bin occupancy."}
+        "self.layout._validate": {"status": "reviewed", "reason": "Require nonnegative finite lanes and consistent occupancy before local uptake."}
       }
     },
     "GridRun._install_host": {
@@ -261,9 +307,12 @@
     },
     "GridRun._transport": {
       "decisions": [
-        {"branch": "NumPy and Warp", "status": "mapped", "scope": "coupling.grid.exchange", "reason": "Retain one minus the sum of outgoing fractions and gather old donor concentrations weighted by incoming transfers. Boundary imports use prescribed concentrations or mixing ratios. Exported amounts use the owner concentration."}
+        {"branch": "NumPy and Warp", "status": "mapped", "scope": "coupling.grid.exchange", "reason": "Retain one minus the sum of outgoing fractions and gather old donor concentrations weighted by incoming transfers. Boundary imports use prescribed concentrations or mixing ratios. Multiply each outgoing boundary fraction by its cell inventory for exports."}
       ],
       "calls": {
+        "np.any": {"status": "reviewed", "reason": "Locate cells supplying internal faces."},
+        "np.divide": {"status": "reviewed", "reason": "Compute concentrations only for internal donors."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Initialize inactive donor concentrations to zero."},
         "outgoing.sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},
         "range": {"status": "reviewed", "reason": "Iterate through ordered elements."},
         "selected": {"status": "reviewed", "reason": "Stage evidence for this scientific branch inside an explicit collection."},

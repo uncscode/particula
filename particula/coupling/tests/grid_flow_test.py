@@ -773,8 +773,95 @@ def test_uptake_rejects_order_dependent_mass_overflow(device):
     np.testing.assert_array_equal(run.snapshot()["state"], initial)
 
 
+@pytest.mark.parametrize("case", ["below", "limit", "above", "two"])
+def test_finite_mass_sum_margin(device, case):
+    """Test adjacent finite totals and the two-material maximum."""
+    grid = FlowGrid((1, 1, 1), ((0, 1),) * 3, ("closed",) * 6)
+    replay = record(grid, UniformFlow((0, 0, 0), 298.15, 101325, 0.008))
+    layout = InventoryLayout(("gas",), ("fine",), ("a", "b", "c"))
+    info = np.finfo(float)
+    count = info.tiny
+    limit = info.max * (1 - 2 * info.eps)
+    dominant = {
+        "below": np.nextafter(limit, 0),
+        "limit": limit,
+        "above": np.nextafter(limit, np.inf),
+        "two": info.max,
+    }[case]
+    # The trace contributions of 1 kg per particle round away, leaving
+    # a finite sum even for the first float above the three-material limit.
+    initial = np.array(
+        [
+            [
+                2 * (dominant * count),
+                count,
+                0,
+                count,
+                0 if case == "two" else count,
+            ]
+        ]
+    )
+    run = GridRun(
+        replay,
+        layout,
+        initial,
+        uptake=Uptake("gas", "fine", "a", np.log(2)),
+        device=device,
+    )
+    if case == "above":
+        with pytest.raises(ValueError, match="per-particle mass"):
+            run.advance()
+        assert run.index == 0
+        np.testing.assert_array_equal(run.snapshot()["state"], initial)
+    else:
+        run.advance()
+        expected = initial.copy()
+        expected[0, 0] = expected[0, 2] = dominant * count
+        np.testing.assert_array_equal(run.snapshot()["state"], expected)
+
+
+def test_saturated_uptake_live_and_recorded(device):
+    """A finite rate times a long interval can exceed the float64 range."""
+    from particula.coupling.flow_replay import LiveGrid
+
+    grid = FlowGrid((1, 1, 1), ((0, 1),) * 3, ("closed",) * 6)
+    flow = UniformFlow((0, 0, 0), 298.15, 101325, 0.008)
+    layout = InventoryLayout(("gas",), ("fine",), ("seed", "product"))
+    for source in (LiveGrid(grid, 0, "still"), record(grid, flow, (0.0, 10.0))):
+        run = GridRun(
+            source,
+            layout,
+            [[1, 1, 1, 0]],
+            uptake=Uptake("gas", "fine", "product", 1e308),
+            device=device,
+        )
+        with np.errstate(over="raise", invalid="raise"):
+            if isinstance(source, LiveGrid):
+                run.advance_interval(flow.interval(grid, 0.0, 10.0, None))
+            else:
+                run.advance()
+        np.testing.assert_array_equal(run.snapshot()["state"], [[0, 1, 1, 1]])
+
+
+def test_half_cell_export_of_subnormal_inventory(device):
+    """Both the remaining and exported halves fit exactly in float64."""
+    grid = FlowGrid((1, 1, 1), ((0, 25),) * 3, OPEN)
+    flow = UniformFlow((12.5, 0, 0), 298.15, 101325, 0.008)
+    layout = InventoryLayout(("gas",), ("fine",), ("seed", "product"))
+    tiny = np.finfo(float).smallest_subnormal
+    half = np.array([[0.5, tiny, tiny, 0]])
+    run = GridRun(record(grid, flow), layout, 2 * half, device=device)
+    with np.errstate(under="raise"):
+        run.advance()
+    result = run.snapshot()
+    np.testing.assert_array_equal(result["state"], half)
+    np.testing.assert_array_equal(result["exports"], half)
+    np.testing.assert_array_equal(result["imports"], 0)
+
+
 @pytest.mark.parametrize("cells", [1, 2])
-def test_zero_exchange_needs_no_donor_concentration(device, cells):
+@pytest.mark.parametrize("gas_only", [False, True])
+def test_zero_exchange_needs_no_donor_concentration(device, cells, gas_only):
     """A stationary inventory needs no division by the tiny cell volume."""
     grid = FlowGrid(
         (cells, 1, 1),
@@ -784,8 +871,11 @@ def test_zero_exchange_needs_no_donor_concentration(device, cells):
     replay = record(grid, UniformFlow((0, 0, 0), 298.15, 101325, 0.008))
     layout = InventoryLayout(("gas",), ("fine",), ("seed", "product"))
     initial = np.tile([1e300, 1, 1, 0], (cells, 1))
+    if gas_only:
+        layout, initial = GAS, initial[:, :1].copy()
     run = GridRun(replay, layout, initial, device=device)
-    run.advance()
+    with np.errstate(over="raise", invalid="raise"):
+        run.advance()
     assert run.index == 1
     np.testing.assert_array_equal(run.snapshot()["state"], initial)
 

@@ -52,14 +52,51 @@
         {"branch": "validate", "status": "no-independent-claim", "reason": "Requires finite nonnegative lanes and coincident occupied number and material bins."}
       ],
       "calls": {
+        "self._validate": {"status": "reviewed", "reason": "Require a usable completed inventory."}
+      }
+    },
+    "InventoryLayout._mass_sum_limit": {
+      "decisions": [
+        {"branch": "summation limit", "status": "no-independent-claim", "reason": "Bound rounding near float64 overflow for different summation orders."}
+      ],
+      "calls": {
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "np.finfo": {"status": "reviewed", "reason": "Read float64 precision and maximum finite value."}
+      }
+    },
+    "InventoryLayout._check_mass_sum": {
+      "decisions": [
+        {"branch": "native particle total", "status": "no-independent-claim", "reason": "Check finite material totals and compare the serial sum near overflow with the same limit as Warp."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
+        "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
+        "np.any": {"status": "reviewed", "reason": "Reduce an array of conditions."},
+        "np.count_nonzero": {"status": "reviewed", "reason": "Identify bins with at least three positive materials."},
+        "np.cumsum": {"status": "reviewed", "reason": "Check the same serial addition order as Warp."},
+        "np.finfo": {"status": "reviewed", "reason": "Read float64 precision and maximum finite value."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "np.isfinite(total).all": {"status": "reviewed", "reason": "Require every native mass total to be finite."},
+        "np.sum": {"status": "reviewed", "reason": "Compute the native total across materials."}
+      }
+    },
+    "InventoryLayout._validate": {
+      "decisions": [
+        {"branch": "inventory admission", "status": "no-independent-claim", "reason": "Check occupancy and finite nonnegative extensive lanes. Check native masses at completed boundaries and during unpacking."}
+      ],
+      "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
         "a[:, g + b:].reshape": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
         "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
         "np.all": {"status": "reviewed", "reason": "Reduce an array of conditions."},
         "np.any": {"status": "reviewed", "reason": "Reduce an array of conditions."},
         "np.asarray": {"status": "reviewed", "reason": "Prepare numeric array storage."},
+        "np.divide": {"status": "reviewed", "reason": "Divide material kg by occupied-bin count with an explicit mask."},
+        "np.errstate": {"status": "reviewed", "reason": "Inspect each quotient and total for range loss explicitly."},
         "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
-        "np.isfinite(a).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."}
+        "np.isfinite(a).all": {"status": "reviewed", "reason": "Reduce the input validity conditions."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Initialize per-particle masses for validation."},
+        "self._check_mass_sum": {"status": "reviewed", "reason": "Require finite per-particle totals."}
       }
     },
     "InventoryLayout._check_native": {
@@ -93,15 +130,17 @@
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
-        "a[:, g + b:].reshape": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
         "gas.copy": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
         "len": {"status": "reviewed", "reason": "Count records or determine an array extent."},
-        "np.all": {"status": "reviewed", "reason": "Reduce an array of conditions."},
-        "np.divide": {"status": "reviewed", "reason": "Divide material kg by occupied-bin count with an explicit mask."},
+        "np.any": {"status": "reviewed", "reason": "Reduce an array of conditions."},
+        "np.errstate": {"status": "reviewed", "reason": "Check gas and population conversion results explicitly."},
         "np.isfinite": {"status": "reviewed", "reason": "Check numerical finiteness."},
+        "np.isfinite(gas.concentration).all": {"status": "reviewed", "reason": "Reject overflowing gas concentrations."},
+        "np.isfinite(particles.population).all": {"status": "reviewed", "reason": "Reject overflowing sample counts."},
         "particles.copy": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
+        "particles.validate_representation": {"status": "reviewed", "reason": "Check the reconstructed native particle data."},
         "self._check_native": {"status": "reviewed", "reason": "Require compatible neutral discrete boxes."},
-        "self.validate": {"status": "reviewed", "reason": "Validate extensive quantities and bin occupancy."}
+        "self._validate": {"status": "reviewed", "reason": "Convert occupied bins while checking the extensive inventory."}
       }
     },
     "Uptake": {
