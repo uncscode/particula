@@ -394,6 +394,21 @@ in radius, including on a logarithmic grid. Divide each bin concentration
 by its width before interpolating the collision density and multiply the
 result by the product bin's width. Loss already sums per-bin concentrations.
 
+**Check the discrete grid after growth.** Condensation can move an occupied
+bin very close to an empty neighbor. Even with increasing radii, the cubic
+spline across that jump can overestimate births. For bin number densities
+$N$ and kernel $K$, collisions occur at rate $N^T K N/2$ and remove parents
+at rate $N^T K N$. If total discrete gain exceeds that removal rate, the
+CPU raises `ValueError` before applying the coagulation update. An earlier
+condensation step can already have changed the masses and gas.
+
+Restart from before growth and check the spacing at the edge of the gap
+as you refine the grid and vary the growth step. Shortening only the
+coagulation step scales the same erroneous rate. Keep empty bins empty
+when preparing the initial population. The check catches a net number
+source, but a decrease in number alone does not establish accurate birth
+rates or mass balance.
+
 The 0.5.0 release used forward spacings, which can undercount births on
 expanding grids. The midpoint widths described here are a change since
 that release. Rerun affected discrete simulations from their initial
