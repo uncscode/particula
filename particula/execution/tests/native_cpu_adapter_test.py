@@ -57,7 +57,7 @@ def selected(family, aerosol):
         return CPUCondensationExecutionAdapter(), request
     request = CPUCoagulationExecutionState(
         CPUCoagulationState(BrownianCoagulationConfig(), aerosol),
-        1e30,
+        1e15,  # About eight trials for two equal-weight slots in 0.25 m³.
         1,
         Coagulation(BrownianCoagulationStrategy("particle_resolved")),
     )

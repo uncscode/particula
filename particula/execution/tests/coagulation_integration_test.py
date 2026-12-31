@@ -8,7 +8,7 @@ Warp dispatch.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, cast
 
 import numpy as np
@@ -326,7 +326,14 @@ def test_cpu_adapter_nonzero_step_mutates_and_conserves_particle_mass() -> None:
         runnable,
     )
 
-    result = CPUCoagulationExecutionAdapter().execute(request)
+    adapter = CPUCoagulationExecutionAdapter()
+    with pytest.raises(ValueError, match="smaller timestep"):
+        adapter.execute(request)
+    npt.assert_array_equal(
+        aerosol.particles.population[0], before_concentration
+    )
+    # In 1e-6 m³ a rate near 1e-15 m³/s needs about 1e9 s per pair.
+    result = adapter.execute(replace(request, time_step=1.0e9))
 
     after_mass = aerosol.particles.total_mass[0]
     after_concentration = aerosol.particles.population[0]
