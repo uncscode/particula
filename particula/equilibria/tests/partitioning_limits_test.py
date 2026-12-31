@@ -122,6 +122,9 @@ def test_equal_and_opposite_transfers_leave_a_species_residual():
     assert_allclose(beta[1], [0, 0], rtol=0, atol=0)
     assert_allclose(beta[2:], [0, 0], rtol=0, atol=0)
     assert_allclose(alpha[0], [1, 3], rtol=1e-14, atol=0)
+    assert_allclose(alpha[1], [0, 0], rtol=0, atol=0)
+    assert_allclose(alpha[2:], [4, 0], rtol=1e-14, atol=0)
+    assert_allclose(system[:2], [4, 0], rtol=1e-14, atol=0)
     assert_allclose(system[2], [0.25, 0.75], rtol=1e-14, atol=0)
     error = partitioning.liquid_vapor_obj_function(*inputs)
     assert_allclose([error, system[3]], [0.5, 0.5], rtol=1e-14, atol=0)
@@ -150,20 +153,21 @@ def test_single_vapor_diluted_differently_by_two_seeds():
     """Recover a quarter condensed with unequal synthetic seed amounts.
 
     Gorkowski et al. (2019), Eqs. 3–5, https://doi.org/10.5194/acp-19-13383-2019
-    give mole fractions 1/2 and 1/4 when 0.005 and 0.015 µmol/m³ join
+    give mole fractions 5/8 and 1/4 when 0.005 and 0.015 µmol/m³ join
     the seeds. The two phase estimates differ here. Particula developers
     (2026), “Solving for liquid moles”, weight them by allocation
     https://particula.science/theory/thermodynamics/equilibria-theory/#solving-for-liquid-moles
     With the 1/4 and 3/4 weights already in the limits, the modeled
-    vapor mass is 4/2 + 16/4 = 6 µg/m³. This leaves 2 of 8 µg/m³ liquid.
+    vapor mass is 3.2 × 5/8 + 16/4 = 6 µg/m³. This leaves 2 of 8 µg/m³
+    liquid, more moles than the seed in alpha and fewer in beta.
     """
     moles = partitioning._single_vapor_moles(
-        seed=np.array([0.005, 0.045]),
+        seed=np.array([0.003, 0.045]),
         available=np.array([0.02, 0.06]),
-        vapor_limit=np.array([4.0, 16.0]),
+        vapor_limit=np.array([3.2, 16.0]),
         inventory=8.0,
     )
-    assert_allclose(moles, [0.01, 0.06], rtol=1e-12, atol=0)
+    assert_allclose(moles, [0.008, 0.06], rtol=1e-12, atol=0)
 
 
 def test_common_split_weights_activity_but_hydrates_each_species():
@@ -200,13 +204,14 @@ def test_shared_vapor_controls_whether_both_liquids_survive():
     leaves 0.03 of 0.078 µmol/m³ in the gas.
 
     At higher shared inventory, take 0.04 and 0.10 µmol/m³ of liquid.
-    The shared gas/liquid ratio is 1/2 + 1/5, so 10/17 of 0.068 gives
+    The shared gas/liquid ratio is 1/2 + 3/2, so 1/3 of 0.12 gives
     0.04 in each phase. The exclusive ratio is 3/10, so 10/13 of
-    0.078 supplies the remaining 0.06 in the second phase.
+    0.078 supplies the remaining 0.06 in the second phase. The shared
+    vapor alone falls short there since 0.12 is below 0.15 µmol/m³.
     """
     available = np.array([[0.01, 0.01], [0.0, 0.078]])
-    richer = np.array([[0.068, 0.068], [0.0, 0.078]])
-    volatility = np.array([[0.02, 0.02], [0.0, 0.03]])
+    richer = np.array([[0.12, 0.12], [0.0, 0.078]])
+    volatility = np.array([[0.02, 0.15], [0.0, 0.03]])
     for order in (slice(None), slice(None, None, -1)):
         moles = partitioning._coupled_phase_moles(
             available[:, order], volatility[:, order]
