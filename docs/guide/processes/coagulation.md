@@ -405,9 +405,19 @@ condensation step can already have changed the masses and gas.
 Restart from before growth and check the spacing at the edge of the gap
 as you refine the grid and vary the growth step. Shortening only the
 coagulation step scales the same erroneous rate. Keep empty bins empty
-when preparing the initial population. The check catches a net number
-source, but a decrease in number alone does not establish accurate birth
-rates or mass balance.
+when preparing the initial population.
+
+**Limits of the check.** Only the global discrete number balance is
+checked. Each collision can produce at most one birth, yet the spline
+can predict between one and two births per collision while the total
+number still falls. Losses in a dominant mode can hide excess births
+and spurious mass creation in a smaller mode. Compare the mass residual
+with the mass of the colliding parents, even when condensation transfers
+much more mass.
+In the [two-mode example](https://github.com/uncscode/particula/issues/2751)
+with 128 bins and 95% of the first gap interval closed, particle number
+falls but the first coagulation step adds about 85% of the mass processed
+by collisions. The continuous PDF spline has no such number check.
 
 The 0.5.0 release used forward spacings, which can undercount births on
 expanding grids. The midpoint widths described here are a change since
@@ -416,13 +426,13 @@ populations before comparing number or mass histories. The midpoint rule
 still approximates the birth integral. Resolve the peak and both tails,
 especially when the first or last bin carries appreciable material.
 
-A peak confined to one bin can produce spurious mass gain, even in the
-interior. For example, put all 10¹² particles per m³ at the first of eight
-log-spaced radii from 10 to 100 nm. With a constant kernel of 10⁻¹⁵ m³/s, one
-10 s step adds about 5.0% to total particle volume even though every collision
-product fits on the grid. The narrow endpoint cell amplifies interpolation
-error for this unresolved peak. Extend the grid and resolve the distribution
-before interpreting the result.
+Even on a regular grid, a narrow peak can trigger rejection or produce
+spurious mass gain. For example, put all 10¹² particles per m³ at the
+first of eight log-spaced radii from 10 to 100 nm. With a constant kernel
+of 10⁻¹⁵ m³/s, one 10 s step adds about 5.0% to total particle volume even
+though every collision product fits on the grid. The narrow endpoint cell
+amplifies interpolation error for this unresolved peak. Extend the grid
+and resolve the distribution before interpreting the result.
 
 To check a broader peak, repeat the [one-hour Brownian simulation](https://github.com/uncscode/particula/issues/2283)
 with the midpoint widths. Start with 10¹² particles per m³, a lognormal mode

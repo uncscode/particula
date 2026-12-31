@@ -23,6 +23,24 @@
       ],
       "calls": {}
     },
+    "_check_discrete_number_balance": {
+      "decisions": [
+        {"branch": "sign check", "status": "no-independent-claim", "reason": "Check total spline births against NᵀKN before admitting gain. This check does not return per-bin losses or select a loss implementation."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject overflow or a positive net number rate before marking gain."},
+        "gain.sum": {"status": "reviewed", "reason": "Integrate births over the discrete bins."},
+        "np.any": {"status": "reviewed", "reason": "Leave an invalid spline result unobserved."},
+        "np.asarray": {"status": "reviewed", "reason": "Use float64 bin concentrations and kernel rows for the pair budget."},
+        "np.broadcast_to": {"status": "reviewed", "reason": "Match the standalone spline inputs including a single concentration or constant kernel."},
+        "np.errstate": {"status": "reviewed", "reason": "Turn overflow and invalid arithmetic in the balance into an explicit rejection."},
+        "np.isnan": {"status": "reviewed", "reason": "Preserve the invalid input result from the spline."},
+        "np.ravel": {"status": "reviewed", "reason": "Interpret a row of concentrations like the outer product in the spline."},
+        "pairs.sum": {"status": "reviewed", "reason": "Sum ordered collisions with the two concentrations multiplied before the kernel."},
+        "range": {"status": "reviewed", "reason": "Bound the number of temporary pair rows."},
+        "slice": {"status": "reviewed", "reason": "Select matching kernel and concentration rows."}
+      }
+    },
     "_gain_per_radius": {
       "decisions": [
         {"branch": "represented parent interval", "status": "no-independent-claim", "reason": "The discrete wrapper owns the spline observation after restoring bin widths. This shared calculation adds no marker for a continuous PDF. Only products above ∛2 times the first radius have a positive-width smaller-parent interval."}
@@ -83,14 +101,13 @@
       "calls": {
         "_current": {"status": "reviewed", "reason": "Skip masked or foreign calls and read the current accepted uses."},
         "_gain_per_radius": {"status": "reviewed", "reason": "Integrate the pair density over represented parents before restoring the product bin width."},
-        "ValueError": {"status": "reviewed", "reason": "Reject too few nodes for a cubic fit or a net number source before observing gain."},
+        "ValueError": {"status": "reviewed", "reason": "Reject too few nodes for the cubic fit before dividing by bin widths."},
+        "_check_discrete_number_balance": {"status": "reviewed", "reason": "Reject a net number source before observing gain."},
         "_native_gain": {"status": "reviewed", "reason": "Evaluate the original gain under suppression, including conversions and spline evaluation."},
         "_record_rate": {"status": "reviewed", "reason": "Check the returned per-bin rate before marking its implementation."},
-        "gain.sum": {"status": "reviewed", "reason": "Compare total births with the ordered pair sum NᵀKN. This sign check does not supply a per-bin loss rate or claim a loss implementation."},
         "isinstance": {"status": "reviewed", "reason": "Keep the original scalar wrapping for non-array arguments."},
         "native_real": {"status": "reviewed", "reason": "Restrict observations to ordinary real operands and results."},
         "np.asarray": {"status": "reviewed", "reason": "Use the existing array conversion and dtype conventions."},
-        "np.broadcast_to": {"status": "reviewed", "reason": "Use the same concentration per bin for the sign check as for conversion to radius density, including scalar input."},
         "np.diff": {"status": "reviewed", "reason": "Split each radius interval in metres equally between its two nodes. The endpoints receive one half-interval each."},
         "seen_marks": {"status": "reviewed", "reason": "Bypass collection work when inactive."},
         "suppress": {"status": "reviewed", "reason": "Keep callbacks and failed calculations isolated."}
