@@ -617,23 +617,31 @@ def _transfer_position(x, axis, velocity, origin, instant, source, target=None):
     return point
 
 
-def _impact_position(
-    p, x, axis, velocity, origin, instant, boxes, pending_impacts
-):
-    """Align the next flight and locate an ordinary impact for routing."""
-    # A blocked normal still starts a new flight at the opening's own
-    # instant. Only the impact geometry is supplied by the slide plan.
-    if pending_impacts is None:
-        return x
-    pending_impacts[p.id] = instant
-    if not velocity[axis]:
+def _impact_position(x, axis, velocity, origin, instant, source, tracked):
+    """Locate a tracked ordinary impact for routing and its event record."""
+    # A slide supplies its own point when the face rule consumes the plan.
+    if not tracked or not velocity[axis]:
         return x
     # Keep exact transverse coordinates through patch selection. Only
     # the public record and the device position need float64 coordinates.
     return np.array(
-        _transfer_position(x, axis, velocity, origin, instant, boxes[p.cell]),
+        _transfer_position(x, axis, velocity, origin, instant, source),
         dtype=object,
     )
+
+
+def _record_impact(pending_impacts, key, kind, dst, instant):
+    """Preserve the latest tracked contact on the current flight."""
+    if pending_impacts is None:
+        return
+    previous = pending_impacts.pop(key, None)
+    if dst is None:
+        return
+    # Axis order can process the later corner contact first. A transfer
+    # (including a periodic wrap) starts a new flight at its own instant.
+    if kind == "retain" and previous is not None:
+        instant = max(previous, instant)
+    pending_impacts[key] = instant
 
 
 def _cross_faces(
@@ -683,8 +691,9 @@ def _cross_faces(
         instant = (
             _face_time(origins[k], a, x[a], v[i, a]) if v[i, a] else opening[0]
         )
+        tracked = pending_impacts is not None
         impact = _impact_position(
-            p, x, a, v[i], origins[k], instant, boxes, pending_impacts
+            x, a, v[i], origins[k], instant, boxes[p.cell], tracked
         )
         dst, face, kind = _face_rule(
             cluster, p.cell, a, sign, impact, boxes, policies, opening
@@ -704,6 +713,7 @@ def _cross_faces(
     occupancy = next_occupancy
     for k, a, dst, face, kind, record, sign, i, instant in sorted(pending):
         events.append(Crossing(now, k, record.cell, dst, a, kind, record))
+        _record_impact(pending_impacts, k, kind, dst, instant)
         if dst is None:
             del live[k]
         else:
