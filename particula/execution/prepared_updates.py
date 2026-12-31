@@ -101,13 +101,16 @@ def bind_refresh(prepared, gas, environment, failure, gated_precursor):
     )
 
 
-def compose_operations(context: BuiltinPreparationContext, plans, operations):
+def compose_operations(
+    context: BuiltinPreparationContext, plans, operations, statistical_precursor
+):
     """Refresh saturation before declared consumers and after complete steps."""
     if "condensation" not in context.bindings:
         return operations
     from particula.execution.process_extensions import _RegisteredPlan
 
-    precursor = -1
+    # Statistical event sources live outside the inner node plans.
+    precursor = statistical_precursor
     for plan in plans:
         if plan.family == "nucleation":
             config = dict(plan.values["config"])

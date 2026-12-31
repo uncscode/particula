@@ -757,8 +757,11 @@ RNG, and observation reports the failure. The cyclic chamber example omits
 weight-changing sinks so repeated unit-count injection remains compatible.
 
 Device failures stop dependent writers and fault the owner when observed.
-Previously completed writes are not rolled back. Use a prior checkpoint to
-restart a failed experiment; do not treat a faulted owner as reusable state.
+For example, a failed precursor refresh prevents queued statistical events
+from changing gas, particles, free ion pools or random counters, including
+during CUDA graph replay. Observation reports the original failure.
+Earlier successful operations keep their updates. Use a prior checkpoint
+to restart a failed experiment.
 Nucleation capacity and integral-demand failures likewise remain explicit.
 
 ## Choosing a useful workload

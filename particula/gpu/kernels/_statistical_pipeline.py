@@ -27,6 +27,8 @@ class Edges:
     particles: WarpParticleData
     labels: wp.array3d(dtype=wp.int64)
     pools: wp.array2d(dtype=wp.float64)
+    counters: wp.array(dtype=wp.uint64)
+    next_origin: wp.array(dtype=wp.int64)
 
 
 @no_type_check
@@ -57,30 +59,50 @@ def _collision_group(live: Edges, box: int, slot: int, collision: bool):
 
 
 @no_type_check
+@wp.func
+def _stage_sidecars(live: Edges, trial: Edges, box: int):
+    """Stage each box's random counter, free ions and shared origin range."""
+    trial.counters[box] = live.counters[box]
+    for lane in range(3):
+        trial.pools[box, lane] = live.pools[box, lane]
+    # One writer reserves a disjoint range for the later scatter kernel.
+    if box == 0:
+        stride = wp.int64(live.labels.shape[0]) * wp.int64(live.labels.shape[1])
+        if (
+            live.next_origin[0] < wp.int64(0)
+            or live.next_origin[0] > _MAX_ORIGIN - stride
+        ):
+            trial.next_origin[0] = wp.int64(-1)
+        else:
+            trial.next_origin[0] = live.next_origin[0] + stride
+
+
+@no_type_check
 @wp.kernel
 def gather(
     live: Edges,
+    trial: Edges,
     state: Cohorts,
     point: wp.array2d(dtype=wp.bool),
     radius: wp.array2d(dtype=wp.float64),
     effective: wp.array2d(dtype=wp.float64),
     status: wp.array(dtype=wp.int32),
     collision: bool,
-    next_origin: wp.array(dtype=wp.int64),
+    failure: wp.array(dtype=wp.int32),
 ):
     """Integrate flanks for event selection, retaining their origins."""
     box, slot = wp.tid()
-    # Reserve a disjoint range for scatter in launch order. A single
-    # writer and the kernel boundary make this deterministic on replay.
-    if box == 0 and slot == 0:
-        stride = wp.int64(state.count.shape[0]) * wp.int64(state.count.shape[1])
-        if (
-            next_origin[0] < wp.int64(0)
-            or next_origin[0] > _MAX_ORIGIN - stride
-        ):
-            next_origin[0] = wp.int64(-1)
-        else:
-            next_origin[0] += stride
+    if failure[0] != 0:
+        # Later scratch kernels may still launch during graph replay.
+        state.count[box, slot] = wp.float64(0.0)
+        if slot == 0:
+            status[box] = 1
+            trial.counters[box] = wp.uint64(0)
+            for lane in range(3):
+                trial.pools[box, lane] = wp.float64(0.0)
+        return
+    if slot == 0:
+        _stage_sidecars(live, trial, box)
     nodes = live.particles
     left = slot * 2
     first = nodes.population[box, left]
@@ -185,15 +207,16 @@ def scatter(
     trial: Edges,
     state: Cohorts,
     role: int,
-    next_origin: wp.array(dtype=wp.int64),
     status: wp.array(dtype=wp.int32),
     failure: wp.array(dtype=wp.int32),
 ):
     """Scale survivor endpoint counts and append new exact point products."""
+    if failure[0] != 0:
+        return
     box, slot = wp.tid()
     total = state.count[box, slot]
     if slot == 0:
-        _check_inventories(live, box, next_origin[0], failure)
+        _check_inventories(trial, box, trial.next_origin[0], failure)
     if status[box] == 94 or status[box] == 95:
         wp.atomic_max(failure, 0, status[box])
         return
@@ -215,7 +238,7 @@ def scatter(
         # The template group sentinel -1 describes provenance only.
         # Each new point owns a unique origin, including reused slots.
         trial.labels[box, slot, 4] = (
-            next_origin[0]
+            trial.next_origin[0]
             - wp.int64(state.count.shape[0] - box)
             * wp.int64(state.count.shape[1])
             + wp.int64(slot)
@@ -233,6 +256,39 @@ def scatter(
 
 @no_type_check
 @wp.kernel
+def publish(
+    live: Edges,
+    trial: Edges,
+    transport: bool,
+    failure: wp.array(dtype=wp.int32),
+):
+    """Commit endpoints and continuation state only after all boxes passed."""
+    if failure[0] != 0:
+        return
+    box, slot = wp.tid()
+    if slot == 0:
+        for lane in range(3):
+            live.pools[box, lane] = trial.pools[box, lane]
+        if not transport:
+            live.counters[box] = trial.counters[box]
+            if box == 0:
+                live.next_origin[0] = trial.next_origin[0]
+    for field in range(live.labels.shape[2]):
+        live.labels[box, slot, field] = trial.labels[box, slot, field]
+    for endpoint in range(2):
+        index = 2 * slot + endpoint
+        live.particles.population[box, index] = trial.particles.population[
+            box, index
+        ]
+        live.particles.charge[box, index] = trial.particles.charge[box, index]
+        for lane in range(live.particles.masses.shape[2]):
+            live.particles.masses[box, index, lane] = trial.particles.masses[
+                box, index, lane
+            ]
+
+
+@no_type_check
+@wp.kernel
 def validate_source_debit(
     concentration: wp.array2d(dtype=wp.float64),
     removal: wp.array2d(dtype=wp.float64),
@@ -246,6 +302,8 @@ def validate_source_debit(
     Compare the actual change in kg/m³ to the requested debit for every
     vapor. The kernel boundary keeps all gas lanes unchanged on failure.
     """
+    if failure[0] != 0:
+        return
     box = wp.tid()
     if invalid[0] != 0 or invalid[1] != 0:
         wp.atomic_max(failure, 0, 92)
@@ -391,6 +449,20 @@ def _receive(
 
 
 @no_type_check
+@wp.func
+def _transfer_pools(
+    live: Edges, trial: Edges, receiver: int, donor: int, share: wp.float64
+):
+    """Reject an unrepresentable free ion inventory before publication."""
+    for lane in range(3):
+        total = trial.pools[receiver, lane] + share * live.pools[donor, lane]
+        if not wp.isfinite(total) or total > _POOL_LIMIT:
+            return False
+        trial.pools[receiver, lane] = total
+    return True
+
+
+@no_type_check
 @wp.kernel
 def exchange(
     live: Edges,
@@ -400,6 +472,8 @@ def exchange(
     failure: wp.array(dtype=wp.int32),
 ):
     """Transfer extensive endpoint and free ion counts without cascading."""
+    if failure[0] != 0:
+        return
     receiver = wp.tid()
     used = int(0)
     for position in range(-1, order.shape[0]):
@@ -410,13 +484,9 @@ def exchange(
                 continue
         share = matrix[receiver, donor]
         if share > wp.float64(0.0):
-            for lane in range(3):
-                trial.pools[receiver, lane] += share * live.pools[donor, lane]
-                if (
-                    not wp.isfinite(trial.pools[receiver, lane])
-                    or trial.pools[receiver, lane] > _POOL_LIMIT
-                ):
-                    wp.atomic_max(failure, 0, 93)
+            if not _transfer_pools(live, trial, receiver, donor, share):
+                wp.atomic_max(failure, 0, 93)
+                return
             for slot in range(live.labels.shape[1]):
                 if live.particles.population[
                     donor, slot * 2
@@ -433,8 +503,14 @@ def exchange(
 
 @no_type_check
 @wp.kernel
-def attenuate(amount: wp.array2d(dtype=wp.float64), depth: wp.float64):
+def attenuate(
+    amount: wp.array2d(dtype=wp.float64),
+    depth: wp.float64,
+    failure: wp.array(dtype=wp.int32),
+):
     """Dilute a concentration or physical count by the same survival law."""
+    if failure[0] != 0:
+        return
     box, lane = wp.tid()
     amount[box, lane] = _attenuate(amount[box, lane], depth)
 
@@ -460,8 +536,11 @@ def check_domain(
     maximum: wp.float64,
     ceiling: wp.float64,
     invalid: wp.array(dtype=wp.int32),
+    failure: wp.array(dtype=wp.int32),
 ):
     """Recheck the birth law after earlier operators change local forcing."""
+    if failure[0] != 0:
+        return
     box = wp.tid()
     if precursor[box] > wp.float64(0.0) and (
         precursor[box] < lower
