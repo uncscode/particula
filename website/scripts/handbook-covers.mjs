@@ -14,6 +14,10 @@ const covers = new Map([
   `/theory/parts/${slug}/`, { scene, file: `part-${index + 1}.webp` },
 ]));
 
+export function partCoverFile(route) {
+  return covers.get(route)?.file;
+}
+
 function image(directory, { scene, file }, outline) {
   return {
     type: 'image', url: `${directory}/${file}`, alt: outline ? '' : `Part cover. ${scene}`,

@@ -1,3 +1,4 @@
+import HandbookCards from '@components/HandbookCards.astro';
 import StudyCarousel from '@components/StudyCarousel.astro';
 import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 
@@ -17,6 +18,10 @@ import { CardGrid, LinkCard } from '@astrojs/starlight/components';
     "jeju-chamber",
   ]}
 />
+
+## The Particula Handbook
+
+<HandbookCards />
 
 ## Work with Particula
 

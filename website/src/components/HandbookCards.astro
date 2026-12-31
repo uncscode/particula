@@ -1,0 +1,88 @@
+---
+import { Icon } from '@astrojs/starlight/components';
+import navigation from '../../navigation.json';
+import { partCoverFile } from '../../scripts/handbook-covers.mjs';
+import { coverDirectory } from './handbook-downloads.mjs';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const directory = coverDirectory();
+const handbook = navigation.find(group => group.label === 'Handbook')!;
+const parts = handbook.items.filter(item => item.label.startsWith('Part ')).map(item => {
+  const intro = item.items?.find(entry => entry.slug && /^theory\/parts\/[^/]+$/.test(entry.slug));
+  if (!intro) throw new Error(`Missing Handbook introduction for ${item.label}`);
+  const route = `/${intro.slug}/`;
+  return { title: item.label, route, file: partCoverFile(route), width: 480, height: 600 };
+});
+const cards = [
+  { title: 'Complete Handbook · All chapters and downloads', route: '/theory/',
+    file: 'cover.webp', width: 420, height: 594 },
+  ...parts,
+];
+---
+<nav class="not-content" aria-label="Handbook">
+  <div class="handbook-links">
+    <a href={`${base}/theory/#downloads`}>
+      <Icon name="open-book" size="1.125rem" /> Chapters and downloads
+    </a>
+    <a href="#work-with-particula">
+      Skip to Work with Particula <Icon name="down-arrow" size="1.125rem" />
+    </a>
+  </div>
+  <div class="handbook-cards">
+    {cards.map(({ title, route, file, width, height }) => (
+      <a href={base + route}>
+        {directory && file && (
+          <img data-handbook-cover="card" src={`${base}${directory}/${file}`}
+            width={width} height={height} alt={title} loading="lazy" decoding="async" />
+        )}
+        <span>{title}</span>
+      </a>
+    ))}
+  </div>
+</nav>
+
+<style>
+  @media screen {
+    nav { container-type: inline-size; margin-block: .5rem 1.5rem; }
+    .handbook-links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      column-gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+    .handbook-links a {
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      min-height: 2.75rem;
+      color: var(--sl-color-text-accent);
+      font-size: .94rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .handbook-links a:is(:hover, :focus-visible) { text-decoration: underline; }
+    .handbook-cards {
+      display: grid;
+      justify-items: center;
+      gap: 1.75rem;
+      max-width: 19rem;
+      margin-inline: auto;
+    }
+    @container (min-width: 37rem) {
+      .handbook-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        max-width: 44rem;
+      }
+    }
+    .handbook-cards a { width: 100%; }
+    /* Match the taller complete edition to the height of the 4:5 part covers. */
+    a:first-child:has(img) { width: calc(100% * 420 / 594 * 5 / 4); }
+    img { display: block; width: 100%; }
+    img + span { display: none; }
+  }
+  @media print {
+    .handbook-links { display: none; }
+    a { display: block; }
+  }
+</style>
