@@ -671,6 +671,12 @@ deposition. In a translating mesh, compare height both above ground and
 relative to the moving cells. Carry the returned state into the next interval
 to preserve contacts and the geometry phase.
 
+At a periodic crossing, the source face must overlap the receiving face
+on the opposite side of the domain over a positive area. A particle sliding
+along a wall can wrap at the edge of that overlap. A cell that touches the
+source only along a line or at a point cannot receive it. If several valid
+patches contain the crossing point, the smallest cell ID wins the tie.
+
 The [lofting study](../../studies/examples/thermodynamics/parcel-experiments/cluster_lofting.py)
 tracks 1,024 particles per layout. It uses Warp on the CPU for particle motion
 and Matplotlib for the figures. The `gpu` extra supplies Warp. No GPU is
