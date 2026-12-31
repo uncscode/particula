@@ -272,7 +272,15 @@ def _limit_exchange_weights(counts, totals, rows, weights, masses):
             weights[shared[failed]] = 1.0
             break
         step = np.ldexp(lower[failed], 1 - remaining)
-        weights[shared[failed]] = (np.ceil(trial[failed] / step) - 1) * step
+        candidate = (np.ceil(trial[failed] / step) - 1) * step
+        # Below unit weight, rounding to a binary grid can repeat the same
+        # count error throughout a valid trace interval. Keep the offset
+        # from the trace boundary while doubling the stride.
+        weights[shared[failed]] = np.where(
+            trial[failed] < 1.0,
+            np.maximum(lower[failed], trial[failed] - step),
+            candidate,
+        )
         # A single trace can stall while another material or the count
         # still offers a smaller weight. Try that weight before falling back.
         affected = shared[trace]
@@ -362,6 +370,10 @@ def _lost_trace(masses, counts, relative, scale, rows):
             fallback = np.nextafter(
                 np.minimum(transition[lost], scale[affected]), 0.0
             )
+            # No count adjustment can recover a positive mass while its
+            # stored value is zero. Cap the trial at that first change.
+            missing = recovered[lost] == 0
+            limit[missing] = np.minimum(limit[missing], fallback[missing])
         return affected, limit, fallback
 
 

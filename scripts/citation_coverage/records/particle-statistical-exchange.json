@@ -161,8 +161,10 @@
         "np.finfo": {"status": "reviewed", "reason": "Use the binary64 normal threshold and number of significand bits."},
         "np.frexp": {"status": "reviewed", "reason": "Locate the binary interval containing the current candidate."},
         "np.ldexp": {"status": "reviewed", "reason": "Set the spacing between candidate weights."},
+        "np.maximum": {"status": "reviewed", "reason": "Keep a subunit stride within the current binary interval."},
         "np.minimum.at": {"status": "reviewed", "reason": "Limit the shared weight by both normal endpoint storage and trace mass recovery."},
         "np.nonzero": {"status": "reviewed", "reason": "Locate endpoints at risk when raising a storage weight."},
+        "np.where": {"status": "reviewed", "reason": "Retain the offset of subunit trace boundaries when stepping down for a count failure."},
         "range": {"status": "reviewed", "reason": "Bound refinements by the float64 significand width and check the last weight before falling back to physical units."},
         "relative.sum": {"status": "reviewed", "reason": "Reconstruct each physical flank in loss order."},
         "weights.copy": {"status": "reviewed", "reason": "Keep the binary scale for each row."}
