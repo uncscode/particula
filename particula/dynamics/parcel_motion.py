@@ -233,7 +233,7 @@ def _wall_patches(cluster, boxes):
     return patches
 
 
-def _patch_entry(x, velocity, axis, lo, hi):
+def _patch_interval(x, velocity, axis, lo, hi):
     """Intersect the time intervals inside both tangential bounds."""
     # A restored contact already on the patch enters at time zero.
     enter, leave = 0.0, np.inf
@@ -243,21 +243,21 @@ def _patch_entry(x, velocity, axis, lo, hi):
         speed = velocity[a]
         if speed == 0:
             if not lo[a] <= x[a] <= hi[a]:
-                return np.inf
+                return np.inf, -np.inf
             continue
         t0 = (lo[a] - x[a]) / speed
         t1 = (hi[a] - x[a]) / speed
         enter = max(enter, min(t0, t1))
         leave = min(leave, max(t0, t1))
-    return enter if enter <= leave else np.inf
+    return enter, leave
 
 
-def _resolve_disjoint_entries(x, velocity, axis, patches):
-    """Recover spatial order when disjoint entries round to the same time."""
+def _exact_opening(x, velocity, axis, patches):
+    """Resolve ambiguous intervals using exact ratios of the binary inputs."""
     start = tuple(map(Fraction, x))
     drift = tuple(map(Fraction, velocity))
-    time = min(
-        _patch_entry(
+    intervals = (
+        _patch_interval(
             start,
             drift,
             axis,
@@ -265,6 +265,9 @@ def _resolve_disjoint_entries(x, velocity, axis, patches):
             tuple(map(Fraction, hi)),
         )
         for lo, hi in patches
+    )
+    time = min(
+        (enter for enter, leave in intervals if enter <= leave), default=np.inf
     )
     if time == np.inf:
         return np.inf, None
@@ -276,15 +279,30 @@ def _first_opening(x, velocity, axis, patches):
     """Return the earliest entry and the common rim of tied patches."""
     first, bounds = np.inf, None
     for lo, hi in patches:
-        time = _patch_entry(x, velocity, axis, lo, hi)
+        time, leave = _patch_interval(x, velocity, axis, lo, hi)
+        patch = lo, hi
+        if time >= leave:
+            # Subtraction and division can round a true corner apart. Use
+            # an exact intersection to recover the rim, never a wider patch.
+            if leave < 0 or time - leave > 8 * np.spacing(time):
+                continue
+            exact, point = _exact_opening(x, velocity, axis, (patch,))
+            if point is not None:
+                time, patch = exact, point
+            elif time > leave:
+                continue
+            # Equal float64 endpoints already count as touching.
         if time < first:
-            first, bounds = time, (lo, hi)
+            first, bounds = time, patch
         elif time == first and bounds is not None:
             # Using the event-time tolerance here could include a later
             # patch before the trajectory reaches it.
-            bounds = np.maximum(bounds[0], lo), np.minimum(bounds[1], hi)
+            bounds = (
+                np.maximum(bounds[0], patch[0]),
+                np.minimum(bounds[1], patch[1]),
+            )
     if bounds is not None and np.any(bounds[0] > bounds[1]):
-        return _resolve_disjoint_entries(x, velocity, axis, patches)
+        return _exact_opening(x, velocity, axis, patches)
     return first, bounds
 
 

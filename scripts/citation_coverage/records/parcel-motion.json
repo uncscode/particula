@@ -185,7 +185,7 @@
         "patches.setdefault((right, axis, -1), []).append": {"status": "reviewed", "reason": "Store the patch for negative travel."}
       }
     },
-    "_patch_entry": {
+    "_patch_interval": {
       "decisions": [
         {"branch": "event handling", "status": "unresolved", "reason": "First contact with a shared patch while sliding is part of the event algorithm, outside the terminal slip reference."}
       ],
@@ -195,12 +195,12 @@
         "range": {"status": "reviewed", "reason": "Select tangential coordinates."}
       }
     },
-    "_resolve_disjoint_entries": {
+    "_exact_opening": {
       "decisions": [
-        {"branch": "event handling", "status": "unresolved", "reason": "Resolve disjoint openings with indistinguishable floating-point entry times under the existing event algorithm."}
+        {"branch": "event handling", "status": "unresolved", "reason": "Resolve ambiguous intervals and disjoint openings with indistinguishable entry times under the existing event algorithm."}
       ],
       "calls": {
-        "_patch_entry": {"status": "reviewed", "reason": "Recompute the intersection with exact ratios of the input coordinates and speeds."},
+        "_patch_interval": {"status": "reviewed", "reason": "Recompute the intersection with exact ratios of the input coordinates and speeds."},
         "float": {"status": "reviewed", "reason": "Return positions and time in the trajectory precision."},
         "map": {"status": "reviewed", "reason": "Convert binary inputs to exact fractions."},
         "min": {"status": "reviewed", "reason": "Choose the first true entry."},
@@ -214,11 +214,12 @@
         {"branch": "event handling", "status": "unresolved", "reason": "Select the earliest sliding contact and resolve ties before applying the existing destination rule."}
       ],
       "calls": {
-        "_patch_entry": {"status": "reviewed", "reason": "Compute time to each shared patch."},
-        "_resolve_disjoint_entries": {"status": "reviewed", "reason": "Recover the order of disjoint patches when entry times round together."},
+        "_patch_interval": {"status": "reviewed", "reason": "Compute time to each shared patch."},
+        "_exact_opening": {"status": "reviewed", "reason": "Recheck nearly touching intervals and order disjoint patches when entry times round together."},
         "np.any": {"status": "reviewed", "reason": "Detect an empty intersection."},
         "np.maximum": {"status": "reviewed", "reason": "Intersect lower bounds of tied patches."},
-        "np.minimum": {"status": "reviewed", "reason": "Intersect upper bounds of tied patches."}
+        "np.minimum": {"status": "reviewed", "reason": "Intersect upper bounds of tied patches."},
+        "np.spacing": {"status": "reviewed", "reason": "Identify close interval endpoints for an exact check."}
       }
     },
     "_advance_to_face": {
