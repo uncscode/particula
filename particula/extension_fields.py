@@ -97,6 +97,7 @@ class ExtensionFields:
     def __init__(self, dimensions):
         """Bind named axis sizes from an owning aerosol schema."""
         self._dimensions = dict(dimensions)
+        self._defer_dilution_removal = False
         self._specs: dict[str, FieldSpec] = {}
         self._arrays: dict[str, np.ndarray] = {}
         self._ledgers: dict[str, np.ndarray] = {}

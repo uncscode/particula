@@ -4,7 +4,9 @@ import numpy as np
 import pytest
 from particula.dynamics import Dilution, DilutionStrategy
 from particula.dynamics import dilution as module
+from particula.dynamics.tests.dilution_test import _make_aerosol
 from particula.dynamics.tests.native_runnable_test import state
+from particula.extension_fields import FieldSpec
 
 
 def snapshots(aerosol):
@@ -14,7 +16,158 @@ def snapshots(aerosol):
         for container in (aerosol.particles, aerosol.gas, aerosol.environment)
         for array in vars(container).values()
         if isinstance(array, np.ndarray)
+    ] + [
+        (array, array.copy())
+        for _, array in (
+            *aerosol.fields.items(),
+            *aerosol.fields.transaction_arrays(),
+        )
     ]
+
+
+def tracer_state(volume=0.25):
+    """Give unequal counts scalar and species-resolved tracer inventories."""
+    aerosol = state(volume)
+    aerosol.particles.population[:] = [[4.0, 8.0]]
+    for name, axes, values in (
+        ("lab.scalar", ("box", "particle"), [[3.0, 4.0]]),
+        (
+            "lab.vector",
+            ("box", "particle", "particle_species"),
+            [[[1.0, 5.0], [2.0, 1.0]]],
+        ),
+    ):
+        aerosol.fields.add(
+            FieldSpec(name, axes, "fg", particle_policy="additive"),
+            np.array(values),
+        )
+    return aerosol
+
+
+@pytest.mark.parametrize("volume", [0.25, 4.0])
+def test_direct_then_runnable_dilution_counts_each_loss_once(volume):
+    """One direct and two runnable half-lives close each per-box budget."""
+    aerosol = tracer_state(volume)
+    strategy = DilutionStrategy(np.log(2.0))
+    fields = aerosol.fields
+    held = [(name, array, array.copy()) for name, array in fields.items()]
+    gas = aerosol.gas.concentration.copy()
+
+    def check_budget(remaining):
+        np.testing.assert_array_equal(
+            aerosol.particles.population, np.array([[4, 8]]) * remaining
+        )
+        np.testing.assert_array_equal(
+            aerosol.gas.concentration, gas * remaining
+        )
+        for name, array, values in held:
+            assert fields[name] is array
+            np.testing.assert_array_equal(array, values)
+            initial = np.array([44] if name == "lab.scalar" else [[20, 28]])
+            changes = fields.inventory_changes(name)
+            np.testing.assert_array_equal(changes["source"], 0)
+            np.testing.assert_array_equal(
+                changes["removal"], initial * (1 - remaining)
+            )
+
+    assert strategy.step(aerosol, 1.0) is aerosol
+    check_budget(0.5)
+    Dilution(strategy).execute(aerosol, 2.0, sub_steps=2)
+    check_budget(0.125)
+
+
+def test_direct_dilution_no_loss_and_complete_loss():
+    """No-ops preserve prior removals and retirement clears slot values."""
+    aerosol = tracer_state()
+    Dilution(DilutionStrategy(np.log(2.0))).execute(aerosol, 1.0)
+    before = snapshots(aerosol)
+    DilutionStrategy(0.0).step(aerosol, 1.0)
+    DilutionStrategy(1.0).step(aerosol, 0.0)
+    for array, values in before:
+        np.testing.assert_array_equal(array, values)
+    DilutionStrategy(1000.0).step(aerosol, 1.0)
+    np.testing.assert_array_equal(aerosol.particles.population, 0)
+    for name, total in (("lab.scalar", [44]), ("lab.vector", [[20, 28]])):
+        np.testing.assert_array_equal(aerosol.fields[name], 0)
+        np.testing.assert_array_equal(
+            aerosol.fields.inventory_changes(name)["removal"], total
+        )
+
+
+def test_runnable_accounts_for_overridden_dilution_step():
+    """A subclass can change counts without calling the base step."""
+
+    class HalfLoss(DilutionStrategy):
+        def step(self, aerosol, time_step):
+            aerosol.particles.population *= 0.5
+            aerosol.gas.concentration *= 0.5
+            return aerosol
+
+    aerosol = tracer_state()
+    Dilution(HalfLoss(np.log(2.0))).execute(aerosol, 1.0)
+    np.testing.assert_array_equal(
+        aerosol.fields.inventory_changes("lab.scalar")["removal"], [22]
+    )
+
+
+@pytest.mark.parametrize("failure", ["overflow", "alias", "readonly"])
+def test_direct_dilution_rejects_invalid_field_updates_atomically(failure):
+    """Field admission and finite ledger checks precede native writes."""
+    aerosol = tracer_state()
+    if failure == "overflow":
+        aerosol.fields["lab.vector"][0, 1, 1] = np.finfo(float).max
+    elif failure == "alias":
+        aerosol.particles.population = aerosol.fields["lab.scalar"]
+    else:
+        aerosol.fields["lab.vector"].flags.writeable = False
+    before = snapshots(aerosol)
+    with pytest.raises(ValueError):
+        DilutionStrategy(np.log(2.0)).step(aerosol, 1.0)
+    for array, values in before:
+        np.testing.assert_array_equal(array, values)
+
+
+def test_direct_dilution_rolls_back_failed_ledger_write(monkeypatch):
+    """A late failure restores counts, gas, retired values and both ledgers."""
+    aerosol = tracer_state()
+    before = snapshots(aerosol)
+    ledger = dict(aerosol.fields.transaction_arrays())[
+        "__field_ledger__.removal.lab.vector"
+    ]
+    original = np.copyto
+
+    def write(target, values):
+        original(target, values)
+        if target is ledger:
+            raise RuntimeError("ledger write failed")
+
+    monkeypatch.setattr(np, "copyto", write)
+    with pytest.raises(RuntimeError, match="ledger write failed"):
+        DilutionStrategy(1000.0).step(aerosol, 1.0)
+    for array, values in before:
+        np.testing.assert_array_equal(array, values)
+
+
+def test_runnable_dilution_rejects_late_box_overflow_before_publication():
+    """A failed second box leaves both budgets intact for a single retry."""
+    aerosol = _make_aerosol(n_boxes=2)
+    aerosol.fields.add(
+        FieldSpec(
+            "lab.scalar", ("box", "particle"), "fg", particle_policy="additive"
+        ),
+        np.array([[3.0, 4.0], [1.0, np.finfo(float).max]]),
+    )
+    before = snapshots(aerosol)
+    process = Dilution(DilutionStrategy(np.log(2.0)))
+    with pytest.raises(ValueError, match="inventory ledger must be finite"):
+        process.execute(aerosol, 1.0)
+    for array, values in before:
+        np.testing.assert_array_equal(array, values)
+    aerosol.fields["lab.scalar"][1, 1] = 2.0
+    process.execute(aerosol, 1.0)
+    np.testing.assert_array_equal(
+        aerosol.fields.inventory_changes("lab.scalar")["removal"], [22, 10]
+    )
 
 
 @pytest.mark.parametrize(

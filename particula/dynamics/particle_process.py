@@ -4,6 +4,7 @@ Includes condensation and evaporation, coagulation, wall loss, dilution, and
 the CPU-only nucleation process.
 """
 
+from contextlib import nullcontext
 from copy import copy, deepcopy
 from dataclasses import dataclass, fields, replace
 from numbers import Integral
@@ -221,9 +222,15 @@ class _NativeBatchRunnable(RunnableABC):
             "dilution",
             "condensation",
         ):
-            aerosol.fields.retire_particles(
-                counts, aerosol.particles.population
-            )
+            # Match direct dilution's finite-ledger check after retirement.
+            with (
+                np.errstate(over="ignore", invalid="ignore")
+                if self._namespace == "dilution"
+                else nullcontext()
+            ):
+                aerosol.fields.retire_particles(
+                    counts, aerosol.particles.population
+                )
         if names:
             from particula.extension_fields import field_dimensions
 
@@ -1291,6 +1298,15 @@ class Dilution(_NativeBatchRunnable):
 
     _strategy_attribute = "dilution_strategy"
     _namespace = "dilution"
+
+    def _advance_box(self, aerosol, time_step):
+        """Account once for net loss, including overridden strategy steps."""
+        fields = aerosol.fields
+        fields._defer_dilution_removal = True
+        try:
+            return super()._advance_box(aerosol, time_step)
+        finally:
+            fields._defer_dilution_removal = False
 
     def execute(self, aerosol, time_step, sub_steps=1, *, context=None):
         """Batch native dilution; retain legacy custom strategy delegation."""

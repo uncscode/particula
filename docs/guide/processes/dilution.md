@@ -244,17 +244,25 @@ compatible strategies retain their own validation and execution guarantees.
 The coefficient and duration must be finite, nonnegative real scalars;
 complex values are rejected, and booleans and non-scalars are rejected.
 
-A zero coefficient or zero duration is an exact no-op, but supported state is
-still preflighted even for a no-op. The direct concrete strategy operates on one
-box; `Dilution` stages all boxes through the shared runnable driver. If validation fails, state is unchanged; if an unexpected
-CPU write failure occurs, it restores attempted concentration writes from
-snapshots. Held containers and destination-array identities are retained.
-A failed substep can be retried after correcting its inputs; do not replay
-already completed substeps. Extreme finite decay may underflow to zero, but outputs remain
-finite and nonnegative.
+A zero coefficient or zero duration still triggers validation and leaves the
+state unchanged. `DilutionStrategy.step` operates on one box. The `Dilution`
+runnable stages all boxes together. Each step validates the proposed changes
+before writing and restores attempted writes from snapshots if a CPU write
+fails. Held containers and destination arrays retain their identities. Retry
+only the failed substep after correcting its inputs.
 
-Dilution changes only particle number concentration and gas mass
-concentrations. It protects particle distribution/mass, charge, density,
+For [additive particle fields](../data-model/index.md#registered-extension-fields),
+both CPU paths record each loss once in
+`aerosol.fields.inventory_changes(name)["removal"]`. Multiply each slot's
+lost count by its per-particle value and sum across slots, keeping vector
+components separate. This gives the amount removed per box. For example,
+if 44 fg starts suspended, two half-lives leave 11 fg suspended and 33 fg
+in cumulative removal, even if you switch paths between steps. Surviving
+particles retain their field values. If a count underflows to zero, dilution
+clears that slot's field values after accounting for the loss.
+
+Dilution scales particle population and gas mass concentrations at fixed
+volume. It protects particle distribution/mass, charge, density,
 representation volume, gas names, molar masses, partitioning metadata, and
 environment temperature, pressure and saturation ratios.
 

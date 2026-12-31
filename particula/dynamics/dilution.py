@@ -20,15 +20,17 @@ GPU behavior.
 """
 
 from numbers import Number
-from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
 
+from particula._array_validation import validate_writable_arrays
 from particula._citation_guard import unqualified
+from particula._cpu_batch import arrays as _aerosol_arrays
 from particula.aerosol import Aerosol
 from particula.aerosol_validation import validate_aerosol_structure
 from particula.dynamics._loss_citations import loss_query
+from particula.extension_fields import field_dimensions
 from particula.particles._population import slot_density
 from particula.util.validate_inputs import validate_inputs
 
@@ -40,7 +42,7 @@ def _preflight_native_dilution(
     time_step: np.float64,
     *,
     writable: bool = True,
-) -> dict[str, Any]:
+) -> dict[str, np.ndarray]:
     """Stage single-box dilution for represented particle counts or PDF density
     and gas concentrations.
 
@@ -52,8 +54,7 @@ def _preflight_native_dilution(
             committed.
 
     Returns:
-        Targets, staged concentrations and copies of the original arrays for
-        rollback.
+        Staged concentrations keyed by destination name.
 
     Raises:
         TypeError: The aggregate is not a native Aerosol.
@@ -78,58 +79,65 @@ def _preflight_native_dilution(
     if particles.n_boxes != 1:
         raise ValueError("CPU dilution requires exactly one box.")
     coefficient = _validate_nonnegative_scalar(coefficient, "coefficient")
-    targets = (particles.population, gas.concentration)
-    protected: tuple[np.ndarray, ...] = (
-        particles.masses,
-        particles.charge,
-        particles.density,
-        particles.volume,
-        gas.molar_mass,
-        gas.partitioning,
-        environment.temperature,
-        environment.pressure,
-        environment.saturation_ratio,
-    )
-    if particles.radius_grid is not None:
-        protected += (particles.radius_grid,)
-    candidates = []
-    for index, target in enumerate(targets):
-        if writable and not target.flags.writeable:
-            raise ValueError("native dilution destinations must be writable")
-        if any(
-            np.shares_memory(target, other)
-            for other in (*targets[index + 1 :], *protected)
-        ):
-            raise ValueError(
-                "native dilution destinations must not alias state"
-            )
+    targets = _aerosol_arrays(aerosol)
+    writers = ("particles.population", "gas.concentration")
+    if writable:
+        validate_writable_arrays(targets, writers)
+    elif any(
+        np.shares_memory(targets[name], other)
+        for name in writers
+        for key, other in targets.items()
+        if key != name
+    ):
+        raise ValueError("native dilution destinations must not alias state")
+    candidates = {}
+    for name in writers:
+        target = targets[name]
         _preflight_concentration(target, target, "concentration")
-        candidates.append(
-            _preflight_concentration(
-                get_dilution_step(coefficient, target, time_step),
-                target,
-                "concentration",
-            )
+        candidates[name] = _preflight_concentration(
+            get_dilution_step(coefficient, target, time_step),
+            target,
+            "concentration",
         )
-    return {
-        "targets": targets,
-        "candidates": tuple(candidates),
-        "snapshots": tuple(target.copy() for target in targets),
-    }
+    return candidates
 
 
-def _commit_native_dilution(preflight: dict[str, Any]) -> None:
-    """Publish concentrations, restoring writes on an unexpected error."""
+def _stage_field_removal(
+    aerosol: Aerosol, after_counts: np.ndarray
+) -> dict[str, np.ndarray]:
+    """Stage per-box removal and slot retirement from represented counts."""
+    fields = aerosol.fields
+    particles = aerosol.particles
+    dimensions = field_dimensions(particles, aerosol.gas)
+    kind = particles.distribution_type
+    fields.validate_layout(dimensions, kind, particles.population > 0)
+    names = fields.particle_names()
+    if not names:
+        return {}
+    writers = names + tuple(name for name, _ in fields.transaction_arrays())
+    validate_writable_arrays(_aerosol_arrays(aerosol), writers)
+    if np.array_equal(particles.population, after_counts):
+        return {}
+    staged = fields.copy()
+    with np.errstate(over="ignore", invalid="ignore"):
+        staged.retire_particles(particles.population, after_counts)
+    staged.validate_layout(dimensions, kind, after_counts > 0)
+    candidates = {name: staged[name] for name in names}
+    candidates.update(staged.transaction_arrays())
+    return candidates
+
+
+def _commit_native_dilution(
+    aerosol: Aerosol, updates: dict[str, np.ndarray]
+) -> None:
+    """Publish concentrations and fields together, restoring failed writes."""
+    targets = _aerosol_arrays(aerosol)
+    snapshots = {name: targets[name].copy() for name in updates}
     written = []
     try:
-        for target, candidate, snapshot in zip(
-            preflight["targets"],
-            preflight["candidates"],
-            preflight["snapshots"],
-            strict=True,
-        ):
-            written.append((target, snapshot))
-            np.copyto(target, candidate)
+        for name, candidate in updates.items():
+            written.append((targets[name], snapshots[name]))
+            np.copyto(targets[name], candidate)
     except Exception as original_error:
         rollback_error = None
         for target, snapshot in reversed(written):
@@ -430,12 +438,11 @@ def dilute_aerosol(
 
     Applies ``c_new = c * exp(-coefficient * time_step)`` to physical
     particle concentration storage and every gas lane, including inert species.
-    Before writing, it validates every supported
-    source, particle-storage representation, volume, and candidate. Thus,
-    preflight failures are atomic; an unexpected later write failure restores
-    concentrations already written from snapshots before reraising the
-    original exception. This low-level helper is deliberately concrete-module
-    only; construct :class:`DilutionStrategy` for the public API.
+    It stages registered particle fields and additive removal inventories
+    alongside these updates. Validation precedes all writes. An unexpected
+    write failure restores attempted writes from snapshots before reraising
+    the original exception. Construct :class:`DilutionStrategy` for the
+    public API.
 
     Args:
         aerosol: Aerosol whose concentrations are updated in place.
@@ -459,14 +466,18 @@ def dilute_aerosol(
     )
     time_step_scalar = _validate_nonnegative_scalar(time_step, "time_step")
 
-    preflight = _preflight_native_dilution(
+    updates = _preflight_native_dilution(
         aerosol,
         coefficient_scalar,
         time_step_scalar,
     )
+    if aerosol.fields.specs and not aerosol.fields._defer_dilution_removal:
+        updates.update(
+            _stage_field_removal(aerosol, updates["particles.population"])
+        )
     if coefficient_scalar == 0.0 or time_step_scalar == 0.0:
         return aerosol
-    _commit_native_dilution(preflight)
+    _commit_native_dilution(aerosol, updates)
     return aerosol
 
 
@@ -534,9 +545,10 @@ class DilutionStrategy:
     ) -> "Aerosol":
         """Apply one validated, atomic in-place aerosol dilution step.
 
-        Validates the concrete aerosol state and every candidate before its
-        first write. A preflight failure leaves the aerosol unchanged; a later
-        write failure restores previously written concentration backing state.
+        Records additive tracer removal from the lost counts in each slot.
+        Surviving particles retain their field values. A preflight failure
+        leaves the aerosol unchanged. A later write failure restores attempted
+        changes to counts, gas concentrations, fields and inventories.
 
         Args:
             aerosol: Aerosol whose particle and gas concentrations are diluted.
