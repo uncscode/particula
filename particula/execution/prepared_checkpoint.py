@@ -521,6 +521,7 @@ def resume_simulation(
     device: str | None = None,
     process_registry=None,
     retry_subcycling=None,
+    _statistical_precursor: int = -1,
 ):
     """Restore owned arrays and counters on the exact checkpoint device."""
     from particula.execution._warp_runtime import require_warp
@@ -613,7 +614,7 @@ def resume_simulation(
                 field_dimensions(host.particles, host.gas),
                 owner.device.native,
             )
-            owner._bind(plans)
+            owner._bind(plans, statistical_precursor=_statistical_precursor)
             from particula.execution.checkpoint_extensions import (
                 restore_host_rng,
             )

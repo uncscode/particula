@@ -27,6 +27,8 @@ def _scratch(live):
     trial.particles.density = live.particles.density
     trial.labels = wp.empty_like(live.labels)
     trial.pools = wp.empty_like(live.pools)
+    trial.counters = wp.empty_like(live.counters)
+    trial.next_origin = wp.empty_like(live.next_origin)
     return trial
 
 
@@ -57,10 +59,11 @@ class StatisticalWorkspace:
             self.live.labels,
             self.live.pools,
             self.keys,
-            self.counters,
-            self.next_origin,
+            self.live.counters,
+            self.live.next_origin,
         ) = side
         self.trial = _scratch(self.live)
+        self.counters = self.trial.counters
         self.shape = self.live.labels.shape[:2]
         self.boxes, self.slots = self.shape
         self.status = self.zeros(self.boxes, wp.int32)
@@ -84,13 +87,13 @@ class StatisticalWorkspace:
         """Copy immutable operator constants on the owning device."""
         return wp.array(values, device=self.device, copy=True)
 
-    def operation(self, name, launches, *, reset=(), transport=False, role=1):
+    def operation(
+        self, name, launches, *, reset=(), transport=False, role=1, commit=()
+    ):
         """Freeze array references for uncaptured and graph execution."""
         trial = _fields(self.trial)
-        live = _fields(self.live)
         if transport:
             trial += (self.trial.pools,)
-            live += (self.live.pools,)
         else:
             launches.insert(
                 0,
@@ -99,13 +102,14 @@ class StatisticalWorkspace:
                     self.shape,
                     [
                         self.live,
+                        self.trial,
                         self.state,
                         self.point,
                         self.radius,
                         self.effective,
                         self.status,
                         name == "collision",
-                        self.next_origin,
+                        self.failure,
                     ],
                 ),
             )
@@ -118,12 +122,21 @@ class StatisticalWorkspace:
                         self.trial,
                         self.state,
                         role,
-                        self.next_origin,
                         self.status,
                         self.failure,
                     ],
                 )
             )
+        # Device-to-device copies cannot honor a latched failure. Publish
+        # only after scatter or exchange has validated every trial box.
+        launches.append(
+            (
+                kernels.publish,
+                self.shape,
+                [self.live, self.trial, transport, self.failure],
+            )
+        )
+        launches.extend(commit)
         clear = (*trial, self.status, *reset)
 
         def enqueue():
@@ -143,13 +156,11 @@ class StatisticalWorkspace:
                 else:
                     kernel, shape, inputs = launch
                     wp.launch(kernel, shape, inputs=inputs, device=self.device)
-            for target, source in zip(live, trial, strict=True):
-                wp.copy(target, source)
 
         return PreparedOperation(
             "statistical." + name,
             enqueue,
-            (live, clear, launches),
+            (clear, launches),
             ProcessCapabilities(resident=True, capture=True, checkpoint=True),
         )
 
@@ -236,6 +247,7 @@ class StatisticalWorkspace:
                         domain.temperature.upper,
                         -1.0 if saturation is None else saturation.upper,
                         invalid,
+                        self.failure,
                     ],
                 )
             )
@@ -271,6 +283,8 @@ class StatisticalWorkspace:
                         self.status,
                     ],
                 ),
+            ],
+            commit=[
                 (
                     kernels.debit_source,
                     removal.shape,
@@ -479,17 +493,18 @@ class StatisticalWorkspace:
                     ],
                 )
             )
+        commit = []
         if dilution is not None:
             for amount in (self.gas.concentration, self.live.pools):
                 if amount.size:
-                    launches.append(
+                    commit.append(
                         (
                             kernels.attenuate,
                             amount.shape,
-                            [amount, dilution * self.duration],
+                            [amount, dilution * self.duration, self.failure],
                         )
                     )
-        return self.operation("loss", launches)
+        return self.operation("loss", launches, commit=commit)
 
     def collide(self, process):  # noqa: C901
         """Bind the exact weighted full-pair law and per-parcel work bounds."""
@@ -919,7 +934,7 @@ class StatisticalWorkspace:
         arrays = _IonArrays()
         for name in ("mass", "count", "charge", "origin"):
             setattr(arrays, name, getattr(self.state, name))
-        arrays.pools = self.live.pools
+        arrays.pools = self.trial.pools
         arrays.keys = self.keys
         arrays.counters = self.counters
         arrays.volume = self.live.particles.volume

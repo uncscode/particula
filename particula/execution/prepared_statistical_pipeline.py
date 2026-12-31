@@ -108,6 +108,16 @@ def _plan(processes, state, coupling, dt):
     return native or (Dilution(DilutionStrategy(0.0)),), registry, selected
 
 
+def _gated_precursor(selected):
+    """Supply the event source's gate before the inner node plan refreshes."""
+    source = selected.get(Nucleation)
+    if source is not None:
+        config = source.source_config
+        if config.strategy.validity_domain.saturation is not None:
+            return int(config.precursor_index)
+    return -1
+
+
 def _attach(owner, state, processes, coupling, arrays, signature):
     """Install event stages in caller order before capture or execution."""
     try:
@@ -121,25 +131,6 @@ def _attach(owner, state, processes, coupling, arrays, signature):
             refresh = owner._refresh
             native = [op for op in owner._operations if op is not refresh]
             source = next((p for p in processes if type(p) is Nucleation), None)
-            # Event sources are absent from the inner condensation plan.
-            # Bind their gate here for initial preparation and restart alike.
-            if (
-                refresh
-                and source is not None
-                and source.source_config.strategy.validity_domain.saturation
-                is not None
-            ):
-                from particula.execution.prepared_updates import bind_refresh
-
-                refresh = bind_refresh(
-                    owner._bindings["condensation"].prepared,
-                    owner._session.gas,
-                    owner._session.environment,
-                    owner._device_failure,
-                    int(source.source_config.precursor_index),
-                )
-                owner._refresh = refresh
-                refresh()
             clock = [native.pop()] if owner._clock is not None else []
             operations = []
             for process in processes:
@@ -226,6 +217,7 @@ def prepare_pipeline(
         logical_box_ids=logical_ids,
         process_registry=registry,
         condensation_reduction=effective_reduction,
+        _statistical_precursor=_gated_precursor(selected),
     )
     return _attach(owner, state, processes, coupling, arrays, signature)
 
@@ -357,7 +349,7 @@ def resume_pipeline(processes, saved, backend, device):
     if tuple(map(cpu_process_identity, processes)) != saved.signature:
         raise ValueError("statistical pipeline configuration changed")
     state, coupling = validate_pipeline(saved)
-    native, registry, _ = _plan(
+    native, registry, selected = _plan(
         processes, state, coupling, saved.inner.time_step
     )
     owner = resume_simulation(
@@ -366,6 +358,7 @@ def resume_pipeline(processes, saved, backend, device):
         backend=backend,
         device=device,
         process_registry=registry,
+        _statistical_precursor=_gated_precursor(selected),
     )
     return _attach(
         owner, state, processes, coupling, saved.side, saved.signature

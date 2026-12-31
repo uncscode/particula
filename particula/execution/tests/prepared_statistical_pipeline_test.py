@@ -1098,3 +1098,143 @@ def test_prepared_birth_debits_each_gas_lane(device):
         rtol=1e-13,
         atol=0,
     )
+
+
+def _resident_event_state(owner):
+    """Read resident fields only at an explicit test observation boundary."""
+    owner._wait()
+    particles = owner._session.particles
+    return tuple(
+        array.numpy().copy()
+        for array in (
+            owner._session.gas.concentration,
+            owner._session.environment.saturation_ratio,
+            particles.population,
+            particles.charge,
+            particles.masses,
+            *owner._pipeline.side,
+        )
+    )
+
+
+def _assert_event_stop(owner, code):
+    """No queued stage may change the first error or the accepted state."""
+    before = _resident_event_state(owner)
+    assert owner._device_failure.numpy()[0] == code
+    owner.run(2)
+    after = _resident_event_state(owner)
+    assert owner._device_failure.numpy()[0] == code
+    for initial, final in zip(before, after, strict=True):
+        np.testing.assert_array_equal(final, initial)
+    with pytest.raises(
+        ValueError, match="positive vapor pressure|invalid derived"
+    ):
+        owner.synchronize()
+
+
+def test_statistical_gate_first_refresh(device, monkeypatch):
+    """Bind the precursor before any setup refresh, including on resume."""
+    from particula.execution import prepared_updates
+    from particula.execution.tests.nucleation_saturation_test import _case
+    from particula.gas import ConstantVaporPressureStrategy
+
+    bound = []
+    original = prepared_updates.bind_refresh
+
+    def record(prepared, gas, environment, failure, gated_precursor):
+        bound.append(gated_precursor)
+        return original(prepared, gas, environment, failure, gated_precursor)
+
+    monkeypatch.setattr(prepared_updates, "bind_refresh", record)
+    state, source, provider = _case(True)
+    sequence = source | provider
+    with sequence.prepare(state, device=device, time_step=1) as owner:
+        saved = owner.checkpoint()
+    with sequence.resume(saved) as owner:
+        owner.step()
+        assert owner.snapshot().particles.population.sum() == pytest.approx(6)
+    assert bound == [2, 2]
+
+    # Invalid initial data must leave the supplied ratio intact.
+    state.gas.concentration[:, 2] = 5
+    provider.condensation_strategy.vapor_pressure_strategy[2] = (
+        ConstantVaporPressureStrategy(1e-304)
+    )
+    with sequence.prepare(state, device=device, time_step=1) as owner:
+        owner._wait()
+        assert owner._session.environment.saturation_ratio.numpy()[0, 2] == 2
+        _assert_event_stop(owner, 17)
+
+
+@pytest.mark.parametrize("mode", ["warm", "dilution"])
+@pytest.mark.parametrize("capture", [False, True])
+def test_statistical_gate_stops_queued_events(device, mode, capture):
+    """Exercise stale demand and dependent gas loss after a failed refresh."""
+    from particula.execution.tests.nucleation_saturation_test import _cold_case
+    from particula.util.constants import GAS_CONSTANT
+
+    if capture and device == "cpu":
+        pytest.skip("CUDA capture only")
+    state, sequence = _cold_case(True)
+    source, provider = sequence._leaf_processes()
+    laws = provider.condensation_strategy.vapor_pressure_strategy
+    if mode == "dilution":
+        sequence = source | Dilution(DilutionStrategy(np.log(4))) | provider
+    with sequence.prepare(state, device=device, time_step=1) as owner:
+        if capture:
+            _capture(owner)
+        if mode == "warm":
+            # Leave a positive precursor in the previous demand workspace.
+            owner.step()
+            result = owner.snapshot()
+            assert result.particles.population.sum() == pytest.approx(6)
+            gas = result.gas
+            temperature = state.environment.temperature[0]
+            gas.concentration[:, 2] = (
+                4
+                * laws[2].pure_vapor_pressure(temperature)
+                * gas.molar_mass[2]
+                / (GAS_CONSTANT * temperature)
+            )
+            owner.update_gas(gas.concentration)
+        owner.update_environment(temperature=1.5)
+        _assert_event_stop(owner, 16)
+
+
+@pytest.mark.parametrize("stage", ["collision", "ions", "exchange"])
+def test_statistical_failure_protects_sidecars(device, stage):
+    """Stop stochastic counters, labels and free pools after a prior fault."""
+    coupling = None
+    capacity = 4
+    if stage == "exchange":
+        particles, ions, exchange, _ = _network()
+        state = _build_test_aerosol(particles)
+        coupling = StatisticalCoupling(ions, exchange=exchange)
+        process = Dilution(DilutionStrategy(0.1))
+    elif stage == "ions":
+        state = _parcel(count=200)
+        coupling = StatisticalCoupling(
+            _inventory(state, [1, 0, 3]), StatisticalIonConfig(cleanup=True)
+        )
+        process = Dilution(
+            DilutionStrategy(0.5), statistical_survival="binomial"
+        )
+    else:
+        from particula.execution.tests.prepared_statistical_coagulation_test import (
+            _make_case,
+        )
+
+        collision, state = _make_case()
+        process = collision | Dilution(DilutionStrategy(0.0))
+        capacity = 48
+    with process.prepare(
+        state,
+        device=device,
+        time_step=0.5,
+        statistical_capacity=capacity,
+        statistical_coupling=coupling,
+    ) as owner:
+        _capture(owner)
+        with owner._scope():
+            owner._device_failure.assign(np.array([17], dtype=np.int32))
+        _assert_event_stop(owner, 17)

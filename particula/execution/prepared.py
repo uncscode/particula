@@ -185,7 +185,9 @@ class PreparedSimulation:
         result._stream = wp.Stream(target) if target.is_cuda else None
         return result
 
-    def _bind(self, plans: tuple[Any, ...]) -> None:
+    def _bind(
+        self, plans: tuple[Any, ...], *, statistical_precursor=-1
+    ) -> None:
         """Compile a validated process plan against the owned resident state."""
         from particula.execution.prepared_cohort import wrap_cohort_operations
         from particula.execution.prepared_diagnostics import setup_diagnostics
@@ -269,7 +271,9 @@ class PreparedSimulation:
                 operations = wrap_subcycles(
                     operations, plans, coag, self._device_failure
                 )
-            composed = compose_operations(context, plans, operations)
+            composed = compose_operations(
+                context, plans, operations, statistical_precursor
+            )
             self._refresh = context.refresh
             self._operations = composed
             if self._clock is not None:
@@ -1071,6 +1075,7 @@ def prepare_simulation(
     statistical_coupling=None,
     statistical_capacity=None,
     time: float = 0.0,
+    _statistical_precursor: int = -1,
 ) -> (
     PreparedSimulation
     | PreparedStatisticalCoagulation
@@ -1220,7 +1225,7 @@ def prepare_simulation(
     try:
         owner._statistical_layout = statistical_layout
         owner._initial_time = initial_time
-        owner._bind(plans)
+        owner._bind(plans, statistical_precursor=_statistical_precursor)
     except BaseException:
         owner.close()
         raise
