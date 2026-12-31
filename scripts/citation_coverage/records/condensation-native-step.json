@@ -7,6 +7,7 @@
     "from math import fsum",
     "from numbers import Real",
     "from numpy.typing import NDArray",
+    "from particula.dynamics.condensation import _citations",
     "from particula.gas.gas_data import GasData",
     "from particula.particles.particle_data import ParticleData",
     "from particula.particles.statistical_particle_data import _reject_statistical_dynamics",
@@ -41,6 +42,20 @@
         "fields.append": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
         "np.shares_memory": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "writers.extend": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."}
+      }
+    },
+    "move_empty_pdf_pivots": {
+      "decisions": [
+        {"branch": "interior PDF gaps", "reason": "Interpolate the single-material volume map between moving occupied endpoints. Zero weight keeps the pivot out of both inventories.", "scope": "condensation.pdf_pivots", "status": "pending"}
+      ],
+      "calls": {
+        "_citations.record_pdf_pivots": {"status": "reviewed", "reason": "Stage the interpolation for successful updates only."},
+        "new.copy": {"status": "reviewed", "reason": "Test the proposed geometry before modifying staged masses."},
+        "np.any": {"status": "reviewed", "reason": "Check ordering and endpoint movement."},
+        "np.diff": {"status": "reviewed", "reason": "Check pivot separation."},
+        "np.flatnonzero": {"status": "reviewed", "reason": "Identify occupied and empty nodes."},
+        "np.searchsorted": {"status": "reviewed", "reason": "Locate the occupied anchors of each gap."},
+        "slice": {"status": "reviewed", "reason": "Exclude unbracketed tails from interpolation checks."}
       }
     },
     "retire_evaporated_slots": {

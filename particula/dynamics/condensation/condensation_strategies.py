@@ -35,6 +35,7 @@ from particula._citation_guard import unqualified
 from particula.dynamics.condensation import _citations
 from particula.dynamics.condensation._native_step import (
     finalize_native_transfer,
+    move_empty_pdf_pivots,
     retire_evaporated_slots,
     validate_native_step_storage,
     validate_native_time_step,
@@ -737,6 +738,7 @@ class CondensationStrategy(ABC):
             )
             if not np.isfinite(energy):
                 raise ValueError("native latent heat energy must remain finite")
+        move_empty_pdf_pivots(particle, new_masses)
         np.copyto(particle.masses[0], new_masses)
         if self.update_gases:
             np.copyto(gas.concentration[0], new_gas)
@@ -1618,6 +1620,7 @@ class CondensationIsothermalStaggered(CondensationStrategy):
                     weights[indices[np.all(updated == 0, axis=1)]] = 0
                 if self.update_gases:
                     working_gas.concentration[0] = remaining
+        move_empty_pdf_pivots(particle, working_masses)
         np.copyto(particle.masses[0], working_masses)
         if self.update_gases:
             np.copyto(gas.concentration, working_gas.concentration)
@@ -2052,6 +2055,7 @@ _RATE_BINDINGS = {
     for name in (
         "_vapor_path",
         "finalize_native_transfer",
+        "move_empty_pdf_pivots",
         "_viscosity_path",
         "get_vapor_transition_correction",
         "get_first_order_mass_transport_k",

@@ -11,6 +11,7 @@ from numbers import Real
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.dynamics.condensation import _citations
 from particula.gas.gas_data import GasData
 from particula.particles.particle_data import ParticleData
 
@@ -76,6 +77,59 @@ def validate_native_step_storage(
             raise ValueError(
                 "native condensation fields must not alias writers"
             )
+
+
+def move_empty_pdf_pivots(
+    particle: ParticleData, staged: NDArray[np.float64], box: int = 0
+) -> None:
+    """Extend the occupied volume map across gaps in one staged PDF box.
+
+    For one material, mass (kg) is proportional to material volume. Preserve
+    each interior empty node's fractional distance between occupied pivots.
+    This affine map preserves order for ordered endpoints and assigns no
+    inventory. Never extrapolate beyond them or repair invalid input.
+    """
+    if (
+        particle.distribution_type != "continuous_pdf"
+        or particle.n_species != 1
+    ):
+        return
+    population = particle.population[box]
+    occupied = np.flatnonzero(population > 0)
+    if occupied.size < 2 or occupied.size == population.size:
+        return
+    old = particle.masses[box, :, 0]
+    new = staged[:, 0]
+    # A stationary tail can be overtaken on this or an earlier substep.
+    # Only the span between occupied endpoints defines this interpolation.
+    span = slice(occupied[0], occupied[-1] + 1)
+    volume = old[span] / particle.density[0]
+    if (
+        volume[0] <= 0
+        or np.any(np.diff(volume) <= 0)
+        or new[occupied[0]] <= 0
+        or np.any(np.diff(new[occupied]) <= 0)
+    ):
+        return
+
+    empty = np.flatnonzero(population == 0)
+    empty = empty[(empty > occupied[0]) & (empty < occupied[-1])]
+    upper = np.searchsorted(occupied, empty)
+    left, right = occupied[upper - 1], occupied[upper]
+    moved = (new[left] != old[left]) | (new[right] != old[right])
+    if not np.any(moved):
+        return
+    empty, left, right = empty[moved], left[moved], right[moved]
+    fraction = (old[empty] - old[left]) / (old[right] - old[left])
+    candidate = new.copy()
+    candidate[empty] = new[left] + fraction * (new[right] - new[left])
+    # Rounding can collapse nearly coincident pivots. Leave the original
+    # destinations for coagulation to validate if the map is inadmissible.
+    proposed_volume = candidate[span] / particle.density[0]
+    if proposed_volume[0] <= 0 or np.any(np.diff(proposed_volume) <= 0):
+        return
+    new[empty] = candidate[empty]
+    _citations.record_pdf_pivots()
 
 
 def retire_evaporated_slots(particle: ParticleData) -> None:

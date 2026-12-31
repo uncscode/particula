@@ -347,6 +347,13 @@ def record_rates(
     _uses.set(previous | selected)
 
 
+def record_pdf_pivots():
+    """Stage evidence only when an interior gap follows moving endpoints."""
+    previous = observing()
+    if previous is not None:
+        _uses.set(previous.union(("condensation.pdf_pivots",)))
+
+
 def record_fast(plan, masses, population):
     """Read the selected box plan while the input composition is still live."""
     if observing() is None:
