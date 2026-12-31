@@ -64,14 +64,12 @@ from .coagulation.statistical_coagulation import (
     DEFAULT_MAX_PAIR_EVALUATIONS,
 )
 from .condensation import _citations as growth
-from .condensation import _native_step
 from .condensation.condensation_strategies import (
     CondensationIsothermal,
     CondensationIsothermalStaggered,
     CondensationLatentHeat,
     CondensationStrategy,
 )
-from .condensation.species_mapping import condensation_population_weights
 from .wall_loss.wall_loss_strategies import WallLossStrategy
 
 _MAX_NUCLEATION_SUB_STEPS = 10_000
@@ -684,8 +682,8 @@ class MassCondensation(_NativeBatchRunnable):
         """Advance fixed-step condensation on ordinary or statistical storage.
 
         With gas updates enabled, built-in strategies carry gas rounding
-        errors between substeps of this call. Each new call starts from
-        the supplied concentrations.
+        errors between substeps and staggered batches of this call. Each
+        new call starts from the supplied concentrations.
 
         Args:
             aerosol: Native aggregate, held by identity.
@@ -763,31 +761,8 @@ class MassCondensation(_NativeBatchRunnable):
         """Share only this box's carry with its staged worker."""
         worker = super()._box_worker(box, boxes, transaction)
         if self._gas_roundoff is not None:
-            worker._gas_roundoff = self._gas_roundoff[box : box + 1]
+            worker.condensation_strategy._gas_roundoff = self._gas_roundoff[box]
         return worker
-
-    def _advance_box(self, aerosol, time_step):
-        """Account for the net transfer of a staged strategy step."""
-        if self._gas_roundoff is None or time_step == 0:
-            return super()._advance_box(aerosol, time_step)
-        # Take weights before retirement. Empty PDF pivots have zero weight.
-        weights = condensation_population_weights(aerosol.particles)
-        before = aerosol.particles.masses[0].copy()
-        gas = aerosol.gas.concentration[0]
-        initial = gas.copy()
-        result = super()._advance_box(aerosol, time_step)
-        mapping = self.condensation_strategy.species_map
-        for source, target in mapping.gas_to_particle:
-            change = aerosol.particles.masses[0, :, target] - before[:, target]
-            if np.any(change):
-                transferred = _native_step._weighted_sum(change, weights)
-                gas[source] = _native_step.debit_gas(
-                    float(initial[source]),
-                    transferred,
-                    self._gas_roundoff,
-                    (0, source),
-                )
-        return result
 
     def _use_fast_cpu_rates(self, aerosol: Aerosol) -> bool:
         """Apply the same physics and precision checks to rate and execute."""

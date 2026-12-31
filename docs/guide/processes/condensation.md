@@ -1342,7 +1342,12 @@ also removes particles by wall loss, perform this check before that removal.
 A small transfer may be less than half the spacing between adjacent
 floating-point gas concentrations. Within one CPU `MassCondensation.execute`
 call, the built-in strategies carry the gas rounding error for each box and
-vapor across substeps. The next substep uses the corrected concentration.
+vapor across substeps. Staggered condensation also carries that error
+between batches in both sweeps, even for a single direct strategy step.
+Each rate uses the corrected concentration. If it rounded up, the uptake
+limit uses the next lower representable value so a later batch cannot
+spend gas already taken up by earlier batches.
+
 For a check near this limit, subtract the realized particle gain per unit
 volume from the initial gas concentration once and compare the result to
 the final concentration at the precision of the gas storage.

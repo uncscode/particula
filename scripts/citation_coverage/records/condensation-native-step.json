@@ -78,15 +78,25 @@
         "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."}
       }
     },
-    "debit_gas": {
+    "gas_limit": {
       "decisions": [
-        {"branch": "gas rounding", "reason": "Recover subtraction roundoff for each mapped vapor and carry it through the current call's accepted substeps.", "scope": "condensation.inventory", "status": "pending"}
+        {"branch": "available vapor", "reason": "Limit uptake to the lower representable gas balance when the stored concentration rounded up.", "scope": "condensation.inventory", "status": "pending"}
       ],
       "calls": {
-        "ValueError": {"status": "reviewed", "reason": "Reject nonfinite gas before publication."},
+        "float": {"status": "reviewed", "reason": "Return a scalar limit for a single vapor."},
+        "isinstance": {"status": "reviewed", "reason": "Distinguish single and vectorized updates."},
+        "np.nextafter": {"status": "reviewed", "reason": "Bound uptake by the predecessor of a rounded-up balance."},
+        "np.where": {"status": "reviewed", "reason": "Apply the limit only where the residual is negative."}
+      }
+    },
+    "debit_gas": {
+      "decisions": [
+        {"branch": "gas rounding", "reason": "Recover subtraction roundoff for each mapped vapor and carry it through the current call's batches and accepted substeps.", "scope": "condensation.inventory", "status": "pending"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid corrected gas before publication."},
         "np.all": {"status": "reviewed", "reason": "Check every staged lane."},
-        "np.isfinite": {"status": "reviewed", "reason": "Check corrected concentrations."},
-        "np.maximum": {"status": "reviewed", "reason": "Keep depleted reservoirs nonnegative."}
+        "np.isfinite": {"status": "reviewed", "reason": "Check corrected concentrations."}
       }
     },
     "_finalize_species": {
@@ -112,8 +122,10 @@
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Check inputs or reject unsupported state before publication."},
         "_finalize_species": {"status": "reviewed", "reason": "Delegate to _finalize_species within the enclosing branch. No additional independent selection."},
+        "debit_gas": {"status": "reviewed", "reason": "Debit the realized transfer once per batch or step."},
         "float": {"status": "reviewed", "reason": "Python dispatch, iteration or data conversion."},
         "gas_concentration.copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
+        "gas_limit": {"status": "reviewed", "reason": "Limit uptake against the corrected available vapor."},
         "masses.copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
         "np.all": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.errstate": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},

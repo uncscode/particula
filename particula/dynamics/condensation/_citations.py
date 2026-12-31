@@ -194,6 +194,7 @@ def qualified(owner):
             _native(owner, _CONDENSATION_METHODS)
             and intact(vars(fast), fast._RATE_BINDINGS)
             and _native_step.debit_gas is fast.debit_gas
+            and _native_step.gas_limit is fast.gas_limit
             and intact(vars(stat), stat._ENTRY_POINTS)
         ):
             return False
