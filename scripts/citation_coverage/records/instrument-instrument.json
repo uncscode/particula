@@ -6,7 +6,7 @@
   "imports": [
     "from dataclasses import dataclass, field",
     "from os import PathLike",
-    "from particula.citations._collection import _current, mark",
+    "from particula.citations._collection import _current, attempt, mark",
     "from particula.data._binding import _affine",
     "from particula.data.deployment import Deployment, utc_time",
     "from particula.data.measurement import Measurement",
@@ -15,6 +15,7 @@
     "from particula.data.profile import ProfileSource, describe_profile",
     "from particula.data.registry import OperationRegistry",
     "from particula.data.storage import read_measurement",
+    "from typing import TypeVar",
     "import polars as pl"
   ],
   "symbols": {
@@ -22,7 +23,9 @@
       "decisions": [
         {"branch": "bindings", "status": "no-independent-claim", "reason": "Load the registry and measurement types. A reader name alone does not establish the instrument."}
       ],
-      "calls": {}
+      "calls": {
+        "TypeVar": {"status": "reviewed", "reason": "Relate the requested measurement class to the reader return type."}
+      }
     },
     "_mark_profile": {
       "decisions": [
@@ -76,6 +79,19 @@
         "type": {"status": "reviewed", "reason": "Inspect or convert the declared inputs and metadata for Instrument.read."},
         "type(product)": {"status": "reviewed", "reason": "Rebuild the same measurement type with deployment metadata."},
         "utc_time": {"status": "reviewed", "reason": "Normalize a deployment limit to UTC."}
+      }
+    },
+    "Instrument._read_typed": {
+      "decisions": [
+        {"branch": "typed import", "status": "no-independent-claim", "reason": "The named reader checks the product type before accepting the profile evidence selected by Instrument.read."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject a mismatched measurement and discard its staged evidence."},
+        "accept": {"status": "reviewed", "reason": "Commit the staged reader marks on successful exit."},
+        "attempt": {"status": "reviewed", "reason": "Stage reader evidence until the product type is verified."},
+        "cls": {"status": "reviewed", "reason": "Construct the named instrument with the supplied profile."},
+        "cls(profile).read": {"status": "reviewed", "reason": "Delegate import and profile selection to Instrument.read."},
+        "isinstance": {"status": "reviewed", "reason": "Check the expected measurement type, including any required diameter basis."}
       }
     },
     "Instrument.product": {
