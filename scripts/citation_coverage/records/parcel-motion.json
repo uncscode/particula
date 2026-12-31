@@ -294,6 +294,17 @@
         "range": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
       }
     },
+    "_transfer_position": {
+      "decisions": [
+        {"branch": "event handling", "status": "unresolved", "reason": "Propagate tangential coordinates to the individual transfer time for subsequent arrival comparisons."}
+      ],
+      "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Reconstruct motion from the unchanged axis origin and velocity."},
+        "float": {"status": "reviewed", "reason": "Store the next flight position in trajectory precision."},
+        "range": {"status": "reviewed", "reason": "Select moving tangential coordinates."},
+        "x.copy": {"status": "reviewed", "reason": "Keep the reported batch position and transferred normal coordinate."}
+      }
+    },
     "_cross_faces": {
       "decisions": [
         {"branch": "event handling", "status": "unresolved", "reason": "Prescribed cell and mesh velocities, first arrival, capacity, deterministic ties and open, depositing, periodic or retaining faces need separate event algorithm evidence."}
@@ -304,10 +315,12 @@
         "_face_rule": {"status": "reviewed", "reason": "Delegate to _face_rule under the enclosing branch decision."},
         "_relative_velocity": {"status": "reviewed", "reason": "Delegate to _relative_velocity under the enclosing branch decision."},
         "_update_wall_contacts": {"status": "reviewed", "reason": "Delegate to _update_wall_contacts under the enclosing branch decision."},
+        "_transfer_position": {"status": "reviewed", "reason": "Compute the origin for an ordinary transfer during a slide."},
         "any": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "blocked.pop": {"status": "reviewed", "reason": "Release the sliding contact and recover its outward sign."},
         "deferred.pop": {"status": "reviewed", "reason": "Consume each destination's eligible departures at most once."},
         "events.append": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "launches.get": {"status": "reviewed", "reason": "Use the particle's own hit time for the next flight in a grouped batch."},
         "int": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "min": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "next_occupancy.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},

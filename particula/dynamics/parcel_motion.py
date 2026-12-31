@@ -318,7 +318,16 @@ def _plan_slides(
 
 
 def _merge_arrivals(
-    contacts, hits, next_time, keys, live, origins, bounds, v, deferred
+    contacts,
+    hits,
+    next_time,
+    keys,
+    live,
+    origins,
+    bounds,
+    v,
+    deferred,
+    launches,
 ):
     """Compare competing slides and outer faces before rounding their times."""
     candidates = [(time, i, axis) for time, i, axis, _ in contacts]
@@ -346,6 +355,9 @@ def _merge_arrivals(
             face = bounds[i, int(speed > 0), axis]
             distance = Fraction(face) - Fraction(x[axis])
             arrival = Fraction(start[axis]) + distance / Fraction(speed)
+            # A batch shares its reported time, but each transfer starts
+            # the next flight at its own hit, including deferred departures.
+            launches[key, axis] = arrival
             latest = max(latest, arrival)
             entry = entries.get(live[key].cell, np.inf)
             candidates.append((arrival, i, axis))
@@ -382,6 +394,7 @@ def _advance_to_face(
     contacts=(),
     origins=None,
     deferred=None,
+    launches=None,
 ):
     # Round for Warp only. The next flight can be shorter than the error
     # in its rounded start time, even though its duration is positive.
@@ -438,6 +451,7 @@ def _advance_to_face(
             bounds,
             v,
             deferred,
+            launches,
         )
         if when is not None:
             exact_hits = {(i, axis) for i, axis in hits}
@@ -515,6 +529,22 @@ def _update_wall_contacts(
             initial[axis] = position[axis]
 
 
+def _transfer_position(x, axis, velocity, origin, instant, bounds):
+    """Start the next comparison at the particle's own transfer point."""
+    epoch, initial = origin
+    point = x.copy()
+    for a in range(3):
+        if a != axis and velocity[a]:
+            coordinate = Fraction(initial[a]) + Fraction(velocity[a]) * (
+                instant - Fraction(epoch[a])
+            )
+            # Preserve the destination chosen at the ordinary batch time.
+            # A crossing on another patch cannot move this origin outside.
+            if bounds[0, a] <= coordinate <= bounds[1, a]:
+                point[a] = float(coordinate)
+    return point
+
+
 def _cross_faces(
     cluster,
     hits,
@@ -535,15 +565,17 @@ def _cross_faces(
     openings=None,
     origins=None,
     deferred=None,
+    launches=None,
 ):
     # Process one axis at a time. Re-locate corner hits in the new cell.
-    instant = now
+    batch_time = now
     now = float(now)
     axis = min(a for _, a in hits)
     pending = []
     origins = {} if origins is None else origins
     next_occupancy = occupancy.copy()
     deferred = {} if deferred is None else deferred
+    launches = {} if launches is None else launches
     work = [(i, a) for i, a in hits if a == axis]
     while work:
         i, a = work.pop()
@@ -565,15 +597,16 @@ def _cross_faces(
                 # each list once bounds the work even for cyclic exchanges.
                 work.extend((j, a) for j in deferred.pop((dst, a), ()))
         record = replace(p, position=tuple(x + mesh * now))
-        pending.append((k, a, dst, face, kind, record, sign))
+        pending.append((k, a, dst, face, kind, record, sign, i))
     if any(n > limits[k] for k, n in next_occupancy.items()):
         raise ValueError("destination capacity exhausted before crossing")
     occupancy = next_occupancy
-    for k, a, dst, face, kind, record, sign in sorted(pending):
+    for k, a, dst, face, kind, record, sign, i in sorted(pending):
         events.append(Crossing(now, k, record.cell, dst, a, kind, record))
         if dst is None:
             del live[k]
         else:
+            instant = launches.get((k, a), batch_time)
             live[k] = replace(record, cell=dst)
             if kind == "periodic":
                 positions[k][a] = face
@@ -582,7 +615,14 @@ def _cross_faces(
             if kind == "retain":
                 blocked[k, a] = sign
             else:
-                origins[k] = [instant] * 3, positions[k].copy()
+                point = (
+                    _transfer_position(
+                        positions[k], a, v[i], origins[k], instant, boxes[dst]
+                    )
+                    if (k, a) in launches
+                    else positions[k].copy()
+                )
+                origins[k] = [instant] * 3, point
             relative = _relative_velocity(velocity[dst], mesh, speed[k])
             if sign * relative[a] < 0:
                 raise ValueError(
@@ -787,6 +827,7 @@ def advance_motion(
             origins,
         )
         deferred = {}
+        launches = {}
         now, hits = _advance_to_face(
             keys,
             live,
@@ -800,6 +841,7 @@ def advance_motion(
             contacts,
             origins,
             deferred,
+            launches,
         )
         if not hits:
             break
@@ -823,6 +865,7 @@ def advance_motion(
             openings,
             origins,
             deferred,
+            launches,
         )
     result = MotionState(
         finish,
