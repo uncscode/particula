@@ -1,6 +1,7 @@
 """Saturation gates must see the gas present at the source operation."""
 
 from dataclasses import replace
+from fractions import Fraction
 
 import numpy as np
 import pytest
@@ -515,6 +516,53 @@ def test_spectator_ratio_range(
     np.testing.assert_allclose(
         result.environment.saturation_ratio[0, 3], expected, rtol=1e-12, atol=0
     )
+
+
+@pytest.mark.warp
+@pytest.mark.parametrize(
+    "backend",
+    ["cpu", pytest.param("cuda:0", marks=pytest.mark.cuda)],
+    indirect=True,
+)
+@pytest.mark.parametrize("statistical", [False, True])
+@pytest.mark.parametrize("gated", [False, True])
+@pytest.mark.parametrize(
+    "concentration,pure,overflow",
+    [
+        (1.2038447841393535e-15, 2.3715e-320, False),
+        (1.2038447841393537e-15, 2.3715e-320, True),
+        (1.7330348871672778e-16, 3.414e-321, False),
+        # Partial pressure alone rounds this overflow down to a finite value.
+        (7.524029900870961e-19, 1.5e-323, True),
+        # Both regrouping cRT and multiplying M by pure give false passes.
+        (5.2668209306096725e-18, 1.04e-322, True),
+    ],
+)
+def test_spectator_overflow_boundary(
+    backend, statistical, gated, concentration, pure, overflow
+):
+    """Distinguish intermediate rounding from genuine float64 overflow."""
+    state, source, provider = _case(statistical, gated=gated)
+    strategy = provider.condensation_strategy
+    state.gas.concentration[0, 3] = concentration
+    state.gas.molar_mass[3] = strategy.molar_mass[3] = 0.7
+    strategy.vapor_pressure_strategy[3] = ConstantVaporPressureStrategy(pure)
+    exact = (
+        Fraction(concentration)
+        * Fraction(GAS_CONSTANT)
+        * Fraction(298.15)
+        / Fraction(0.7)
+        / Fraction(pure)
+    )
+    if overflow:
+        with pytest.raises(OverflowError):
+            float(exact)
+        with pytest.raises(ValueError, match="saturation.*finite"):
+            _run(backend, state, source | provider)
+        return
+    result = _run(backend, state, source | provider)
+    assert result.environment.saturation_ratio[0, 3] == float(exact)
+    np.testing.assert_allclose(_molecules(result), [96, 48], rtol=1e-12, atol=0)
 
 
 @pytest.mark.parametrize("statistical", [False, True])

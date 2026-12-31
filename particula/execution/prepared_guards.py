@@ -1,5 +1,6 @@
 """Persistent device failure admission for prepared scientific sequences."""
 
+from math import ulp
 from sys import float_info
 from typing import no_type_check
 
@@ -7,8 +8,30 @@ import warp as wp
 
 from particula.util.constants import GAS_CONSTANT
 
+# The split products below require separately rounded operations.
+wp.set_module_options({"fuse_fp": False})
 _GAS_CONSTANT = wp.constant(wp.float64(GAS_CONSTANT))
 _MIN_NORMAL = wp.constant(wp.float64(float_info.min))
+_SPLITTER = wp.constant(wp.float64(2.0**27 + 1.0))
+_HALF_RANGE = wp.constant(wp.float64(2.0**1023))
+_MIN_RESOLVABLE = wp.constant(wp.float64(float_info.min * 2.0**53))
+# The two products and two divisions each round at most once.
+_NEAR_OVERFLOW = wp.constant(
+    wp.float64(float_info.max - 3 * ulp(float_info.max))
+)
+
+
+@no_type_check
+@wp.func
+def _product_error(a: wp.float64, b: wp.float64, product: wp.float64):
+    """Recover a*b - product using Dekker's binary64 split."""
+    sa = _SPLITTER * a
+    sb = _SPLITTER * b
+    ah = sa - (sa - a)
+    bh = sb - (sb - b)
+    al = a - ah
+    bl = b - bh
+    return ((ah * bh - product) + ah * bl + al * bh) + al * bl
 
 
 @no_type_check
@@ -108,6 +131,28 @@ def refresh_saturation(
         ratio = numerator / (mass * pure)
     else:
         ratio = partial / pure
+    if (
+        species != gated_precursor
+        and pure > 0.0
+        and pure < _MIN_NORMAL
+        and wp.isfinite(partial)
+        and ratio >= _NEAR_OVERFLOW
+    ):
+        # Rounding can cross the overflow boundary in either direction.
+        # Scale pure by 2**1024 exactly, then recover the low bits of the
+        # difference M * scaled - cRT before the final rounding.
+        scaled = (pure * _HALF_RANGE) * wp.float64(2.0)
+        limit = mass * scaled
+        c = concentration[box, species]
+        cr = c * _GAS_CONSTANT
+        gap = (limit - numerator) + _product_error(mass, scaled, limit)
+        gap -= _product_error(cr, temperature[box], numerator)
+        gap -= _product_error(c, _GAS_CONSTANT, cr) * temperature[box]
+        # Only use the correction when the product errors have room to
+        # resolve. A normalized value rounding to one still overflows.
+        if wp.isfinite(gap) and wp.min(cr, limit) >= _MIN_RESOLVABLE:
+            normalized = wp.float64(1.0) - gap / limit
+            ratio = (normalized * _HALF_RANGE) * wp.float64(2.0)
     if species == gated_precursor and (
         not wp.isfinite(ratio) or ratio < wp.float64(0.0)
     ):
