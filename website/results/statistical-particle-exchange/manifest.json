@@ -1,20 +1,20 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 3.4380067868623883,
-  "package_source_sha256": "d0099b2520df4ebf84bc4f31ae14b6d750af36ae2298dbb548565cdf3aa29fd3",
-  "scientific_source_sha256": "6564f4cfb2a9a09b7ba44e2b621104bf4c376df9ff2fc4e17c3869e887d2252e",
+  "elapsed_seconds": 3.121834971010685,
+  "package_source_sha256": "98bc006437dc2685c8f16245f0d7a5e0219b3c74ba5db7d3668ea43a9a57cfc9",
+  "scientific_source_sha256": "fcdb3a21b2dd5ea0747d9ec6e46d735e0f2abee393828b717218a8bfd02b769d",
   "input_sha256": {
-    "particula/particles/statistical_exchange.py": "75849614722e2366129dc0b0489d644df115d885a7f9f9a3433169fe1cecd8de",
+    "particula/particles/statistical_exchange.py": "01885bdef7e1d0b056a6217ca0786f676364ac24ee611938c6b656aeffef82c3",
     "particula/execution/statistical_coupling.py": "e00ca32e61b3cef34fcbd157f4505cab9ae13c025ab101d700b47adb432d9c21",
     "particula/particles/statistical_particle_data.py": "b7d48fb1305cfb13f3e33791dd518c9b4c653e459e7a2a43b59180c1996d46dd"
   },
   "example": "statistical-particle-exchange",
-  "fingerprint": "7c8d43a485c76b0b291039d1477d89142534c909aac69e23f15f3b8e76c5443b",
+  "fingerprint": "a1f46b6c7ab2d9cab00c7f68ebc38cbe854599e0b62ebfaded2211188b36caf2",
   "source": "docs/studies/tutorials/building-an-aerosol/statistical_particle_exchange.py",
-  "revision": "11b548f81aa0f14b87f7fad548f6f35f6b41c9e9",
+  "revision": "28112674d2334b25de9e17866e81c29d7f15895b",
   "package_dirty": false,
-  "executed_at": "2026-12-31T22:55:23.310353+00:00",
+  "executed_at": "2026-12-31T23:12:36.541615+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
@@ -46,5 +46,5 @@
     "data.json": "592ae4c013f5a82d4ddf532414061e2d96761c2ceef6175ce83201dbe10934f4",
     "figure-5-1.png": "d31fb4bbae3101c72e30ffbf7ec9f8552748225344b0f9fe754ece956f75e7c8"
   },
-  "simulation_fingerprint": "d0c367d6d2afc947b31104fb11690af18ee02e6ee098f6d752a6fac71419da17"
+  "simulation_fingerprint": "d1a60c46158869f9d86546c9e6b77d14a2341f81bc222f912b03441d7bbd2c0a"
 }
