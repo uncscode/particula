@@ -4,6 +4,7 @@ import math
 from dataclasses import dataclass
 from fractions import Fraction
 from itertools import batched, product
+from numbers import Real
 from typing import Callable, Optional, Tuple, Union
 
 import numpy as np
@@ -242,8 +243,12 @@ _Interpolator = Callable[
 ]
 
 
-def _positive_binned_control(value: float) -> bool:
-    """Check the positive float64 range before narrowing a scalar."""
+def _valid_binned_control(value: float, *, zero_allowed: bool = False) -> bool:
+    """Check a real scalar and its float64 range before narrowing."""
+    if isinstance(value, (bool, np.bool_)) or not isinstance(value, Real):
+        return False
+    if zero_allowed and value == 0:
+        return True
     limits = np.finfo(np.float64)
     if isinstance(value, int):
         # A NumPy comparison would first convert a large integer to float.
@@ -874,9 +879,9 @@ def get_particle_resolved_coagulation_step(  # noqa: C901
         if kernel_index_func is None:
             # Check before narrowing. A tiny nonzero longdouble can become
             # signed zero and incorrectly bypass the work check.
-            if not _positive_binned_control(volume):
+            if not _valid_binned_control(volume):
                 raise ValueError("volume must be positive and in float64 range")
-            if time_step != 0 and not _positive_binned_control(time_step):
+            if not _valid_binned_control(time_step, zero_allowed=True):
                 raise ValueError(
                     "time_step must be nonnegative and in float64 range"
                 )

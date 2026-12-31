@@ -863,3 +863,101 @@ def test_direct_near_neutral_fallback_at_unit_acceptance(mode, charge, trace):
     after = _inventory(particle)
     npt.assert_allclose(after[0], before[0], rtol=2e-15, atol=0)
     assert after[1] == before[1]
+
+
+def _constant_binned_step(monkeypatch, rate, weight, volume, *, law=False):
+    """Build two identical slots and a constant charged kernel in m³/s."""
+    particle = create_resolved_particle_data(
+        masses=np.full((2, 1), 1e-18),
+        density=[1000.0],
+        charge=np.ones(2),
+        population=np.full(2, weight),
+        volume=volume,
+    )
+    strategy = _strategy("gatti", "particle_resolved")
+    strategy.use_direct_kernel = False
+    strategy.random_generator = np.random.default_rng(0)
+    # A custom strategy and a custom dimensional law enter through
+    # different native kernel validation paths.
+    target = strategy.kernel_strategy if law else strategy
+    monkeypatch.setattr(
+        target, "kernel", lambda **kwargs: np.full((1, 1), rate)
+    )
+    return particle, strategy
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+@pytest.mark.skipif(
+    np.finfo(np.longdouble).maxexp <= np.finfo(float).maxexp,
+    reason="longdouble has no wider exponent range",
+)
+@pytest.mark.parametrize("source", ["time_step", "table", "law"])
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_native_binned_wide_values_reject_before_draws(
+    monkeypatch, mode, source, sign
+):
+    """Each wide example has unit intensity but lies outside float64 range."""
+    wide = np.ldexp(np.longdouble(1), sign * 1200)
+    other = 2.0 ** (-sign * 1000)
+    duration, rate = (wide, other) if source == "time_step" else (other, wide)
+    particle, strategy = _constant_binned_step(
+        monkeypatch, rate, 1.0, 2.0 ** (sign * 200), law=source == "law"
+    )
+    before = _state(particle)
+    rng = strategy.random_generator.bit_generator.state
+    with pytest.raises(ValueError, match="float64|time_step"):
+        strategy.step(particle, 298.15, 101325.0, duration, algorithm_mode=mode)
+    _unchanged(particle, before)
+    assert strategy.random_generator.bit_generator.state == rng
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+@pytest.mark.parametrize("weight", [0.5, 1.0, 1.5])
+def test_native_weighted_subnormal_duration(monkeypatch, mode, weight):
+    """An exact intensity of one selects a pair even if dt*w rounds to zero."""
+    # For weight 1.5, use the same dyadic volume factor as the weight.
+    volume = 2.0**-200 if weight == 0.5 else weight * 2.0**-200
+    rate = 2.0**875 if weight == 0.5 else 2.0**874
+    particle, strategy = _constant_binned_step(
+        monkeypatch, rate, weight, volume
+    )
+    before = _state(particle)
+    rng = strategy.random_generator.bit_generator.state
+    strategy.step(particle, 298.15, 101325.0, 0.0, algorithm_mode=mode)
+    _unchanged(particle, before)
+    assert strategy.random_generator.bit_generator.state == rng
+    inventory = _inventory(particle)
+    strategy.step(
+        particle,
+        298.15,
+        101325.0,
+        float.fromhex("0x1p-1074"),
+        algorithm_mode=mode,
+    )
+    assert strategy.random_generator.bit_generator.state != rng
+    assert particle.population.sum() == weight
+    assert particle.volume[0] == volume
+    npt.assert_array_equal(_inventory(particle)[0], inventory[0])
+    assert _inventory(particle)[1] == inventory[1]
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+@pytest.mark.parametrize("volume", [2.0**-200, 2.0**1023])
+def test_native_subnormal_rejects_before_draws(monkeypatch, mode, volume):
+    """Recover the over-cap budget or reject an unrepresentable rescaling."""
+    particle, strategy = _constant_binned_step(
+        monkeypatch, 21 * 2.0**875, 0.5, volume
+    )
+    before = _state(particle)
+    rng = strategy.random_generator.bit_generator.state
+    error = "smaller timestep" if volume < 1 else "weighted time_step"
+    with pytest.raises(ValueError, match=error):
+        strategy.step(
+            particle,
+            298.15,
+            101325.0,
+            float.fromhex("0x1p-1074"),
+            algorithm_mode=mode,
+        )
+    _unchanged(particle, before)
+    assert strategy.random_generator.bit_generator.state == rng

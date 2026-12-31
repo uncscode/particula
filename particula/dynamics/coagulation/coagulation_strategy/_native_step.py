@@ -8,6 +8,8 @@ RNG draws are not rolled back if selection or proposal validation fails.
 """
 
 import logging
+import math
+from fractions import Fraction
 from functools import partial
 from numbers import Integral
 from typing import Any
@@ -521,6 +523,27 @@ def _density_step(
     return particle
 
 
+def _binned_time_volume(
+    time_step: float, weight: float, volume: float, scaled_time: float
+) -> tuple[float, float]:
+    """Preserve the ratio of weighted seconds to m³ near underflow."""
+    if not particle_resolved_method._valid_binned_control(time_step):
+        raise ValueError("time_step outside float64 range")
+    if scaled_time > np.finfo(float).tiny:
+        return scaled_time, volume
+
+    # A subnormal product can round to zero or lose a large fraction of
+    # the intensity. Shift both selector inputs by the same power of two
+    # so the product's lowest bit fits in float64. Keep physical V intact.
+    product = Fraction(float(time_step)) * Fraction(weight)
+    # The smallest float64 is 2**-1074, with a 1075-bit denominator.
+    shift = max(0, product.denominator.bit_length() - 1075)
+    try:
+        return float(product * (1 << shift)), math.ldexp(volume, shift)
+    except OverflowError as exc:
+        raise ValueError("weighted time_step outside float64 range") from exc
+
+
 def step_native(  # noqa: C901
     strategy: Any,
     particle: ParticleData,
@@ -661,11 +684,16 @@ def step_native(  # noqa: C901
         raise ValueError("binned kernel radii must be strictly increasing")
     if time_step == 0:
         return particle
+    selector_volume = float(particle.volume[0])
+    if direct is None:
+        scaled_time, selector_volume = _binned_time_volume(
+            time_step, float(weights[0]), selector_volume, scaled_time
+        )
     pairs = step_fn(
         particle_radius=active_radii,
         kernel=kernel,
         kernel_radius=radii,
-        volume=float(particle.volume[0]),
+        volume=selector_volume,
         time_step=scaled_time,
         random_generator=strategy.random_generator,
         kernel_index_func=direct,
