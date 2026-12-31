@@ -494,6 +494,8 @@ class PreparedSimulation:
             14: "crossings require finite, monotonically growing volume",
             15: "Thermal resistance must be positive and finite and the "
             "mass transfer proposal must be finite",
+            16: "gated precursor needs finite positive vapor pressure",
+            17: "invalid derived precursor saturation",
             90: "GPU process produced invalid field values",
             91: "GPU particle-field event contract violated",
             92: "statistical event failed: check capacity, forcing or limits",

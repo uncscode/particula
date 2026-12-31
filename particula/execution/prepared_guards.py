@@ -76,21 +76,34 @@ def refresh_saturation(
     vapor_pressure: wp.array2d(dtype=wp.float64),
     temperature: wp.array(dtype=wp.float64),
     saturation: wp.array2d(dtype=wp.float64),
+    gated_precursor: int,
     failure: wp.array(dtype=wp.int32),
 ):
     """Refresh full-gas ratios only while the sequence remains valid."""
     if failure[0] != 0:
         return
     box, species = wp.tid()
-    if vapor_pressure[box, species] == wp.float64(0.0):
+    pure = vapor_pressure[box, species]
+    if species == gated_precursor and (
+        not wp.isfinite(pure) or pure <= wp.float64(0.0)
+    ):
+        wp.atomic_max(failure, 0, 16)
+        return
+    if pure == wp.float64(0.0):
         saturation[box, species] = wp.float64(0.0)
         return
-    saturation[box, species] = (
+    ratio = (
         concentration[box, species]
         * _GAS_CONSTANT
         * temperature[box]
-        / (molar_mass[species] * vapor_pressure[box, species])
+        / (molar_mass[species] * pure)
     )
+    if species == gated_precursor and (
+        not wp.isfinite(ratio) or ratio < wp.float64(0.0)
+    ):
+        wp.atomic_max(failure, 0, 17)
+        return
+    saturation[box, species] = ratio
 
 
 @no_type_check

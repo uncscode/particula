@@ -17,7 +17,8 @@ from particula.dynamics.condensation.species_mapping import (
 from particula.dynamics.nucleation.nucleation_strategies import ClosedInterval
 from particula.dynamics.tests.native_nucleation_test import fixture, runnable
 from particula.execution.cpu_simulation import CPUSimulation
-from particula.gas import ConstantVaporPressureStrategy
+from particula.extension_fields import FieldSpec
+from particula.gas import ConstantVaporPressureStrategy, WaterBuckStrategy
 from particula.particles import (
     ActivityIdealMolar,
     StatisticalParticleData,
@@ -214,6 +215,100 @@ def test_native_rejected_gate_preserves_cycle(statistical):
     )
 
 
+@pytest.mark.parametrize("statistical", [False, True])
+def test_sequence_zero_duration_skips_stale_gate(statistical):
+    """A zero-duration sequence neither evaluates nor publishes its gate."""
+    state, source, provider = _case(statistical)
+    stored = state.environment.saturation_ratio
+    stored[:, 2] = 9
+    before = state.gas.concentration.copy()
+    with pytest.raises(ValueError, match="saturation outside validity domain"):
+        source.rate(state)
+    assert (source | provider).execute(state, 0) is state
+    np.testing.assert_array_equal(state.gas.concentration, before)
+    assert state.environment.saturation_ratio is stored
+    assert stored[0, 2] == 9
+    assert state.particles.population.sum() == 2
+    if statistical:
+        with pytest.raises(
+            ValueError, match="saturation outside validity domain"
+        ):
+            source.execute(state, 0)
+        source.commit_config = replace(source.commit_config, source_charge=0.5)
+        with pytest.raises(ValueError, match="charge"):
+            (source | provider).execute(state, 0)
+
+
+@pytest.mark.parametrize("boxes", [0, 2])
+def test_statistical_refresh_validates_temperature_shape(boxes):
+    """Check every forcing row before using it to refresh the caller's gas."""
+    state, source, provider = _case(True)
+    state.environment.temperature = np.full(boxes, 298.15)
+    stored = state.environment.saturation_ratio
+    stored[:, 2] = 9
+    before = stored.copy()
+    with pytest.raises(ValueError, match="shape|box count"):
+        (source | provider).execute(state, 1)
+    np.testing.assert_array_equal(stored, before)
+
+
+@pytest.mark.parametrize("statistical", [False, True])
+@pytest.mark.parametrize("dilute_first", [False, True])
+def test_sequence_rejected_gate_preserves_leaf(statistical, dilute_first):
+    """Roll back only the rejected source, keeping any earlier dilution."""
+    state, source, provider = _case(statistical)
+    gas = state.gas.concentration
+    stored = state.environment.saturation_ratio
+    before = stored.copy()
+    factor = 2 if dilute_first else 1
+    gas[:, 2] *= 2 * factor
+    sequence = source | provider
+    if dilute_first:
+        sequence = Dilution(DilutionStrategy(np.log(factor))) | sequence
+    with pytest.raises(ValueError, match="saturation outside validity domain"):
+        sequence.execute(state, 1)
+    assert state.gas.concentration is gas
+    assert state.environment.saturation_ratio is stored
+    np.testing.assert_array_equal(stored, before)
+    np.testing.assert_allclose(_molecules(state), [128 / factor, 128])
+    assert state.particles.population.sum() == pytest.approx(2 / factor)
+
+
+@pytest.mark.parametrize("statistical", [False, True])
+@pytest.mark.parametrize("dtype", [np.int64, np.float32])
+def test_sequence_ratio_precision(statistical, dtype):
+    """S=1.9 must clear the 1.8 threshold without truncation."""
+    state, source, provider = _case(statistical)
+    state.gas.concentration[:, 2] *= 0.95
+    original = state.environment.saturation_ratio
+    stored = original.astype(dtype)
+    state.environment.saturation_ratio = stored
+    before = state.gas.concentration.copy()
+    with pytest.raises(ValueError, match="saturation_ratio.*float64"):
+        (source | provider).execute(state, 1)
+    assert state.environment.saturation_ratio is stored
+    np.testing.assert_array_equal(stored, original)
+    np.testing.assert_array_equal(state.gas.concentration, before)
+    assert state.particles.population.sum() == 2
+    state.environment.saturation_ratio = original
+    (source | provider).execute(state, 1)
+    assert state.environment.saturation_ratio is original
+    assert state.particles.population.sum() == pytest.approx(5.8)
+
+
+@pytest.mark.parametrize("statistical", [False, True])
+def test_sequence_ratio_protects_registered_storage(statistical):
+    """Reject a ratio writer backed by an extension field before refresh."""
+    state, source, provider = _case(statistical)
+    state.fields.add(FieldSpec("lab.marker", ("box", "gas_species"), "1"))
+    marker = state.fields["lab.marker"]
+    state.environment.saturation_ratio = marker
+    with pytest.raises(ValueError, match="alias"):
+        (source | provider).execute(state, 1)
+    np.testing.assert_array_equal(marker, 0)
+    np.testing.assert_allclose(_molecules(state), [128, 64])
+
+
 def test_statistical_forcing_follows_provider():
     """Between cycles a gas update refreshes S and a conflicting update fails."""
     state, source, provider = _case(True)
@@ -304,4 +399,79 @@ def test_prepared_restart_after_debit(statistical):
     with sequence.resume(saved) as resumed:
         resumed.step()
         result = resumed.snapshot()
+    np.testing.assert_allclose(_molecules(result), [96, 48], rtol=1e-12, atol=0)
+
+
+def _cold_case(statistical, *, gated=True, lane=2):
+    """Stress Buck underflow inside an artificial source temperature range."""
+    state, source, provider = _case(statistical, gated=gated)
+    strategy = source.source_config.strategy
+    domain = replace(
+        strategy.validity_domain,
+        temperature=ClosedInterval(1.0, 320.0),
+        saturation=ClosedInterval(0.0, 3.0) if gated else None,
+    )
+    source.source_config = replace(
+        source.source_config, strategy=replace(strategy, validity_domain=domain)
+    )
+    provider.condensation_strategy.vapor_pressure_strategy[lane] = (
+        WaterBuckStrategy()
+    )
+    return state, source | provider
+
+
+@pytest.mark.parametrize("statistical", [False, True])
+def test_nonfinite_precursor_ratio(backend, statistical):
+    """Finite positive inputs can still overflow the derived ratio."""
+    state, source, provider = _case(statistical)
+    state.gas.concentration[:, 2] = 5
+    provider.condensation_strategy.vapor_pressure_strategy[2] = (
+        ConstantVaporPressureStrategy(1e-304)
+    )
+    with pytest.raises(
+        ValueError, match="invalid derived precursor saturation"
+    ):
+        _run(backend, state, source | provider)
+
+
+@pytest.mark.parametrize("statistical", [False, True])
+def test_zero_precursor_pressure(backend, statistical):
+    """Zero pure pressure cannot define S even when the gate admits S=0."""
+    state, sequence = _cold_case(statistical)
+    state.environment.temperature[:] = 1.5
+    with pytest.raises(ValueError, match="positive vapor pressure"):
+        _run(backend, state, sequence)
+
+
+@pytest.mark.warp
+@pytest.mark.parametrize("device", ["cpu", "cuda:0"])
+@pytest.mark.parametrize("statistical", [False, True])
+def test_zero_pressure_after_forcing(device, statistical):
+    """A cold update must stop queued source debits, including after restart."""
+    wp = pytest.importorskip("warp")
+    if device == "cuda:0" and not wp.is_cuda_available():
+        pytest.skip("CUDA unavailable")
+    state, sequence = _cold_case(statistical)
+    with sequence.prepare(state, device=device, time_step=1) as owner:
+        saved = owner.checkpoint()
+    with sequence.resume(saved) as owner:
+        if device == "cuda:0":
+            owner.capture()
+        owner.update_environment(temperature=1.5)
+        owner.run(2)
+        owner._wait()
+        np.testing.assert_array_equal(
+            owner._session.gas.concentration.numpy(), state.gas.concentration
+        )
+        with pytest.raises(ValueError, match="positive vapor pressure"):
+            owner.synchronize()
+
+
+@pytest.mark.parametrize("statistical", [False, True])
+@pytest.mark.parametrize("gated,lane", [(False, 2), (True, 1)])
+def test_zero_pressure_outside_gate(backend, statistical, gated, lane):
+    """Only a derived precursor needs positive pure pressure."""
+    state, sequence = _cold_case(statistical, gated=gated, lane=lane)
+    state.environment.temperature[:] = 1.5
+    result = _run(backend, state, sequence)
     np.testing.assert_allclose(_molecules(result), [96, 48], rtol=1e-12, atol=0)

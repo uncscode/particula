@@ -499,6 +499,7 @@ class RunnableSequence:
         from particula.box_process import BoxProcess, validate_time
         from particula.cpu_transfer import CPUTransfer
         from particula.execution._nucleation_saturation import (
+            execute_sequence_leaf,
             nucleation_provider,
             refresh_saturation,
         )
@@ -535,13 +536,13 @@ class RunnableSequence:
                 if substep + 1 == sub_steps
                 else time + (substep + 1) * sub_step_time_step
             )
+            interval = stop - start if owner is not None else sub_step_time_step
             for process in processes:
-                if sub_step_time_step:
-                    refresh_saturation(aerosol, provider, process)
-                aerosol = process.execute(
+                aerosol = execute_sequence_leaf(
                     aerosol,
-                    stop - start if owner is not None else sub_step_time_step,
-                    sub_steps=1,
+                    provider,
+                    process,
+                    interval,
                     **_cycle_options(process, owner, start, stop),
                     **({"context": context} if context is not None else {}),
                 )

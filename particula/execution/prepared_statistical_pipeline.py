@@ -120,6 +120,26 @@ def _attach(owner, state, processes, coupling, arrays, signature):
             events, tail = workspace.bind(processes, state, coupling)
             refresh = owner._refresh
             native = [op for op in owner._operations if op is not refresh]
+            source = next((p for p in processes if type(p) is Nucleation), None)
+            # Event sources are absent from the inner condensation plan.
+            # Bind their gate here for initial preparation and restart alike.
+            if (
+                refresh
+                and source is not None
+                and source.source_config.strategy.validity_domain.saturation
+                is not None
+            ):
+                from particula.execution.prepared_updates import bind_refresh
+
+                refresh = bind_refresh(
+                    owner._bindings["condensation"].prepared,
+                    owner._session.gas,
+                    owner._session.environment,
+                    owner._device_failure,
+                    int(source.source_config.precursor_index),
+                )
+                owner._refresh = refresh
+                refresh()
             clock = [native.pop()] if owner._clock is not None else []
             operations = []
             for process in processes:
@@ -143,10 +163,7 @@ def _attach(owner, state, processes, coupling, arrays, signature):
                 coupling,
                 signature,
                 side,
-                next(
-                    (deepcopy(p) for p in processes if type(p) is Nucleation),
-                    None,
-                ),
+                deepcopy(source),
             )
             owner._particle_start_clocks = tuple(
                 box.clock for box in state.particles.boxes
