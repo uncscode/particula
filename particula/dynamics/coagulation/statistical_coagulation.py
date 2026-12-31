@@ -341,7 +341,7 @@ class StatisticalCoagulationLayout:
             with _check_shape_arithmetic():
                 relative = count / weights[rows]
         relative_count = np.zeros((len(count), 2))
-        draws = np.ones(len(count), dtype=int)
+        draws = np.ones(len(count), dtype=packet["draws"].dtype)
         resolution = np.ones(len(count), dtype=int)
         masses[parent] = packet["node_mass"][source]
         # Preserve untouched endpoints bitwise, including at the normal

@@ -107,6 +107,15 @@ def _refine_flanks(packet, intervals):
     unchanged = parts[edge] == 1
     mass[unchanged] = packet["node_mass"][edge[unchanged]]
     new_count[unchanged] = count[edge[unchanged]]
+    # Round to nearest, ties to even, without converting large point budgets
+    # to float when another flank in the same parcel needs refinement.
+    divisors = parts.astype(np.uint64)
+    draws, remainder = np.divmod(
+        packet["draws"].astype(np.uint64, copy=False), divisors
+    )
+    twice = 2 * remainder
+    draws += (twice > divisors) | ((twice == divisors) & (draws % 2 == 1))
+    draws = np.maximum(1, draws).astype(packet["draws"].dtype, copy=False)
     return _get_shape_packet(
         packet["registry"],
         packet["rho"],
@@ -115,7 +124,7 @@ def _refine_flanks(packet, intervals):
         packet["edge_group"][edge],
         np.maximum(mass, 0),
         new_count,
-        np.maximum(1, np.rint(packet["draws"][edge] / parts[edge])).astype(int),
+        draws[edge],
         resolution=packet["resolution"][edge] * parts[edge],
         controller=packet["controller"],
         exchange_origin=packet.get("exchange_origin"),

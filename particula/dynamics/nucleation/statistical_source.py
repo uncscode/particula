@@ -248,7 +248,9 @@ class StatisticalSourceLayout:
                     )
                 ),
                 node_count,
-                np.r_[packet["draws"], np.ones(extra, dtype=int)],
+                np.r_[
+                    packet["draws"], np.ones(extra, dtype=packet["draws"].dtype)
+                ],
                 resolution=np.r_[
                     packet["resolution"], np.ones(extra, dtype=int)
                 ],

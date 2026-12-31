@@ -131,15 +131,17 @@ def build_endpoints(state, growth, collision, capacity):
         size = len(groups)
         if np.any((packet["charge"] > 2**53) | (packet["charge"] < -(2**53))):
             raise ValueError("endpoint charge exceeds exact float64 range")
-        labels[index, :size] = np.column_stack(
-            (
-                rows,
-                groups,
-                packet["draws"],
-                packet["resolution"],
-                packet["exchange_origin"][groups],
+        if int(packet["draws"].max(initial=0)) > np.iinfo(np.int64).max:
+            raise OverflowError(
+                "diagnostic draws exceed signed endpoint labels"
             )
-        )
+        # Stacking unsigned budgets with signed metadata can promote to float.
+        live = labels[index, :size]
+        live[:, 0] = rows
+        live[:, 1] = groups
+        live[:, 2] = packet["draws"]
+        live[:, 3] = packet["resolution"]
+        live[:, 4] = packet["exchange_origin"][groups]
         weights = particles.boxes[index].weight[rows]
         counts[index, : 2 * size] = (
             packet["node_count"] * weights[:, None]

@@ -510,6 +510,7 @@ class StatisticalParticleTransport:
         from particula.particles._statistical.condensation_shape import (
             _get_condensation_shape,
             _get_shape_packet,
+            _pack_draw_budgets,
         )
         from particula.particles.statistical_particle_data import (
             StatisticalParticleBox,
@@ -557,7 +558,10 @@ class StatisticalParticleTransport:
             np.concatenate(groups),
             np.concatenate(masses),
             np.concatenate(counts),
-            np.concatenate(draws),
+            # Even an empty uint64 selection promotes signed draws to float.
+            np.concatenate(draws)
+            if np.result_type(*draws).kind in "iu"
+            else _pack_draw_budgets([int(n) for part in draws for n in part]),
             resolution=np.concatenate(resolutions),
             controller=True,
         )

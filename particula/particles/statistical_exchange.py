@@ -12,6 +12,7 @@ from particula.particles._distribution_citations import record
 from particula.particles._statistical.condensation_shape import (
     _get_condensation_shape,
     _get_shape_packet,
+    _pack_draw_budgets,
 )
 
 
@@ -291,9 +292,9 @@ def _receiver(particles, packets, index, weights):
             empty,
         )
         return box
-    masses, counts, draws = (
-        np.array(values) for values in zip(*edges.values(), strict=True)
-    )
+    edge_masses, edge_counts, edge_draws = zip(*edges.values(), strict=True)
+    masses, counts = np.array(edge_masses), np.array(edge_counts)
+    draws = _pack_draw_budgets(list(map(int, edge_draws)))
     charges = np.array([key[0] for key in edges])
     resolution = np.array([key[2] for key in edges])
     wet_mass = (masses.sum(2) * counts).sum(1)
