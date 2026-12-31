@@ -3,12 +3,15 @@
 import warnings
 from copy import deepcopy
 from dataclasses import replace
+from fractions import Fraction
 
 import numpy as np
 import pytest
 from particula.dynamics import (
     BrownianCoagulationStrategy,
+    ChargedCoagulationStrategy,
     Coagulation,
+    CoulombDyachkov2007KernelStrategy,
     Dilution,
     DilutionStrategy,
     SphericalWallLossStrategy,
@@ -114,6 +117,153 @@ def test_fractional_transfer_uses_available_parent_measure():
     assert data.boxes[0].packet["controller"]
     assert data.boxes[0].rng[1] == 2
     assert data.boxes[1].rng[1] == 0
+
+
+def _fractional_race(mode, second_debit=0.35, max_events=4096):
+    """Build the five-cohort charged race with a known ticket stream."""
+    resolved = create_resolved_particle_data(
+        masses=[4e-19, 8e-19, 8e-19, 4e-19, 6e-19],
+        population=[0.75, 0.2, 0.2, second_debit, 1.2],
+        density=1000.0,
+        charge=[-5, 1, 2, 2, -1],
+        volume=1e-12,
+    )
+    data = StatisticalParticleData.from_resolved(
+        resolved, species=("A",), capacity=5, buffer_capacity=24, attempts=0
+    )
+    data.boxes[0].rng[0] = 60
+    aerosol = _build_test_aerosol(data)
+    aerosol.environment.temperature[:] = 298.15
+    aerosol.environment.pressure[:] = 101325.0
+    process = Coagulation(
+        ChargedCoagulationStrategy(
+            "particle_resolved", CoulombDyachkov2007KernelStrategy()
+        ),
+        algorithm_mode=mode,
+        statistical_max_events=max_events,
+    )
+    return aerosol, process
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+@pytest.mark.parametrize("duration", [500, 730, 749.16])
+def test_fractional_race_exhausts_parent(mode, duration):
+    """Events 1, 2 and 5 consume the entire −5 e parent by 464.36736 s."""
+    aerosol, process = _fractional_race(mode)
+    process.execute(aerosol, duration)
+    data = aerosol.particles
+    mass, count, charge, _ = StatisticalCoagulationLayout.from_particles(
+        data
+    ).box_arrays(0)
+    assert Fraction(0.75) == 2 * Fraction(0.2) + Fraction(0.35)
+    other = Fraction(1.2) - 2 * Fraction(0.2)
+    np.testing.assert_array_equal(count, [float(other), 0.2, 0.35, 0.2])
+    np.testing.assert_array_equal(charge, [-1, -3, -3, -6])
+    np.testing.assert_allclose(
+        mass[:, 0], [6e-19, 1.2e-18, 8e-19, 2.4e-18], rtol=1e-15, atol=0
+    )
+    np.testing.assert_allclose(
+        data.number_density * data.volume, [1.55], rtol=1e-15, atol=0
+    )
+    np.testing.assert_allclose(
+        _inventory(data), [[1.48e-18, 0, -3.65]], rtol=1e-15, atol=0
+    )
+    # Five waiting times and selections, then the wait to 749.16525 s.
+    np.testing.assert_array_equal(data.boxes[0].rng, [60, 11])
+    assert data.boxes[0].clock == duration
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+def test_fractional_race_retains_real_remainder(mode):
+    """One smaller input leaves exactly the size of the spurious survivor."""
+    smaller = np.nextafter(0.35, 0.0)
+    aerosol, process = _fractional_race(mode, smaller)
+    process.execute(aerosol, 500)
+    _, count, charge, _ = StatisticalCoagulationLayout.from_particles(
+        aerosol.particles
+    ).box_arrays(0)
+    remaining = Fraction(0.75) - 2 * Fraction(0.2) - Fraction(smaller)
+    assert remaining == 2**-54
+    np.testing.assert_array_equal(count[charge == -5], [float(remaining)])
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+@pytest.mark.parametrize(
+    "amount, duration, limit, error, message",
+    [
+        (0.35, 464.37, 4, RuntimeError, "event budget"),
+        (0.35, 749.17, 5, RuntimeError, "event budget"),
+        (np.nextafter(0.35, 0.0), 730, 6, ValueError, "parent debit"),
+    ],
+)
+def test_fractional_race_rollback(
+    mode, amount, duration, limit, error, message
+):
+    """Reject excess events or a real debit below the other parent's ULP."""
+    aerosol, process = _fractional_race(mode, amount, limit)
+    box = aerosol.particles.boxes[0]
+    before = deepcopy(box)
+    with pytest.raises(error, match=message):
+        process.execute(aerosol, duration)
+    assert aerosol.particles.boxes[0] is box
+    assert box.clock == before.clock
+    np.testing.assert_array_equal(box.rng, before.rng)
+    np.testing.assert_array_equal(box.weight, before.weight)
+    for field in before.packet:
+        np.testing.assert_array_equal(box.packet[field], before.packet[field])
+
+
+@pytest.mark.parametrize("diagonal", [False, True])
+def test_fractional_daughter_carries_rounded_transfer(diagonal):
+    """A daughter and a fresh parent can round to the same count but differ."""
+    initial = 1.75 if diagonal else 0.75
+    exact = (Fraction(initial) - Fraction(0.2)) / (2 if diagonal else 1)
+    rounded = float(exact)
+    difference = Fraction(rounded) - exact
+    assert difference > 0
+    state = (
+        np.ones((4, 2)),
+        np.array([initial, 0.2, rounded, rounded]),
+        np.zeros(4, dtype=int),
+        np.arange(4),
+        np.arange(4),
+    )
+    balances = {}
+    # Debit 0.2, then transfer the rounded survivor (half on the diagonal).
+    # Finally collide that daughter with a different, exactly stored parent.
+    for left, right, amount in [
+        (0, 1, 0.2),
+        (0, int(not diagonal), rounded),
+        (1, 3, rounded),
+    ]:
+        state = _collide_cohorts_with_delta(
+            *state, left, right, amount, False, balances=balances
+        )[:5]
+    expected = [
+        rounded if diagonal else float(difference),
+        float(difference),
+        0.2,
+        rounded,
+    ]
+    np.testing.assert_array_equal(state[1], expected)
+
+
+@pytest.mark.parametrize("right", [0, 1])
+def test_fractional_parent_cannot_be_overdrawn(right):
+    """Even a one-ULP excess over a single or double debit must fail."""
+    amount = np.nextafter(0.25 if right == 0 else 0.5, 1.0)
+    with pytest.raises(ValueError, match="parent debit"):
+        _collide_cohorts_with_delta(
+            np.ones((2, 2)),
+            np.array([0.5, 1.0]),
+            np.zeros(2, dtype=int),
+            np.arange(2),
+            np.arange(2),
+            0,
+            right,
+            amount,
+            False,
+        )
 
 
 @pytest.mark.parametrize(

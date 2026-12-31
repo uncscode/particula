@@ -218,6 +218,13 @@ the expected number loss with fractional counts. The signed bulk number
 rate returned by `rate` includes the transfer amount. Exponential waiting
 times and pair selection use separate random draws.
 
+Within a CPU substep, both samplers track fractional debits using the exact
+values of the starting binary64 cohort counts. A depleted cohort leaves the
+race immediately. A positive remainder stays eligible even when it is very
+small, because dividing by the transfer can give it a finite event frequency.
+The rates and stored counts still use binary64. Each new substep starts from
+the stored counts.
+
 Each daughter carries the sum of the parents' dry species, water and signed
 charge. It can collide again in the same step. Surviving flanks retain their
 shape with reduced multiplicity. Daughters enter the buffer; when the row
