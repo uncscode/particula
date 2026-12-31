@@ -24,7 +24,7 @@ Starting with the published outlet conditions, we followed liquid droplets formi
 
 ![Two populations have different physical crystal sizes in the dominant channel. The middle panel shows multiple sizes crossing one scattering threshold. The right panel shows overlapping modeled channel spectra.](../../../images/braun-contrail-water/matched-populations.webp)
 
-**Figure 2.** *Physical size, collected light and detector counts.* At the nominal calibration, spheres 1.39, 2.20 and 2.73 µm across reach the same pulse amplitude. The plot on the right compares the resulting optical spectra with the flight observation. Both reconstructions miss the rare channel around 33 µm.
+**Figure 2.** *Physical size, collected light and detector counts.* At the nominal calibration, spheres 1.39, 2.20 and 2.73 µm across reach the same pulse amplitude. The plot on the right compares the fraction of detected crystals in each optical channel with the fractions reconstructed from Figure S1. Both reconstructions miss the rare channel around 33 µm.
 
 | Quantity at the middle passage | Lower-mass reconstruction | Higher-mass reconstruction |
 |---|---:|---:|
@@ -37,7 +37,9 @@ The two reconstructions agree more closely with each other than either agrees wi
 
 A few large crystals could change the answer for the lower inventory. In a [separate calculation with pre-existing ice](parcel-histories.md#a-few-pre-existing-large-crystals-could-supply-a-tail-the-model-missed), filling that channel added about 1.8 kg per equivalent kg H₂ of apparent ice. The lower reconstruction falls only 1.40 kg per equivalent kg H₂ short of the emitted water. We did not jointly refit the other channels and gases with those crystals present. In-plume and off-plume counts from the flight’s 15–900 µm imaging probe could test whether the large crystals came from the surrounding air.
 
-The tracer and vapor constraints came from the nearby gas passage because the spectral averaging window is unknown. The 28.02% split is a proposed measurement and the optical calibration is assumed. The two inventories are possible for the same modeled spectrum, which closely matches the flight counts. Their relative likelihood and the total ice carried in the actual flight sample remain unknown. [Optical assumptions, numerical refinement and power](detector-and-power.md)
+Both mixtures match the reported apparent ice emission index and closely reproduce the normalized channel fractions. The fit does not test the absolute concentration implied by the plotted heights. [Integrating those heights](observations.md#how-the-orange-spectrum-sets-the-channel-fractions) gives a much higher concentration than the nearby passage mean.
+
+The spectral averaging window is unknown, so we used the nearby passage for the tracer and vapor constraints. The 28.02% split is a proposed measurement and the optical calibration is assumed. The relative likelihood of the two inventories and the total ice in the flight sample remain unknown. [Optical assumptions, numerical refinement and power](detector-and-power.md)
 
 ## The dry flight encounter gives a bound that the vapor record cannot supply for the middle passage
 
@@ -53,7 +55,7 @@ For a flight test, first obtain the spectral acquisition window, gain settings, 
 
 ## Conclusion
 
-The chase aircraft detected more ice crystals per unit of tagged exhaust in the middle passage. **Whether their combined mass exceeded the water released by the emitter remains unresolved.** Under the assumed probe calibration, two populations produced the same optical counts and closely matched the flight spectrum. One contained 7.54 kg of ice per equivalent kilogram of hydrogen, below the 8.938 kg of emitted water. The other contained 41.11 kg, well above it.
+The chase aircraft detected more ice crystals per unit of tagged exhaust in the middle passage. **Whether their combined mass exceeded the water released by the emitter remains unresolved.** Under the assumed probe calibration, two populations matched the reported emission index and produced the same distribution of counts across optical channels. One contained 7.54 kg of ice per equivalent kilogram of hydrogen, below the 8.938 kg of emitted water. The other contained 41.11 kg, well above it.
 
 The ambiguity arises even among crystals the probe detects. Different crystal diameters can produce the same scattered-light signal, and the probe groups a range of signals into each reported size channel. Ice mass increases with the cube of diameter for compact spheres, so populations with the same counts can carry very different amounts of water. Rare large crystals could also move the lower reconstruction above the budget. The flight measurements leave the relative likelihood of the two outcomes unknown. Independent sizing of the small crystals and a check of the large-crystal counts would test which ice masses remain consistent with the flight. [Detector response](detector-and-power.md) · [Flight observations and size bounds](observations.md)
 

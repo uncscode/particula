@@ -4,7 +4,7 @@ description: Ice counts, optical size channels and gas tracers delimit which sou
 
 # The dry contrail held little detected ice, while three timed spectra admit the same ice mass
 
-Braun and colleagues measured two different kinds of evidence on 12 December 2023. Their Figure 11 compares photographs, counts and reported ice diameters in a dry and a humid encounter. Their supplement gives three individually timed spectra with ice counts normalized to tagged exhaust. The dry passage lies outside the published flight time series, and the humid photograph has no unique time label there. Each comparison answers a different question. [Braun et al., Figure 11](https://amt.copernicus.org/articles/19/7951/2026/#section4) · [Three timed spectra, Figure S1](https://doi.org/10.5194/amt-19-7951-2026-supplement)
+Braun and colleagues measured two different kinds of evidence on 12 December 2023. Their Figure 11 compares photographs, counts and reported ice diameters in a dry and a humid encounter. Their supplement pairs three timed size spectra with separate estimates of crystal number per unit of tagged exhaust. The dry passage lies outside the published flight time series, and the humid photograph has no unique time label there. Each comparison answers a different question. [Braun et al., Figure 11](https://amt.copernicus.org/articles/19/7951/2026/#section4) · [Three timed spectra, Figure S1](https://doi.org/10.5194/amt-19-7951-2026-supplement)
 
 ## Detected ice in the dry encounter accounted for at most 5% of the emitted vapor
 
@@ -31,13 +31,19 @@ The chaser sampled ice with an external cloud probe and gases through nearby inl
 
 We digitized Figure 7 and integrated the nearby passages. The middle passage retained the highest count per unit of tracer when gas timing, background and graph reading changed. Its mean aircraft separation was 1.46 km and its mean ambient relative humidity over ice was 94.6%. The supplement gives a timestamp for its spectrum but leaves the integration window unspecified. The count contrast establishes neither a cause for the change nor a corresponding mass contrast. [Flight records and tracer threshold](https://amt.copernicus.org/articles/19/7951/2026/) · [Spectrum labels](https://doi.org/10.5194/amt-19-7951-2026-supplement)
 
-## The same channel populations permit equal masses or a twofold water excess
+## How the orange spectrum sets the channel fractions
 
 A single channel in the middle spectrum contains nearly three quarters of the detected crystals. To recover that share from [the study archive](reproduction.md#which-data-are-measured), select the 20:34:53 rows in `spectra/bins.csv`. Use the unrounded channel edges in the file. For this nominal reconstruction, assign zero to blank heights in `density_per_log10_cm3`.
 
-Each plotted height is a count density per decade of diameter. Multiply it by the difference between the base-10 logarithms of the upper and lower channel edges. For the channel from 1.098 to 2.826 µm, the width is about 0.411 decades. Divide the resulting area by the sum of all 20 areas for that passage. The resulting share of 74.45% matches `number_fraction` and corresponds to 1.86 × 10¹⁵ crystals per equivalent kg H₂.
+We interpret each plotted height as a number concentration per decade of diameter. Multiply each height by `log10(upper_um / lower_um)` and divide each resulting area by the sum of all 20 areas. The 1.098–2.826 µm channel spans about 0.411 decades and accounts for **74.45%** of the total (`number_fraction`). Multiplying every height by the same positive factor scales each area and the total equally, leaving all channel fractions unchanged.
 
-The count leaves the sizes within each channel unknown. Assigning every crystal its channel’s geometric-center diameter reproduced the reported effective diameter to its printed precision in the last spectrum only. In the middle spectrum this assumption gave 18.08 kg/kg and an effective diameter of 3.09 µm, compared with the printed 2.8 µm.
+[Figure S1](https://amt.copernicus.org/articles/19/7951/2026/amt-19-7951-2026-supplement.pdf#page=2) separately reports an apparent ice emission index of 2.50 × 10¹⁵ crystals per equivalent kg H₂. Multiplying the channel fraction by that index gives 1.86 × 10¹⁵ crystals per equivalent kg H₂ in the broad channel. This is how the study converts the spectral shape to counts per unit of exhaust.
+
+**The absolute concentration remains unresolved.** Before normalization, the areas sum to about **13,360,102 cm⁻³** using the unit printed in Figure S1. The [Figure 7 time series](https://amt.copernicus.org/articles/19/7951/2026/amt-19-7951-2026-f07-web.png) gives a mean ice concentration **89.51 cm⁻³ above local background** over 20:34:21–20:35:17 UTC (the orange `passage` row in `tracer/matched-windows.csv`). Figure S1 does not specify its averaging interval. These summaries cannot establish a unit correction or a common concentration for the two observations.
+
+## The same channel populations permit equal masses or a twofold water excess
+
+The channel fractions leave the sizes within each channel unknown. Assigning every crystal its channel’s geometric-center diameter reproduced the reported effective diameter to its printed precision in the last spectrum only. In the middle spectrum this assumption gave 18.08 kg/kg and an effective diameter of 3.09 µm, compared with the printed 2.8 µm.
 
 ![Possible ice masses from each timed spectrum as particle sizes vary within the measured channels, alongside the emitted-water inventory.](../../../images/braun-contrail-water/flight-bounds.webp)
 
