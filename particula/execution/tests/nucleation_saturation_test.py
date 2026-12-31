@@ -212,6 +212,66 @@ def test_statistical_restart_subclass(lower, direct):
     _assert_statistical_restart(restored, saved)
 
 
+@pytest.mark.parametrize("lower", [22, 26])
+def test_statistical_restart_inherited_initializer(lower):
+    """A cooperative mixin builds a fresh owner at the saved 24 A/m³."""
+    state, source, _ = _case(True, gated=False)
+    _set_precursor_domain(source, lower, 100)
+    sequence = Dilution(DilutionStrategy(np.log(2))) | source
+    owner = CPUSimulation(state, sequence, time_step=1)
+    owner.step(1)
+    saved = owner.checkpoint()
+    nested = False
+
+    class Mixin:
+        def __init__(self, *args, **kwargs):
+            nonlocal nested
+            if not nested:
+                nested = True
+                if lower > 24:
+                    with pytest.raises(
+                        ValueError, match="precursor_number_concentration"
+                    ):
+                        type(self)(*args, **kwargs)
+                else:
+                    assert type(self)(*args, **kwargs).completed_steps == 0
+            super().__init__(*args, **kwargs)
+
+    original = Mixin.__init__
+
+    class Derived(Mixin, CPUSimulation):
+        pass
+
+    class Child(Derived):
+        pass
+
+    _assert_statistical_restart(Child.resume(saved, sequence), saved)
+    assert nested
+    assert Mixin.__init__ is original
+    assert Child.__init__ is Derived.__init__
+
+
+def test_statistical_restart_missing_base_initializer():
+    """Returning without base initialization must not leave a restart claim."""
+    state, source, _ = _case(True, gated=False)
+    _set_precursor_domain(source, 26, 100)
+    sequence = Dilution(DilutionStrategy(np.log(2))) | source
+    owner = CPUSimulation(state, sequence, time_step=1)
+    owner.step(1)
+    captured = []
+
+    class SkipSuper(CPUSimulation):
+        def __init__(self, *args, **kwargs):
+            captured.append((self, args, kwargs))
+
+    with pytest.raises(ValueError, match=r"requires CPUSimulation\.__init__"):
+        SkipSuper.resume(owner.checkpoint(), sequence)
+    instance, args, kwargs = captured[0]
+    assert "_restart_inputs" not in vars(instance)
+    with pytest.raises(ValueError, match="precursor_number_concentration"):
+        CPUSimulation.__init__(instance, *args, **kwargs)
+
+
 def test_statistical_restart_copied_context():
     """An unrelated state or copied context cannot claim the restart."""
     state, source, _ = _case(True, gated=False)
