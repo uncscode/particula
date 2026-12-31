@@ -90,6 +90,13 @@ class CPUCheckpoint:
     auxiliary: tuple
 
 
+@dataclass(frozen=True)
+class _StatisticalContinuation:
+    """Identify an accepted boundary without changing subclass constructors."""
+
+    coupling: StatisticalCoupling
+
+
 class CPUSimulation:
     """Own a detached CPU simulation with explicit duration and RNG identity.
 
@@ -128,6 +135,9 @@ class CPUSimulation:
                 population. Ion kinetics precede end-of-cycle exchange.
         """
         self._coupling = None
+        resuming = isinstance(statistical_coupling, _StatisticalContinuation)
+        if resuming:
+            statistical_coupling = statistical_coupling.coupling
         if isinstance(
             getattr(aerosol, "particles", None), StatisticalParticleData
         ):
@@ -159,7 +169,9 @@ class CPUSimulation:
         self._time = _cpu_batch.duration(time, 1)
         _gas_budget(leaves, aerosol, self._time)
         if self._coupling is not None:
-            self._coupling.validate(aerosol, leaves, time_step)
+            self._coupling.validate(
+                aerosol, leaves, time_step, resuming=resuming
+            )
             self._plans += (self._coupling.identity(aerosol.particles),)
         else:
             nucleation_provider(leaves)
@@ -471,6 +483,8 @@ class CPUSimulation:
             state, coupling = StatisticalCoupling.unpack(
                 checkpoint.state, checkpoint.processes[-1]
             )
+            if checkpoint.completed_steps:
+                coupling = _StatisticalContinuation(coupling)
         else:
             state = unpack_native(checkpoint.state)
         owner = cls(

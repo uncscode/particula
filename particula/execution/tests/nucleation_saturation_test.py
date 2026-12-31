@@ -17,6 +17,10 @@ from particula.dynamics.condensation.species_mapping import (
 )
 from particula.dynamics.nucleation.nucleation_strategies import ClosedInterval
 from particula.dynamics.tests.native_nucleation_test import fixture, runnable
+from particula.execution.cpu_restart import (
+    load_cpu_checkpoint,
+    save_cpu_checkpoint,
+)
 from particula.execution.cpu_simulation import CPUSimulation
 from particula.extension_fields import FieldSpec
 from particula.gas import ConstantVaporPressureStrategy, WaterBuckStrategy
@@ -114,6 +118,144 @@ def _run(backend, state, sequence, steps=1):
 def _molecules(state):
     gas = state.gas
     return gas.concentration[0, 1:3] * AVOGADRO_NUMBER / gas.molar_mass[1:3]
+
+
+def _set_precursor_domain(source, lower, upper):
+    config = source.source_config
+    domain = replace(
+        config.strategy.validity_domain,
+        precursor_number_concentration=ClosedInterval(lower, upper),
+    )
+    source.source_config = replace(
+        config, strategy=replace(config.strategy, validity_domain=domain)
+    )
+
+
+def _assert_statistical_restart(owner, saved):
+    actual = owner.checkpoint()
+    assert actual.time == saved.time
+    assert actual.completed_steps == saved.completed_steps
+    assert actual.rng == saved.rng
+    for (name, data), (key, expected) in zip(
+        actual.state[1], saved.state[1], strict=True
+    ):
+        assert name == key
+        np.testing.assert_array_equal(data, expected)
+    np.testing.assert_array_equal(
+        actual.state[2].concentration, saved.state[2].concentration
+    )
+    np.testing.assert_array_equal(
+        actual.state[3].saturation_ratio, saved.state[3].saturation_ratio
+    )
+
+
+def test_statistical_restart_after_evaporation(tmp_path):
+    """Each second evaporation restores A before the source consumes it."""
+    state, source, growth = _case(False, transfer=True)
+    gas, particles = state.gas, state.particles
+    gas.concentration[0, 1:3] = (
+        gas.molar_mass[1:3] * [9e17, 5e16] / AVOGADRO_NUMBER
+    )
+    volume = particles.volume[0]
+    particles.masses[0, 0] = [64 * 0.2 / AVOGADRO_NUMBER, 0, 0]
+    particles.population[0, 0] = 1.5e17 * volume / 64
+    state.particles = StatisticalParticleData.from_resolved(
+        particles,
+        species=("A", "B"),
+        water_index=2,
+        capacity=16,
+        buffer_capacity=8,
+    )
+    growth.condensation_strategy.vapor_pressure_strategy[2] = (
+        ConstantVaporPressureStrategy(
+            1e17 * GAS_CONSTANT * 298.15 / AVOGADRO_NUMBER
+        )
+    )
+    source.commit_config = replace(
+        source.commit_config, maximum_slot_weight=1e20
+    )
+    source.source_config = replace(
+        source.source_config,
+        strategy=replace(source.source_config.strategy, coefficient=0.8),
+    )
+    _set_precursor_domain(source, 4.5e16, 3e17)
+    sequence = growth | source
+    owner = CPUSimulation(state, sequence, time_step=1)
+    owner.step(1)
+    saved = owner.checkpoint()
+    boundary = owner.snapshot()
+    np.testing.assert_allclose(
+        _molecules(boundary), [5.8e17, 4e16], rtol=1e-12, atol=0
+    )
+    with pytest.raises(ValueError, match="precursor_number_concentration"):
+        CPUSimulation(boundary, sequence, time_step=1, time=1)
+    with pytest.raises(ValueError, match="precursor_number_concentration"):
+        source.rate(boundary)
+    with pytest.raises(ValueError, match="precursor_number_concentration"):
+        CPUSimulation.resume(replace(saved, completed_steps=0), sequence)
+
+    # Probe the next evaluation on a detached snapshot with the known S=2.
+    growth.execute(boundary, 1)
+    np.testing.assert_allclose(
+        _molecules(boundary), [5.8e17, 2e17], rtol=1e-12, atol=0
+    )
+    boundary.environment.saturation_ratio[0, 2] = 2
+    np.testing.assert_allclose(
+        source.rate(boundary), [1.6e17], rtol=1e-12, atol=0
+    )
+
+    # Each pulse forms 0.8 * 2e17 particles/m³ and consumes two B and one A.
+    owner.step(2)
+    result = owner.snapshot()
+    np.testing.assert_allclose(
+        _molecules(result), [2.6e17, 4e16], rtol=1e-12, atol=0
+    )
+    np.testing.assert_allclose(
+        result.particles.population.sum(),
+        2 * 1.6e17 * volume,
+        rtol=1e-12,
+        atol=0,
+    )
+    np.testing.assert_allclose(
+        result.particles.species_mass_inventory[0],
+        np.array([1.6e17 * 0.2, 6.4e17 * 0.1]) * volume / AVOGADRO_NUMBER,
+        rtol=1e-12,
+        atol=0,
+    )
+    path = tmp_path / "source.pcr"
+    save_cpu_checkpoint(saved, path)
+    for checkpoint in (saved, load_cpu_checkpoint(path)):
+        resumed = CPUSimulation.resume(checkpoint, sequence)
+        _assert_statistical_restart(resumed, saved)
+        resumed.step(2)
+        _assert_statistical_restart(resumed, owner.checkpoint())
+
+
+def test_statistical_restart_rejects_invalid_source_atomically():
+    """Dilution leaves 32 A/m³ at the first source and only 12 at the next."""
+    state, source, _ = _case(True, gated=False)
+    _set_precursor_domain(source, 26, 100)
+    sequence = Dilution(DilutionStrategy(np.log(2))) | source
+    owner = CPUSimulation(state, sequence, time_step=1)
+    owner.step(1)
+    saved = owner.checkpoint()
+    np.testing.assert_allclose(
+        _molecules(owner.snapshot()), [48, 24], rtol=1e-12, atol=0
+    )
+    resumed = CPUSimulation.resume(saved, sequence)
+    with pytest.raises(ValueError, match="precursor_number_concentration"):
+        resumed.update_statistical_forcing(
+            concentration=state.gas.concentration / 4
+        )
+    _assert_statistical_restart(resumed, saved)
+    for simulation in (owner, resumed):
+        with pytest.raises(ValueError, match="precursor_number_concentration"):
+            simulation.step(2)
+        _assert_statistical_restart(simulation, saved)
+
+    source.commit_config = replace(source.commit_config, source_charge=0.5)
+    with pytest.raises(ValueError, match="charge"):
+        CPUSimulation.resume(saved, sequence)
 
 
 @pytest.mark.parametrize("statistical", [False, True])
