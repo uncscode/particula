@@ -442,3 +442,47 @@ def test_direct_unit_probability_uses_trial_rounding_order():
     )
     with pytest.raises(ValueError, match="sampling bound"):
         _calculate_probabilities(rate, duration, 45, 6, volume, direct=True)
+
+
+def test_direct_tile_replay_preserves_draw_order(monkeypatch):
+    """Repeated draws across partial tiles retain their own pair rates."""
+    from particula.dynamics.coagulation.particle_resolved_step import (
+        particle_resolved_method as method,
+    )
+
+    monkeypatch.setattr(method, "DEFAULT_TILE_SIZE", 2)
+    small = np.array([0, 2, 4])
+    large = np.array([1, 3, 5, 7, 9])
+    first = np.array([4, 0, 4, 2, 4])
+    second = np.array([9, 5, 9, 7, 1])
+    calls = []
+
+    def rates(i, j):
+        calls.append((i.tolist(), j.tolist()))
+        return 10 * i + j
+
+    result = method._sample_direct_rates(rates, small, large, first, second)
+    np.testing.assert_array_equal(result, [49, 5, 49, 27, 41])
+    assert calls == [
+        ([0, 0, 2, 2], [5, 7, 5, 7]),
+        ([4, 4], [1, 3]),
+        ([4], [9]),
+    ]
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+@pytest.mark.parametrize("bad_rate", [-1.0, np.nan, 2.0])
+def test_direct_replay_rejects_invalid_callback(mode, bad_rate):
+    """Replaying a tile still validates rates and rejects excess acceptance."""
+    values = iter([1.0, bad_rate])
+    with pytest.raises(ValueError, match="slot-pair rates|sampling bound"):
+        get_particle_resolved_coagulation_step(
+            np.ones(2),
+            np.zeros((1, 1)),
+            np.ones(1),
+            1.0,
+            1.0,
+            np.random.default_rng(11),
+            kernel_index_func=lambda i, j: np.full(i.shape, next(values)),
+            algorithm_mode=mode,
+        )

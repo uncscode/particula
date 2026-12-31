@@ -133,12 +133,19 @@ _IndexKernel = Callable[
 ]
 
 
-def _index_rates(
+def _direct_tile(
     evaluate: _IndexKernel,
-    first: NDArray[np.int64],
-    second: NDArray[np.int64],
+    left: NDArray[np.int64],
+    right: NDArray[np.int64],
 ) -> NDArray[np.float64]:
-    """Require one finite nonnegative rate per requested slot pair."""
+    """Evaluate a rectangular tile in scan order, leaving self-rates zero."""
+    first = np.repeat(left, right.size)
+    second = np.tile(right, left.size)
+    distinct = first != second
+    tile = np.zeros(first.size, dtype=np.float64)
+    if not np.any(distinct):
+        return tile.reshape(left.size, right.size)
+    first, second = first[distinct], second[distinct]
     rates = np.asarray(evaluate(first, second))
     if (
         rates.shape != first.shape
@@ -147,7 +154,35 @@ def _index_rates(
         or np.any(rates < 0)
     ):
         raise ValueError("invalid direct slot-pair rates")
-    return rates.astype(np.float64, copy=False)
+    tile[distinct] = rates
+    return tile.reshape(left.size, right.size)
+
+
+def _sample_direct_rates(
+    evaluate: _IndexKernel,
+    small: NDArray[np.int64],
+    large: NDArray[np.int64],
+    first: NDArray[np.int64],
+    second: NDArray[np.int64],
+) -> NDArray[np.float64]:
+    """Replay each selected tile once, preserving the scan's fallback path."""
+    # One near-neutral pair can force a whole tile to use the reference law.
+    # Rebatching just the draws could then exceed the bound by roundoff.
+    # Use the original sorted members, including donors consumed since then.
+    rows = np.searchsorted(small, first)
+    cols = np.searchsorted(large, second)
+    size = DEFAULT_TILE_SIZE
+    width = (large.size + size - 1) // size
+    tile_ids = (rows // size) * width + cols // size
+    order = np.argsort(tile_ids)
+    starts = np.flatnonzero(np.diff(tile_ids[order])) + 1
+    result = np.empty(first.size, dtype=np.float64)
+    for draws in np.split(order, starts):
+        row, col = divmod(tile_ids[draws[0]], width)
+        i, j = row * size, col * size
+        tile = _direct_tile(evaluate, small[i : i + size], large[j : j + size])
+        result[draws] = tile[rows[draws] - i, cols[draws] - j]
+    return result
 
 
 def _direct_bounds(
@@ -170,14 +205,7 @@ def _direct_bounds(
             left = small[i : i + DEFAULT_TILE_SIZE]
             for j in range(0, large.size, DEFAULT_TILE_SIZE):
                 right = large[j : j + DEFAULT_TILE_SIZE]
-                first = np.repeat(left, right.size)
-                second = np.tile(right, left.size)
-                if lo == hi and i == j:
-                    keep = first != second
-                    first, second = first[keep], second[keep]
-                    if not first.size:
-                        continue
-                rates = _index_rates(evaluate, first, second)
+                rates = _direct_tile(evaluate, left, right)
                 maximum = max(maximum, float(np.max(rates)))
 
         # Removing donors can only reduce the trial count per largest bin
@@ -390,8 +418,12 @@ def _particle_resolved_step_optimized(  # noqa: C901
         if exact_pair_rates is not None:
             kernel_value = exact_pair_rates[small_index, large_index]
         elif kernel_index_func is not None:
-            kernel_value = _index_rates(
-                kernel_index_func, small_index, large_index
+            kernel_value = _sample_direct_rates(
+                kernel_index_func,
+                sm_all,
+                large_indices,
+                small_index,
+                large_index,
             )
         elif kernel_func is None:
             if interp_array is not None:
@@ -507,8 +539,9 @@ def get_particle_resolved_coagulation_step(  # noqa: C901
             ``(small_index, large_index)`` arrays and should return a 1D
             array of finite nonnegative rates in m³/s. The callback must
             give the same rate for a pair in any batch. All distinct pairs
-            are scanned in tiles to bound trials before sampling. Takes
-            precedence over ``kernel_func``.
+            are scanned in tiles to bound trials before sampling. Selected
+            tiles are evaluated again in the same order for acceptance.
+            Takes precedence over ``kernel_func``.
         algorithm_mode: Implementation mode: ``"optimized"`` (default,
             pre-indexed bin members and NumPy bilinear interpolation with
             identical RNG sequence) or ``"reference"`` (original textbook
@@ -681,8 +714,12 @@ def get_particle_resolved_coagulation_step(  # noqa: C901
         if exact_pair_rates is not None:
             kernel_value = exact_pair_rates[small_index, large_index]
         elif kernel_index_func is not None:
-            kernel_value = _index_rates(
-                kernel_index_func, small_index, large_index
+            kernel_value = _sample_direct_rates(
+                kernel_index_func,
+                members[lower_bin],
+                members[upper_bin],
+                small_index,
+                large_index,
             )
         elif kernel_func is None:
             if interp_kernel is None:
