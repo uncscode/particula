@@ -318,6 +318,9 @@ node and one quarter to the larger. This linear split preserves one birth
 and its volume, so it conserves represented mass for uniform composition.
 Dividing births by the original widths returns a rate per metre on the
 unchanged grid. Refine the grid to check the shape of the size distribution.
+Empty nodes also need physical volumes because they can receive births.
+For a single material, [fixed-step condensation](condensation.md#empty-nodes-between-pdf-modes)
+moves interior empty destinations with the neighboring occupied volumes.
 If material volumes are zero, repeated or out of order, gain and stepping
 reject a nonempty PDF before updating it.
 

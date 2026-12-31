@@ -25,6 +25,7 @@ from particula._citation_guard import unqualified
 from particula.aerosol import Aerosol
 from particula.dynamics.condensation._citations import record_fast
 from particula.dynamics.condensation._native_step import (
+    move_empty_pdf_pivots,
     validate_native_step_storage,
     validate_native_time_step,
 )
@@ -337,6 +338,7 @@ def execute_staggered_box_cpu(  # noqa: C901
                 if np.any(empty):
                     weights[indices[empty]] = 0.0
 
+    move_empty_pdf_pivots(particles, working_masses)
     np.copyto(particles.masses[0], working_masses)
     if strategy.update_gases:
         np.copyto(gas.concentration[0], working_gas)
@@ -1910,6 +1912,10 @@ def execute_mass_condensation_cpu(  # noqa: C901
                         next_charge[box, empty] = 0.0
                         all_pos_by_box[box] = False
 
+        if aerosol.particles.distribution_type == "continuous_pdf":
+            for box in range(n_boxes):
+                move_empty_pdf_pivots(aerosol.particles, next_masses[box], box)
+
         # Atomic publication for this substep.
         np.copyto(aerosol.particles.masses, next_masses)
         if plan.update_gases:
@@ -1932,6 +1938,7 @@ _RATE_BINDINGS = {
         "rate_mass_condensation_cpu",
         "execute_mass_condensation_cpu",
         "execute_staggered_box_cpu",
+        "move_empty_pdf_pivots",
         "_finalize_species_fast",
         "_independent_heat_rate",
         "evaluate_fast_box_rates",

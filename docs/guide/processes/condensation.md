@@ -307,6 +307,33 @@ physics lookup and legacy normalization helpers have been removed. Empty
 populations retain their native shapes and gas state while still validating
 configuration. The examples below use native state and process-owned physics.
 
+### Empty nodes between PDF modes
+
+An empty node can receive a [coagulation product](coagulation.md#native-kernel-and-rate-contract)
+later. If its material volume stays fixed while a smaller particle grows
+past it, the next gain calculation loses its ordered destinations.
+
+For a single material, fixed-step CPU condensation keeps each interior
+empty node at the same fraction of the material volume interval between
+its nearest occupied neighbors. For example, a node one quarter of the way
+across the old interval stays one quarter of the way across the new one.
+Mass is proportional to volume at the common material density. This
+interpolation sets the mass of a possible destination. Its population and
+transfer rate stay zero, so it consumes no vapor and contributes no heat.
+Keep integrating on the original `radius_grid`.
+
+The span from the first to the last occupied node must have positive,
+strictly increasing volumes before and after interpolation. Empty nodes
+outside that span stay fixed. If an occupied node passes an empty tail,
+interior nodes still follow their neighbors on this and later steps.
+Coagulation checks the entire grid and will reject the crossed tail.
+Check the full volume order before coagulation, especially after complete
+evaporation or if nearby volumes round to the same value. Multispecies
+grids retain their original empty destinations.
+To recover a [previously crossed gap](https://github.com/uncscode/particula/issues/2684),
+restart before growth. Later births can change even in runs that previously
+completed, so check the distribution under grid refinement.
+
 ## Key Benefits
 
 - **Consistent dynamics workflow**: Same strategy-based API (`rate`, `step`,

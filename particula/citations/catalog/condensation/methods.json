@@ -18,6 +18,7 @@
     {"id": "condensation.euler", "kind": "method", "parents": ["condensation"]},
     {"id": "condensation.staggered", "kind": "method", "parents": ["condensation"], "pending": "The frozen particle state, complementary durations and sequential batch inventory updates lack a verified implementation reference."},
     {"id": "condensation.inventory", "kind": "method", "parents": ["condensation"], "pending": "The evaporation-first allocation, vapor budget and rounding repair lack a verified implementation source."},
+    {"id": "condensation.pdf_pivots", "kind": "method", "parents": ["condensation"], "pending": "Particula preserves fractional material volume between occupied single-material PDF nodes. No publication has been verified for this interpolation of empty destinations."},
     {"id": "condensation.statistical", "kind": "method", "parents": ["condensation"], "pending": "The fitted flank quadrature, node grouping and reconstruction have no verified condensation reference."}
   ],
   "rules": [
