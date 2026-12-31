@@ -94,6 +94,46 @@ class FieldSpec:
             raise ValueError(f"{self.name} exceeds its maximum")
 
 
+def _merger_sum(terms):
+    """Retain cancellation even if a partial sum exceeds float64 range."""
+    try:
+        return fsum(terms)
+    except OverflowError:
+        # The exact sum can still be finite after a later opposite sign.
+        try:
+            return float(sum(map(Fraction, terms)))
+        except OverflowError as error:
+            raise ValueError("particle merger overflow") from error
+
+
+def _merge_additive(values, donor, recipient):
+    """Merge disjoint slots in a staged scalar or vector array for one box."""
+    donor = np.atleast_1d(donor)
+    recipient = np.atleast_1d(recipient)
+    if donor.size == 0:
+        return
+    if values.ndim == 1:
+        values = values[:, None]
+    order = np.argsort(recipient, kind="stable")
+    ordered = donor[order]
+    targets = recipient[order]
+    starts = np.r_[0, np.flatnonzero(targets[1:] != targets[:-1]) + 1]
+    counts = np.diff(starts, append=len(order))
+    single = counts == 1
+    first = starts[single]
+    with np.errstate(over="ignore", invalid="ignore"):
+        values[targets[first]] += values[ordered[first]]
+
+    # Never round the recipient between donors. A later cancellation can
+    # expose bits lost even in the first addition.
+    for start, count in zip(starts[~single], counts[~single], strict=True):
+        target = targets[start]
+        group = ordered[start : start + count]
+        terms = values[np.append(group, target)]
+        values[target] = [_merger_sum(column) for column in terms.T]
+    values[donor] = 0
+
+
 def _tracer_inventory_matches(before, source, after, means):
     """Check each net, including product roundoff when signs cancel."""
     for values, replacements in zip(source.T, means.T, strict=True):
@@ -307,9 +347,7 @@ class ExtensionFields:
         candidates = {}
         for name in self.particle_names():
             values = self._arrays[name].copy()
-            with np.errstate(over="ignore", invalid="ignore"):
-                np.add.at(values[0], recipient, values[0, donor].copy())
-            values[0, donor] = 0
+            _merge_additive(values[0], donor, recipient)
             if not np.all(np.isfinite(values)):
                 raise ValueError("particle tracer merger overflow")
             candidates[name] = values
