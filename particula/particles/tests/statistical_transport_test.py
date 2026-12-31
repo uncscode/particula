@@ -489,6 +489,61 @@ def test_empty_donor_at_receiver_limit(backend, tmp_path):
 
 
 @pytest.mark.parametrize("backend", ["numpy", "cpu", "cuda:0"])
+@pytest.mark.parametrize(
+    "first, weight, volume",
+    [
+        (np.finfo(float).max / 2, 2.0**1023 / 3, 1.0),
+        (1.258385194403621e307, 5.572848718073179e307, 1.0),
+        (1.0786158809173894e307, 2.696539702293474e307, 0.51),
+    ],
+)
+def test_exchange_checks_fused_and_separate_counts(
+    backend, first, weight, volume, tmp_path
+):
+    """Either a fused ledger or a separately rounded export can overflow."""
+    receiver = _fit_parcel(
+        ("a",), (10,), [[1e-18, 0.0]], [0], volume, 2, 2, weights=[first]
+    )
+    shape = _get_shape_packet(
+        np.array([10]),
+        np.array([1500.0]),
+        np.array([0]),
+        np.array([0]),
+        np.array([0]),
+        np.array([[[0.0, 0.0], [1.1e-18, 0.0]]]),
+        np.array([[0.0, 3.0]]),
+        np.array([1]),
+    )
+    box = StatisticalParticleBox.from_packet(shape)
+    # The first pair overflows when 3 * weight rounds before addition.
+    # The second overflows with fusion. The third overflows only after
+    # dividing the fused result by the receiver volume.
+    safe = np.nextafter(weight, 0.0)
+    if volume < 1:
+        safe = np.nextafter(safe, 0.0)
+    for proposed in (weight, safe):
+        box.weight[0] = proposed
+        donor = StatisticalParticleData((box,), ("a",), np.ones(1), 2, 2)
+        pair = StatisticalParticleTransport.from_populations(receiver, donor)
+        session = _on_backend(pair, backend)
+        if proposed == weight:
+            with (
+                _unchanged_exchange(session, tmp_path),
+                pytest.raises(OverflowError),
+            ):
+                session.exchange(1, 1.0)
+        else:
+            session.exchange(1, 1.0)
+            host = _read_session(session)
+            expected = (first + 3 * safe) / volume
+            assert np.isfinite(expected)
+            assert host.get_inventory(0)["number_density"] == expected
+            assert (
+                host.to_statistical_particles(0).number_density[0] == expected
+            )
+
+
+@pytest.mark.parametrize("backend", ["numpy", "cpu", "cuda:0"])
 def test_exchange_checks_rounding_at_count_limit(backend):
     """A four-term sum can round down in catalog order and overflow by row."""
     maximum = np.finfo(float).max

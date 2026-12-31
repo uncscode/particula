@@ -20,6 +20,7 @@ def _stage_exchange(
     inventory: wp.array2d(dtype=wp.float64),
     endpoint_minima: wp.array(dtype=wp.float64),
     staged: wp.array2d(dtype=wp.float64),
+    counts: wp.array(dtype=wp.float64),
     starts: wp.array2d(dtype=wp.int32),
     donor: int,
     fraction: wp.float64,
@@ -32,6 +33,7 @@ def _stage_exchange(
         inventory: Subgroup counts in column zero, followed by inventories.
         endpoint_minima: Lower or exact bound per unit source weight.
         staged: Candidate weight ledger to write on the device.
+        counts: Rounded receiver products for the subsequent range check.
         starts: Candidate row starts, indexed by parcel and catalog member.
         donor: Index of the sending parcel.
         fraction: Fraction of physical multiplicity transferred.
@@ -44,11 +46,14 @@ def _stage_exchange(
     transfer = available * fraction
     remaining = available - transfer
     arriving = received + transfer
+    # The kernel boundary prevents CUDA from fusing this product with
+    # the next addition. Detachment also rounds each product first.
+    counts[member] = arriving * inventory[member, 0]
     if available > 0.0:
         if (
             remaining == available
             or arriving == received
-            or not wp.isfinite(arriving * inventory[member, 0])
+            or not wp.isfinite(counts[member])
             or transfer < _MIN_COUNT
             or (fraction < 1.0 and remaining < _MIN_COUNT)
         ):
@@ -164,6 +169,8 @@ def _compute_priorities(
 @wp.func
 def _receiver_in_range(
     weights: wp.array2d(dtype=wp.float64),
+    inventory: wp.array2d(dtype=wp.float64),
+    counts: wp.array(dtype=wp.float64),
     count_terms: wp.array(dtype=wp.int64),
     parcel: int,
     number: wp.float64,
@@ -177,15 +184,22 @@ def _receiver_in_range(
     if wp.max(number, density) <= _MAX_COUNT * wp.float64(0.5):
         return True
     terms = wp.int64(0)
+    scaled = bool(False)
+    rounded_total = wp.float64(0.0)
     for member in range(weights.shape[1]):
         if weights[parcel, member] > 0.0:
+            rounded_total += counts[member]
             terms += count_terms[member]
-    if terms <= wp.int64(2):
-        return True
-    limit = _MAX_COUNT * (
-        wp.float64(1.0) - wp.float64(terms - wp.int64(1)) * _EPSILON
-    )
-    return number <= limit and density <= limit
+            if weights[parcel, member] != 1.0 and inventory[member, 0] != 1.0:
+                scaled = True
+    limit = wp.float64(_MAX_COUNT)
+    if terms > wp.int64(2):
+        limit *= wp.float64(1.0) - wp.float64(terms - wp.int64(1)) * _EPSILON
+    elif terms == wp.int64(2) and scaled:
+        # Protect both the fused inventory and separately scaled export.
+        steps = wp.float64(2.0) if volume < 1.0 else wp.float64(1.0)
+        limit *= wp.float64(1.0) - steps * (_EPSILON * wp.float64(0.5))
+    return rounded_total <= limit and rounded_total / volume <= limit
 
 
 @wp.kernel
@@ -196,6 +210,8 @@ def _pack_arrivals(
     classes: wp.array(dtype=wp.int32),
     diameter: wp.array(dtype=wp.float64),
     totals: wp.array(dtype=wp.float64),
+    inventory: wp.array2d(dtype=wp.float64),
+    counts: wp.array(dtype=wp.float64),
     count_terms: wp.array(dtype=wp.int64),
     volume: wp.float64,
     parcel: int,
@@ -213,6 +229,8 @@ def _pack_arrivals(
         classes: Joint charge, wet tier and dominant species label.
         diameter: Representative dry diameter (m) per catalog subgroup.
         totals: Staged receiver inventories, starting with represented count.
+        inventory: Catalog with unit-weight counts in the first column.
+        counts: Rounded count products from the staging kernel.
         count_terms: Subgroup and endpoint terms in the count range check.
         volume: Receiving air volume (m³).
         parcel: Target parcel index.
@@ -224,7 +242,9 @@ def _pack_arrivals(
     if status[0] != 0 or status[1] == 0:
         return
     # An existing subgroup can grow without triggering a new row layout.
-    if not _receiver_in_range(weights, count_terms, parcel, totals[0], volume):
+    if not _receiver_in_range(
+        weights, inventory, counts, count_terms, parcel, totals[0], volume
+    ):
         status[0] = 1
         return
     if status[1] != 2:
