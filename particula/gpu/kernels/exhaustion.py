@@ -384,17 +384,6 @@ def _validate_counts(
 
 
 @wp.func
-def _subtract_overlap(
-    count: wp.float64, carry: wp.float64, overlap: wp.float64
-):
-    """Match the native partial-overlap subtraction for either remainder."""
-    left = count - overlap
-    carry += (count - left) - overlap
-    remaining = left + carry
-    return remaining, carry - (remaining - left)
-
-
-@wp.func
 def _accumulate_inventory(
     total: wp.float64, correction: wp.float64, term: wp.float64
 ):
@@ -587,10 +576,11 @@ def _plan_resampling(  # noqa: C901, PLR0915
     # Match the CPU local-count sweep, including every trailing donor even
     # when its count is smaller than one ULP of the cumulative population.
     available = concentration[box, sorted_indices[box, 0]]
-    donor_carry = wp.float64(0.0)
+    # Keep the residual of target need minus donor availability across
+    # both kinds of boundary, even when the rounded counts tie.
+    carry = wp.float64(0.0)
     for target in range(kept):
         needed = equal
-        target_carry = wp.float64(0.0)
         last = target == kept - 1
         while source < active and (last or needed > wp.float64(0)):
             overlap = available if last else wp.min(needed, available)
@@ -608,18 +598,12 @@ def _plan_resampling(  # noqa: C901, PLR0915
             replacement_charge[box, target] += (
                 overlap * charge[box, source_particle] / equal
             )
-            if not last and needed > overlap:
-                needed, target_carry = _subtract_overlap(
-                    needed, target_carry, overlap
-                )
+            if not last:
+                difference, error = _sum_with_error(needed, -available)
+                needed, carry = _sum_with_error(difference, carry + error)
+            if not last and needed < wp.float64(0.0):
+                available = -needed
             else:
-                needed = wp.float64(0.0)
-            if available > overlap:
-                available, donor_carry = _subtract_overlap(
-                    available, donor_carry, overlap
-                )
-            else:
-                donor_carry = wp.float64(0.0)
                 source += 1
                 if source < active:
                     available = concentration[box, sorted_indices[box, source]]
