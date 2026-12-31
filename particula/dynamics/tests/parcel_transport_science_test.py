@@ -2735,3 +2735,77 @@ def test_slide_activation_with_stationary_receiver(trace, device, wind):
     assert end.particles[-1] == replace(
         q, cell="receiver", position=(w + 2, 2, 2.5)
     )
+
+
+@pytest.mark.parametrize(
+    "duration, wall, height", [(16, 22, 19), (20, 36, 26), (16, 22, 100)]
+)
+@pytest.mark.parametrize("sign, offset", [(1, 0), (-1, 0), (1, -10)])
+@pytest.mark.parametrize("neighbor", [False, True])
+@pytest.mark.parametrize("slider", [False, True])
+def test_slide_activation_after_future_retain(
+    trace, device, duration, wall, height, sign, offset, neighbor, slider
+):
+    """An ordinary grouped x retain cannot advance y past a tracked stop."""
+    epoch = 2e16 - 16
+    edge = offset + sign * height
+    lo, hi = sorted((offset, edge))
+    boxes = {
+        "room": ((0, 0, 0), (8, 100, 1)),
+        "outlet": ((8, 16, 0), (20, 100, 1)),
+        "other": ((0, lo, 2), (wall, hi, 3)),
+    }
+    if neighbor:
+        left, right = sorted((edge, edge + sign * 100))
+        boxes["side"] = ((0, left, 2), (wall, right, 3))
+    cluster = _custom_cluster(trace, boxes)
+    p = Particle("p", "room", (0, 0, 0.5), 1e-6, 1000, 1, (4e-15,), 0)
+    q = replace(p, id="q", cell="other", position=(0, offset, 2.5))
+    slip = parcel_motion.get_particle_settling_velocity_via_system_state(
+        q.radius, q.density, 288.15, 101325.0
+    )
+    opts = dict(
+        air_velocity={
+            "room": (1, 1, slip),
+            "outlet": (0, 0, slip),
+            "other": (1, sign, slip),
+            "side": (0, 0, slip),
+        },
+        capacity=1,
+        device=device,
+    )
+    start = MotionState(epoch, (p, q) if slider else (q,))
+    end = advance_motion(cluster, start, duration=duration, **opts)
+    assert end.time == epoch + duration
+    # Without a slide, the original 64 s grouping window also accepts
+    # the nearby transverse hit. Tracking admits only the x retain here.
+    grouped = not slider and height < wall
+    expected_y = edge if grouped else offset + sign * duration
+    assert end.particles[-1] == replace(
+        q,
+        cell="side" if grouped and neighbor else "other",
+        position=(wall, expected_y, 2.5),
+    )
+    if slider:
+        assert end.particles[0] == replace(
+            p, cell="outlet", position=(8, 16, 0.5)
+        )
+        assert end.retained == (("q", 0, 1),)
+        assert [(e.particle, e.kind) for e in end.events] == [
+            ("p", "retain"),
+            ("q", "retain"),
+            ("p", "cross"),
+        ]
+    resumed = advance_motion(cluster, end, duration=8, **opts)
+    if height < wall:
+        assert resumed.particles[-1].position == (wall, edge, 2.5)
+        assert resumed.particles[-1].cell == ("side" if neighbor else "other")
+        assert [
+            (e.axis, e.kind) for e in resumed.events if e.particle == "q"
+        ] == [(0, "retain"), (1, "cross" if neighbor else "retain")]
+    else:
+        assert resumed.particles[-1].position == (
+            wall,
+            offset + sign * (duration + 8),
+            2.5,
+        )
