@@ -1,4 +1,4 @@
-import { partCoverDirectory } from '../src/components/handbook-downloads.mjs';
+import { downloadGroups, partCoverDirectory } from '../src/components/handbook-downloads.mjs';
 
 // Part routes predate the seven-volume edition. Match the existing links
 // instead of inferring the volume number from the slug or heading order.
@@ -11,8 +11,14 @@ const covers = new Map([
   ['part-iv', 'The scene shows industry, a city and a river at dusk.'],
   ['part-v', 'A ringed giant hangs above a dusty, rocky moon.'],
 ].map(([slug, scene], index) => [
-  `/theory/parts/${slug}/`, { scene, file: `part-${index + 1}.webp` },
+  `/theory/parts/${slug}/`, { scene, file: `part-${index + 1}.webp`, part: index + 1 },
 ]));
+
+export function partDownloads(route, edition) {
+  const cover = covers.get(route);
+  // The complete Handbook occupies slot zero, followed by Parts I–VII.
+  return cover && downloadGroups(edition)[cover.part];
+}
 
 export function partCoverFile(route) {
   return covers.get(route)?.file;

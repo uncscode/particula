@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { coverDirectory, downloads, numberingNote } from '../src/components/handbook-downloads.mjs';
+import { coverDirectory, downloadGroups, downloads, numberingNote } from '../src/components/handbook-downloads.mjs';
 import { comparison, navigationPage, selectTheoryRoutes, showcase } from './theory-routes.mjs';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
@@ -511,6 +511,18 @@ try {
       assert.equal(await page.locator('main #downloads a[aria-describedby="edition-numbering"]').count(), 2);
     }
     assert.equal(await page.locator('.theory-section, .theory-note').count(), 0);
+    for (const [index, part] of downloadGroups().slice(1).entries()) {
+      await page.goto(origin + homeLinks[index + 1].path);
+      const bar = page.locator('main nav#downloads');
+      const back = bar.getByRole('link', { name: 'Handbook', exact: true });
+      assert.equal(await back.getAttribute('href'), '/theory/');
+      const files = await bar.locator('a[aria-label]').evaluateAll(links =>
+        links.map(link => ({
+          format: link.textContent.trim(), label: link.getAttribute('aria-label'), url: link.href,
+        })));
+      assert.deepEqual(files, part.files);
+      assert.ok(await bar.evaluate(el => el.scrollWidth <= el.clientWidth));
+    }
     const activation = '/theory/clouds/kohler-activation/';
     await page.goto(origin + activation);
     const heading = await page.locator('main h1').innerText();

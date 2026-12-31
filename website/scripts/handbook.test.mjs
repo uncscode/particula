@@ -3,6 +3,21 @@ import assert from 'node:assert/strict';
 import { access } from 'node:fs/promises';
 import { coverDirectory, partCoverDirectory, downloadGroups, downloads, numberingNote } from '../src/components/handbook-downloads.mjs';
 import accessibleMath from './accessible-math.mjs';
+import { partDownloads } from './handbook-covers.mjs';
+
+test('each part introduction offers its own published pair, never the full book', () => {
+  const slugs = ['part-i', 'weather-climate', 'part-ii', 'observations-remote-sensing',
+    'part-iii', 'part-iv', 'part-v'];
+  const groups = downloadGroups();
+  for (const [index, slug] of slugs.entries()) {
+    const route = `/theory/parts/${slug}/`;
+    assert.deepEqual(partDownloads(route), groups[index + 1]);
+    assert.equal(partDownloads(route, 'v0.1.1'), undefined);
+    assert.equal(partDownloads(route + 'subject-index/'), undefined);
+  }
+  assert.equal(partDownloads('/theory/'), undefined);
+  assert.equal(partDownloads('/theory/clouds/kohler-activation/'), undefined);
+});
 
 test('show covers only for editions with verified artwork', async () => {
   for (const edition of ['', 'v0.1.1', 'v1.0.0']) assert.equal(coverDirectory(edition), null);
