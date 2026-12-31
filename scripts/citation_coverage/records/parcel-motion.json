@@ -259,12 +259,13 @@
     },
     "_recover_positions": {
       "decisions": [
-        {"branch": "event handling", "status": "unresolved", "reason": "Recover cancellation between position and displacement across intervening steps at any epoch."}
+        {"branch": "event handling", "status": "unresolved", "reason": "Recover cancellation and align motion with individual transfers that differ from the batch time."}
       ],
       "calls": {
         "Fraction": {"status": "reviewed", "reason": "Compute the coordinate from the flight epoch without intermediate rounding."},
         "enumerate": {"status": "reviewed", "reason": "Match the device rows and axes."},
-        "max": {"status": "reviewed", "reason": "Exclude backward motion when a batch precedes the individual hit."}
+        "max": {"status": "reviewed", "reason": "Keep every coordinate at or beyond the last accepted contact."},
+        "shifted.remove": {"status": "reviewed", "reason": "Resume ordinary stepping once the individual transfer and batch clocks agree."}
       }
     },
     "_merge_arrivals": {
@@ -340,12 +341,22 @@
     },
     "_transfer_position": {
       "decisions": [
-        {"branch": "event handling", "status": "unresolved", "reason": "Propagate tangential coordinates to the individual transfer time for subsequent arrival comparisons."}
+        {"branch": "event handling", "status": "unresolved", "reason": "Propagate tangential coordinates to the individual transfer time for patch selection and subsequent arrival comparisons."}
       ],
       "calls": {
         "Fraction": {"status": "reviewed", "reason": "Reconstruct motion from the unchanged axis origin and velocity."},
         "list": {"status": "reviewed", "reason": "Store exact transverse positions alongside the transferred normal coordinate."},
         "range": {"status": "reviewed", "reason": "Select tangential coordinates, including stationary ones."}
+      }
+    },
+    "_impact_position": {
+      "decisions": [
+        {"branch": "event handling", "status": "unresolved", "reason": "Route a tracked ordinary arrival at its own impact point independently of bystander motion."}
+      ],
+      "calls": {
+        "_transfer_position": {"status": "reviewed", "reason": "Locate the ordinary hit within the source face."},
+        "np.array": {"status": "reviewed", "reason": "Keep exact ratios through patch selection."},
+        "shifted.add": {"status": "reviewed", "reason": "Mark flights that begin at a different time from the batch."}
       }
     },
     "_cross_faces": {
@@ -356,6 +367,7 @@
         "Crossing": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
         "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
         "_face_rule": {"status": "reviewed", "reason": "Delegate to _face_rule under the enclosing branch decision."},
+        "_impact_position": {"status": "reviewed", "reason": "Resolve the point used by face rules and the event record."},
         "_relative_velocity": {"status": "reviewed", "reason": "Delegate to _relative_velocity under the enclosing branch decision."},
         "_face_time": {"status": "reviewed", "reason": "Preserve the individual time of a grouped transfer."},
         "_update_wall_contacts": {"status": "reviewed", "reason": "Delegate to _update_wall_contacts under the enclosing branch decision."},
@@ -474,6 +486,7 @@
         "np.isfinite([state.time, duration, temperature, pressure]).all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "np.stack": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "positions.items": {"status": "reviewed", "reason": "Initialize each flight from its checkpoint position."},
+        "set": {"status": "reviewed", "reason": "Track particles whose individual hits differ from the batch time."},
         "replace": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
         "sorted": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "tuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}

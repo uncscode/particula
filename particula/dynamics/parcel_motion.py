@@ -356,17 +356,24 @@ def _flight_batch(times, origins, keys, instant, finish, bounds, velocity):
     return max(instant, when), hits
 
 
-def _recover_positions(moved, keys, origins, velocity, when):
-    """Recover cancellation across intermediate events and the final step."""
+def _recover_positions(moved, keys, origins, velocity, when, shifted):
+    """Recover cancellation and account for starts offset from the batch."""
     for i, k in enumerate(keys):
         epochs, initial = origins[k]
+        # An accepted retain starts only the normal axis anew. Its
+        # tangential motion cannot rewind behind that contact on restart.
+        at = max(when, max(epochs))
         for a, x in enumerate(initial):
             speed = velocity[i, a]
             # Opposing position and displacement can cancel at any clock
             # time. Use the flight origin even after an unrelated hit.
-            if x < 0 < speed or speed < 0 < x:
-                elapsed = max(0, Fraction(when) - Fraction(epochs[a]))
+            if speed and (k in shifted or x < 0 < speed or speed < 0 < x):
+                elapsed = Fraction(at) - Fraction(epochs[a])
                 moved[i, a] = Fraction(x) + Fraction(speed) * elapsed
+        # Once the global clock reaches this transfer, subsequent steps
+        # start at the correct point for the new wind.
+        if k in shifted and at == when:
+            shifted.remove(k)
 
 
 def _merge_arrivals(
@@ -432,6 +439,7 @@ def _advance_to_face(
     contacts=(),
     origins=None,
     deferred=None,
+    shifted=(),
 ):
     # Round for Warp only. The next flight can be shorter than the error
     # in its rounded start time, even though its duration is positive.
@@ -508,7 +516,7 @@ def _advance_to_face(
     moved = out.numpy()
     # A step ending without a face hit still writes a checkpoint.
     if origins is not None:
-        _recover_positions(moved, keys, origins, v, until)
+        _recover_positions(moved, keys, origins, v, until, shifted)
     positions.update(zip(keys, moved, strict=True))
     # Speed * rounded duration can fall one float short of a corner.
     # Place confirmed ties on their faces before changing cells. For
@@ -580,7 +588,7 @@ def _update_wall_contacts(
 
 
 def _transfer_position(x, axis, velocity, origin, instant, bounds):
-    """Start the next comparison at the particle's own transfer point."""
+    """Locate the transverse coordinates at the particle's own transfer."""
     epoch, initial = origin
     point = list(x)
     for a in range(3):
@@ -588,11 +596,27 @@ def _transfer_position(x, axis, velocity, origin, instant, bounds):
             coordinate = Fraction(initial[a]) + Fraction(velocity[a]) * (
                 instant - Fraction(epoch[a])
             )
-            # Preserve the destination chosen at the ordinary batch time.
-            # A crossing on another patch cannot move this origin outside.
+            # A grouped corner can put a different axis past its face.
+            # Keep that coordinate inside the cell selected for this axis.
             if bounds[0, a] <= coordinate <= bounds[1, a]:
                 point[a] = coordinate
     return point
+
+
+def _impact_position(
+    p, x, axis, velocity, origin, instant, batch, boxes, shifted
+):
+    """Locate an ordinary hit independently of the batch and checkpoint."""
+    if shifted is None or not velocity[axis]:
+        return x
+    if instant != batch:
+        shifted.add(p.id)
+    # Keep exact transverse coordinates through patch selection. Only
+    # the public record and the device position need float64 coordinates.
+    return np.array(
+        _transfer_position(x, axis, velocity, origin, instant, boxes[p.cell]),
+        dtype=object,
+    )
 
 
 def _cross_faces(
@@ -615,8 +639,10 @@ def _cross_faces(
     openings=None,
     origins=None,
     deferred=None,
+    shifted=None,
 ):
     # Process one axis at a time. Re-locate corner hits in the new cell.
+    batch = now
     now = float(now)
     axis = min(a for _, a in hits)
     pending = []
@@ -641,9 +667,13 @@ def _cross_faces(
         instant = (
             _face_time(origins[k], a, x[a], v[i, a]) if v[i, a] else opening[0]
         )
-        dst, face, kind = _face_rule(
-            cluster, p.cell, a, sign, x, boxes, policies, opening
+        impact = _impact_position(
+            p, x, a, v[i], origins[k], instant, batch, boxes, shifted
         )
+        dst, face, kind = _face_rule(
+            cluster, p.cell, a, sign, impact, boxes, policies, opening
+        )
+        x[:] = impact
         if dst != p.cell:
             next_occupancy[p.cell] -= 1
             if dst is not None:
@@ -857,6 +887,7 @@ def advance_motion(
     # stay private to this call and never enter the float64 checkpoint.
     origins = {k: ([now] * 3, list(x)) for k, x in positions.items()}
     track_flights = False
+    shifted = set()
     # Accepted right-endpoint crossings update cell membership before restart.
     while live:
         keys = sorted(live)
@@ -891,6 +922,7 @@ def advance_motion(
             contacts,
             origins if track_flights else None,
             deferred,
+            shifted,
         )
         if not hits:
             break
@@ -914,6 +946,7 @@ def advance_motion(
             openings,
             origins,
             deferred,
+            shifted if track_flights else None,
         )
     result = MotionState(
         finish,
