@@ -2665,6 +2665,19 @@
       "website/public/study-data/helmos-activation/figure-data.zip": "figure-data.zip"
     }
   },
+  "oahu-salt-onset": {
+    "title": "How early do sea-salt drops reach drizzle size?",
+    "source": "docs/studies/literature/oahu-salt/onset.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 90,
+    "inputs": [
+      "website/public/study-data/oahu-salt/source-data.zip"
+    ],
+    "input_destinations": {
+      "website/public/study-data/oahu-salt/source-data.zip": "source-data.zip"
+    }
+  },
   "creteil-rain-budget": {
     "title": "How much chlorine can the sodium in rain account for?",
     "source": "docs/studies/literature/creteil-rain/budget.py",

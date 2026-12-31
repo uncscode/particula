@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 2.429282506927848,
+  "package_source_sha256": "663a79bc50c382b1b69b4a1f5741de7bb7951e825710fa0ae0fb651ff9756c58",
+  "scientific_source_sha256": "e500fdb5ff8ca1f92e9b479c2a860f3b947e7aaa26e9513ddbdb35e71c396ae7",
+  "input_sha256": {
+    "website/public/study-data/oahu-salt/source-data.zip": "c856d193dace3c67e7599324d52f8f6e6fb2baa8f6d371325fe2e93cde29b355"
+  },
+  "example": "oahu-salt-onset",
+  "fingerprint": "ca848498bb21ac5997764698a6f346c4174b33442754a7b27a17e997720671b0",
+  "source": "docs/studies/literature/oahu-salt/onset.py",
+  "revision": "ef25c19aa194b22ab63030b2ac3704965a730f20",
+  "package_dirty": false,
+  "executed_at": "2026-12-31T13:48:41.179269+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.6.0",
+    "numpy": "2.3.4",
+    "polars": "2.2.0",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [
+      {
+        "text": "Archived fall speed 0.247 m/s\nParticula fall speed 0.245 m/s at 48.68 \u00b5m wet radius\n"
+      }
+    ],
+    [
+      {
+        "text": "0.22 m/s, radius \u226540 \u00b5m from release vs last 29 m  3.317 vs 4.842 per m\u00b3 (+46.0%)\n0.40 m/s, radius \u226540 \u00b5m from release vs last 29 m  4.247 vs 7.462 per m\u00b3 (+75.7%)\n"
+      }
+    ],
+    [
+      {
+        "text": "0.22 m/s mix onset  -32.50 s (-34.06, -30.88)\n0.22 m/s mix total_mg  +0.64 % (+0.30, +1.08)\n0.22 m/s native onset  -31.47 s (-33.81, -29.03)\n0.22 m/s native total_mg  +0.32 % (-4.53, +5.94)\n0.40 m/s mix onset  -56.02 s (-57.62, -54.36)\n0.40 m/s mix total_mg  +1.16 % (+0.73, +1.64)\n0.40 m/s native onset  -56.12 s (-57.97, -54.25)\n0.40 m/s native total_mg  -1.47 % (-6.37, +3.81)\n"
+      }
+    ],
+    [
+      {
+        "image": "figure-4-1.png"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "092e23068635bf452a52e1d5827892aea8d46d529f72dae610d262e9ddc37d4f",
+    "figure-4-1.png": "f3c6618b8d92e07c0c51a0829d402ba2b9f64c7e4b21c2e8d223801a2cf24d8d"
+  }
+}

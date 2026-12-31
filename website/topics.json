@@ -11831,6 +11831,69 @@
       "start_here": false
     },
     {
+      "source": "docs/studies/literature/oahu-salt/index.md",
+      "title": "Assuming equilibrium until 29 m below cloud base advanced simulated drizzle onset by 33–56 seconds",
+      "topic": "collisions",
+      "also": [
+        "condensation",
+        "transport"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "oahu-salt",
+        "runs": [
+          "oahu-salt-onset"
+        ],
+        "companions": [
+          "docs/studies/literature/oahu-salt/methods.md",
+          "docs/studies/literature/oahu-salt/reproduce.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/theory/dynamics/condensation-equations.md",
+            "fragment": "condensation-with-latent-heat",
+            "label": "How latent heat limits water uptake by sea salt"
+          }
+        ]
+      },
+      "tocFigure": "oahu-salt/toc.svg",
+      "tocSource": "docs/studies/literature/oahu-salt/toc.svg.in"
+    },
+    {
+      "source": "docs/studies/literature/oahu-salt/methods.md",
+      "title": "How sea-salt particles enter the simulated cloud and collect water",
+      "topic": "collisions",
+      "also": [
+        "condensation",
+        "transport"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/oahu-salt/reproduce.md",
+      "title": "Reproduce the Oʻahu sea-salt comparison",
+      "topic": "collisions",
+      "also": [
+        "condensation",
+        "transport"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/oahu-salt/onset.py",
+      "title": "How early do sea-salt drops reach drizzle size?",
+      "topic": "collisions",
+      "also": [
+        "condensation",
+        "transport"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/literature/creteil-rain/index.md",
       "title": "Particles with the pre-rain composition could supply at most 16% of the chlorine in Créteil’s first rain sample",
       "topic": "atmosphere",
