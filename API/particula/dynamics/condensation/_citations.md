@@ -114,7 +114,7 @@ def _activity_uses(law, masses, active, targets)
 def _advancing(duration)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L375-L376)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L382-L383)
 
 ## particula.dynamics.condensation._citations._bindings
 
@@ -210,7 +210,7 @@ def intact(namespace, originals)
 
 Avoid crediting a native equation when its helper was substituted.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L370-L372)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L377-L379)
 
 ## particula.dynamics.condensation._citations.observe
 
@@ -222,7 +222,7 @@ def observe(func)
 
 Publish only after the outer rate, update or reconstruction succeeds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L379-L439)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L386-L446)
 
 ## particula.dynamics.condensation._citations.qualified
 
@@ -246,7 +246,7 @@ def record_fast(plan, masses, population)
 
 Read the selected box plan while the input composition is still live.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L350-L367)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L357-L374)
 
 ## particula.dynamics.condensation._citations.record_heat_corrections
 
@@ -259,6 +259,18 @@ def record_heat_corrections(excess, vapor, heat, heat_flow=None)
 Use the actual transition ratio after empty slots have been masked.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L43-L49)
+
+## particula.dynamics.condensation._citations.record_pdf_pivots
+
+*function*
+
+```python
+def record_pdf_pivots()
+```
+
+Stage evidence only when an interior gap follows moving endpoints.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_citations.py#L350-L354)
 
 ## particula.dynamics.condensation._citations.record_pressures
 

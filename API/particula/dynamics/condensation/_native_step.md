@@ -20,7 +20,7 @@ def _finalize_species(masses: NDArray[np.float64], weights: NDArray[np.float64],
 
 Limit evaporation first, then uptake against gas plus actual release.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L113-L150)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L167-L204)
 
 ## particula.dynamics.condensation._native_step._weighted_sum
 
@@ -32,7 +32,7 @@ def _weighted_sum(values: NDArray[np.float64], weights: NDArray[np.float64]) -> 
 
 Sum species inventory independently of cancellation/reduction order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L94-L110)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L148-L164)
 
 ## particula.dynamics.condensation._native_step.finalize_native_transfer
 
@@ -70,7 +70,24 @@ request to evaporate more mass than a particle owns.
 - `ValueError` — If proposals have invalid shape/values or a transfer cannot
 be represented conservatively with finite floating-point storage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L153-L203)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L207-L257)
+
+## particula.dynamics.condensation._native_step.move_empty_pdf_pivots
+
+*function*
+
+```python
+def move_empty_pdf_pivots(particle: ParticleData, staged: NDArray[np.float64], box: int = 0) -> None
+```
+
+Extend the occupied volume map across gaps in one staged PDF box.
+
+For one material, mass (kg) is proportional to material volume. Preserve
+each interior empty node's fractional distance between occupied pivots.
+This affine map preserves order for ordered endpoints and assigns no
+inventory. Never extrapolate beyond them or repair invalid input.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L82-L132)
 
 ## particula.dynamics.condensation._native_step.retire_evaporated_slots
 
@@ -86,7 +103,7 @@ The particle no longer exists: clear its count and charge, preserving
 fixed storage and every surviving particle. No gas-phase charge model is
 implied. Density-grid populations retain their prescribed bin semantics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L81-L91)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L135-L145)
 
 ## particula.dynamics.condensation._native_step.validate_native_step_storage
 
@@ -110,7 +127,7 @@ Check the storage touched by a native condensation step.
 - `NotImplementedError` — Condensation on statistical storage is
 unsupported.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L29-L78)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L30-L79)
 
 ## particula.dynamics.condensation._native_step.validate_native_time_step
 
@@ -122,4 +139,4 @@ def validate_native_time_step(time_step: float) -> None
 
 Require a finite scalar duration, excluding Boolean control values.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L18-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L19-L27)
