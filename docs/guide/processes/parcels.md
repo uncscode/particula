@@ -906,10 +906,13 @@ the step schedule can affect borderline arrivals through rounding. A
 position can round to the outlet even when the computed arrival falls
 after the substep. Use the recorded fate to check for escape.
 
-For resolved releases, `GridRun` computes substep times in float64 seconds
-from the accepted interval endpoints. If the substep duration rounds to
-zero even in float64, the run rejects the interval before changing fields
-or particles. A live driver can retry from the same accepted boundary.
+For resolved releases, `GridRun` subtracts the accepted endpoints at
+float64 precision or higher before converting elapsed seconds to float64.
+Motion and mixing use that same duration. At large absolute times, the
+float64 event time can round to the start or end of a short interval.
+If the substep duration rounds to zero, the run rejects the interval before
+changing fields or particles. A live driver can retry from the same
+accepted boundary.
 For the next interval, use the time returned by `advance_interval()`.
 It preserves the original accepted endpoint, including any extra precision
 used by the host.

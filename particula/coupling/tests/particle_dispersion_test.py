@@ -121,6 +121,46 @@ def test_substep_below_float16_range(device):
     np.testing.assert_array_equal(results[0][1], results[1][1])
 
 
+@pytest.mark.parametrize("variable", [False, True])
+def test_dispersion_duration_independent_of_time_origin(device, variable):
+    """A clock offset cannot change the walk law or exterior jump fractions."""
+    from particula.coupling.flow_replay import LiveGrid
+
+    offset = float(2**30)
+    dt = 0.75 * np.spacing(offset)
+    if np.longdouble(offset) + dt - offset != dt:
+        pytest.skip("longdouble has no extra precision on this platform")
+    dx = 2.0**-10
+    grid = FlowGrid(
+        (2, 1, 1),
+        ((0, 2 * dx), (0, 1), (0, 1)),
+        ("open",) * 2 + ("closed",) * 4,
+    )
+    releases = _records([(dx / 2, 0.5, 0.5)] * 256, [0] * 256)
+    walk = ParticleDispersion(17, 1.0)
+    states = []
+    for start in (0.0, offset):
+        frame = STILL.interval(
+            grid,
+            start,
+            np.longdouble(start) + dt,
+            DirectionalMixing((0.5, 0, 0)),
+        )
+        if variable:
+            frame.diffusivity[1, 0] = 0.25
+        k, jumps = walk.coefficients(grid, frame)
+        if variable:
+            # Half a cell separates the left center from the open face.
+            assert jumps[0, 0] == 2 * 0.5 * dt / dx**2
+        else:
+            assert jumps is None and k[0] == 0.5
+        run = _runner(LiveGrid(grid, start, "offset"), releases, walk, device)
+        run.advance_interval(frame)
+        states.append(run.snapshot())
+    for key in ("world", "cells", "status"):
+        np.testing.assert_array_equal(states[0][key], states[1][key])
+
+
 def test_internal_corner_before_vertical_mixing(device):
     """Use the eastern lower cell for mixing even at an exact x/z tie."""
     grid = FlowGrid(

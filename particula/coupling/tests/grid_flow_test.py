@@ -813,6 +813,49 @@ def test_unrepresentable_particle_step_is_retryable(device):
 
 
 @pytest.mark.parametrize("owner", ["particula", "host"])
+@pytest.mark.parametrize("fraction", [0.25, 0.75])
+def test_short_particle_duration_at_large_start(device, owner, fraction):
+    """Subtract the accepted times before rounding the duration for Warp."""
+    from particula.coupling.flow_replay import LiveGrid
+
+    start = float(2**30)
+    unit = np.spacing(start)
+    end = np.longdouble(start) + fraction * unit
+    if end - start != fraction * unit:
+        pytest.skip("longdouble has no extra precision on this platform")
+    grid = FlowGrid((1, 1, 1), ((0, 4 * unit), (0, 1), (0, 1)), OPEN)
+    live = LiveGrid(grid, start, "short flight")
+    # The outlet is 7/8 of one float64 spacing away at 1 m/s.
+    x = (4 - 0.875) * unit
+    grain = Particle("p", "0", (x, 0.5, 0.5), 1e-6, 1000, 4, (1e-15,), -2)
+    zero = np.zeros((1, 1))
+    run = GridRun(
+        live,
+        GAS,
+        zero,
+        releases=[Release(grain, 0)],
+        owner=owner,
+        device=device,
+    )
+    host = (
+        HostTransport(start, end, zero, zero, zero) if owner == "host" else None
+    )
+    assert (
+        run.advance_interval(WIND.interval(grid, start, end, None), host) == end
+    )
+    assert live.times[-1] == end
+    state = run.snapshot()
+    np.testing.assert_array_equal(
+        state["world"], [[x + fraction * unit, 0.5, 0.5]]
+    )
+    np.testing.assert_array_equal(state["status"], [1])
+    np.testing.assert_array_equal(state["event_time"], [-1])
+    budget = run.budget()
+    np.testing.assert_array_equal(budget["airborne"], [4, -8, 4e-15])
+    np.testing.assert_array_equal(budget["escaped"], 0)
+
+
+@pytest.mark.parametrize("owner", ["particula", "host"])
 def test_live_particle_clock_preserves_accepted_endpoint(device, owner):
     """Continue from the exact boundary returned by the previous interval."""
     from particula.coupling.flow_replay import LiveGrid

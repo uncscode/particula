@@ -19,6 +19,19 @@
       ],
       "calls": {}
     },
+    "_particle_duration": {
+      "decisions": [
+        {"branch": "elapsed seconds", "status": "no-independent-claim", "reason": "Preserve the time difference before rounding to the particle kernel precision."}
+      ],
+      "calls": {
+        "float": {"status": "reviewed", "reason": "Round the elapsed duration to float64 seconds."},
+        "int": {"status": "reviewed", "reason": "Subtract integer endpoints without fixed-width overflow."},
+        "isinstance": {"status": "reviewed", "reason": "Identify integer endpoint pairs."},
+        "np.errstate": {"status": "reviewed", "reason": "Let the schedule reject a nonfinite duration before any writes."},
+        "np.result_type": {"status": "reviewed", "reason": "Promote narrow endpoint types while retaining extended precision."},
+        "np.subtract": {"status": "reviewed", "reason": "Calculate the duration before converting it to float64."}
+      }
+    },
     "_coefficients": {
       "decisions": [
         {"branch": "coefficients", "status": "no-independent-claim", "reason": "Only forward intervals and finite nonnegative arrays with at least one positive coefficient qualify. A direct result describes a law selected for a walk, including schedules with no currently airborne records."}
@@ -105,6 +118,7 @@
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject an invalid input or unsupported state."},
         "_coefficients": {"status": "reviewed", "reason": "Report the selected nonzero coefficient array before device conversion."},
+        "_particle_duration": {"status": "reviewed", "reason": "Scale exterior conductances by the particle flight duration."},
         "abs": {"status": "reviewed", "reason": "Take magnitudes independently of orientation."},
         "enumerate": {"status": "reviewed", "reason": "Iterate through ordered elements."},
         "frame.mixing.copy": {"status": "reviewed", "reason": "Copy, index or reshape array values."},
@@ -121,6 +135,7 @@
         {"branch": "uniform cartesian", "status": "no-independent-claim", "reason": "Test every positive interior face against Δt K V/Δx² with fp64 tolerance after checking active axes and flatness."}
       ],
       "calls": {
+        "_particle_duration": {"status": "reviewed", "reason": "Compare integrated interior mixing with the particle flight duration."},
         "np.all": {"status": "reviewed", "reason": "Reduce an array of conditions."},
         "np.allclose": {"status": "reviewed", "reason": "Compare numerical values with the specified tolerances."},
         "np.finfo": {"status": "reviewed", "reason": "Resolve floating-point comparison limits."},
