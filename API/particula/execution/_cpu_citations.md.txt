@@ -598,7 +598,7 @@ _entered = False
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L156-L156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L164-L164)
 
 ### particula.execution._cpu_citations._CondensationScope._key
 
@@ -610,7 +610,7 @@ _key: _Scope | None = None
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L155-L155)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L163-L163)
 
 ### particula.execution._cpu_citations._CondensationScope.__enter__
 
@@ -652,7 +652,7 @@ def __exit__(exc_type, exc_value, traceback) -> None
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L165-L181)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L173-L189)
 
 ### particula.execution._cpu_citations._CondensationScope._enter
 
@@ -664,7 +664,7 @@ def _enter(masked: bool = False, optional: bool = False) -> None
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L158-L163)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L166-L171)
 
 ### particula.execution._cpu_citations._CondensationScope._finish_discard
 
@@ -676,7 +676,7 @@ def _finish_discard(key: _Scope, exc_type) -> None
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L183-L202)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L191-L210)
 
 ## particula.execution._cpu_citations._DensityScope
 
@@ -754,7 +754,7 @@ _entered = False
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L156-L156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L164-L164)
 
 ### particula.execution._cpu_citations._HeatingScope._key
 
@@ -766,7 +766,7 @@ _key: _Scope | None = None
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L155-L155)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L163-L163)
 
 ### particula.execution._cpu_citations._HeatingScope.__enter__
 
@@ -798,7 +798,7 @@ def __exit__(exc_type, exc_value, traceback) -> None
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L165-L181)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L173-L189)
 
 ### particula.execution._cpu_citations._HeatingScope.__init__
 
@@ -810,7 +810,7 @@ def __init__()
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L154-L156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L162-L164)
 
 ### particula.execution._cpu_citations._HeatingScope._enter
 
@@ -822,7 +822,7 @@ def _enter(masked: bool = False, optional: bool = False) -> None
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L158-L163)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L166-L171)
 
 ### particula.execution._cpu_citations._HeatingScope._finish_discard
 
@@ -834,7 +834,7 @@ def _finish_discard(key: _Scope, exc_type) -> None
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L183-L202)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L191-L210)
 
 ## particula.execution._cpu_citations._TransportUse
 

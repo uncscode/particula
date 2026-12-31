@@ -6075,7 +6075,7 @@ Re-exported from: `particula.citations._collection`
 
 Collect successful enrolled calls in an independent task-local scope.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L343-L345)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L358-L360)
 
 ## particula.citations.combine
 
@@ -6332,7 +6332,7 @@ Context-local execution evidence for explicitly enrolled call boundaries.
 _active: ContextVar[dict[tuple, _Frame]] = ContextVar('citation_frames')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L54-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L55-L55)
 
 ## particula.citations._collection._context_check
 
@@ -6354,7 +6354,7 @@ class Collection
 
 Read a frozen report after a successful collection scope exits.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L283-L324)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L293-L337)
 
 ### particula.citations._collection.Collection._completion
 
@@ -6364,7 +6364,7 @@ Read a frozen report after a successful collection scope exits.
 _completion: _Completion | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L289-L289)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L299-L299)
 
 ### particula.citations._collection.Collection._execution
 
@@ -6374,7 +6374,7 @@ _completion: _Completion | None = None
 _execution = str(uuid4())
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L288-L288)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L298-L298)
 
 ### particula.citations._collection.Collection._label
 
@@ -6384,7 +6384,7 @@ _execution = str(uuid4())
 _label = label
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L287-L287)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L297-L297)
 
 ### particula.citations._collection.Collection._report
 
@@ -6394,7 +6394,7 @@ _label = label
 _report: _runs.Report | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L290-L290)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L300-L300)
 
 ### particula.citations._collection.Collection.__init__
 
@@ -6404,7 +6404,7 @@ _report: _runs.Report | None = None
 def __init__(label: str | None)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L286-L290)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L296-L300)
 
 ### particula.citations._collection.Collection.cite
 
@@ -6416,7 +6416,7 @@ def cite() -> _runs.Report
 
 Resolve accepted calls and explicitly linked inputs once.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L292-L324)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L302-L337)
 
 ## particula.citations._collection._Attempt
 
@@ -6428,7 +6428,7 @@ class _Attempt(_Boundary)
 
 Bases: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L218-L238)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L226-L247)
 
 ### particula.citations._collection._Attempt._entered
 
@@ -6440,7 +6440,7 @@ _entered = False
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L156-L156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L164-L164)
 
 ### particula.citations._collection._Attempt._key
 
@@ -6452,7 +6452,7 @@ _key: _Scope | None = None
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L155-L155)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L163-L163)
 
 ### particula.citations._collection._Attempt.__enter__
 
@@ -6462,7 +6462,7 @@ Inherited from: `particula.citations._collection._Boundary`
 def __enter__() -> Callable[[], None]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L219-L221)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L227-L229)
 
 ### particula.citations._collection._Attempt._accept
 
@@ -6472,7 +6472,7 @@ def __enter__() -> Callable[[], None]
 def _accept() -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L223-L227)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L231-L235)
 
 ### particula.citations._collection._Attempt._commit
 
@@ -6482,7 +6482,7 @@ def _accept() -> None
 def _commit(frame: _Frame) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L229-L238)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L237-L247)
 
 ### particula.citations._collection._Attempt.__exit__
 
@@ -6494,7 +6494,7 @@ def __exit__(exc_type, exc_value, traceback) -> None
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L165-L181)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L173-L189)
 
 ### particula.citations._collection._Attempt.__init__
 
@@ -6506,7 +6506,7 @@ def __init__()
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L154-L156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L162-L164)
 
 ### particula.citations._collection._Attempt._enter
 
@@ -6518,7 +6518,7 @@ def _enter(masked: bool = False, optional: bool = False) -> None
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L158-L163)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L166-L171)
 
 ### particula.citations._collection._Attempt._finish_discard
 
@@ -6530,7 +6530,7 @@ def _finish_discard(key: _Scope, exc_type) -> None
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L183-L202)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L191-L210)
 
 ## particula.citations._collection._Boundary
 
@@ -6542,7 +6542,7 @@ class _Boundary
 
 Validate exit before consuming any state needed by the opening owner.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L151-L205)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L159-L213)
 
 ### particula.citations._collection._Boundary._entered
 
@@ -6552,7 +6552,7 @@ Validate exit before consuming any state needed by the opening owner.
 _entered = False
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L156-L156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L164-L164)
 
 ### particula.citations._collection._Boundary._key
 
@@ -6562,7 +6562,7 @@ _entered = False
 _key: _Scope | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L155-L155)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L163-L163)
 
 ### particula.citations._collection._Boundary.__exit__
 
@@ -6572,7 +6572,7 @@ _key: _Scope | None = None
 def __exit__(exc_type, exc_value, traceback) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L165-L181)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L173-L189)
 
 ### particula.citations._collection._Boundary.__init__
 
@@ -6582,7 +6582,7 @@ def __exit__(exc_type, exc_value, traceback) -> None
 def __init__()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L154-L156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L162-L164)
 
 ### particula.citations._collection._Boundary._commit
 
@@ -6592,7 +6592,7 @@ def __init__()
 def _commit(frame: _Frame) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L204-L205)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L212-L213)
 
 ### particula.citations._collection._Boundary._enter
 
@@ -6602,7 +6602,7 @@ def _commit(frame: _Frame) -> None
 def _enter(masked: bool = False, optional: bool = False) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L158-L163)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L166-L171)
 
 ### particula.citations._collection._Boundary._finish_discard
 
@@ -6612,7 +6612,7 @@ def _enter(masked: bool = False, optional: bool = False) -> None
 def _finish_discard(key: _Scope, exc_type) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L183-L202)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L191-L210)
 
 ## particula.citations._collection._Collector
 
@@ -6624,7 +6624,7 @@ class _Collector(_Boundary)
 
 Bases: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L327-L340)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L340-L355)
 
 ### particula.citations._collection._Collector._label
 
@@ -6634,7 +6634,7 @@ Bases: `particula.citations._collection._Boundary`
 _label = label
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L330-L330)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L343-L343)
 
 ### particula.citations._collection._Collector._run
 
@@ -6644,7 +6644,7 @@ _label = label
 _run: Collection
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L331-L331)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L344-L344)
 
 ### particula.citations._collection._Collector._entered
 
@@ -6656,7 +6656,7 @@ _entered = False
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L156-L156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L164-L164)
 
 ### particula.citations._collection._Collector._key
 
@@ -6668,7 +6668,7 @@ _key: _Scope | None = None
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L155-L155)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L163-L163)
 
 ### particula.citations._collection._Collector.__enter__
 
@@ -6678,7 +6678,7 @@ Inherited from: `particula.citations._collection._Boundary`
 def __enter__() -> Collection
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L333-L337)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L346-L350)
 
 ### particula.citations._collection._Collector.__init__
 
@@ -6688,7 +6688,7 @@ def __enter__() -> Collection
 def __init__(label: str | None)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L328-L331)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L341-L344)
 
 ### particula.citations._collection._Collector._commit
 
@@ -6698,7 +6698,7 @@ def __init__(label: str | None)
 def _commit(frame: _Frame) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L339-L340)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L352-L355)
 
 ### particula.citations._collection._Collector.__exit__
 
@@ -6710,7 +6710,7 @@ def __exit__(exc_type, exc_value, traceback) -> None
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L165-L181)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L173-L189)
 
 ### particula.citations._collection._Collector._enter
 
@@ -6722,7 +6722,7 @@ def _enter(masked: bool = False, optional: bool = False) -> None
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L158-L163)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L166-L171)
 
 ### particula.citations._collection._Collector._finish_discard
 
@@ -6734,7 +6734,7 @@ def _finish_discard(key: _Scope, exc_type) -> None
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L183-L202)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L191-L210)
 
 ## particula.citations._collection._Completion
 
@@ -6744,7 +6744,17 @@ Inherited from: `particula.citations._collection._Boundary`
 class _Completion
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L277-L280)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L286-L290)
+
+### particula.citations._collection._Completion.gaps
+
+*attribute* · *instance attribute*
+
+```python
+gaps: frozenset[str]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L290-L290)
 
 ### particula.citations._collection._Completion.sources
 
@@ -6754,7 +6764,7 @@ class _Completion
 sources: frozenset[_runs.Report]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L280-L280)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L289-L289)
 
 ### particula.citations._collection._Completion.uses
 
@@ -6764,14 +6774,14 @@ sources: frozenset[_runs.Report]
 uses: frozenset[str]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L279-L279)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L288-L288)
 
 ### particula.citations._collection._Completion.__init__
 
 *method*
 
 ```python
-def __init__(uses: frozenset[str], sources: frozenset[_runs.Report]) -> None
+def __init__(uses: frozenset[str], sources: frozenset[_runs.Report], gaps: frozenset[str]) -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L0-L0)
@@ -6788,7 +6798,7 @@ Bases: `RuntimeError`
 
 The opening context consumed an out-of-order scope.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L103-L104)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L104-L105)
 
 ## particula.citations._collection._Frame
 
@@ -6798,7 +6808,7 @@ The opening context consumed an out-of-order scope.
 class _Frame
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L42-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L42-L50)
 
 ### particula.citations._collection._Frame.accepted
 
@@ -6809,6 +6819,16 @@ accepted: bool = False
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L47-L47)
+
+### particula.citations._collection._Frame.gaps
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+gaps: frozenset[str] = frozenset()
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L50-L50)
 
 ### particula.citations._collection._Frame.key
 
@@ -6865,7 +6885,7 @@ uses: frozenset[str] = frozenset()
 *method*
 
 ```python
-def __init__(owner: tuple, key: _Scope, masked: bool = False, accepted: bool = False, uses: frozenset[str] = frozenset(), sources: frozenset[_runs.Report] = frozenset()) -> None
+def __init__(owner: tuple, key: _Scope, masked: bool = False, accepted: bool = False, uses: frozenset[str] = frozenset(), sources: frozenset[_runs.Report] = frozenset(), gaps: frozenset[str] = frozenset()) -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L0-L0)
@@ -6950,7 +6970,7 @@ class _Suppression(_Boundary)
 
 Bases: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L208-L210)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L216-L218)
 
 ### particula.citations._collection._Suppression._entered
 
@@ -6962,7 +6982,7 @@ _entered = False
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L156-L156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L164-L164)
 
 ### particula.citations._collection._Suppression._key
 
@@ -6974,7 +6994,7 @@ _key: _Scope | None = None
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L155-L155)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L163-L163)
 
 ### particula.citations._collection._Suppression.__enter__
 
@@ -6984,7 +7004,7 @@ Inherited from: `particula.citations._collection._Boundary`
 def __enter__() -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L209-L210)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L217-L218)
 
 ### particula.citations._collection._Suppression.__exit__
 
@@ -6996,7 +7016,7 @@ def __exit__(exc_type, exc_value, traceback) -> None
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L165-L181)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L173-L189)
 
 ### particula.citations._collection._Suppression.__init__
 
@@ -7008,7 +7028,7 @@ def __init__()
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L154-L156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L162-L164)
 
 ### particula.citations._collection._Suppression._commit
 
@@ -7020,7 +7040,7 @@ def _commit(frame: _Frame) -> None
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L204-L205)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L212-L213)
 
 ### particula.citations._collection._Suppression._enter
 
@@ -7032,7 +7052,7 @@ def _enter(masked: bool = False, optional: bool = False) -> None
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L158-L163)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L166-L171)
 
 ### particula.citations._collection._Suppression._finish_discard
 
@@ -7044,7 +7064,7 @@ def _finish_discard(key: _Scope, exc_type) -> None
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L183-L202)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L191-L210)
 
 ## particula.citations._collection._bind
 
@@ -7054,7 +7074,7 @@ Inherited from: `particula.citations._collection._Boundary`
 def _bind(frame: _Frame | None) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L80-L94)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L81-L95)
 
 ## particula.citations._collection._check_exit_owner
 
@@ -7064,7 +7084,7 @@ def _bind(frame: _Frame | None) -> None
 def _check_exit_owner(key: _Scope) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L107-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L108-L118)
 
 ## particula.citations._collection._close
 
@@ -7074,7 +7094,7 @@ def _check_exit_owner(key: _Scope) -> None
 def _close(key: _Scope) -> _Frame
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L120-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L121-L131)
 
 ## particula.citations._collection._current
 
@@ -7084,7 +7104,7 @@ def _close(key: _Scope) -> _Frame
 def _current() -> _Frame | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L75-L77)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L76-L78)
 
 ## particula.citations._collection._live
 
@@ -7094,7 +7114,7 @@ def _current() -> _Frame | None
 def _live(frame: _Frame | None) -> _Frame | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L57-L63)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L58-L64)
 
 ## particula.citations._collection._noop
 
@@ -7104,7 +7124,7 @@ def _live(frame: _Frame | None) -> _Frame | None
 def _noop() -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L273-L274)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L282-L283)
 
 ## particula.citations._collection._open
 
@@ -7114,7 +7134,7 @@ def _noop() -> None
 def _open(boundary: _Boundary, *, masked: bool = False) -> _Scope
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L97-L100)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L98-L101)
 
 ## particula.citations._collection._owner
 
@@ -7134,7 +7154,7 @@ def _owner() -> tuple
 def _top() -> _Frame | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L66-L72)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L67-L73)
 
 ## particula.citations._collection.attempt
 
@@ -7146,7 +7166,7 @@ def attempt() -> _Attempt
 
 Stage candidate uses. Call the yielded accept function on selection.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L241-L243)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L250-L252)
 
 ## particula.citations._collection.collect
 
@@ -7158,7 +7178,7 @@ def collect(label: str | None = None) -> _Collector
 
 Collect successful enrolled calls in an independent task-local scope.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L343-L345)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L358-L360)
 
 ## particula.citations._collection.inherit
 
@@ -7170,7 +7190,7 @@ def inherit(source: _runs.Report) -> None
 
 Link the frozen reports of inputs that contributed to this result.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L140-L148)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L148-L156)
 
 ## particula.citations._collection.mark
 
@@ -7182,7 +7202,19 @@ def mark(scope: str) -> None
 
 Record an enrolled result at its successful selection point.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L133-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L134-L138)
+
+## particula.citations._collection.note_gap
+
+*function*
+
+```python
+def note_gap(message: str) -> None
+```
+
+Stage a coverage limit alongside accepted uses without adding credit.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L141-L145)
 
 ## particula.citations._collection.successful
 
@@ -7194,7 +7226,7 @@ def successful(scope: str)
 
 Enroll a synchronous query for which every normal return contributes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L246-L270)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L255-L279)
 
 ## particula.citations._collection.suppress
 
@@ -7206,7 +7238,7 @@ def suppress() -> _Suppression
 
 Mask helpers during validation or execution by an unaudited owner.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L213-L215)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L221-L223)
 
 ---
 
@@ -123243,7 +123275,7 @@ _entered = False
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L156-L156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L164-L164)
 
 ### particula.execution._cpu_citations._CondensationScope._key
 
@@ -123255,7 +123287,7 @@ _key: _Scope | None = None
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L155-L155)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L163-L163)
 
 ### particula.execution._cpu_citations._CondensationScope.__enter__
 
@@ -123297,7 +123329,7 @@ def __exit__(exc_type, exc_value, traceback) -> None
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L165-L181)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L173-L189)
 
 ### particula.execution._cpu_citations._CondensationScope._enter
 
@@ -123309,7 +123341,7 @@ def _enter(masked: bool = False, optional: bool = False) -> None
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L158-L163)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L166-L171)
 
 ### particula.execution._cpu_citations._CondensationScope._finish_discard
 
@@ -123321,7 +123353,7 @@ def _finish_discard(key: _Scope, exc_type) -> None
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L183-L202)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L191-L210)
 
 ## particula.execution._cpu_citations._DensityScope
 
@@ -123399,7 +123431,7 @@ _entered = False
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L156-L156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L164-L164)
 
 ### particula.execution._cpu_citations._HeatingScope._key
 
@@ -123411,7 +123443,7 @@ _key: _Scope | None = None
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L155-L155)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L163-L163)
 
 ### particula.execution._cpu_citations._HeatingScope.__enter__
 
@@ -123443,7 +123475,7 @@ def __exit__(exc_type, exc_value, traceback) -> None
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L165-L181)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L173-L189)
 
 ### particula.execution._cpu_citations._HeatingScope.__init__
 
@@ -123455,7 +123487,7 @@ def __init__()
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L154-L156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L162-L164)
 
 ### particula.execution._cpu_citations._HeatingScope._enter
 
@@ -123467,7 +123499,7 @@ def _enter(masked: bool = False, optional: bool = False) -> None
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L158-L163)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L166-L171)
 
 ### particula.execution._cpu_citations._HeatingScope._finish_discard
 
@@ -123479,7 +123511,7 @@ def _finish_discard(key: _Scope, exc_type) -> None
 
 Inherited from: `particula.citations._collection._Boundary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L183-L202)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L191-L210)
 
 ## particula.execution._cpu_citations._TransportUse
 
@@ -133133,7 +133165,7 @@ Statistical particles use physical number-weighted nodes on each mass
 flank. The controller measures mass error at each mapped node; snapshots
 reconstruct the deformed distribution from accepted node coordinates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L29-L629)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L30-L638)
 
 ### particula.execution.condensation_ode.CondensationODE._active_mask
 
@@ -133143,7 +133175,7 @@ reconstruct the deformed distribution from accepted node coordinates.
 _active_mask = self._base.particles.population > 0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L194-L194)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L195-L195)
 
 ### particula.execution.condensation_ode.CondensationODE._base
 
@@ -133153,7 +133185,7 @@ _active_mask = self._base.particles.population > 0
 _base = _cpu_batch.detached(aerosol)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L125-L125)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L126-L126)
 
 ### particula.execution.condensation_ode.CondensationODE._fast_linear_plan
 
@@ -133163,7 +133195,7 @@ _base = _cpu_batch.detached(aerosol)
 _fast_linear_plan = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L200-L200)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L201-L201)
 
 ### particula.execution.condensation_ode.CondensationODE._fast_plan
 
@@ -133173,7 +133205,7 @@ _fast_linear_plan = None
 _fast_plan = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L199-L199)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L200-L200)
 
 ### particula.execution.condensation_ode.CondensationODE._forcing
 
@@ -133183,7 +133215,7 @@ _fast_plan = None
 _forcing = forcing
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L141-L141)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L142-L142)
 
 ### particula.execution.condensation_ode.CondensationODE._gas_b
 
@@ -133193,7 +133225,7 @@ _forcing = forcing
 _gas_b = np.array([b for (b, _) in self._gas_indices], dtype=np.intp)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L192-L192)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L193-L193)
 
 ### particula.execution.condensation_ode.CondensationODE._gas_indices
 
@@ -133203,7 +133235,7 @@ _gas_b = np.array([b for (b, _) in self._gas_indices], dtype=np.intp)
 _gas_indices = tuple(gas_indices)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L181-L181)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L182-L182)
 
 ### particula.execution.condensation_ode.CondensationODE._gas_s
 
@@ -133213,7 +133245,7 @@ _gas_indices = tuple(gas_indices)
 _gas_s = np.array([s for (_, s) in self._gas_indices], dtype=np.intp)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L193-L193)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L194-L194)
 
 ### particula.execution.condensation_ode.CondensationODE._initial_physical
 
@@ -133223,7 +133255,7 @@ _gas_s = np.array([s for (_, s) in self._gas_indices], dtype=np.intp)
 _initial_physical = values.copy()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L252-L252)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L253-L253)
 
 ### particula.execution.condensation_ode.CondensationODE._initial_scaled
 
@@ -133233,7 +133265,7 @@ _initial_physical = values.copy()
 _initial_scaled = values / self._scale
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L253-L253)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L254-L254)
 
 ### particula.execution.condensation_ode.CondensationODE._layout_time
 
@@ -133243,7 +133275,7 @@ _initial_scaled = values / self._scale
 _layout_time = self.solver.time
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L298-L298)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L299-L299)
 
 ### particula.execution.condensation_ode.CondensationODE._linear_strategy
 
@@ -133253,7 +133285,7 @@ _layout_time = self.solver.time
 _linear_strategy = self._strategy
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L128-L128)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L129-L129)
 
 ### particula.execution.condensation_ode.CondensationODE._maps
 
@@ -133263,7 +133295,7 @@ _linear_strategy = self._strategy
 _maps = []
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L154-L154)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L155-L155)
 
 ### particula.execution.condensation_ode.CondensationODE._mass_b
 
@@ -133273,7 +133305,7 @@ _maps = []
 _mass_b = np.array([b for (b, _, _) in self._mass_indices], dtype=np.intp)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L183-L185)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L184-L186)
 
 ### particula.execution.condensation_ode.CondensationODE._mass_count
 
@@ -133283,7 +133315,7 @@ _mass_b = np.array([b for (b, _, _) in self._mass_indices], dtype=np.intp)
 _mass_count = len(self._mass_indices)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L182-L182)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L183-L183)
 
 ### particula.execution.condensation_ode.CondensationODE._mass_indices
 
@@ -133293,7 +133325,7 @@ _mass_count = len(self._mass_indices)
 _mass_indices = tuple(mass_indices)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L180-L180)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L181-L181)
 
 ### particula.execution.condensation_ode.CondensationODE._mass_n
 
@@ -133303,7 +133335,7 @@ _mass_indices = tuple(mass_indices)
 _mass_n = np.array([n for (_, n, _) in self._mass_indices], dtype=np.intp)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L186-L188)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L187-L189)
 
 ### particula.execution.condensation_ode.CondensationODE._mass_t
 
@@ -133313,7 +133345,7 @@ _mass_n = np.array([n for (_, n, _) in self._mass_indices], dtype=np.intp)
 _mass_t = np.array([t for (_, _, t) in self._mass_indices], dtype=np.intp)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L189-L191)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L190-L192)
 
 ### particula.execution.condensation_ode.CondensationODE._ode_batched_meta
 
@@ -133323,7 +133355,7 @@ _mass_t = np.array([t for (_, _, t) in self._mass_indices], dtype=np.intp)
 _ode_batched_meta = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L201-L201)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L202-L202)
 
 ### particula.execution.condensation_ode.CondensationODE._scale
 
@@ -133333,7 +133365,7 @@ _ode_batched_meta = None
 _scale = np.array(mass_scale + gas_scale)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L251-L251)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L252-L252)
 
 ### particula.execution.condensation_ode.CondensationODE._shape
 
@@ -133343,7 +133375,7 @@ _scale = np.array(mass_scale + gas_scale)
 _shape = aerosol.particles.masses.shape
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L151-L151)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L152-L152)
 
 ### particula.execution.condensation_ode.CondensationODE._statistical_layout
 
@@ -133353,7 +133385,7 @@ _shape = aerosol.particles.masses.shape
 _statistical_layout = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L107-L107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L108-L108)
 
 ### particula.execution.condensation_ode.CondensationODE._strategy
 
@@ -133363,7 +133395,7 @@ _statistical_layout = None
 _strategy = deepcopy(strategy)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L126-L126)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L127-L127)
 
 ### particula.execution.condensation_ode.CondensationODE._viscosity
 
@@ -133373,7 +133405,7 @@ _strategy = deepcopy(strategy)
 _viscosity = None if dynamic_viscosity is None else self._tolerances(dynamic_viscosity, (aerosol.particles.n_boxes), 'dynamic_viscosity').copy()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L142-L150)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L143-L151)
 
 ### particula.execution.condensation_ode.CondensationODE._weights
 
@@ -133383,7 +133415,7 @@ _viscosity = None if dynamic_viscosity is None else self._tolerances(dynamic_vis
 _weights = []
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L155-L155)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L156-L156)
 
 ### particula.execution.condensation_ode.CondensationODE._work_gas
 
@@ -133393,7 +133425,7 @@ _weights = []
 _work_gas = self._base.gas.concentration.copy()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L196-L196)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L197-L197)
 
 ### particula.execution.condensation_ode.CondensationODE._work_gas_rate
 
@@ -133403,7 +133435,7 @@ _work_gas = self._base.gas.concentration.copy()
 _work_gas_rate = np.zeros_like(self._work_gas)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L198-L198)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L199-L199)
 
 ### particula.execution.condensation_ode.CondensationODE._work_mass_rate
 
@@ -133413,7 +133445,7 @@ _work_gas_rate = np.zeros_like(self._work_gas)
 _work_mass_rate = np.zeros_like(self._work_masses)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L197-L197)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L198-L198)
 
 ### particula.execution.condensation_ode.CondensationODE._work_masses
 
@@ -133423,7 +133455,7 @@ _work_mass_rate = np.zeros_like(self._work_masses)
 _work_masses = self._base.particles.masses.copy()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L195-L195)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L196-L196)
 
 ### particula.execution.condensation_ode.CondensationODE.algorithm_mode
 
@@ -133433,7 +133465,7 @@ _work_masses = self._base.particles.masses.copy()
 algorithm_mode = algorithm_mode
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L99-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L100-L100)
 
 ### particula.execution.condensation_ode.CondensationODE.problem
 
@@ -133443,7 +133475,7 @@ algorithm_mode = algorithm_mode
 problem = ODEProblem(self._rate, self._admissible, self._jacobian, self._partial_time, validate_candidate=self._rate if getattr(self._strategy.activity_strategy, 'prepared_provider_version', None) == 1 else None, linear_solver=linear_solver)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L271-L287)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L272-L288)
 
 ### particula.execution.condensation_ode.CondensationODE.solver
 
@@ -133453,7 +133485,7 @@ problem = ODEProblem(self._rate, self._admissible, self._jacobian, self._partial
 solver = AdaptiveSolver(self.problem, self._initial_scaled, time=time, method=method, atol=tolerance / self._scale, rtol=rtol, fsal=self.algorithm_mode == 'optimized' and self._forcing is None, **controls)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L288-L297)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L289-L298)
 
 ### particula.execution.condensation_ode.CondensationODE.time
 
@@ -133465,7 +133497,7 @@ time
 
 Return accepted absolute time [s].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L609-L611)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L610-L612)
 
 ### particula.execution.condensation_ode.CondensationODE.__init__
 
@@ -133493,7 +133525,7 @@ Validate physics and construct scaled continuous coordinates.
 - `algorithm_mode` (default: `'optimized'`) — Implementation mode: ``"optimized"`` (default, vectorized NumPy gather/scatter, workspace reuse, fast validated rate evaluation, and vectorized sparse Jacobian) or ``"reference"`` (literal implementation for auditing and A/B verification).
 - `**controls` (default: `{}`) — AdaptiveSolver step sizes (s) and trial budget.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L46-L300)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L47-L301)
 
 ### particula.execution.condensation_ode.CondensationODE._admissible
 
@@ -133503,7 +133535,7 @@ Validate physics and construct scaled continuous coordinates.
 def _admissible(values)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L379-L398)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L380-L399)
 
 ### particula.execution.condensation_ode.CondensationODE._eval_forcing
 
@@ -133513,7 +133545,7 @@ def _admissible(values)
 def _eval_forcing(time)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L329-L347)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L330-L348)
 
 ### particula.execution.condensation_ode.CondensationODE._jacobian
 
@@ -133523,7 +133555,7 @@ def _eval_forcing(time)
 def _jacobian(time, values)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L563-L593)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L564-L594)
 
 ### particula.execution.condensation_ode.CondensationODE._pack
 
@@ -133533,7 +133565,7 @@ def _jacobian(time, values)
 def _pack(state)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L315-L327)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L316-L328)
 
 ### particula.execution.condensation_ode.CondensationODE._partial_time
 
@@ -133543,7 +133575,7 @@ def _pack(state)
 def _partial_time(time, values)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L595-L606)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L596-L607)
 
 ### particula.execution.condensation_ode.CondensationODE._rate
 
@@ -133553,7 +133585,7 @@ def _partial_time(time, values)
 def _rate(time, values)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L400-L401)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L401-L402)
 
 ### particula.execution.condensation_ode.CondensationODE._strategy_rate
 
@@ -133563,7 +133595,7 @@ def _rate(time, values)
 def _strategy_rate(time, values, strategy)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L403-L561)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L404-L562)
 
 ### particula.execution.condensation_ode.CondensationODE._tolerances
 
@@ -133573,7 +133605,7 @@ def _strategy_rate(time, values, strategy)
 def _tolerances(value, shape, name)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L302-L313)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L303-L314)
 
 ### particula.execution.condensation_ode.CondensationODE._unpack
 
@@ -133583,7 +133615,7 @@ def _tolerances(value, shape, name)
 def _unpack(time, values)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L349-L377)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L350-L378)
 
 ### particula.execution.condensation_ode.CondensationODE.snapshot
 
@@ -133595,7 +133627,7 @@ def snapshot()
 
 Return detached accepted native state, including forcing.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L619-L629)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L628-L638)
 
 ### particula.execution.condensation_ode.CondensationODE.step
 
@@ -133607,7 +133639,7 @@ def step(bound)
 
 Accept one physical step no later than bound [s].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L613-L617)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L614-L626)
 
 ---
 
@@ -134410,7 +134442,7 @@ times may shorten cycles; exact continuation assumes the same subsequent
 schedule and forcing. Native arrays/configuration supplied by the caller
 may subsequently change without mutating this owner.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L89-L482)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L89-L488)
 
 ### particula.execution.cpu_simulation.CPUSimulation._citations
 
@@ -134512,7 +134544,7 @@ ion_inventory
 
 Return detached free and neutral counts, or None without pools.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L357-L363)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L363-L369)
 
 ### particula.execution.cpu_simulation.CPUSimulation.time
 
@@ -134557,7 +134589,7 @@ Validate built-in processes and detach state/configuration.
 def _advance_native(candidate, context, processes, duration, stop, stage)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L255-L291)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L261-L297)
 
 ### particula.execution.cpu_simulation.CPUSimulation._auxiliary
 
@@ -134569,7 +134601,7 @@ def _auxiliary()
 
 Detach last-step latent energy as a diagnostic.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L386-L400)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L392-L406)
 
 ### particula.execution.cpu_simulation.CPUSimulation._restore_auxiliary
 
@@ -134581,7 +134613,7 @@ def _restore_auxiliary(auxiliary)
 
 Validate per-process diagnostic state before restore.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L402-L432)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L408-L438)
 
 ### particula.execution.cpu_simulation.CPUSimulation._step
 
@@ -134591,7 +134623,7 @@ Validate per-process diagnostic state before restore.
 def _step(bound)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L217-L253)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L223-L259)
 
 ### particula.execution.cpu_simulation.CPUSimulation.checkpoint
 
@@ -134603,7 +134635,7 @@ def checkpoint()
 
 Detach native state and RNG bytes between accepted cycles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L369-L384)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L375-L390)
 
 ### particula.execution.cpu_simulation.CPUSimulation.cite
 
@@ -134628,7 +134660,7 @@ Return a frozen bibliography for this native CPU simulation.
 - `RuntimeError` — Observed capture was disabled on this owner.
 - `ValueError` — The requested mode is unknown.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L192-L215)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L198-L221)
 
 ### particula.execution.cpu_simulation.CPUSimulation.resume
 
@@ -134640,7 +134672,7 @@ def resume(checkpoint, process, *, capture_citations=False)
 
 Restore identical declared process configurations and CPU RNG.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L434-L482)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L440-L488)
 
 ### particula.execution.cpu_simulation.CPUSimulation.snapshot
 
@@ -134652,7 +134684,7 @@ def snapshot()
 
 Return detached native accepted state with auxiliary fields.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L365-L367)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L371-L373)
 
 ### particula.execution.cpu_simulation.CPUSimulation.step
 
@@ -134664,7 +134696,7 @@ def step(bound)
 
 Accept a complete CPU cycle; retain state/RNG/clock on failure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L180-L190)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L180-L196)
 
 ### particula.execution.cpu_simulation.CPUSimulation.update_statistical_forcing
 
@@ -134688,7 +134720,7 @@ Replace statistical box forcing atomically between CPU cycles.
 - `ValueError` — Missing, invalid or unsupported forcing. No fields
 are published when a coupled process rejects the update.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L293-L354)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L299-L360)
 
 ## particula.execution.cpu_simulation.pack_native
 
