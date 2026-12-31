@@ -169,15 +169,18 @@
     },
     "_lost_trace": {
       "decisions": [
-        {"branch": "range", "reason": "Check for subnormal rounding in stored species and water inventories before committing an exchange.", "status": "no-independent-claim"}
+        {"branch": "range", "reason": "Check subnormal species and water contributions both individually and in the sum before applying each row weight.", "status": "no-independent-claim"}
       ],
       "calls": {
         "(physical == 0).any": {"status": "reviewed", "reason": "Detect positive contributions below the representable range."},
         "ValueError": {"status": "reviewed", "reason": "Stop before storing a vanished trace contribution."},
+        "np.bincount": {"status": "reviewed", "reason": "Sum trace amounts by material within each row and identify rows with several contributions."},
+        "np.concatenate": {"status": "reviewed", "reason": "Check row sums alongside the individual endpoint contributions."},
         "np.errstate": {"status": "reviewed", "reason": "Inspect subnormal products directly."},
         "np.finfo": {"status": "reviewed", "reason": "Read the smallest normal float64 mass."},
-        "np.nextafter": {"status": "reviewed", "reason": "Increase a short subnormal inventory by one stored unit to compute a candidate weight."},
-        "np.nonzero": {"status": "reviewed", "reason": "Select positive contributions stored below the normal threshold."}
+        "np.nextafter": {"status": "reviewed", "reason": "Try one more stored unit for a short inventory or a weight just inside a shared rounding boundary."},
+        "np.nonzero": {"status": "reviewed", "reason": "Select positive contributions stored below the normal threshold."},
+        "np.unique": {"status": "reviewed", "reason": "Group subnormal trace contributions by row and material."}
       }
     },
     "_pack_exchange_counts": {
