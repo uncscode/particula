@@ -1832,3 +1832,162 @@ def test_slide_after_ordinary_corner_batch(
     else:
         assert order == ["q", "p"]
         assert advance_motion(cluster, start, capacity=1, **opts) == end
+
+
+@pytest.mark.parametrize(
+    "legs, restart", [(1, False), (2, False), (3, False), (2, True)]
+)
+@pytest.mark.parametrize(
+    "speed, slow", [(3, False), (10, False), (8, False), (3, True)]
+)
+@pytest.mark.parametrize("offset", [-0.25, 0.0, 0.25])
+def test_slide_fractional_transfer_oracle(
+    trace, device, tmp_path, legs, restart, speed, slow, offset
+):
+    """Integrate a piecewise constant wind independently of the event solver."""
+    # Each route covers one metre in 1/speed s and reaches y = 2/speed.
+    # The last two routes include a leg with zero transverse velocity.
+    routes = {
+        1: [(1, speed, 2)],
+        2: [(0.5, speed, 4), (0.5, speed, 0)],
+        3: [(0.5, speed, 3), (0.25, 0.75 * speed, 1.5), (0.25, 1.5 * speed, 0)],
+    }
+    # The 8 m/s case has macroscopic gaps. The 3 and 10 m/s routes
+    # round 2/speed in opposite directions. A very slow outlet converts
+    # that rounding error into a time shift larger than the device batch.
+    distance = 1.25 if speed == 8 or slow else float(np.nextafter(1.0, np.inf))
+    edge = 0.375 if speed == 8 else float(np.nextafter(2 / speed, np.inf))
+    tie_speed = (Fraction(edge) * speed - 2) / (Fraction(distance) - 1)
+    outlet_speed = (
+        float(tie_speed) * (1 + offset) if slow else float(tie_speed) + offset
+    )
+    p = Particle("p", "source", (0.5, -distance, 1), 1e-6, 1000, 1, (4e-15,), 0)
+    q = replace(p, id="q", cell="leg0", position=(-1, 0, 0.5))
+    slip = parcel_motion.get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    boxes = {
+        "source": ((0, -2, 1), (1, 1, 2)),
+        "outlet": ((0, 0, 0), (1, edge, 1)),
+    }
+    air = {"source": (0, speed, -1 + slip), "outlet": (0, outlet_speed, slip)}
+    x = -1.0
+    for i, (width, vx, vy) in enumerate(routes[legs]):
+        boxes[f"leg{i}"] = ((x, 0, 0), (x + width, 2, 1))
+        air[f"leg{i}"] = (vx, vy, slip)
+        x += width
+    cluster = _custom_cluster(trace, boxes)
+    start = MotionState(0.0, (p, q))
+    opts = dict(
+        air_velocity=air, boundaries={("outlet", 1, 1): "open"}, device=device
+    )
+    if restart:
+        checkpoint = advance_motion(
+            cluster, start, duration=0.75 / speed, capacity=1, **opts
+        )
+        checkpoint.save(tmp_path / "transfer.json")
+        start = MotionState.load(tmp_path / "transfer.json")
+        p, q = start.particles
+        assert q.cell == "leg1"
+        # Continuation only has the binary coordinates saved on disk.
+        launch = -Fraction(q.position[0]) / speed
+        y = Fraction(q.position[1])
+    else:
+        launch = y = Fraction(0)
+        for width, vx, vy in routes[legs]:
+            duration = Fraction(width) / Fraction(vx)
+            launch += duration
+            y += duration * Fraction(vy)
+        assert (launch, y) == (Fraction(1, speed), Fraction(2, speed))
+    entry = -Fraction(p.position[1]) / speed
+    departure = launch + (Fraction(edge) - y) / Fraction(outlet_speed)
+    if not restart:
+        assert (departure == entry) == (offset == 0)
+        assert (departure > entry) == (offset < 0)
+    opts["duration"] = float(entry) + 0.01
+    end = advance_motion(cluster, start, capacity=2, **opts)
+    # The y exit wins a tie with the z slide. Rounded timestamps alone
+    # cannot tell whether the outlet still holds q when p arrives.
+    order = [
+        e.particle
+        for e in end.events
+        if e.kind == "open" or e.destination == "outlet" and e.particle == "p"
+    ]
+    if departure > entry:
+        assert order == (["p"] if departure > opts["duration"] else ["p", "q"])
+        with pytest.raises(ValueError, match="destination capacity"):
+            advance_motion(cluster, start, capacity=1, **opts)
+        assert start.particles == (p, q)
+    else:
+        assert order == ["q", "p"]
+        assert advance_motion(cluster, start, capacity=1, **opts) == end
+
+
+@pytest.mark.parametrize("shelf", [False, True])
+@pytest.mark.parametrize("shift", [-1, 0, 1])
+def test_slide_alternating_transfer_axes(trace, device, shelf, shift):
+    """Follow x, y, x, y through four different winds before a z entry."""
+    # With a shelf, q first slides 1 m at 5 m/s while drifting in y.
+    # Otherwise its first ordinary transfer precedes any sliding contact.
+    delay = Fraction(1, 5) if shelf else Fraction(0)
+    first_y = delay + Fraction(1, 3)
+    second_x = (1 - first_y) / 5
+    third_y = 1 + 2 * (1 - second_x) / 7
+    departure = first_y + second_x + (1 - second_x) / 7 + (2 - third_y) / 3
+    # Use a binary distance and speed whose ratio is the exact exit time.
+    distance = departure.numerator / 256
+    speed = departure.denominator / 256
+    if shift:
+        speed = float(np.nextafter(speed, shift * np.inf))
+    entry = Fraction(distance) / Fraction(speed)
+    assert (entry == departure) == (shift == 0)
+    assert (entry < departure) == (shift > 0)
+    boxes = {
+        "a": ((-1, 0, 0), (0, 1, 1)),
+        "b": ((0, 0, 0), (1, 1, 1)),
+        "c": ((0, 1, 0), (1, 2, 1)),
+        "outlet": ((1, 1, 0), (2, 2, 1)),
+        "source": ((1, -distance, 1), (2, 2, 2)),
+    }
+    p = Particle(
+        "p", "source", (1.5, 1 - distance, 1.375), 1e-6, 1000, 1, (4e-15,), 0
+    )
+    q = replace(p, id="q", cell="a", position=(-1, 0, 0.5))
+    slip = parcel_motion.get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    air = {
+        "a": (3, 1, -1 + slip),
+        "b": (1, 5, slip),
+        "c": (7, 2, slip),
+        "outlet": (0, 3, slip),
+        "source": (0, speed, -1 + slip),
+    }
+    if shelf:
+        boxes["shelf"] = ((-2, 0, 1), (0, 1, 2))
+        q = replace(q, cell="shelf", position=(-2, 0, 1))
+        air["shelf"] = (5, 1, -1 + slip)
+    cluster = _custom_cluster(trace, boxes)
+    start = MotionState(0.0, (p, q))
+    opts = dict(
+        duration=float(entry) + 0.02,
+        air_velocity=air,
+        boundaries={("outlet", 1, 1): "open"},
+        device=device,
+    )
+    free = advance_motion(cluster, start, capacity=2, **opts)
+    path = [
+        e.destination
+        for e in free.events
+        if e.particle == "q" and e.kind == "cross"
+    ]
+    assert path == (["a"] if shelf else []) + ["b", "c", "outlet"]
+    order = [e.particle for e in free.events[-2:]]
+    if entry < departure:
+        assert order == ["p", "q"]
+        with pytest.raises(ValueError, match="destination capacity"):
+            advance_motion(cluster, start, capacity=1, **opts)
+        assert not start.events
+    else:
+        assert order == ["q", "p"]
+        assert advance_motion(cluster, start, capacity=1, **opts) == free

@@ -252,20 +252,18 @@ def _patch_interval(x, velocity, axis, lo, hi):
     return enter, leave
 
 
-def _first_opening(x, velocity, walls, now, finish, origin):
+def _first_opening(velocity, walls, finish, origin):
     """Find the first intersection of a slide with a positive-area patch."""
     # A rounded time comparison can both invent and lose corner contacts.
     # Keep the exact time through comparison with other arrivals. Round
     # the contact point only after selecting the time, axis and destination.
     epoch, initial = origin
-    current = Fraction(now)
+    current = Fraction(max(epoch))
     drift = tuple(map(Fraction, velocity))
     # A perpendicular retain fixes a new coordinate on its wall but does
     # not restart the other components at rounded intermediate positions.
     start = tuple(
         Fraction(initial[a]) + drift[a] * (current - Fraction(epoch[a]))
-        if drift[a]
-        else Fraction(x[a])
         for a in range(3)
     )
     first = None
@@ -293,9 +291,7 @@ def _first_opening(x, velocity, walls, now, finish, origin):
     return arrival, axis, dst, point
 
 
-def _plan_slides(
-    keys, live, positions, v, blocked, patches, openings, now, finish, origins
-):
+def _plan_slides(keys, live, v, blocked, patches, openings, finish, origins):
     """Keep each slide's hit or miss through other particles' events."""
     contacts = []
     for i, k in enumerate(keys):
@@ -308,26 +304,44 @@ def _plan_slides(
                 if wall in patches:
                     walls.append((axis, patches[wall]))
         if walls and k not in openings:
-            openings[k] = _first_opening(
-                positions[k], v[i], walls, now, finish, origins[k]
-            )
+            openings[k] = _first_opening(v[i], walls, finish, origins[k])
         if openings.get(k) is not None:
             time, axis, dst, _ = openings[k]
             contacts.append((time, i, axis, dst))
     return contacts
 
 
+def _face_time(origin, axis, face, speed):
+    """Time an ordinary hit from the private start of this axis."""
+    epoch, point = origin
+    distance = Fraction(face) - Fraction(point[axis])
+    return Fraction(epoch[axis]) + distance / Fraction(speed)
+
+
+def _remaining_times(times, origins, keys, instant, bounds, velocity):
+    """Keep an inexact device coordinate from hiding an earlier arrival."""
+    elapsed = float(instant) - np.array(
+        [origins[k][0] for k in keys], dtype=float
+    )
+    remaining = np.maximum(0, times - elapsed)
+    # Dividing a one-spacing position error by a small speed can put the
+    # true arrival outside the candidate batch. Correct these inputs
+    # before selecting the batch, including after the last slide.
+    for i, k in enumerate(keys):
+        for a, x in enumerate(origins[k][1]):
+            speed = velocity[i, a]
+            if speed and isinstance(x, Fraction) and x != float(x):
+                face = bounds[i, int(speed > 0), a]
+                arrival = _face_time(origins[k], a, face, speed)
+                delay = max(0, arrival - Fraction(instant))
+                remaining[i, a] = (
+                    delay if delay <= np.finfo(float).max else np.inf
+                )
+    return remaining
+
+
 def _merge_arrivals(
-    contacts,
-    hits,
-    next_time,
-    keys,
-    live,
-    origins,
-    bounds,
-    v,
-    deferred,
-    launches,
+    contacts, hits, next_time, keys, live, origins, bounds, v, deferred
 ):
     """Compare competing slides and outer faces before rounding their times."""
     candidates = [(time, i, axis) for time, i, axis, _ in contacts]
@@ -350,14 +364,9 @@ def _merge_arrivals(
         latest = -np.inf
         for i, axis in hits:
             key = keys[i]
-            start, x = origins[key]
             speed = v[i, axis]
             face = bounds[i, int(speed > 0), axis]
-            distance = Fraction(face) - Fraction(x[axis])
-            arrival = Fraction(start[axis]) + distance / Fraction(speed)
-            # A batch shares its reported time, but each transfer starts
-            # the next flight at its own hit, including deferred departures.
-            launches[key, axis] = arrival
+            arrival = _face_time(origins[key], axis, face, speed)
             latest = max(latest, arrival)
             entry = entries.get(live[key].cell, np.inf)
             candidates.append((arrival, i, axis))
@@ -394,7 +403,6 @@ def _advance_to_face(
     contacts=(),
     origins=None,
     deferred=None,
-    launches=None,
 ):
     # Round for Warp only. The next flight can be shorter than the error
     # in its rounded start time, even though its duration is positive.
@@ -405,8 +413,10 @@ def _advance_to_face(
     # competing exit outside the tie window. Time both flights from their
     # own origins, then subtract the time already spent travelling.
     start = pos
-    if contacts:
-        start = wp.array(np.stack([origins[k][1] for k in keys]), **opts)
+    if origins is not None:
+        start = wp.array(
+            np.array([origins[k][1] for k in keys], dtype=float), **opts
+        )
     vel = wp.array(v, **opts)
     bounds = np.stack([boxes[live[k].cell] for k in keys])
     times = wp.empty(v.shape, **opts)
@@ -424,9 +434,10 @@ def _advance_to_face(
         device=device,
     )
     arrivals_host = times.numpy()
-    if contacts:
-        elapsed = now - np.array([origins[k][0] for k in keys], dtype=float)
-        arrivals_host = np.maximum(0, arrivals_host - elapsed)
+    if origins is not None:
+        arrivals_host = _remaining_times(
+            arrivals_host, origins, keys, instant, bounds, v
+        )
     first = float(arrivals_host.min())
     remaining = finish - now
     tol = 16 * np.spacing(max(abs(now), abs(finish), 1.0))
@@ -451,7 +462,6 @@ def _advance_to_face(
             bounds,
             v,
             deferred,
-            launches,
         )
         if when is not None:
             exact_hits = {(i, axis) for i, axis in hits}
@@ -532,16 +542,16 @@ def _update_wall_contacts(
 def _transfer_position(x, axis, velocity, origin, instant, bounds):
     """Start the next comparison at the particle's own transfer point."""
     epoch, initial = origin
-    point = x.copy()
+    point = list(x)
     for a in range(3):
-        if a != axis and velocity[a]:
+        if a != axis:
             coordinate = Fraction(initial[a]) + Fraction(velocity[a]) * (
                 instant - Fraction(epoch[a])
             )
             # Preserve the destination chosen at the ordinary batch time.
             # A crossing on another patch cannot move this origin outside.
             if bounds[0, a] <= coordinate <= bounds[1, a]:
-                point[a] = float(coordinate)
+                point[a] = coordinate
     return point
 
 
@@ -565,17 +575,18 @@ def _cross_faces(
     openings=None,
     origins=None,
     deferred=None,
-    launches=None,
 ):
     # Process one axis at a time. Re-locate corner hits in the new cell.
-    batch_time = now
     now = float(now)
     axis = min(a for _, a in hits)
     pending = []
-    origins = {} if origins is None else origins
+    origins = (
+        {k: ([now] * 3, list(x)) for k, x in positions.items()}
+        if origins is None
+        else origins
+    )
     next_occupancy = occupancy.copy()
     deferred = {} if deferred is None else deferred
-    launches = {} if launches is None else launches
     work = [(i, a) for i, a in hits if a == axis]
     while work:
         i, a = work.pop()
@@ -586,6 +597,10 @@ def _cross_faces(
         opening = openings.pop(k, None) if openings is not None else None
         x = positions[k]
         x[a] = boxes[p.cell][int(sign > 0), a]
+        # Keep each hit's own time even before a slide becomes active.
+        instant = (
+            _face_time(origins[k], a, x[a], v[i, a]) if v[i, a] else opening[0]
+        )
         dst, face, kind = _face_rule(
             cluster, p.cell, a, sign, x, boxes, policies, opening
         )
@@ -597,16 +612,15 @@ def _cross_faces(
                 # each list once bounds the work even for cyclic exchanges.
                 work.extend((j, a) for j in deferred.pop((dst, a), ()))
         record = replace(p, position=tuple(x + mesh * now))
-        pending.append((k, a, dst, face, kind, record, sign, i))
+        pending.append((k, a, dst, face, kind, record, sign, i, instant))
     if any(n > limits[k] for k, n in next_occupancy.items()):
         raise ValueError("destination capacity exhausted before crossing")
     occupancy = next_occupancy
-    for k, a, dst, face, kind, record, sign, i in sorted(pending):
+    for k, a, dst, face, kind, record, sign, i, instant in sorted(pending):
         events.append(Crossing(now, k, record.cell, dst, a, kind, record))
         if dst is None:
             del live[k]
         else:
-            instant = launches.get((k, a), batch_time)
             live[k] = replace(record, cell=dst)
             if kind == "periodic":
                 positions[k][a] = face
@@ -614,13 +628,11 @@ def _cross_faces(
             # continue from their original coordinates in the same cell.
             if kind == "retain":
                 blocked[k, a] = sign
+                epoch, initial = origins[k]
+                epoch[a], initial[a] = instant, positions[k][a]
             else:
-                point = (
-                    _transfer_position(
-                        positions[k], a, v[i], origins[k], instant, boxes[dst]
-                    )
-                    if (k, a) in launches
-                    else positions[k].copy()
+                point = _transfer_position(
+                    positions[k], a, v[i], origins[k], instant, boxes[dst]
                 )
                 origins[k] = [instant] * 3, point
             relative = _relative_velocity(velocity[dst], mesh, speed[k])
@@ -801,10 +813,11 @@ def advance_motion(
     blocked = _retained_contacts(state.retained, live, velocity, mesh, speed)
     patches = _wall_patches(cluster, boxes)
     openings = {}
-    # Keep one start per axis. Each exact flight adds a binary distance
-    # divided by a fixed cell speed. Repeated visits cannot add new odd
-    # denominator factors beyond those in the finite set of speeds.
-    origins = {k: ([now] * 3, x) for k, x in positions.items()}
+    # Keep only the current start per axis. Changing crossing axes can
+    # increase the bit length of the ratios with each transfer. They
+    # stay private to this call and never enter the float64 checkpoint.
+    origins = {k: ([now] * 3, list(x)) for k, x in positions.items()}
+    track_flights = False
     # Accepted right-endpoint crossings update cell membership before restart.
     while live:
         keys = sorted(live)
@@ -817,17 +830,15 @@ def advance_motion(
         contacts = _plan_slides(
             keys,
             live,
-            positions,
             v,
             blocked,
             patches,
             openings,
-            now,
             finish,
             origins,
         )
         deferred = {}
-        launches = {}
+        track_flights = track_flights or bool(contacts)
         now, hits = _advance_to_face(
             keys,
             live,
@@ -839,9 +850,8 @@ def advance_motion(
             opts,
             device,
             contacts,
-            origins,
+            origins if track_flights else None,
             deferred,
-            launches,
         )
         if not hits:
             break
@@ -865,7 +875,6 @@ def advance_motion(
             openings,
             origins,
             deferred,
-            launches,
         )
     result = MotionState(
         finish,

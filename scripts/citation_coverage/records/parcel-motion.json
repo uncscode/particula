@@ -205,6 +205,7 @@
         "_patch_interval": {"status": "reviewed", "reason": "Intersect the two tangential time intervals for each shared patch."},
         "float": {"status": "reviewed", "reason": "Return positions and time in the trajectory precision."},
         "map": {"status": "reviewed", "reason": "Convert binary inputs to exact fractions."},
+        "max": {"status": "reviewed", "reason": "Start the slide at the particle's most recent contact."},
         "np.array": {"status": "reviewed", "reason": "Construct the crossing point."},
         "np.finfo": {"status": "reviewed", "reason": "Reject arrivals beyond the finite time range before conversion."},
         "range": {"status": "reviewed", "reason": "Select spatial coordinates."},
@@ -225,12 +226,37 @@
         "walls.append": {"status": "reviewed", "reason": "Collect the patches for the current wall."}
       }
     },
+    "_face_time": {
+      "decisions": [
+        {"branch": "event handling", "status": "unresolved", "reason": "Calculate a face arrival from the current flight origin without intermediate rounding."}
+      ],
+      "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Use exact ratios for the current distance, velocity and start time."}
+      }
+    },
+    "_remaining_times": {
+      "decisions": [
+        {"branch": "event handling", "status": "unresolved", "reason": "Keep arrival candidates whose transfer coordinates cannot be represented in device precision."}
+      ],
+      "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Measure time remaining from the selected instant."},
+        "_face_time": {"status": "reviewed", "reason": "Recompute a face hit from the exact transfer coordinate."},
+        "enumerate": {"status": "reviewed", "reason": "Match the device rows and axes."},
+        "float": {"status": "reviewed", "reason": "Check coordinate representation in device precision."},
+        "int": {"status": "reviewed", "reason": "Select the face in the direction of motion."},
+        "isinstance": {"status": "reviewed", "reason": "Identify coordinates carried as exact ratios."},
+        "max": {"status": "reviewed", "reason": "Clamp the remaining time at zero."},
+        "np.array": {"status": "reviewed", "reason": "Collect the starts of the current flights."},
+        "np.finfo": {"status": "reviewed", "reason": "Check finite time range before conversion."},
+        "np.maximum": {"status": "reviewed", "reason": "Clamp the remaining device times at zero."}
+      }
+    },
     "_merge_arrivals": {
       "decisions": [
         {"branch": "event handling", "status": "unresolved", "reason": "Compare competing opening and outer face arrivals before reserving cell capacity."}
       ],
       "calls": {
-        "Fraction": {"status": "reviewed", "reason": "Compare flight times using exact ratios of the binary inputs."},
+        "_face_time": {"status": "reviewed", "reason": "Compare flight times using exact ratios of the binary inputs."},
         "candidates.append": {"status": "reviewed", "reason": "Include the recomputed outer face arrival."},
         "deferred.setdefault": {"status": "reviewed", "reason": "Index eligible departures by source cell and axis."},
         "deferred.setdefault((cell, axis), []).append": {"status": "reviewed", "reason": "Offer a departure only to transfers reaching its cell in this transaction."},
@@ -250,6 +276,7 @@
       ],
       "calls": {
         "_merge_arrivals": {"status": "reviewed", "reason": "Reconcile scheduled sliding and device outer face arrivals."},
+        "_remaining_times": {"status": "reviewed", "reason": "Resolve candidate travel times before selecting the next batch."},
         "abs": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "arrivals_host.min": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "float": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
@@ -259,9 +286,8 @@
         "min": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "np.argwhere": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "np.argwhere(arrivals_host <= first + tol).tolist": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
-        "np.array": {"status": "reviewed", "reason": "Collect time elapsed since each axis began moving."},
+        "np.array": {"status": "reviewed", "reason": "Convert the private coordinates to the device precision."},
         "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
-        "np.maximum": {"status": "reviewed", "reason": "Clamp remaining travel times to zero at an arrival."},
         "np.spacing": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "np.stack": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "out.numpy": {"status": "reviewed", "reason": "Warp storage, readback or tape setup."},
@@ -300,9 +326,8 @@
       ],
       "calls": {
         "Fraction": {"status": "reviewed", "reason": "Reconstruct motion from the unchanged axis origin and velocity."},
-        "float": {"status": "reviewed", "reason": "Store the next flight position in trajectory precision."},
-        "range": {"status": "reviewed", "reason": "Select moving tangential coordinates."},
-        "x.copy": {"status": "reviewed", "reason": "Keep the reported batch position and transferred normal coordinate."}
+        "list": {"status": "reviewed", "reason": "Store exact transverse positions alongside the transferred normal coordinate."},
+        "range": {"status": "reviewed", "reason": "Select tangential coordinates, including stationary ones."}
       }
     },
     "_cross_faces": {
@@ -314,13 +339,14 @@
         "ValueError": {"status": "reviewed", "reason": "Signal invalid input or an inadmissible calculation."},
         "_face_rule": {"status": "reviewed", "reason": "Delegate to _face_rule under the enclosing branch decision."},
         "_relative_velocity": {"status": "reviewed", "reason": "Delegate to _relative_velocity under the enclosing branch decision."},
+        "_face_time": {"status": "reviewed", "reason": "Preserve the individual time of a grouped transfer."},
         "_update_wall_contacts": {"status": "reviewed", "reason": "Delegate to _update_wall_contacts under the enclosing branch decision."},
         "_transfer_position": {"status": "reviewed", "reason": "Compute the origin for an ordinary transfer during a slide."},
         "any": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "blocked.pop": {"status": "reviewed", "reason": "Release the sliding contact and recover its outward sign."},
         "deferred.pop": {"status": "reviewed", "reason": "Consume each destination's eligible departures at most once."},
         "events.append": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
-        "launches.get": {"status": "reviewed", "reason": "Use the particle's own hit time for the next flight in a grouped batch."},
+        "list": {"status": "reviewed", "reason": "Initialize private flight coordinates when called directly."},
         "int": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "min": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "next_occupancy.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
@@ -329,7 +355,7 @@
         "openings.pop": {"status": "reviewed", "reason": "Invalidate the schedule only for the particle undergoing a crossing."},
         "origins.get": {"status": "reviewed", "reason": "Reset the start of an axis released from a retained contact."},
         "pending.append": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
-        "positions[k].copy": {"status": "reviewed", "reason": "Save the mesh-relative start of the next straight flight."},
+        "positions.items": {"status": "reviewed", "reason": "Initialize each particle's flight when called directly."},
         "replace": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
         "sorted": {"status": "reviewed", "reason": "Record the completed exchange in stable particle order."},
         "tuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
@@ -417,6 +443,7 @@
         "_retained_contacts": {"status": "reviewed", "reason": "Delegate to _retained_contacts under the enclosing branch decision."},
         "_vector": {"status": "reviewed", "reason": "Delegate to _vector under the enclosing branch decision."},
         "_wall_patches": {"status": "reviewed", "reason": "Index openings by oriented face."},
+        "bool": {"status": "reviewed", "reason": "Retain flight timing after an opening competes with ordinary arrivals."},
         "blocked.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "cluster.bounds.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "dict": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
