@@ -1490,3 +1490,100 @@ def test_slide_capacity_checks_other_departure_axes(
         else:
             assert times["q"] < times["p"]
             assert advance_motion(cluster, start, capacity=1, **opts) == free
+
+
+@pytest.mark.parametrize("occupied", [False, True])
+@pytest.mark.parametrize("vx", [1, -1])
+def test_distant_slide_preserves_ordinary_patch_contact(
+    trace, device, occupied, vx
+):
+    """A slide in another room cannot move an exit across a patch rim."""
+    edge = 0.6 - vx * 5e-16
+    cluster = _custom_cluster(
+        trace,
+        {
+            "source": ((-1, -1, 0), (1, -0.2, 1)),
+            "outlet": ((0.2, -0.2, 0), (1, 0.2, 1)),
+            "far": ((0.2, 2, 0), (1, 3, 1)),
+            "patch": ((edge, 3, 0), (1, 4, 1)),
+        },
+    )
+    p = Particle("p", "source", (-0.1, -0.2, 0.5), 1e-6, 1000, 1, (4e-15,), 0)
+    q = replace(p, id="q", cell="outlet", position=(0.5, -0.1, 0.5))
+    u = replace(
+        p, id="u", cell="far", position=(0.6 - vx * 0.1, 2.7 + 3e-15, 0.5)
+    )
+    s = replace(p, id="s", cell="patch", position=(0.8, 3.5, 0.5))
+    opts = dict(
+        duration=0.15,
+        air_velocity={
+            "source": (3, 1, 0),
+            "outlet": (0, 3, 0),
+            "far": (vx, 3, 0),
+            "patch": (0, 0, 0),
+        },
+        boundaries={("outlet", 1, 1): "open", ("far", 1, 1): "open"},
+        device=device,
+    )
+    when = (Fraction(3) - Fraction(u.position[1])) / 3
+    enters = Fraction(u.position[0]) + vx * when >= Fraction(edge)
+    assert enters == (vx < 0)
+    pair = (q, u, s) if occupied else (q, u)
+    for particles in (pair, (p, *pair)):
+        start = MotionState(0.0, particles)
+        if occupied and enters:
+            with pytest.raises(ValueError, match="destination capacity"):
+                advance_motion(cluster, start, capacity=1, **opts)
+            assert start == MotionState(0.0, particles)
+        end = advance_motion(
+            cluster, start, capacity=2 if occupied and enters else 1, **opts
+        )
+        (event,) = [e for e in end.events if e.particle == "u"]
+        assert event.time == float(when) < 0.1
+        assert event.record.position[0] == float(
+            Fraction(u.position[0]) + vx * when
+        )
+        assert event.kind == ("cross" if enters else "open")
+        if p in particles:
+            assert [(e.particle, e.time) for e in end.events[-2:]] == [
+                ("p", 0.1),
+                ("q", 0.1),
+            ]
+
+
+def test_slide_near_periodic_capacity_cycle(trace, device):
+    """A downstream wrap back into the first cell reserves each slot once."""
+    cluster = _custom_cluster(
+        trace,
+        {
+            "source": ((-1, -1, 0), (1, -0.2, 1)),
+            "outlet": ((0.2, -0.2, 0), (1, 0.2, 1)),
+            "lower": ((2, -1, 0), (3, 0, 1)),
+            "upper": ((2, 0, 0), (3, 1, 1)),
+        },
+    )
+    p = Particle("p", "source", (-0.1, -0.2, 0.5), 1e-6, 1000, 1, (4e-15,), 0)
+    lower = replace(p, id="b", cell="lower", position=(2.5, -0.3 + 1e-15, 0.5))
+    upper = replace(p, id="a", cell="upper", position=(2.5, 0.7 - 1e-15, 0.5))
+    end = advance_motion(
+        cluster,
+        MotionState(0.0, (p, lower, upper)),
+        duration=0.15,
+        air_velocity={
+            "source": (3, 1, 0),
+            "outlet": (0, 0, 0),
+            "lower": (0, 3, 0),
+            "upper": (0, 3, 0),
+        },
+        boundaries={("upper", 1, 1): "periodic"},
+        capacity=1,
+        device=device,
+    )
+    when = -lower.position[1] / 3
+    assert [
+        (e.time, e.particle, e.kind, e.destination) for e in end.events[1:]
+    ] == [
+        (when, "a", "periodic", "lower"),
+        (when, "b", "cross", "upper"),
+        (0.1, "p", "cross", "outlet"),
+    ]

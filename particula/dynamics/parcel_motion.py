@@ -317,33 +317,8 @@ def _plan_slides(
     return contacts
 
 
-def _reservation_batches(ordinary, bounds):
-    """Split a Warp batch only where a slot transfer is impossible."""
-    # Both shared and periodic faces need positive overlap along *both*
-    # tangents. A gap in either projection separates independent batches.
-    # Sweeping sorted intervals keeps chains together without predicting
-    # their destinations or searching all pairs of particles.
-    for axis, group in ordinary.items():
-        batches = [group]
-        for tangent in range(3):
-            if axis == tangent:
-                continue
-            previous, batches = batches, []
-            for batch in previous:
-                right = -np.inf
-                for hit in sorted(
-                    batch, key=lambda h: bounds[h[1], 0, tangent]
-                ):
-                    lo, hi = bounds[hit[1], :, tangent]
-                    if lo >= right:
-                        batches.append([])
-                    batches[-1].append(hit)
-                    right = max(right, hi)
-        yield from batches
-
-
 def _merge_arrivals(
-    contacts, hits, next_time, tol, keys, live, origins, bounds, v
+    contacts, hits, next_time, tol, keys, live, origins, bounds, v, deferred
 ):
     """Compare competing slides and outer faces before rounding their times."""
     candidates = [(time, i, axis) for time, i, axis, _ in contacts]
@@ -354,12 +329,12 @@ def _merge_arrivals(
         # flight, including across intermediate events for other particles.
         # Protect each receiving cell, including when a different slide
         # happens to be the next event on the global clock.
-        sliders = {i for _, i, _, _ in contacts}
+        slides = {i: time for time, i, _, _ in contacts}
         entries = {}
         # Capacity belongs to the cell, regardless of the exit axis.
         for time, _, _, dst in contacts:
             entries[dst] = min(time, entries.get(dst, time))
-        ordinary = {}
+        ordinary = []
         latest = -np.inf
         for i, axis in hits:
             key = keys[i]
@@ -370,27 +345,22 @@ def _merge_arrivals(
             arrival = Fraction(start[axis]) + distance / Fraction(speed)
             latest = max(latest, arrival)
             entry = entries.get(live[key].cell, np.inf)
-            # A later departure cannot free a slot for this slide, even
-            # when a different hit would pull it into an earlier batch.
-            if i in sliders or (arrival > first and arrival >= entry):
-                candidates.append((arrival, i, axis))
-            else:
-                ordinary.setdefault(axis, []).append((arrival, i, axis))
+            candidates.append((arrival, i, axis))
+            # Only an ordinary hit preceding both the next entry and its
+            # own planned slide may supply a slot to another ordinary hit.
+            if arrival < entry and arrival < slides.get(i, np.inf):
+                ordinary.append((arrival, i, axis))
         # No part of the original batch competes with a strictly later
         # slide. Preserve Warp's timestamp and reservation exactly.
         if latest < first and next_time < float(first):
             return next_time, hits
-        for batch in _reservation_batches(ordinary, bounds):
-            when = min(batch)[0]
-            # Preserve the exact tie even if a downstream slot opens a
-            # few ulps before the departure that admits the slider.
-            if any(
-                time == first == entries.get(live[keys[i]].cell)
-                for time, i, _ in batch
-            ):
-                when = first
-            candidates.extend((when, i, axis) for _, i, axis in batch)
         first = min(candidates)[0]
+        # Only a transfer actually reaching this cell can need its slot.
+        # Rebuild this index after every accepted axis.
+        for time, i, axis in ordinary:
+            if time > first:
+                cell = live[keys[i]].cell
+                deferred.setdefault((cell, axis), []).append(i)
     elif hits and next_time < first:
         return next_time, hits
     return float(first), sorted(
@@ -410,6 +380,7 @@ def _advance_to_face(
     device,
     contacts=(),
     origins=None,
+    deferred=None,
 ):
     pos = wp.array(np.stack([positions[k] for k in keys]), **opts)
     # Rounding an intermediate position at a large coordinate can shift a
@@ -448,9 +419,19 @@ def _advance_to_face(
         h = min(first, remaining)
         hits = np.argwhere(arrivals_host <= first + tol).tolist()
     next_time = finish if h == remaining else now + h
+    outer_hits = hits
     if contacts:
         when, hits = _merge_arrivals(
-            contacts, hits, next_time, tol, keys, live, origins, bounds, v
+            contacts,
+            hits,
+            next_time,
+            tol,
+            keys,
+            live,
+            origins,
+            bounds,
+            v,
+            deferred,
         )
         if when != next_time:
             next_time = max(now, min(finish, when))
@@ -460,7 +441,7 @@ def _advance_to_face(
     positions.update(zip(keys, out.numpy(), strict=True))
     # A simultaneous hit can round past the source rim before the first
     # axis is resolved. Bound only overshoot, leaving near hits inside.
-    for i, axis in hits:
+    for i, axis in outer_hits:
         x = positions[keys[i]]
         if v[i, axis] > 0:
             x[axis] = min(x[axis], bounds[i, 1, axis])
@@ -542,13 +523,17 @@ def _cross_faces(
     speed,
     openings=None,
     origins=None,
+    deferred=None,
 ):
     # Process one axis at a time. Re-locate corner hits in the new cell.
     axis = min(a for _, a in hits)
     pending = []
     origins = {} if origins is None else origins
     next_occupancy = occupancy.copy()
-    for i, a in ((i, a) for i, a in hits if a == axis):
+    deferred = {} if deferred is None else deferred
+    work = [(i, a) for i, a in hits if a == axis]
+    while work:
+        i, a = work.pop()
         k = keys[i]
         p = live[k]
         sign = blocked.pop((k, a), 1 if v[i, a] > 0 else -1)
@@ -563,12 +548,15 @@ def _cross_faces(
             next_occupancy[p.cell] -= 1
             if dst is not None:
                 next_occupancy[dst] += 1
+                # Follow actual shared or periodic destinations. Popping
+                # each list once bounds the work even for cyclic exchanges.
+                work.extend((j, a) for j in deferred.pop((dst, a), ()))
         record = replace(p, position=tuple(x + mesh * now))
         pending.append((k, a, dst, face, kind, record, sign))
     if any(n > limits[k] for k, n in next_occupancy.items()):
         raise ValueError("destination capacity exhausted before crossing")
     occupancy = next_occupancy
-    for k, a, dst, face, kind, record, sign in pending:
+    for k, a, dst, face, kind, record, sign in sorted(pending):
         events.append(Crossing(now, k, record.cell, dst, a, kind, record))
         if dst is None:
             del live[k]
@@ -784,6 +772,7 @@ def advance_motion(
             finish,
             origins,
         )
+        deferred = {}
         now, hits = _advance_to_face(
             keys,
             live,
@@ -796,6 +785,7 @@ def advance_motion(
             device,
             contacts,
             origins,
+            deferred,
         )
         if not hits:
             break
@@ -818,6 +808,7 @@ def advance_motion(
             speed,
             openings,
             origins,
+            deferred,
         )
     result = MotionState(
         finish,

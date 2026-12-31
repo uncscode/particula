@@ -225,37 +225,23 @@
         "walls.append": {"status": "reviewed", "reason": "Collect the patches for the current wall."}
       }
     },
-    "_reservation_batches": {
-      "decisions": [
-        {"branch": "event handling", "status": "unresolved", "reason": "Keep possible transfers within one ordinary capacity transaction when comparing against a slide."}
-      ],
-      "calls": {
-        "batches.append": {"status": "reviewed", "reason": "Start an independent batch at a gap in the tangential projection."},
-        "batches[-1].append": {"status": "reviewed", "reason": "Keep arrivals linked by overlapping intervals together."},
-        "max": {"status": "reviewed", "reason": "Extend the running interval through the farthest upper bound."},
-        "ordinary.items": {"status": "reviewed", "reason": "Process reservations on each axis separately."},
-        "range": {"status": "reviewed", "reason": "Select the two tangential coordinates."},
-        "sorted": {"status": "reviewed", "reason": "Sweep intervals by increasing lower coordinate."}
-      }
-    },
     "_merge_arrivals": {
       "decisions": [
         {"branch": "event handling", "status": "unresolved", "reason": "Compare competing opening and outer face arrivals before reserving cell capacity."}
       ],
       "calls": {
         "Fraction": {"status": "reviewed", "reason": "Compare flight times using exact ratios of the binary inputs."},
-        "_reservation_batches": {"status": "reviewed", "reason": "Preserve same-axis capacity exchanges across shared or periodic patches."},
         "abs": {"status": "reviewed", "reason": "Identify arrivals within the existing rounding window."},
-        "any": {"status": "reviewed", "reason": "Identify a departure that coincides with a slide into its cell."},
         "candidates.append": {"status": "reviewed", "reason": "Include the recomputed outer face arrival."},
-        "candidates.extend": {"status": "reviewed", "reason": "Preserve the ordinary arrival batch outside competing slide events."},
+        "deferred.setdefault": {"status": "reviewed", "reason": "Index eligible departures by source cell and axis."},
+        "deferred.setdefault((cell, axis), []).append": {"status": "reviewed", "reason": "Offer a departure only to transfers reaching its cell in this transaction."},
         "entries.get": {"status": "reviewed", "reason": "Compare departures on all axes against the first slide into each receiving cell."},
         "float": {"status": "reviewed", "reason": "Convert between device times and exact comparison inputs."},
         "int": {"status": "reviewed", "reason": "Select the outward face."},
         "max": {"status": "reviewed", "reason": "Check whether the entire batch precedes the slide."},
         "min": {"status": "reviewed", "reason": "Find the earliest candidate."},
-        "ordinary.setdefault": {"status": "reviewed", "reason": "Collect ordinary arrivals by axis."},
-        "ordinary.setdefault(axis, []).append": {"status": "reviewed", "reason": "Add a face arrival to its axis batch."},
+        "ordinary.append": {"status": "reviewed", "reason": "Collect face arrivals preceding any competing slide."},
+        "slides.get": {"status": "reviewed", "reason": "Exclude events that would preempt the particle's own opening."},
         "sorted": {"status": "reviewed", "reason": "Restore stable particle and axis order for simultaneous events."}
       }
     },
@@ -319,6 +305,7 @@
         "_update_wall_contacts": {"status": "reviewed", "reason": "Delegate to _update_wall_contacts under the enclosing branch decision."},
         "any": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "blocked.pop": {"status": "reviewed", "reason": "Release the sliding contact and recover its outward sign."},
+        "deferred.pop": {"status": "reviewed", "reason": "Consume each destination's eligible departures at most once."},
         "events.append": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "int": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "min": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
@@ -330,7 +317,10 @@
         "pending.append": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "positions[k].copy": {"status": "reviewed", "reason": "Save the mesh-relative start of the next straight flight."},
         "replace": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
-        "tuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
+        "sorted": {"status": "reviewed", "reason": "Record the completed exchange in stable particle order."},
+        "tuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "work.extend": {"status": "reviewed", "reason": "Follow actual shared or periodic destinations within the same axis batch."},
+        "work.pop": {"status": "reviewed", "reason": "Process one pending transfer."}
       }
     },
     "_boundary_rules": {
