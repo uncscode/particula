@@ -1075,6 +1075,11 @@ def test_slide_capacity_uses_physical_arrival_order(
         if offset == 0:
             assert times["q"] == times["p"]
             assert [e.particle for e in full.events[-2:]] == ["p", "q"]
+            # The rounded device arrival is just past the endpoint.
+            endpoint = advance_motion(
+                cluster, start, capacity=1, **{**opts, "duration": 0.1}
+            )
+            assert endpoint.events == full.events
         else:
             assert times["q"] < times["p"]
 
@@ -2234,3 +2239,115 @@ def test_slide_remaining_time_across_zero(
     assert [(e.time, e.particle, e.kind) for e in end.events] == sorted(
         expected
     )
+
+
+@pytest.mark.parametrize("face", [1.0, 100.0])
+@pytest.mark.parametrize("restart", [False, True])
+@pytest.mark.parametrize("intervene", [False, True])
+def test_slide_from_negative_epoch(trace, device, face, restart, intervene):
+    """The outlet flight starts one second after a large negative epoch."""
+    width = 1e16
+    cluster = _custom_cluster(
+        trace,
+        {
+            "room": ((0, -width - 2, 0), (1, 2, 1)),
+            "outlet": ((1, -width, 0), (2, face, 1)),
+            "other": ((0, 101, 0), (64, 102, 1)),
+        },
+    )
+    p = Particle("p", "room", (1, -width - 2, 0.5), 1e-6, 1000, 1, (4e-15,), 0)
+    q = replace(p, id="q", cell="other", position=(0, 101.5, 0.5))
+    slip = parcel_motion.get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    opts = dict(
+        air_velocity={
+            "room": (1, 2, slip),
+            "outlet": (0, 1, slip),
+            "other": (1, 0, slip),
+        },
+        boundaries={("outlet", 1, 1): "open", ("other", 0, 1): "open"},
+        capacity=1,
+        device=device,
+    )
+    state = MotionState(-width, (p, q) if intervene else (p,))
+    # Reach y = -width after one second. In the outlet y(t) = t - 1.
+    if restart:
+        state = advance_motion(cluster, state, duration=width, **opts)
+        assert state.time == 0
+        assert state.particles == (
+            replace(p, cell="outlet", position=(1, -1, 0.5)),
+        )
+    end = advance_motion(
+        cluster, state, duration=(face + 1 if restart else width + 102), **opts
+    )
+    assert not end.particles
+    expected = [(-width, "retain"), (-width, "cross")]
+    if intervene:
+        expected.append((-width + 64, "open"))
+    expected.append((face + 1, "open"))
+    assert [(e.time, e.kind) for e in end.events] == expected
+
+
+@pytest.mark.parametrize("face", [-5e-17, 0.0, 5e-17, 5e-14])
+@pytest.mark.parametrize("finish", [0.0, 1.0])
+def test_slide_before_zero_preserves_exit(trace, device, face, finish):
+    """Rounding the delay from t = -1 can erase a small absolute exit time."""
+    width = 1000.0
+    cluster = _custom_cluster(
+        trace,
+        {
+            "room": ((0, -width, 0), (1, 2, 1)),
+            "outlet": ((1, -1, 0), (2, 1, 1)),
+            "other": ((-width, 3, 0), (face, 4, 1)),
+        },
+    )
+    p = Particle("p", "room", (1, -width, 0.5), 1e-6, 1000, 1, (4e-15,), 0)
+    q = replace(p, id="q", cell="other", position=(-width, 3.5, 0.5))
+    slip = parcel_motion.get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    end = advance_motion(
+        cluster,
+        MotionState(-width, (p, q)),
+        duration=width + finish,
+        air_velocity={
+            "room": (1, 1, slip),
+            "outlet": (0, 0, slip),
+            "other": (1, 0, slip),
+        },
+        boundaries={("other", 0, 1): "open"},
+        capacity=1,
+        device=device,
+    )
+    expected = [(-width, "retain"), (-1, "cross")]
+    live = [replace(p, cell="outlet", position=(1, -1, 0.5))]
+    if face <= finish:
+        expected.append((face, "open"))
+    else:
+        live.append(replace(q, position=(0, 3.5, 0.5)))
+    assert [(e.time, e.kind) for e in end.events] == expected
+    assert end.particles == tuple(live)
+
+
+def test_slide_rounded_endpoint_never_reverses(trace, device):
+    """A step ending at float(1/3) accepts the crossing without backing up."""
+    cluster = _custom_cluster(
+        trace,
+        {
+            "room": ((-1, -1, 0), (0, 1, 1)),
+            "outlet": ((0, 0, 0), (1, 1, 1)),
+        },
+    )
+    p = Particle("p", "room", (0, -1, 0.5), 1e-6, 1000, 1, (4e-15,), 0)
+    end = advance_motion(
+        cluster,
+        MotionState(0.0, (p,)),
+        duration=1 / 3,
+        air_velocity={"room": (1, 3, 0), "outlet": (1, 0, 0)},
+        capacity=1,
+        device=device,
+    )
+    assert end.events[-1].time == end.time
+    assert end.particles[0].cell == "outlet"
+    assert end.particles[0].position[0] == 0

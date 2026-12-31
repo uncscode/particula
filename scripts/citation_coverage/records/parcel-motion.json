@@ -234,22 +234,37 @@
         "Fraction": {"status": "reviewed", "reason": "Use exact ratios for the current distance, velocity and start time."}
       }
     },
-    "_remaining_times": {
+    "_flight_batch": {
       "decisions": [
-        {"branch": "event handling", "status": "unresolved", "reason": "Recover travel times affected by coordinate rounding or cancellation of elapsed time."}
+        {"branch": "event handling", "status": "unresolved", "reason": "Select the ordinary arrival batch in absolute time after scheduling a slide."}
       ],
       "calls": {
-        "Fraction": {"status": "reviewed", "reason": "Measure time remaining from the selected instant."},
-        "_face_time": {"status": "reviewed", "reason": "Recompute a face hit from the exact flight origin."},
-        "abs": {"status": "reviewed", "reason": "Compare elapsed time with the magnitude of the current clock."},
+        "_face_time": {"status": "reviewed", "reason": "Check arrivals affected by cancellation, rounded coordinates or proximity to the endpoint."},
+        "abs": {"status": "reviewed", "reason": "Size the comparison window and check proximity to the endpoint."},
+        "arrivals.min": {"status": "reviewed", "reason": "Select the first ordinary arrival."},
         "enumerate": {"status": "reviewed", "reason": "Match the device rows and axes."},
-        "float": {"status": "reviewed", "reason": "Check coordinate representation in device precision."},
+        "float": {"status": "reviewed", "reason": "Convert the clock and coordinates to device precision."},
         "int": {"status": "reviewed", "reason": "Select the face in the direction of motion."},
         "isinstance": {"status": "reviewed", "reason": "Identify coordinates carried as exact ratios."},
-        "max": {"status": "reviewed", "reason": "Clamp the remaining time at zero."},
+        "max": {"status": "reviewed", "reason": "Bound the clock and the scale used for spacing."},
+        "min": {"status": "reviewed", "reason": "Keep the earliest checked time and limit the batch to the endpoint."},
+        "np.argwhere": {"status": "reviewed", "reason": "Select ordinary arrivals within the batch."},
+        "np.argwhere(arrivals <= min(first + tol, finish)).tolist": {"status": "reviewed", "reason": "Return the selected row and axis pairs."},
         "np.array": {"status": "reviewed", "reason": "Collect the starts of the current flights."},
+        "np.errstate": {"status": "reviewed", "reason": "Allow out-of-range arrival estimates to remain infinite."},
         "np.finfo": {"status": "reviewed", "reason": "Check finite time range before conversion."},
-        "np.maximum": {"status": "reviewed", "reason": "Clamp the remaining device times at zero."}
+        "np.isfinite": {"status": "reviewed", "reason": "Exclude flights beyond the finite time range."},
+        "np.spacing": {"status": "reviewed", "reason": "Set the float64 comparison windows."}
+      }
+    },
+    "_recover_positions": {
+      "decisions": [
+        {"branch": "event handling", "status": "unresolved", "reason": "Recover displacement toward zero from negative flight epochs across intervening steps."}
+      ],
+      "calls": {
+        "Fraction": {"status": "reviewed", "reason": "Compute the coordinate from the flight epoch without intermediate rounding."},
+        "enumerate": {"status": "reviewed", "reason": "Match the device rows and axes."},
+        "max": {"status": "reviewed", "reason": "Exclude backward motion when a batch precedes the individual hit."}
       }
     },
     "_merge_arrivals": {
@@ -276,9 +291,10 @@
         {"branch": "event handling", "status": "unresolved", "reason": "Prescribed cell and mesh velocities, first arrival, capacity, deterministic ties and open, depositing, periodic or retaining faces need separate event algorithm evidence."}
       ],
       "calls": {
-        "Fraction": {"status": "reviewed", "reason": "Recover the time lost to rounding a long displacement near time zero."},
+        "Fraction": {"status": "reviewed", "reason": "Subtract the chosen instants before rounding the duration for Warp."},
+        "_flight_batch": {"status": "reviewed", "reason": "Select the next batch by absolute arrival time."},
         "_merge_arrivals": {"status": "reviewed", "reason": "Reconcile scheduled sliding and device outer face arrivals."},
-        "_remaining_times": {"status": "reviewed", "reason": "Resolve candidate travel times before selecting the next batch."},
+        "_recover_positions": {"status": "reviewed", "reason": "Recover positions affected by cancellation before recording hits or a checkpoint."},
         "abs": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "arrivals_host.min": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "float": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
