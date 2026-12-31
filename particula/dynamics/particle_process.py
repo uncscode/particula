@@ -1310,7 +1310,11 @@ class Dilution(_NativeBatchRunnable):
             deferred[0] = previous
 
     def execute(self, aerosol, time_step, sub_steps=1, *, context=None):
-        """Batch native dilution; retain legacy custom strategy delegation."""
+        """Batch native dilution or delegate to a custom strategy.
+
+        A nested native runnable cannot take over an active box's additive
+        removal ledger. Delegate to a strategy step inside an override.
+        """
         from particula.dynamics.statistical_loss import execute_statistical_loss
         from particula.particles.statistical_particle_data import (
             StatisticalParticleData,
@@ -1323,6 +1327,15 @@ class Dilution(_NativeBatchRunnable):
                 self, aerosol, time_step, sub_steps, context
             )
         if isinstance(self.dilution_strategy, DilutionStrategy):
+            if (
+                isinstance(aerosol, Aerosol)
+                and aerosol.fields.transaction_arrays()
+                and np.any(aerosol.fields._defer_dilution_removal)
+            ):
+                raise ValueError(
+                    "A nested Dilution would record tracer removal twice. "
+                    "Delegate to strategy.step on the active box instead."
+                )
             return super().execute(
                 aerosol, time_step, sub_steps, context=context
             )

@@ -1,5 +1,7 @@
 """Native all-gas dilution, raw storage and transaction regressions."""
 
+from copy import deepcopy
+
 import numpy as np
 import pytest
 from particula import Aerosol, FunctionProcess, _cpu_batch
@@ -161,6 +163,85 @@ def test_dilution_removal_ownership_follows_views_only_during_advance(fail):
         retained[0].fields.inventory_changes("lab.scalar")["removal"],
         [11 if fail else 33],
     )
+
+
+@pytest.mark.parametrize("rate, remaining", [(np.log(2.0), 0.5), (1000.0, 0)])
+def test_deepcopy_during_dilution_owns_later_removal(rate, remaining):
+    """Copies taken inside a worker must never inherit deferred accounting."""
+    saved = []
+
+    class CopyLoss(DilutionStrategy):
+        def step(self, aerosol, time_step):
+            saved.append(deepcopy(aerosol))
+            return super().step(aerosol, time_step)
+
+    aerosol = tracer_state()
+    Dilution(CopyLoss(np.log(2.0))).execute(aerosol, 1.0)
+    copy = saved[0]
+    DilutionStrategy(rate).step(copy, 1.0)
+    np.testing.assert_array_equal(
+        copy.particles.population, np.array([[4, 8]]) * remaining
+    )
+    for name, total in (("lab.scalar", [44]), ("lab.vector", [[20, 28]])):
+        np.testing.assert_array_equal(
+            copy.fields.inventory_changes(name)["removal"],
+            np.array(total) * (1 - remaining),
+        )
+        np.testing.assert_array_equal(
+            copy.fields[name], aerosol.fields[name] if remaining else 0
+        )
+        np.testing.assert_array_equal(
+            aerosol.fields.inventory_changes(name)["removal"],
+            np.array(total) / 2,
+        )
+
+
+def test_nested_dilution_runnable_refuses_shared_additive_ledger():
+    """An override must delegate the same box to a strategy, not a driver."""
+
+    class NestedLoss(DilutionStrategy):
+        def step(self, aerosol, time_step):
+            inner = Dilution(DilutionStrategy(self.coefficient))
+            np.testing.assert_array_equal(
+                inner.rate(aerosol)[0], self.rate(aerosol)
+            )
+            return inner.execute(aerosol, time_step)
+
+    aerosol = tracer_state()
+    before = snapshots(aerosol)
+    with pytest.raises(ValueError, match=r"nested Dilution.*strategy\.step"):
+        Dilution(NestedLoss(np.log(2.0))).execute(aerosol, 1.0)
+    for array, values in before:
+        np.testing.assert_array_equal(array, values)
+
+
+def test_callback_protected_removal_requires_separate_dilution():
+    """Declaring a tracer write cannot publish a native removal inventory."""
+    aerosol = tracer_state()
+    strategy = DilutionStrategy(np.log(2.0))
+
+    def loss(box, **kwargs):
+        strategy.step(box, 1.0)
+
+    callback = FunctionProcess(
+        loss,
+        name="loss",
+        writes=("particles.population", "gas.concentration", "lab.scalar"),
+    )
+    before = snapshots(aerosol)
+    with pytest.raises(ValueError, match="removal.*separate Dilution"):
+        callback.execute(aerosol, 1.0)
+    for array, values in before:
+        np.testing.assert_array_equal(array, values)
+
+    def observe(box, **kwargs):
+        np.testing.assert_array_equal(
+            box.fields.inventory_changes("lab.scalar")["removal"], [22]
+        )
+
+    observer = FunctionProcess(observe, name="observe", reads=("lab.scalar",))
+    (Dilution(strategy) | observer).execute(aerosol, 1.0)
+    np.testing.assert_array_equal(aerosol.particles.population, [[2, 4]])
 
 
 def test_partial_dilution_preserves_read_only_passive_tags_in_callback():

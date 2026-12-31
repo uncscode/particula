@@ -1,5 +1,6 @@
 """Explicit descriptors and storage for persistent user simulation fields."""
 
+from copy import deepcopy
 from dataclasses import dataclass
 from types import MappingProxyType
 
@@ -146,6 +147,15 @@ class ExtensionFields:
         for name, spec in self._specs.items():
             result.add(spec, self._arrays[name])
         result._ledgers = {k: v.copy() for k, v in self._ledgers.items()}
+        return result
+
+    def __deepcopy__(self, memo):
+        """Copy persistent state without transferring an active box driver."""
+        result = ExtensionFields(self._dimensions)
+        memo[id(self)] = result
+        result._specs = deepcopy(self._specs, memo)
+        result._arrays = deepcopy(self._arrays, memo)
+        result._ledgers = deepcopy(self._ledgers, memo)
         return result
 
     def items(self):
