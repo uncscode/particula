@@ -252,13 +252,22 @@ def _patch_interval(x, velocity, axis, lo, hi):
     return enter, leave
 
 
-def _first_opening(x, velocity, walls, now, finish):
+def _first_opening(x, velocity, walls, now, finish, origin):
     """Find the first intersection of a slide with a positive-area patch."""
     # A rounded time comparison can both invent and lose corner contacts.
     # Keep the exact time through comparison with other arrivals. Round
     # the contact point only after selecting the time, axis and destination.
-    start = tuple(map(Fraction, x))
+    epoch, initial = origin
+    elapsed = Fraction(float(now)) - Fraction(float(epoch))
     drift = tuple(map(Fraction, velocity))
+    # A perpendicular retain fixes a new coordinate on its wall but does
+    # not restart the other components at rounded intermediate positions.
+    start = tuple(
+        Fraction(initial[a]) + drift[a] * elapsed
+        if drift[a]
+        else Fraction(x[a])
+        for a in range(3)
+    )
     first = None
     for axis, patches in walls:
         for lo, hi, dst in patches:
@@ -285,7 +294,7 @@ def _first_opening(x, velocity, walls, now, finish):
 
 
 def _plan_slides(
-    keys, live, positions, v, blocked, patches, openings, now, finish
+    keys, live, positions, v, blocked, patches, openings, now, finish, origins
 ):
     """Keep each slide's hit or miss through other particles' events."""
     contacts = []
@@ -299,28 +308,47 @@ def _plan_slides(
                 if wall in patches:
                     walls.append((axis, patches[wall]))
         if walls and k not in openings:
-            openings[k] = _first_opening(positions[k], v[i], walls, now, finish)
+            openings[k] = _first_opening(
+                positions[k], v[i], walls, now, finish, origins[k]
+            )
         if openings.get(k) is not None:
-            time, axis, _, _ = openings[k]
-            contacts.append((time, i, axis))
+            time, axis, dst, _ = openings[k]
+            contacts.append((time, i, axis, dst))
     return contacts
 
 
-def _merge_arrivals(contacts, hits, next_time, tol, keys, origins, bounds, v):
+def _merge_arrivals(
+    contacts, hits, next_time, tol, keys, live, origins, bounds, v
+):
     """Compare competing slides and outer faces before rounding their times."""
-    candidates = contacts.copy()
+    candidates = [(time, i, axis) for time, i, axis, _ in contacts]
     first = min(candidates)[0]
     if hits and abs(float(first) - next_time) <= tol:
         # Subtracting coordinates before dividing can round a simultaneous
         # exit past the slide. Recheck from the start of each unchanged
         # flight, including across intermediate events for other particles.
+        # Only a slider's own corner and a same-axis departure from its
+        # receiving cell compete with this entry. Ignore later plans.
+        near = [c for c in contacts if abs(float(c[0]) - next_time) <= tol]
+        sliders = {i for _, i, _, _ in near}
+        exits = {(dst, axis) for _, _, axis, dst in near}
+        ordinary = []
         for i, axis in hits:
-            start, x = origins[keys[i]]
+            key = keys[i]
+            start, x = origins[key]
             speed = v[i, axis]
             face = bounds[i, int(speed > 0), axis]
             distance = Fraction(face) - Fraction(x[axis])
             arrival = Fraction(float(start)) + distance / Fraction(speed)
-            candidates.append((arrival, i, axis))
+            if i in sliders or (live[key].cell, axis) in exits:
+                candidates.append((arrival, i, axis))
+            else:
+                ordinary.append((arrival, i, axis))
+        # Preserve the original Warp batch for unrelated face arrivals.
+        # A nearby slide cannot split a simultaneous capacity exchange.
+        if ordinary:
+            batch = min(ordinary)[0]
+            candidates.extend((batch, i, axis) for _, i, axis in ordinary)
         first = min(candidates)[0]
     elif hits and next_time < first:
         return next_time, hits
@@ -381,7 +409,7 @@ def _advance_to_face(
     next_time = finish if h == remaining else now + h
     if contacts:
         when, hits = _merge_arrivals(
-            contacts, hits, next_time, tol, keys, origins, bounds, v
+            contacts, hits, next_time, tol, keys, live, origins, bounds, v
         )
         if when != next_time:
             next_time = max(now, min(finish, when))
@@ -475,8 +503,6 @@ def _cross_faces(
         dst, face, kind = _face_rule(
             cluster, p.cell, a, sign, x, boxes, policies, opening
         )
-        if kind == "retain":
-            blocked[k, a] = sign
         if dst != p.cell:
             next_occupancy[p.cell] -= 1
             if dst is not None:
@@ -494,7 +520,12 @@ def _cross_faces(
             live[k] = replace(record, cell=dst)
             if kind == "periodic":
                 positions[k][a] = face
-            origins[k] = now, positions[k].copy()
+            # Retention suppresses only the normal speed. The other axes
+            # continue from their original coordinates in the same cell.
+            if kind == "retain":
+                blocked[k, a] = sign
+            else:
+                origins[k] = now, positions[k].copy()
             relative = _relative_velocity(velocity[dst], mesh, speed[k])
             if sign * relative[a] < 0:
                 raise ValueError(
@@ -682,7 +713,16 @@ def advance_motion(
             ]
         )
         contacts = _plan_slides(
-            keys, live, positions, v, blocked, patches, openings, now, finish
+            keys,
+            live,
+            positions,
+            v,
+            blocked,
+            patches,
+            openings,
+            now,
+            finish,
+            origins,
         )
         now, hits = _advance_to_face(
             keys,

@@ -1149,3 +1149,135 @@ def test_slide_capacity_at_large_coordinates(trace, device, moment):
         (0.125, "p", "cross"),
         (0.125, "q", "open"),
     ]
+
+
+@pytest.mark.parametrize("moment", [0.08, 0.09])
+def test_perpendicular_retain_preserves_exit_time(trace, device, moment):
+    """Stopping x at the outlet wall leaves the y flight unchanged."""
+    y = 10000.0
+    cluster = _custom_cluster(
+        trace,
+        {
+            "source": ((-1, y - 1, 0), (1, y - 0.5, 1)),
+            "outlet": ((0.5, y - 0.5, 0), (1, y + 0.5, 1)),
+        },
+    )
+    p = Particle(
+        "p", "source", (0.25, y - 0.5, 0.5), 1e-6, 1000, 1, (4e-15,), 0
+    )
+    q = replace(p, id="q", cell="outlet", position=(0.75, y, 0.5))
+    end = advance_motion(
+        cluster,
+        MotionState(0.0, (p, q)),
+        duration=0.15,
+        air_velocity={"source": (2, 1, 0), "outlet": (0.25 / moment, 4, 0)},
+        boundaries={("outlet", 1, 1): "open"},
+        capacity=1,
+        device=device,
+    )
+    assert [(e.time, e.particle, e.axis, e.kind) for e in end.events] == [
+        (0, "p", 1, "retain"),
+        (moment, "q", 0, "retain"),
+        (0.125, "p", 1, "cross"),
+        (0.125, "q", 1, "open"),
+    ]
+
+
+@pytest.mark.parametrize("offset", [None, 0.0, -1e-15, 1e-15])
+def test_disjoint_ordinary_exchange_during_slide(trace, device, offset):
+    """A slide must not separate a distant full-cell exchange into two hits."""
+    cluster = _custom_cluster(
+        trace,
+        {
+            "source": ((-1, -1, 0), (1, -0.2, 1)),
+            "outlet": ((0.2, -0.2, 0), (1, 0.2, 1)),
+            "lower": ((2, -1, 0), (3, 0.2, 1)),
+            "upper": ((2, 0.2, 0), (3, 0.6, 1)),
+        },
+    )
+    p = Particle("p", "source", (-0.1, -0.2, 0.5), 1e-6, 1000, 1, (4e-15,), 0)
+    q = replace(p, id="q", cell="lower", position=(2.5, -0.1, 0.5))
+    r = replace(p, id="r", cell="upper", position=(2.5, 0.3 - 1e-15, 0.5))
+    opts = dict(
+        duration=0.15,
+        air_velocity={
+            "source": (3, 1, 0),
+            "outlet": (0, 3, 0),
+            "lower": (0, 3, 0),
+            "upper": (0, 3, 0),
+        },
+        boundaries={("outlet", 1, 1): "open", ("upper", 1, 1): "open"},
+        capacity=1,
+        device=device,
+    )
+    alone = advance_motion(cluster, MotionState(0.0, (q, r)), **opts)
+    particles = (p, q, r)
+    if offset is not None:
+        occupant = replace(
+            p, id="s", cell="outlet", position=(0.5, -0.1 + offset, 0.5)
+        )
+        particles += (occupant,)
+    start = MotionState(0.0, particles)
+    if offset is not None and offset < 0:
+        with pytest.raises(ValueError, match="destination capacity"):
+            advance_motion(cluster, start, **opts)
+        assert start == MotionState(0.0, particles)
+        return
+    together = advance_motion(cluster, start, **opts)
+    mapped = [e for e in together.events if e.particle in ("q", "r")]
+    assert mapped[0].time == mapped[1].time
+    assert len(mapped) == len(alone.events) == 2
+    for actual, expected in zip(mapped, alone.events, strict=True):
+        assert (actual.particle, actual.kind, actual.destination) == (
+            expected.particle,
+            expected.kind,
+            expected.destination,
+        )
+        assert actual.time == pytest.approx(expected.time, abs=np.spacing(0.1))
+        np.testing.assert_allclose(
+            actual.record.position,
+            expected.record.position,
+            rtol=0,
+            atol=KINEMATIC_ATOL,
+        )
+    assert [(p.id, p.cell) for p in together.particles] == [
+        ("p", "outlet"),
+        ("q", "upper"),
+    ]
+
+
+@pytest.mark.parametrize("moment", [0.08, 0.09])
+def test_perpendicular_retain_preserves_slide_time(trace, device, moment):
+    """A second retaining wall stops x while y still reaches the floor rim."""
+    y = 10000.0
+    cluster = _custom_cluster(
+        trace,
+        {
+            "source": ((0, y - 1, 0), (1, y + 1, 1)),
+            "floor": ((0, y + 0.5, -0.5), (1, y + 1, 0)),
+        },
+    )
+    p = Particle("p", "source", (0.75, y, 0), 1e-6, 1000, 1, (4e-15,), 0)
+    q = replace(p, id="q", cell="floor", position=(0.75, y + 0.75, 0))
+    slip = parcel_motion.get_particle_settling_velocity_via_system_state(
+        q.radius, q.density, 288.15, 101325.0
+    )
+    end = advance_motion(
+        cluster,
+        MotionState(0.0, (p, q)),
+        duration=0.15,
+        air_velocity={
+            "source": (0.25 / moment, 4, 0),
+            "floor": (0, 0, -4 + slip),
+        },
+        boundaries={("floor", 2, -1): "open"},
+        capacity=1,
+        device=device,
+    )
+    assert [(e.time, e.particle, e.axis, e.kind) for e in end.events] == [
+        (0, "p", 2, "retain"),
+        (moment, "p", 0, "retain"),
+        (0.125, "p", 2, "cross"),
+        (0.125, "q", 2, "open"),
+    ]
+    assert end.events[2].record.position == (1, y + 0.5, 0)

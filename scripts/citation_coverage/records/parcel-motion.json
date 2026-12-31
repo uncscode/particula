@@ -233,10 +233,11 @@
         "Fraction": {"status": "reviewed", "reason": "Compare flight times using exact ratios of the binary inputs."},
         "abs": {"status": "reviewed", "reason": "Identify arrivals within the existing rounding window."},
         "candidates.append": {"status": "reviewed", "reason": "Include the recomputed outer face arrival."},
-        "contacts.copy": {"status": "reviewed", "reason": "Start with scheduled sliding contacts."},
+        "candidates.extend": {"status": "reviewed", "reason": "Preserve the ordinary arrival batch outside competing slide events."},
         "float": {"status": "reviewed", "reason": "Convert between device times and exact comparison inputs."},
         "int": {"status": "reviewed", "reason": "Select the outward face."},
         "min": {"status": "reviewed", "reason": "Find the earliest candidate."},
+        "ordinary.append": {"status": "reviewed", "reason": "Group outer face arrivals unrelated to a nearby slide."},
         "sorted": {"status": "reviewed", "reason": "Restore stable particle and axis order for simultaneous events."}
       }
     },
