@@ -97,8 +97,10 @@ of $2^{1/3}$. For a mixture such as solute and water, supply
 [`species_index`](optical-history.md#choose-the-sampling-interval-and-optical-properties)
 with `pdf_radius="material"` to follow composition and size together.
 
-An empty node or a fully evaporated particle contributes zero area in
-material mode. The [number-weighted sum](../../theory/optics/population-extinction.md#theory-8.3.1-eq1)
+In material mode, empty nodes and fully evaporated particles contribute
+zero area. This also applies if the material volume rounds to zero in
+float64. Overflow at an occupied node raises `FloatingPointError`.
+The [number-weighted sum](../../theory/optics/population-extinction.md#theory-8.3.1-eq1)
 still uses trapezoidal widths on the full original `pdf.radius_grid`,
 including empty tails. Replacing the grid with the new sizes would
 change the number represented by the stored ordinates. The choice affects

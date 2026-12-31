@@ -109,7 +109,7 @@
     },
     "particle_optics": {
       "decisions": [
-        {"branch": "homogeneous", "reason": "Use a supplied index or volume mixing. PDF spheres use grid radii by default or current material radii by request. Fully evaporated material spheres have zero area. Other native slots use mass-derived radii.", "status": "mapped", "scope": "optics.homogeneous"}
+        {"branch": "homogeneous", "reason": "Use a supplied index or volume mixing. PDF spheres use grid radii by default. Material mode uses occupied volumes for both size and mixing, with zero area at zero representable volume. Other native slots use mass-derived radii.", "status": "mapped", "scope": "optics.homogeneous"}
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject unsupported inputs or arithmetic."},
@@ -119,7 +119,9 @@
         "mix_refractive_index": {"status": "reviewed", "reason": "Delegate to the corresponding optics calculation or validation reviewed here."},
         "np.any": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
         "np.asarray": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
+        "np.cbrt": {"status": "reviewed", "reason": "Convert total material volume to the radius of a sphere."},
         "np.divide": {"status": "reviewed", "reason": "NumPy numerical primitive within the enclosing calculation."},
+        "np.errstate": {"status": "reviewed", "reason": "Reject overflow when computing occupied PDF volumes and radii."},
         "np.where": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
         "np.zeros_like": {"status": "reviewed", "reason": "NumPy array operation or validation within this branch."},
         "particles.validate_representation": {"status": "reviewed", "reason": "Construct, access or retain local values without additional method selection."},

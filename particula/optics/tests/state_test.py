@@ -123,6 +123,50 @@ def test_pdf_material_radius_after_complete_evaporation():
         )
 
 
+@pytest.mark.parametrize("mixed", [False, True])
+@pytest.mark.parametrize(
+    "mass,density,count", [(1e-321, 1000.0, 1e15), (1e308, 0.5, 0.0)]
+)
+def test_pdf_material_volume_boundaries(mixed, mass, density, count):
+    """Only the surviving sphere contributes on a partly evaporated grid."""
+    grid = np.array([20, 50, 80, 150]) * 1e-9
+    # First node has zero representable volume or an unused mass template.
+    # Second node has evaporated. Only the third has count and volume.
+    particles = ParticleData(
+        masses=np.array([[[mass], [0.0], [1e-18], [0.0]]]),
+        density=np.array([density]),
+        population=np.array([[count, 1e15, 2e15, 0.0]]),
+        charge=np.zeros((1, 4)),
+        volume=np.ones(1),
+        distribution_type="continuous_pdf",
+        radius_grid=grid,
+    )
+    index = 1.333 + 0.01j
+    model = {"species_index": [[index]]} if mixed else {"particle_index": index}
+    config = OpticalConfig([532e-9], pdf_radius="material", **model)
+    # The surviving node retains half of each adjacent interval.
+    control = ParticleData(
+        masses=np.array([[[1e-18]]]),
+        density=np.array([density]),
+        population=np.array([[2e15 * (grid[3] - grid[1]) / 2]]),
+        charge=np.zeros((1, 1)),
+        volume=np.ones(1),
+        distribution_type="discrete",
+    )
+    with np.errstate(over="raise"):
+        _, areas = particle_optics(particles, config)
+        result = population_optics(particles, config)
+    npt.assert_array_equal(areas.extinction[0, 0, [0, 1, 3]], 0)
+    expected = population_optics(control, config)
+    assert expected.extinction.item() > 0
+    for actual, reference in zip(result, expected, strict=True):
+        npt.assert_allclose(actual, reference, rtol=1e-14, atol=0)
+    if count == 0:
+        particles.population[0, 0] = 1e15
+        with pytest.raises(FloatingPointError, match="overflow"):
+            population_optics(particles, config)
+
+
 def test_pdf_radius_configuration():
     """Preserve old history metadata and distinguish the material option."""
     default = OpticalConfig([532e-9], particle_index=1.5)
