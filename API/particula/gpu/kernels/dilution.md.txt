@@ -51,6 +51,9 @@ writer launches.
 - `coefficient` (`Any | None`) — Frozen per-box coefficient array, or ``None`` for a no-op.
 - `time_step` (`float`) — Validated duration in seconds.
 - `particle_concentration` (`Any`) — Frozen particle concentration target.
+- `masses` (`Any`) — Pinned individual masses for resolved retirement.
+- `charge` (`Any`) — Pinned individual charges for resolved retirement.
+- `resolved` (`bool`) — Whether newly emptied slots must be freed.
 - `gas_concentration` (`Any`) — Frozen gas concentration target.
 - `factors` (`Any | None`) — Private factor array, or ``None`` for a no-op.
 - `n_boxes` (`int`) — Number of simulation boxes.
@@ -59,7 +62,17 @@ writer launches.
 - `device` (`Any`) — Active Warp device for the launches.
 - `no_op` (`bool`) — Whether validation completed for a write-free call.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L402-L440)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L432-L476)
+
+### particula.gpu.kernels.dilution._PreparedDilutionCall.charge
+
+*attribute* · *instance attribute*
+
+```python
+charge: Any
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L467-L467)
 
 ### particula.gpu.kernels.dilution._PreparedDilutionCall.coefficient
 
@@ -69,7 +82,7 @@ writer launches.
 coefficient: Any | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L430-L430)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L463-L463)
 
 ### particula.gpu.kernels.dilution._PreparedDilutionCall.device
 
@@ -79,7 +92,7 @@ coefficient: Any | None
 device: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L438-L438)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L474-L474)
 
 ### particula.gpu.kernels.dilution._PreparedDilutionCall.factors
 
@@ -89,7 +102,7 @@ device: Any
 factors: Any | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L434-L434)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L470-L470)
 
 ### particula.gpu.kernels.dilution._PreparedDilutionCall.failure
 
@@ -99,7 +112,7 @@ factors: Any | None
 failure: Any = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L440-L440)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L476-L476)
 
 ### particula.gpu.kernels.dilution._PreparedDilutionCall.gas
 
@@ -109,7 +122,7 @@ failure: Any = None
 gas: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L429-L429)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L462-L462)
 
 ### particula.gpu.kernels.dilution._PreparedDilutionCall.gas_concentration
 
@@ -119,7 +132,17 @@ gas: Any
 gas_concentration: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L433-L433)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L469-L469)
+
+### particula.gpu.kernels.dilution._PreparedDilutionCall.masses
+
+*attribute* · *instance attribute*
+
+```python
+masses: Any
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L466-L466)
 
 ### particula.gpu.kernels.dilution._PreparedDilutionCall.n_boxes
 
@@ -129,7 +152,7 @@ gas_concentration: Any
 n_boxes: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L435-L435)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L471-L471)
 
 ### particula.gpu.kernels.dilution._PreparedDilutionCall.n_gas_species
 
@@ -139,7 +162,7 @@ n_boxes: int
 n_gas_species: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L437-L437)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L473-L473)
 
 ### particula.gpu.kernels.dilution._PreparedDilutionCall.n_particles
 
@@ -149,7 +172,7 @@ n_gas_species: int
 n_particles: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L436-L436)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L472-L472)
 
 ### particula.gpu.kernels.dilution._PreparedDilutionCall.no_op
 
@@ -159,7 +182,7 @@ n_particles: int
 no_op: bool
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L439-L439)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L475-L475)
 
 ### particula.gpu.kernels.dilution._PreparedDilutionCall.particle_concentration
 
@@ -169,7 +192,7 @@ no_op: bool
 particle_concentration: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L432-L432)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L465-L465)
 
 ### particula.gpu.kernels.dilution._PreparedDilutionCall.particles
 
@@ -179,7 +202,17 @@ particle_concentration: Any
 particles: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L428-L428)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L461-L461)
+
+### particula.gpu.kernels.dilution._PreparedDilutionCall.resolved
+
+*attribute* · *instance attribute*
+
+```python
+resolved: bool
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L468-L468)
 
 ### particula.gpu.kernels.dilution._PreparedDilutionCall.time_step
 
@@ -189,14 +222,14 @@ particles: Any
 time_step: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L431-L431)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L464-L464)
 
 ### particula.gpu.kernels.dilution._PreparedDilutionCall.__init__
 
 *method*
 
 ```python
-def __init__(particles: Any, gas: Any, coefficient: Any | None, time_step: float, particle_concentration: Any, gas_concentration: Any, factors: Any | None, n_boxes: int, n_particles: int, n_gas_species: int, device: Any, no_op: bool, failure: Any = None) -> None
+def __init__(particles: Any, gas: Any, coefficient: Any | None, time_step: float, particle_concentration: Any, masses: Any, charge: Any, resolved: bool, gas_concentration: Any, factors: Any | None, n_boxes: int, n_particles: int, n_gas_species: int, device: Any, no_op: bool, failure: Any = None) -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L0-L0)
@@ -211,7 +244,7 @@ def _apply_gas_dilution(concentration: wp.array2d(dtype=wp.float64), coefficient
 
 Run the shared device operation through the direct kernel API.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L137-L146)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L167-L176)
 
 ## particula.gpu.kernels.dilution._apply_gas_dilution_body
 
@@ -229,7 +262,7 @@ Apply precomputed factors to gas concentration in place.
 - `coefficient` (`wp.array(dtype=wp.float64)`) — Per-box coefficients used to skip zero-coefficient boxes.
 - `factors` (`wp.array(dtype=wp.float64)`) — Precomputed per-box exponential dilution factors.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L117-L134)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L147-L164)
 
 ## particula.gpu.kernels.dilution._apply_gas_dilution_guarded
 
@@ -241,26 +274,26 @@ def _apply_gas_dilution_guarded(concentration: wp.array2d(dtype=wp.float64), coe
 
 Skip this resident writer after a latched simulation failure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L149-L161)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L179-L191)
 
 ## particula.gpu.kernels.dilution._apply_particle_dilution
 
 *function*
 
 ```python
-def _apply_particle_dilution(concentration: wp.array2d(dtype=wp.float64), coefficient: wp.array(dtype=wp.float64), factors: wp.array(dtype=wp.float64)) -> None
+def _apply_particle_dilution(concentration: wp.array2d(dtype=wp.float64), masses: wp.array3d(dtype=wp.float64), charge: wp.array2d(dtype=wp.float64), resolved: bool, coefficient: wp.array(dtype=wp.float64), factors: wp.array(dtype=wp.float64)) -> None
 ```
 
 Run the shared device operation through the direct kernel API.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L86-L97)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L96-L117)
 
 ## particula.gpu.kernels.dilution._apply_particle_dilution_body
 
 *function*
 
 ```python
-def _apply_particle_dilution_body(concentration: wp.array2d(dtype=wp.float64), coefficient: wp.array(dtype=wp.float64), factors: wp.array(dtype=wp.float64), box: wp.int32, particle: wp.int32) -> None
+def _apply_particle_dilution_body(concentration: wp.array2d(dtype=wp.float64), masses: wp.array3d(dtype=wp.float64), charge: wp.array2d(dtype=wp.float64), resolved: bool, coefficient: wp.array(dtype=wp.float64), factors: wp.array(dtype=wp.float64), box: wp.int32, particle: wp.int32) -> None
 ```
 
 Apply precomputed factors to particle concentration in place.
@@ -268,22 +301,25 @@ Apply precomputed factors to particle concentration in place.
 **Parameters**
 
 - `concentration` (`wp.array2d(dtype=wp.float64)`) — Per-box, per-particle concentration array.
+- `masses` (`wp.array3d(dtype=wp.float64)`) — Individual particle masses in kg, by material.
+- `charge` (`wp.array2d(dtype=wp.float64)`) — Individual particle charge in elementary charges.
+- `resolved` (`bool`) — Whether a newly empty slot can be reused.
 - `coefficient` (`wp.array(dtype=wp.float64)`) — Per-box coefficients used to skip zero-coefficient boxes.
 - `factors` (`wp.array(dtype=wp.float64)`) — Precomputed per-box exponential dilution factors.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L64-L83)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L64-L93)
 
 ## particula.gpu.kernels.dilution._apply_particle_dilution_guarded
 
 *function*
 
 ```python
-def _apply_particle_dilution_guarded(concentration: wp.array2d(dtype=wp.float64), coefficient: wp.array(dtype=wp.float64), factors: wp.array(dtype=wp.float64), failure: wp.array(dtype=wp.int32)) -> None
+def _apply_particle_dilution_guarded(concentration: wp.array2d(dtype=wp.float64), masses: wp.array3d(dtype=wp.float64), charge: wp.array2d(dtype=wp.float64), resolved: bool, coefficient: wp.array(dtype=wp.float64), factors: wp.array(dtype=wp.float64), failure: wp.array(dtype=wp.int32)) -> None
 ```
 
 Skip this resident writer after a latched simulation failure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L100-L114)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L120-L144)
 
 ## particula.gpu.kernels.dilution._coerce_nonnegative_real
 
@@ -309,7 +345,7 @@ Return one supported finite, nonnegative real scalar.
 - `TypeError` — If ``value`` is not a supported real scalar form.
 - `ValueError` — If ``value`` is non-finite or negative.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L186-L214)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L216-L244)
 
 ## particula.gpu.kernels.dilution._dilution_factors
 
@@ -352,7 +388,7 @@ writer launches.
 
 - (`tuple[Any, Any]`) — The pinned particle and gas containers, unchanged in identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L632-L689)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L677-L737)
 
 ## particula.gpu.kernels.dilution._get_required_field
 
@@ -364,7 +400,7 @@ def _get_required_field(container: Any, field: str, name: str) -> Any
 
 Return a required container field with a stable schema failure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L283-L288)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L313-L318)
 
 ## particula.gpu.kernels.dilution._normalize_coefficient
 
@@ -394,7 +430,7 @@ private ``wp.float64`` storage of shape ``(n_boxes,)`` without caching.
 > This helper assumes the public entry point has completed all input
 > validation. It performs allocation only for valid scalar inputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L233-L264)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L263-L294)
 
 ## particula.gpu.kernels.dilution._normalize_time_step
 
@@ -419,7 +455,7 @@ Validate and return a finite, nonnegative time step in seconds.
 - `TypeError` — If ``time_step`` is not a supported real scalar.
 - `ValueError` — If ``time_step`` is non-finite or negative.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L267-L280)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L297-L310)
 
 ## particula.gpu.kernels.dilution._prepare_dilution_step_gpu
 
@@ -446,8 +482,8 @@ must be same-device ``wp.float64`` rank-2 arrays. Particle concentration
 width matches the particle dimension; gas concentration has an independent
 width but must share the mass-derived box count. Coefficients and
 concentrations must be finite and nonnegative.
-Only the two concentration arrays are mutated; masses and all other
-caller-owned fields are preserved.
+Newly emptied resolved slots also have their masses and charge cleared.
+Other individual properties and fixed-grid pivots are preserved.
 
 After explicit population admission, validation order is coefficient form,
 time step, particle-mass schema,
@@ -480,7 +516,7 @@ promised.
 real scalar.
 - `ValueError` — If a schema, shape, device, or physical domain is invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L443-L629)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L479-L674)
 
 ## particula.gpu.kernels.dilution._scan_nonnegative_finite_1d
 
@@ -492,7 +528,7 @@ def _scan_nonnegative_finite_1d(values: wp.array(dtype=wp.float64), invalid: wp.
 
 Record whether a one-dimensional array has an invalid value.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L164-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L194-L202)
 
 ## particula.gpu.kernels.dilution._scan_nonnegative_finite_2d
 
@@ -504,7 +540,7 @@ def _scan_nonnegative_finite_2d(values: wp.array2d(dtype=wp.float64), invalid: w
 
 Record whether a two-dimensional array has an invalid value.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L175-L183)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L205-L213)
 
 ## particula.gpu.kernels.dilution._validate_concentration_schema
 
@@ -516,7 +552,7 @@ def _validate_concentration_schema(values: Any, name: str, n_boxes: int, device:
 
 Validate concentration schema and physical values read-only.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L340-L360)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L370-L390)
 
 ## particula.gpu.kernels.dilution._validate_mass_schema
 
@@ -528,7 +564,7 @@ def _validate_mass_schema(particles: Any) -> tuple[Any, int, int, int, Any]
 
 Validate masses before deriving authoritative dimensions and device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L291-L301)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L321-L331)
 
 ## particula.gpu.kernels.dilution._validate_no_overlap
 
@@ -540,7 +576,7 @@ def _validate_no_overlap(read_side_arrays: tuple[Any, ...], mutable_arrays: tupl
 
 Reject caller storage that aliases a concentration update target.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L384-L399)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L414-L429)
 
 ## particula.gpu.kernels.dilution._validate_nonnegative_finite_values
 
@@ -555,7 +591,7 @@ Reject non-finite or negative values with a device-resident scan.
 The single integer result is the only validation state copied to the host;
 caller-owned arrays are never materialized on the host during preflight.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L304-L323)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L334-L353)
 
 ## particula.gpu.kernels.dilution._validate_per_box_coefficient
 
@@ -567,7 +603,7 @@ def _validate_per_box_coefficient(coefficient: Any, n_boxes: int, device: Any) -
 
 Validate exact same-device coefficient schema and physical values.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L326-L337)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L356-L367)
 
 ## particula.gpu.kernels.dilution._validate_warp_coefficient_form
 
@@ -584,7 +620,7 @@ Shape and device compatibility require particle metadata and are checked by
 checked first so malformed coefficient inputs fail before time or container
 access.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L217-L230)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L247-L260)
 
 ## particula.gpu.kernels.dilution._warp_array_memory_range
 
@@ -596,7 +632,7 @@ def _warp_array_memory_range(array: Any) -> tuple[int, int]
 
 Return a contiguous Warp array's byte range for ownership checks.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L363-L381)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L393-L411)
 
 ## particula.gpu.kernels.dilution.dilution_step_gpu
 
@@ -609,7 +645,9 @@ def dilution_step_gpu(particles: Any, gas: Any, coefficient: float | Any, time_s
 Prepare and enqueue GPU dilution after complete entry-point preflight.
 
 The wrapper preserves the direct API while the private prepared record
-isolates validation and allocation from device enqueue.
+isolates validation and allocation from device enqueue. A positive
+resolved count that decays to zero frees its slot, clearing all
+individual masses and charge. Fixed-grid pivots remain unchanged.
 
 **Parameters**
 
@@ -627,4 +665,4 @@ isolates validation and allocation from device enqueue.
 - `TypeError` — If a scalar input has an unsupported type.
 - `ValueError` — If schemas, devices, values, or storage overlap are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L692-L720)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/dilution.py#L740-L770)

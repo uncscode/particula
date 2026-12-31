@@ -217,7 +217,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L323-L344)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L327-L348)
 
 ### particula.dynamics.surface_particle_exchange.SurfaceParticleExchange._advance_box
 
@@ -231,7 +231,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Dispatch one staged interval through the native extension seam.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L208-L210)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L212-L214)
 
 ### particula.dynamics.surface_particle_exchange.SurfaceParticleExchange._is_stochastic
 
@@ -245,7 +245,21 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Report whether this process requires independent box streams.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L192-L194)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L196-L198)
+
+### particula.dynamics.surface_particle_exchange.SurfaceParticleExchange._publish_batch
+
+*method*
+
+```python
+def _publish_batch(aerosol, candidate, writers)
+```
+
+Inherited from: `particula.runnable.RunnableABC`
+
+Commit all boxes together after successful staging.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L185-L187)
 
 ### particula.dynamics.surface_particle_exchange.SurfaceParticleExchange.execute
 
@@ -303,7 +317,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L216-L281)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L220-L285)
 
 ### particula.dynamics.surface_particle_exchange.SurfaceParticleExchange.rate
 
@@ -350,7 +364,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L283-L321)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L287-L325)
 
 ## particula.dynamics.surface_particle_exchange._advance
 

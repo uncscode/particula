@@ -147,7 +147,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L323-L344)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L327-L348)
 
 ### particula.dynamics.ions.source.IonPairSource._advance_box
 
@@ -161,7 +161,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Dispatch one staged interval through the native extension seam.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L208-L210)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L212-L214)
 
 ### particula.dynamics.ions.source.IonPairSource._box_worker
 
@@ -175,7 +175,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Create isolated hook state for a single box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L196-L198)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L200-L202)
 
 ### particula.dynamics.ions.source.IonPairSource._execute_box
 
@@ -189,7 +189,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Execute the single-box numerical building block.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L212-L214)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L216-L218)
 
 ### particula.dynamics.ions.source.IonPairSource._is_stochastic
 
@@ -203,7 +203,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Report whether this process requires independent box streams.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L192-L194)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L196-L198)
 
 ### particula.dynamics.ions.source.IonPairSource._prepare_commit
 
@@ -217,7 +217,21 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Prepare a non-failing diagnostics publisher before numeric writes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L200-L202)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L204-L206)
+
+### particula.dynamics.ions.source.IonPairSource._publish_batch
+
+*method*
+
+```python
+def _publish_batch(aerosol, candidate, writers)
+```
+
+Inherited from: `particula.runnable.RunnableABC`
+
+Commit all boxes together after successful staging.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L185-L187)
 
 ### particula.dynamics.ions.source.IonPairSource._rate_box
 
@@ -231,7 +245,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Evaluate the single-box numerical building block.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L204-L206)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L208-L210)
 
 ### particula.dynamics.ions.source.IonPairSource._writer_fields
 
@@ -245,7 +259,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Declare numeric destinations for transactional publication.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L188-L190)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L192-L194)
 
 ### particula.dynamics.ions.source.IonPairSource.prepare
 
@@ -285,7 +299,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L216-L281)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L220-L285)
 
 ### particula.dynamics.ions.source.IonPairSource.rate
 
@@ -332,4 +346,4 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L283-L321)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L287-L325)

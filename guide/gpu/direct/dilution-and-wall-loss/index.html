@@ -40,9 +40,11 @@ Callers own conversion, device placement, synchronization and checkpoint
 transfer, and the <code dir="auto">WarpParticleData</code> and <code dir="auto">WarpGasData</code> instances. The kernel
 does not provide hidden transfer or CPU fallback.</p>
 <p><code dir="auto">dilution_step_gpu</code> is a fixed-shape, caller-owned in-place operation. It
-returns the same particle and gas objects and changes only their
-<code dir="auto">concentration</code> fields; masses and every other caller-owned particle or gas
-field remain unchanged. It applies <code dir="auto">alpha = Q / V</code> in <code dir="auto">s^-1</code> and
+returns the same particle and gas objects and scales particle <code dir="auto">population</code>
+and gas <code dir="auto">concentration</code>. When a resolved count falls from positive to zero,
+it also clears that slot’s individual masses and charge. Keep those arrays
+independent of other storage. Surviving particles and fixed-grid pivots
+retain their individual properties. The step applies <code dir="auto">alpha = Q / V</code> in <code dir="auto">s^-1</code> and
 <code dir="auto">c_new = c * exp(-alpha * time_step)</code>. The coefficient is either a finite,
 nonnegative scalar or a caller-owned, same-device <code dir="auto">wp.float64</code> Warp array with
 shape <code dir="auto">(n_boxes,)</code>.</p>
