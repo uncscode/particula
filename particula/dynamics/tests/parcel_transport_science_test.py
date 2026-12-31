@@ -134,9 +134,9 @@ def test_negative_periodic_destination_matches_transverse_patch(
     ) == (expected, 7.0)
 
 
-@pytest.mark.parametrize("y", [0.0, 1.5])
+@pytest.mark.parametrize("y", [0.0, np.nextafter(1.0, 2.0), 1.5])
 def test_periodic_point_must_lie_on_a_shared_patch(trace, y):
-    """An edge at y=0 and a gap at y=1.5 both leave the wrap unpaired."""
+    """Reject an edge at y=0 and gaps even one float beyond the patch."""
     cluster = _custom_cluster(
         trace,
         {
@@ -155,6 +155,40 @@ def test_periodic_point_must_lie_on_a_shared_patch(trace, y):
             {name: np.asarray(box) for name, box in cluster.bounds.items()},
             periodic=True,
         )
+
+
+@pytest.mark.parametrize("vy", [-5.5, 5.5, 5.5 - 1e-13])
+def test_periodic_corner_bounds_roundoff_before_first_crossing(
+    trace, device, vy
+):
+    """At 5.5 m/s the simultaneous y hit rounds just past the source rim."""
+    source = ((-0.25, -0.1, 0), (0.1, 0.1, 1))
+    receiver = ((-1, -0.2, 0), (-0.5, 0.2, 1))
+    cluster = _custom_cluster(trace, {"source": source, "receiver": receiver})
+    particle = Particle(
+        "p", "source", (0.0, 0.0, 0.5), 1e-6, 1000.0, 1.0, (4e-15,), 0.0
+    )
+    result = advance_motion(
+        cluster,
+        MotionState(0.0, (particle,)),
+        duration=0.03,
+        air_velocity={"source": (5.5, vy, 0), "receiver": (0, 0, 0)},
+        boundaries={("source", 0, 1): "periodic"},
+        capacity=1,
+        device=device,
+    )
+    (event,) = result.events
+    assert (event.axis, event.kind, event.destination) == (
+        0,
+        "periodic",
+        "receiver",
+    )
+    assert event.time == pytest.approx(0.1 / 5.5, rel=0, abs=KINEMATIC_ATOL)
+    # The slightly slower y motion is grouped with x but still inside.
+    y = np.copysign(0.1, vy) if abs(vy) == 5.5 else vy * (0.1 / 5.5)
+    assert event.record.position[:2] == (0.1, y)
+    assert result.particles[0].position[:2] == (-1, y)
+    assert not result.retained
 
 
 @pytest.mark.parametrize("lower", ["a", "z"])

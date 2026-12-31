@@ -254,6 +254,14 @@ def _advance_to_face(
     out = wp.empty(v.shape, **opts)
     wp.launch(displace, v.shape, [pos, vel, h], [out], device=device)
     positions.update(zip(keys, out.numpy(), strict=True))
+    # A simultaneous hit can round past the source rim before the first
+    # axis is resolved. Bound only overshoot, leaving near hits inside.
+    for i, axis in hits:
+        x = positions[keys[i]]
+        if v[i, axis] > 0:
+            x[axis] = min(x[axis], bounds[i, 1, axis])
+        else:
+            x[axis] = max(x[axis], bounds[i, 0, axis])
     return finish if h == remaining else now + h, hits
 
 
