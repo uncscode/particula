@@ -362,6 +362,36 @@ def test_tracer_removals(device):
         before = after
 
 
+@pytest.mark.parametrize(
+    "count, tag", [(0.0, np.inf), (2.0, np.nan), (np.inf, 0.0)]
+)
+def test_invalid_signed_removal(device, count, tag):
+    """A zero factor cannot mask an invalid loss before slot clearing."""
+    from particula.execution.particle_field_kernels import retire_fields
+
+    initial = [[[1.0], [-1.0], [tag]]]
+    values = _array(initial, device=device)
+    failure = _array([0], wp.int32, device)
+    removed = _array([[0.0]], device=device)
+    wp.launch(
+        retire_fields,
+        (1, 1),
+        inputs=[
+            values,
+            wp.float64(0),
+            _array([[2, 2, count]], device=device),
+            _array([[1, 1, count]], device=device),
+            removed,
+            1,
+            failure,
+        ],
+        device=device,
+    )
+    assert_array_equal(failure.numpy(), [90])
+    assert_array_equal(values.numpy(), initial)
+    assert_array_equal(removed.numpy(), [[0.0]])
+
+
 def test_passive_retirement(device):
     """Clear only retired labels and reject a gain during a loss operation.
 

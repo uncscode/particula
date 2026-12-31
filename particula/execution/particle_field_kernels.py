@@ -105,6 +105,10 @@ def _signed_removal(
     for slot in range(after.shape[1]):
         tag = wp.float64(values[box, slot, channel])
         count, tail = _sum_with_error(before[box, slot], -after[box, slot])
+        # A zero factor must not hide NaN or infinity before a retired
+        # slot is cleared. Check the same weighted loss as the fast sum.
+        if not wp.isfinite(count * tag):
+            return wp.float64(0), False
         weights = wp.vec2d(count, tail)
         for i in range(2):
             weight = weights[i]
@@ -132,6 +136,26 @@ def _signed_removal(
 
 @no_type_check
 @wp.func
+def _first_occupied(
+    values: wp.array3d(dtype=Any),
+    before: wp.array2d(dtype=wp.float64),
+    after: wp.array2d(dtype=wp.float64),
+    box: int,
+    channel: int,
+):
+    """Skip leading free slots only when both counts and label are zero."""
+    for first in range(after.shape[1]):
+        if (
+            before[box, first] != wp.float64(0)
+            or after[box, first] != wp.float64(0)
+            or wp.float64(values[box, first, channel]) != wp.float64(0)
+        ):
+            return first
+    return after.shape[1]
+
+
+@no_type_check
+@wp.func
 def _uniform_removal(
     values: wp.array3d(dtype=Any),
     before: wp.array2d(dtype=wp.float64),
@@ -141,26 +165,33 @@ def _uniform_removal(
     channel: int,
 ):
     """Combine equal and opposite losses before weighting their balance."""
-    if after.shape[1] == 0:
-        return prior, False
-    start = before[box, 0]
-    end = after[box, 0]
-    magnitude = wp.abs(wp.float64(values[box, 0, channel]))
+    first = _first_occupied(values, before, after, box, channel)
+    if first == after.shape[1]:
+        return prior, True, False
+    start = before[box, first]
+    end = after[box, first]
+    magnitude = wp.abs(wp.float64(values[box, first, channel]))
     weight = start - end
     if weight <= wp.float64(0) or not wp.isfinite(weight * magnitude):
-        return prior, False
+        return prior, False, False
     balance = int(0)
-    for slot in range(after.shape[1]):
+    for slot in range(first, after.shape[1]):
         tag = wp.float64(values[box, slot, channel])
         if (
             before[box, slot] != start
             or after[box, slot] != end
             or wp.abs(tag) != magnitude
         ):
-            return prior, False
+            if (
+                before[box, slot] == wp.float64(0)
+                and after[box, slot] == wp.float64(0)
+                and tag == wp.float64(0)
+            ):
+                continue
+            return prior, False, False
         balance += wp.where(tag < wp.float64(0), -1, 1)
     if balance == 0 or magnitude == wp.float64(0):
-        return prior, True
+        return prior, True, end == wp.float64(0)
 
     # Group the counts first, so fractional losses smaller than the
     # least subnormal per slot can still have a representable total.
@@ -168,21 +199,24 @@ def _uniform_removal(
     count = _fma(weight, factor, wp.float64(0))
     change = _fma(count, magnitude, wp.float64(0))
     if not wp.isfinite(change) or change == wp.float64(0):
-        return prior, False
-    if wp.abs(change) < _TINY:
+        return prior, False, False
+    # An opposing prior can expose any of the three rounding errors.
+    # Keep an exact grouped change even if individual products underflow.
+    opposed = (change > wp.float64(0) and prior < wp.float64(0)) or (
+        change < wp.float64(0) and prior > wp.float64(0)
+    )
+    if wp.abs(change) < _TINY or opposed:
         if (
             (start - weight) != end
             or _fma(weight, factor, -count) != wp.float64(0)
-            or _lost_product_bits(count, magnitude, change, wp.float64(0))
+            or _fma(count, magnitude, -change) != wp.float64(0)
+            or (
+                wp.abs(change) < _FULL_PRODUCT
+                and _lost_product_bits(count, magnitude, change, wp.float64(0))
+            )
         ):
-            return prior, False
-    # Same-sign accumulation costs at most four roundings. Use the
-    # general sum when the prior ledger could expose those errors.
-    if (change > wp.float64(0) and prior < wp.float64(0)) or (
-        change < wp.float64(0) and prior > wp.float64(0)
-    ):
-        return prior, False
-    return prior + change, True
+            return prior, False, False
+    return prior + change, True, end == wp.float64(0)
 
 
 @no_type_check
@@ -201,11 +235,11 @@ def _plan_retirement(
     prior = wp.float64(0)
     if additive != 0:
         prior = removed[box, channel]
-        net, uniform = _uniform_removal(
+        net, uniform, retired = _uniform_removal(
             values, before, after, prior, box, channel
         )
         if uniform and wp.isfinite(net):
-            return net, after[box, 0] == wp.float64(0), int(0)
+            return net, retired, int(0)
     positive = prior > wp.float64(0)
     negative = prior < wp.float64(0)
     retired = bool(False)

@@ -152,6 +152,32 @@ def test_mixed_signs_avoid_slot_fractions(device, negative, monkeypatch):
     )
 
 
+@pytest.mark.parametrize("vary_labels", [False, True])
+def test_nonuniform_mixed_signs_stay_vectorized(monkeypatch, vary_labels):
+    """A ten-percent net needs no per-slot Python arithmetic."""
+
+    def unexpected(*_args):
+        pytest.fail("unnecessary accurate fallback for a well-resolved net")
+
+    monkeypatch.setattr(extension_fields, "_accurate_removal", unexpected)
+    rng = np.random.default_rng(2730)
+    counts = rng.uniform(0.5, 1.5, (1, 100_000))
+    labels = np.ones_like(counts)
+    labels.reshape(-1, 20)[:, :9] = -1
+    rate = np.log(2.0)
+    if vary_labels:
+        labels *= rng.uniform(0.5, 1.5, counts.shape)
+        rate = np.log(1.5)
+    result = _step(_state(counts, labels), None, rate)
+    expected = _net(counts[0], result.particles.population[0], labels[0])
+    np.testing.assert_allclose(
+        result.fields.inventory_changes("lab.scalar")["removal"],
+        [expected],
+        rtol=1e-15,
+        atol=0,
+    )
+
+
 def test_balanced_fractional_products(device, monkeypatch):
     """Nonuniform pairs cancel to the product residual of the last two slots."""
 
@@ -185,10 +211,12 @@ def test_small_exact_products_cancel(device, power):
     )
 
 
-def test_combined_subnormal_losses(device):
+@pytest.mark.parametrize("slots", [[1, 1], [1, 1, 0], [0, 1, 0, 1]])
+def test_combined_subnormal_losses(device, slots):
     """Two half-subnormal losses sum to one representable unit."""
     tag = 2.0**-1074
-    result = _step(_state(np.ones((1, 2)), np.array([[tag, tag]])), device)
+    counts = np.array([slots], dtype=float)
+    result = _step(_state(counts, counts * tag), device)
     assert_array_equal(
         result.fields.inventory_changes("lab.scalar")["removal"], [tag]
     )
@@ -236,6 +264,26 @@ def test_many_signed_pairs(device):
     result = _step(_state(counts[None, :], labels[None, :]), device)
     assert_array_equal(
         result.fields.inventory_changes("lab.scalar")["removal"], [-0.375]
+    )
+
+
+def test_prior_cancels_exact_subnormal_group(device):
+    """Two half-subnormals exactly offset a previous removal."""
+    tag = 2.0**-1074
+    aerosol = _state(np.full((1, 2), 2.0), np.array([[-tag, 0.0]]))
+    aerosol = _step(aerosol, device)
+    assert_array_equal(
+        aerosol.fields.inventory_changes("lab.scalar")["removal"], [-tag]
+    )
+    aerosol.fields["lab.scalar"][:] = tag
+    aerosol.fields["lab.vector"][:] = [-tag, tag]
+    result = _step(aerosol, device)
+    assert_array_equal(
+        result.fields.inventory_changes("lab.scalar")["removal"], [0.0]
+    )
+    assert_array_equal(
+        result.fields.inventory_changes("lab.vector")["removal"],
+        [[0.0, 2 * tag]],
     )
 
 

@@ -238,12 +238,14 @@ def _bounded_removal(terms, prior):
         total = prior + terms[0]
 
         # One subtraction, one product, at most depth pairwise adds and
-        # one ledger add per path. Each costs at most eps/2 relative,
-        # with tiny per term covering absolute subnormal roundoff. Allow
-        # slack for higher orders and for computing gross itself.
+        # one ledger add per path. For k = depth + 3 and u = eps/2,
+        # k*u/(1-k*u) bounds the accumulated relative factors. Even
+        # serial summation of the magnitudes retains at least 1-n*u
+        # of their sum, above 7/8 under the size guard. Thus 2*k*u
+        # covers both bounds, with tiny per term for subnormal errors.
         # Compare at 5e-14 relative to the net, keeping headroom inside
         # the 1e-12 inventory tolerance. Scale the bound up near zero.
-        margin = 2 * info.eps * (depth + 3) * gross
+        margin = info.eps * (depth + 3) * gross
         if (
             terms.size * info.eps < 0.25
             and gross < info.max / 2
@@ -273,16 +275,19 @@ def _split_product(left, right):
 
 def _accurate_removal(before, after, tags, prior):
     """Retain count and product residuals through signed cancellation."""
+    # Unoccupied capacity contributes neither sign to a uniform group.
+    first = np.argmax(before)
+    empty = (before == 0) & (after == 0) & (tags == 0)
     if (
-        np.all(before == before[0])
-        and np.all(after == after[0])
-        and np.all(np.abs(tags) == abs(tags[0]))
+        np.all((before == before[first]) | empty)
+        and np.all((after == after[first]) | empty)
+        and np.all((np.abs(tags) == abs(tags[first])) | empty)
     ):
         # One shared magnitude needs just one exact product, even for
         # fractional weights and a prior ledger of the opposite sign.
-        balance = 2 * np.count_nonzero(tags == tags[0]) - tags.size
-        loss = Fraction(before[0]) - Fraction(after[0])
-        return Fraction(prior) + balance * loss * Fraction(tags[0])
+        balance = np.count_nonzero(tags > 0) - np.count_nonzero(tags < 0)
+        loss = Fraction(before[first]) - Fraction(after[first])
+        return Fraction(prior) + balance * loss * Fraction(abs(tags[first]))
 
     # In this range the smallest input bit is 2**-502, so even the
     # lowest product bit fits in binary64. Splits and sums have headroom.
@@ -308,7 +313,8 @@ def _accurate_removal(before, after, tags, prior):
 
 def _removal_ledger(before, after, values, ledger):
     """Accumulate each signed sink with its prior per-box ledger entry."""
-    weights = before - after
+    with np.errstate(over="ignore", invalid="ignore"):
+        weights = before - after
     if values.ndim == 3:
         # Reduce contiguous slot rows even for short vector fields.
         weights = weights[:, None, :]
@@ -322,12 +328,12 @@ def _removal_ledger(before, after, values, ledger):
     # Keep the ordinary sum for one sign. Include the prior ledger in the
     # sign test, even if every new contribution has the same sign.
     active = weights > 0
-    positive = (ledger > 0) | np.any(active & (values > 0), axis=-1)
-    negative = (ledger < 0) | np.any(active & (values < 0), axis=-1)
-    underflow = (result == 0) & (positive | negative)
-    for index in zip(
-        *np.nonzero((positive & negative) | underflow), strict=True
-    ):
+    positive = np.any(active & (values > 0), axis=-1)
+    negative = np.any(active & (values < 0), axis=-1)
+    # A subnormal prior can hide losses that round to zero individually.
+    underflow = (np.abs(result) < np.finfo(float).tiny) & (positive | negative)
+    mixed = (positive | (ledger > 0)) & (negative | (ledger < 0))
+    for index in zip(*np.nonzero(mixed | underflow), strict=True):
         bounded = _bounded_removal(terms[index], ledger[index])
         if bounded is not None:
             result[index] = bounded
