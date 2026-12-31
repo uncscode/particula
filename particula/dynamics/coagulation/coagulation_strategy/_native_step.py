@@ -24,6 +24,7 @@ from particula.dynamics.coagulation._optimized_cpu import (
 from particula.dynamics.coagulation.particle_resolved_step import (
     particle_resolved_method,
 )
+from particula.extension_fields import _merge_additive
 from particula.particles._population import slot_density, write_binned_density
 from particula.particles.particle_data import ParticleData
 
@@ -426,10 +427,9 @@ def _merge(
     )
     with np.errstate(over="ignore", invalid="ignore"):
         np.add.at(masses[0], recipient, masses[0, donor].copy())
-        np.add.at(charge[0], recipient, charge[0, donor].copy())
+    _merge_additive(charge[0], donor, recipient)
     masses[0, donor] = 0
     counts[0, donor] = 0
-    charge[0, donor] = 0
     candidate = ParticleData(
         masses=masses,
         population=counts,
