@@ -10,6 +10,7 @@ from collections.abc import Callable
 from contextvars import ContextVar
 from copy import deepcopy
 from dataclasses import dataclass
+from functools import wraps
 
 import numpy as np
 
@@ -97,50 +98,61 @@ _claim_restart: ContextVar[Callable | None] = ContextVar(
 )
 
 
-class _CPUAllocation:
-    """Identify the restored instance before subclass initialization."""
+def _bind_restart(initialize):
+    """Bind at the outer initializer, before it can create nested owners."""
 
-    def __new__(cls, *args, **kwargs):
-        owner = super().__new__(cls)
+    @wraps(initialize)
+    def wrapped(self, /, *args, **kwargs):
         claim = _claim_restart.get()
         if claim is not None:
-            claim(owner, *args, **kwargs)
-        return owner
+            claim(self, *args, **kwargs)
+        return initialize(self, *args, **kwargs)
+
+    return wrapped
 
 
 def _resume_statistical(cls, state, process, options):
-    """Claim one allocation while preserving normal metaclass dispatch."""
-    # A copied context must not retain a potentially large checkpoint.
+    """Restore exactly one owner through the normal constructor."""
     expected = (id(state), id(process), id(options["statistical_coupling"]))
+    candidate = None
 
     def claim(owner, /, aerosol=None, process=None, *args, **kwargs):
-        if type(owner) is not cls:
-            return
-        # A subclass may forward only cls to super().__new__. Check the
-        # actual arguments again when the base initializer receives them.
+        nonlocal candidate
         supplied = (
             id(aerosol),
             id(process),
             id(kwargs.get("statistical_coupling")),
         )
-        if aerosol is not None and supplied != expected:
+        if type(owner) is not cls or supplied != expected:
             return
         # A copied context cannot consume the originating context's token.
         try:
             _claim_restart.reset(token)
         except (ValueError, RuntimeError):
             return
+        candidate = owner
         owner.__dict__["_restart_inputs"] = expected
 
     token = _claim_restart.set(claim)
     try:
-        return cls(state, process, **options)
+        result = cls(state, process, **options)
+        if candidate is not None and result is not candidate:
+            raise ValueError(
+                "statistical restart must return the initialized owner"
+            )
+        candidate = None
+        return result
     finally:
         if _claim_restart.get() is claim:
             _claim_restart.reset(token)
+        if candidate is not None:
+            # A factory may fail before or after forwarding to the base.
+            candidate.__dict__.pop("_restart_inputs", None)
+            candidate.__dict__.pop("_state", None)
+            candidate = None
 
 
-class CPUSimulation(_CPUAllocation):
+class CPUSimulation:
     """Own a detached CPU simulation with explicit duration and RNG identity.
 
     Supported built-in configuration is compiled for identity only; numerical
@@ -150,6 +162,13 @@ class CPUSimulation(_CPUAllocation):
     may subsequently change without mutating this owner.
     """
 
+    def __init_subclass__(cls, **kwargs):
+        """Recognize the receiving owner even with a custom allocator."""
+        super().__init_subclass__(**kwargs)
+        if "__init__" in cls.__dict__:
+            cls.__init__ = _bind_restart(cls.__init__)
+
+    @_bind_restart
     def __init__(
         self,
         aerosol,
@@ -509,7 +528,14 @@ class CPUSimulation(_CPUAllocation):
 
     @classmethod
     def resume(cls, checkpoint, process, *, capture_citations=False):
-        """Restore identical declared process configurations and CPU RNG."""
+        """Restore identical declared process configurations and CPU RNG.
+
+        A subclass factory must initialize and return a single owner for
+        the checkpoint arguments. Replaying the same constructor call
+        before returning a different instance is unsupported. The first
+        identical invocation cannot be distinguished from the intended
+        restart. Use the owner only after resume returns successfully.
+        """
         if (
             type(checkpoint) is not CPUCheckpoint
             or type(checkpoint.schema_version) is not int
