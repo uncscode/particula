@@ -95634,7 +95634,7 @@ def _accommodation(value, name)
 
 Require one dimensionless coefficient representable in float64.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L630-L641)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L632-L643)
 
 ## particula.dynamics.parcel._check_history
 
@@ -95646,7 +95646,7 @@ def _check_history(updraft, stop, initial, adaptive, gradient)
 
 Validate coverage and the available forward integrations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L583-L594)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L585-L596)
 
 ## particula.dynamics.parcel._cpu_reference
 
@@ -95658,7 +95658,7 @@ def _cpu_reference(initial, wet, time, updraft, phase_exchange, *, heating_rate=
 
 Integrate pressure, temperature, vapor and squared radii.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L415-L533)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L415-L535)
 
 ## particula.dynamics.parcel._equilibrium
 
@@ -95704,7 +95704,7 @@ def _parcel_heating_rate(heating_rate, steps, initial, device)
 
 Validate signed dry-air-specific power before dispatch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L610-L627)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L612-L629)
 
 ## particula.dynamics.parcel._parcel_output_times
 
@@ -95716,7 +95716,7 @@ def _parcel_output_times(steps, timestep, updraft)
 
 Validate common parcel forcing and construct the output time grid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L536-L555)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L538-L557)
 
 ## particula.dynamics.parcel._radau_rtol
 
@@ -95728,7 +95728,7 @@ def _radau_rtol(initial, device, cpu_rtol)
 
 Limit relaxation to the single-water reference before dispatch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L597-L607)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L599-L609)
 
 ## particula.dynamics.parcel._record_initial
 
@@ -95750,7 +95750,7 @@ def _run_multivapor(initial, time, updraft, device, adaptive, phase_exchange, gr
 
 Dispatch the explicit wet-state parcel after validating its controls.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L558-L580)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L560-L582)
 
 ## particula.dynamics.parcel._saturation_pressure
 
@@ -95844,7 +95844,7 @@ Each None keeps its bulk coefficient. A value of 1 still adds resistance.
 
 - `ValueError` — Invalid state, backend, integration interval or trajectory.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L644-L840)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/parcel.py#L646-L842)
 
 ---
 
