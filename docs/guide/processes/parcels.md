@@ -688,9 +688,17 @@ to preserve contacts and the geometry phase.
 
 During a slide the solver checks the path against both transverse bounds
 of each opening. An event for a different particle leaves that path intact.
-Restarting uses the position stored in the checkpoint. If rounding moves
-that position onto a rim, a grazing path can cross on restart even when
-the uninterrupted path would miss by less than one coordinate spacing.
+Within a call the solver keeps each axis's current flight start as an
+exact ratio for arrival comparisons. After transfers between cells with
+different winds, the numerators and denominators can require more bits.
+Long sequences of crossings can therefore take more than linear time.
+
+Event records and checkpoints use float64. Two events can have the same
+recorded time even when one occurs first and determines whether a slot is
+available. Restarting uses the position stored in the checkpoint. If
+rounding moves that position onto a rim, a grazing path can cross on
+restart even when the uninterrupted path would miss by less than one
+coordinate spacing.
 
 At a periodic crossing, the source face must overlap the receiving face
 on the opposite side of the domain over a positive area. A particle sliding
