@@ -498,6 +498,10 @@ class RunnableSequence:
         from particula._cpu_batch import duration
         from particula.box_process import BoxProcess, validate_time
         from particula.cpu_transfer import CPUTransfer
+        from particula.execution._nucleation_saturation import (
+            nucleation_provider,
+            refresh_saturation,
+        )
 
         time = validate_time(time)
         processes = tuple(self._leaf_processes())
@@ -510,6 +514,7 @@ class RunnableSequence:
             raise ValueError("custom process instance names must be unique")
         sub_step_time_step = duration(time_step, sub_steps)
         end = validate_time(time + float(time_step))
+        provider = nucleation_provider(processes)
         owner = _gas_budget(processes, aerosol, time)
         if owner is not None:
             owner._budget.check_interval(
@@ -531,6 +536,8 @@ class RunnableSequence:
                 else time + (substep + 1) * sub_step_time_step
             )
             for process in processes:
+                if sub_step_time_step:
+                    refresh_saturation(aerosol, provider, process)
                 aerosol = process.execute(
                     aerosol,
                     stop - start if owner is not None else sub_step_time_step,
@@ -540,6 +547,8 @@ class RunnableSequence:
                 )
                 if owner is not None:
                     owner._budget.check(aerosol)
+            if sub_step_time_step:
+                refresh_saturation(aerosol, provider)
         return aerosol
 
     def prepare(

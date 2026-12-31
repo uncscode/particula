@@ -128,6 +128,12 @@ def validate_extension_freshness(plans):
     from particula.execution.process_extensions import _RegisteredPlan
 
     if any(plan.family == "condensation" for plan in plans):
+        if any(
+            plan.family == "nucleation"
+            and plan.values.get("prescribed_saturation")
+            for plan in plans
+        ):
+            raise ValueError("cannot combine prescribed and derived saturation")
         return
     configurations = [
         plan.configuration for plan in plans if type(plan) is _RegisteredPlan
@@ -135,6 +141,7 @@ def validate_extension_freshness(plans):
     native_reader = any(
         plan.family == "nucleation"
         and dict(plan.values["config"])["saturation_lower"] is not None
+        and not plan.values.get("prescribed_saturation")
         for plan in plans
     )
     native_writer = any(
@@ -165,9 +172,9 @@ def validate_saturation_dependencies(
         "environment.saturation_ratio" in config.reads
         for config in configurations
     )
-    if (dirty and (custom_reader or native_reader)) or (
-        native_writer and custom_reader
-    ):
+    if (dirty or native_writer) and (custom_reader or native_reader):
         raise ValueError(
             "saturation consumers require a thermodynamic refresh provider"
+            " (MassCondensation) or, for a prescribed nucleation gate, "
+            "prescribed_saturation=True"
         )

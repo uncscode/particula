@@ -206,7 +206,7 @@ def test_partial_commit_failure_restores_all_arrays(monkeypatch):
         np.testing.assert_array_equal(array, snapshot)
 
 
-def runnable(aerosol, config):
+def runnable(aerosol, config, *, prescribed_saturation=False):
     """Build the native public API with an explicit full-gas species map."""
     strategy = ActivationNucleationStrategy(
         0.01,
@@ -228,6 +228,7 @@ def runnable(aerosol, config):
             np.array([0.1]),
             np.array([0.001]),
         ),
+        prescribed_saturation=prescribed_saturation,
     )
 
 

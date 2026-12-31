@@ -331,9 +331,10 @@ Binomial loss requires integer counts on each live flank. The full-pair
 event loop advances one parcel per worker. Its cost grows quadratically
 with occupied flanks per event. Use the standalone sampler for size-first
 selection or adaptive collision subcycling. Gas chemistry precludes graph
-capture. When chemistry changes gas concentrations, saturation-dependent
-nucleation requires a condensation process to refresh saturation, even if
-nucleation runs first in each cycle. Staggered growth and custom extension
+capture. A [saturation gate](../processes/nucleation.md#choose-the-saturation-used-by-a-gate)
+requires condensation to refresh the ratio or an explicitly prescribed
+ratio without condensation. This applies even when nucleation runs first
+and dilution or chemistry changes the gas later. Staggered growth and custom extension
 fields lack a shared projection. See [closed exchange](support.md#closed-statistical-exchange)
 for fixed-grid limits.
 

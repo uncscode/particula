@@ -16,6 +16,10 @@ from particula.aerosol import Aerosol
 from particula.citations import Report
 from particula.citations._collection import _current, mark, suppress
 from particula.execution._cpu_citations import AcceptedEvidence
+from particula.execution._nucleation_saturation import (
+    nucleation_provider,
+    refresh_saturation,
+)
 from particula.execution.cpu_configuration import cpu_process_identity
 from particula.execution.cpu_context import CPUExecutionContext
 from particula.execution.statistical_coupling import StatisticalCoupling
@@ -157,6 +161,8 @@ class CPUSimulation:
         if self._coupling is not None:
             self._coupling.validate(aerosol, leaves, time_step)
             self._plans += (self._coupling.identity(aerosol.particles),)
+        else:
+            nucleation_provider(leaves)
         self._processes = deepcopy(leaves)
         self._state = _cpu_batch.detached(aerosol)
         self.time_step = _cpu_batch.duration(time_step, 1)
@@ -259,7 +265,9 @@ class CPUSimulation:
         if owner is not None:
             owner._budget.check_time(stop)
             duration = stop - self.time
+        provider = nucleation_provider(processes)
         for process in processes:
+            refresh_saturation(candidate, provider, process)
             execute = process.execute
             scope = (
                 AcceptedEvidence.record_process(
@@ -286,6 +294,7 @@ class CPUSimulation:
                 raise ValueError(
                     "CPU process replaced native state unexpectedly"
                 )
+        refresh_saturation(candidate, provider)
         _cpu_batch.validate(candidate)
         if owner is not None:
             owner._budget.validate_boundary(owner, candidate, stop)
@@ -324,6 +333,9 @@ class CPUSimulation:
             )
         ):
             raise ValueError("supply at least one forcing field")
+        provider = nucleation_provider(self._processes)
+        if provider is not None and saturation_ratio is not None:
+            raise ValueError("condensation owns derived saturation_ratio")
         candidate = _cpu_batch.detached(self._state)
         for target, value, name, positive in (
             (
@@ -350,6 +362,7 @@ class CPUSimulation:
                 target[:] = forcing_array(
                     value, target.shape, name, positive=positive
                 )
+        refresh_saturation(candidate, provider)
         self._coupling.validate(candidate, self._processes, self.time_step)
         self._state = candidate
 

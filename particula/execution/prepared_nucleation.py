@@ -99,6 +99,11 @@ def source_plan(process, gas_names, n_boxes):
         tuple(
             dict(
                 config=tuple(config.items()),
+                **(
+                    {"prescribed_saturation": process.prescribed_saturation}
+                    if domain.saturation is not None
+                    else {}
+                ),
                 gas_names=tuple(gas_names),
                 pairs=tuple(source.species_map.gas_to_particle),
                 resampling=commit.exhaustion_controls.resampling,

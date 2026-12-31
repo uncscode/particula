@@ -126,6 +126,39 @@ during process queries and particle injection are outside this direct
 collection boundary. The rate papers provide no attribution for species
 mapping, slot allocation or statistical particle admission.
 
+## Choose the saturation used by a gate
+
+For a gas-derived gate, include one `MassCondensation` in the cycle. Its
+vapor-pressure law must cover the full gas order and give a positive pure
+vapor pressure for the precursor. A map with no transfer pairs supplies
+the law without moving mass. For ideal gas concentration $c$ (kg/m³),
+molar mass $M$ (kg/mol), temperature $T$ (K) and pure vapor pressure
+$p_\mathrm{sat}(T)$ (Pa), the dimensionless ratio is
+$S=cRT/(M p_\mathrm{sat}(T))$, where $R$ is the molar gas constant.
+
+A runnable sequence, `CPUSimulation` or prepared simulation refreshes the
+ratio before the gate and at the end of each cycle. Native CPU cycles
+refresh the gated precursor columns. Prepared condensation refreshes all
+gas columns. Order matters. At fixed temperature, fourfold dilution
+takes $S=2$ to $0.5$. A gate with lower bound 1.8 then admits no births.
+If nucleation goes first it can admit births once, before dilution closes
+the gate for the next cycle.
+
+For an externally imposed ratio, use
+`Nucleation(source, commit, prescribed_saturation=True)`. The gate reads
+`environment.saturation_ratio` in full gas order even when the gas
+changes. Prepared condensation owns that array and rejects this combination.
+Without a provider, cycles require this explicit choice even for a single
+gated source, since the source can deplete its own precursor. Ungated
+sources need no provider. Direct `Nucleation.rate()` and
+`Nucleation.execute()` calls use the supplied ratio. Refresh it yourself
+between separate calls if it represents the gas.
+
+Rerun affected gas-derived calculations from before the first stale gate.
+Check particle number and each precursor inventory. A closed mass balance
+alone cannot detect extra births. Recreate checkpoints with the chosen
+gate policy.
+
 ## Estimate survival to a larger diameter
 
 Suppose a coefficient describes formation at 1.5 nm and you want the steady

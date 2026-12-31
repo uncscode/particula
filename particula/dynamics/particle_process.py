@@ -396,8 +396,22 @@ class Nucleation(_NativeBatchRunnable):
         commit_config: NucleationCommitConfig,
         *,
         algorithm_mode: str = "optimized",
+        prescribed_saturation: bool = False,
     ) -> None:
-        """Bind immutable source selection, mode, and commit controls."""
+        """Bind source selection, mode and commit controls.
+
+        Args:
+            source_config: Potential rate, precursor and gas mapping.
+            commit_config: Slot and volume controls for source admission.
+            algorithm_mode: Prepared source implementation.
+            prescribed_saturation: Use the supplied environment ratio even
+                across gas changes in a cycle. Otherwise a saturation gate
+                requires a condensation vapor law in managed cycles. Direct
+                rate and execute calls always use the supplied environment.
+        """
+        if type(prescribed_saturation) is not bool:
+            raise TypeError("prescribed_saturation must be a bool")
+        self.prescribed_saturation = prescribed_saturation
         if not isinstance(source_config, NucleationSourceConfig):
             raise TypeError("source_config must be NucleationSourceConfig")
         if not isinstance(commit_config, NucleationCommitConfig):

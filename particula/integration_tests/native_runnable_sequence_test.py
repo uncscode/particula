@@ -63,7 +63,7 @@ def test_complete_native_cpu_sequence_conserves_each_stage(
                 distribution_type="particle_resolved",
             )
         ),
-        runnable(aerosol, config),
+        runnable(aerosol, config, prescribed_saturation=True),
     )
     events = []
     for index, process in enumerate(processes):

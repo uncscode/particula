@@ -208,6 +208,12 @@ def _freeze(value, *, particles=None, viscosity_override=False):
             )
             for name, item in sorted(vars(value).items())
             if name not in excluded
+            # Ungated sources retain their pre-option checkpoint identity.
+            and not (
+                name == "prescribed_saturation"
+                and value.source_config.strategy.validity_domain.saturation
+                is None
+            )
             # Retain shared-factor checkpoint identities from before the option.
             and not (
                 item is None
