@@ -275,7 +275,12 @@ particle index (scalar or per wavelength), or a species index table
 (wavelength, material) in native particle-material order. Medium index
 is real, positive and constant across the spectrum.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L52-L144)
+For a continuous PDF, `pdf_radius="grid"` uses the explicit radius
+nodes as sphere sizes. Choose `"material"` to follow per-particle
+mass changes on a fixed integration grid. Other distributions always
+use material radii.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L52-L161)
 
 ### particula.optics.OpticalConfig.medium_index
 
@@ -285,7 +290,7 @@ is real, positive and constant across the spectrum.
 medium_index: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L63-L63)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L68-L68)
 
 ### particula.optics.OpticalConfig.particle_index
 
@@ -295,7 +300,17 @@ medium_index: float
 particle_index: tuple[complex, ...] | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L64-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L69-L69)
+
+### particula.optics.OpticalConfig.pdf_radius
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+pdf_radius: str = 'grid'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L71-L71)
 
 ### particula.optics.OpticalConfig.species_index
 
@@ -305,7 +320,7 @@ particle_index: tuple[complex, ...] | None
 species_index: tuple[tuple[complex, ...], ...] | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L65-L65)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L70-L70)
 
 ### particula.optics.OpticalConfig.wavelength
 
@@ -315,19 +330,19 @@ species_index: tuple[tuple[complex, ...], ...] | None
 wavelength: tuple[float, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L62-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L67-L67)
 
 ### particula.optics.OpticalConfig.__init__
 
 *method*
 
 ```python
-def __init__(wavelength, *, particle_index=None, species_index=None, medium_index=1.0)
+def __init__(wavelength, *, particle_index=None, species_index=None, medium_index=1.0, pdf_radius='grid')
 ```
 
-Validate and freeze wavelengths and the chosen index model.
+Validate and freeze the optical spectrum and PDF size convention.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L67-L118)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L73-L131)
 
 ### particula.optics.OpticalConfig.metadata
 
@@ -339,7 +354,7 @@ def metadata()
 
 Return JSON-compatible optical inputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L128-L144)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L141-L161)
 
 ### particula.optics.OpticalConfig.validate_materials
 
@@ -351,7 +366,7 @@ def validate_materials(materials)
 
 Check the species table against the native material axis.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L120-L126)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L133-L139)
 
 ## particula.optics.OpticalCrossSections
 
@@ -1920,9 +1935,13 @@ Return per-particle Mie efficiencies and cross sections.
 
 Arrays have axes (box, wavelength, slot). Empty slots have zero radius
 for the optical calculation. Discrete and resolved sizes come from
-material mass and density. Continuous PDFs use their explicit nodes.
+material mass and density. Continuous PDFs use their explicit nodes
+unless config.pdf_radius is "material". In that mode a cohort with
+zero representable volume has zero area even if its PDF ordinate
+remains positive. Overflow in occupied material volumes raises
+FloatingPointError.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L147-L190)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L164-L236)
 
 ## particula.optics.population_optics
 
@@ -1934,7 +1953,12 @@ def population_optics(particles, config, *, core_material=None, statistical_quad
 
 Re-exported from: `particula.optics.state`
 
-Evaluate number-weighted wet optics on a CPU snapshot.
+Evaluate number-weighted optics on a CPU snapshot.
+
+A continuous PDF always integrates over its original radius grid.
+By default these nodes also set the optical size, even after growth.
+Set `pdf_radius="material"` in OpticalConfig for wet spheres whose
+per-particle masses evolve at fixed nodes.
 
 **Parameters**
 
@@ -1947,7 +1971,7 @@ Evaluate number-weighted wet optics on a CPU snapshot.
 
 - (`PopulationOptics`) — PopulationOptics with coefficients (m⁻¹) by box and wavelength.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L193-L229)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/state.py#L239-L280)
 
 ## particula.optics.ross_li_surface
 
