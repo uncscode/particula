@@ -156,7 +156,8 @@ plt.show()
 # A merger should conserve material even as the number falls. To check
 # this separately, form `mass = (4 * np.pi / 3) * 1000 * radii**3` in kg
 # and evaluate `(pmf_after @ mass) / (pmf_before @ mass) - 1`. The mass
-# concentration falls by about 33 parts per billion on this grid.
+# concentration falls by about 36 parts per billion with the refined
+# [parent sampling](../../../../../guide/processes/coagulation.md).
 # Refine the grid and timestep separately to test how that drift changes.
 #
 # Use the [matched comparison](coagulation_basic_3_compared.py) to change

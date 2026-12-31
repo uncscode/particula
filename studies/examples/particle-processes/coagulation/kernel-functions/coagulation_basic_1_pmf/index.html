@@ -103,7 +103,8 @@ so multiplying by a radius width here would count that width twice.</p>
 <p>A merger should conserve material even as the number falls. To check
 this separately, form <code dir="auto">mass = (4 * np.pi / 3) * 1000 * radii**3</code> in kg
 and evaluate <code dir="auto">(pmf_after @ mass) / (pmf_before @ mass) - 1</code>. The mass
-concentration falls by about 33 parts per billion on this grid.
+concentration falls by about 36 parts per billion with the refined
+<a href="/guide/processes/coagulation/">parent sampling</a>.
 Refine the grid and timestep separately to test how that drift changes.</p>
 <p>Use the <a href="/studies/examples/particle-processes/coagulation/kernel-functions/coagulation_basic_3_compared/">matched comparison</a> to change
 representation while holding the initial size law and abundance fixed.</p>
