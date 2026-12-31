@@ -530,7 +530,9 @@ in each radius with the other held fixed. Checking the occupied extremes
 on both axes therefore bounds every pair in exact arithmetic. Within a
 single bin the sampler also checks the next slot at each end to exclude
 self-pairs. It uses constant cells exactly. Both modes use float64 radii
-for grid membership and interpolation. Near underflow or overflow, the
+and tabulated rates for grid membership, interpolation and sampling.
+Finite radii or rates outside the float64 range raise `ValueError` before
+sampling. Nonfinite table entries contribute zero. Near underflow or overflow, the
 sampler sums the weighted rates exactly using the float64 interpolation
 coordinates and rounds the sum once. This keeps a positive rate from
 disappearing when the individual terms are too small to represent.

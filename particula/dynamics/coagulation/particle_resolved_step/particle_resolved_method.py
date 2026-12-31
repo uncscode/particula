@@ -242,6 +242,26 @@ _Interpolator = Callable[
 ]
 
 
+def _binned_float64(values: NDArray[np.float64]) -> NDArray[np.float64]:
+    """Convert lookup inputs without turning finite data into zero or inf."""
+    array = np.asarray(values)
+    if array.dtype.kind not in "bifu":
+        raise ValueError("binned lookup requires real numeric values")
+    if array.dtype.itemsize > np.dtype(np.float64).itemsize:
+        limits = np.finfo(np.float64)
+        magnitude = np.abs(array)
+        if np.any(
+            np.isfinite(array)
+            & (magnitude != 0)
+            & (
+                (magnitude < limits.smallest_subnormal)
+                | (magnitude > limits.max)
+            )
+        ):
+            raise ValueError("binned lookup value outside float64 range")
+    return np.asarray(array, dtype=np.float64)
+
+
 def _flat_cell(kernel: NDArray[np.float64], lo: int, hi: int) -> bool:
     """Identify exact plateaus before multiplying by rounded weights."""
     rate = kernel[lo, hi]
@@ -355,8 +375,10 @@ def _interpolated_rates(
     hi = np.maximum(0, np.searchsorted(grid, y[indices]) - 1)
     supported = np.zeros(indices.size, dtype=bool)
     for i, j in product((0, 1), repeat=2):
+        corner = kernel[lo + i, hi + j]
         supported |= (
-            (kernel[lo + i, hi + j] > 0)
+            np.isfinite(corner)
+            & (corner > 0)
             & (x[indices] != grid[lo + 1 - i])
             & (y[indices] != grid[hi + 1 - j])
         )
@@ -831,8 +853,9 @@ def get_particle_resolved_coagulation_step(  # noqa: C901
 
     Raises:
         ValueError: If the binned volume or time step is invalid, a finite
-            tabulated rate is negative, direct index rates are invalid or
-            the trial budget requires a smaller timestep.
+            lookup value is outside float64 range, a finite tabulated rate
+            is negative, direct index rates are invalid or the trial budget
+            requires a smaller timestep.
     """
     mode = validate_algorithm_mode(algorithm_mode)
     precompute_bounds = exact_pair_rates is None and (
@@ -848,10 +871,12 @@ def get_particle_resolved_coagulation_step(  # noqa: C901
                 raise ValueError("volume must be finite and positive")
             if not math.isfinite(time_step) or time_step < 0:
                 raise ValueError("time_step must be finite and nonnegative")
-            # Check membership and interpolate at the same precision, even
-            # when a float32 radius lies just outside a float64 endpoint.
-            particle_radius = np.asarray(particle_radius, dtype=np.float64)
-            kernel_radius = np.asarray(kernel_radius, dtype=np.float64)
+            # Keep membership, bounds and sampling at the same precision.
+            # With float32 tables SciPy can multiply tiny weights together
+            # before applying the rate, losing a representable contribution.
+            particle_radius = _binned_float64(particle_radius)
+            kernel_radius = _binned_float64(kernel_radius)
+            kernel = _binned_float64(kernel)
     if mode == "optimized":
         return _particle_resolved_step_optimized(
             particle_radius=particle_radius,
