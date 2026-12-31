@@ -7,6 +7,7 @@
     "from __future__ import annotations",
     "from collections import Counter",
     "from dataclasses import asdict, dataclass, replace",
+    "from fractions import Fraction",
     "from particula._citation_guard import seen_marks",
     "from particula._citation_guard import unqualified",
     "from particula.dynamics._parcel_citations import record",
@@ -194,14 +195,43 @@
         "range": {"status": "reviewed", "reason": "Select tangential coordinates."}
       }
     },
+    "_resolve_disjoint_entries": {
+      "decisions": [
+        {"branch": "event handling", "status": "unresolved", "reason": "Resolve disjoint openings with indistinguishable floating-point entry times under the existing event algorithm."}
+      ],
+      "calls": {
+        "_patch_entry": {"status": "reviewed", "reason": "Recompute the intersection with exact ratios of the input coordinates and speeds."},
+        "float": {"status": "reviewed", "reason": "Return positions and time in the trajectory precision."},
+        "map": {"status": "reviewed", "reason": "Convert binary inputs to exact fractions."},
+        "min": {"status": "reviewed", "reason": "Choose the first true entry."},
+        "np.array": {"status": "reviewed", "reason": "Construct the crossing point."},
+        "range": {"status": "reviewed", "reason": "Select spatial coordinates."},
+        "tuple": {"status": "reviewed", "reason": "Group exact coordinates by axis."}
+      }
+    },
+    "_first_opening": {
+      "decisions": [
+        {"branch": "event handling", "status": "unresolved", "reason": "Select the earliest sliding contact and resolve ties before applying the existing destination rule."}
+      ],
+      "calls": {
+        "_patch_entry": {"status": "reviewed", "reason": "Compute time to each shared patch."},
+        "_resolve_disjoint_entries": {"status": "reviewed", "reason": "Recover the order of disjoint patches when entry times round together."},
+        "np.any": {"status": "reviewed", "reason": "Detect an empty intersection."},
+        "np.maximum": {"status": "reviewed", "reason": "Intersect lower bounds of tied patches."},
+        "np.minimum": {"status": "reviewed", "reason": "Intersect upper bounds of tied patches."}
+      }
+    },
     "_advance_to_face": {
       "decisions": [
         {"branch": "event handling", "status": "unresolved", "reason": "Prescribed cell and mesh velocities, first arrival, capacity, deterministic ties and open, depositing, periodic or retaining faces need separate event algorithm evidence."}
       ],
       "calls": {
-        "_patch_entry": {"status": "reviewed", "reason": "Include sliding arrivals in the next event."},
+        "_first_opening": {"status": "reviewed", "reason": "Include sliding arrivals in the next event."},
         "abs": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "arrivals_host.min": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
+        "first_axes.items": {"status": "reviewed", "reason": "Resolve the first arrival for each particle."},
+        "first_axes.setdefault": {"status": "reviewed", "reason": "Keep the first axis for each particle at a simultaneous arrival."},
+        "first_axes.values": {"status": "reviewed", "reason": "Identify the pending axis without advancing near hits on deferred axes."},
         "float": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "max": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "min": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},

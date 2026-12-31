@@ -662,3 +662,157 @@ def test_slide_reaches_narrow_patch_once(trace, device):
     assert cross.time == pytest.approx(0.09 / 5.5, rel=1e-15, abs=0)
     assert cross.record.position[:2] == (0, 0.09)
     assert not end.retained
+
+
+@pytest.mark.parametrize("order", ["ab", "ba"])
+@pytest.mark.parametrize("restart", [False, True])
+@pytest.mark.parametrize("vz", [5.5, np.nextafter(5.5, 0)])
+def test_slide_shared_rim_uses_cell_id(trace, device, order, restart, vz):
+    """Equal entry times meet at the rim. A slower ascent reaches only b."""
+    patches = {
+        "a": ((-1, 0, 0.09), (0, 0.09, 0.2)),
+        "b": ((-1, 0.09, 0), (0, 0.2, 0.09)),
+    }
+    cluster = _custom_cluster(
+        trace,
+        {"source": ((0, 0, 0), (1, 1, 1)), **{k: patches[k] for k in order}},
+    )
+    p = Particle("p", "source", (0, 0, 0), 1e-6, 1000, 1, (4e-15,), 0)
+    # Cancel slip to prescribe the exact relative vertical speed for geometry.
+    slip = parcel_motion.get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    opts = dict(
+        air_velocity={
+            "source": (-1, 5.5, vz + slip),
+            "a": (-1, 0, slip),
+            "b": (-1, 0, slip),
+        },
+        capacity=1,
+        device=device,
+    )
+    state = MotionState(0.0, (p,))
+    if restart:
+        state = advance_motion(cluster, state, duration=1 / 128, **opts)
+        assert state.retained == (("p", 0, -1),)
+    end = advance_motion(cluster, state, duration=0.03 - state.time, **opts)
+    retain, cross = end.events
+    assert (retain.kind, cross.kind) == ("retain", "cross")
+    assert cross.time == pytest.approx(0.09 / 5.5, rel=1e-15, abs=0)
+    assert (
+        cross.destination
+        == end.particles[0].cell
+        == ("a" if vz == 5.5 else "b")
+    )
+    assert cross.record.position[:2] == (0, 0.09)
+    if vz == 5.5:
+        assert cross.record.position[2] == 0.09
+    else:
+        assert cross.record.position[2] < 0.09
+
+
+@pytest.mark.parametrize(
+    "height", [0.006136363636363635, np.nextafter(0.006136363636363635, 0)]
+)
+def test_slide_rim_independent_of_simultaneous_arrival(trace, device, height):
+    """An unrelated x arrival cannot erase a simultaneous y opening."""
+    cluster = _custom_cluster(
+        trace,
+        {
+            "source": ((0, 0, 0), (1, 1, 1)),
+            "a": ((0.09, -1, 0), (0.2, 0, height)),
+            "extra": ((0, 2, 0), (0.09, 3, 1)),
+        },
+    )
+    p = Particle("p", "source", (0, 0, 0), 1e-6, 1000, 1, (4e-15,), 0)
+    q = replace(p, id="q", cell="extra", position=(0, 2.5, 0.5))
+    slip = parcel_motion.get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    opts = dict(
+        duration=0.03,
+        air_velocity={
+            "source": (5.5, -1, 0.375 + slip),
+            "a": (0, -1, slip),
+            "extra": (5.5, 0, slip),
+        },
+        capacity=1,
+        device=device,
+    )
+    alone = advance_motion(cluster, MotionState(0.0, (p,)), **opts)
+    both = advance_motion(cluster, MotionState(0.0, (p, q)), **opts)
+    assert tuple(e for e in both.events if e.particle == "p") == alone.events
+    # The upper edge coincides with entry in float64. One float lower misses.
+    if height == 0.006136363636363635:
+        assert [(e.particle, e.kind) for e in both.events] == [
+            ("p", "retain"),
+            ("q", "retain"),
+            ("p", "cross"),
+        ]
+        assert both.events[-1].record.position == (0.09, 0, height)
+        assert both.particles[0].cell == "a"
+    else:
+        assert len(alone.events) == 1
+        assert both.particles[0].cell == "source"
+
+
+@pytest.mark.parametrize("direction", [-1, 1])
+def test_slide_disjoint_openings_with_same_float_time(trace, device, direction):
+    """Losing a tiny gap in the time calculation cannot merge two patches."""
+    cluster = _custom_cluster(
+        trace,
+        {
+            "source": ((0, -2, 0), (1, 2, 1)),
+            "a": ((-1, -2e-17, 0), (0, -1e-17, 1)),
+            "b": ((-1, 1e-17, 0), (0, 2e-17, 1)),
+        },
+    )
+    p = Particle(
+        "p", "source", (0, -direction, 0.5), 1e-6, 1000, 1, (4e-15,), 0
+    )
+    end = advance_motion(
+        cluster,
+        MotionState(0.0, (p,)),
+        duration=1.0,
+        air_velocity={
+            "source": (-1, direction, 0),
+            "a": (-1, 0, 0),
+            "b": (-1, 0, 0),
+        },
+        capacity=1,
+        device=device,
+    )
+    assert end.particles[0].cell == ("a" if direction > 0 else "b")
+    assert end.events[-1].record.position[1] == -direction * 2e-17
+
+
+def test_slide_near_simultaneous_arrival_keeps_entry_time(trace, device):
+    """A deferred opening just after another particle's hit stays later."""
+    earlier = 0.5 - 2**-50
+    cluster = _custom_cluster(
+        trace,
+        {
+            "source": ((0, 0, 0), (1, 1, 1)),
+            "a": ((0.5, -1, 0), (1, 0, 1)),
+            "extra": ((0, 2, 0), (earlier, 3, 1)),
+        },
+    )
+    p = Particle("p", "source", (0, 0, 0.5), 1e-6, 1000, 1, (4e-15,), 0)
+    q = replace(p, id="q", cell="extra", position=(0, 2.5, 0.5))
+    end = advance_motion(
+        cluster,
+        MotionState(0.0, (p, q)),
+        duration=0.75,
+        air_velocity={
+            "source": (1, -1, 0),
+            "a": (0, -1, 0),
+            "extra": (1, 0, 0),
+        },
+        capacity=1,
+        device=device,
+    )
+    assert [(e.particle, e.time, e.kind) for e in end.events] == [
+        ("p", 0, "retain"),
+        ("q", earlier, "retain"),
+        ("p", 0.5, "cross"),
+    ]
