@@ -473,9 +473,19 @@ to endpoint masses can move a large jump across an inclusive cutoff.
 Transport requires each positive endpoint count to remain at least the
 smallest normal float64 value, about 2.23 × 10⁻³⁰⁸. A compact fit can meet
 this limit for a subgroup but fall below it when split among ranks and
-flanks. In that case `from_populations` raises `ValueError`. If a transfer
-would cross the limit in either parcel, `exchange` raises `OverflowError`
-and leaves both parcels unchanged.
+flanks. In that case `from_populations` raises `ValueError`.
+
+Even when each subgroup fits separately, the receiver's total count and
+number density (count divided by its air volume in m³) must remain finite.
+If either overflows or an endpoint in either parcel falls below the limit,
+NumPy and Warp both raise `OverflowError` from `exchange` and leave both
+parcels unchanged.
+
+With three or more active subgroups, summing by row can round differently
+from summing by subgroup. Near the float64 maximum, `exchange` reserves
+a relative margin of `(n - 1) * eps` for both quantities, where `n` is the
+receiver's active subgroup count and `eps` is float64 machine epsilon.
+This can reject a finite sum within that margin.
 
 When new subgroups arrive, the receiver packs them by charge, wet size class,
 dominant dry material and dry representative diameter. Two wet size boundaries

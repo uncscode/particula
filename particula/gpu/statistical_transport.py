@@ -115,7 +115,7 @@ class WarpStatisticalParticleTransport:
     def _adjust(
         self, weights, starts, parcel, applied, attempts, fill_only, status
     ):
-        """Adjust staged row boundaries at the supplied allocation.
+        """Adjust staged row boundaries using the current inventory totals.
 
         Args:
             weights: Candidate device ledger.
@@ -128,7 +128,6 @@ class WarpStatisticalParticleTransport:
         """
         if not self._length or not attempts:
             return
-        self._sum_inventory(weights, parcel)
         wp.launch(
             kernels._compute_priorities,
             dim=self._length,
@@ -174,7 +173,8 @@ class WarpStatisticalParticleTransport:
             fraction: Fraction of each donor subgroup's physical multiplicity.
 
         Raises:
-            OverflowError: Capacity or float64 resolution is exhausted.
+            OverflowError: The transfer exceeds capacity, float64 range or
+                multiplicity resolution.
             ValueError: Parcel index or fraction is invalid.
         """
         self._source._check_exchange(donor)
@@ -223,6 +223,7 @@ class WarpStatisticalParticleTransport:
             ],
             device=self.device,
         )
+        self._sum_inventory(self._staged_weights, receiver)
         wp.launch(
             kernels._pack_arrivals,
             dim=1,
@@ -232,6 +233,8 @@ class WarpStatisticalParticleTransport:
                 self._receive_order,
                 self._classes,
                 self._diameter,
+                self._totals,
+                self._source.volume[receiver],
                 receiver,
                 self._source._ratio,
                 self._source._limit,
@@ -277,6 +280,7 @@ class WarpStatisticalParticleTransport:
         if requested and self._length:
             wp.copy(self._staged_starts, self._starts)
             self._status.zero_()
+            self._sum_inventory(self._weights, parcel)
             self._adjust(
                 self._weights,
                 self._staged_starts,

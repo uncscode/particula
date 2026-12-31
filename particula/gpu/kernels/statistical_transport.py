@@ -3,11 +3,15 @@
 # Warp array annotations and arithmetic are compiled by its kernel frontend.
 # mypy: disable-error-code="valid-type, operator"
 
+from sys import float_info
+
 import warp as wp
 
 from particula.particles._statistical.packet_ops import MIN_POSITIVE_COUNT
 
 _MIN_COUNT = wp.constant(wp.float64(MIN_POSITIVE_COUNT))
+_MAX_COUNT = wp.constant(wp.float64(float_info.max))
+_EPSILON = wp.constant(wp.float64(float_info.epsilon))
 
 
 @wp.kernel
@@ -158,6 +162,30 @@ def _compute_priorities(
     priorities[member] = value
 
 
+@wp.func
+def _receiver_in_range(
+    weights: wp.array2d(dtype=wp.float64),
+    parcel: int,
+    number: wp.float64,
+    volume: wp.float64,
+):
+    """Check the staged count and density before any layout change."""
+    density = number / volume
+    if not wp.isfinite(number) or not wp.isfinite(density):
+        return False
+    # Only scan for summation-order risk near the float64 ceiling.
+    if wp.max(number, density) <= _MAX_COUNT * wp.float64(0.5):
+        return True
+    active = int(0)
+    for member in range(weights.shape[1]):
+        if weights[parcel, member] > 0.0:
+            active += 1
+    if active <= 2:
+        return True
+    limit = _MAX_COUNT * (wp.float64(1.0) - wp.float64(active - 1) * _EPSILON)
+    return number <= limit and density <= limit
+
+
 @wp.kernel
 def _pack_arrivals(
     weights: wp.array2d(dtype=wp.float64),
@@ -165,6 +193,8 @@ def _pack_arrivals(
     order: wp.array(dtype=wp.int32),
     classes: wp.array(dtype=wp.int32),
     diameter: wp.array(dtype=wp.float64),
+    totals: wp.array(dtype=wp.float64),
+    volume: wp.float64,
     parcel: int,
     ratio: wp.float64,
     limit: int,
@@ -179,13 +209,21 @@ def _pack_arrivals(
         order: Catalog member indices in deterministic traversal order.
         classes: Joint charge, wet tier and dominant species label.
         diameter: Representative dry diameter (m) per catalog subgroup.
+        totals: Staged receiver inventories, starting with represented count.
+        volume: Receiving air volume (m³).
         parcel: Target parcel index.
         ratio: Maximum largest/smallest diameter ratio of a merged row.
         limit: Maximum compact subgroups in one mapped row.
         capacity: Available core and buffer slots in the receiver.
         status: Transaction error, novel-arrival flag and completed move count.
     """
-    if status[0] != 0 or status[1] == 0:
+    if status[0] != 0:
+        return
+    # An existing subgroup can grow without triggering a new row layout.
+    if not _receiver_in_range(weights, parcel, totals[0], volume):
+        status[0] = 1
+        return
+    if status[1] == 0:
         return
     rows = int(0)
     length = int(0)
