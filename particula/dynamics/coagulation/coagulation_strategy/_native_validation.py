@@ -17,6 +17,9 @@ from numpy.typing import NDArray
 
 from particula._citation_guard import current_witness
 from particula.dynamics._settling import SettlingShape
+from particula.dynamics.coagulation.particle_resolved_step import (
+    particle_resolved_method,
+)
 from particula.particles._population import slot_density
 from particula.particles.particle_data import ParticleData
 
@@ -229,10 +232,8 @@ def native_kernel(method: _KernelMethod) -> _KernelMethod:
                 density=particle.density,
                 volume=particle.volume,
             )
-        values = np.asarray(
-            result := method(self, material, temperature, pressure, **options),
-            dtype=np.float64,
-        )
+        result = method(self, material, temperature, pressure, **options)
+        values = particle_resolved_method._binned_float64(result)
         if (
             values.shape != (indices.size, indices.size)
             or not np.all(np.isfinite(values))
@@ -284,7 +285,7 @@ def validate_rate_kernel(
         raise ValueError(
             "native coagulation kernel must be finite and nonnegative"
         )
-    return np.asarray(values, dtype=np.float64)
+    return particle_resolved_method._binned_float64(values)
 
 
 def rate_radius(particle: ParticleData) -> NDArray[np.float64]:

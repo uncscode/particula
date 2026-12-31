@@ -706,6 +706,11 @@ def test_near_maximum_pair_is_finite(mode, budgets):
         (1.0, -1.0),
         (2**1200, 1.0),
         (1.0, 2**1200),
+        (np.complex128(1 + 1j), 1.0),
+        (1.0, np.complex128(1 + 1j)),
+        (1.0, np.complex128(0)),
+        (True, 1.0),
+        (1.0, False),
     ],
 )
 def test_invalid_binned_controls_reject_before_draws(mode, volume, duration):

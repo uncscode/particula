@@ -563,9 +563,14 @@ on both axes therefore bounds every pair in exact arithmetic. Within a
 single bin the sampler also checks the next slot at each end to exclude
 self-pairs. It uses constant cells exactly. Both modes use float64 radii
 and tabulated rates for grid membership, interpolation and sampling.
-The binned selector rejects finite radii, rates, volumes and timesteps
-outside the float64 range before sampling. A zero timestep remains a
-no-op. Nonfinite table entries contribute zero. Near underflow or overflow,
+The binned selector requires real scalar volumes and timesteps and rejects
+finite inputs outside the float64 range before sampling. A zero timestep
+remains a no-op. If multiplying by the common slot weight would lose
+precision at underflow, native stepping scales the effective duration and
+selector volume by the same power of two. The physical volume stays
+unchanged. If the scaled volume overflows, the step raises before drawing.
+Native strategies require finite kernels. In the standalone binned selector,
+nonfinite table entries contribute zero. Near underflow or overflow,
 the sampler sums the weighted rates exactly using the float64 interpolation
 coordinates and rounds the sum once. This keeps a positive rate from
 disappearing when the individual terms are too small to represent.
