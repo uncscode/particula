@@ -925,10 +925,14 @@ the step schedule can affect borderline arrivals through rounding. A
 position can round to the outlet even when the computed arrival falls
 after the substep. Use the recorded fate to check for escape.
 
-Spatial flows and `GridRun` subtract the accepted endpoints at float64
-precision or higher. This keeps integrated face transfers, uptake and
-particle motion consistent even when a host supplies low-precision times.
-Particle motion and mixing use the resulting duration in float64 seconds.
+The default `SpatialFlow.interval()` subtracts the accepted endpoints at
+float64 precision or higher to integrate face transfers. Providers that
+override `interval()` control their own clock precision, sampling times
+and face totals. `GridRun` keeps the supplied totals and independently
+subtracts the accepted endpoints at float64 precision or higher for uptake
+and particle transport. Particle motion and mixing use the resulting
+duration in float64 seconds.
+
 If an endpoint or duration exceeds the float64 range or a particle substep
 rounds to zero, the run rejects the particle interval before changing fields
 or particles. A live driver can retry from the same boundary.
