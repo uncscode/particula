@@ -223,7 +223,65 @@ def _group_products(keys, wet_mass, counts):
     return first[order], products, centers
 
 
-def _pack_exchange_counts(counts, totals, rows, weights, originals=()):
+def _limit_exchange_weights(counts, totals, rows, weights, scale, masses):
+    """Protect small endpoints and trace mass while limiting moment growth."""
+    tiny = np.finfo(float).tiny
+    raised = weights[rows] > scale
+    with np.errstate(under="ignore", over="ignore"):
+        small = (counts > 0) & (counts < tiny * weights[rows, None])
+        trial = counts / weights[rows, None]
+    edges, ends = np.nonzero(small & raised[:, None])
+    trace = _lost_trace(masses, counts, trial, weights[rows])
+    if not edges.size and not trace.size:
+        return
+    # Cap at the smallest endpoint's normal limit, or the original scale
+    # for lost traces. Dropping straight to unit weight can overflow the
+    # dry diameter moment even when a nearby weight stores both extremes.
+    upper = weights.copy()
+    np.minimum.at(weights, rows[edges], counts[edges, ends] / tiny)
+    np.minimum.at(weights, rows[trace], scale[trace])
+    constrained = weights[rows] != upper[rows]
+    shared = rows[constrained]
+    physical = counts[constrained]
+    expected = totals[constrained]
+    population = np.bincount(shared, weights=expected)
+    # Try the next smaller weight on successively coarser binary grids.
+    # Stop at the lower power of two, where only the split may need repair.
+    lower = upper[shared] / 2
+    weights[shared] = np.maximum(weights[shared], lower)
+    for bits in range(np.finfo(float).nmant, -1, -1):
+        trial = weights[shared]
+        with np.errstate(over="ignore", under="ignore"):
+            relative = physical / trial[:, None]
+            failed = (relative * trial[:, None] != physical).any(axis=1)
+            flanks = relative.sum(1)
+            failed |= flanks * trial != expected
+            row_count = np.bincount(shared, weights=flanks)
+            failed |= row_count[shared] * trial != population[shared]
+        failed &= trial > lower
+        if not failed.any():
+            break
+        step = np.ldexp(lower[failed], -bits)
+        weights[shared[failed]] = (np.ceil(trial[failed] / step) - 1) * step
+
+
+def _lost_trace(masses, counts, relative, scale):
+    """Find flanks where storing kg per row weight loses subnormal units."""
+    with np.errstate(under="ignore", over="ignore"):
+        stored = masses * relative[:, :, None]
+        edge, end, material = np.nonzero(
+            (stored < np.finfo(float).tiny)
+            & (masses > 0)
+            & (counts[:, :, None] > 0)
+        )
+        physical = masses[edge, end, material] * counts[edge, end]
+        if (physical == 0).any():
+            raise ValueError("unrepresentable statistical exchange inventory")
+        lost = stored[edge, end, material] * scale[edge] != physical
+    return edge[lost]
+
+
+def _pack_exchange_counts(counts, totals, rows, weights, masses, originals=()):
     """Pack physical flanks at their source totals, adjusting weights in place.
 
     Each total comes from summing the source endpoints *before* scaling.
@@ -237,20 +295,22 @@ def _pack_exchange_counts(counts, totals, rows, weights, originals=()):
                 relative[edge] = original
         changed = (relative * scale[:, None] != counts).any(axis=1)
         changed |= relative.sum(1) * scale != totals
-    if not changed.any():
-        return relative
-    # Prefer the upper adjacent power of two so cached mass and diameter
-    # moments do not grow. Use the lower neighbor at the exponent limit
-    # or if the upper one would make a stored endpoint subnormal.
-    mantissa, exponent = np.frexp(scale[changed])
-    info = np.finfo(float)
-    exponent -= (mantissa == 0.5) | (exponent == info.maxexp)
-    weights[rows[changed]] = np.ldexp(1.0, exponent)
-    floor = info.tiny * np.maximum(weights[rows], 1.0)
-    tiny = ((counts > 0) & (counts < floor[:, None])).any(axis=1)
-    weights[rows[tiny & (weights[rows] > scale)]] *= 0.5
-    repack = scale != weights[rows]
-    relative[repack] = counts[repack] / weights[rows[repack], None]
+    if changed.any():
+        # Prefer the upper adjacent power of two so cached mass and diameter
+        # moments do not grow. Use the lower neighbor at the exponent limit.
+        mantissa, exponent = np.frexp(scale[changed])
+        exponent -= (mantissa == 0.5) | (exponent == np.finfo(float).maxexp)
+        weights[rows[changed]] = np.ldexp(1.0, exponent)
+        _limit_exchange_weights(counts, totals, rows, weights, scale, masses)
+        repack = scale != weights[rows]
+        relative[repack] = counts[repack] / weights[rows[repack], None]
+    # A binary scale can still round away a trace species or water in the
+    # per-weight inventory. Store those rows directly in physical units.
+    trace = _lost_trace(masses, counts, relative, weights[rows])
+    if trace.size:
+        weights[rows[trace]] = 1.0
+        direct = weights[rows] == 1.0
+        relative[direct] = counts[direct]
     # Close the split as in coagulation. Subtract the larger endpoint
     # back to preserve the exact total even for asymmetric flanks.
     repair = np.flatnonzero(relative.sum(1) * weights[rows] != totals)
@@ -262,6 +322,8 @@ def _pack_exchange_counts(counts, totals, rows, weights, originals=()):
         relative[repair, small] = target - large
         if not np.array_equal(relative.sum(1) * weights[rows], totals):
             raise ValueError("unrepresentable statistical exchange count")
+        if _lost_trace(masses, counts, relative, weights[rows]).size:
+            raise ValueError("unrepresentable statistical exchange inventory")
     return relative
 
 
@@ -286,7 +348,9 @@ def _retain_donor(box, packet, fraction):
         packet["charge"],
         packet["edge_group"],
         packet["node_mass"],
-        _pack_exchange_counts(counts, totals, rows, box.weight, nodes),
+        _pack_exchange_counts(
+            counts, totals, rows, box.weight, packet["node_mass"], nodes
+        ),
         packet["draws"],
         resolution=packet["resolution"],
         controller=bool(packet["controller"]),
@@ -428,7 +492,9 @@ def _receiver(particles, packets, index, weights):
         charges[first],
         edge_group,
         masses,
-        _pack_exchange_counts(counts, totals, rows, box.weight, originals),
+        _pack_exchange_counts(
+            counts, totals, rows, box.weight, masses, originals
+        ),
         draws,
         resolution=resolution,
         controller=bool(packets[index]["controller"]),

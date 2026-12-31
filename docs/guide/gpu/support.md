@@ -282,6 +282,9 @@ check the physical count on each flank after exchange. A shared row can
 change its storage weight to preserve those counts. Moving half of a
 two-member flank leaves one member in each box. Splitting either one
 in half again gives fractional counts that require expected survival.
+At the limits of float64, exchange can reject a transfer before changing
+the boxes. For example, splitting the smallest positive mass in kg equally
+would leave each box with a mass that rounds to zero.
 
 Each subgroup has an integer origin within the closed network. Surviving
 groups keep that identity through condensation, chemistry, particle loss,

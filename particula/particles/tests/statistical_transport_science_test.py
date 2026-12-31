@@ -69,36 +69,105 @@ def test_shared_flank_sum_preserves_one_member():
     counts = np.array([[0.0, 45.0], [0.375, 0.625], [0.0, 47.0]])
     rows = np.array([0, 0, 1])
     weights = np.array([45.0, 47.0])
-    relative = _pack_exchange_counts(counts, counts.sum(1), rows, weights)
+    relative = _pack_exchange_counts(
+        counts, counts.sum(1), rows, weights, np.ones((*counts.shape, 1))
+    )
     assert_array_equal(relative * weights[rows, None], counts)
     assert_array_equal(relative.sum(1) * weights[rows], [45.0, 1.0, 47.0])
     assert weights[1] == 47.0
 
 
-def test_shared_row_diameter_moment_range():
-    """A lower binary weight would overflow a finite dry diameter moment."""
-    mass = 6.630141492790389e231
+def _range_parcels(masses, counts, *, water_index=None):
+    """Fit one point in each box for the float64 storage limits."""
+    species = ("dry", "trace")[: len(masses[0]) - int(water_index is not None)]
+    density = np.full(len(masses[0]), 1500.0)
+    if water_index is not None:
+        density[water_index] = 1000.0
     resolved = ParticleData(
-        masses=np.array([[[mass]], [[0.9 * mass]]]),
-        population=np.array([[49.0], [2.0]]),
-        density=np.array([1500.0]),
-        charge=np.zeros((2, 1)),
-        volume=np.ones(2),
+        masses=np.array(masses)[:, None, :],
+        population=np.array(counts)[:, None],
+        density=density,
+        charge=np.zeros((len(counts), 1)),
+        volume=np.ones(len(counts)),
         distribution_type="particle_resolved",
     )
-    particles = StatisticalParticleData.from_resolved(
-        resolved, species=("dry",), capacity=1, buffer_capacity=0
+    return StatisticalParticleData.from_resolved(
+        resolved,
+        species=species,
+        water_index=water_index,
+        capacity=1,
+        buffer_capacity=0,
     )
+
+
+@pytest.mark.parametrize("multiple", [None, 49, 49.9, 50])
+@pytest.mark.parametrize("trace", [0, 1])
+def test_shared_row_diameter_moment_range(multiple, trace):
+    """Weight 32 overflows the moment and 64 can lose a normal endpoint."""
+    mass = 6.630141492790389e231
+    masses, counts, edges = [[mass], [0.9 * mass]], [49.0, 2.0], [(1, 0, 0.5)]
+    if multiple:
+        masses.append([1.2])
+        counts.append(multiple * np.finfo(float).tiny)
+        edges.append((2, 0, 1.0))
+    unit = np.finfo(float).smallest_subnormal
+    if trace:
+        masses = [[m[0], unit if i == 0 else 0.0] for i, m in enumerate(masses)]
+    particles = _range_parcels(masses, counts)
     with np.errstate(over="raise", invalid="raise"):
-        StatisticalExchange(((1, 0, 0.5),)).apply(particles, 1.0)
-    assert_array_equal(particles.population[:, 0], [50, 1])
+        StatisticalExchange(tuple(edges)).apply(particles, 1.0)
+    assert_array_equal(particles.population[:2, 0], [50, 1])
     assert_allclose(
-        particles.species_mass_inventory[:, 0],
+        particles.species_mass_inventory[:2, 0],
         np.array([49.9, 0.9]) * mass,
         rtol=RTOL,
         atol=0,
     )
-    assert np.isfinite(particles.boxes[0].packet["target"]).all()
+    box = particles.boxes[0]
+    assert np.isfinite(box.packet["target"]).all()
+    if trace:
+        assert particles.species_mass_inventory[0, 1] == 49 * unit
+    assert_array_equal(
+        box.packet["node_count"].sum(1) * box.weight[0],
+        [49.0, 1.0, *counts[2:]],
+    )
+    if multiple:
+        assert particles.population[2, 0] == 0
+        assert box.packet["node_count"][-1, 1] >= np.finfo(float).tiny
+
+
+@pytest.mark.parametrize("water_index", [None, 1])
+@pytest.mark.parametrize("local,incoming", [(1, 0), (0, 1), (1, 1)])
+def test_shared_row_trace_inventory(water_index, local, incoming):
+    """Count the smallest positive kg units separately from bulk mass."""
+    unit = np.finfo(float).smallest_subnormal
+    particles = _range_parcels(
+        [[1e-18, local * unit], [2e-18, incoming * unit]],
+        [49.0, 2.0],
+        water_index=water_index,
+    )
+    StatisticalExchange(((1, 0, 0.5),)).apply(particles, 1.0)
+    trace = (
+        particles.species_mass_inventory[:, 1]
+        if water_index is None
+        else particles.water_mass_inventory
+    )
+    assert_array_equal(trace / unit, [49 * local + incoming, incoming])
+    assert_array_equal(particles.population[:, 0], [50, 1])
+
+
+def test_shared_row_trace_underflow_rolls_back():
+    """Half a minimum positive kg unit cannot survive a split."""
+    unit = np.finfo(float).smallest_subnormal
+    particles = _range_parcels([[1e-18, 0.0], [2e-18, unit]], [49.0, 1.0])
+    original = particles.boxes
+    with pytest.raises(
+        ValueError, match="unrepresentable statistical exchange inventory"
+    ):
+        StatisticalExchange(((1, 0, 0.5),)).apply(particles, 1.0)
+    assert particles.boxes is original
+    assert_array_equal(particles.species_mass_inventory[:, 1] / unit, [0, 1])
+    assert_array_equal(particles.population[:, 0], [49, 1])
 
 
 def test_shared_row_small_endpoint():
@@ -107,7 +176,9 @@ def test_shared_row_small_endpoint():
     counts = np.array([[0.0, 49 * tiny], [0.0, 1.0]])
     rows = np.array([0, 0])
     weights = np.array([49.0])
-    relative = _pack_exchange_counts(counts, counts.sum(1), rows, weights)
+    relative = _pack_exchange_counts(
+        counts, counts.sum(1), rows, weights, np.ones((*counts.shape, 1))
+    )
     assert relative[0, 1] >= tiny
     assert_array_equal(relative * weights[rows, None], counts)
 
