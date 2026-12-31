@@ -360,20 +360,24 @@ def _recover_positions(moved, keys, origins, velocity, when, shifted):
     """Recover cancellation and account for starts offset from the batch."""
     for i, k in enumerate(keys):
         epochs, initial = origins[k]
-        # An accepted retain starts only the normal axis anew. Its
-        # tangential motion cannot rewind behind that contact on restart.
-        at = max(when, max(epochs))
+        # Keep the exact contact point when a hit rounds to this instant.
+        # A later wall hit grouped by an earlier ordinary batch fixes its
+        # normal coordinate but cannot advance the other axes to its time.
+        at = when
+        for start in epochs:
+            if start > at and float(start) == float(when):
+                at = start
         for a, x in enumerate(initial):
             speed = velocity[i, a]
             # Align every component of an offset flight, including one
             # stopped by the new wind. Later steps still need correction
             # where position and displacement can cancel.
             if k in shifted or x < 0 < speed or speed < 0 < x:
-                elapsed = Fraction(at) - Fraction(epochs[a])
+                elapsed = max(0, Fraction(at) - Fraction(epochs[a]))
                 moved[i, a] = Fraction(x) + Fraction(speed) * elapsed
         # Once the global clock reaches this transfer, subsequent steps
         # start at the correct point for the new wind.
-        if k in shifted and at == when:
+        if k in shifted and max(epochs) <= when:
             shifted.remove(k)
 
 

@@ -264,7 +264,8 @@
       "calls": {
         "Fraction": {"status": "reviewed", "reason": "Compute the coordinate from the flight epoch without intermediate rounding."},
         "enumerate": {"status": "reviewed", "reason": "Match the device rows and axes."},
-        "max": {"status": "reviewed", "reason": "Keep every coordinate at or beyond the last accepted contact."},
+        "float": {"status": "reviewed", "reason": "Distinguish a contact rounded to the current instant from a later grouped wall hit."},
+        "max": {"status": "reviewed", "reason": "Prevent negative travel on each axis and check whether every flight has started."},
         "shifted.remove": {"status": "reviewed", "reason": "Resume ordinary stepping once the individual transfer and batch clocks agree."}
       }
     },
