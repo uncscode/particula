@@ -314,17 +314,22 @@ class StatisticalCoagulationLayout:
         draws = np.ones(len(count), dtype=int)
         resolution = np.ones(len(count), dtype=int)
         masses[parent] = packet["node_mass"][source]
-        fractions = packet["node_count"][source]
-        # Compute the larger share first. Subtracting at least half the
-        # total is exact, so both endpoints sum back to the cohort count.
-        flank = np.flatnonzero(parent)
-        larger = fractions.argmax(axis=1)
-        relative_count[flank, larger] = relative[parent] * (
-            fractions.max(axis=1) / fractions.sum(axis=1)
+        # Preserve untouched endpoints bitwise, including at the normal
+        # count floor. Only repartition a flank if its count or scale changed.
+        changed = (parent_count != initial_count[source]) | (
+            weights[parent_row] != box.weight[source_row]
         )
-        relative_count[flank, 1 - larger] = (
-            relative[parent] - relative_count[flank, larger]
-        )
+        relative_count[parent] = packet["node_count"][source]
+        flank = np.flatnonzero(parent)[changed]
+        fractions = relative_count[flank]
+        total = relative[flank]
+        # Compute the smaller endpoint directly to avoid cancellation at
+        # the floor. Subtract the larger share back to close the sum exactly.
+        smaller = fractions.argmin(axis=1)
+        small = total * (fractions.min(axis=1) / fractions.sum(axis=1))
+        large = total - small
+        relative_count[flank, 1 - smaller] = large
+        relative_count[flank, smaller] = total - large
         masses[~parent, 1] = member_mass[~parent]
         relative_count[~parent, 1] = relative[~parent]
         draws[parent], resolution[parent] = (
