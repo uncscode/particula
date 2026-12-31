@@ -480,6 +480,10 @@ def test_tracer_redistribution(device):
         ),
         _array([[1, 3], [0, 2], [0, 2]], wp.int32, device),
         _array([[4, 4], [2, 2], [1, 1]], device=device),
+        _array(
+            [[0, 5, 0, 2, 1], [1, 0, 0.25, 0.25, 2.5], [1, 0, 1, 0, 0]],
+            device=device,
+        ),
         device=device,
     )
     tracers = values.numpy()

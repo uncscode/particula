@@ -1,0 +1,161 @@
+"""Count-weighted additive fields during a one-particle nucleation pulse."""
+
+from dataclasses import replace
+
+import numpy as np
+import pytest
+from particula import FieldSpec
+from particula._cpu_batch import arrays
+from particula.dynamics.tests.native_nucleation_test import fixture, runnable
+from particula.util.constants import AVOGADRO_NUMBER
+
+
+@pytest.fixture(
+    params=[None, "cpu", pytest.param("cuda:0", marks=pytest.mark.cuda)]
+)
+def device(request):
+    """Keep native CPU coverage independent of Warp availability."""
+    if request.param is not None:
+        wp = pytest.importorskip("warp")
+        if request.param != "cpu" and not wp.is_cuda_available():
+            pytest.skip("CUDA unavailable")
+    return request.param
+
+
+def _pulse(weights, tags, initial=0.0):
+    """Fill four slots in size order and admit one event in one cubic metre."""
+    state, config = fixture(volume=1.0)
+    state.particles.population[0] = weights
+    state.particles.masses[0] = (
+        np.arange(1, 5)[:, None] * state.particles.masses[0, 0]
+    )
+    state.gas.concentration[0, 2] = 8 * 0.2 / AVOGADRO_NUMBER
+    process = runnable(state, config)
+    process.source_config = replace(
+        process.source_config,
+        strategy=replace(process.source_config.strategy, coefficient=0.125),
+    )
+    process.commit_config = replace(
+        process.commit_config,
+        maximum_slot_weight=1.0,
+        source_charge=0.0,
+        radius_cubed_relative_error=1.0,
+        mean_radius_relative_error=1.0,
+        surface_relative_error=1.0,
+        diversity_absolute_error=1.0,
+    )
+    scalar = np.array([tags], dtype=float)
+    vector = np.stack([np.ones_like(scalar), scalar, scalar * 2], axis=-1)
+    for name, values, axes in (
+        ("lab.tag", scalar, ("box", "particle")),
+        ("lab.vector", vector, ("box", "particle", "particle_species")),
+    ):
+        state.fields.add(
+            FieldSpec(
+                name,
+                axes,
+                "1",
+                particle_policy="additive",
+                initial_value=initial,
+                minimum=initial,
+                maximum=2.0,
+            ),
+            values,
+        )
+    return state, process
+
+
+def _advance(state, process, device):
+    if device is None:
+        return process.execute(state, time_step=1.0)
+    with process.prepare(state, device=device, time_step=1.0) as sim:
+        sim.step()
+        return sim.snapshot()
+
+
+@pytest.mark.parametrize("large,small", [(100, 1), (1e16, 1), (1e8, 0.1)])
+def test_rare_tags_survive_resampling(device, large, small):
+    """Three rare donors carry all tags, even below the dominant count's ULP."""
+    state, process = _pulse([large, small, small, small], [0, 1, 1, 1])
+    result = _advance(state, process, device)
+    counts = result.particles.population
+    np.testing.assert_allclose(
+        counts @ result.fields["lab.tag"].T, 3 * small, rtol=2e-14, atol=0
+    )
+    np.testing.assert_allclose(
+        counts @ result.fields["lab.vector"][0],
+        [[large + 3 * small, 3 * small, 6 * small]],
+        rtol=2e-14,
+        atol=0,
+    )
+    for name in result.fields.particle_names():
+        np.testing.assert_array_equal(result.fields[name][0, -1], 0)
+        for ledger in result.fields.inventory_changes(name).values():
+            np.testing.assert_array_equal(ledger, 0)
+
+
+def test_constant_at_bounds_survives_resampling(device):
+    """Counts 1, 2, 3, 1 give three 7/3 survivors and a unit birth."""
+    state, process = _pulse([1, 2, 3, 1], [1] * 4, initial=1.0)
+    result = _advance(state, process, device)
+    np.testing.assert_allclose(
+        result.particles.population, [[7 / 3] * 3 + [1]], rtol=2e-15
+    )
+    np.testing.assert_array_equal(result.fields["lab.tag"], 1)
+    np.testing.assert_array_equal(
+        result.fields["lab.vector"], [[[1, 1, 2]] * 3 + [[1, 1, 1]]]
+    )
+    counts = result.particles.population
+    np.testing.assert_allclose(
+        counts @ result.fields["lab.tag"].T, 8, rtol=2e-15
+    )
+    np.testing.assert_allclose(
+        counts @ result.fields["lab.vector"][0], [[8, 8, 15]], rtol=2e-15
+    )
+    for name in result.fields.particle_names():
+        ledger = result.fields.inventory_changes(name)
+        np.testing.assert_array_equal(ledger["source"], 1)
+        np.testing.assert_array_equal(ledger["removal"], 0)
+
+
+def test_unrepresentable_channel_rejects_before_commit(device):
+    """A single species' mean rounds in the subnormal range, losing inventory."""
+    state, process = _pulse([1e16, 1, 1, 1], [0, 1, 1, 1])
+    state.fields["lab.vector"][0, 1:, 2] = 1e-307
+    before = {name: value.copy() for name, value in arrays(state).items()}
+    if device is None:
+        with pytest.raises(ValueError, match="resampling"):
+            process.execute(state, time_step=1.0)
+    else:
+        with process.prepare(state, device=device, time_step=1.0) as sim:
+            sim.step()
+            with pytest.raises(ValueError, match="resampling"):
+                sim.synchronize()
+            fields = sim._extension_fields
+            particles = sim._session.particles
+            for name, value in {
+                "particles.population": particles.population,
+                "particles.masses": particles.masses,
+                "particles.charge": particles.charge,
+                "particles.volume": particles.volume,
+                "gas.concentration": sim._session.gas.concentration,
+                **fields.arrays,
+                **fields.ledgers,
+            }.items():
+                np.testing.assert_array_equal(value.numpy(), before[name])
+    for name, value in arrays(state).items():
+        np.testing.assert_array_equal(value, before[name])
+
+
+def test_invalid_donor_rejected_before_remap(device):
+    """A real violation must not disappear into a weighted average."""
+    state, process = _pulse([1, 2, 3, 1], [1] * 4, initial=1.0)
+    state.fields["lab.tag"][0, 1] = np.nextafter(1.0, 0.0)
+    before = {name: value.copy() for name, value in arrays(state).items()}
+    with pytest.raises(ValueError, match="below its minimum"):
+        if device is None:
+            process.execute(state, time_step=1.0)
+        else:
+            process.prepare(state, device=device, time_step=1.0)
+    for name, value in arrays(state).items():
+        np.testing.assert_array_equal(value, before[name])

@@ -59,8 +59,47 @@ def attach_transport(prepared, context: BuiltinPreparationContext):
         wp.empty((boxes, 2 * slots), dtype=wp.int32, device=device),
         wp.empty((boxes, 2 * slots), dtype=wp.float64, device=device),
     )
+    from particula.execution import particle_field_kernels as kernels
+
+    resampling = prepared.resampling
+    plans, commits = [], []
+    for spec in context.fields.specs:
+        if spec.particle_policy != "additive":
+            continue
+        array = context.fields.arrays[spec.name]
+        channels = 1 if len(array.shape) == 2 else array.shape[2]
+        values = array.reshape((boxes, slots, channels))
+        staged = wp.empty_like(values)
+        plans.append(
+            (
+                kernels.remap_fields,
+                (boxes, channels),
+                (
+                    staged,
+                    values,
+                    *transport,
+                    resampling.buffer_arrays[2],
+                    resampling.buffer_arrays[6],
+                    resampling.concentration,
+                    resampling.planning_failed,
+                ),
+            )
+        )
+        commits.append(
+            (
+                kernels.commit_remap_fields,
+                values.shape,
+                (values, staged, transport[0], resampling.planning_failed),
+            )
+        )
     return replace(
-        prepared, resampling=replace(prepared.resampling, transport=transport)
+        prepared,
+        resampling=replace(
+            resampling,
+            transport=transport,
+            field_plans=tuple(plans),
+            field_commits=tuple(commits),
+        ),
     )
 
 
@@ -130,7 +169,6 @@ def _wrap(context: BuiltinPreparationContext, plan, operation, before, fields): 
     wp, counts = context.wp, context.particles.population
     failure = context.failure
     after_launches: list[tuple[Any, tuple[int, ...], tuple[Any, ...]]] = []
-    copies = []
     for (
         _spec,
         values,
@@ -167,24 +205,6 @@ def _wrap(context: BuiltinPreparationContext, plan, operation, before, fields): 
             )
         elif plan.family == "nucleation":
             binding = context.bindings["nucleation"]
-            if binding.resampling is not None and additive:
-                transport = binding.resampling.transport
-                original = wp.empty_like(values)
-                copies.append((original, values))
-                after_launches.append(
-                    (
-                        kernels.remap_fields,
-                        dim,
-                        (
-                            values,
-                            original,
-                            *transport,
-                            binding.resampling.buffer_arrays[2],
-                            binding.resampling.buffer_arrays[6],
-                            failure,
-                        ),
-                    )
-                )
             after_launches.append(
                 (
                     kernels.birth_fields,
@@ -222,8 +242,6 @@ def _wrap(context: BuiltinPreparationContext, plan, operation, before, fields): 
 
     def enqueue():
         wp.copy(before, counts)
-        for target, source in copies:
-            wp.copy(target, source)
         operation()
         if custom:
             wp.launch(
@@ -241,7 +259,6 @@ def _wrap(context: BuiltinPreparationContext, plan, operation, before, fields): 
     retained = (
         before,
         operation,
-        tuple(copies),
         tuple(value for _, _, inputs in after_launches for value in inputs),
     )
     capabilities = (

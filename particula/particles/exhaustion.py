@@ -866,20 +866,14 @@ def _build_box_remap(  # noqa: C901
     replacement_charges = np.zeros(retained_count, dtype=np.float64)
     transport = []
     source_index = 0
-    source_start = np.float64(0.0)
-    source_end = concentrations[0]
+    # Work in local counts. Adding a rare donor to a cumulative endpoint
+    # can round away its entire interval. The last target takes the remainder.
+    available = concentrations[0]
     for target_index in range(retained_count):
-        target_start = np.float64(target_index) * equal_concentration
-        target_end = np.float64(target_index + 1) * equal_concentration
-        while source_index < active_count and source_end <= target_start:
-            source_index += 1
-            source_start = source_end
-            if source_index < active_count:
-                source_end = source_start + concentrations[source_index]
-        cursor = target_start
-        while cursor < target_end and source_index < active_count:
-            overlap_end = min(target_end, source_end)
-            overlap = overlap_end - cursor
+        needed = equal_concentration
+        last = target_index == retained_count - 1
+        while source_index < active_count and (last or needed > 0):
+            overlap = available if last else min(needed, available)
             transport.append(
                 (
                     retained[target_index],
@@ -889,12 +883,12 @@ def _build_box_remap(  # noqa: C901
             )
             replacement_masses[target_index] += overlap * masses[source_index]
             replacement_charges[target_index] += overlap * charges[source_index]
-            cursor = overlap_end
-            if cursor >= source_end:
+            needed -= overlap
+            available -= overlap
+            if available == 0:
                 source_index += 1
-                source_start = source_end
                 if source_index < active_count:
-                    source_end = source_start + concentrations[source_index]
+                    available = concentrations[source_index]
     replacement_concentrations = np.full(
         retained_count, equal_concentration, dtype=np.float64
     )
