@@ -130,7 +130,7 @@ _CHARGE_MAX = 1000000000.0
 _COULOMB_DEN_SCALE = 4.0 * _PI * ELECTRIC_PERMITTIVITY
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L99-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L98-L98)
 
 ## particula.dynamics.coagulation._optimized_cpu._COULOMB_NUM_SCALE
 
@@ -140,7 +140,7 @@ _COULOMB_DEN_SCALE = 4.0 * _PI * ELECTRIC_PERMITTIVITY
 _COULOMB_NUM_SCALE = -ELEMENTARY_CHARGE_VALUE ** 2
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L98-L98)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L97-L97)
 
 ## particula.dynamics.coagulation._optimized_cpu._FOUR_PI
 
@@ -340,7 +340,7 @@ _MASS_MIN = 1e-27
 _PHI_CANCELLATION_GUARD = 0.0001
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L96-L96)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L95-L95)
 
 ## particula.dynamics.coagulation._optimized_cpu._PHI_LOWER_LIMIT
 
@@ -360,7 +360,7 @@ _PHI_LOWER_LIMIT = -200.0
 _PHI_REPULSION_CUTOFF = float(np.log(_KINETIC_ENHANCE_MIN))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L97-L97)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L96-L96)
 
 ## particula.dynamics.coagulation._optimized_cpu._PI
 
@@ -472,7 +472,7 @@ def _chahl_attractive_over_kn(kn: NDArray[np.float64], phi: NDArray[np.float64])
 
 Evaluate Chahl (2019) ``H / Kn_D`` for attractive pairs (``phi > 0``).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L292-L317)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L290-L315)
 
 ## particula.dynamics.coagulation._optimized_cpu._chahl_mixed_over_kn
 
@@ -484,7 +484,7 @@ def _chahl_mixed_over_kn(kn: NDArray[np.float64], phi: NDArray[np.float64], pos:
 
 Evaluate Chahl (2019) ``H / Kn_D`` on mixed-sign charged arrays.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L437-L464)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L435-L462)
 
 ## particula.dynamics.coagulation._optimized_cpu._dimensionless_over_kn_zero_phi
 
@@ -502,7 +502,7 @@ reduce identically to the hard-sphere fit at ``phi == 0``. Model 1
 ``4*pi*Kn_D / (sqrt(2*pi)*Kn_D + 1/(1 + Kn_D))``. Model 2 (Gatti 2008)
 delegates to the reference when its ``1e-16`` clamp affects the decay.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L141-L176)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L140-L174)
 
 ## particula.dynamics.coagulation._optimized_cpu._dyachkov_attractive_over_kn
 
@@ -514,7 +514,7 @@ def _dyachkov_attractive_over_kn(kn: NDArray[np.float64], phi: NDArray[np.float6
 
 Evaluate Dyachkov (2007) ``H / Kn_D`` for attractive pairs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L179-L207)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L177-L205)
 
 ## particula.dynamics.coagulation._optimized_cpu._dyachkov_mixed_over_kn
 
@@ -526,7 +526,7 @@ def _dyachkov_mixed_over_kn(kn: NDArray[np.float64], phi: NDArray[np.float64], k
 
 Evaluate Dyachkov (2007) ``H / Kn_D`` on mixed-sign charged arrays.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L392-L414)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L390-L412)
 
 ## particula.dynamics.coagulation._optimized_cpu._eval_attractive_entries
 
@@ -538,7 +538,7 @@ def _eval_attractive_entries(model: int, sum_r: NDArray[np.float64], v_th: NDArr
 
 Evaluate dimensional rates for attractive charged entries.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L467-L500)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L465-L498)
 
 ## particula.dynamics.coagulation._optimized_cpu._eval_charged_block
 
@@ -550,7 +550,7 @@ def _eval_charged_block(model: int, r_i: NDArray[np.float64], r_j: NDArray[np.fl
 
 Evaluate one 2D tile reusing transport and zero-charge limits.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L599-L652)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L597-L650)
 
 ## particula.dynamics.coagulation._optimized_cpu._eval_charged_entries
 
@@ -566,7 +566,7 @@ Keeps Coulomb limit and Knudsen arithmetic contiguous for SIMD execution
 while guarding ``exp(phi)`` against overflow for arbitrarily large
 attractive ``phi > 709`` and short-circuiting strongly repulsive blocks.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L320-L389)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L318-L387)
 
 ## particula.dynamics.coagulation._optimized_cpu._eval_repulsive_entries
 
@@ -582,7 +582,7 @@ All five charged models avoid model-specific transcendentals for
 ``phi < 0``: models 0, 2, 3, and 4 evaluate the hard-sphere fit, and
 model 1 (Dyachkov) evaluates its exact ``phi <= 0`` analytic limit.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L503-L568)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L501-L566)
 
 ## particula.dynamics.coagulation._optimized_cpu._gatti_attractive_over_kn
 
@@ -594,7 +594,7 @@ def _gatti_attractive_over_kn(kn: NDArray[np.float64], phi: NDArray[np.float64],
 
 Evaluate Gatti (2008) ``H / Kn_D`` for non-negative pairs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L210-L240)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L208-L238)
 
 ## particula.dynamics.coagulation._optimized_cpu._gatti_mixed_over_kn
 
@@ -606,7 +606,7 @@ def _gatti_mixed_over_kn(kn: NDArray[np.float64], phi: NDArray[np.float64], kine
 
 Evaluate Gatti (2008) ``H / Kn_D`` on mixed-sign charged arrays.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L417-L434)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L415-L432)
 
 ## particula.dynamics.coagulation._optimized_cpu._gopalakrishnan_attractive_over_kn
 
@@ -622,7 +622,7 @@ Returns ``None`` if any pair lies within fp64 rounding distance of the
 discontinuous ``phi = 0.5`` or ``min_fxn = 2.5`` branch boundaries so
 callers fall back to exact reference regime decisions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L243-L289)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L241-L287)
 
 ## particula.dynamics.coagulation._optimized_cpu._hard_sphere_over_kn
 
@@ -637,7 +637,7 @@ Evaluate ``H_hs(Kn_D) / Kn_D`` using Horner's method.
 Returns ``None`` if ``Kn_D`` exceeds the quartic overflow guard or
 produces non-finite values so callers fall back to reference.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L123-L138)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L122-L137)
 
 ## particula.dynamics.coagulation._optimized_cpu._prepare_charged_transport
 
@@ -657,7 +657,7 @@ Returns ``None`` if any input is non-numeric, non-1D, mismatched in length,
 or outside the qualified finite normal range so callers delegate cleanly to
 the reference implementation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L671-L779)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L669-L777)
 
 ## particula.dynamics.coagulation._optimized_cpu._repulsive_dim_over_kn
 
@@ -669,7 +669,7 @@ def _repulsive_dim_over_kn(model: int, kn: NDArray[np.float64], valid: NDArray[n
 
 Evaluate ``H / Kn_D`` for repulsive (``phi < 0``) entries.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L571-L596)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L569-L594)
 
 ## particula.dynamics.coagulation._optimized_cpu.brownian_kernel_optimized
 
@@ -686,7 +686,7 @@ the upper triangle in L2-cache-friendly tiles when
 ``alpha_collision_efficiency`` is a scalar. Returns ``None`` if inputs are
 non-numeric or non-1D so the caller delegates to the reference path.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L1062-L1137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L1060-L1135)
 
 ## particula.dynamics.coagulation._optimized_cpu.brownian_kernel_row_from_transport
 
@@ -698,7 +698,7 @@ def brownian_kernel_row_from_transport(r_one: float, d_one: float, g2_one: float
 
 Evaluate one Brownian kernel row against all particles [m³/s].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L1140-L1157)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L1138-L1155)
 
 ## particula.dynamics.coagulation._optimized_cpu.build_optimized_charged_pair_evaluator
 
@@ -715,7 +715,7 @@ a Python loop over 2×2 system-state evaluations. Falls back to
 ``fallback_index_func`` automatically if any input or pair leaves the
 qualified finite normal range.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L1002-L1059)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L1000-L1057)
 
 ## particula.dynamics.coagulation._optimized_cpu.charged_kernel_matrix_optimized
 
@@ -736,7 +736,7 @@ Returns ``None`` if any input or intermediate falls outside the qualified
 normal finite range so callers transparently delegate to the reference
 implementation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L782-L886)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L780-L884)
 
 ## particula.dynamics.coagulation._optimized_cpu.charged_kernel_pairs_from_transport
 
@@ -748,7 +748,7 @@ def charged_kernel_pairs_from_transport(model: int, r: NDArray[np.float64], d: N
 
 Evaluate charged pair rates [m³/s] for 1D index arrays.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L889-L938)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L887-L936)
 
 ## particula.dynamics.coagulation._optimized_cpu.charged_kernel_row_from_transport
 
@@ -760,7 +760,7 @@ def charged_kernel_row_from_transport(model: int, r_one: float, d_one: float, u_
 
 Evaluate one charged kernel row against all particles [m³/s].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L941-L999)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L939-L997)
 
 ## particula.dynamics.coagulation._optimized_cpu.is_qualified_charged_particle
 
@@ -772,7 +772,7 @@ def is_qualified_charged_particle(radius: float, mass: float, charge: float) -> 
 
 Return whether a single particle lies inside the optimized domain.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L655-L668)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L653-L666)
 
 ## particula.dynamics.coagulation._optimized_cpu.validate_algorithm_mode
 
@@ -797,4 +797,4 @@ Validate the coagulation CPU/GPU algorithm mode selector.
 - `ValueError` — If ``algorithm_mode`` is not ``"optimized"`` or
 ``"reference"``.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L102-L120)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/_optimized_cpu.py#L101-L119)

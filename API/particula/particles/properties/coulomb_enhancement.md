@@ -34,7 +34,7 @@ _POTENTIAL = 'particle.coulomb.potential.numpy'
 _continuum = _validated_limit(get_coulomb_continuum_limit)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L341-L341)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L346-L346)
 
 ## particula.particles.properties.coulomb_enhancement._kinetic
 
@@ -44,7 +44,7 @@ _continuum = _validated_limit(get_coulomb_continuum_limit)
 _kinetic = _validated_limit(get_coulomb_kinetic_limit)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L340-L340)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L345-L345)
 
 ## particula.particles.properties.coulomb_enhancement._unobserved_continuum
 
@@ -54,7 +54,7 @@ _kinetic = _validated_limit(get_coulomb_kinetic_limit)
 _unobserved_continuum = _isolate_callbacks(_continuum)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L343-L343)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L348-L348)
 
 ## particula.particles.properties.coulomb_enhancement._unobserved_kinetic
 
@@ -64,7 +64,7 @@ _unobserved_continuum = _isolate_callbacks(_continuum)
 _unobserved_kinetic = _isolate_callbacks(_kinetic)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L342-L342)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L347-L347)
 
 ## particula.particles.properties.coulomb_enhancement._unobserved_potential
 
@@ -74,7 +74,7 @@ _unobserved_kinetic = _isolate_callbacks(_kinetic)
 _unobserved_potential = _isolate_callbacks(get_coulomb_enhancement_ratio.__wrapped__)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L337-L339)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L342-L344)
 
 ## particula.particles.properties.coulomb_enhancement._coulomb_query
 
@@ -122,7 +122,7 @@ def _isolate_callbacks(calculate)
 
 Keep NumPy callbacks and Python warning handlers out of capture.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L316-L318)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L321-L323)
 
 ## particula.particles.properties.coulomb_enhancement._observed_query
 
@@ -146,7 +146,7 @@ def _unqualified_coulomb(law)
 
 Keep dynamic dispatch through the particles namespace intact.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L346-L354)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L351-L359)
 
 ## particula.particles.properties.coulomb_enhancement._valid_contact
 
@@ -182,7 +182,7 @@ def _validated_limit(query)
 
 Keep the original finite check without rebinding array arguments.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L321-L333)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L326-L338)
 
 ## particula.particles.properties.coulomb_enhancement.get_coulomb_continuum_limit
 
@@ -194,9 +194,9 @@ def get_coulomb_continuum_limit(coulomb_potential: Union[float, NDArray[np.float
 
 Return the continuum enhancement for a supplied potential.
 
-The factor is Ψ / [1 − exp(−Ψ)]. The exponential argument is capped
-at the logarithm of the largest finite float64. A zero denominator
-returns one, including at neutrality and when exp(−Ψ) rounds to one.
+The factor is Ψ / [1 − exp(−Ψ)], with limit one at neutrality.
+Using `expm1` preserves the small denominator near zero. The exponential
+argument is capped at the logarithm of the largest finite float64.
 
 **Parameters**
 
@@ -223,7 +223,7 @@ particles.get_coulomb_continuum_limit(0.0)  # 1.0
 > - Gopalakrishnan and Hogan (2012), accepted manuscript, Eq. (6b).
 >   https://doi.org/10.1103/PhysRevE.85.026410
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L274-L313)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L274-L318)
 
 ## particula.particles.properties.coulomb_enhancement.get_coulomb_enhancement_ratio
 
