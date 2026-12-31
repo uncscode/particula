@@ -285,7 +285,9 @@ def _first_opening(x, velocity, walls, now, finish, origin):
     if first is None:
         return None
     time, axis, dst = first
-    arrival = current + time
+    # Only an immediate contact inherits the previous exact instant. Start
+    # positive flights from binary epochs so denominators cannot accumulate.
+    arrival = Fraction(now) if time == 0 else current + time
     # A finite subnormal speed can give a travel time larger than float64.
     if arrival > np.finfo(float).max or float(arrival) > finish:
         return None
@@ -318,12 +320,15 @@ def _plan_slides(
 
 
 def _merge_arrivals(
-    contacts, hits, next_time, tol, keys, live, origins, bounds, v, deferred
+    contacts, hits, next_time, instant, keys, live, origins, bounds, v, deferred
 ):
     """Compare competing slides and outer faces before rounding their times."""
     candidates = [(time, i, axis) for time, i, axis, _ in contacts]
     first = min(candidates)[0]
-    if hits and abs(float(first) - next_time) <= tol:
+    if hits:
+        # The last hit in Warp's batch can round across a slide even when
+        # the leading hit lies outside the comparison window. Check every
+        # member of this batch without widening Warp's grouping tolerance.
         # Subtracting coordinates before dividing can round a simultaneous
         # exit past the slide. Recheck from the start of each unchanged
         # flight, including across intermediate events for other particles.
@@ -342,7 +347,13 @@ def _merge_arrivals(
             speed = v[i, axis]
             face = bounds[i, int(speed > 0), axis]
             distance = Fraction(face) - Fraction(x[axis])
-            arrival = Fraction(start[axis]) + distance / Fraction(speed)
+            # A corner transfer or released normal at zero distance still
+            # belongs to the exact instant of the preceding axis.
+            arrival = (
+                Fraction(instant)
+                if distance == 0
+                else Fraction(start[axis]) + distance / Fraction(speed)
+            )
             latest = max(latest, arrival)
             entry = entries.get(live[key].cell, np.inf)
             candidates.append((arrival, i, axis))
@@ -353,7 +364,7 @@ def _merge_arrivals(
         # No part of the original batch competes with a strictly later
         # slide. Preserve Warp's timestamp and reservation exactly.
         if latest < first and next_time < float(first):
-            return next_time, hits
+            return None, hits
         first = min(candidates)[0]
         # Only a transfer actually reaching this cell can need its slot.
         # Rebuild this index after every accepted axis.
@@ -361,9 +372,7 @@ def _merge_arrivals(
             if time > first:
                 cell = live[keys[i]].cell
                 deferred.setdefault((cell, axis), []).append(i)
-    elif hits and next_time < first:
-        return next_time, hits
-    return float(first), sorted(
+    return first, sorted(
         [i, axis] for time, i, axis in candidates if time == first
     )
 
@@ -382,6 +391,10 @@ def _advance_to_face(
     origins=None,
     deferred=None,
 ):
+    # Preserve the selected instant for same-time comparisons only. Warp,
+    # flight origins and public event records continue to use float64.
+    instant = now
+    now = float(now)
     pos = wp.array(np.stack([positions[k] for k in keys]), **opts)
     # Rounding an intermediate position at a large coordinate can shift a
     # competing exit outside the tie window. Time both flights from their
@@ -419,13 +432,15 @@ def _advance_to_face(
         h = min(first, remaining)
         hits = np.argwhere(arrivals_host <= first + tol).tolist()
     next_time = finish if h == remaining else now + h
+    next_time = instant if h == 0 else next_time
     outer_hits = hits
+    exact_hits: set[tuple[int, int]] = set()
     if contacts:
         when, hits = _merge_arrivals(
             contacts,
             hits,
-            next_time,
-            tol,
+            float(next_time),
+            instant,
             keys,
             live,
             origins,
@@ -433,17 +448,22 @@ def _advance_to_face(
             v,
             deferred,
         )
-        if when != next_time:
-            next_time = max(now, min(finish, when))
-            h = next_time - now
+        if when is not None:
+            exact_hits = {(i, axis) for i, axis in hits}
+            if float(when) != float(next_time) or when <= instant:
+                h = max(0.0, float(when) - now)
+            next_time = max(instant, when)
     out = wp.empty(v.shape, **opts)
     wp.launch(displace, v.shape, [pos, vel, h], [out], device=device)
     positions.update(zip(keys, out.numpy(), strict=True))
-    # A simultaneous hit can round past the source rim before the first
-    # axis is resolved. Bound only overshoot, leaving near hits inside.
+    # Speed * rounded duration can fall one float short of a corner.
+    # Place confirmed ties on their faces before changing cells. For
+    # nearby hits bound only overshoot, leaving interior points inside.
     for i, axis in outer_hits:
         x = positions[keys[i]]
-        if v[i, axis] > 0:
+        if (i, axis) in exact_hits:
+            x[axis] = bounds[i, int(v[i, axis] > 0), axis]
+        elif v[i, axis] > 0:
             x[axis] = min(x[axis], bounds[i, 1, axis])
         else:
             x[axis] = max(x[axis], bounds[i, 0, axis])
@@ -743,7 +763,7 @@ def advance_motion(
     )
     events = list(state.events)
     opts = dict(dtype=wp.float64, device=device)
-    now = state.time
+    now = float(state.time)
     finish = now + duration
     blocked = _retained_contacts(state.retained, live, velocity, mesh, speed)
     patches = _wall_patches(cluster, boxes)
@@ -801,7 +821,7 @@ def advance_motion(
             blocked,
             occupancy,
             mesh,
-            now,
+            float(now),
             limits,
             events,
             velocity,
