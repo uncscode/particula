@@ -38,7 +38,25 @@ def unpack(case, y):
     )
 
 
-def rhs(case, t, y):
+def active_variables(case):
+    """Select independent BDF coordinates in unpack order."""
+    full = case.mode in ("all", "without_association")
+    return np.array(
+        [
+            True,  # NO
+            case.mode != "prompt",
+            full,
+            full or case.mode == "return",
+            full or case.mode == "abstraction",
+            case.mode in ("all", "association"),
+            case.thermal,
+            True,  # light
+            True,  # titration
+        ]
+    )
+
+
+def rhs(case, t, y, active):
     """Evolve NO, free atoms and seven event counters without NET or MODES."""
     no, dioxide, ozone, delta, atom = unpack(case, y)[:5]
     c = case.scale
@@ -47,23 +65,14 @@ def rhs(case, t, y):
     )
     j = case.light(t) * dioxide
     titrate = c * k.titration * no * ozone
-    thermal = c * k.thermal * dioxide * ozone if case.thermal else 0
-    full = case.mode in ("all", "without_association")
-    loss = c * k.ozone_loss * ozone * atom if full else 0
-    back = c * k.return_no * no * atom if full or case.mode == "return" else 0
-    abstract = (
-        c * k.abstraction * dioxide * atom
-        if full or case.mode == "abstraction"
-        else 0
-    )
-    store = (
-        c * k.association * dioxide * atom
-        if case.mode in ("all", "association")
-        else 0
-    )
+    thermal = c * k.thermal * dioxide * ozone if active[6] else 0
+    loss = c * k.ozone_loss * ozone * atom if active[2] else 0
+    back = c * k.return_no * no * atom if active[3] else 0
+    abstract = c * k.abstraction * dioxide * atom if active[4] else 0
+    store = c * k.association * dioxide * atom if active[5] else 0
     free = (
         0
-        if case.mode == "prompt"
+        if not active[1]
         else j
         - c * k.stabilization * (OXYGEN + delta) * atom
         - loss
@@ -86,20 +95,27 @@ def rhs(case, t, y):
 
 def reduced(case, samples):
     """Include every accepted BDF node and requested dense sample in audit."""
-    y = np.zeros(9)
+    active = active_variables(case)
+
+    def derivative(t, values):
+        state = np.zeros(active.size)
+        state[active] = values
+        return np.asarray(rhs(case, t, state, active))[active]
+
+    y = np.zeros(active.sum())
     y[0] = case.initial[0]
     times = [np.array([0.0])]
     rows = [y[None]]
     for left, right in pairwise(BOUNDARIES):
         result = solve_ivp(
-            lambda t, v: rhs(case, t, v),
+            derivative,
             (left, right),
             y,
             method="BDF",
             dense_output=True,
             max_step=137,
             rtol=2e-12,
-            atol=[1e-14, 1e-20] + [1e-14] * 7,
+            atol=np.array([1e-14, 1e-20] + [1e-14] * 7)[active],
         )
         if not result.success or result.t[-1] != right:
             raise RuntimeError("incomplete BDF interval")
@@ -111,7 +127,7 @@ def reduced(case, samples):
         rows.extend(
             [
                 result.y[:, 1:].T,
-                result.sol(dense).T if dense.size else np.empty((0, 9)),
+                result.sol(dense).T if dense.size else np.empty((0, y.size)),
             ]
         )
     t = np.concatenate(times)
@@ -127,6 +143,9 @@ def reduced(case, samples):
         0.0,
     )
     dose = np.r_[0.0, np.cumsum(half * (light @ weights))]
-    states = np.column_stack((*unpack(case, np.vstack(rows)[order].T), dose))
+    # Disabled coordinates never enter BDF or its dense interpolant.
+    history = np.zeros((active.size, t.size))
+    history[active] = np.vstack(rows)[order].T
+    states = np.column_stack((*unpack(case, history), dose))
     diagnostics = audit(case, states, ATOL / 1000, seconds=t)
     return Trace(case, t, states, diagnostics)
