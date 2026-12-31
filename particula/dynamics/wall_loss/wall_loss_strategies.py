@@ -48,6 +48,9 @@ from particula.dynamics.properties.wall_loss_coefficient import (
 )
 from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity
 from particula.particles.particle_data import ParticleData
+from particula.particles.properties.coulomb_enhancement import (
+    _unobserved_potential,
+)
 from particula.particles.properties.diffusion_coefficient import (
     get_diffusion_coefficient_via_system_state,
 )
@@ -719,18 +722,24 @@ class ChargedWallLossStrategy(WallLossStrategy):
         """
         if not np.any(particle_charge):
             return np.ones_like(particle_radius, dtype=np.float64)
-        # Only self-pairs contribute. At separation 2r the contact energy
-        # magnitude is z²e²/(8πεr), so no particle-pair matrix is needed.
         radius = np.asarray(particle_radius)
-        charge = np.asarray(particle_charge)
-        numerator = -1 * charge * charge * ELEMENTARY_CHARGE_VALUE**2
-        denominator = 4 * np.pi * ELECTRIC_PERMITTIVITY * (radius + radius)
-        phi = numerator / (denominator * BOLTZMANN_CONSTANT * temperature)
-        # Keep the pair law's bounds for dtype promotion before exp. Even
-        # below the image cap, float32 rounding can change the flux warning.
-        phi = np.clip(phi, -200, np.finfo(np.float64).max)
+        if radius.ndim == 0:
+            # Preserve NumPy scalar overflow handling on the original charge.
+            phi = np.asarray(
+                _unobserved_potential(radius[()], particle_charge, temperature)
+            )
+        else:
+            # Only self-pairs contribute. At separation 2r the contact energy
+            # magnitude is z²e²/(8πεr), so no pair matrix is needed.
+            charge = np.asarray(particle_charge)
+            numerator = -1 * charge * charge * ELEMENTARY_CHARGE_VALUE**2
+            denominator = 4 * np.pi * ELECTRIC_PERMITTIVITY * (radius + radius)
+            phi = numerator / (denominator * BOLTZMANN_CONSTANT * temperature)
+            # Keep the pair law's dtype promotion before exp. Even below the
+            # image cap, float32 rounding can change the flux warning.
+            phi = np.clip(phi, -200, np.finfo(np.float64).max)
         factor = np.exp(np.minimum(np.abs(phi), 50.0))
-        return np.where(charge == 0, 1.0, factor)
+        return np.where(particle_charge == 0, 1.0, factor)
 
     def _resolve_electric_field(self) -> float:
         """Return resolved electric field magnitude in V/m.

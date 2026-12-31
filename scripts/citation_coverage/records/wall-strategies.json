@@ -14,6 +14,7 @@
     "from particula.dynamics.properties.wall_loss_coefficient import _absorbing_face_velocities, _curved_film_speed, get_cylindrical_wall_loss_coefficient, get_rectangle_wall_loss_coefficient, get_rectangle_wall_loss_coefficient_via_system_state, get_spherical_wall_loss_coefficient, get_spherical_wall_loss_coefficient_via_system_state",
     "from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity",
     "from particula.particles.particle_data import ParticleData",
+    "from particula.particles.properties.coulomb_enhancement import _unobserved_potential",
     "from particula.particles.properties.diffusion_coefficient import get_diffusion_coefficient_via_system_state",
     "from particula.particles.properties.settling_velocity import ShapeFactor, get_particle_settling_velocity_via_system_state",
     "from particula.util.constants import BOLTZMANN_CONSTANT, ELECTRIC_PERMITTIVITY, ELEMENTARY_CHARGE_VALUE",
@@ -240,6 +241,7 @@
         {"branch": "image enhancement", "status": "pending", "reason": "Use unity for zero charge. Otherwise exponentiate the capped self-pair energy magnitude at separation 2r, even with zero wall potential. The pair energy alone does not justify this image model.", "scope": "wall.charged"}
       ],
       "calls": {
+        "_unobserved_potential": {"status": "reviewed", "reason": "Retain scalar self-pair arithmetic and overflow handling without crediting a collision model."},
         "np.abs": {"status": "reviewed", "reason": "NumPy abs for local array arithmetic or validation."},
         "np.any": {"status": "reviewed", "reason": "NumPy any for local array arithmetic or validation."},
         "np.asarray": {"status": "reviewed", "reason": "NumPy asarray for local array arithmetic or validation."},
