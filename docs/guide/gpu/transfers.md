@@ -95,6 +95,15 @@ apply pass repeats those checks defensively; rejected entries are compacted
 using only the populated collision count, so unused capacity in an oversized
 caller buffer is never interpreted as a collision.
 
+### Statistical particle transfers
+
+Use `to_warp_statistical_particles` and `from_warp_statistical_particles`
+for fitted populations. Activating a buffer slot changes the particles
+used to compute the next [cloud allocation target](../data-model/construction.md#regroup-a-fitted-parcel-or-exchange-particles-between-parcels).
+After download, `StatisticalParticleTransport.from_populations` resumes
+each initialized box from its saved allocation. A fresh fit starts at
+the current target on its first transport session.
+
 ### Environment transfer boundary
 
 Run this example on its own to check the box and species axes before

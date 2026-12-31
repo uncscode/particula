@@ -282,6 +282,98 @@ def test_resident_inventory_reduction_and_in_place_buffer_activation(device):
 
 
 @pytest.mark.parametrize("device", DEVICES)
+def test_buffer_activation_preserves_cloud_controller_per_box(device):
+    """Only the fresh fit initializes at the current cloud target."""
+    _skip_if_no_cuda(device)
+    dry = np.geomspace(1e-19, 1e-17, 40)
+    resolved = ParticleData(
+        masses=np.column_stack((dry, np.full(40, 2e-14)))[None, :, :],
+        population=np.full((1, 40), 1e5),
+        density=np.array([1500.0, 1000.0]),
+        charge=np.zeros((1, 40)),
+        volume=np.ones(1),
+        distribution_type="particle_resolved",
+    )
+    fresh = StatisticalParticleData.from_resolved(
+        resolved,
+        species=("dry",),
+        water_index=1,
+        capacity=16,
+        buffer_capacity=2,
+    )
+    session = StatisticalParticleTransport.from_populations(fresh)
+    session.regroup(0, target=0.0)
+    saved = session.to_statistical_particles(0).boxes[0]
+    saved.clock = 4.25
+    saved.rng[:] = [99, 7]
+    population = StatisticalParticleData(
+        (fresh.boxes[0], saved), fresh.species, np.ones(2), 16, 2
+    )
+    carrier = to_warp_statistical_particles(
+        population, device=device, subgroup_capacity=len(dry) + 1
+    )
+
+    def check(added):
+        restored = from_warp_statistical_particles(carrier)
+        np.testing.assert_array_equal(
+            restored.number_density, 4_000_000 + added
+        )
+        np.testing.assert_array_equal(restored.charge_inventory, -added)
+        np.testing.assert_allclose(
+            restored.water_mass_inventory, 8e-8, rtol=1e-14, atol=0
+        )
+        np.testing.assert_allclose(
+            restored.species_mass_inventory[:, 0],
+            dry.sum() * 1e5 + added * 1e-20,
+            rtol=1e-14,
+            atol=0,
+        )
+        for box, original in zip(restored.boxes, population.boxes, strict=True):
+            assert box.clock == original.clock
+            np.testing.assert_array_equal(box.rng, original.rng)
+            np.testing.assert_array_equal(box.allocation, original.allocation)
+
+        # Even with one dry addition, the cloud fraction exceeds 0.08.
+        resumed = StatisticalParticleTransport.from_populations(
+            restored, restored, boxes=(0, 1)
+        )
+        initial = resumed.regroup(0, threshold=1.0)
+        assert initial.gap == initial.requested == initial.moved == 0
+        assert resumed.to_statistical_particles(0).boxes[0].allocation[0] == 1
+        result = resumed.regroup(1, threshold=1.0)
+        assert result.gap == 40 * (1 - 0.75)
+        # Nine quarter steps bring the gap below one point. The 16 core
+        # rows warrant two requests, but only an extra row needs merging.
+        applied = 1 - 0.25 * 0.75**9
+        assert result.remaining_gap == 40 * (1 - applied)
+        assert result.requested == 2
+        assert result.moved == added[1]
+        assert (
+            resumed.to_statistical_particles(1).boxes[0].allocation[0]
+            == applied
+        )
+
+    added = np.zeros(2)
+    check(added)
+    for index, box in enumerate(population.boxes):
+        carrier.activate_buffer_slot(
+            index,
+            row_slot=len(box.weight),
+            subgroup_slot=len(box.packet["count"]),
+            row_id=9999,
+            role=2,
+            weight=1.0,
+            count=1.0,
+            charge=-1,
+            diameter=(6e-20 / (1500 * np.pi)) ** (1 / 3),
+            water=0.0,
+            dry_species=np.array([1e-20]),
+        )
+        added[index] = 1
+        check(added)
+
+
+@pytest.mark.parametrize("device", DEVICES)
 def test_activate_buffer_slot_enforces_buffer_role_capacity(device):
     """Unused core capacity cannot be consumed as buffer rows when buffer_capacity=0."""
     _skip_if_no_cuda(device)
