@@ -47,6 +47,10 @@ except ImportError as exc:  # pragma: no cover - guarded by Warp tests
         "Install with: pip install warp-lang"
     ) from exc
 
+from particula.execution.particle_field_kernels import (
+    _add_weighted,
+    _sum_with_error,
+)
 from particula.gpu.kernels._population_validation import _scan_population
 from particula.gpu.kernels.environment import _is_warp_array_like
 from particula.gpu.population_metadata import (
@@ -62,6 +66,7 @@ PLANNING_DIVERSITY_FAILURE = 5
 PLANNING_NONFINITE_FAILURE = 6
 
 _PI = wp.constant(wp.float64(np.pi))
+_CHARGE_ROUNDOFF = wp.constant(wp.float64(4 * np.finfo(float).eps))
 
 
 @dataclass(frozen=True)
@@ -388,7 +393,7 @@ def _accumulate_inventory(
     return updated, correction
 
 
-@wp.kernel
+@wp.kernel(module="unique")
 def _plan_resampling(  # noqa: C901, PLR0915
     masses: wp.array3d(dtype=wp.float64),
     concentration: wp.array2d(dtype=wp.float64),
@@ -576,6 +581,9 @@ def _plan_resampling(  # noqa: C901, PLR0915
         released_indices[box, particle] = -1
     source_charge_total = wp.float64(0.0)
     source_charge_error = wp.float64(0.0)
+    source_gross_charge = wp.float64(0)
+    source_uncertainty = wp.float64(0)
+    replacement_uncertainty = wp.float64(0)
     replacement_number = wp.float64(0.0)
     number_error = wp.float64(0.0)
     replacement_charge_total = wp.float64(0.0)
@@ -593,11 +601,13 @@ def _plan_resampling(  # noqa: C901, PLR0915
     )
     for item in range(active):
         particle = sorted_indices[box, item]
-        source_charge_total, source_charge_error = _accumulate_inventory(
-            source_charge_total,
-            source_charge_error,
-            concentration[box, particle] * charge[box, particle],
+        weight = concentration[box, particle]
+        q = charge[box, particle]
+        source_gross_charge += wp.abs(weight * q)
+        source_charge_total, source_charge_error, tail, error, lost = (
+            _add_weighted(source_charge_total, source_charge_error, weight, q)
         )
+        source_uncertainty += wp.abs(tail) + wp.abs(error) + lost
         radius = source_radii[box, particle]
         source_moment += concentration[box, particle] * radius * radius * radius
         source_mean += concentration[box, particle] * radius
@@ -619,13 +629,19 @@ def _plan_resampling(  # noqa: C901, PLR0915
             number_error,
             count,
         )
-        replacement_charge_total, replacement_charge_error = (
-            _accumulate_inventory(
-                replacement_charge_total,
-                replacement_charge_error,
-                count * replacement_charge[box, item],
-            )
+        (
+            replacement_charge_total,
+            replacement_charge_error,
+            tail,
+            error,
+            lost,
+        ) = _add_weighted(
+            replacement_charge_total,
+            replacement_charge_error,
+            count,
+            replacement_charge[box, item],
         )
+        replacement_uncertainty += wp.abs(tail) + wp.abs(error) + lost
         volume = wp.float64(0.0)
         for species in range(n_species):
             if not wp.isfinite(replacement_masses[box, item, species]):
@@ -639,8 +655,12 @@ def _plan_resampling(  # noqa: C901, PLR0915
         replacement_mean += equal * radius
         replacement_surface += equal * wp.float64(4.0) * _PI * radius * radius
     replacement_number += number_error
-    source_charge_total += source_charge_error
-    replacement_charge_total += replacement_charge_error
+    source_charge_total, source_charge_error = _sum_with_error(
+        source_charge_total, source_charge_error
+    )
+    replacement_charge_total, replacement_charge_error = _sum_with_error(
+        replacement_charge_total, replacement_charge_error
+    )
     replacement_diversity = _riemer_diversity_dense(
         replacement_masses,
         replacement_concentration,
@@ -680,9 +700,22 @@ def _plan_resampling(  # noqa: C901, PLR0915
         replacement_number - source_number
     ) > (wp.float64(1e-12) * wp.abs(source_number) + wp.float64(1e-30)):
         status[box] = PLANNING_EXACT_INVENTORY_FAILURE
-    if status[box] == PLANNING_SUCCESS and wp.abs(
-        replacement_charge_total - source_charge_total
-    ) > (wp.float64(1e-12) * wp.abs(source_charge_total) + wp.float64(1e-30)):
+    # Use the neutral allowance only for a proven zero. A rounded product
+    # or an unresolved low part can otherwise conceal a real signed net.
+    charge_limit = wp.float64(1e-12) * wp.abs(source_charge_total)
+    if (
+        source_charge_total == 0
+        and source_charge_error == 0
+        and source_uncertainty == 0
+    ):
+        charge_limit = _CHARGE_ROUNDOFF * source_gross_charge
+    charge_delta = (replacement_charge_total - source_charge_total) + (
+        replacement_charge_error - source_charge_error
+    )
+    if status[box] == PLANNING_SUCCESS and (
+        wp.abs(charge_delta) + source_uncertainty + replacement_uncertainty
+        > charge_limit + wp.float64(1e-30)
+    ):
         status[box] = PLANNING_EXACT_INVENTORY_FAILURE
     for species in range(n_species):
         source_mass = wp.float64(0.0)
@@ -718,6 +751,9 @@ def _plan_resampling(  # noqa: C901, PLR0915
         or not wp.isfinite(equal)
         or not wp.isfinite(source_number)
         or not wp.isfinite(source_charge_total)
+        or not wp.isfinite(source_gross_charge)
+        or not wp.isfinite(charge_delta)
+        or not wp.isfinite(source_uncertainty + replacement_uncertainty)
         or not wp.isfinite(replacement_number)
         or not wp.isfinite(replacement_charge_total)
         or not wp.isfinite(source_moment)
@@ -746,6 +782,10 @@ def _plan_resampling(  # noqa: C901, PLR0915
         status[box] = PLANNING_SURFACE_FAILURE
     elif source_species_count > 1 and diversity_error[box] > diversity_bound:
         status[box] = PLANNING_DIVERSITY_FAILURE
+
+
+# The product residuals require separately rounded operations in this planner.
+_plan_resampling.module.options["fuse_fp"] = False
 
 
 @wp.kernel
