@@ -1,20 +1,20 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 2.797882470069453,
-  "package_source_sha256": "bc339573176e65b680a07a7af9f4100343e491185f45580e75e4e5abe3714dcb",
-  "scientific_source_sha256": "f184cc743d9b32efd133c37bbbe09c962ed6608b2fd6f2b580d105ba8891a259",
+  "elapsed_seconds": 3.293847244931385,
+  "package_source_sha256": "44acd203d76ed7cac9852f1f3eb478d46ccbdb01c85d10d13602376db83bd2e7",
+  "scientific_source_sha256": "1d80d0b0c17e6e660ba9ecc73f1121e0022105acad3941d59227141a4dded7de",
   "input_sha256": {
-    "particula/particles/statistical_exchange.py": "05eebb697540e9facfefa9d9ff54c1f44ffec63ff9846c17810b1e76f674fdb2",
+    "particula/particles/statistical_exchange.py": "27f31803b74984295b02b075faca86fafa2087317184a5bcd15a7347974d6d4b",
     "particula/execution/statistical_coupling.py": "e00ca32e61b3cef34fcbd157f4505cab9ae13c025ab101d700b47adb432d9c21",
     "particula/particles/statistical_particle_data.py": "b7d48fb1305cfb13f3e33791dd518c9b4c653e459e7a2a43b59180c1996d46dd"
   },
   "example": "statistical-particle-exchange",
-  "fingerprint": "6f1e0bde5b8949175b3875a9078dd220c1efe3bdd41acaa971dc0674e615ecb2",
+  "fingerprint": "a35bfc4f5a5f73327c1f15829ea7e9cf859a584ad1c5a970c21fb501aaf41970",
   "source": "docs/studies/tutorials/building-an-aerosol/statistical_particle_exchange.py",
-  "revision": "7510dbf622dbba56158028f277d7994d7737a7fb",
+  "revision": "9fcb0b9eb4588d59a62590d719bc0b4e55d133f1",
   "package_dirty": false,
-  "executed_at": "2026-12-31T19:36:31.504876+00:00",
+  "executed_at": "2026-12-31T21:47:50.169070+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
@@ -46,5 +46,5 @@
     "data.json": "dc5a9f1d87ff96d9d47760f03d07e23f70d4fc5bd22d8ea0895619ca3624683b",
     "figure-5-1.png": "d31fb4bbae3101c72e30ffbf7ec9f8552748225344b0f9fe754ece956f75e7c8"
   },
-  "simulation_fingerprint": "13e0f34f2e758ece8c04b7234e872dd6a05c85b0b39bbf210cc5d3055834c873"
+  "simulation_fingerprint": "543f786d60a5d48f0867cdbbe36e9418aab14577e3d8c7fb53d3dedbaa5d2d72"
 }
