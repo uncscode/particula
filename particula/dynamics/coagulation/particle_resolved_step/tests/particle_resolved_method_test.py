@@ -486,3 +486,52 @@ def test_direct_replay_rejects_invalid_callback(mode, bad_rate):
             kernel_index_func=lambda i, j: np.full(i.shape, next(values)),
             algorithm_mode=mode,
         )
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+def test_direct_scalar_precision_preserves_draws(mode):
+    """A rate just above one requires two trials even with float32 controls."""
+
+    def sample(volume, duration):
+        rng = np.random.default_rng(42)
+        pairs = get_particle_resolved_coagulation_step(
+            np.ones(2),
+            np.ones((2, 2)),
+            np.array([0.5, 2.0]),
+            volume,
+            duration,
+            rng,
+            kernel_index_func=lambda i, j: np.full(i.shape, 1.00000001),
+            algorithm_mode=mode,
+        )
+        return pairs, rng.bit_generator.state
+
+    expected, state = sample(1.0, 1.0)
+    for volume, duration in (
+        (np.float64(1), np.float64(1)),
+        (np.float32(1), np.float32(1)),
+        (np.float32(1), 1.0),
+        (1.0, np.float32(1)),
+    ):
+        pairs, actual = sample(volume, duration)
+        np.testing.assert_array_equal(pairs, expected)
+        assert actual == state
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+def test_direct_float32_controls_reject_excess_before_draws(mode):
+    """Rounding to float32 must not hide a rate above the 20-trial limit."""
+    rng = np.random.default_rng(42)
+    before = rng.bit_generator.state
+    with pytest.raises(ValueError, match="smaller timestep"):
+        get_particle_resolved_coagulation_step(
+            np.ones(2),
+            np.ones((2, 2)),
+            np.array([0.5, 2.0]),
+            np.float32(1),
+            np.float32(1),
+            rng,
+            kernel_index_func=lambda i, j: np.full(i.shape, 20.00000001),
+            algorithm_mode=mode,
+        )
+    assert rng.bit_generator.state == before

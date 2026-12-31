@@ -537,10 +537,11 @@ def get_particle_resolved_coagulation_step(  # noqa: C901
         kernel_index_func: Optional callable for direct kernel evaluation
             using particle indices. When provided, it is called with
             ``(small_index, large_index)`` arrays and should return a 1D
-            array of finite nonnegative rates in m³/s. The callback must
-            give the same rate for a pair in any batch. All distinct pairs
-            are scanned in tiles to bound trials before sampling. Selected
-            tiles are evaluated again in the same order for acceptance.
+            array of finite nonnegative rates in m³/s. Rates must represent
+            the same physical law across batches, allowing for floating-point
+            roundoff. The callback must reproduce its rates for the same
+            ordered tile of pairs. The selector scans all distinct pairs in
+            tiles before sampling and replays selected tiles for acceptance.
             Takes precedence over ``kernel_func``.
         algorithm_mode: Implementation mode: ``"optimized"`` (default,
             pre-indexed bin members and NumPy bilinear interpolation with
@@ -556,6 +557,11 @@ def get_particle_resolved_coagulation_step(  # noqa: C901
             requires a smaller timestep.
     """
     mode = validate_algorithm_mode(algorithm_mode)
+    if kernel_index_func is not None and exact_pair_rates is None:
+        # NumPy float32 scalars can round the trial bound down even though
+        # acceptance uses float64 arrays. Use the same precision throughout.
+        volume = float(volume)
+        time_step = float(time_step)
     if mode == "optimized":
         return _particle_resolved_step_optimized(
             particle_radius=particle_radius,
