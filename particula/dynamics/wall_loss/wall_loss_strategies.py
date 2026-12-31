@@ -32,6 +32,9 @@ import numpy as np
 from numpy.typing import NDArray
 
 from particula._citation_guard import unqualified
+from particula.dynamics._loss_citations import (
+    isolated_arithmetic as _isolated_arithmetic,
+)
 from particula.dynamics._settling import SettlingShape
 from particula.dynamics.mass_mobility import MassMobility, MobilityStrategy
 from particula.dynamics.properties.wall_loss_coefficient import (
@@ -905,30 +908,37 @@ class ChargedWallLossStrategy(WallLossStrategy):
             particle_charge=particle_charge,
             temperature=temperature,
         )
-        if np.any(electrostatic_factor > 1):
-            # Compare the diffusion-only film speed with the positive normal
-            # moment of a Maxwellian. Neither settling nor applied drift is
-            # part of this scale check. It does not cap the coefficient.
-            mass = (
-                (4 * np.pi / 3)
-                * np.asarray(particle_radius, dtype=np.float64) ** 3
-                * particle_density
-            )
-            film = 2 * np.sqrt(self.wall_eddy_diffusivity * diffusion) / np.pi
-            # Cross-multiply to avoid dividing by a zero-density bin.
-            thermal = np.sqrt(BOLTZMANN_CONSTANT * temperature / (2 * np.pi))
-            if np.any(
-                (electrostatic_factor > 1)
-                & (film * electrostatic_factor * np.sqrt(mass) > thermal)
-            ):
-                warnings.warn(
-                    "Charged wall loss image multiplier raises the diffusion "
-                    "estimate above the one-sided thermal flux. The multiplier "
-                    "is unvalidated in this regime. Check the wall model "
-                    "before interpreting the returned loss.",
-                    RuntimeWarning,
-                    stacklevel=2,
+        # NumPy callbacks and warning handlers may run unrelated queries.
+        with _isolated_arithmetic():
+            if np.any(electrostatic_factor > 1):
+                # Compare the diffusion-only film speed with the positive normal
+                # moment of a Maxwellian. Neither settling nor applied drift is
+                # part of this scale check. It does not cap the coefficient.
+                mass = (
+                    (4 * np.pi / 3)
+                    * np.asarray(particle_radius, dtype=np.float64) ** 3
+                    * particle_density
                 )
+                film = (
+                    2 * np.sqrt(self.wall_eddy_diffusivity * diffusion) / np.pi
+                )
+                # Cross-multiply to avoid dividing by a zero-density bin.
+                thermal = np.sqrt(
+                    BOLTZMANN_CONSTANT * temperature / (2 * np.pi)
+                )
+                if np.any(
+                    (electrostatic_factor > 1)
+                    & (film * electrostatic_factor * np.sqrt(mass) > thermal)
+                ):
+                    warnings.warn(
+                        "Charged wall loss image multiplier raises the "
+                        "diffusion estimate above the one-sided thermal "
+                        "flux. The multiplier is unvalidated in this regime. "
+                        "Check the wall model before interpreting the "
+                        "returned loss.",
+                        RuntimeWarning,
+                        stacklevel=2,
+                    )
         drift_term = self._drift_term(
             particle_radius=particle_radius,
             particle_charge=particle_charge,

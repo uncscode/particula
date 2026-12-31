@@ -8,6 +8,7 @@
     "from abc import ABC, abstractmethod",
     "from numpy.typing import NDArray",
     "from particula._citation_guard import unqualified",
+    "from particula.dynamics._loss_citations import isolated_arithmetic as _isolated_arithmetic",
     "from particula.dynamics._settling import SettlingShape",
     "from particula.dynamics.mass_mobility import MassMobility, MobilityStrategy",
     "from particula.dynamics.properties.wall_loss_coefficient import _absorbing_face_velocities, _curved_film_speed, get_cylindrical_wall_loss_coefficient, get_rectangle_wall_loss_coefficient, get_rectangle_wall_loss_coefficient_via_system_state, get_spherical_wall_loss_coefficient, get_spherical_wall_loss_coefficient_via_system_state",
@@ -310,6 +311,7 @@
         {"branch": "thermal flux warning", "status": "no-independent-claim", "reason": "Compare enhanced diffusion alone with one-sided Maxwellian impingement. The diagnostic leaves the coefficient unchanged and supplies no evidence for the image multiplier."}
       ],
       "calls": {
+        "_isolated_arithmetic": {"status": "reviewed", "reason": "Keep incidental queries in numerical callbacks and warning handlers outside citation capture while delivering the diagnostic."},
         "np.any": {"status": "reviewed", "reason": "Check for enhancement and for any evaluated lane above the thermal benchmark."},
         "np.asarray": {"status": "reviewed", "reason": "Use double precision radii to compute individual particle masses."},
         "np.sqrt": {"status": "reviewed", "reason": "Evaluate the diffusion-only film speed and mass-scaled thermal flux comparison."},
