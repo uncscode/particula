@@ -301,9 +301,9 @@ class WallLossStrategy(MobilityStrategy, SettlingShape, ABC):
     ) -> Union[float, NDArray[np.float64]]:
         """Return the wall loss rate for the given state.
 
-        The loss rate is computed as ``-k(Dp) * c`` where ``k(Dp)`` is the
-        size-dependent wall loss coefficient and ``c`` is the particle number
-        concentration.
+        Each entry is ``-k * population / volume``, where ``k`` is the wall
+        loss coefficient [s⁻¹] and ``volume`` is the represented air volume
+        [m³]. Negative values indicate loss.
 
         Args:
             particle: Native particle data to evaluate.
@@ -311,7 +311,11 @@ class WallLossStrategy(MobilityStrategy, SettlingShape, ABC):
             pressure: Gas pressure [Pa].
 
         Returns:
-            Wall loss rate [#/m^3 s] (negative values indicate loss).
+            Signed number rates per discrete bin or resolved slot
+            [m⁻³ s⁻¹]. Sum these for the total rate. For a continuous
+            radius PDF, rates are per metre of radius [m⁻⁴ s⁻¹]. Use
+            ``np.trapezoid(rates, particle.radius_grid)`` for the total
+            [m⁻³ s⁻¹], including on nonuniform grids.
         """
         return _native.rate(self, particle, temperature, pressure)
 
@@ -329,7 +333,11 @@ class WallLossStrategy(MobilityStrategy, SettlingShape, ABC):
             pressure: Gas pressure [Pa].
 
         Returns:
-            Array of wall loss rates [#/m^3 s].
+            One signed rate per discrete bin or resolved slot [m⁻³ s⁻¹],
+            or per metre of radius for a continuous PDF [m⁻⁴ s⁻¹].
+            For the total number rate [m⁻³ s⁻¹], sum bin or slot rates.
+            For a PDF, integrate over radius with
+            ``np.trapezoid(rates, particle.radius_grid)``.
         """
         return np.asarray(
             self.loss_rate(
