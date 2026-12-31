@@ -744,6 +744,50 @@ def test_unpack_rejects_sample_count_underflow():
         layout.unpack(grid, state, gas, particles)
 
 
+@pytest.mark.parametrize("with_uptake", [False, True])
+def test_host_and_internal_transport_check_final_mass(device, with_uptake):
+    """A trace product needs to be representable only after local uptake."""
+    grid = FlowGrid((2, 1, 1), ((0, 2), (0, 1), (0, 1)), ("closed",) * 6)
+    replay = record(grid, UniformFlow((0.49, 0, 0), 290, 1e5, 0.008))
+    layout = InventoryLayout(("gas",), ("fine",), ("seed", "product"))
+    tiny = np.finfo(float).smallest_subnormal
+    initial = np.array([[1, 5, 5, 3 * tiny], [1, 0, 0, 0]])
+    # Transport moves 49% of the first cell into the second. The product
+    # there rounds to one subnormal unit, or zero when divided by 2.45.
+    moved = np.array([[0.51, 2.55, 2.55, 2 * tiny], [1.49, 2.45, 2.45, tiny]])
+    zeros = np.zeros_like(initial)
+    host = HostTransport(0, 1, moved, zeros, zeros)
+    uptake = (
+        Uptake("gas", "fine", "product", np.log(2)) if with_uptake else None
+    )
+    for owner, data in (("particula", None), ("host", host)):
+        run = GridRun(
+            replay, layout, initial, owner=owner, uptake=uptake, device=device
+        )
+        if owner == "host":
+            # Keep the totals, but leave the second count without material.
+            # Uptake must not disguise a host occupancy error.
+            invalid = moved.copy()
+            invalid[:, 2:] = initial[:, 2:]
+            with pytest.raises(ValueError, match="same bins"):
+                run.advance(replace(host, inventories=invalid))
+            assert run.index == 0
+            np.testing.assert_array_equal(run.snapshot()["state"], initial)
+        if with_uptake:
+            run.advance(data)
+            np.testing.assert_allclose(
+                run.snapshot()["state"],
+                [[0.255, 2.55, 2.55, 0.255], [0.745, 2.45, 2.45, 0.745]],
+                rtol=1e-15,
+                atol=0,
+            )
+        else:
+            with pytest.raises(ValueError, match="per-particle mass"):
+                run.advance(data)
+            assert run.index == 0
+            np.testing.assert_array_equal(run.snapshot()["state"], initial)
+
+
 def test_retry_host_uptake_after_mass_overflow(device):
     """Reject overflowing uptake without committing the host import twice."""
     grid = FlowGrid((2, 1, 1), ((0, 2), (0, 1), (0, 1)), OPEN)

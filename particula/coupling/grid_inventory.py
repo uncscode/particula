@@ -39,10 +39,10 @@ class InventoryLayout:
 
     def validate(self, inventory, n):
         """Require matching occupancy and representable per-particle masses."""
-        return self._validate(inventory, n, None)
+        return self._validate(inventory, n)
 
-    def _validate(self, inventory, n, mass_out):
-        """Check the actual division used to fill occupied native bins."""
+    def _validate(self, inventory, n, mass_out=None, *, before_uptake=False):
+        """Check extensive lanes and, at completed boundaries, native masses."""
         a = np.asarray(inventory, dtype=float)
         if (
             a.shape != (n, self.width)
@@ -60,6 +60,8 @@ class InventoryLayout:
                 raise ValueError(
                     "particle number and material must occupy the same bins"
                 )
+            if before_uptake:
+                return a
             if mass_out is None:
                 mass_out = np.zeros_like(mass)
             with np.errstate(over="ignore", under="ignore"):

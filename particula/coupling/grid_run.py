@@ -511,7 +511,9 @@ class GridRun:
         if (h.start, h.end) != (f.start, f.end):
             raise ValueError("host and aerosol interval endpoints must match")
         n = len(self.grid.volume)
-        a = self.layout.validate(h.inventories, n)
+        # Host transport supplies extensive lanes. As for internal transport,
+        # the final mass per particle is known only after local uptake.
+        a = self.layout._validate(h.inventories, n, before_uptake=True)
         imp = np.asarray(h.imports, dtype=float)
         exp = np.asarray(h.exports, dtype=float)
         if any(
