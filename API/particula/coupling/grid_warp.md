@@ -180,7 +180,7 @@ def accumulate(ledger: FloatMatrix, increment: FloatMatrix)
 
 Accumulate host-reported boundary totals on device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L431-L435)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L437-L441)
 
 ## particula.coupling.grid_warp.check_inventory
 
@@ -204,7 +204,7 @@ def diffuse_cells(interval: int, step: int, end: F, keys: Keys, fraction: FloatM
 
 Sample conservative face exchanges on variable-K or mapped cells.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L344-L410)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L350-L416)
 
 ## particula.coupling.grid_warp.field_totals
 
@@ -216,7 +216,7 @@ def field_totals(state: FloatMatrix, total: FloatVector)
 
 Reduce extensive fields at an observation boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L413-L417)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L419-L423)
 
 ## particula.coupling.grid_warp.move_particles
 
@@ -228,7 +228,7 @@ def move_particles(interval: int, step: int, keys: Keys, diffusivity: Position3,
 
 Advance each stable record through mapped cell faces.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L246-L341)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L246-L347)
 
 ## particula.coupling.grid_warp.particle_totals
 
@@ -240,7 +240,7 @@ def particle_totals(state: IntVector, inventory: FloatMatrix, total: FloatMatrix
 
 Reduce particle payloads by transport fate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L420-L428)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L426-L434)
 
 ## particula.coupling.grid_warp.transport
 

@@ -629,6 +629,17 @@ represented as strings on particle records.</p>
 identity and payload at the bed and counts toward <code dir="auto">run.budget()["deposited"]</code>.
 For gridded gases and bins the same floor acts like a closed face, so even
 vertical mixing removes nothing through it.</p>
+<p>A resolved grain escapes at an open outlet and deposits at a collecting
+face. Check <code dir="auto">run.snapshot()["event_time"]</code> for the contact time in seconds.
+If the grain reaches an internal, closed or periodic face at the same
+computed time, the snapshot records the cell it came from and the position
+before any wrap. A wind reversal leaves the grain’s count, charge and
+material masses in the original <code dir="auto">escaped</code> or <code dir="auto">deposited</code> budget.</p>
+<p>Within a substep, crossing another layer leaves the computed outlet time
+unchanged. Each new substep starts from the stored position, so changing
+the step schedule can affect borderline arrivals through rounding. A
+position can round to the outlet even when the computed arrival falls
+after the substep. Use the recorded fate to check for escape.</p>
 <p><code dir="auto">forcing.save(path)</code> writes versioned gridded forcing for
 <code dir="auto">FlowFactory().get_strategy("grid_replay", {"path": path})</code>. It retains
 geometry, air, diffusivity, actual face transfers and effective mixing over
