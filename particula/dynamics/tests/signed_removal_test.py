@@ -5,7 +5,7 @@ from decimal import Decimal, localcontext
 import numpy as np
 import pytest
 from numpy.testing import assert_array_equal
-from particula import Aerosol, FieldSpec
+from particula import Aerosol, FieldSpec, extension_fields
 from particula.dynamics import Dilution, DilutionStrategy
 from particula.dynamics.tests.native_dilution_test import snapshots
 from particula.gas import EnvironmentData, GasData
@@ -130,6 +130,56 @@ def test_signed_removal(device, rate, weights, tags):
         np.testing.assert_allclose(ledger["removal"], net, rtol=1e-15, atol=0)
 
 
+def test_well_conditioned_mixed_signs_stay_vectorized(monkeypatch):
+    """An ordinary signed channel must not pay exact arithmetic per slot."""
+
+    def unexpected(*_args):
+        pytest.fail("unnecessary exact inventory for a well-conditioned sink")
+
+    monkeypatch.setattr(extension_fields, "_exact_inventory", unexpected)
+    counts = np.ones((1, 100_000))
+    labels = counts.copy()
+    labels[:, ::10] = -1
+    result = _step(_state(counts, labels), None)
+    assert_array_equal(
+        result.fields.inventory_changes("lab.scalar")["removal"], [40_000]
+    )
+    assert_array_equal(
+        result.fields.inventory_changes("lab.vector")["removal"],
+        [[-40_000, 50_000]],
+    )
+
+
+@pytest.mark.parametrize("power", [-1000, -1073])
+def test_small_exact_products_cancel(device, power):
+    """Exact power-of-two scaling can produce normal or subnormal pairs."""
+    tag = 2.0**power
+    result = _step(_state(np.ones((1, 2)), np.array([[tag, -tag]])), device)
+    assert_array_equal(
+        result.fields.inventory_changes("lab.scalar")["removal"], [0.0]
+    )
+    assert_array_equal(
+        result.fields.inventory_changes("lab.vector")["removal"], [[0.0, tag]]
+    )
+
+
+def test_mixed_blocks_and_tail(device):
+    """Include complete reduction blocks and an odd tail at non-dyadic loss."""
+    rng = np.random.default_rng(2730)
+    counts = rng.uniform(0.1, 10, (2, 103))
+    labels = rng.uniform(0.1, 1.0, counts.shape)
+    labels[:, 1::5] *= -1
+    result = _step(_state(counts, labels), device, np.log(3.0))
+    after = result.particles.population
+    expected = [_net(*row) for row in zip(counts, after, labels, strict=True)]
+    np.testing.assert_allclose(
+        result.fields.inventory_changes("lab.scalar")["removal"],
+        expected,
+        rtol=1e-15,
+        atol=0,
+    )
+
+
 def test_many_signed_pairs(device):
     """Only the unpaired slot contributes after 96 opposing pairs cancel."""
     rng = np.random.default_rng(2730)
@@ -155,7 +205,7 @@ def test_prior_removal_participates_in_cancellation(device):
     )
 
 
-@pytest.mark.parametrize("fault", ["overflow", "underflow"])
+@pytest.mark.parametrize("fault", ["overflow", "underflow", "lost_tail"])
 def test_unrepresentable_signed_removal(device, fault):
     """Reject a bad ledger, preserving native inputs and faulting device work."""
     maximum = np.finfo(float).max
@@ -163,10 +213,18 @@ def test_unrepresentable_signed_removal(device, fault):
         aerosol = _state(
             np.full((1, 3), 2.0), np.array([[maximum, -1.0, maximum]])
         )
-    else:
+    elif fault == "underflow":
         # Half of the smallest subnormal cannot be recorded.
         aerosol = _state(
             np.array([[2.0, 2.0, 1.0]]), np.array([[1.0, -1.0, 2.0**-1074]])
+        )
+    else:
+        # Both products are normal, but their net -2**-1104 is lost
+        # even by an unscaled fused product residual.
+        eps = 2.0**-52
+        aerosol = _state(
+            np.array([[2 * (1 + eps), 2.0]]),
+            np.array([[(1 - eps) * 2.0**-1000, -(2.0**-1000)]]),
         )
     original = snapshots(aerosol)
     process = Dilution(DilutionStrategy(np.log(2.0)))

@@ -221,27 +221,67 @@ def _tracer_means(weights, source, starts, counts):
     return bounded
 
 
+def _bounded_removal(terms, prior):
+    """Return a well-conditioned net or request exact recomputation."""
+    # Bound the addition depth independently of NumPy's reduction order
+    # and the stride of a vector channel. Only the temporary terms change.
+    info = np.finfo(float)
+    size = terms.size
+    depth = (size - 1).bit_length()
+    with np.errstate(over="ignore", invalid="ignore", under="ignore"):
+        gross = abs(prior) + np.sum(np.abs(terms)) + size * info.tiny
+        while size > 1:
+            half = (size + 1) // 2
+            terms[: size - half] += terms[half:size]
+            size = half
+        total = prior + terms[0]
+
+        # One subtraction, one product, at most depth pairwise adds and
+        # one ledger add per path. Each costs at most eps/2 relative,
+        # with tiny per term covering absolute subnormal roundoff. Allow
+        # slack for higher orders and for computing gross itself.
+        # Compare at 5e-14 relative to the net, keeping headroom inside
+        # the 1e-12 inventory tolerance. Scale the bound up near zero.
+        margin = 2 * info.eps * (depth + 3) * gross
+        if (
+            terms.size * info.eps < 0.25
+            and gross < info.max / 2
+            and margin * 2e13 < abs(total)
+        ):
+            return total
+    return None
+
+
 def _removal_ledger(before, after, values, ledger):
     """Accumulate each signed sink with its prior per-box ledger entry."""
     weights = before - after
     if values.ndim == 3:
-        weights = weights[..., None]
+        # Reduce contiguous slot rows even for short vector fields.
+        weights = weights[:, None, :]
+        values = np.ascontiguousarray(values.swapaxes(1, 2))
     with np.errstate(over="ignore", invalid="ignore", under="ignore"):
         terms = weights * values
-        result = ledger + np.sum(terms, axis=1)
+        result = ledger + np.sum(terms, axis=-1)
     if not np.all(np.isfinite(terms)):
         raise ValueError("field inventory ledger must be finite")
 
-    # Keep the vectorized path for one sign. Under cancellation even the
-    # rounding of a single count difference or product can dominate the net.
-    positive = (ledger > 0) | np.any((weights > 0) & (values > 0), axis=1)
-    negative = (ledger < 0) | np.any((weights > 0) & (values < 0), axis=1)
+    # Keep the ordinary sum for one sign. Include the prior ledger in the
+    # sign test, even if every new contribution has the same sign.
+    active = weights > 0
+    positive = (ledger > 0) | np.any(active & (values > 0), axis=-1)
+    negative = (ledger < 0) | np.any(active & (values < 0), axis=-1)
     underflow = (result == 0) & (positive | negative)
     for index in zip(
         *np.nonzero((positive & negative) | underflow), strict=True
     ):
-        box, *channel = index
-        tags = values[box, :, *channel]
+        bounded = _bounded_removal(terms[index], ledger[index])
+        if bounded is not None:
+            result[index] = bounded
+            continue
+        # Even rounding a single count difference or product can dominate
+        # an ill-conditioned net. Recompute from both stored counts.
+        box = index[0]
+        tags = values[index]
         net = (
             Fraction(ledger[index])
             + _exact_inventory(before[box], tags)
