@@ -2856,49 +2856,89 @@ def test_blocked_export_after_ssh_success(
         assert not _events(provider, op)
 
 
+@pytest.fixture(scope="module")
+def ssh_completion_session(tmp_path_factory):
+    """Save a successful SSH exit before reading the local completion."""
+
+    def launch(client, script, provider, monkeypatch):
+        attempt, _ = _interrupt_completion(
+            client, script, provider, monkeypatch, lost_reply=False
+        )
+        return json.loads((attempt / "status.json").read_bytes())
+
+    return _session_snapshot(tmp_path_factory, launch)
+
+
 @pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "case", ["default", "release", "cutoff", "expensive_stop", "owner"]
 )
-def test_blocked_export_cleanup(client, script, provider, monkeypatch, case):
+def test_blocked_export_cleanup(
+    client, ssh_completion_session, script, provider, monkeypatch, case
+):
     """A blocked local read cannot override release or spending limits."""
-    attempt, ids = _interrupt_completion(
-        client,
-        script,
-        provider,
-        monkeypatch,
-        lost_reply=False,
-        keep=case != "default",
-    )
+    if case == "default":
+        # The keep decision is part of the approved plan.
+        root = client.root
+        _interrupt_completion(
+            client, script, provider, monkeypatch, lost_reply=False, keep=False
+        )
+    else:
+        root, _ = ssh_completion_session(script, provider, monkeypatch)
+    attempt, status = _interrupted_status(root, lost_reply=False)
+    run = json.loads((attempt.parents[1] / "compute-run.json").read_bytes())
+    assert run["keep_session"] is (case != "default")
+    ids = _ids(status)
+    active = provider.parent / "active"
+    assert active.read_text() == status["name"]
+    (provider.parent / "events").touch()  # Restores have a fresh CLI.
+    completion = attempt / "completion.json"
+    saved = completion.read_bytes()
+    remote = provider.parent / Path(status["remote"]).relative_to("/content")
+    assert (remote / "work/result.txt").read_bytes() == b"10.0"
+    cutoff = status["deadline"] - run["profile"]["cleanup_s"]
     monkeypatch.setattr(
         _colab._colab_transfer, "read", _deny_completion(attempt)
     )
     monkeypatch.setenv(
         "SCENARIO", case if case in ("expensive_stop", "owner") else "valid"
     )
-    first = _call(ComputeClient(client.root), "reconcile", **ids)
+    first = _call(ComputeClient(root), "reconcile", **ids)
     ref = first["result"]
+    assert time.time() < cutoff
+    assert _ids(ref) == ids and ref["deadline"] == status["deadline"]
+    assert ref["phase"] == "export_blocked" and ref["retention"] == "unverified"
+    error = {"expensive_stop": "cleanup", "owner": "identity"}.get(case)
+    assert first["error"]["code"] == (error or "local_io")
+    assert ref.get("cleanup_error") == error
     if case == "default":
         assert ref["cleanup"] == "released" and not ref["possible_charges"]
     else:
         assert ref["cleanup"] == "pending" and ref["possible_charges"]
+        assert active.read_text() == status["name"]
         assert _events(provider, "stop") == (
             ["stop -s original"] if case == "expensive_stop" else []
         )
-        if case in ("expensive_stop", "owner"):
-            assert ref["cleanup_error"] == (
-                "identity" if case == "owner" else "cleanup"
-            )
+        if case in ("release", "cutoff"):
+            assert _events(provider, "usage")
+        if error:
             monkeypatch.delenv("SCENARIO")
         if case == "cutoff":
-            monkeypatch.setattr(
-                _colab.time, "time", lambda: ref["deadline"] - 60
-            )
+            monkeypatch.setattr(_colab.time, "time", lambda: cutoff)
         op = "release" if case == "release" else "reconcile"
-        settled = _call(ComputeClient(client.root), op, **ids)["result"]
+        settled = _call(ComputeClient(root), op, **ids)["result"]
         assert (
             settled["cleanup"] == "released" and not settled["possible_charges"]
         )
+    assert not active.exists()
+    persisted = json.loads((attempt / "status.json").read_bytes())
+    assert persisted["cleanup"] == "released"
+    assert persisted["phase"] == "export_blocked"
+    assert persisted["retention"] == "unverified"
+    assert completion.read_bytes() == saved
+    assert not (attempt / "receipt.json").exists()
+    assert not (attempt / "copies.pending.json").exists()
+    assert not (attempt.parents[1] / "copies.json").exists()
     assert _events(provider, "stop") == ["stop -s original"] * (
         2 if case == "expensive_stop" else 1
     )
