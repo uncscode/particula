@@ -168,7 +168,13 @@ def _tracer_means(weights, source, starts, counts):
     for rank, channel in np.argwhere(uncertain):
         group = slice(starts[rank], stops[rank])
         exact = _exact_inventory(weights[group], source[group, channel])
-        stored = Fraction(counts[rank]) * Fraction(bounded[rank, channel])
+        weight = Fraction(counts[rank])
+        if bounded[rank, channel] != means[rank, channel]:
+            # Rounding equal counts can leave a different total overlap in
+            # the last group. Recover its convex mean before checking it.
+            weight = sum(map(Fraction, weights[group]))
+            bounded[rank, channel] = float(exact / weight)
+        stored = weight * Fraction(bounded[rank, channel])
         if abs(stored - exact) * 10**12 > abs(exact):
             raise ValueError("particle tracer resampling lost local inventory")
     return bounded

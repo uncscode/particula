@@ -369,6 +369,54 @@ def test_warp_long_mean_retains_unit_donors(device):
     np.testing.assert_array_equal(result.fields["lab.net"][0, 1:], 0)
 
 
+def _last_group_pulse(tags):
+    """Rounding equal counts leaves a slightly larger final overlap group."""
+    size = len(tags)
+    state, process = _pulse(np.ones(size))
+    state.particles.masses[:] = [1e-21, 0, 0]
+    state.fields.add(
+        FieldSpec(
+            "lab.net", ("box", "particle"), "1", particle_policy="additive"
+        ),
+        tags[None, :],
+    )
+    count = Fraction(size / (size - 1))
+    weight = size - (size - 2) * count
+    assert (weight - count) * 10**12 > count
+    return state, process, count, weight
+
+
+@pytest.mark.parametrize("size,delta", [(12000, -1e-13), (30000, 1e-13)])
+def test_nearly_constant_last_group(device, size, delta):
+    """A near-constant mean stays within its donors at equal slot counts."""
+    tags = np.ones(size)
+    tags[-1] += delta
+    state, process, count, weight = _last_group_pulse(tags)
+    before = _exact_net(state)
+    expected = float((weight - 1 + Fraction(tags[-1])) / weight)
+    result = _advance(state, process, device)
+    np.testing.assert_array_equal(
+        result.particles.population[0, :-1], float(count)
+    )
+    values = result.fields["lab.net"][0]
+    np.testing.assert_array_equal(values[:-2], 1)
+    assert min(1, tags[-1]) <= values[-2] <= max(1, tags[-1])
+    np.testing.assert_allclose(values[-2], expected, rtol=4e-16, atol=0)
+    assert values[-1] == 0
+    assert abs(_exact_net(result) - before) * 10**12 <= before
+
+
+def test_dominant_last_group_still_checks_represented_net(device):
+    """The last group's weight cannot replace its count in the box budget."""
+    tags = np.zeros(30000)
+    tags[-2:] = [1, 1 + 1e-13]
+    state, process, count, weight = _last_group_pulse(tags)
+    # Even the largest admissible final mean loses too much inventory.
+    loss = weight - 1 + Fraction(tags[-1]) * (1 - count)
+    assert loss * 10**12 > _exact_net(state)
+    _assert_atomic_rejection(state, process, device)
+
+
 @pytest.mark.parametrize("dominant", [0, -1])
 def test_long_sweep_without_tracers(device, dominant):
     """A donor spanning almost all targets preserves mass in either order."""

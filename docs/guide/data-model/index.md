@@ -503,8 +503,11 @@ are explicit:
   particle; its represented inventory is `sum(count * value)`. Native mergers
   sum the actual colliding values. Native resampling uses the same count-overlap
   weights as particle mass. Each replacement value stays within its contributing
-  donors' range, so a constant at a declared bound stays exact. Before births,
-  native CPU and prepared Warp check each component's represented inventory
+  donors' range, so a constant at a declared bound stays exact. If rounding
+  equal slot counts puts a mean outside that range, resampling recomputes
+  the mean using the sum of its donor overlaps. The slot counts stay equal.
+  Before births, native CPU and prepared Warp use those equal counts to
+  check each component's represented inventory
   independently (relative tolerance `1e-12`, zero absolute tolerance because
   units are user-defined). For signed tracers the tolerance applies to the net
   inventory. Opposite errors in individual replacement means can cancel in
