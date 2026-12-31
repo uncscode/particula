@@ -363,10 +363,36 @@ def test_rounded_overlap_ties(device, halves, large, rare, expected):
     # rare donor. For the split cases the total is an exact multiple of q.
     tail = [q] if rare == 0.25 else [q - 4, 3.5]
     prefix = [0.5] * halves + large
-    weights = prefix + [rare] + tail
-    origins = np.array([0] * len(prefix) + [1] + [2] * len(tail))
-    survivors = len(expected)
-    state, process = _net_pulse(weights, origins == 1, survivors=survivors)
+    _check_rare_donor(device, prefix, rare, tail, expected)
+
+
+def test_exact_count_boundary(device):
+    """Small counts interleaved with large ones complete exactly two strata."""
+    q = 2**55
+    prefix = [q - 8] + [0.5] * 15
+    tail = [0.5] * 3 + [q - 8] + [0.5] * 13 + [0.25]
+    start = sum(map(Fraction, prefix))
+    end = start + Fraction(1, 4)
+    assert start == q - Fraction(1, 2)
+    assert end == q - Fraction(1, 4)
+    assert end + sum(map(Fraction, tail)) == 2 * q
+    _check_rare_donor(device, prefix, 0.25, tail, [0.25, 0])
+
+
+def test_residual_precision_at_boundary(device):
+    """A term smaller than the spacing at one puts the donor in stratum two."""
+    q = 2**55
+    r = 2.0**-53
+    prefix = [r, 1, q - 4, 2, 1 - r]
+    tail = [1 - r, q - 4, 3, r / 2]
+    assert sum(map(Fraction, prefix)) == q
+    assert Fraction(r / 2) + sum(map(Fraction, tail)) == q
+    _check_rare_donor(device, prefix, r / 2, tail, [0, r / 2])
+
+
+def _boundary_pulse(weights, tags, survivors):
+    """Force the requested number of survivors on every backend."""
+    state, process = _net_pulse(weights, tags, survivors=survivors)
     # Use a binary fraction so Warp admits exactly the requested births.
     state.gas.concentration[0, 2] = 64 * 0.2 / AVOGADRO_NUMBER
     process.source_config = replace(
@@ -376,13 +402,22 @@ def test_rounded_overlap_ties(device, halves, large, rare, expected):
             coefficient=(len(weights) - survivors) / 64,
         ),
     )
+    return state, process
+
+
+def _check_rare_donor(device, prefix, rare, tail, expected):
+    """Track the rare species, its charge and its label in every survivor."""
+    weights = prefix + [rare] + tail
+    origins = np.array([0] * len(prefix) + [1] + [2] * len(tail))
+    survivors = len(expected)
+    state, process = _boundary_pulse(weights, origins == 1, survivors)
     scale = np.array([1, 4, 16]) * 2.0**-70
     state.particles.masses[0] = np.diag(scale)[origins]
     state.particles.charge[0] = 4 * (origins == 1)
     result = _advance(state, process, device)
     p = result.particles
     counts = p.population[0, :survivors]
-    np.testing.assert_array_equal(counts, q)
+    np.testing.assert_array_equal(counts, 2**55)
     np.testing.assert_array_equal(
         counts * p.masses[0, :survivors, 1] / scale[1], expected
     )
@@ -391,6 +426,69 @@ def test_rounded_overlap_ties(device, halves, large, rare, expected):
     )
     np.testing.assert_array_equal(
         counts * result.fields["lab.net"][0, :survivors], expected
+    )
+
+
+@pytest.mark.parametrize("unit_charge", [True, False])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_signed_overlap_products(device, unit_charge, reverse):
+    """A zero box net must not hide a half-unit in any survivor."""
+    q = 2**55
+    if unit_charge:
+        group = [0.5, q // 2, q // 2, q - 4, 3.5]
+        tags = [0, 1, -1, 0, 0]
+    else:
+        group = [0.5, q, q - 4, 3.5]
+        tags = [-2 * q, 1, 0, 0]
+    weights = group * 2
+    tags += [-value for value in tags]
+    if reverse:
+        # The corrected overlap now ends a donor instead of a target.
+        weights.reverse()
+        tags.reverse()
+    state, process = _boundary_pulse(weights, tags, survivors=4)
+    state.particles.masses[0] *= np.arange(1, len(weights) + 1)[:, None]
+    state.particles.charge[0] = tags
+    result = _advance(state, process, device)
+
+    # Intersect exact donor prefixes with the four equal count intervals.
+    expected = []
+    for target in range(4):
+        start = Fraction(0)
+        total = Fraction(0)
+        for count, tag in zip(weights, tags, strict=True):
+            stop = start + Fraction(count)
+            left = max(start, target * q)
+            right = min(stop, (target + 1) * q)
+            total += max(right - left, 0) * tag
+            start = stop
+        expected.append(float(total))
+    assert sum(expected) == 0 and all(abs(v) == 0.5 for v in expected)
+    p = result.particles
+    counts = p.population[0, :4]
+    np.testing.assert_array_equal(counts, q)
+    np.testing.assert_array_equal(counts * p.charge[0, :4], expected)
+    np.testing.assert_array_equal(
+        counts * result.fields["lab.net"][0, :4], expected
+    )
+
+
+def test_repeated_split_corrections(device):
+    """Fourteen intersections plus six residuals exceed the old 2N space."""
+    q = 2**55
+    weights = [0.5] + [q] * 7
+    tags = [-2 * q, 1] + [0] * 6
+    state, process = _boundary_pulse(weights, tags, survivors=7)
+    state.particles.masses[0] *= np.arange(1, 9)[:, None]
+    state.particles.charge[0] = tags
+    result = _advance(state, process, device)
+    p = result.particles
+    counts = p.population[0, :7]
+    np.testing.assert_array_equal(counts, q)
+    expected = [-0.5, 0.5, 0, 0, 0, 0, 0]
+    np.testing.assert_array_equal(counts * p.charge[0, :7], expected)
+    np.testing.assert_array_equal(
+        counts * result.fields["lab.net"][0, :7], expected
     )
 
 
