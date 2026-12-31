@@ -190,10 +190,10 @@ range of its charge accumulator. To avoid overflow in a partial sum,
 Warp halves both the numerator and denominator of the mean. It scales
 the larger factor of each subsequent product and retains any subnormal
 bits lost to scaling in the original charge units. After cancellation,
-it restores those bits before dividing. Near the largest binary64 value,
-Warp combines the small terms first, then halves the two leading terms
-before adding them. The sign of the last residual can decide which way
-a midpoint rounds.
+those bits may supply the entire numerator. When the leading term alone
+could overflow on restoration, Warp keeps it scaled and combines the
+smaller terms first. It restores the final residual in the original
+units so its sign can decide which way a midpoint rounds.
 
 Prepared Warp nucleation with additive fields reserves up to six transport
 entries per slot for the overlaps and their corrections. Each entry stores
