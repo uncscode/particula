@@ -676,6 +676,8 @@ Each returned event identifies the particle, time, source, destination and
 boundary action. At a retaining wall a particle can slide along the face.
 If its velocity relative to the mesh still points through the wall, it
 crosses as soon as it reaches a shared patch, even at the end of a step.
+If it reaches several patches at their common rim at the same time, the
+neighbor with the smallest cell ID receives it.
 For example, a particle sliding along a shelf under gravity starts falling
 through an opening when it reaches the rim. The receiving cell's velocity
 then governs its motion. Exterior faces retain particles by default. Periodic

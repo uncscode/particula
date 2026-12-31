@@ -6,6 +6,7 @@ import hashlib
 import json
 from collections import Counter
 from dataclasses import asdict, dataclass, replace
+from fractions import Fraction
 from pathlib import Path
 
 import numpy as np
@@ -251,6 +252,42 @@ def _patch_entry(x, velocity, axis, lo, hi):
     return enter if enter <= leave else np.inf
 
 
+def _resolve_disjoint_entries(x, velocity, axis, patches):
+    """Recover spatial order when disjoint entries round to the same time."""
+    start = tuple(map(Fraction, x))
+    drift = tuple(map(Fraction, velocity))
+    time = min(
+        _patch_entry(
+            start,
+            drift,
+            axis,
+            tuple(map(Fraction, lo)),
+            tuple(map(Fraction, hi)),
+        )
+        for lo, hi in patches
+    )
+    if time == np.inf:
+        return np.inf, None
+    point = np.array([float(start[a] + drift[a] * time) for a in range(3)])
+    return float(time), (point, point)
+
+
+def _first_opening(x, velocity, axis, patches):
+    """Return the earliest entry and the common rim of tied patches."""
+    first, bounds = np.inf, None
+    for lo, hi in patches:
+        time = _patch_entry(x, velocity, axis, lo, hi)
+        if time < first:
+            first, bounds = time, (lo, hi)
+        elif time == first and bounds is not None:
+            # Using the event-time tolerance here could include a later
+            # patch before the trajectory reaches it.
+            bounds = np.maximum(bounds[0], lo), np.minimum(bounds[1], hi)
+    if bounds is not None and np.any(bounds[0] > bounds[1]):
+        return _resolve_disjoint_entries(x, velocity, axis, patches)
+    return first, bounds
+
+
 def _advance_to_face(
     keys, live, positions, boxes, v, now, finish, opts, device, contacts=()
 ):
@@ -272,14 +309,12 @@ def _advance_to_face(
         device=device,
     )
     arrivals_host = times.numpy()
-    # A blocked axis has no normal velocity, but can reach an opening.
     openings = {}
     for i, axis, patches in contacts:
-        for lo, hi in patches:
-            time = _patch_entry(positions[keys[i]], v[i], axis, lo, hi)
-            if time < arrivals_host[i, axis]:
-                arrivals_host[i, axis] = time
-                openings[i, axis] = (lo, hi)
+        time, patch = _first_opening(positions[keys[i]], v[i], axis, patches)
+        if patch is not None:
+            arrivals_host[i, axis] = time
+            openings[i, axis] = patch
     first = float(arrivals_host.min())
     remaining = finish - now
     tol = 16 * np.spacing(max(abs(now), abs(finish), 1.0))
@@ -294,20 +329,23 @@ def _advance_to_face(
     positions.update(zip(keys, out.numpy(), strict=True))
     # A simultaneous hit can round past the source rim before the first
     # axis is resolved. Bound only overshoot, leaving near hits inside.
+    first_axes = {}
     for i, axis in hits:
+        first_axes.setdefault(i, axis)  # argwhere orders by particle then axis
         x = positions[keys[i]]
         if v[i, axis] > 0:
             x[axis] = min(x[axis], bounds[i, 1, axis])
         else:
             x[axis] = max(x[axis], bounds[i, 0, axis])
-    if openings and hits:
-        # Only resolve the first axis. Roundoff at the patch rim must not
-        # cause another retain event at the same time.
-        first_axis = min(a for _, a in hits)
-        for i, axis in hits:
-            if axis == first_axis and (i, axis) in openings:
-                lo, hi = openings[i, axis]
-                positions[keys[i]] = np.clip(positions[keys[i]], lo, hi)
+    # Resolve the pending axis and preserve other particles' simultaneous
+    # rim hits. Leave slightly later hits on deferred axes inside.
+    pending_axis = min(first_axes.values(), default=None)
+    for i, axis in first_axes.items():
+        if (i, axis) in openings and (
+            axis == pending_axis or arrivals_host[i, axis] == first
+        ):
+            lo, hi = openings[i, axis]
+            positions[keys[i]] = np.clip(positions[keys[i]], lo, hi)
     return finish if h == remaining else now + h, hits
 
 
