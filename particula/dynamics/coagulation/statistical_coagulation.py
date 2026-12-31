@@ -896,8 +896,69 @@ def _get_pair_race(
     )
 
 
+def _debit_parents(
+    count, subgroup, origin, left, right, transferred, next_group, balances
+):
+    """Carry inexact cohort balances across events in one detached box."""
+    # Original edges have distinct origins even when they share a subgroup.
+    # Each daughter has origin -1 and a fresh subgroup. Both labels survive
+    # compaction, so only inexact live counts need auxiliary storage.
+    parents = [(i, (origin[i], subgroup[i])) for i in (left, right)]
+    error = "statistical multiplicity cannot represent parent debit"
+    # A representable unit debit from an uncorrected count is exact.
+    amount = None
+    if transferred != 1 or any(key in balances for _, key in parents):
+        first, second = (
+            balances[key] if key in balances else Fraction(count[i])
+            for i, key in parents
+        )
+        # The smaller parent can itself be rounded, even into a tie. Carry
+        # its exact transfer into the daughter and both parent debits.
+        available = first / 2 if left == right else min(first, second)
+        amount = min(Fraction(1), available)
+        if float(amount) != transferred or transferred <= 0:
+            raise ValueError(error)
+        if amount != float(transferred):
+            balances[(-1, next_group)] = amount
+
+    for parent, key in parents:
+        old_count = count[parent]
+        if amount is None:
+            updated_count = old_count - transferred
+        else:
+            previous = balances.pop(key, None)
+            if previous is None:
+                previous = Fraction(old_count)
+            remaining = previous - amount
+            updated_count = float(remaining)
+            if remaining != updated_count:
+                if updated_count == 0:
+                    raise ValueError(error)
+                balances[key] = remaining
+        # Check each observable debit, including both legs of a self-pair.
+        actual = old_count - updated_count
+        if (
+            actual <= 0
+            or abs(actual - transferred)
+            > DEBIT_RELATIVE_TOLERANCE * transferred
+            or updated_count < 0
+        ):
+            raise ValueError(error)
+        count[parent] = updated_count
+
+
 def _collide_cohorts_with_delta(
-    mass, count, charge, subgroup, origin, left, right, transferred, size_first
+    mass,
+    count,
+    charge,
+    subgroup,
+    origin,
+    left,
+    right,
+    transferred,
+    size_first,
+    *,
+    balances=None,
 ):
     """Replace selected parent measures with a conservative point daughter."""
     with np.errstate(over="raise", invalid="raise"):
@@ -908,28 +969,22 @@ def _collide_cohorts_with_delta(
     # Packets also admit unsigned integers. Never wrap a surviving charge.
     if charge.dtype.kind == "u" and int(charge.max()) > np.iinfo(np.int64).max:
         raise OverflowError("statistical cohort charge outside int64")
-    for parent in (left, right):
-        old_count = count[parent]
-        updated_count = old_count - transferred
-        # Measure roundoff against the transfer, including both debits
-        # of a self-pair. The parent population can be much larger.
-        actual = old_count - updated_count
-        if (
-            actual <= 0
-            or abs(actual - transferred)
-            > DEBIT_RELATIVE_TOLERANCE * transferred
-            or updated_count < 0
-        ):
-            raise ValueError(
-                "statistical multiplicity cannot represent parent debit"
-            )
-        count[parent] = updated_count
+    next_group = int(subgroup.max()) + 1
+    _debit_parents(
+        count,
+        subgroup,
+        origin,
+        left,
+        right,
+        transferred,
+        next_group,
+        {} if balances is None else balances,
+    )
     live = count > 0
     if size_first and np.count_nonzero(live) + 1 > _get_size_first_cohort_limit(
         mass.shape[1] - 1
     ):
         raise OverflowError("statistical size-first cohort workspace exceeded")
-    next_group = int(subgroup.max()) + 1
     mass = np.vstack((mass[live], daughter_mass))
     count = np.append(count[live], transferred)
     # A daughter can exceed the int32 range of its fitted parents.
@@ -1088,6 +1143,7 @@ def _advance_box(  # noqa: C901
     )
     mass, count, charge, subgroup = layout.box_arrays(index)
     origin = np.arange(len(count), dtype=int)
+    balances: dict[tuple[int, int], Fraction] = {}
     box = layout.template.boxes[index]
     key = int(
         np.random.SeedSequence(
@@ -1179,6 +1235,7 @@ def _advance_box(  # noqa: C901
             right,
             transferred,
             size_first,
+            balances=balances,
         )
         if pair_cache is not None and not pair_cache.update(
             live, daughter_mass, daughter_charge
