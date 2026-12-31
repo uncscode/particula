@@ -85,6 +85,42 @@ def test_gaussian_puff_moments(seed, device):
     )
 
 
+def test_substep_below_float16_range(device):
+    """Identical replays must launch the same two positive dispersion steps."""
+    dt = 2.0**-24
+    grid = FlowGrid(
+        (2, 1, 1),
+        ((0, 2e-6), (0, dt), (0, 1e-6)),
+        ("open", "open") + ("closed",) * 4,
+    )
+    flow = UniformFlow((0, 1, 0), 290, 1e5, 0.005)
+    grain = Particle(
+        "p", "1", (1.5e-6, dt / 2, 5e-7), 1e-6, 1000, 4, (1e-15,), -2
+    )
+    results = []
+    for dtype in (np.float64, np.float16):
+        frame = flow.interval(
+            grid, dtype(0), dtype(dt), DirectionalMixing((1e-10, 0, 0))
+        )
+        forcing = GridReplay(grid, [frame], "endpoint")
+        run = _runner(
+            forcing, [Release(grain, 0)], ParticleDispersion(3, 1.0), device
+        )
+        run.advance()
+        state = run.snapshot()
+        np.testing.assert_array_equal(state["status"], [1])
+        np.testing.assert_array_equal(state["cells"], [1])
+        np.testing.assert_array_equal(state["event_time"], [-1])
+        x, y, z = state["world"][0]
+        assert 1e-6 < x < 2e-6 and y == dt and z == 5e-7
+        budget = run.budget()
+        np.testing.assert_array_equal(budget["airborne"], [4, -8, 4e-15])
+        np.testing.assert_array_equal(budget["escaped"], 0)
+        results.append((forcing.identity, state["world"]))
+    assert results[0][0] == results[1][0]
+    np.testing.assert_array_equal(results[0][1], results[1][1])
+
+
 def test_internal_corner_before_vertical_mixing(device):
     """Use the eastern lower cell for mixing even at an exact x/z tie."""
     grid = FlowGrid(
