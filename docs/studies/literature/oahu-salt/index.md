@@ -33,7 +33,9 @@ We weighted each dry size by its abundance on 12 coastal slides. We extended the
 | 0.22 m/s, 2 h | 3.317 | 3.320 | 4.842 |
 | 0.40 m/s, 1 h | 4.247 | 4.235 | 7.462 |
 
-At 0.40 m/s the total number of salt cores arriving fell slightly, from 9,051 to 9,050 per starting m³, with the 29 m shortcut. But 0.47 drops per starting m³ already met the 50 µm drizzle criterion at entry, up from 0.16. How long would that head start last as the drops competed for vapor and collected one another?
+The 76% increase in the second row mostly added drops just below drizzle size. At 0.40 m/s the total number of salt cores arriving fell slightly, from 9,051 to 9,050 per starting m³. Of the 7.46 drops per starting m³ that reached 40 µm under the shortcut, 0.47 also reached 50 µm. That leaves 6.99 between the two thresholds. Adding the two counts would count the largest drops twice.
+
+Neither cloud reached one drizzle drop per initial m³ at entry. The shortcut left a gap of 0.53 drops/m³, compared with 0.84 for uptake from release, which delivered 0.16. How long would that head start last as the drops competed for vapor and collected one another?
 
 ## The clouds reached the drizzle count about half a minute to a minute earlier
 

@@ -71,6 +71,12 @@ They added five large losses, so the same 27 misses count against **212 losses a
 | Earlier uptake in development (23) | 5 | 5 | 0 | 0 |
 | Later cases with earlier uptake (284) | 63 | 63 | 0 | 0 |
 
+How often would guided ridge have discarded a large loss at saturation onset?
+Start with the 212 cases in the first row that the detailed parcel identified as large losses.
+The regression sent 185 for further calculation and missed 27, or 12.7% of those losses.
+Across all 660 saturation-onset cases, those same 27 misses account for 4.1% of the runs.
+The 3,999 activation predictions above measure a different outcome and contribute no cases to either count.
+
 We fixed the 65-class choice before running the next 284 cases.
 They followed the design order and covered only part of the earlier-uptake grid.
 Uptake timing and efficiency changed together relative to the saturation cases.

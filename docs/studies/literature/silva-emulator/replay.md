@@ -60,6 +60,15 @@ This checks the treatment fits and matching within speed. The later block suppli
 | `cases.csv` predictions | Reference uses 513 classes. Ordinary and guided are local regressions. The three parcel columns use 33, 65, or 129 classes. Blank cells mark resolutions omitted after selection. |
 | `pair.csv` and `boundary.csv` | At 2.2 m/s and weight 0.25, compare priorities of 120 and 160 nm at nominal doses of 7.025 and 14.05 µg/m³, respectively. CCN are absolute. Wet, guided, and wet3 are paired changes at 2, 2, and 3 µm. |
 
+To trace one missed loss in `cases.csv`, select `block = onset`, a dose rounded to 14.05 µg/m³, `speed = 2.2`, `center = 160` and `weight = 0.25`.
+The treatment added 31.4 CCN per initial cm³ while `reference` fell by 145.6 droplets per local cm³.
+That pair passes both tests for a large loss.
+
+Now compare each prediction with zero.
+The guided regression predicted a gain of 251.7 droplets/cm³ and would skip the case.
+The 65-class parcel predicted a loss of 233.2 droplets/cm³ and would request a detailed run.
+Use the 100 droplets/cm³ cutoff to classify the reference loss. Even a small predicted decrease triggers a detailed run.
+
 Within a dose and uptake setting, the calculation exchanged equal volumes of ammonium nitrate and organic material while holding the dry spectrum fixed.
 It filled available volume in order of log-distance to the priority diameter, then interpolated toward that allocation with the stated weight.
 The control contained added sulfate alone.

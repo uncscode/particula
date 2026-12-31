@@ -24,6 +24,8 @@ In the clean, slowly rising cloud, summer aging shifted the median by 1.22–1.3
 
 ## Which droplet sizes gained or lost number?
 
+In the clean, slow summer ascent, the sun-aged cloud had 15.7% fewer droplets and a 6.0% larger median wet diameter than its dark control. Figure 2 shows how both changes can occur together. Read across the upper left panel from smaller to larger diameters. The losses near 21 µm outweigh the gains near 23 µm when summed over the full window. A gain in a larger size bin could come from growth of droplets already present in both clouds. Figure 3 follows the original seeds to test that explanation for July.
+
 ![Seasonal gains and losses in cloud-top droplet number per quarter-micrometre wet-diameter bin for each background and updraft.](../../../images/bai-limonene/size-resolved-number.png)
 
 *Figure 2. Gains and losses in droplet number by wet diameter after sunlight exposure. The top row shows clean air and the bottom row shows accumulation-rich air. Ascent is 0.25 m/s on the left and 2 m/s on the right. Each bin shows sun-aged minus dark-aged droplet concentration within the same 3.5–40 µm window. In the clean, slowly rising summer cloud, the 21.25–21.50 µm bin lost 7.6 droplets/cm³ and the 22.75–23.00 µm bin gained 7.1. Summing changes across bins gives the change in the total within that window. Each panel has its own scales.* [Full-size figure](../../../images/bai-limonene/size-resolved-number.png) · [Size-bin plot data](../../../../website/public/study-data/bai-limonene/size-spectra.csv.gz)

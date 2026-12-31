@@ -1,6 +1,18 @@
 # Reproduce the limonene aerosol and cloud study
 
-The film readings and field records come from published measurements. The droplets and radiative fluxes in this study come from paired simulations. Each monthly result averages seven days of modeled clouds under the station's illumination. An independent way to check the central result is to average the June, July and August rows of the monthly figure table for each regime. Each month contributes 168 hours, including darkness. The clean 0.25 m/s mean should give 6.45 fewer droplets/cm³, a 1.27 µm larger wet median and 1.45 W/m² less upward shortwave than the equally old dark control. [Monthly CSV](../../../../website/public/study-data/bai-limonene/monthly.csv) · [Runnable energy calculation](reflected_energy.py)
+The film readings and field records come from published measurements. The droplets and radiative fluxes in this study come from paired simulations. Each monthly result averages seven days of modeled clouds under the station's illumination. You can check the summer result in a spreadsheet before running any simulations.
+
+## Recover the summer comparison from three rows
+
+In the [monthly CSV](../../../../website/public/study-data/bai-limonene/monthly.csv), keep `profile = clean`, `w = 0.25` m/s and months 6, 7 and 8. Each row already subtracts the equally old dark control. Take a separate mean of each difference column. The three weeks have equal weight because each contributes 168 hours, including darkness.
+
+| Column | Summer mean for the slow, clean parcel |
+| --- | ---: |
+| `delta_activated_cm3` | −6.45 droplets/cm³ |
+| `delta_median_um` | +1.27 µm |
+| `delta_up_site_wm2` | −1.44524 W/m² |
+
+The [daily energy example](reflected_energy.py) reports the same reflected loss in energy units. Multiply the mean flux by 86.4 (86,400 seconds per day divided by 1,000 joules per kilojoule). The result is about 125 kJ/m² less reflected energy per sampled day. Applying a daylight fraction again would undercount the loss.
 
 ## From observations to cloud and radiation
 
