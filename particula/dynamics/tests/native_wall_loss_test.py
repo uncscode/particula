@@ -206,6 +206,41 @@ def test_image_precision_and_warning_match_pair_law(dtype, scalar, monkeypatch):
     npt.assert_array_equal(actual, expected, strict=True)
 
 
+@pytest.mark.parametrize(
+    "charge", [np.int8(-128), np.int64(-(2**63)), np.float32(1e30)]
+)
+@pytest.mark.parametrize("policy", ["warn", "raise"])
+def test_scalar_image_overflow_matches_pair_law(charge, policy, monkeypatch):
+    """NumPy scalar multiplication reports overflow differently from arrays."""
+    wall = ChargedWallLossStrategy(0.001, "spherical", chamber_radius=0.5)
+    radius = np.array(40e-9, dtype=np.float32)
+    density = np.array(1000.0, dtype=np.float32)
+
+    def reference(particle_radius, particle_charge, temperature):
+        phi = get_coulomb_enhancement_ratio(
+            particle_radius[()], particle_charge, temperature
+        )
+        return np.exp(np.minimum(np.abs(phi), 50.0))
+
+    def evaluate():
+        with (
+            warnings.catch_warnings(record=True) as caught,
+            np.errstate(over=policy),
+        ):
+            warnings.simplefilter("always", RuntimeWarning)
+            try:
+                result = wall.compute_coefficient_from_arrays(
+                    radius, density, charge, 298.15, 101325.0
+                )
+            except FloatingPointError as error:
+                result = str(error)
+        return result, [(w.category, str(w.message)) for w in caught]
+
+    actual = evaluate()
+    monkeypatch.setattr(wall, "_electrostatic_factor", reference)
+    assert actual == evaluate()
+
+
 def test_image_factor_does_not_tile_particle_pairs(monkeypatch):
     """Reject the pair helper's square allocations before they occur."""
     wall = ChargedWallLossStrategy(0.05, "spherical", chamber_radius=1.0)
