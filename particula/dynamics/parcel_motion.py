@@ -356,29 +356,35 @@ def _flight_batch(times, origins, keys, instant, finish, bounds, velocity):
     return max(instant, when), hits
 
 
-def _recover_positions(moved, keys, origins, velocity, when, shifted):
+def _recover_positions(moved, keys, origins, velocity, when, pending_impacts):
     """Recover cancellation and account for starts offset from the batch."""
+    if pending_impacts is None:
+        pending_impacts = {}
     for i, k in enumerate(keys):
         epochs, initial = origins[k]
-        # Keep the exact contact point when a hit rounds to this instant.
-        # A later wall hit grouped by an earlier ordinary batch fixes its
-        # normal coordinate but cannot advance the other axes to its time.
+        # Only an impact resolved at its own point can hold the particle
+        # past the rounded clock. A flight origin from a previous ordinary
+        # batch may round to this time without a new contact here.
+        impact = pending_impacts.get(k)
         at = when
-        for start in epochs:
-            if start > at and float(start) == float(when):
-                at = start
+        if (
+            impact is not None
+            and impact > when
+            and float(impact) == float(when)
+        ):
+            at = impact
         for a, x in enumerate(initial):
             speed = velocity[i, a]
             # Align every component of an offset flight, including one
             # stopped by the new wind. Later steps still need correction
             # where position and displacement can cancel.
-            if k in shifted or x < 0 < speed or speed < 0 < x:
+            if k in pending_impacts or x < 0 < speed or speed < 0 < x:
                 elapsed = max(0, Fraction(at) - Fraction(epochs[a]))
                 moved[i, a] = Fraction(x) + Fraction(speed) * elapsed
         # Once the global clock reaches this transfer, subsequent steps
         # start at the correct point for the new wind.
-        if k in shifted and max(epochs) <= when:
-            shifted.remove(k)
+        if k in pending_impacts and max(epochs) <= when:
+            del pending_impacts[k]
 
 
 def _merge_arrivals(
@@ -444,7 +450,7 @@ def _advance_to_face(
     contacts=(),
     origins=None,
     deferred=None,
-    shifted=(),
+    pending_impacts=None,
 ):
     # Round for Warp only. The next flight can be shorter than the error
     # in its rounded start time, even though its duration is positive.
@@ -521,7 +527,7 @@ def _advance_to_face(
     moved = out.numpy()
     # A step ending without a face hit still writes a checkpoint.
     if origins is not None:
-        _recover_positions(moved, keys, origins, v, until, shifted)
+        _recover_positions(moved, keys, origins, v, until, pending_impacts)
     positions.update(zip(keys, moved, strict=True))
     # Speed * rounded duration can fall one float short of a corner.
     # Place confirmed ties on their faces before changing cells. For
@@ -612,14 +618,15 @@ def _transfer_position(x, axis, velocity, origin, instant, source, target=None):
 
 
 def _impact_position(
-    p, x, axis, velocity, origin, instant, batch, boxes, shifted
+    p, x, axis, velocity, origin, instant, boxes, pending_impacts
 ):
     """Align the next flight and locate an ordinary impact for routing."""
     # A blocked normal still starts a new flight at the opening's own
     # instant. Only the impact geometry is supplied by the slide plan.
-    if shifted is not None and instant != batch:
-        shifted.add(p.id)
-    if shifted is None or not velocity[axis]:
+    if pending_impacts is None:
+        return x
+    pending_impacts[p.id] = instant
+    if not velocity[axis]:
         return x
     # Keep exact transverse coordinates through patch selection. Only
     # the public record and the device position need float64 coordinates.
@@ -649,10 +656,9 @@ def _cross_faces(
     openings=None,
     origins=None,
     deferred=None,
-    shifted=None,
+    pending_impacts=None,
 ):
     # Process one axis at a time. Re-locate corner hits in the new cell.
-    batch = now
     now = float(now)
     axis = min(a for _, a in hits)
     pending = []
@@ -678,7 +684,7 @@ def _cross_faces(
             _face_time(origins[k], a, x[a], v[i, a]) if v[i, a] else opening[0]
         )
         impact = _impact_position(
-            p, x, a, v[i], origins[k], instant, batch, boxes, shifted
+            p, x, a, v[i], origins[k], instant, boxes, pending_impacts
         )
         dst, face, kind = _face_rule(
             cluster, p.cell, a, sign, impact, boxes, policies, opening
@@ -902,7 +908,7 @@ def advance_motion(
     # increase the bit length of the ratios with each transfer. They
     # stay private to this call and never enter the float64 checkpoint.
     origins = {k: ([now] * 3, list(x)) for k, x in positions.items()}
-    shifted = None
+    pending_impacts = None
     # Accepted right-endpoint crossings update cell membership before restart.
     while live:
         keys = sorted(live)
@@ -923,11 +929,12 @@ def advance_motion(
             origins,
         )
         deferred = {}
-        if contacts and shifted is None:
+        if contacts and pending_impacts is None:
             # Earlier batches may already have transferred particles.
             # Align displacement with the same origins used for arrival
             # comparisons when switching to tracked motion.
-            shifted = set(keys)
+            # None marks an earlier flight to align without replaying a hit.
+            pending_impacts = dict.fromkeys(keys)
         now, hits = _advance_to_face(
             keys,
             live,
@@ -939,9 +946,9 @@ def advance_motion(
             opts,
             device,
             contacts,
-            origins if shifted is not None else None,
+            origins if pending_impacts is not None else None,
             deferred,
-            shifted,
+            pending_impacts,
         )
         if not hits:
             break
@@ -965,7 +972,7 @@ def advance_motion(
             openings,
             origins,
             deferred,
-            shifted,
+            pending_impacts,
         )
     result = MotionState(
         finish,

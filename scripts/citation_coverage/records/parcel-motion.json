@@ -266,7 +266,7 @@
         "enumerate": {"status": "reviewed", "reason": "Match the device rows and axes."},
         "float": {"status": "reviewed", "reason": "Distinguish a contact rounded to the current instant from a later grouped wall hit."},
         "max": {"status": "reviewed", "reason": "Prevent negative travel on each axis and check whether every flight has started."},
-        "shifted.remove": {"status": "reviewed", "reason": "Resume ordinary stepping once the individual transfer and batch clocks agree."}
+        "pending_impacts.get": {"status": "reviewed", "reason": "Identify a tracked impact whose own contact point must survive clock rounding."}
       }
     },
     "_merge_arrivals": {
@@ -358,8 +358,7 @@
       ],
       "calls": {
         "_transfer_position": {"status": "reviewed", "reason": "Locate the ordinary hit within the source face."},
-        "np.array": {"status": "reviewed", "reason": "Keep exact ratios through patch selection."},
-        "shifted.add": {"status": "reviewed", "reason": "Align both slides and ordinary transfers launched at a different time from the batch."}
+        "np.array": {"status": "reviewed", "reason": "Keep exact ratios through patch selection."}
       }
     },
     "_cross_faces": {
@@ -479,6 +478,7 @@
         "blocked.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "cluster.bounds.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "dict": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "dict.fromkeys": {"status": "reviewed", "reason": "Align prior flights without treating their origins as new impacts when tracking begins."},
         "float": {"status": "reviewed", "reason": "Initialize the clock from the checkpoint time."},
         "list": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "live.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
@@ -488,7 +488,6 @@
         "np.isfinite([state.time, duration, temperature, pressure]).all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "np.stack": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "positions.items": {"status": "reviewed", "reason": "Initialize each flight from its checkpoint position."},
-        "set": {"status": "reviewed", "reason": "Align all live flights with their individual starts when tracking begins."},
         "replace": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
         "sorted": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "tuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
