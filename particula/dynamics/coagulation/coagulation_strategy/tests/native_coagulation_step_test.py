@@ -6,7 +6,11 @@ from fractions import Fraction
 import numpy as np
 import numpy.testing as npt
 import pytest
-from particula.dynamics import CombineCoagulationStrategy
+from particula.dynamics import (
+    CombineCoagulationStrategy,
+    TurbulentShearCoagulationStrategy,
+    get_turbulent_shear_kernel_st1956_via_system_state,
+)
 from particula.dynamics.coagulation.coagulation_strategy import _native_step
 from particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc import (
     _get_binned_kernel_data_from_particle_data,
@@ -1038,6 +1042,98 @@ def test_binned_combination_checks_children_before_sum(
         )
     _unchanged(particle, before)
     assert strategy.random_generator.bit_generator.state == rng
+
+
+@pytest.mark.skipif(
+    np.finfo(np.longdouble).nmant < 59,
+    reason="requires extra mantissa bits",
+)
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+@pytest.mark.parametrize("subnormal", [False, True])
+def test_binned_combined_shear_rounds_after_sum(mode, subnormal):
+    """Rounding built-in shear terms separately hides a real cap excess."""
+    if subnormal and np.finfo(np.longdouble).minexp > -2200:
+        pytest.skip("longdouble cannot represent the shear dissipation")
+    particle = create_resolved_particle_data(
+        masses=np.full((2, 1), 1e-18),
+        density=[1000.0],
+        charge=np.zeros(2),
+        population=np.ones(2),
+        volume=2.0**-200 if subnormal else 2.0**-30,
+    )
+    unit_rate = get_turbulent_shear_kernel_st1956_via_system_state(
+        particle.radii[0], np.longdouble(1), 298.15, 1.2
+    )[0, 0]
+    if subnormal:
+        unit = np.longdouble(np.finfo(float).smallest_subnormal)
+        terms = [1.375 * unit] * 2
+        duration = 2.0**877
+        expected = 24
+    else:
+        unit = np.longdouble(2) ** -52
+        terms = [(1 + a * unit) * 2.0**-40 for a in (0.25, 1.25)]
+        duration = 10240.0
+        expected = 20 + Fraction(5, 2**50)
+    strategy = CombineCoagulationStrategy(
+        [
+            TurbulentShearCoagulationStrategy(
+                "particle_resolved", (term / unit_rate) ** 2, 1.2
+            )
+            for term in terms
+        ]
+    )
+    strategy.use_direct_kernel = False
+    strategy.random_generator = np.random.default_rng(0)
+    rate = strategy.kernel(particle, 298.15, 101325.0, algorithm_mode=mode)[
+        0, 0
+    ]
+    assert (
+        Fraction(rate) * Fraction(duration) / Fraction(particle.volume[0])
+        == expected
+    )
+    before = _state(particle)
+    rng = strategy.random_generator.bit_generator.state
+    with pytest.raises(ValueError, match="smaller timestep"):
+        strategy.step(particle, 298.15, 101325.0, duration, algorithm_mode=mode)
+    _unchanged(particle, before)
+    assert strategy.random_generator.bit_generator.state == rng
+
+
+@pytest.mark.skipif(
+    np.finfo(np.longdouble).nmant < 59,
+    reason="requires extra mantissa bits",
+)
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+@pytest.mark.parametrize("excess", [False, True])
+def test_binned_combined_ordinary_cap(monkeypatch, mode, excess):
+    """Rounding each term first moves the total across the cap either way."""
+    first = np.longdouble(16) + 2.0**-49
+    if excess:
+        second = np.longdouble(4) + 2.0**-51
+    else:
+        first += 2.0**-55
+        second = np.longdouble(4) - 2.0**-53
+    particle, left = _constant_binned_step(
+        monkeypatch, first, 1.0, 1.0, law=True
+    )
+    _, right = _constant_binned_step(monkeypatch, second, 1.0, 1.0, law=True)
+    strategy = CombineCoagulationStrategy([left, right])
+    strategy.use_direct_kernel = False
+    strategy.random_generator = np.random.default_rng(0)
+    expected = np.nextafter(20.0, np.inf) if excess else 20.0
+    assert float(first + second) == expected
+    assert float(first) + float(second) != expected
+    before = _state(particle)
+    rng = strategy.random_generator.bit_generator.state
+    if excess:
+        with pytest.raises(ValueError, match="smaller timestep"):
+            strategy.step(particle, 298.15, 101325.0, 1.0, algorithm_mode=mode)
+        _unchanged(particle, before)
+        assert strategy.random_generator.bit_generator.state == rng
+    else:
+        strategy.step(particle, 298.15, 101325.0, 1.0, algorithm_mode=mode)
+        assert particle.population.sum() == 1.0
+        assert strategy.random_generator.bit_generator.state != rng
 
 
 @pytest.mark.parametrize("mode", ["optimized", "reference"])
