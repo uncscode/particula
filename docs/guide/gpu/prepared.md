@@ -622,9 +622,11 @@ require a resolved population. Their schema and device identities remain fixed
 until a new preparation.
 
 Additive float64 fields follow actual native collision pairs and the exact
-represented-count overlaps used by native resampling. Dilution retains the
-per-particle value while recording removed inventory. Wall loss and condensation
-retirement clear freed slots and record removed inventory; nucleation initializes
+represented-count overlaps used by native resampling. Dilution records removed
+inventory and retains each survivor's field values. When a resolved count
+[decays to zero](../processes/dilution.md#execution-validation-and-recovery),
+dilution clears the slot's fields, individual masses and charge. Wall loss and
+condensation also clear freed slots and record removed inventory. Nucleation initializes
 actual newborn slots from `FieldSpec.initial_value` and records source inventory.
 For each field, compare `sum(count * value)` with the initial inventory plus
 `fields.inventory_changes(name)["source"]` minus its `"removal"` ledger. Vector

@@ -176,11 +176,15 @@ class RunnableABC:
             if step == 0:
                 continue
             commit_workers = self._prepare_commit(workers, context is not None)
-            _cpu_batch.publish(aerosol, candidate, writers)
+            self._publish_batch(aerosol, candidate, writers)
             if transaction is not None:
                 transaction.commit()
             commit_workers()
         return aerosol
+
+    def _publish_batch(self, aerosol, candidate, writers):
+        """Commit all boxes together after successful staging."""
+        _cpu_batch.publish(aerosol, candidate, writers)
 
     def _validate_batch(self, aerosol):
         """Validate process-wide controls before staging boxes."""

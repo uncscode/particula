@@ -1034,6 +1034,7 @@ _PROCESS_HOOKS = (
     "_advance_box",
     "_execute_box",
     "_prepare_commit",
+    "_publish_batch",
 )
 _EXECUTE_DISPATCH = _hook_inventory(
     Coagulation, ("execute", "__getattribute__")

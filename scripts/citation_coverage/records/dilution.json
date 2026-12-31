@@ -74,10 +74,12 @@
       ],
       "calls": {
         "_aerosol_arrays": {"status": "reviewed", "reason": "Locate the original destinations for publication."},
+        "np.any": {"status": "reviewed", "reason": "Identify newly empty resolved slots and individual properties that require clearing at commit."},
         "np.copyto": {"status": "reviewed", "reason": "Publish a staged array by identity."},
         "reversed": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
-        "targets[name].copy": {"status": "reviewed", "reason": "Snapshot destinations for rollback."},
+        "targets[name].copy": {"status": "reviewed", "reason": "Stage cleared properties and snapshot destinations for rollback."},
         "updates.items": {"status": "reviewed", "reason": "Iterate named updates."},
+        "validate_writable_arrays": {"status": "reviewed", "reason": "Check changed mass and charge destinations for writability and overlap."},
         "written.append": {"status": "reviewed", "reason": "Track attempted writes for rollback."}
       }
     },

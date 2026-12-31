@@ -261,10 +261,16 @@ in cumulative removal, even if you switch paths between steps. Surviving
 particles retain their field values. If a count underflows to zero, dilution
 clears that slot's field values after accounting for the loss.
 
-Dilution scales particle population and gas mass concentrations at fixed
-volume. It protects particle distribution/mass, charge, density,
-representation volume, gas names, molar masses, partitioning metadata, and
-environment temperature, pressure and saturation ratios.
+On native CPU and Warp, a **resolved** slot becomes free when its stored
+count falls from a positive value to exactly zero. Dilution clears every
+individual material mass and the charge in that slot. A later source can
+reuse it, including after checkpoint restart. Even the smallest positive
+float64 count retains its individual properties. Dilution leaves previously
+empty slots and fixed-grid pivots alone. Checkpoints saved with stale mass
+or charge in an empty slot still require a rerun from an earlier valid state.
+
+Dilution preserves density, represented volume, gas names, molar masses,
+partitioning metadata, temperature, pressure and saturation ratios.
 
 ### Compose dilution with custom CPU processes
 

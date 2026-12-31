@@ -65,6 +65,9 @@ def _dilution_factors(
 @wp.func
 def _apply_particle_dilution_body(
     concentration: wp.array2d(dtype=wp.float64),
+    masses: wp.array3d(dtype=wp.float64),
+    charge: wp.array2d(dtype=wp.float64),
+    resolved: bool,
     coefficient: wp.array(dtype=wp.float64),
     factors: wp.array(dtype=wp.float64),
     box: wp.int32,
@@ -74,26 +77,43 @@ def _apply_particle_dilution_body(
 
     Args:
         concentration: Per-box, per-particle concentration array.
+        masses: Individual particle masses in kg, by material.
+        charge: Individual particle charge in elementary charges.
+        resolved: Whether a newly empty slot can be reused.
         coefficient: Per-box coefficients used to skip zero-coefficient boxes.
         factors: Precomputed per-box exponential dilution factors.
     """
     if coefficient[box] != 0.0:
-        concentration[box, particle] = (
-            concentration[box, particle] * factors[box]
-        )
+        before = concentration[box, particle]
+        after = before * factors[box]
+        concentration[box, particle] = after
+        if resolved and before > wp.float64(0) and after == wp.float64(0):
+            for species in range(masses.shape[2]):
+                masses[box, particle, species] = wp.float64(0)
+            charge[box, particle] = wp.float64(0)
 
 
 @no_type_check
 @wp.kernel
 def _apply_particle_dilution(
     concentration: wp.array2d(dtype=wp.float64),
+    masses: wp.array3d(dtype=wp.float64),
+    charge: wp.array2d(dtype=wp.float64),
+    resolved: bool,
     coefficient: wp.array(dtype=wp.float64),
     factors: wp.array(dtype=wp.float64),
 ) -> None:
     """Run the shared device operation through the direct kernel API."""
     box, particle = wp.tid()
     _apply_particle_dilution_body(
-        concentration, coefficient, factors, box, particle
+        concentration,
+        masses,
+        charge,
+        resolved,
+        coefficient,
+        factors,
+        box,
+        particle,
     )
 
 
@@ -101,6 +121,9 @@ def _apply_particle_dilution(
 @wp.kernel
 def _apply_particle_dilution_guarded(
     concentration: wp.array2d(dtype=wp.float64),
+    masses: wp.array3d(dtype=wp.float64),
+    charge: wp.array2d(dtype=wp.float64),
+    resolved: bool,
     coefficient: wp.array(dtype=wp.float64),
     factors: wp.array(dtype=wp.float64),
     failure: wp.array(dtype=wp.int32),
@@ -110,7 +133,14 @@ def _apply_particle_dilution_guarded(
         return
     box, particle = wp.tid()
     _apply_particle_dilution_body(
-        concentration, coefficient, factors, box, particle
+        concentration,
+        masses,
+        charge,
+        resolved,
+        coefficient,
+        factors,
+        box,
+        particle,
     )
 
 
@@ -416,6 +446,9 @@ class _PreparedDilutionCall:
         coefficient: Frozen per-box coefficient array, or ``None`` for a no-op.
         time_step: Validated duration in seconds.
         particle_concentration: Frozen particle concentration target.
+        masses: Pinned individual masses for resolved retirement.
+        charge: Pinned individual charges for resolved retirement.
+        resolved: Whether newly emptied slots must be freed.
         gas_concentration: Frozen gas concentration target.
         factors: Private factor array, or ``None`` for a no-op.
         n_boxes: Number of simulation boxes.
@@ -430,6 +463,9 @@ class _PreparedDilutionCall:
     coefficient: Any | None
     time_step: float
     particle_concentration: Any
+    masses: Any
+    charge: Any
+    resolved: bool
     gas_concentration: Any
     factors: Any | None
     n_boxes: int
@@ -465,8 +501,8 @@ def _prepare_dilution_step_gpu(
     width matches the particle dimension; gas concentration has an independent
     width but must share the mass-derived box count. Coefficients and
     concentrations must be finite and nonnegative.
-    Only the two concentration arrays are mutated; masses and all other
-    caller-owned fields are preserved.
+    Newly emptied resolved slots also have their masses and charge cleared.
+    Other individual properties and fixed-grid pivots are preserved.
 
     After explicit population admission, validation order is coefficient form,
     time step, particle-mass schema,
@@ -498,7 +534,7 @@ def _prepare_dilution_step_gpu(
             real scalar.
         ValueError: If a schema, shape, device, or physical domain is invalid.
     """
-    particle_distribution_type(particles)
+    resolved = particle_distribution_type(particles) == "particle_resolved"
     is_per_box_coefficient = _is_warp_array_like(coefficient)
     if is_per_box_coefficient:
         validated_coefficient = _validate_warp_coefficient_form(coefficient)
@@ -555,8 +591,6 @@ def _prepare_dilution_step_gpu(
     primary = validate_population(particles)
     gas_width = gas_concentration.shape[1]
     protected: tuple[Any, ...] = (
-        primary[0],
-        primary[2],
         primary[3],
         primary[4],
         array_field(gas, "molar_mass", (gas_width,), wp.float64, device),
@@ -570,6 +604,11 @@ def _prepare_dilution_step_gpu(
     if is_per_box_coefficient:
         protected += (normalized_coefficient,)
     writers: tuple[Any, ...] = (particle_concentration, gas_concentration)
+    masses, charge = primary[0], primary[2]
+    if resolved:
+        writers += (masses, charge)
+    else:
+        protected += (masses, charge)
     if factors is not None:
         # Caller-owned resident work storage is also a writer.
         from types import SimpleNamespace
@@ -595,6 +634,9 @@ def _prepare_dilution_step_gpu(
             validated_coefficient if is_per_box_coefficient else None,
             normalized_time_step,
             particle_concentration,
+            masses,
+            charge,
+            resolved,
             gas_concentration,
             factors,
             n_boxes,
@@ -619,6 +661,9 @@ def _prepare_dilution_step_gpu(
         normalized_coefficient,
         normalized_time_step,
         particle_concentration,
+        masses,
+        charge,
+        resolved,
         gas_concentration,
         factors,
         n_boxes,
@@ -663,6 +708,9 @@ def _enqueue_prepared_dilution_call(
             inputs=(
                 [
                     prepared.particle_concentration,
+                    prepared.masses,
+                    prepared.charge,
+                    prepared.resolved,
                     prepared.coefficient,
                     prepared.factors,
                 ]
@@ -698,7 +746,9 @@ def dilution_step_gpu(
     """Prepare and enqueue GPU dilution after complete entry-point preflight.
 
     The wrapper preserves the direct API while the private prepared record
-    isolates validation and allocation from device enqueue.
+    isolates validation and allocation from device enqueue. A positive
+    resolved count that decays to zero frees its slot, clearing all
+    individual masses and charge. Fixed-grid pivots remain unchanged.
 
     Args:
         particles: Caller-owned particle container with Warp concentration

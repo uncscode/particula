@@ -141,8 +141,22 @@ def _stage_field_removal(
 def _commit_native_dilution(
     aerosol: Aerosol, updates: dict[str, np.ndarray]
 ) -> None:
-    """Publish concentrations and fields together, restoring failed writes."""
+    """Publish losses and newly freed resolved slots in one transaction."""
     targets = _aerosol_arrays(aerosol)
+    particles = aerosol.particles
+    # The outer runnable owns retirement on provisional single-box views.
+    if particles.distribution_type == "particle_resolved" and not np.any(
+        aerosol.fields._defer_dilution_removal
+    ):
+        retired = (particles.population > 0) & (
+            updates["particles.population"] == 0
+        )
+        if np.any(retired):
+            for name in ("particles.masses", "particles.charge"):
+                if np.any(targets[name][retired] != 0):
+                    validate_writable_arrays(targets, (name,))
+                    updates[name] = targets[name].copy()
+                    updates[name][retired] = 0
     snapshots = {name: targets[name].copy() for name in updates}
     written = []
     try:
@@ -562,9 +576,10 @@ class DilutionStrategy:
         provisional until the driver records removal and clears retired
         slots. For a snapshot of the result, copy the caller's aerosol
         after the outer ``Dilution.execute`` succeeds.
-        Surviving particles retain their field values. A preflight failure
-        leaves the aerosol unchanged. A later write failure restores attempted
-        changes to counts, gas concentrations, fields and inventories.
+        Surviving particles retain their individual properties. A resolved
+        count that falls from positive to zero releases its slot by clearing
+        all individual masses and charge. A preflight failure leaves the
+        aerosol unchanged. A later write failure restores attempted writes.
 
         Args:
             aerosol: Aerosol whose particle and gas concentrations are diluted.
