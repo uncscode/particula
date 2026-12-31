@@ -816,3 +816,80 @@ def test_slide_near_simultaneous_arrival_keeps_entry_time(trace, device):
         ("q", earlier, "retain"),
         ("p", 0.5, "cross"),
     ]
+
+
+@pytest.mark.parametrize(
+    ("stop", "left", "height"),
+    [
+        (None, 0.2, 0.1),
+        (0.1, 0.2, 0.1),
+        (None, 0.2, np.nextafter(0.1, 0)),
+        (0.1, 0.2, np.nextafter(0.1, 0)),
+        # Splitting here can round the saved x onto the next float.
+        (None, np.nextafter(0.2, np.inf), 0.1),
+    ],
+)
+def test_slide_exact_corner_after_rounded_subtraction(
+    trace, device, stop, left, height
+):
+    """The x entry at (0.2 + 0.1)/3 coincides with y=0.1 in exact arithmetic."""
+    cluster = _custom_cluster(
+        trace,
+        {
+            "source": ((-1, 0, 0), (1, 1, 1)),
+            "floor": ((left, 0, -1), (0.3, height, 0)),
+        },
+    )
+    p = Particle("p", "source", (-0.1, 0, 0), 1e-6, 1000, 1, (4e-15,), 0)
+    state = MotionState(0.0, (p,))
+    opts = dict(
+        air_velocity={"source": (3, 1, 0), "floor": (0, 0, 0)},
+        capacity=1,
+        device=device,
+    )
+    hits = left == 0.2 and height == 0.1
+    if stop is not None:
+        state = advance_motion(cluster, state, duration=stop, **opts)
+        assert state.particles[0].cell == ("floor" if hits else "source")
+    end = advance_motion(cluster, state, duration=0.2 - state.time, **opts)
+    if hits:
+        retain, cross = end.events
+        assert (retain.kind, cross.kind, cross.destination) == (
+            "retain",
+            "cross",
+            "floor",
+        )
+        assert cross.time == 0.1
+        assert cross.record.position == (0.2, 0.1, 0.0)
+    else:
+        assert len(end.events) == 1 and end.particles[0].cell == "source"
+
+
+def test_slide_deferred_floor_corner(trace, device):
+    """A simultaneous x hit must not lose a z opening to y overshoot."""
+    cluster = _custom_cluster(
+        trace,
+        {
+            "source": ((0, 0, 0), (1, 1, 1)),
+            "floor": ((0.1, 0, -1), (0.2, 0.1, 0)),
+            "extra": ((0, 2, 0), (0.1, 3, 1)),
+        },
+    )
+    p = Particle("p", "source", (0, 0, 0), 1e-6, 1000, 1, (4e-15,), 0)
+    q = replace(p, id="q", cell="extra", position=(0, 2.5, 0.5))
+    end = advance_motion(
+        cluster,
+        MotionState(0.0, (p, q)),
+        duration=0.03,
+        air_velocity={
+            "source": (5.5, 5.5, 0),
+            "floor": (0, 0, 0),
+            "extra": (5.5, 0, 0),
+        },
+        capacity=1,
+        device=device,
+    )
+    _, other, cross = end.events
+    assert other.particle == "q" and other.time == cross.time == 0.1 / 5.5
+    assert cross.destination == "floor"
+    assert cross.record.position == (0.1, 0.1, 0)
