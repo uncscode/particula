@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from contextlib import nullcontext
 from typing import Any, cast
 
 import numpy as np
@@ -737,9 +738,11 @@ def test_charged_coefficients_match_independent_cpu_oracle(
     particles = _charged_matrix_particles(device, n_boxes)
     temperature, pressure = _environment(device, n_boxes)
     config = _charged_config(geometry, device, potential, field)
-    expected_mask, expected_rates = _charged_cpu_oracle(
-        particles, temperature.numpy(), pressure.numpy(), config
-    )
+    # The CPU oracle flags the 2 nm lane. Parity tests the arithmetic.
+    with pytest.warns(RuntimeWarning, match="image.*thermal flux"):
+        expected_mask, expected_rates = _charged_cpu_oracle(
+            particles, temperature.numpy(), pressure.numpy(), config
+        )
     particle_before = {
         name: getattr(particles, name).numpy().copy()
         for name in ("masses", "population", "charge", "density", "volume")
@@ -926,9 +929,14 @@ def _charged_half_survival_time(
 ) -> float:
     """Derive one charged timestep targeting a 0.5 survival probability."""
     particles = _charged_homogeneous_particles(device, radius, 2.0, active=1)
-    mask, rates = _charged_cpu_oracle(
-        particles, np.array([298.15]), np.array([101325.0]), config
-    )
+    with (
+        pytest.warns(RuntimeWarning, match="image.*thermal flux")
+        if radius == 2e-9
+        else nullcontext()
+    ):
+        mask, rates = _charged_cpu_oracle(
+            particles, np.array([298.15]), np.array([101325.0]), config
+        )
     assert mask[0, 0] and rates[0, 0] > 0.0
     return float(-np.log(0.5) / rates[0, 0])
 

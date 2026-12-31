@@ -181,6 +181,11 @@ def get_charged_wall_loss_rate(
     At fixed temperature the drift is independent of pressure. Diffusion
     and settling can still change the total rate with pressure.
 
+    The image multiplier is a heuristic with no established validity range.
+    A RuntimeWarning flags enhanced diffusion above the one-sided thermal
+    flux benchmark. The rate is unchanged. Check the model over all
+    relevant particle sizes and charges before interpreting the result.
+
     Omitting the Cunningham factor underestimates drift speed for a 100 nm
     diameter particle in air at 298.15 K by a factor of 2.90 at 101325 Pa
     and 22.6 at 10132.5 Pa. The coupled wall loss strategies instead use

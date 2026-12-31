@@ -287,6 +287,80 @@ charged_wall_loss = par.dynamics.ChargedWallLossStrategy(
 )
 ```
 
+##### Check the image multiplier before using a loss rate
+
+**The image multiplier has no established range of physical validity.**
+Both the CPU strategy and Warp `mode="charged"` multiply the entire neutral
+coefficient by
+
+$$
+F=\exp\!\left[\min\!\left(50,\frac{z^2 e^2}{8\pi\epsilon r k_B T}\right)\right].
+$$
+
+Here $r$ is particle radius, $ze$ is charge, $\epsilon$ is the fixed air
+permittivity and $k_B T$ is thermal energy. The exponent uses the magnitude
+of the contact energy of two identical particles in thermal units. The cap
+limits the exponential numerically. Neither quantity describes how quickly
+particles reach the wall. Zero applied field leaves $F$ unchanged.
+
+[McMurry and Rader (1985)](https://doi.org/10.1080/02786828508959054)
+distinguish distance-dependent image attraction from drift in an applied
+field in Eqs. (4)–(5). They neglect the image term in their chamber
+calculation. [Chen and Lai (2004)](https://doi.org/10.1016/S0021-8502(03)00383-5)
+include image drift within the transport layer. Neither paper establishes
+the contact multiplier above.
+
+For a quick check, compare the enhanced diffusion-only film speed
+$F\,2\sqrt{k_e D_B}/\pi$ with $\sqrt{k_B T/(2\pi m)}$. Here $k_e$ is the
+wall mixing parameter, $D_B$ the Brownian diffusivity and $m$ the mass of
+one particle. The second speed is the incident flux per unit concentration
+for an isotropic Maxwellian at a perfectly absorbing plane. This benchmark
+excludes external forces, settling and near-wall concentration changes.
+Those effects can change the flux, so the benchmark only flags cases
+that need scrutiny.
+
+The CPU emits a `RuntimeWarning` if any evaluated particle with $F>1$
+exceeds this benchmark, including empty fixed bins with a defined radius.
+The check runs before adding field drift and leaves the coefficient unchanged.
+Warp does not issue this warning. A quiet calculation does not validate $F$.
+
+For example, construct a sphere with twice the volume and charge of a
+2 nm radius, singly charged particle. This gives $r=2.52$ nm and $z=2$
+without assuming a collision frequency. At 1000 kg/m³, 298.15 K and
+101325 Pa, with $k_e=10^{-3}$ s⁻¹, a 0.5 m radius chamber and no field
+or wall potential, the coefficient rises from $5.52\times10^{-5}$ s⁻¹
+for zero charge to $1.12\times10^{15}$ s⁻¹. The equivalent flux per unit
+concentration $kV/A=kR/3$ is $1.87\times10^{14}$ m/s against a thermal
+benchmark of 3.13 m/s. This flux ratio does not measure particle speed.
+
+An independent scale check uses a perfectly conducting plane, a steady
+absorbing layer with diffusivity $D_B+k_e x^2$ at distance $x$ and no
+settling. Image drift toward the wall is $D_B b/x^2$, with
+$b=(ze)^2/(16\pi\epsilon_0 k_B T)$. For an absorbing wall and unit
+concentration far away, the steady flux is the inverse resistance
+
+$$
+I=\int_0^\infty
+\exp\!\left[-\int_x^\infty
+\frac{D_B b}{y^2(D_B+k_e y^2)}\,dy\right]
+\frac{dx}{D_B+k_e x^2}.
+$$
+
+For $x\ge X$, the inner integral is at most $b/X$. Discarding the
+region $x<X$ gives a lower bound on $I$ and an upper bound on speed of
+$\exp(b/X)/[\pi/(2\sqrt{k_e D_B})-X/D_B]$ for positive denominator.
+With $X=50$ µm and $D_B\approx2.13\times10^{-7}$ m²/s this gives less
+than $10^{-5}$ m/s. This comparison assumes a plane and an infinite layer.
+It does not supply a replacement coefficient for a chamber.
+
+Check the full range of radii and charges reached during a run, including
+after growth or charge addition. Reassess affected losses against measured
+deposition or a suitable transport model. Rerun dependent results if the
+model changes. A shorter step can prevent negative counts while leaving
+the same unsupported loss rate.
+
+##### Applied field drift
+
 This strategy and Warp `mode="charged"` use **no-slip Stokes drift**.
 The signed velocity is $v_E = z e E/(3\pi\mu D)$, where $z$ is the signed
 charge number, $e$ the elementary charge, $E$ the resolved field, $\mu$

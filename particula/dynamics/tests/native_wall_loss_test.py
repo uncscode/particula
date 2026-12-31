@@ -1,5 +1,6 @@
 """Native CPU wall-loss units, independent sinks, stochastic laws and admission."""
 
+from contextlib import nullcontext
 from copy import deepcopy
 
 import numpy as np
@@ -120,6 +121,16 @@ def _inventory(masses, concentration, radius=None):
     return np.sum(
         (weighted[1:] + weighted[:-1]) * np.diff(radius)[:, None] / 2, axis=0
     )
+
+
+def _image_warning(family, kind):
+    """Only fixed grids evaluate the empty +17 bin in this fixture."""
+    if kind != "particle_resolved" and family in (
+        "charged_spherical",
+        "charged_rectangular",
+    ):
+        return pytest.warns(RuntimeWarning, match="image.*thermal flux")
+    return nullcontext()
 
 
 @pytest.mark.parametrize("family", FAMILIES)
@@ -341,14 +352,16 @@ def test_native_material_inputs_match_existing_physical_coefficient_laws(
     if "charged" in family:
         # A stale legacy cache must not override current native charges.
         strategy._particle_charge_cache = np.full(selected.size, 1000.0)
-        expected = strategy.compute_coefficient_from_arrays(
-            radius, density, particle.charge[0, selected], 298.15, 101325
-        )
+        with _image_warning(family, kind):
+            expected = strategy.compute_coefficient_from_arrays(
+                radius, density, particle.charge[0, selected], 298.15, 101325
+            )
     else:
         expected = strategy.loss_coefficient_for_particles(
             radius, density, 298.15, 101325
         )
-    result = strategy.loss_coefficient(particle, 298.15, 101325)
+    with _image_warning(family, kind):
+        result = strategy.loss_coefficient(particle, 298.15, 101325)
     npt.assert_allclose(result[selected], expected, rtol=2e-14, atol=0)
     absent = np.ones(6, dtype=bool)
     absent[selected] = False
@@ -417,7 +430,10 @@ def test_storage_and_zero_work_contract(family, kind, case):
         with pytest.raises(ValueError, match="writable|aliases"):
             strategy.step(particle, 298.15, 101325, 0)
     else:
-        strategy.step(particle, 298.15, 101325, 0 if case == "zero_time" else 1)
+        with _image_warning(family, kind):
+            strategy.step(
+                particle, 298.15, 101325, 0 if case == "zero_time" else 1
+            )
     _unchanged(particle, before)
     assert strategy.random_generator.bit_generator.state == rng
 
@@ -460,7 +476,8 @@ def test_binned_zero_step_at_nonunit_volume(family, kind, volume):
     particle = _particle(kind)
     particle.volume[0] = volume
     before = _snapshot(particle)
-    _strategy(family, kind).step(particle, 298.15, 101325, 0)
+    with _image_warning(family, kind):
+        _strategy(family, kind).step(particle, 298.15, 101325, 0)
     _unchanged(particle, before)
 
 

@@ -2,6 +2,8 @@
 adapters.
 """
 
+from contextlib import nullcontext
+
 import numpy as np
 import numpy.testing as npt
 import pytest
@@ -182,7 +184,14 @@ def test_resolved_native_aggregate_through_three_processes(
         distribution_type="particle_resolved",
     )
     wall.random_generator = np.random.default_rng(456)
-    assert wall.step(particle, 298.15, 101325.0, 1e30) is particle
+    # The staggered fixture produces a highly charged aggregate. This
+    # checks sink accounting even when the loss estimate is suspect.
+    with (
+        pytest.warns(RuntimeWarning, match="image.*thermal flux")
+        if strategy_type is CondensationIsothermalStaggered
+        else nullcontext()
+    ):
+        assert wall.step(particle, 298.15, 101325.0, 1e30) is particle
     removed = before_wall_count[0] > particle.population[0]
     assert np.any(removed)
     sink = np.sum(

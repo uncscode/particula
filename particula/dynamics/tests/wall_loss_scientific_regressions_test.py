@@ -19,7 +19,8 @@ from particula.dynamics.wall_loss import (
     get_rectangle_wall_loss_rate,
     get_spherical_wall_loss_rate,
 )
-from scipy.constants import R, elementary_charge, g, k
+from particula.particles import ParticleData
+from scipy.constants import R, elementary_charge, epsilon_0, g, k
 from scipy.integrate import quad
 
 _TEMPERATURE = 273.15  # K, the reference temperature for air viscosity.
@@ -237,6 +238,92 @@ def test_charged_rate_contains_signed_stokes_drift():
     )
 
 
+def test_constructed_product_exceeds_image_transport_scales():
+    """A constructed +2 state tests deposition, not collision frequency."""
+    temperature = 298.15
+    radius = 2e-9 * np.cbrt(2.0)
+    mass = 4 * np.pi / 3 * radius**3 * 1000
+    particle = ParticleData(
+        masses=np.array([[[mass]]]),
+        density=np.array([1000.0]),
+        population=np.array([[1e6]]),
+        charge=np.array([[2.0]]),
+        volume=np.array([1.0]),
+        distribution_type="discrete",
+    )
+    wall = ChargedWallLossStrategy(1e-3, "spherical", chamber_radius=0.5)
+    neutral = wall.loss_coefficient_for_particles(
+        np.array([radius]), np.array([1000.0]), temperature, _PRESSURE
+    )
+    with pytest.warns(RuntimeWarning, match="image.*thermal flux"):
+        coefficient = wall.loss_coefficient(particle, temperature, _PRESSURE)
+    # The warning preserves the legacy rate for reproducibility.
+    exponent = (2 * elementary_charge) ** 2 / (
+        8 * np.pi * epsilon_0 * 1.000530569 * radius * k * temperature
+    )
+    assert_allclose(coefficient, neutral * np.exp(exponent), rtol=2e-13, atol=0)
+    speed = coefficient[0] * 0.5 / 3
+    assert speed > 1e13 * np.sqrt(k * temperature / (2 * np.pi * mass))
+
+    # Independent comparison only. For a conducting plane, the image drift
+    # is D*b/x². Beyond X the integrated drift divided by total diffusivity
+    # is at most b/X. Discard the inner layer to bound the steady flux.
+    kn = 68e-9 / radius
+    slip = 1 + kn * (1.257 + 0.4 * np.exp(-1.1 / kn))
+    diffusion = k * temperature * slip / (6 * np.pi * 1.84e-5 * radius)
+    b = (2 * elementary_charge) ** 2 / (
+        16 * np.pi * epsilon_0 * k * temperature
+    )
+    cutoff = 50e-6
+    resistance = np.pi / (2 * np.sqrt(1e-3 * diffusion))
+    upper_speed = np.exp(b / cutoff) / (resistance - cutoff / diffusion)
+    assert 0 < upper_speed < 1e-5
+    assert speed > 1e19 * upper_speed
+
+    with (
+        pytest.warns(RuntimeWarning, match="image.*thermal flux"),
+        pytest.raises(ValueError, match="smaller finite"),
+    ):
+        wall.step(particle, temperature, _PRESSURE, 1.0)
+    np.testing.assert_array_equal(particle.population, [[1e6]])
+
+
+@pytest.mark.parametrize("charge", [-1.0, 1.0])
+def test_image_warning_tracks_diffusive_flux_at_fixed_charge(charge):
+    """Vary mixing across the kinetic benchmark with fixed contact energy."""
+    radius = 2e-9
+    mass = 4 * np.pi / 3 * radius**3 * 1000
+    thermal = np.sqrt(k * _TEMPERATURE / (2 * np.pi * mass))
+    diffusion = (
+        k
+        * _TEMPERATURE
+        * _slip_correction(radius, _PRESSURE)
+        / (6 * np.pi * _VISCOSITY * radius)
+    )
+    exponent = elementary_charge**2 / (
+        8 * np.pi * epsilon_0 * 1.000530569 * radius * k * _TEMPERATURE
+    )
+    crossover = (np.pi * thermal / (2 * np.exp(exponent))) ** 2 / diffusion
+
+    def rate(mixing):
+        return get_charged_wall_loss_rate(
+            mixing,
+            radius,
+            1000.0,
+            1e6,
+            charge,
+            _TEMPERATURE,
+            _PRESSURE,
+            "rectangular",
+            chamber_dimensions=(0.5, 0.8, 1.0),
+        )
+
+    quiet = rate(0.99 * crossover)
+    with pytest.warns(RuntimeWarning, match="image.*thermal flux"):
+        flagged = rate(1.01 * crossover)
+    assert flagged < quiet < 0
+
+
 def test_charged_coefficient_image_enhancement_scales_as_charge_squared_over_radius():
     """Image enhancement is even in charge and weaker at larger radius."""
     strategy = ChargedWallLossStrategy(
@@ -244,13 +331,15 @@ def test_charged_coefficient_image_enhancement_scales_as_charge_squared_over_rad
         chamber_geometry="spherical",
         chamber_radius=0.7,
     )
-    result = strategy.compute_coefficient_from_arrays(
-        particle_radius=np.array([40, 40, 40, 40, 100, 100]) * 1e-9,
-        particle_density=np.full(6, 1050.0),
-        particle_charge=np.array([0.0, 2.0, -2.0, 4.0, 0.0, 2.0]),
-        temperature=_TEMPERATURE,
-        pressure=_PRESSURE,
-    )
+    # The +4 lane tests the implemented scaling outside the thermal benchmark.
+    with pytest.warns(RuntimeWarning, match="image.*thermal flux"):
+        result = strategy.compute_coefficient_from_arrays(
+            particle_radius=np.array([40, 40, 40, 40, 100, 100]) * 1e-9,
+            particle_density=np.full(6, 1050.0),
+            particle_charge=np.array([0.0, 2.0, -2.0, 4.0, 0.0, 2.0]),
+            temperature=_TEMPERATURE,
+            pressure=_PRESSURE,
+        )
     neutral_per_radius = result[[0, 0, 0, 0, 4, 4]]
     log_enhancement = np.log(result / neutral_per_radius)
     assert log_enhancement[1] > 0
