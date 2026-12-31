@@ -359,9 +359,9 @@ def test_real_selector_conserves_species_and_charge(name, volume):
     strategy.use_direct_kernel = name in CHARGED
     strategy.random_generator = np.random.default_rng(123)
     inventory = _inventory(particle)
-    # Resolve the same interval within the direct selector's work limit,
+    # Resolve the same interval within both selectors' work limits,
     # including the strong Gatti rates at the smallest volume.
-    steps = 256 if name in CHARGED else 1
+    steps = 256 if name in CHARGED else 32
     for _ in range(steps):
         strategy.step(particle, 298.15, 101325.0, 1e16 / steps)
         if np.count_nonzero(particle.population) < 2:
@@ -522,7 +522,16 @@ def test_monodisperse_single_kernel_point_is_finite(size, weight):
     strategy = _strategy("brownian", "particle_resolved")
     strategy.random_generator = np.random.default_rng(2)
     inventory = _inventory(particle)[0]
-    strategy.step(particle, 298.15, 101325.0, 1e20)
+    before = _state(particle)
+    rng_before = strategy.random_generator.bit_generator.state
+    with pytest.raises(ValueError, match="smaller timestep"):
+        strategy.step(particle, 298.15, 101325.0, 1e20)
+    _unchanged(particle, before)
+    assert strategy.random_generator.bit_generator.state == rng_before
+    # Schedule one expected collision at the sole tabulated rate.
+    rate = strategy.kernel(particle, 298.15, 101325.0)[0, 1]
+    duration = particle.volume[0] / (weight * rate * (size * (size - 1) // 2))
+    strategy.step(particle, 298.15, 101325.0, duration)
     npt.assert_allclose(_inventory(particle)[0], inventory, rtol=2e-15)
     assert np.count_nonzero(particle.population) < size
 

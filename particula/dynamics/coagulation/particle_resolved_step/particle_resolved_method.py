@@ -1,5 +1,6 @@
 """Particle-resolved coagulation helpers with bounded kernel interpolation."""
 
+from itertools import batched, product
 from typing import Callable, Optional, Tuple, Union
 
 import numpy as np
@@ -223,6 +224,78 @@ def _direct_bounds(
     return bounds
 
 
+def _binned_bounds(
+    members: dict[int, NDArray[np.int64]],
+    bin_pairs: list[tuple[int, int]],
+    radii: NDArray[np.float64],
+    grid: NDArray[np.float64],
+    interpolate: Callable[
+        [NDArray[np.float64], NDArray[np.float64]], NDArray[np.float64]
+    ],
+    time_step: float,
+    volume: float,
+) -> dict[tuple[int, int], float]:
+    """Bound distinct interpolated pair rates (m³/s) before any draws.
+
+    Each bin spans one grid cell. The rate is affine in either radius
+    with the other fixed, so a maximum occurs at occupied extrema. Within
+    one bin exclude self-pairs by also keeping the next slot at each end.
+    Equal radii on distinct slots remain eligible. Outside-grid rates vanish.
+    """
+    extrema = {}
+    for b, indices in members.items():
+        values = radii[indices]
+        values = values[(values >= grid[0]) & (values <= grid[-1])]
+        extrema[b] = (
+            np.partition(values, (1, -2)) if values.size >= 2 else values
+        )
+
+    bounds: dict[tuple[int, int], float] = {}
+    # Batch a constant number of evaluations per bin pair, independent of
+    # slot count. Keep both orders because either slot can be drawn first.
+    for batch in batched(bin_pairs, DEFAULT_TILE_SIZE):
+        candidates: list[tuple[float, float]] = []
+        starts = {}
+        for lo, hi in batch:
+            if lo not in members or hi not in members:
+                continue
+            left, right = extrema[lo], extrema[hi]
+            bounds[lo, hi] = 0.0
+            if not left.size or not right.size or (lo == hi and left.size < 2):
+                continue
+            starts[lo, hi] = len(candidates)
+            if lo == hi:
+                low, high = left[0], left[-1]
+                candidates.extend(
+                    [
+                        (low, high),
+                        (high, low),
+                        (low, left[1]),
+                        (left[1], low),
+                        (high, left[-2]),
+                        (left[-2], high),
+                    ]
+                )
+            else:
+                candidates.extend(product(left[[0, -1]], right[[0, -1]]))
+        if not candidates:
+            continue
+        rates = interpolate(*np.asarray(candidates).T)
+        maxima = np.maximum.reduceat(rates, list(starts.values()))
+        for (lo, hi), rate in zip(starts, maxima, strict=True):
+            small, large = members[lo].size, members[hi].size
+            pairs = small * (large - 1) // 2 if lo == hi else small * large
+            # Removing donors can only decrease pairs / max(small, large).
+            if float(rate) * time_step * pairs / volume > 10 * max(
+                small, large
+            ):
+                raise ValueError(
+                    "binned resolved coagulation requires a smaller timestep"
+                )
+            bounds[lo, hi] = float(rate)
+    return bounds
+
+
 def _particle_resolved_step_optimized(  # noqa: C901
     particle_radius: NDArray[np.float64],
     kernel: NDArray[np.float64],
@@ -243,9 +316,9 @@ def _particle_resolved_step_optimized(  # noqa: C901
 
     Pre-groups active particles by bin, tracks consumed donor slots in an
     O(1)-lookup boolean array instead of scanning all particles and calling
-    ``np.setdiff1d`` on every bin pair, caches clean-bin extrema, and uses a
-    zero-overhead NumPy bilinear interpolator. Preserves the exact bin-pair
-    order, sorted candidate arrays, and RNG draw sequence of the reference.
+    ``np.setdiff1d`` on every bin pair, and uses a NumPy bilinear
+    interpolator. Preserves the exact bin-pair order, sorted candidate
+    arrays, and RNG draw sequence of the reference.
     """
     _, bin_indices = _bin_particles(particle_radius, kernel_radius)
     pair_indices = _get_bin_pairs(bin_indices=bin_indices)
@@ -294,13 +367,11 @@ def _particle_resolved_step_optimized(  # noqa: C901
                         "exact resolved coagulation requires a smaller timestep"
                     )
 
-    interp_scalar: Optional[Callable[[float, float], float]] = None
     interp_array: Optional[
         Callable[
             [NDArray[np.float64], NDArray[np.float64]], NDArray[np.float64]
         ]
     ] = None
-    fallback_interp: Optional[RegularGridInterpolator] = None
     if (
         exact_pair_rates is None
         and kernel_func is None
@@ -311,20 +382,13 @@ def _particle_resolved_step_optimized(  # noqa: C901
             and np.all(np.isfinite(kernel_radius))
             and np.all(np.diff(kernel_radius) > 0)
         ):
-            interp_scalar, interp_array = _make_bilinear_interpolator(
-                kernel, kernel_radius
-            )
+            _, interp_array = _make_bilinear_interpolator(kernel, kernel_radius)
         else:
             fallback_interp = _interpolate_kernel(kernel, kernel_radius)
 
-    # Cache per-bin extrema for clean bins (large_indices never removes
-    # consumed particles in the reference algorithm).
-    bin_min_r = {
-        b: float(np.min(particle_radius[m])) for b, m in bin_members.items()
-    }
-    bin_max_r = {
-        b: float(np.max(particle_radius[m])) for b, m in bin_members.items()
-    }
+            def interp_array(x, y):
+                return fallback_interp((x, y))
+
     bounds = (
         _direct_bounds(
             bin_members, pair_indices, kernel_index_func, time_step, volume
@@ -332,6 +396,24 @@ def _particle_resolved_step_optimized(  # noqa: C901
         if kernel_index_func is not None and exact_pair_rates is None
         else {}
     )
+    if interp_array is not None:
+        bounds = _binned_bounds(
+            bin_members,
+            pair_indices,
+            particle_radius,
+            kernel_radius,
+            interp_array,
+            time_step,
+            volume,
+        )
+    elif kernel_func is not None:
+        # Keep cached endpoints for the standalone radius callback.
+        bin_min_r = {
+            b: float(np.min(particle_radius[m])) for b, m in bin_members.items()
+        }
+        bin_max_r = {
+            b: float(np.max(particle_radius[m])) for b, m in bin_members.items()
+        }
     bin_dirty = {b: False for b in bin_members}
     consumed = np.zeros(particle_radius.size, dtype=bool)
 
@@ -349,30 +431,22 @@ def _particle_resolved_step_optimized(  # noqa: C901
             small_indices = sm_all[~consumed[sm_all]]
             if small_indices.size == 0:
                 continue
-            small_sample = float(np.min(particle_radius[small_indices]))
         else:
             small_indices = sm_all
-            small_sample = bin_min_r[lb]
 
-        large_sample = bin_max_r[ub]
         if exact_pair_rates is not None:
             max_kernel_val = float(
                 np.max(exact_pair_rates[np.ix_(small_indices, large_indices)])
             )
-        elif kernel_index_func is not None:
+        elif kernel_index_func is not None or kernel_func is None:
             max_kernel_val = bounds[lb, ub]
-        elif kernel_func is None:
-            if interp_scalar is not None:
-                max_kernel_val = interp_scalar(small_sample, large_sample)
-            else:
-                if fallback_interp is None:
-                    raise ValueError("Kernel interpolator is not initialized.")
-                max_kernel_val = float(
-                    fallback_interp(
-                        np.array([[small_sample, large_sample]])
-                    ).item()
-                )
         else:
+            small_sample = (
+                float(np.min(particle_radius[small_indices]))
+                if bin_dirty[lb]
+                else bin_min_r[lb]
+            )
+            large_sample = bin_max_r[ub]
             max_kernel_val = float(
                 np.atleast_1d(
                     np.asarray(
@@ -426,22 +500,11 @@ def _particle_resolved_step_optimized(  # noqa: C901
                 large_index,
             )
         elif kernel_func is None:
-            if interp_array is not None:
-                kernel_value = interp_array(
-                    particle_radius[small_index],
-                    particle_radius[large_index],
-                )
-            else:
-                if fallback_interp is None:
-                    raise ValueError("Kernel interpolator is not initialized.")
-                kernel_value = fallback_interp(
-                    np.column_stack(
-                        (
-                            particle_radius[small_index],
-                            particle_radius[large_index],
-                        )
-                    )
-                )
+            if interp_array is None:
+                raise ValueError("Kernel interpolator is not initialized.")
+            kernel_value = interp_array(
+                particle_radius[small_index], particle_radius[large_index]
+            )
         else:
             kernel_value = np.atleast_1d(
                 np.asarray(
@@ -457,7 +520,13 @@ def _particle_resolved_step_optimized(  # noqa: C901
             kernel_value = np.diagonal(kernel_value)
 
         coagulation_probabilities = _calculate_probabilities(
-            kernel_value, time_step, events, tests, volume, direct=bool(bounds)
+            kernel_value,
+            time_step,
+            events,
+            tests,
+            volume,
+            direct=bool(bounds) and kernel_index_func is not None,
+            binned=bool(bounds) and kernel_index_func is None,
         )
 
         valid_indices = np.flatnonzero(  # type: ignore
@@ -521,10 +590,13 @@ def get_particle_resolved_coagulation_step(  # noqa: C901
     Particles are binned by radius, kernel values are interpolated for each
     bin pair, and random trials determine which collisions occur. Returned
     indices describe which small particles merged into which large particles.
+    Interpolated rates are bounded over distinct active pairs before sampling.
+    A bin pair requiring more than ten trials per slot in its larger bin
+    rejects the interpolated step before any random draws.
 
     Args:
         particle_radius: Radii of particles that may coagulate.
-        kernel: Two-dimensional coagulation kernel aligned to ``kernel_radius``.
+        kernel: Pair rates in m³/s aligned to both ``kernel_radius`` axes.
         kernel_radius: Radii that define kernel grid points.
         volume: System volume in cubic meters.
         time_step: Duration of the coagulation step in seconds.
@@ -557,7 +629,10 @@ def get_particle_resolved_coagulation_step(  # noqa: C901
             requires a smaller timestep.
     """
     mode = validate_algorithm_mode(algorithm_mode)
-    if kernel_index_func is not None and exact_pair_rates is None:
+    precompute_bounds = exact_pair_rates is None and (
+        kernel_index_func is not None or kernel_func is None
+    )
+    if precompute_bounds:
         # NumPy float32 scalars can round the trial bound down even though
         # acceptance uses float64 arrays. Use the same precision throughout.
         volume = float(volume)
@@ -610,24 +685,27 @@ def get_particle_resolved_coagulation_step(  # noqa: C901
                     )
 
     bounds = {}
-    if kernel_index_func is not None and exact_pair_rates is None:
+    interp_kernel: Optional[RegularGridInterpolator] = None
+    if precompute_bounds:
         members = {
             int(b): np.flatnonzero((bin_indices == b) & (particle_radius > 0))
             for b in np.unique(bin_indices[particle_radius > 0])
         }
-        bounds = _direct_bounds(
-            members, pair_indices, kernel_index_func, time_step, volume
-        )
-
-    # Step 3: Interpolate the coagulation kernel for efficient lookups during
-    # the coagulation process (unless a direct kernel callable is provided)
-    interp_kernel: Optional[RegularGridInterpolator] = None
-    if (
-        exact_pair_rates is None
-        and kernel_func is None
-        and kernel_index_func is None
-    ):
-        interp_kernel = _interpolate_kernel(kernel, kernel_radius)
+        if kernel_index_func is not None:
+            bounds = _direct_bounds(
+                members, pair_indices, kernel_index_func, time_step, volume
+            )
+        else:
+            interp_kernel = _interpolate_kernel(kernel, kernel_radius)
+            bounds = _binned_bounds(
+                members,
+                pair_indices,
+                particle_radius,
+                kernel_radius,
+                lambda x, y: interp_kernel((x, y)),
+                time_step,
+                volume,
+            )
 
     # Create output arrays to store the indices of small and large particles
     # involved in coagulation events
@@ -654,21 +732,15 @@ def get_particle_resolved_coagulation_step(  # noqa: C901
             continue
 
         # Step 5: Retrieve the maximum kernel value for the current bin pair
-        small_sample = np.min(particle_radius[small_indices])
-        large_sample = np.max(particle_radius[large_indices])
         if exact_pair_rates is not None:
             kernel_values = np.atleast_1d(
                 np.max(exact_pair_rates[np.ix_(small_indices, large_indices)])
             )
-        elif kernel_index_func is not None:
+        elif kernel_index_func is not None or kernel_func is None:
             kernel_values = np.atleast_1d(bounds[lower_bin, upper_bin])
-        elif kernel_func is None:
-            if interp_kernel is None:
-                raise ValueError("Kernel interpolator is not initialized.")
-            kernel_values = interp_kernel(
-                np.array([[small_sample, large_sample]])
-            )
         else:
+            small_sample = np.min(particle_radius[small_indices])
+            large_sample = np.max(particle_radius[large_indices])
             kernel_values = np.atleast_1d(
                 np.asarray(
                     kernel_func(
@@ -691,8 +763,6 @@ def get_particle_resolved_coagulation_step(  # noqa: C901
         tests = int(np.ceil(kernel_values.item() * time_step * events / volume))
         if tests <= 0 or events == 0:
             continue
-        # Cap tests to prevent memory issues when particles are outside
-        # the kernel radius range (which can cause inflated kernel values)
         max_tests = max(len(small_indices), len(large_indices)) * 10
         if not bounds:
             tests = min(tests, max_tests)
@@ -755,7 +825,13 @@ def get_particle_resolved_coagulation_step(  # noqa: C901
 
         # Step 10: Calculate coagulation probabilities for each selected pair
         coagulation_probabilities = _calculate_probabilities(
-            kernel_value, time_step, events, tests, volume, direct=bool(bounds)
+            kernel_value,
+            time_step,
+            events,
+            tests,
+            volume,
+            direct=bool(bounds) and kernel_index_func is not None,
+            binned=bool(bounds) and kernel_index_func is None,
         )
 
         # Step 11: Determine which coagulation events occur based on
@@ -804,9 +880,9 @@ def _interpolate_kernel(
 ) -> RegularGridInterpolator:
     """Create a kernel interpolator that zeros out-of-bounds radii.
 
-    Non-finite kernel entries are replaced with zeros, linear interpolation is
-    used within the grid, and a zero ``fill_value`` prevents charge-blind
-    extrapolation outside the tabulated radius range.
+    Non-finite kernel entries are replaced with zeros. Interpolate linearly
+    within the grid or use the sole node at its exact radius. A zero
+    ``fill_value`` prevents extrapolation outside the tabulated radius range.
 
     Args:
         kernel: Two-dimensional coagulation kernel values.
@@ -823,7 +899,7 @@ def _interpolate_kernel(
     return RegularGridInterpolator(
         points=grid,
         values=cleaned_kernel,
-        method="linear",
+        method="nearest" if kernel_radius.size == 1 else "linear",
         bounds_error=False,
         fill_value=0.0,
     )
@@ -837,6 +913,7 @@ def _calculate_probabilities(
     volume: float,
     *,
     direct: bool = False,
+    binned: bool = False,
 ) -> Union[float, NDArray[np.float64]]:
     """Calculate coagulation probabilities for sampled particle pairs.
 
@@ -847,15 +924,24 @@ def _calculate_probabilities(
         tests: Number of collision trials drawn for this pair set.
         volume: System volume in cubic meters.
         direct: Enforce the index callback's precomputed trial bound.
+        binned: Enforce the interpolated trial bound.
 
     Returns:
         Probability (or array of probabilities) that collisions occur during
         the step.
     """
-    if direct:
+    if direct or binned:
         # Match the operation order used to round up the trial count.
         # Multiplying tests by volume first can round a unit probability up.
         probabilities = kernel_values * time_step * events / volume / tests
+        if binned:
+            # A flat cell can round a few ulps above its corner maximum.
+            if not np.all(
+                (probabilities >= 0)
+                & (probabilities <= 1 + 8 * np.finfo(float).eps)
+            ):
+                raise ValueError("binned kernel exceeded its sampling bound")
+            return np.minimum(probabilities, 1.0)
         if np.any(probabilities > 1):
             raise ValueError("direct kernel exceeded its sampling bound")
         return probabilities

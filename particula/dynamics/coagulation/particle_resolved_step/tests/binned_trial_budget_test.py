@@ -1,0 +1,218 @@
+"""Trial budgets for interpolated native CPU coagulation rates."""
+
+import numpy as np
+import particula as par
+import pytest
+from particula.dynamics.coagulation.particle_resolved_step import (
+    particle_resolved_method as method,
+)
+
+
+@pytest.fixture(params=["optimized", "reference"])
+def mode(request):
+    """Exercise both native CPU implementations."""
+    return request.param
+
+
+@pytest.fixture
+def budgets(monkeypatch):
+    """Record proposal counts and check probabilities before uniform draws."""
+    observed = []
+    calculate = method._calculate_probabilities
+
+    def record(values, time_step, events, tests, volume, **kwargs):
+        probabilities = calculate(
+            values, time_step, events, tests, volume, **kwargs
+        )
+        assert np.all((probabilities >= 0) & (probabilities <= 1))
+        observed.append((events, tests, probabilities))
+        return probabilities
+
+    monkeypatch.setattr(method, "_calculate_probabilities", record)
+    return observed
+
+
+def _charged():
+    """Three occupied nodes with a distinct material tracer at each radius."""
+    groups = np.repeat([0, 1, 2], [4, 48, 48])
+    radii = np.array([45, 62, 90])[groups] * 1e-9
+    mass = (4 * np.pi / 3) * 1000 * radii**3
+    return par.particles.create_resolved_particle_data(
+        masses=np.eye(3)[groups] * mass[:, None],
+        density=[1000.0] * 3,
+        charge=np.array([3.0, -2.0, 3.0])[groups],
+        population=np.full(100, 0.5),
+        volume=1e-12,
+    )
+
+
+def _strategy(direct=False):
+    return par.dynamics.ChargedCoagulationStrategy(
+        "particle_resolved",
+        par.dynamics.CoulombGatti2008KernelStrategy(),
+        use_direct_kernel=direct,
+    )
+
+
+def test_attractive_cross_group_budget(mode, budgets):
+    """An attractive 62–90 nm pair needs four trials despite 45–90 repulsion."""
+    strategy = _strategy()
+    strategy.random_generator = np.random.default_rng(0)
+    strategy.step(_charged(), 298.15, 101325.0, 0.75, algorithm_mode=mode)
+    events, tests, probabilities = budgets[1]
+    assert events == 49 * 48
+    # Independently scale the reported pair rate (m³/s) by count, s and m³.
+    intensity = events * 3.52486566e-15 * 0.5 * 0.75 / 1e-12
+    assert tests == np.ceil(intensity) == 4
+    np.testing.assert_allclose(probabilities, intensity / 4, rtol=2e-9, atol=0)
+
+
+def test_charged_mixing_and_inventories(mode):
+    """Compare paired seeds without requiring identical collision histories."""
+    initial = _charged()
+    inventory = 0.5 * initial.masses[0].sum(axis=0)
+    mixed = np.empty((2, 128))
+    for row, direct in zip(mixed, (False, True), strict=True):
+        strategy = _strategy(direct)
+        for seed in range(row.size):
+            particle = initial.copy()
+            strategy.random_generator = np.random.default_rng(seed)
+            strategy.step(particle, 298.15, 101325.0, 0.75, algorithm_mode=mode)
+            counts = particle.population[0]
+            masses = particle.masses[0]
+            np.testing.assert_allclose(
+                counts @ masses, inventory, rtol=3e-14, atol=0
+            )
+            assert counts @ particle.charge[0] == 30
+            row[seed] = np.count_nonzero(
+                (masses[:, 1] > 0) & (masses[:, 2] > 0)
+            )
+    difference = mixed[0] - mixed[1]
+    assert abs(difference.mean()) <= 5 * difference.std(ddof=1) / np.sqrt(
+        difference.size
+    )
+
+
+def test_rare_cross_rate_even_if_not_drawn(mode, budgets):
+    """One of 100 donors has a positive rate, away from both old endpoints."""
+    # Only the cross-cell corner (2, 3) has nonzero K. At (1.5, 2.5)
+    # bilinear interpolation gives K=0.025, requiring ceil(100*0.025).
+    kernel = np.zeros((3, 3))
+    kernel[1, 2] = kernel[2, 1] = 0.1
+    method.get_particle_resolved_coagulation_step(
+        np.array([1.0] * 99 + [1.5, 2.5]),
+        kernel,
+        np.array([1.0, 2.0, 3.0]),
+        1.0,
+        1.0,
+        np.random.default_rng(7),
+        algorithm_mode=mode,
+    )
+    assert len(budgets) == 1
+    events, tests, probabilities = budgets[0]
+    assert (events, tests) == (100, 3)
+    np.testing.assert_array_equal(probabilities, np.zeros(3))
+
+
+def test_distinct_same_bin_extrema(mode, budgets):
+    """The biggest slot can pair with the second biggest, never itself."""
+    grid = np.array([1.0, 2.0])
+    # K(x,y) = 20(x-1)(y-1). The sole slot at 2 would exceed the
+    # 30-trial cap paired with itself. Its largest partner gives K=10.
+    method.get_particle_resolved_coagulation_step(
+        np.array([1.5, 2.0, 1.0]),
+        np.array([[0.0, 0.0], [0.0, 20.0]]),
+        grid,
+        1.0,
+        1.0,
+        np.random.default_rng(9),
+        algorithm_mode=mode,
+    )
+    events, tests, probabilities = budgets[0]
+    assert (events, tests) == (3, 30)
+    assert np.max(probabilities) == 1
+
+
+def test_excess_cross_trials_reject_before_first_draw(mode):
+    """A later pair needs 21 trials, one more than the two-slot bin allows."""
+    rng = np.random.default_rng(99)
+    before = rng.bit_generator.state
+    kernel = np.full((3, 3), 0.1)
+    # Keep the first representable rate over the limit with float32 controls.
+    kernel[1, 2] = kernel[2, 1] = np.nextafter(5.0, 6.0)
+    with pytest.raises(ValueError, match="smaller timestep"):
+        method.get_particle_resolved_coagulation_step(
+            np.array([1.0, 2.0, 3.0, 3.0]),
+            kernel,
+            np.array([1.0, 2.0, 3.0]),
+            np.float32(1),
+            np.float32(1),
+            rng,
+            algorithm_mode=mode,
+        )
+    assert rng.bit_generator.state == before
+
+
+@pytest.mark.parametrize("nodes", [1, 2])
+def test_neutral_unit_probability_and_replay(mode, budgets, nodes):
+    """A constant neutral rate at ten equal radii gives seven unit trials."""
+    grid = np.arange(1.0, nodes + 1.0)
+    rate = 6.73010920545228e-13
+    volume = 1e-15
+    # Dividing by (7 * volume) instead of volume first rounds p above 1.
+    duration = 7 * volume / (45 * rate)
+    draws = []
+    for _ in range(2):
+        rng = np.random.default_rng(37)
+        pairs = method.get_particle_resolved_coagulation_step(
+            np.ones(10),
+            np.full((nodes, nodes), rate),
+            grid,
+            volume,
+            duration,
+            rng,
+            algorithm_mode=mode,
+        )
+        events, tests, probabilities = budgets[-1]
+        assert (events, tests) == (45, 7)
+        np.testing.assert_array_equal(probabilities, np.ones(7))
+        draws.append((pairs, rng.bit_generator.state))
+    np.testing.assert_array_equal(draws[0][0], draws[1][0])
+    assert draws[0][1] == draws[1][1]
+
+
+def test_binned_probability_guard():
+    """Correct only roundoff at unity and expose any real trial deficit."""
+    calculate = method._calculate_probabilities
+    assert calculate(np.nextafter(1.0, 2.0), 1, 1, 1, 1, binned=True) == 1
+    with pytest.raises(ValueError, match="sampling bound"):
+        calculate(1.01, 1, 1, 1, 1, binned=True)
+
+
+def test_binned_extrema_match_all_distinct_pairs(monkeypatch):
+    """Compare bounded work against an exhaustive asymmetric bilinear law."""
+    monkeypatch.setattr(method, "DEFAULT_TILE_SIZE", 2)
+    grid = np.array([1.0, 2.0, 3.0, 4.0])
+    radii = np.array([0.5, 1, 1.25, 1.75, 2, 2.5, 2.5, 3, 3.5, 4, 5])
+    members = {0: np.arange(5), 1: np.arange(5, 8), 2: np.arange(8, 11)}
+    groups = [(i, j) for i in members for j in members if i <= j]
+
+    def law(x, y):
+        return 10 - 2 * x - y + 0.75 * x * y
+
+    def evaluate(x, y):
+        assert x.size == y.size <= 6 * 2
+        assert np.all((x >= 1) & (y <= 4))
+        return law(x, y)
+
+    bounds = method._binned_bounds(
+        members, groups, radii, grid, evaluate, 0.01, 1.0
+    )
+    for lo, hi in groups:
+        eligible = [
+            law(radii[i], radii[j])
+            for i in members[lo]
+            for j in members[hi]
+            if i != j and 1 <= radii[i] <= 4 and 1 <= radii[j] <= 4
+        ]
+        assert bounds[lo, hi] == max(eligible)
