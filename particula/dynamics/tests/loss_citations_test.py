@@ -161,6 +161,30 @@ def test_preflight_and_electric_models_do_not_claim_standalone_queries():
 
 
 @pytest.mark.parametrize(
+    "geometry, dimensions",
+    [
+        ("spherical", {"chamber_radius": 0.5}),
+        ("rectangular", {"chamber_dimensions": (1.0, 0.5, 0.8)}),
+    ],
+)
+def test_image_warning_does_not_credit_nested_transport(geometry, dimensions):
+    """The thermal diagnostic leaves the rate and citation boundary intact."""
+    args = (1e-3, 2e-9 * np.cbrt(2.0), 1000.0, 1e6, 2.0, 298.15, 101325.0)
+    with pytest.warns(RuntimeWarning, match="image.*thermal flux"):
+        plain = dynamics.get_charged_wall_loss_rate(
+            *args, geometry, **dimensions
+        )
+    with citations.collect() as run:
+        with pytest.warns(RuntimeWarning, match="image.*thermal flux"):
+            captured = dynamics.get_charged_wall_loss_rate(
+                *args, geometry, **dimensions
+            )
+    assert np.isfinite(plain) and plain < 0
+    assert captured == plain
+    assert not run.cite().snapshots()
+
+
+@pytest.mark.parametrize(
     "query, dimensions, scope",
     [
         (

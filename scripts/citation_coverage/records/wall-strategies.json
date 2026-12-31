@@ -10,7 +10,7 @@
     "from particula._citation_guard import unqualified",
     "from particula.dynamics._settling import SettlingShape",
     "from particula.dynamics.mass_mobility import MassMobility, MobilityStrategy",
-    "from particula.dynamics.properties.wall_loss_coefficient import _absorbing_face_velocities, _curved_film_speed, get_cylindrical_wall_loss_coefficient, get_rectangle_wall_loss_coefficient, get_rectangle_wall_loss_coefficient_via_system_state, get_spherical_wall_loss_coefficient_via_system_state",
+    "from particula.dynamics.properties.wall_loss_coefficient import _absorbing_face_velocities, _curved_film_speed, get_cylindrical_wall_loss_coefficient, get_rectangle_wall_loss_coefficient, get_rectangle_wall_loss_coefficient_via_system_state, get_spherical_wall_loss_coefficient, get_spherical_wall_loss_coefficient_via_system_state",
     "from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity",
     "from particula.particles.particle_data import ParticleData",
     "from particula.particles.properties.coulomb_enhancement import _unobserved_potential",
@@ -19,7 +19,8 @@
     "from particula.util.constants import BOLTZMANN_CONSTANT, ELEMENTARY_CHARGE_VALUE",
     "from particula.util.validate_inputs import validate_inputs",
     "from typing import Callable, Tuple, Union, cast",
-    "import numpy as np"
+    "import numpy as np",
+    "import warnings"
   ],
   "symbols": {
     "<module>": {
@@ -220,33 +221,34 @@
         "np.min": {"status": "reviewed", "reason": "NumPy min for local array arithmetic or validation."}
       }
     },
-    "ChargedWallLossStrategy._neutral_coefficient": {
+    "ChargedWallLossStrategy._neutral_transport": {
       "decisions": [
-        {"branch": "sphere", "status": "mapped", "reason": "Compute the neutral spherical baseline before electric terms.", "scope": "wall.spherical"},
-        {"branch": "box", "status": "mapped", "reason": "Compute the neutral rectangular baseline before electric terms.", "scope": "wall.rectangular"}
+        {"branch": "sphere", "status": "mapped", "reason": "Return the spherical baseline and Brownian diffusivity. The charged strategy suppresses direct query attribution.", "scope": "wall.spherical"},
+        {"branch": "box", "status": "mapped", "reason": "Return the rectangular baseline and Brownian diffusivity. The charged strategy suppresses direct query attribution.", "scope": "wall.rectangular"}
       ],
       "calls": {
         "cast": {"status": "reviewed", "reason": "Inspect the admitted inputs and available operations."},
-        "float": {"status": "reviewed", "reason": "Local conversion, iteration or delegation."},
-        "get_rectangle_wall_loss_coefficient_via_system_state": {"status": "reviewed", "reason": "Rectangular opposing-face coefficient including floor and ceiling."},
-        "get_spherical_wall_loss_coefficient_via_system_state": {"status": "reviewed", "reason": "Spherical Debye coefficient including projected-area settling."},
+        "get_diffusion_coefficient_via_system_state": {"status": "reviewed", "reason": "Use the same slip-corrected Brownian diffusivity for the neutral baseline and the thermal flux diagnostic."},
+        "get_particle_settling_velocity_via_system_state": {"status": "reviewed", "reason": "Supply shape-adjusted Stokes settling to the neutral baseline only."},
+        "get_rectangle_wall_loss_coefficient": {"status": "reviewed", "reason": "Rectangular opposing-face coefficient including floor and ceiling."},
+        "get_spherical_wall_loss_coefficient": {"status": "reviewed", "reason": "Spherical Debye coefficient including projected-area settling."},
         "np.asarray": {"status": "reviewed", "reason": "NumPy asarray for local array arithmetic or validation."}
       }
     },
     "ChargedWallLossStrategy._electrostatic_factor": {
       "decisions": [
-        {"branch": "image enhancement", "status": "pending", "reason": "Use unity for zero charge. Otherwise exponentiate the capped absolute diagonal of the pair potential, even with zero wall potential. The pair energy alone does not justify this image model.", "scope": "wall.charged"}
+        {"branch": "image enhancement", "status": "pending", "reason": "Use unity for zero charge. Otherwise exponentiate the capped absolute self-pair potential from the scalar or matrix diagonal, even with zero wall potential. The pair energy alone does not justify this image model.", "scope": "wall.charged"}
       ],
       "calls": {
-        "_unobserved_potential": {"status": "reviewed", "reason": "Extract self-pair energy for the empirical image enhancement. No automatic pair-collision credit."},
+        "_unobserved_potential": {"status": "reviewed", "reason": "Evaluate the scalar self-pair or the pair matrix without crediting a collision model."},
         "np.abs": {"status": "reviewed", "reason": "NumPy abs for local array arithmetic or validation."},
         "np.any": {"status": "reviewed", "reason": "NumPy any for local array arithmetic or validation."},
         "np.asarray": {"status": "reviewed", "reason": "NumPy asarray for local array arithmetic or validation."},
-        "np.clip": {"status": "reviewed", "reason": "NumPy clip for local array arithmetic or validation."},
         "np.exp": {"status": "reviewed", "reason": "NumPy exp for local array arithmetic or validation."},
+        "np.minimum": {"status": "reviewed", "reason": "Cap the absolute exponent at 50 for numerical reasons. This cap provides no physical qualification."},
         "np.ones_like": {"status": "reviewed", "reason": "NumPy ones_like for local array arithmetic or validation."},
         "np.where": {"status": "reviewed", "reason": "NumPy where for local array arithmetic or validation."},
-        "phi_raw.diagonal": {"status": "reviewed", "reason": "Extract self-pair energy for the empirical image enhancement. No automatic pair-collision credit."}
+        "phi_raw.diagonal": {"status": "reviewed", "reason": "Select self-pair energies from the matrix for the heuristic multiplier."}
       }
     },
     "ChargedWallLossStrategy._resolve_electric_field": {
@@ -299,21 +301,23 @@
       ],
       "calls": {
         "np.zeros_like": {"status": "reviewed", "reason": "NumPy zeros_like for local array arithmetic or validation."},
-        "self._combine_coefficients": {"status": "reviewed", "reason": "Clip the sum of enhanced neutral loss and signed drift."},
-        "self._drift_term": {"status": "reviewed", "reason": "Evaluate signed no-slip drift when both particle charge and effective field contribute."},
-        "self._electrostatic_factor": {"status": "reviewed", "reason": "Extract self-pair energy for the empirical image enhancement. No automatic pair-collision credit."},
-        "self._neutral_coefficient": {"status": "reviewed", "reason": "Dispatch to the spherical or rectangular baseline."}
+        "self.compute_coefficient_from_arrays": {"status": "reviewed", "reason": "Pass explicit zero charges to recover the neutral baseline without independent query credit."}
       }
     },
     "ChargedWallLossStrategy.compute_coefficient_from_arrays": {
       "decisions": [
-        {"branch": "explicit charge", "status": "pending", "reason": "Combine the neutral geometry with image enhancement and signed drift. The charge-free limit recovers the baseline.", "scope": "wall.charged"}
+        {"branch": "explicit charge", "status": "pending", "reason": "Combine the neutral geometry with image enhancement and signed drift. The charge-free limit recovers the baseline.", "scope": "wall.charged"},
+        {"branch": "thermal flux warning", "status": "no-independent-claim", "reason": "Compare enhanced diffusion alone with one-sided Maxwellian impingement. The diagnostic leaves the coefficient unchanged and supplies no evidence for the image multiplier."}
       ],
       "calls": {
+        "np.any": {"status": "reviewed", "reason": "Check for enhancement and for any evaluated lane above the thermal benchmark."},
+        "np.asarray": {"status": "reviewed", "reason": "Use double precision radii to compute individual particle masses."},
+        "np.sqrt": {"status": "reviewed", "reason": "Evaluate the diffusion-only film speed and mass-scaled thermal flux comparison."},
         "self._combine_coefficients": {"status": "reviewed", "reason": "Clip the sum of enhanced neutral loss and signed drift."},
         "self._drift_term": {"status": "reviewed", "reason": "Evaluate signed no-slip drift when both particle charge and effective field contribute."},
-        "self._electrostatic_factor": {"status": "reviewed", "reason": "Extract self-pair energy for the empirical image enhancement. No automatic pair-collision credit."},
-        "self._neutral_coefficient": {"status": "reviewed", "reason": "Dispatch to the spherical or rectangular baseline."}
+        "self._electrostatic_factor": {"status": "reviewed", "reason": "Apply the heuristic self-pair multiplier without automatic pair-collision credit."},
+        "self._neutral_transport": {"status": "reviewed", "reason": "Obtain the neutral coefficient and diffusivity with nested citation capture suppressed."},
+        "warnings.warn": {"status": "reviewed", "reason": "Flag extreme enhancement before adding drift. A warning does not identify a deposition model."}
       }
     },
     "ChargedWallLossStrategy.step": {

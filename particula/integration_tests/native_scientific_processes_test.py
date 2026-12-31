@@ -30,9 +30,15 @@ from particula.gas.vapor_pressure_strategies import (
 from particula.particles import (
     ParticleDataBuilder,
     create_resolved_particle_data,
+    get_diffusion_coefficient_via_system_state,
 )
 from particula.particles.activity_strategies import ActivityIdealMass
 from particula.particles.surface_strategies import SurfaceStrategyVolume
+from particula.util.constants import (
+    BOLTZMANN_CONSTANT,
+    ELECTRIC_PERMITTIVITY,
+    ELEMENTARY_CHARGE_VALUE,
+)
 
 CONDENSATION = [
     CondensationIsothermal,
@@ -132,11 +138,30 @@ def _condense(aerosol, strategy_type):
         npt.assert_allclose(strategy.last_latent_heat_energy, gain.sum() * 2e6)
 
 
+def _expect_image_warning(particle):
+    """Check the thermal benchmark for the actual coagulation products."""
+    active = particle.population[0] > 0
+    mass = particle.masses[0, active].sum(axis=1)
+    radius = particle.radii[0, active]
+    charge = particle.charge[0, active] * ELEMENTARY_CHARGE_VALUE
+    energy = BOLTZMANN_CONSTANT * 298.15
+    diffusion = get_diffusion_coefficient_via_system_state(
+        radius, 298.15, 101325.0
+    )
+    film = 2 * np.sqrt(1e-3 * diffusion) / np.pi
+    thermal = np.sqrt(energy / (2 * np.pi * mass))
+    exponent = charge**2 / (8 * np.pi * ELECTRIC_PERMITTIVITY * radius * energy)
+    return np.any(
+        (charge != 0) & (np.minimum(exponent, 50) > np.log(thermal / film))
+    )
+
+
+@pytest.mark.parametrize("coagulation_seed", [0, 123])
 @pytest.mark.parametrize("volume", [0.25, 1.0, 4.0])
 @pytest.mark.parametrize("weight", [0.25, 1.0, 4.0])
 @pytest.mark.parametrize("strategy_type", CONDENSATION)
 def test_resolved_native_aggregate_through_three_processes(
-    volume, weight, strategy_type
+    volume, weight, strategy_type, coagulation_seed
 ):
     """Actual selection conserves mapped species before an explicit wall sink."""
     masses = np.tile([[2e-18, 3e-18], [5e-18, 7e-18]], (8, 1))
@@ -164,7 +189,7 @@ def test_resolved_native_aggregate_through_three_processes(
     mass_before = _inventory(particle)
     charge_before = np.dot(particle.charge[0], particle.population[0])
     coagulation = BrownianCoagulationStrategy("particle_resolved")
-    coagulation.random_generator = np.random.default_rng(123)
+    coagulation.random_generator = np.random.default_rng(coagulation_seed)
     assert (
         coagulation.step(particle, 298.15, 101325.0, 1e18 * volume / weight)
         is particle
@@ -184,11 +209,10 @@ def test_resolved_native_aggregate_through_three_processes(
         distribution_type="particle_resolved",
     )
     wall.random_generator = np.random.default_rng(456)
-    # The staggered fixture produces a highly charged aggregate. This
-    # checks sink accounting even when the loss estimate is suspect.
+    # The stochastic selection can leave different charges at the wall.
     with (
         pytest.warns(RuntimeWarning, match="image.*thermal flux")
-        if strategy_type is CondensationIsothermalStaggered
+        if _expect_image_warning(particle)
         else nullcontext()
     ):
         assert wall.step(particle, 298.15, 101325.0, 1e30) is particle
