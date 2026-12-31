@@ -379,6 +379,26 @@ def test_exact_count_boundary(device):
     _check_rare_donor(device, prefix, 0.25, tail, [0.25, 0])
 
 
+@pytest.mark.parametrize(
+    "offset,small",
+    [
+        (0, [6.75, 2.0**-51]),
+        (0, [6.75]),
+        (8, [5.75, 1 - 2.0**-52]),
+        (8, [6.75]),
+    ],
+)
+def test_count_midpoint(device, offset, small):
+    """A residual below one ULP of the correction can break a count tie."""
+    large = 2**55 + offset
+    prefix = [large, 1]
+    tail = small + [large]
+    total = sum(map(Fraction, prefix + [0.25] + tail))
+    count = float(total / 2)
+    expected = [0.25, 0] if count > large else [0, 0.25]
+    _check_rare_donor(device, prefix, 0.25, tail, expected, count=count)
+
+
 def test_residual_precision_at_boundary(device):
     """A term smaller than the spacing at one puts the donor in stratum two."""
     q = 2**55
@@ -405,7 +425,7 @@ def _boundary_pulse(weights, tags, survivors):
     return state, process
 
 
-def _check_rare_donor(device, prefix, rare, tail, expected):
+def _check_rare_donor(device, prefix, rare, tail, expected, count=2**55):
     """Track the rare species, its charge and its label in every survivor."""
     weights = prefix + [rare] + tail
     origins = np.array([0] * len(prefix) + [1] + [2] * len(tail))
@@ -417,7 +437,7 @@ def _check_rare_donor(device, prefix, rare, tail, expected):
     result = _advance(state, process, device)
     p = result.particles
     counts = p.population[0, :survivors]
-    np.testing.assert_array_equal(counts, 2**55)
+    np.testing.assert_array_equal(counts, count)
     np.testing.assert_array_equal(
         counts * p.masses[0, :survivors, 1] / scale[1], expected
     )
@@ -426,6 +446,47 @@ def _check_rare_donor(device, prefix, rare, tail, expected):
     )
     np.testing.assert_array_equal(
         counts * result.fields["lab.net"][0, :survivors], expected
+    )
+
+
+def test_empty_last_target_with_fields(device):
+    """Six minimum counts round to two per target and leave the fourth empty."""
+    weights = [np.finfo(float).smallest_subnormal] * 6
+    state, process = _boundary_pulse(weights, [0] * 6, survivors=4)
+    state.particles.masses[0] = [1, 0, 0]
+    _assert_atomic_rejection(state, process, device)
+
+
+def test_charge_partial_sum_overflow(device):
+    """A finite local mean can have an unrepresentable partial sum."""
+    state, process = _boundary_pulse([1] * 6, [0] * 6, 2)
+    state.particles.masses[0] *= np.arange(1, 7)[:, None]
+    state.particles.charge[0] = [-1e308, 0, 0, 1e308, 1e308, -1e308]
+    result = _advance(state, process, device)
+    np.testing.assert_array_equal(result.particles.population[0, :2], 3)
+    np.testing.assert_array_equal(
+        result.particles.charge[0, :2], [-1e308 / 3, 1e308 / 3]
+    )
+
+
+@pytest.mark.parametrize("d", [2.0**-27, 2.0**-52])
+def test_cancelling_charge_products(device, d):
+    """Opposite local product residuals matter even with a neutral box."""
+    weights = [1 - d, 1, d] * 2
+    charges = [1 + d, -1, 0, -1 - d, 1, 0]
+    state, process = _boundary_pulse(weights, charges, 2)
+    state.particles.masses[0] *= np.arange(1, 7)[:, None]
+    state.particles.charge[0] = charges
+    result = _advance(state, process, device)
+    # Each interval covers three whole donors. (1-d)(1+d) - 1 = -d².
+    counts = result.particles.population[0, :2]
+    np.testing.assert_array_equal(counts, 2)
+    expected = [-d * d, d * d]
+    np.testing.assert_array_equal(
+        counts * result.fields["lab.net"][0, :2], expected
+    )
+    np.testing.assert_array_equal(
+        counts * result.particles.charge[0, :2], expected
     )
 
 
