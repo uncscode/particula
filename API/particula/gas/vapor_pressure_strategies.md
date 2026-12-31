@@ -20,7 +20,7 @@ All units are in base SI units (kg, m, s).
 _CLAUSIUS_HELPER = get_clausius_clapeyron_vapor_pressure
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L743-L743)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L749-L749)
 
 ## particula.gas.vapor_pressure_strategies._CLAUSIUS_METHOD
 
@@ -30,7 +30,7 @@ _CLAUSIUS_HELPER = get_clausius_clapeyron_vapor_pressure
 _CLAUSIUS_METHOD = ClausiusClapeyronStrategy.pure_vapor_pressure
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L742-L742)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L748-L748)
 
 ## particula.gas.vapor_pressure_strategies._LIQUID_METHOD
 
@@ -40,7 +40,7 @@ _CLAUSIUS_METHOD = ClausiusClapeyronStrategy.pure_vapor_pressure
 _LIQUID_METHOD = ArblasterLiquidVaporPressureStrategy.pure_vapor_pressure
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L741-L741)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L747-L747)
 
 ## particula.gas.vapor_pressure_strategies._hybrid_dispatch
 
@@ -1079,7 +1079,7 @@ boiling point. A logistic weight provides a smooth changeover.
 Methods:
 - pure_vapor_pressure: Compute the blended vapor pressure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L669-L738)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L669-L744)
 
 ### particula.gas.vapor_pressure_strategies.LiquidClausiusHybridStrategy.boiling_point
 
@@ -1166,7 +1166,7 @@ Smoothly combine liquid and Clausius–Clapeyron approaches.
 vp = strategy.pure_vapor_pressure(boiling_point + 50.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L708-L738)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/vapor_pressure_strategies.py#L708-L744)
 
 ### particula.gas.vapor_pressure_strategies.LiquidClausiusHybridStrategy.concentration
 

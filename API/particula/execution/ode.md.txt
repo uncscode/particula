@@ -60,7 +60,7 @@ A failed call preserves the last accepted state/time, but retains work
 counters. Earlier accepted steps are never rolled back. Output/restart
 orchestration observes this owner only between successful step() calls.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L123-L481)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L123-L483)
 
 ### particula.execution.ode.AdaptiveSolver._fsal
 
@@ -317,7 +317,7 @@ Combine the accepted state and trial increment before stage four.
 *method*
 
 ```python
-def _ros2(t, y, h)
+def _ros2(t, y, h, *, end=None)
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L352-L360)
@@ -368,7 +368,7 @@ def _tolerance(value, shape, name, positive)
 def _trial(h, end)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L405-L413)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L405-L415)
 
 ### particula.execution.ode.AdaptiveSolver.step
 
@@ -384,7 +384,7 @@ At an already reached bound this is a no-op. Only explicit domain
 failures are retried; configuration errors and callback bugs propagate.
 Repeated rejection or unrepresentable time advance raises RuntimeError.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L415-L481)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L417-L483)
 
 ## particula.execution.ode.ODEProblem
 

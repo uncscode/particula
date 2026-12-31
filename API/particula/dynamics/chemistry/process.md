@@ -1243,7 +1243,7 @@ Inherited from: `particula.execution.ode.AdaptiveSolver`
 *method*
 
 ```python
-def _ros2(t, y, h)
+def _ros2(t, y, h, *, end=None)
 ```
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
@@ -1304,7 +1304,7 @@ def _trial(h, end)
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L405-L413)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L405-L415)
 
 ## particula.dynamics.chemistry.process._GasBoxSolver
 
@@ -1641,7 +1641,7 @@ Inherited from: `particula.execution.ode.AdaptiveSolver`
 *method*
 
 ```python
-def _ros2(t, y, h)
+def _ros2(t, y, h, *, end=None)
 ```
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
@@ -1702,7 +1702,7 @@ def _trial(h, end)
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L405-L413)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L405-L415)
 
 ## particula.dynamics.chemistry.process._NetworkSolver
 
@@ -2041,7 +2041,7 @@ Inherited from: `particula.execution.ode.AdaptiveSolver`
 *method*
 
 ```python
-def _ros2(t, y, h)
+def _ros2(t, y, h, *, end=None)
 ```
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
@@ -2102,7 +2102,7 @@ def _trial(h, end)
 
 Inherited from: `particula.execution.ode.AdaptiveSolver`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L405-L413)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L405-L415)
 
 ## particula.dynamics.chemistry.process._advance
 
