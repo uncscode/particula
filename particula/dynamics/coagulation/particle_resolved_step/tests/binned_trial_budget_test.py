@@ -206,13 +206,135 @@ def test_binned_extrema_match_all_distinct_pairs(monkeypatch):
         return law(x, y)
 
     bounds = method._binned_bounds(
-        members, groups, radii, grid, evaluate, 0.01, 1.0
+        members,
+        groups,
+        radii,
+        grid,
+        law(grid[:, None], grid),
+        evaluate,
+        0.01,
+        1.0,
     )
-    for lo, hi in groups:
+    for (lo, hi), bound in zip(groups, bounds, strict=True):
         eligible = [
             law(radii[i], radii[j])
             for i in members[lo]
             for j in members[hi]
             if i != j and 1 <= radii[i] <= 4 and 1 <= radii[j] <= 4
         ]
-        assert bounds[lo, hi] == max(eligible)
+        assert bound == max(eligible)
+
+
+@pytest.mark.parametrize("duration", [1.0, 2.0**1020])
+def test_subnormal_interior_rate_sets_budget(mode, budgets, duration):
+    """Intermediate rounding can raise an interior rate from 3u to 4u."""
+    unit = np.finfo(float).smallest_subnormal
+    scale = 2.0**-24
+    grid = np.array([1.0, 2.0]) * scale
+    radii = np.arange(1.0, 2.0, 1 / 32) * scale
+    kernel = np.array([[1.0, 3.0], [3.0, 3.0]]) * unit
+    seed = 43 if mode == "optimized" else 46
+    method.get_particle_resolved_coagulation_step(
+        radii,
+        kernel,
+        grid,
+        3 * unit * 496 * duration,
+        duration,
+        np.random.default_rng(seed),
+        algorithm_mode=mode,
+    )
+    # All 496 distinct pairs fit into two trials at the computed maximum.
+    assert budgets[0][:2] == (496, 2)
+    assert np.max(budgets[0][2]) <= 2 / 3
+
+
+def test_subnormal_interior_exceeds_work_limit(mode, monkeypatch):
+    """At 5u m³, 3u gives 298 trials but 4u needs 397, above 320."""
+    monkeypatch.setattr(method, "DEFAULT_TILE_SIZE", 7)
+    unit = np.finfo(float).smallest_subnormal
+    rng = np.random.default_rng(1)
+    before = rng.bit_generator.state
+    with pytest.raises(ValueError, match="smaller timestep"):
+        method.get_particle_resolved_coagulation_step(
+            np.arange(1.0, 2.0, 1 / 32),
+            unit * np.array([[1.0, 3.0], [3.0, 3.0]]),
+            np.array([1.0, 2.0]),
+            5 * unit,
+            1.0,
+            rng,
+            algorithm_mode=mode,
+        )
+    assert rng.bit_generator.state == before
+
+
+@pytest.mark.parametrize(
+    "grid, radii, rate",
+    [
+        ([1e-7, 2e-7], [1.02e-7, 1.0099999999999999e-7], 1e-15),
+        ([1.0, 2.0], [1.01, 1.005], 0.01),
+    ],
+)
+def test_flat_cell_exact_work_limit(mode, budgets, grid, radii, rate):
+    """A constant cell must retain its rate at and just above the work cap."""
+    rng = np.random.default_rng(9)
+
+    def sample(duration):
+        return method.get_particle_resolved_coagulation_step(
+            np.array(radii),
+            np.full((2, 2), rate),
+            np.array(grid),
+            rate,
+            duration,
+            rng,
+            algorithm_mode=mode,
+        )
+
+    before = rng.bit_generator.state
+    with pytest.raises(ValueError, match="smaller timestep"):
+        sample(np.nextafter(20.0, np.inf))
+    assert rng.bit_generator.state == before
+    sample(20.0)
+    events, tests, probabilities = budgets[0]
+    assert (events, tests) == (1, 20)
+    np.testing.assert_array_equal(probabilities, np.ones(20))
+
+
+def test_underflow_can_hide_a_positive_interior_behind_zero_endpoints():
+    """At x=1.5 two rounded 1.5u terms give 4u, then 0.15*4u gives u."""
+    unit = np.finfo(float).smallest_subnormal
+    kernel = np.zeros((3, 3))
+    kernel[:2, 2] = kernel[2, :2] = 3 * unit
+    grid = np.arange(1.0, 4.0)
+    radii = np.array([1.0, 1.5, 2.0, 2.15])
+    _, interpolate = method._make_bilinear_interpolator(kernel, grid)
+    bounds = method._binned_bounds(
+        {0: np.arange(3), 1: np.array([3])},
+        [(0, 1)],
+        radii,
+        grid,
+        kernel,
+        interpolate,
+        1.0,
+        1.0,
+    )
+    np.testing.assert_array_equal(bounds, [unit])
+
+
+def test_exact_zero_support_needs_no_pair_scan(mode, monkeypatch):
+    """A positive self-rate alone cannot trigger a scan or consume draws."""
+
+    def forbidden(*args):
+        pytest.fail("ordinary zero and excluded self-rates need no scan")
+
+    monkeypatch.setattr(method, "_tiled_maximum", forbidden)
+    grid = np.array([1.0, 2.0, 3.0])
+    radii = np.repeat(grid, [1, 2000, 2000])
+    kernel = np.zeros((3, 3))
+    kernel[0, 0] = 1.0
+    rng = np.random.default_rng(8)
+    before = rng.bit_generator.state
+    pairs = method.get_particle_resolved_coagulation_step(
+        radii, kernel, grid, 1.0, 1.0, rng, algorithm_mode=mode
+    )
+    assert not pairs.size
+    assert rng.bit_generator.state == before
