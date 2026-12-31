@@ -78,6 +78,17 @@
         "np.isfinite": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."}
       }
     },
+    "debit_gas": {
+      "decisions": [
+        {"branch": "gas rounding", "reason": "Recover subtraction roundoff for each mapped vapor and carry it through the current call's accepted substeps.", "scope": "condensation.inventory", "status": "pending"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject nonfinite gas before publication."},
+        "np.all": {"status": "reviewed", "reason": "Check every staged lane."},
+        "np.isfinite": {"status": "reviewed", "reason": "Check corrected concentrations."},
+        "np.maximum": {"status": "reviewed", "reason": "Keep depleted reservoirs nonnegative."}
+      }
+    },
     "_finalize_species": {
       "decisions": [
         {"branch": "inventory", "reason": "Clip losses to the donor, share available vapor, then debit representable gains using physical weights. A fixed reservoir retains its vapor concentration.", "scope": "condensation.inventory", "status": "pending"}

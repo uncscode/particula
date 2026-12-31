@@ -1339,6 +1339,18 @@ already includes slot multiplicity or radius-PDF quadrature. Multiplying it
 by population again would count the same particles twice. If the workflow
 also removes particles by wall loss, perform this check before that removal.
 
+A small transfer may be less than half the spacing between adjacent
+floating-point gas concentrations. Within one CPU `MassCondensation.execute`
+call, the built-in strategies carry the gas rounding error for each box and
+vapor across substeps. The next substep uses the corrected concentration.
+For a check near this limit, subtract the realized particle gain per unit
+volume from the initial gas concentration once and compare the result to
+the final concentration at the precision of the gas storage.
+
+Each new call starts from the supplied state. Separate calls can still lose
+individually unrepresentable changes. With `update_gases=False`, the gas
+stays prescribed and the external reservoir supplies or receives the transfer.
+
 ## See Also
 
 - [Wall loss strategy system](wall-loss.md)
