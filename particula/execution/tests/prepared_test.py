@@ -457,7 +457,7 @@ def nucleation_case(*, resampling=False):
     initial.gas.concentration[0, 2] = 8 * 0.2 / AVOGADRO_NUMBER
     initial.gas.concentration[0, 1] = 32 * 0.1 / AVOGADRO_NUMBER
     initial.particles.population[0, 0] = 1
-    process = runnable(initial, config)
+    process = runnable(initial, config, prescribed_saturation=True)
     process.source_config = replace(
         process.source_config,
         strategy=replace(process.source_config.strategy, coefficient=0.25),

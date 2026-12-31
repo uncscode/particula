@@ -547,13 +547,19 @@ def _check_fixed_strategy(strategy):
 
 
 def _validate_gas_writer(aerosol):
-    """Check original gas write ownership before detaching solver inputs.
+    """Require independent statistical gas storage before detaching inputs."""
+    _validate_statistical_writer(aerosol, "gas.concentration")
+
+
+def _validate_statistical_writer(aerosol, writer):
+    """Check original write ownership before detaching solver inputs.
 
     Args:
         aerosol: Caller-owned statistical boxes, gas and environment.
+        writer: Destination field in the gas or environment.
 
     Raises:
-        ValueError: The gas writer overlaps itself or other state, or is
+        ValueError: The writer overlaps itself or other state, or is
             read-only.
     """
     from particula._array_validation import validate_writable_arrays
@@ -567,7 +573,7 @@ def _validate_gas_writer(aerosol):
         for key, value in (*vars(box).items(), *box.packet.items()):
             if isinstance(value, np.ndarray):
                 fields[f"box.{index}.{key}"] = value
-    validate_writable_arrays(fields, ("gas.concentration",))
+    validate_writable_arrays(fields, (writer,))
 
 
 def _staggered_nodes_coincide(process, layout, particles):

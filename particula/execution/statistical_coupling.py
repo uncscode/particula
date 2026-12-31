@@ -24,6 +24,10 @@ from particula.dynamics.particle_process import (
     WallLoss,
 )
 from particula.dynamics.statistical_loss import _attenuate, validate_process
+from particula.execution._nucleation_saturation import (
+    nucleation_provider,
+    refresh_saturation,
+)
 from particula.execution.cpu_configuration import NATIVE_PROCESSES
 from particula.particles.statistical_archive import (
     _pack_statistical_state,
@@ -91,6 +95,7 @@ def _validate_leaf(process, state):
             state.gas,
             state.environment,
             domain_only=True,
+            defer_saturation=not process.prescribed_saturation,
         )
 
 
@@ -100,6 +105,7 @@ def _validate_saturation(processes, refresh_available):
         validate_saturation_dependencies,
     )
 
+    nucleation_provider(processes, prepared=refresh_available)
     if refresh_available:
         return
     chemistry = [
@@ -107,15 +113,9 @@ def _validate_saturation(processes, refresh_available):
         for process in processes
         if type(process) in (GasChemistry, StatisticalChemistry)
     ]
-    gated = any(
-        type(process) is Nucleation
-        and process.source_config.strategy.validity_domain.saturation
-        is not None
-        for process in processes
-    )
     validate_saturation_dependencies(
         chemistry,
-        native_reader=gated,
+        native_reader=False,
         native_writer=any(
             type(process) in (Dilution, Nucleation) for process in processes
         ),
@@ -275,7 +275,9 @@ class StatisticalCoupling:
         self._retain_chemistry_ranks(particles, processes)
         clocks = tuple(box.clock for box in particles.boxes)
         ions = self.ions
+        provider = nucleation_provider(processes)
         for process in processes:
+            refresh_saturation(state, provider, process)
             options = {} if type(process) is Dilution else {"time": time}
             if (
                 process.execute(state, duration, context=context, **options)
@@ -291,6 +293,7 @@ class StatisticalCoupling:
                         ions.counts, validate_process(process) * duration
                     ),
                 )
+        refresh_saturation(state, provider)
         if self.kinetics is not None:
             ions = advance_statistical_ions(
                 state, ions, duration, **vars(self.kinetics)

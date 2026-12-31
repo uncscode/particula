@@ -356,6 +356,7 @@ class StatisticalPipeline:
             gas,
             environment,
             domain_only=True,
+            defer_saturation=owner._refresh is not None,
         )
 
 

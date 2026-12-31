@@ -182,7 +182,7 @@ def test_activated_source(device, tmp_path):
     from particula.particles import StatisticalParticleData
 
     state, config = fixture(capacity=8)
-    source = runnable(state, config)
+    source = runnable(state, config, prescribed_saturation=True)
     resolved = state.particles
     resolved.population[:] = 0
     resolved.masses[:] = 0

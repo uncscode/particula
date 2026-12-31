@@ -37,7 +37,12 @@ def _source_loss_plan(process, gas, n_boxes):
     ):
         raise ValueError("algorithm_mode must be 'optimized' or 'reference'")
     if type(process) is Nucleation:
+        from particula.execution.prepared_updates import (
+            validate_extension_freshness,
+        )
+
         plan = source_plan(process, gas.name, n_boxes)
+        validate_extension_freshness((plan,))
         commit = process.commit_config
         extra = (
             ("maximum_slot_weight", float(commit.maximum_slot_weight)),

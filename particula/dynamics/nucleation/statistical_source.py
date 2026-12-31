@@ -1,6 +1,6 @@
 """Admit external emissions and gas-backed birth into fixed statistical rows."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from numbers import Real
 
 import numpy as np
@@ -365,7 +365,13 @@ def emit_statistical_particles(
 
 
 def validate_statistical_source(
-    process, particles, gas, environment, *, domain_only=False
+    process,
+    particles,
+    gas,
+    environment,
+    *,
+    domain_only=False,
+    defer_saturation=False,
 ):
     """Check mappings, physical forcing and fixed-capacity source controls.
 
@@ -375,6 +381,8 @@ def validate_statistical_source(
         gas: Full mutable gas inventory (kg/m³).
         environment: Native air temperature, pressure and saturation ratios.
         domain_only: Validate support without duplicating device rate work.
+        defer_saturation: In domain-only checks, leave the gate to the
+            operation that reads the refreshed ratio after preceding writers.
 
     Returns:
         Potential formation rates (m⁻³ s⁻¹) evaluated by the native strategy.
@@ -457,12 +465,14 @@ def validate_statistical_source(
             "statistical source gas must not alias protected state"
         )
     return _get_formation_rates(
-        strategy, precursor, gas, environment, domain_only
+        strategy, precursor, gas, environment, domain_only, defer_saturation
     )
 
 
 @unqualified
-def _get_formation_rates(strategy, precursor, gas, environment, domain_only):
+def _get_formation_rates(
+    strategy, precursor, gas, environment, domain_only, defer_saturation
+):
     """Check the formation-law domain and optionally evaluate its rates.
 
     Args:
@@ -471,10 +481,14 @@ def _get_formation_rates(strategy, precursor, gas, environment, domain_only):
         gas: Current gas inventory and molar masses.
         environment: Current box temperatures and saturation ratios.
         domain_only: Skip rate arithmetic when it will run on the device.
+        defer_saturation: Check derived ratios only at the actual gate.
 
     Returns:
         Potential rates in m⁻³ s⁻¹, or zeros for domain-only admission.
     """
+    domain = strategy.validity_domain
+    if domain_only and defer_saturation:
+        domain = replace(domain, saturation=None)
     rates = np.zeros(gas.n_boxes)
     for index in range(gas.n_boxes):
         forcing = dict(
@@ -485,7 +499,7 @@ def _get_formation_rates(strategy, precursor, gas, environment, domain_only):
             temperature=float(environment.temperature[index]),
             saturation=(
                 float(environment.saturation_ratio[index, precursor])
-                if strategy.validity_domain.saturation is not None
+                if domain.saturation is not None
                 else None
             ),
         )
@@ -496,7 +510,7 @@ def _get_formation_rates(strategy, precursor, gas, environment, domain_only):
             )
 
             concentration, temperature, saturation = _preflight_rate_inputs(
-                strategy.validity_domain, **forcing
+                domain, **forcing
             )
             if (
                 concentration
@@ -504,7 +518,7 @@ def _get_formation_rates(strategy, precursor, gas, environment, domain_only):
                 and strategy.survival_factor
             ):
                 _validate_rate_domain(
-                    strategy.validity_domain,
+                    domain,
                     concentration,
                     temperature,
                     saturation,

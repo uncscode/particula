@@ -294,6 +294,7 @@ def test_cpu_independent_chemistry(gated):
     """Allow particle-only chemistry or a source with no saturation gate."""
     state, source, chemistry = _saturation_case()
     if gated:
+        source.prescribed_saturation = True
         chemistry = _particle_reaction(state, "bulk")
     else:
         config = source.source_config
@@ -317,7 +318,7 @@ def test_source_collision_loss_restart(tmp_path):
     from particula.particles import StatisticalParticleData
 
     state, config = fixture(capacity=8)
-    source = runnable(state, config)
+    source = runnable(state, config, prescribed_saturation=True)
     resolved = state.particles
     resolved.population[:] = 0
     resolved.masses[:] = 0

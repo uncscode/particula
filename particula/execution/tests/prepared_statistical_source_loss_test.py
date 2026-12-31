@@ -101,7 +101,7 @@ def test_dilution_replay_and_absolute_sink_budget(device, tmp_path, mode):
 def test_start_empty_source_charge_pulse_and_exact_restart(device, tmp_path):
     """Mapped gas consumption and external injection use separate mass budgets."""
     aerosol, config = fixture(capacity=8)
-    process = runnable(aerosol, config)
+    process = runnable(aerosol, config, prescribed_saturation=True)
     resolved = aerosol.particles
     resolved.population[:] = 0
     resolved.masses[:] = 0
@@ -190,6 +190,7 @@ def test_birth_growth_collision_handoff(device):
             NucleationSpeciesMap(tuple(aerosol.gas.name), ((2, 0),)),
         ),
         source.commit_config,
+        prescribed_saturation=True,
     )
 
     def material(state):
