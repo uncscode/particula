@@ -1301,12 +1301,13 @@ class Dilution(_NativeBatchRunnable):
 
     def _advance_box(self, aerosol, time_step):
         """Account once for net loss, including overridden strategy steps."""
-        fields = aerosol.fields
-        fields._defer_dilution_removal = True
+        deferred = aerosol.fields._defer_dilution_removal
+        previous = deferred[0]
+        deferred[0] = True
         try:
             return super()._advance_box(aerosol, time_step)
         finally:
-            fields._defer_dilution_removal = False
+            deferred[0] = previous
 
     def execute(self, aerosol, time_step, sub_steps=1, *, context=None):
         """Batch native dilution; retain legacy custom strategy delegation."""

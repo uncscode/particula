@@ -518,8 +518,10 @@ structure requires a separate explicit contract.
 CPU staging, box views and successful transactional publication include fields.
 Prepared GPU execution uploads them once; snapshots detach their values,
 checkpoints retain their schema and exact bytes, and capture retains fixed
-array identities. Low-level calls outside native runnable orchestration do not
-automatically manage field population events. See the
+array identities. Outside native runnables, check each method's field support.
+The single-box CPU [`DilutionStrategy.step`](../processes/dilution.md#execution-validation-and-recovery)
+records additive removal and clears retired slots even when called directly.
+See the
 [prepared GPU contract](../gpu/prepared.md#registered-particle-fields) for its
 admission boundaries.
 

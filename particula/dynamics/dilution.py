@@ -112,11 +112,7 @@ def _stage_field_removal(
     kind = particles.distribution_type
     fields.validate_layout(dimensions, kind, particles.population > 0)
     names = fields.particle_names()
-    if not names:
-        return {}
-    writers = names + tuple(name for name, _ in fields.transaction_arrays())
-    validate_writable_arrays(_aerosol_arrays(aerosol), writers)
-    if np.array_equal(particles.population, after_counts):
+    if not names or np.array_equal(particles.population, after_counts):
         return {}
     staged = fields.copy()
     with np.errstate(over="ignore", invalid="ignore"):
@@ -124,7 +120,15 @@ def _stage_field_removal(
     staged.validate_layout(dimensions, kind, after_counts > 0)
     candidates = {name: staged[name] for name in names}
     candidates.update(staged.transaction_arrays())
-    return candidates
+    # Custom processes can protect surviving tags and source ledgers.
+    targets = _aerosol_arrays(aerosol)
+    changes = {
+        name: values
+        for name, values in candidates.items()
+        if not np.array_equal(values, targets[name])
+    }
+    validate_writable_arrays(targets, changes)
+    return changes
 
 
 def _commit_native_dilution(
@@ -471,7 +475,7 @@ def dilute_aerosol(
         coefficient_scalar,
         time_step_scalar,
     )
-    if aerosol.fields.specs and not aerosol.fields._defer_dilution_removal:
+    if aerosol.fields.specs and not aerosol.fields._defer_dilution_removal[0]:
         updates.update(
             _stage_field_removal(aerosol, updates["particles.population"])
         )

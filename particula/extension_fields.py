@@ -97,7 +97,9 @@ class ExtensionFields:
     def __init__(self, dimensions):
         """Bind named axis sizes from an owning aerosol schema."""
         self._dimensions = dict(dimensions)
-        self._defer_dilution_removal = False
+        # Box views share the driver's temporary ownership of removal.
+        # Detached copies start with independent, inactive flags.
+        self._defer_dilution_removal = np.zeros(dimensions["box"], dtype=bool)
         self._specs: dict[str, FieldSpec] = {}
         self._arrays: dict[str, np.ndarray] = {}
         self._ledgers: dict[str, np.ndarray] = {}
@@ -155,6 +157,9 @@ class ExtensionFields:
         dimensions = dict(self._dimensions, box=1)
         result = ExtensionFields(dimensions)
         result._specs = self._specs.copy()
+        result._defer_dilution_removal = self._defer_dilution_removal[
+            box : box + 1
+        ]
         result._arrays = {
             name: array[box : box + 1] for name, array in self._arrays.items()
         }

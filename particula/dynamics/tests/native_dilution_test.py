@@ -2,6 +2,7 @@
 
 import numpy as np
 import pytest
+from particula import Aerosol, FunctionProcess, _cpu_batch
 from particula.dynamics import Dilution, DilutionStrategy
 from particula.dynamics import dilution as module
 from particula.dynamics.tests.dilution_test import _make_aerosol
@@ -110,6 +111,109 @@ def test_runnable_accounts_for_overridden_dilution_step():
     )
 
 
+@pytest.mark.parametrize("fail", [False, True])
+def test_dilution_removal_ownership_follows_views_only_during_advance(fail):
+    """A nested view shares the runnable's sink, while a copy owns its own."""
+    retained = []
+
+    class ViewLoss(DilutionStrategy):
+        def step(self, aerosol, time_step):
+            view = Aerosol(
+                particles=aerosol.particles,
+                gas=aerosol.gas,
+                environment=aerosol.environment,
+                fields=aerosol.fields.box_view(0).box_view(0),
+            )
+            detached = _cpu_batch.detached(view)
+            super().step(detached, time_step)
+            np.testing.assert_array_equal(
+                detached.fields.inventory_changes("lab.scalar")["removal"], [22]
+            )
+            retained.append(view)
+            super().step(view, time_step)
+            if fail:
+                raise RuntimeError("discard staged box")
+            return aerosol
+
+    aerosol = tracer_state()
+    process = Dilution(ViewLoss(np.log(2.0)))
+    if fail:
+        before = snapshots(aerosol)
+        with pytest.raises(RuntimeError, match="discard staged box"):
+            process.execute(aerosol, 1.0)
+        for array, values in before:
+            np.testing.assert_array_equal(array, values)
+    else:
+        process.execute(aerosol, 1.0)
+        np.testing.assert_array_equal(aerosol.particles.population, [[2, 4]])
+        np.testing.assert_array_equal(
+            aerosol.fields.inventory_changes("lab.scalar")["removal"], [22]
+        )
+        np.testing.assert_array_equal(
+            aerosol.fields.inventory_changes("lab.vector")["removal"],
+            [[10, 14]],
+        )
+
+    # The retained view is private staged state. A later direct step on it
+    # must record its own loss, even if the driver abandoned the first step.
+    DilutionStrategy(np.log(2.0)).step(retained[0], 1.0)
+    np.testing.assert_array_equal(
+        retained[0].fields.inventory_changes("lab.scalar")["removal"],
+        [11 if fail else 33],
+    )
+
+
+def test_partial_dilution_preserves_read_only_passive_tags_in_callback():
+    """A custom count and gas writer need not declare surviving slot labels."""
+    aerosol = state()
+    aerosol.particles.population[:] = [[4, 8]]
+    tags = np.array([[10, 20]], dtype=np.int64)
+    aerosol.fields.add(
+        FieldSpec("lab.tag", ("box", "particle"), "id", dtype="int64"), tags
+    )
+
+    def loss(box, **kwargs):
+        assert not box.fields["lab.tag"].flags.writeable
+        DilutionStrategy(np.log(2.0)).step(box, 1.0)
+
+    gas = aerosol.gas.concentration.copy()
+    FunctionProcess(
+        loss, name="loss", writes=("particles.population", "gas.concentration")
+    ).execute(aerosol, 1.0)
+    np.testing.assert_array_equal(aerosol.particles.population, [[2, 4]])
+    np.testing.assert_array_equal(aerosol.gas.concentration, gas / 2)
+    np.testing.assert_array_equal(aerosol.fields["lab.tag"], tags)
+
+    aerosol.fields["lab.tag"].flags.writeable = False
+    before = snapshots(aerosol)
+    with pytest.raises(ValueError, match="lab.tag must be writable"):
+        DilutionStrategy(1000.0).step(aerosol, 1.0)
+    for array, values in before:
+        np.testing.assert_array_equal(array, values)
+
+
+def test_direct_dilution_writes_only_changed_field_destinations():
+    """Partial loss writes removal, leaving values and source ledgers alone."""
+    aerosol = tracer_state()
+    for _, values in aerosol.fields.items():
+        values.flags.writeable = False
+    for name, ledger in aerosol.fields.transaction_arrays():
+        if name.startswith("__field_ledger__.source."):
+            ledger.flags.writeable = False
+    DilutionStrategy(np.log(2.0)).step(aerosol, 1.0)
+    np.testing.assert_array_equal(
+        aerosol.fields.inventory_changes("lab.vector")["removal"], [[10, 14]]
+    )
+    for _, ledger in aerosol.fields.transaction_arrays():
+        ledger.flags.writeable = False
+    DilutionStrategy(0.0).step(aerosol, 1.0)
+    before = snapshots(aerosol)
+    with pytest.raises(ValueError, match="removal.*must be writable"):
+        DilutionStrategy(np.log(2.0)).step(aerosol, 1.0)
+    for array, values in before:
+        np.testing.assert_array_equal(array, values)
+
+
 @pytest.mark.parametrize("failure", ["overflow", "alias", "readonly"])
 def test_direct_dilution_rejects_invalid_field_updates_atomically(failure):
     """Field admission and finite ledger checks precede native writes."""
@@ -122,7 +226,8 @@ def test_direct_dilution_rejects_invalid_field_updates_atomically(failure):
         aerosol.fields["lab.vector"].flags.writeable = False
     before = snapshots(aerosol)
     with pytest.raises(ValueError):
-        DilutionStrategy(np.log(2.0)).step(aerosol, 1.0)
+        rate = 1000.0 if failure == "readonly" else np.log(2.0)
+        DilutionStrategy(rate).step(aerosol, 1.0)
     for array, values in before:
         np.testing.assert_array_equal(array, values)
 
