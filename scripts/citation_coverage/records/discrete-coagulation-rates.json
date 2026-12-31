@@ -29,6 +29,7 @@
       ],
       "calls": {
         "ValueError": {"status": "reviewed", "reason": "Reject overflow or a positive net number rate before marking gain."},
+        "_weighted_pairs": {"status": "reviewed", "reason": "Compute the same ordered collision weights as reference loss, in bounded row batches."},
         "gain.sum": {"status": "reviewed", "reason": "Integrate births over the discrete bins."},
         "np.any": {"status": "reviewed", "reason": "Leave an invalid spline result unobserved."},
         "np.asarray": {"status": "reviewed", "reason": "Use float64 bin concentrations and kernel rows for the pair budget."},
@@ -82,6 +83,23 @@
         "np.shape": {"status": "reviewed", "reason": "Require a square kernel on the returned bins."},
         "np.size": {"status": "reviewed", "reason": "Require one concentration per loss bin. Gain also accepts a single concentration broadcast over all widths."},
         "type": {"status": "reviewed", "reason": "Avoid invoking custom type behavior."}
+      }
+    },
+    "_weighted_pairs": {
+      "decisions": [
+        {"branch": "ordered pair arithmetic", "status": "no-independent-claim", "reason": "Reference loss and the discrete gain check use the same outer product. Separating binary exponents for extreme intermediate products changes no physical model or loss attribution."}
+      ],
+      "calls": {
+        "np.asarray": {"status": "reviewed", "reason": "Use float64 factors in the scaled calculation."},
+        "np.broadcast_arrays": {"status": "reviewed", "reason": "Match the outer product and kernel shapes, including scalar weights."},
+        "np.empty": {"status": "reviewed", "reason": "Allocate the ordered rates returned to the caller."},
+        "np.errstate": {"status": "reviewed", "reason": "Detect underflow or overflow in the unweighted concentration product."},
+        "np.frexp": {"status": "reviewed", "reason": "Separate each factor into a fraction and a binary exponent."},
+        "np.ldexp": {"status": "reviewed", "reason": "Restore the scale only after including the kernel."},
+        "np.outer": {"status": "reviewed", "reason": "Form ordered concentration pairs before applying the kernel."},
+        "np.ravel": {"status": "reviewed", "reason": "Match the flattening used by the outer product."},
+        "range": {"status": "reviewed", "reason": "Bound temporary scaled arrays by a batch of rows."},
+        "slice": {"status": "reviewed", "reason": "Select the same rows in each factor."}
       }
     },
     "get_coagulation_gain_rate_continuous": {
@@ -138,7 +156,7 @@
         "native_real": {"status": "reviewed", "reason": "Restrict observations to ordinary real operands and results."},
         "np.asarray": {"status": "reviewed", "reason": "Use the existing array conversion and dtype conventions."},
         "np.ndim": {"status": "reviewed", "reason": "Distinguish the vector contraction from the scalar or reshaped outer-product fallback after checking native input."},
-        "np.outer": {"status": "reviewed", "reason": "Construct ordered pair products from the input concentrations."},
+        "_weighted_pairs": {"status": "reviewed", "reason": "Compute the kernel-weighted outer product with binary scaling for extreme intermediate products."},
         "np.sum": {"status": "reviewed", "reason": "Sum partner contributions along axis zero."},
         "seen_marks": {"status": "reviewed", "reason": "Bypass collection work when inactive."},
         "suppress": {"status": "reviewed", "reason": "Keep callbacks and failed calculations isolated."},
