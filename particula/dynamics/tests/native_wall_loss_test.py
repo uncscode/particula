@@ -1,11 +1,13 @@
 """Native CPU wall-loss units, independent sinks, stochastic laws and admission."""
 
+import warnings
 from contextlib import nullcontext
 from copy import deepcopy
 
 import numpy as np
 import numpy.testing as npt
 import pytest
+from particula import citations
 from particula.dynamics import (
     ChargedWallLossStrategy,
     CoupledCylindricalWallLossStrategy,
@@ -408,6 +410,22 @@ def test_mutated_charged_configuration_rejects_before_drawing(field, value):
     rng = deepcopy(strategy.random_generator.bit_generator.state)
     with pytest.raises(ValueError):
         strategy.step(particle, 298.15, 101325, 0)
+    assert strategy.random_generator.bit_generator.state == rng
+
+
+def test_image_warning_as_error_preserves_resolved_state_and_rng():
+    """Escalation inside a collection stops before any draw or slot write."""
+    particle = _particle()
+    particle.charge[0, 0] = 17
+    strategy = _strategy("charged_spherical", "particle_resolved")
+    before = _snapshot(particle)
+    rng = deepcopy(strategy.random_generator.bit_generator.state)
+    with citations.collect() as run, warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)
+        with pytest.raises(RuntimeWarning, match="image.*thermal flux"):
+            strategy.step(particle, 298.15, 101325, 1.0)
+    assert not run.cite().snapshots()
+    _unchanged(particle, before)
     assert strategy.random_generator.bit_generator.state == rng
 
 

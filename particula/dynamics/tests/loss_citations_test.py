@@ -1,5 +1,7 @@
 """Separate direct deposition and dilution evidence from unobserved updates."""
 
+import warnings
+
 import numpy as np
 import pytest
 from particula import citations, dynamics
@@ -182,6 +184,66 @@ def test_image_warning_does_not_credit_nested_transport(geometry, dimensions):
     assert np.isfinite(plain) and plain < 0
     assert captured == plain
     assert not run.cite().snapshots()
+
+
+def test_image_warning_handler_cannot_supply_model_evidence(monkeypatch):
+    """Deliver the warning without crediting queries made by its handler."""
+    calls = []
+
+    def diagnostic(message, category, *args, **kwargs):
+        assert category is RuntimeWarning and "thermal flux" in str(message)
+        calls.append(dynamics.get_dilution_rate(0.125, 2.0))
+        dynamics.get_spherical_wall_loss_coefficient(0.01, 5e-6, 0.0, 0.5)
+
+    with citations.collect() as run, warnings.catch_warnings():
+        warnings.simplefilter("always", RuntimeWarning)
+        monkeypatch.setattr(warnings, "showwarning", diagnostic)
+        dynamics.get_charged_wall_loss_rate(
+            1e-3,
+            2e-9 * np.cbrt(2.0),
+            1000.0,
+            1e6,
+            2.0,
+            298.15,
+            101325.0,
+            "rectangular",
+            chamber_dimensions=(1.0, 0.5, 0.8),
+        )
+    assert calls == [-0.25]
+    assert not run.cite().snapshots()
+
+
+def test_image_mass_underflow_callback_preserves_outer_evidence():
+    """Only the diagnostic particle mass underflows in this array probe."""
+    calls = []
+
+    def diagnostic(error, flag):
+        calls.append(dynamics.get_dilution_rate(0.125, 2.0))
+
+    args = (
+        1e-3,
+        np.array([2e-9 * np.cbrt(2.0)]),
+        1e-290,
+        1e6,
+        np.array([2.0]),
+        298.15,
+        101325.0,
+        "rectangular",
+    )
+    with np.errstate(under="call", call=diagnostic):
+        expected = dynamics.get_charged_wall_loss_rate(
+            *args, chamber_dimensions=(1.0, 0.5, 0.8)
+        )
+        expected_calls = calls.copy()
+        calls.clear()
+        with citations.collect() as run:
+            dilution.get_volume_dilution_coefficient(1.0, 0.1)
+            actual = dynamics.get_charged_wall_loss_rate(
+                *args, chamber_dimensions=(1.0, 0.5, 0.8)
+            )
+    assert calls == expected_calls and calls
+    np.testing.assert_array_equal(actual, expected)
+    assert _observed(run) == {"dilution.exchange"}
 
 
 @pytest.mark.parametrize(
