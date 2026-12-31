@@ -277,6 +277,12 @@ capacity, incoming shapes share nearby rows in wet mass while retaining
 separate composition and charge. Distinct flanks can increase storage
 inside those rows. The transfer leaves gas, air volumes and clocks local.
 
+For [binomial loss](../processes/wall-loss.md#wall-deposition-of-statistical-particles),
+check the physical count on each flank after exchange. A shared row can
+change its storage weight to preserve those counts. Moving half of a
+two-member flank leaves one member in each box. Splitting either one
+in half again gives fractional counts that require expected survival.
+
 Each subgroup has an integer origin within the closed network. Surviving
 groups keep that identity through condensation, chemistry, particle loss,
 exchange and restart on CPU and GPU. If a two-member group splits into

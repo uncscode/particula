@@ -6,13 +6,19 @@ import numpy as np
 import pytest
 import warp as wp
 
-from particula.dynamics import Dilution, DilutionStrategy
+from particula.dynamics import (
+    Dilution,
+    DilutionStrategy,
+    SphericalWallLossStrategy,
+    WallLoss,
+)
 from particula.dynamics.chemistry.tests.statistical_test import _get_gas_growth
 from particula.dynamics.ions.statistical import StatisticalIonInventory
 from particula.dynamics.ions.tests.statistical_ions_test import (
     _inventory,
     _parcel,
 )
+from particula.dynamics.statistical_loss import get_loss_layout
 from particula.execution.cpu_restart import (
     load_cpu_checkpoint,
     save_cpu_checkpoint,
@@ -23,7 +29,11 @@ from particula.execution.statistical_coupling import (
     StatisticalIonConfig,
 )
 from particula.gpu.statistical_exchange import WarpStatisticalExchange
-from particula.particles.statistical_exchange import StatisticalExchange
+from particula.particles import ParticleData, StatisticalParticleData
+from particula.particles.statistical_exchange import (
+    StatisticalExchange,
+    mix_statistical_particles,
+)
 from particula.particles.tests.statistical_particle_data_test import (
     _build_test_aerosol,
 )
@@ -107,6 +117,129 @@ def test_closed_network(device):
         pools.counts, expected @ ions.counts, rtol=2e-14, atol=0
     )
     assert all(len(box.weight) == 1 for box in result.boxes)
+
+
+def _full_receiver(weight, donor=(2.0, 4.0)):
+    """Fill both receiver rows so the incoming flanks must share them."""
+    resolved = ParticleData(
+        masses=np.array(
+            [
+                [[1.0e-18, 0.2e-18], [2.0e-18, 0.4e-18]],
+                [[1.2e-18, 0.25e-18], [2.5e-18, 0.5e-18]],
+            ]
+        ),
+        population=np.array([[weight, weight], donor]),
+        charge=np.array([[0.0, 1.0], [-1.0, 0.0]]),
+        density=np.array([1500.0, 1000.0]),
+        volume=np.array([0.4, 1.6]),
+        distribution_type="particle_resolved",
+    )
+    return StatisticalParticleData.from_resolved(
+        resolved, species=("org",), water_index=1, capacity=2, buffer_capacity=0
+    )
+
+
+@pytest.mark.parametrize("weight", [32, 47, 49, 50, 64, 98])
+@pytest.mark.parametrize("device", ["numpy", "cpu", "cuda:0"])
+def test_shared_row_binomial_dilution(weight, device):
+    """Half of two and four members must arrive as exactly one and two."""
+    particles = _full_receiver(weight)
+    matrix = np.array([[1.0, 0.5], [0.0, 0.5]])
+    if device == "numpy":
+        moved = mix_statistical_particles(particles, matrix)
+    else:
+        if device.startswith("cuda") and not wp.is_cuda_available():
+            pytest.skip("CUDA unavailable")
+        owner = WarpStatisticalExchange(
+            particles,
+            StatisticalExchange(((1, 0, 0.5),)),
+            device=device,
+            time_step=1,
+        )
+        owner.step()
+        wp.synchronize_device(device)
+        moved, _ = owner.snapshot()
+    _check_transport(particles, moved, matrix)
+    layout = get_loss_layout(moved)
+    np.testing.assert_array_equal(
+        layout.box_arrays(0)[1], [weight, weight, 1, 2]
+    )
+    np.testing.assert_array_equal(layout.box_arrays(1)[1], [1, 2])
+    receiver = moved.boxes[0]
+    np.testing.assert_array_equal(receiver.row_ids, particles.boxes[0].row_ids)
+    packet = receiver.packet
+    np.testing.assert_array_equal(packet["row"], [0, 0, 1, 1])
+    np.testing.assert_array_equal(packet["exchange_origin"], [0, 2, 1, 3])
+    np.testing.assert_array_equal(packet["draws"], [1, 1, 1, 1])
+    assert not packet["controller"]
+    dilution = Dilution(DilutionStrategy(0.05), statistical_survival="binomial")
+    dilution.execute(_build_test_aerosol(moved), 1.0)
+    assert [box.rng[1] for box in moved.boxes] == [2 * weight + 3, 3]
+
+
+@pytest.mark.parametrize(
+    "count", [0.5, np.nextafter(1.0, 0.0), np.nextafter(1.0, 2.0)]
+)
+def test_shared_row_fractional_count(count):
+    """Dividing the predecessor of one by three can mask a fractional count."""
+    particles = _full_receiver(3, donor=(count, 2.0))
+    StatisticalExchange(((1, 0, 1.0),)).apply(particles, 1.0)
+    assert get_loss_layout(particles).box_arrays(0)[1][2] == count
+    dilution = Dilution(DilutionStrategy(0.05), statistical_survival="binomial")
+    with pytest.raises(ValueError, match="integral cohort counts"):
+        dilution.execute(_build_test_aerosol(particles), 1.0)
+    assert all(box.rng[1] == 0 for box in particles.boxes)
+
+
+@pytest.mark.parametrize("device", ["numpy", "cpu", "cuda:0"])
+def test_shared_row_coupled_wall_loss(device):
+    """The second draw precedes the first genuinely fractional transfer."""
+    particles = _full_receiver(49)
+    for box in particles.boxes:
+        box.rng[:] = [2026, 0]
+    state = _build_test_aerosol(particles)
+    loss = WallLoss(
+        SphericalWallLossStrategy(
+            wall_eddy_diffusivity=1e-4,
+            chamber_radius=1.0,
+            distribution_type="particle_resolved",
+        ),
+        statistical_survival="binomial",
+    )
+    coupling = StatisticalCoupling(exchange=StatisticalExchange(((1, 0, 0.5),)))
+    if device == "numpy":
+        simulation = CPUSimulation(
+            state, loss, time_step=1.0, statistical_coupling=coupling
+        )
+        simulation.step(1.0)
+        first = simulation.snapshot().particles
+        simulation.step(2.0)
+        second = simulation.snapshot().particles
+        with pytest.raises(ValueError, match="integral cohort counts"):
+            simulation.step(3.0)
+    else:
+        if device.startswith("cuda") and not wp.is_cuda_available():
+            pytest.skip("CUDA unavailable")
+        with loss.prepare(
+            state,
+            device=device,
+            time_step=1.0,
+            root_seed=2026,
+            statistical_coupling=coupling,
+            statistical_capacity=4,
+        ) as resident:
+            resident.run(1)
+            resident.synchronize()
+            first = resident.snapshot().particles
+            resident.run(1)
+            resident.synchronize()
+            second = resident.snapshot().particles
+    np.testing.assert_array_equal(
+        get_loss_layout(first).box_arrays(0)[1], [49, 49, 1, 2]
+    )
+    np.testing.assert_array_equal(
+        get_loss_layout(second).box_arrays(1)[1], [0.5, 1]
+    )
 
 
 def test_full_transfer_and_invalid_edges():
