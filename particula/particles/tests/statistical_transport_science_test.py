@@ -100,12 +100,21 @@ def _range_parcels(masses, counts, *, water_index=None):
     )
 
 
-@pytest.mark.parametrize("multiple", [None, 49, 49.9, 50])
+@pytest.mark.parametrize(
+    "local,multiple",
+    [(49, None), (49, 20), (49, 49), (49, 49.9), (49, 50), (64, 20)],
+)
 @pytest.mark.parametrize("trace", [0, 1])
-def test_shared_row_diameter_moment_range(multiple, trace):
+def test_shared_row_diameter_moment_range(multiple, trace, local):
     """Weight 32 overflows the moment and 64 can lose a normal endpoint."""
     mass = 6.630141492790389e231
-    masses, counts, edges = [[mass], [0.9 * mass]], [49.0, 2.0], [(1, 0, 0.5)]
+    if multiple == 20:
+        mass *= 0.5
+    masses, counts, edges = (
+        [[mass], [0.9 * mass]],
+        [float(local), 2.0],
+        [(1, 0, 0.5)],
+    )
     if multiple:
         masses.append([1.2])
         counts.append(multiple * np.finfo(float).tiny)
@@ -115,25 +124,96 @@ def test_shared_row_diameter_moment_range(multiple, trace):
         masses = [[m[0], unit if i == 0 else 0.0] for i, m in enumerate(masses)]
     particles = _range_parcels(masses, counts)
     with np.errstate(over="raise", invalid="raise"):
+        if local == 64 and trace:
+            # A finite moment requires a weight above 19, the endpoint
+            # at most 20. No whole number of trace units in that interval
+            # can scale back to 64. The detached candidate must fail.
+            original = particles.boxes
+            with pytest.raises(FloatingPointError, match="overflow"):
+                StatisticalExchange(tuple(edges)).apply(particles, 1.0)
+            assert particles.boxes is original
+            assert_array_equal(particles.population[:, 0], counts)
+            assert particles.species_mass_inventory[0, 1] == local * unit
+            return
         StatisticalExchange(tuple(edges)).apply(particles, 1.0)
-    assert_array_equal(particles.population[:2, 0], [50, 1])
+    assert_array_equal(particles.population[:2, 0], [local + 1, 1])
     assert_allclose(
         particles.species_mass_inventory[:2, 0],
-        np.array([49.9, 0.9]) * mass,
+        np.array([local + 0.9, 0.9]) * mass,
         rtol=RTOL,
         atol=0,
     )
     box = particles.boxes[0]
     assert np.isfinite(box.packet["target"]).all()
     if trace:
-        assert particles.species_mass_inventory[0, 1] == 49 * unit
+        assert particles.species_mass_inventory[0, 1] == local * unit
     assert_array_equal(
         box.packet["node_count"].sum(1) * box.weight[0],
-        [49.0, 1.0, *counts[2:]],
+        [local, 1.0, *counts[2:]],
     )
     if multiple:
         assert particles.population[2, 0] == 0
         assert box.packet["node_count"][-1, 1] >= np.finfo(float).tiny
+
+
+@pytest.mark.parametrize("water_index", [None, 1])
+@pytest.mark.parametrize(
+    "local,units", [(49, 50), (49, 51), (49, 65), (49, 100), (47, 50)]
+)
+def test_shared_row_incoming_trace_moment(water_index, local, units):
+    """An incoming trace can require a scale above the old receiver weight."""
+    mass = 6.630141492790389e231
+    unit = np.finfo(float).smallest_subnormal
+    particles = _range_parcels(
+        [[mass, 0.0], [0.9 * mass, units * unit]],
+        [float(local), 2.0],
+        water_index=water_index,
+    )
+    with np.errstate(over="raise", invalid="raise"):
+        StatisticalExchange(((1, 0, 0.5),)).apply(particles, 1.0)
+    box = particles.boxes[0]
+    assert np.isfinite(box.packet["target"]).all()
+    assert_array_equal(
+        box.packet["node_count"].sum(1) * box.weight[0], [local, 1]
+    )
+    assert_array_equal(particles.population[:, 0], [local + 1, 1])
+    assert_allclose(
+        particles.species_mass_inventory[:, 0],
+        np.array([local + 0.9, 0.9]) * mass,
+        rtol=RTOL,
+        atol=0,
+    )
+    trace = (
+        particles.species_mass_inventory[:, 1]
+        if water_index is None
+        else particles.water_mass_inventory
+    )
+    assert_array_equal(trace / unit, [units, units])
+
+
+@pytest.mark.parametrize("water_index", [None, 1])
+def test_shared_row_retained_trace_after_repeated_exchange(water_index):
+    """A correct retained count can still round 24 trace units up to 25."""
+    unit = np.finfo(float).smallest_subnormal
+    particles = _range_parcels(
+        [[1e-18, 0.0], [2e-18, unit]], [49.2, 49.0], water_index=water_index
+    )
+    StatisticalExchange(((1, 0, 1.0),)).apply(particles, 1.0)
+    fraction = 0.5019
+    StatisticalExchange(((0, 1, fraction),)).apply(particles, 1.0)
+    trace = (
+        particles.species_mass_inventory[:, 1]
+        if water_index is None
+        else particles.water_mass_inventory
+    )
+    assert_array_equal(trace / unit, [24, 25])
+    for box, share in zip(
+        particles.boxes, [1 - fraction, fraction], strict=True
+    ):
+        assert_array_equal(
+            box.packet["node_count"].sum(1) * box.weight[0],
+            np.array([49.2, 49.0]) * share,
+        )
 
 
 @pytest.mark.parametrize("water_index", [None, 1])
