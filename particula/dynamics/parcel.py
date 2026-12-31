@@ -433,6 +433,7 @@ def _cpu_reference(
     weights = WATER_FACTOR * np.asarray(initial.number) / initial.dry_air_mass
     ql_initial = weights @ (wet**3 - dry**3)
     loading = 1 + initial.vapor + ql_initial
+    wet_squared = wet**2
 
     @unqualified
     def tendency(now, state):
@@ -460,7 +461,8 @@ def _cpu_reference(
         speed = updraft.velocity(now) if history else updraft
         dp = -loading * STANDARD_GRAVITY * speed / specific_volume
         dtemp = (specific_volume * dp + LATENT * dliquid + heat) / CP
-        return np.r_[dp, dtemp, -dliquid, dr2 / wet**2]
+        # Radau can retain earlier evaluations. Return fresh storage each time.
+        return np.concatenate(([dp, dtemp, -dliquid], dr2 / wet_squared))
 
     y0 = np.r_[
         initial.pressure, initial.temperature, initial.vapor, np.ones_like(wet)

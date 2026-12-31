@@ -585,9 +585,9 @@ class CondensationStrategy(ABC):
                 vapor_transition=transition,
                 diffusion_coefficient=float(diffusion[source]),
             )
-            pressure_delta = np.nan_to_num(
-                delta[:, target], nan=0, posinf=0, neginf=0
-            )
+            # All three nonfinite cases have the same zero-flux fallback.
+            lane = delta[:, target]
+            pressure_delta = np.where(np.isfinite(lane), lane, 0.0)
             if heat is None:
                 result[:, target] = get_mass_transfer_rate(
                     pressure_delta, transport, temperature, float(molar[source])

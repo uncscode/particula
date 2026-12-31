@@ -228,6 +228,7 @@
       "calls": {
         "_saturation_pressure": {"status": "reviewed", "reason": "Delegate to _saturation_pressure under the enclosing branch decision."},
         "_water_growth": {"status": "reviewed", "reason": "Delegate to _water_growth under the enclosing branch decision."},
+        "np.concatenate": {"status": "reviewed", "reason": "Assemble a fresh vector of derivatives in solver state order."},
         "np.sqrt": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "np.zeros_like": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "updraft.velocity": {"status": "reviewed", "reason": "Evaluate supplied or wave speed in m/s."}

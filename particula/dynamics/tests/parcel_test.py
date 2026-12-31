@@ -547,6 +547,28 @@ def test_warp_rejects_heating_before_dispatch(initial, device):
         )
 
 
+def test_reference_tendency_storage_and_solver_failure(initial):
+    """Keep independent derivatives and report failed Radau solves."""
+    with patch("particula.dynamics.parcel.solve_ivp") as solve:
+        solve.return_value.success = False
+        solve.return_value.message = "step rejected"
+        with pytest.raises(
+            ValueError, match="parcel integration failed: step rejected"
+        ):
+            run_parcel(initial, updraft=1, timestep=1, steps=1)
+    tendency, _, state = solve.call_args.args
+    first = tendency(0.0, state)
+    saved = first.copy()
+    warmer = state.copy()
+    warmer[1] += 1.0
+    second = tendency(0.0, warmer)
+    assert first.shape == second.shape == state.shape
+    assert not np.shares_memory(first, second)
+    assert not np.shares_memory(first, state)
+    np.testing.assert_array_equal(first, saved)
+    assert not np.array_equal(second, saved)
+
+
 def test_accommodation_at_cloud_base():
     """Lift 1000 cm⁻³ of a lognormal mode from 98% RH through cloud base."""
     pressure, temperature = 85000.0, 288.15
