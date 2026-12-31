@@ -869,6 +869,7 @@ def _build_box_remap(  # noqa: C901
     # Work in local counts. Adding a rare donor to a cumulative endpoint
     # can round away its entire interval. The last target takes the remainder.
     available = concentrations[0]
+    carry = np.float64(0.0)
     for target_index in range(retained_count):
         needed = equal_concentration
         last = target_index == retained_count - 1
@@ -884,8 +885,15 @@ def _build_box_remap(  # noqa: C901
             replacement_masses[target_index] += overlap * masses[source_index]
             replacement_charges[target_index] += overlap * charges[source_index]
             needed -= overlap
-            available -= overlap
-            if available == 0:
+            if available > overlap:
+                # Carry the subtraction residual when one donor spans many
+                # targets. Both differences use the larger operand first.
+                left = available - overlap
+                carry += (available - left) - overlap
+                available = left + carry
+                carry -= available - left
+            else:
+                carry = np.float64(0.0)
                 source_index += 1
                 if source_index < active_count:
                     available = concentrations[source_index]
