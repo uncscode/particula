@@ -294,10 +294,22 @@ class StatisticalCoagulationLayout:
             return_inverse=True,
         )
         masses = np.zeros((len(count), 2, member_mass.shape[1]))
-        # A power-of-two scale near the source weight makes division and
-        # multiplication exact, including for daughters sharing a parent row.
-        weights = np.ldexp(np.ones_like(weights), np.frexp(weights)[1] - 1)
-        relative = count / weights[rows]
+        # A new daughter can overflow the row sum even when each relative
+        # count fits. Avoid magnifying counts and masses on receiving rows.
+        weights[daughter_rows] = np.maximum(1.0, weights[daughter_rows])
+        # Keep a working scale. Lowering even a spectator's weight can
+        # overflow its relative count or cached mass inventory.
+        with np.errstate(over="ignore", under="ignore"):
+            relative = count / weights[rows]
+            rescale = rows[relative * weights[rows] != count]
+        if rescale.size:
+            # Move toward unity to the adjacent power of two. This makes
+            # the round trip exact without amplifying large relative counts
+            # at small weights or shrinking tiny ones at large weights.
+            scale = weights[rescale]
+            exponent = np.frexp(scale)[1] - (scale >= 1)
+            weights[rescale] = np.ldexp(1.0, exponent)
+            relative = count / weights[rows]
         relative_count = np.zeros((len(count), 2))
         draws = np.ones(len(count), dtype=int)
         resolution = np.ones(len(count), dtype=int)
