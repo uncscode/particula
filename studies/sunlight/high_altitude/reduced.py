@@ -56,8 +56,13 @@ def active_variables(case):
     )
 
 
-def rhs(case, t, y, active):
+def rhs(case, t, y):
     """Evolve NO, free atoms and seven event counters without NET or MODES."""
+    return _rhs(case, t, y, active_variables(case))
+
+
+def _rhs(case, t, y, active):
+    """Use the coordinate mask computed once for a BDF trajectory."""
     no, dioxide, ozone, delta, atom = unpack(case, y)[:5]
     c = case.scale
     k = coefficients(
@@ -100,7 +105,7 @@ def reduced(case, samples):
     def derivative(t, values):
         state = np.zeros(active.size)
         state[active] = values
-        return np.asarray(rhs(case, t, state, active))[active]
+        return np.asarray(_rhs(case, t, state, active))[active]
 
     y = np.zeros(active.sum())
     y[0] = case.initial[0]

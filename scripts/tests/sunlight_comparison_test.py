@@ -72,6 +72,17 @@ def test_independent(case):
         assert float(saved["O3_peak"]) < -0.1
 
 
+def test_reduced_rhs_uses_case_switches():
+    """The three-argument derivative gets its channel switches from Case."""
+    state = np.zeros(9)
+    state[1] = 1e-8
+    rates = reduced.rhs(CASE, 43200, state)
+    assert rates[5] > 0 and rates[6] == 0
+    thermal = replace(CASE, mode="without_association", thermal=True)
+    rates = reduced.rhs(thermal, 43200, state)
+    assert rates[5] == 0 and rates[6] > 0
+
+
 def test_inactive_thermal_bdf():
     """A disabled thermal extent stays exactly zero even with association."""
     case = Case("all", "clean", 0.001, "3km")
