@@ -449,8 +449,9 @@ def dilute_aerosol(
 
     Applies ``c_new = c * exp(-coefficient * time_step)`` to physical
     particle concentration storage and every gas lane, including inert species.
-    It stages registered particle fields and additive removal inventories
-    alongside these updates. Validation precedes all writes. An unexpected
+    Direct calls stage particle fields and additive removal inventories
+    alongside these updates. On a runnable's staged box, the driver handles
+    removal after the strategy returns. Validation precedes writes. A
     write failure restores attempted writes from snapshots before reraising
     the original exception. Construct :class:`DilutionStrategy` for the
     public API.
@@ -556,7 +557,11 @@ class DilutionStrategy:
     ) -> "Aerosol":
         """Apply one validated, atomic in-place aerosol dilution step.
 
-        Records additive tracer removal from the lost counts in each slot.
+        Direct calls record additive removal from each slot's lost count.
+        In a strategy override called by a runnable, the box remains
+        provisional until the driver records removal and clears retired
+        slots. For a snapshot of the result, copy the caller's aerosol
+        after the outer ``Dilution.execute`` succeeds.
         Surviving particles retain their field values. A preflight failure
         leaves the aerosol unchanged. A later write failure restores attempted
         changes to counts, gas concentrations, fields and inventories.
