@@ -322,35 +322,26 @@ def test_shared_row_final_weight_trial(
 
 @pytest.mark.parametrize("water_index", [None, 1])
 @pytest.mark.parametrize(
-    "shares,receiver,initial,units",
+    "share,receiver,units",
     [
-        ((1.5, 1.5), 1.5, 6, 3),
-        ((2.5, 2.5), 0.0, 10, 5),
-        ((4.5, 4.5), 0.0, 18, 9),
-        ((2.5, 2.5), 1.0, 10, 5),
-        ((4.5, 4.5), 1.0, 18, 9),
-        ((1.4, 1.4), 0.5, 6, 3),
-        # Each subunit share rounds to one unit, as does their sum.
-        ((0.55, 0.55), 0.0, 2, 1),
-        ((0.6, 0.6), 0.0, 2, 1),
-        ((0.65, 0.65), 0.0, 3, 1),
-        ((0.7, 0.7), 0.0, 3, 1),
-        ((0.7, 0.7), 2.0, 3, 1),
-        ((0.6, 0.7), 1.0, 3, 1),
+        (1.5, 1.5, 3),
+        (2.5, 0.0, 5),
+        (4.5, 0.0, 9),
+        (2.5, 1.0, 5),
+        (4.5, 1.0, 9),
+        (1.4, 0.5, 3),
     ],
 )
-def test_shared_row_fractional_trace_sum(
-    water_index, shares, receiver, initial, units
-):
-    """Check rounded mass before splitting and in each resulting row."""
+def test_shared_row_fractional_trace_sum(water_index, share, receiver, units):
+    """Equal contributions change together when a trace gains a stored unit."""
     unit = np.finfo(float).smallest_subnormal
     particles = _range_parcels(
         [[1e-18, unit], [2e-18, unit], [3e-18 if receiver else 0.0, 0.0]],
-        [2 * shares[0], 2 * shares[1], receiver],
+        [2 * share, 2 * share, receiver],
         water_index=water_index,
     )
     for edge, expected in (
-        ((1, 0, 1.0), [initial, 0, 0]),
+        ((1, 0, 1.0), [2 * units, 0, 0]),
         ((0, 2, 0.5), [units, 0, units]),
     ):
         StatisticalExchange((edge,)).apply(particles, 1.0)
@@ -361,18 +352,59 @@ def test_shared_row_fractional_trace_sum(
         )
         assert_array_equal(trace / unit, expected)
     assert_array_equal(
-        particles.population[:, 0],
-        [sum(shares), 0.0, receiver + shares[0] + shares[1]],
+        particles.population[:, 0], [2 * share, 0.0, 2 * share + receiver]
     )
+    for index in (0, 2):
+        box = particles.boxes[index]
+        nodes = box.packet["node_count"]
+        local = [receiver] if index == 2 and receiver else []
+        assert_array_equal(nodes.sum(1) * box.weight[0], [*local, share, share])
+        trace_mass = (nodes * box.packet["node_mass"][:, :, 1]).sum(1)
+        assert_array_equal(trace_mass[-2:] * box.weight[0], unit * share)
+
+
+@pytest.mark.parametrize("water_index", [None, 1])
+@pytest.mark.parametrize(
+    "shares,receiver,initial",
+    [
+        # Each subunit share rounds to one unit, as does their sum.
+        ((0.55, 0.55), 0.0, 2),
+        ((0.6, 0.6), 0.0, 2),
+        ((0.65, 0.65), 0.0, 3),
+        ((0.7, 0.7), 0.0, 3),
+        ((0.7, 0.7), 2.0, 3),
+        ((0.6, 0.7), 1.0, 3),
+        ((0.51, 0.55), 1.5, 2),
+        ((0.51, 0.69), 3.0, 2),
+        ((np.nextafter(0.75, 0.0),) * 2, 1.5, 3),
+    ],
+)
+def test_shared_row_subunit_trace(water_index, shares, receiver, initial):
+    """Check rounded mass before splitting and in each resulting row."""
+    unit = np.finfo(float).smallest_subnormal
+    particles = _range_parcels(
+        [[1e-18, unit], [2e-18, unit], [3e-18 if receiver else 0.0, 0.0]],
+        [2 * shares[0], 2 * shares[1], receiver],
+        water_index=water_index,
+    )
+    for edge, expected in (
+        ((1, 0, 1.0), [initial, 0, 0]),
+        ((0, 2, 0.5), [1, 0, 1]),
+    ):
+        StatisticalExchange((edge,)).apply(particles, 1.0)
+        trace = (
+            particles.species_mass_inventory[:, 1]
+            if water_index is None
+            else particles.water_mass_inventory
+        )
+        assert_array_equal(trace / unit, expected)
     for index in (0, 2):
         box = particles.boxes[index]
         nodes = box.packet["node_count"]
         local = [receiver] if index == 2 and receiver else []
         assert_array_equal(nodes.sum(1) * box.weight[0], [*local, *shares])
         trace_mass = (nodes * box.packet["node_mass"][:, :, 1]).sum(1)
-        assert_array_equal(
-            trace_mass[-2:] * box.weight[0], unit * np.array(shares)
-        )
+        assert_array_equal(trace_mass[-2:] * box.weight[0], [unit, unit])
 
 
 def test_shared_row_two_trace_materials():
