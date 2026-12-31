@@ -1,20 +1,20 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 3.533356200205162,
-  "package_source_sha256": "558d4ec0f2c14e049d61720683b5fbb00c8760c9a3fc441d5495d3adf620c4d9",
-  "scientific_source_sha256": "e9ad5e154354a6a5c9d9919505930fe9900cb7cb0f54d7182fcd6d93dafa89cd",
+  "elapsed_seconds": 3.1463020551018417,
+  "package_source_sha256": "158aef234c17c20481bc885dcf3d7671656ddddc7b227ea5706b6ca5671f73d7",
+  "scientific_source_sha256": "4d4d343a81c54d658d98138fbbd9e92f7f83be02cac1bcaf07d65e4fc33e4171",
   "input_sha256": {
-    "particula/particles/statistical_exchange.py": "e098929d612ce61cc7d4a88bb6082ca66ef8ba075be0253501bb83c6475487ad",
+    "particula/particles/statistical_exchange.py": "e4e33b85a84fa078673540110a90c7b2b27b8269d6bf408e2967d524e0e724fb",
     "particula/execution/statistical_coupling.py": "e00ca32e61b3cef34fcbd157f4505cab9ae13c025ab101d700b47adb432d9c21",
     "particula/particles/statistical_particle_data.py": "b7d48fb1305cfb13f3e33791dd518c9b4c653e459e7a2a43b59180c1996d46dd"
   },
   "example": "statistical-particle-exchange",
-  "fingerprint": "fd2833bee603c5a33697317bca1c75cc3dd20f352db1b8b578b30c1c9c3445f5",
+  "fingerprint": "bbaa06cefcf5d9a5ab11ad674f025814db7db7737368712136e0db417f6d3e4b",
   "source": "docs/studies/tutorials/building-an-aerosol/statistical_particle_exchange.py",
-  "revision": "229b7d5696e75a13dd3d05f0d668b70c8de0e12b",
+  "revision": "7ca8b640d2e623637c4193910f860fbf49dfb975",
   "package_dirty": false,
-  "executed_at": "2026-12-31T22:29:08.610709+00:00",
+  "executed_at": "2026-12-31T22:38:57.690295+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
@@ -46,5 +46,5 @@
     "data.json": "592ae4c013f5a82d4ddf532414061e2d96761c2ceef6175ce83201dbe10934f4",
     "figure-5-1.png": "d31fb4bbae3101c72e30ffbf7ec9f8552748225344b0f9fe754ece956f75e7c8"
   },
-  "simulation_fingerprint": "57fc14edaf160912c77b1f294610d588ace567a5f7a76be1aa96011e5d546b4f"
+  "simulation_fingerprint": "ce9220b7f1247f85ee1647771ad1e80730fb5a90788cefeec85f8726cfa91d1e"
 }
