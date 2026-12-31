@@ -67,6 +67,43 @@ input conventions. Choose the input that matches the measurement:
 | `particle_resolved` | Represented particle count | Representative volume [m³] |
 | `continuous_pdf` | Radius density dn/dr [m⁻⁴] | Increasing radius grid [m] |
 
+### Choose the sphere radius after condensation or evaporation
+
+For a native `continuous_pdf`, the default `pdf_radius="grid"` in
+`OpticalConfig` treats each radius node as the sphere radius. Use this
+when the grid specifies the measured sizes and masses only describe
+composition. With `species_index`, the index follows current volume
+fractions even when the optical size stays fixed.
+
+After [condensation or evaporation](../processes/condensation.md#native-data-contract)
+changes the mass of each particle at a fixed node, choose
+`pdf_radius="material"` to calculate the new sphere size. To isolate
+the size effect, double the mass of each particle in a copy of the PDF
+above and keep the same refractive index.
+
+```python
+grown = pdf.copy()
+grown.masses *= 2
+wet = OpticalConfig([550e-9], particle_index=1.5 + 0.02j, pdf_radius="material")
+_, cross = particle_optics(grown, wet)
+expected = np.trapezoid(cross.extinction[0, 0] * dn_dr, radius)
+np.testing.assert_allclose(population_optics(grown, wet).extinction[0, 0],
+                           expected, atol=0)
+```
+
+Both functions use `grown.radii` in metres, derived from the sum of each
+material's mass divided by its density. Here the radii increase by a factor
+of $2^{1/3}$. For a mixture such as solute and water, supply
+[`species_index`](optical-history.md#choose-the-sampling-interval-and-optical-properties)
+with `pdf_radius="material"` to follow composition and size together.
+
+An empty node or a fully evaporated particle contributes zero area in
+material mode. The [number-weighted sum](../../theory/optics/population-extinction.md#theory-8.3.1-eq1)
+still uses trapezoidal widths on the full original `pdf.radius_grid`,
+including empty tails. Replacing the grid with the new sizes would
+change the number represented by the stored ordinates. The choice affects
+only native CPU radius PDFs.
+
 ### Convert a measured size channel into a bin weight
 
 A mobility sizer may report $dN/d\log_{10}D$ in cm⁻³ per decade of

@@ -125,6 +125,11 @@ in particle order, including water. The observer uses current material
 volume fractions and the Lorentz–Lorenz function of each dielectric constant
 to calculate the homogeneous mixture index.
 
+For a CPU radius PDF, set [`pdf_radius="material"`](population-extinction.md#choose-the-sphere-radius-after-condensation-or-evaporation)
+in `OpticalConfig` to follow size changes as well. Histories without this
+setting use the grid nodes as optical radii. Start a new file if you
+change this choice.
+
 ### Check the material order at the first observation
 
 The [recording example](../../studies/validation/material-properties/optical-recording/dense_optical_history.py)

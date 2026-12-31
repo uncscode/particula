@@ -6,6 +6,7 @@ import pytest
 from particula.optics import (
     OpticalConfig,
     get_mie_efficiencies,
+    particle_optics,
     population_optics,
 )
 from particula.particles import ParticleData
@@ -36,6 +37,105 @@ def test_pdf_uses_radius_grid_as_quadrature_and_optical_size(volume):
         density_integrand = np.pi * grid**2 * getattr(q, name) * density
         expected = np.trapezoid(density_integrand, grid, axis=-1)
         npt.assert_allclose(getattr(result, name)[:, 0], expected, rtol=3e-14)
+
+
+@pytest.mark.parametrize("water_factor", [1.0, 8.0, 0.0])
+def test_pdf_material_radius_keeps_original_number_measure(water_factor):
+    """Follow water uptake or loss without moving the integration nodes.
+
+    Use the volume mixing rule in the optical history guide and integrate
+    area times dn/dr on the original grid (population extinction guide).
+    The two boxes contain different dry cores. Empty end nodes still set
+    the outer integration intervals.
+    """
+    grid = np.array([40, 70, 93, 155, 270]) * 1e-9
+    dn_dr = np.array([[0, 3, 5, 1, 0], [0, 2, 1, 4, 0]]) * 1e15
+    volume = np.array([0.5, 4.0])
+    dry = np.array([[0.25], [0.75]])
+    water = (1 - dry) * water_factor
+    density = np.array([1800.0, 1000.0])
+    initial_volume = (4 * np.pi / 3) * grid**3
+    masses = initial_volume[:, None] * np.stack([dry, water], axis=-1) * density
+    masses[:, 0] = 0  # The other empty tail retains a material template.
+    particles = ParticleData(
+        masses=masses,
+        density=density,
+        population=dn_dr * volume[:, None],
+        charge=np.zeros_like(dn_dr),
+        volume=volume,
+        distribution_type="continuous_pdf",
+        radius_grid=grid.copy(),
+    )
+    wavelength = 532e-9
+    indices = np.array([[1.55 + 0.05j, 1.333]])
+    config = OpticalConfig(
+        [wavelength], species_index=indices, pdf_radius="material"
+    )
+    bulk = population_optics(particles, config)
+    _, areas = particle_optics(particles, config)
+    response = (indices**2 - 1) / (indices**2 + 2)
+    mixed = (dry * response[0, 0] + water * response[0, 1]) / (dry + water)
+    index = np.sqrt((1 + 2 * mixed) / (1 - mixed))
+    radius = np.where(dn_dr > 0, grid * np.cbrt(dry + water), 0)
+    q = get_mie_efficiencies(radius, wavelength, index)
+    for name in ("extinction", "scattering", "absorption"):
+        expected = np.pi * radius**2 * getattr(q, name)
+        npt.assert_allclose(
+            getattr(areas, name)[:, 0], expected, rtol=1e-13, atol=0
+        )
+        npt.assert_allclose(
+            getattr(bulk, name)[:, 0],
+            np.trapezoid(dn_dr * expected, grid),
+            rtol=1e-13,
+            atol=0,
+        )
+    default = OpticalConfig([wavelength], species_index=indices)
+    grid_q = get_mie_efficiencies(grid, wavelength, index)
+    npt.assert_allclose(
+        population_optics(particles, default).extinction[:, 0],
+        np.trapezoid(dn_dr * np.pi * grid**2 * grid_q.extinction, grid),
+        rtol=1e-13,
+        atol=0,
+    )
+    npt.assert_array_equal(particles.radius_grid, grid)
+    npt.assert_array_equal(particles.population, dn_dr * volume[:, None])
+
+
+def test_pdf_material_radius_after_complete_evaporation():
+    """Prescribed PDF counts can remain when every material has evaporated."""
+    particles = ParticleData(
+        masses=np.zeros((1, 2, 1)),
+        density=np.array([1000.0]),
+        population=np.ones((1, 2)),
+        charge=np.zeros((1, 2)),
+        volume=np.ones(1),
+        distribution_type="continuous_pdf",
+        radius_grid=np.array([50e-9, 100e-9]),
+    )
+    for model in ({"particle_index": 1.333}, {"species_index": [[1.333]]}):
+        config = OpticalConfig([532e-9], pdf_radius="material", **model)
+        bulk = population_optics(particles, config)
+        npt.assert_array_equal(bulk.extinction, 0)
+        assert not bulk.extinction_valid.any()
+    with pytest.raises(ValueError, match="positive active material volume"):
+        population_optics(
+            particles, OpticalConfig([532e-9], species_index=[[1.333]])
+        )
+
+
+def test_pdf_radius_configuration():
+    """Preserve old history metadata and distinguish the material option."""
+    default = OpticalConfig([532e-9], particle_index=1.5)
+    assert "pdf_radius" not in default.metadata()
+    material = OpticalConfig(
+        [532e-9], particle_index=1.5, pdf_radius="material"
+    )
+    assert material.metadata() == {
+        **default.metadata(),
+        "pdf_radius": "material",
+    }
+    with pytest.raises(ValueError, match="pdf_radius"):
+        OpticalConfig([532e-9], particle_index=1.5, pdf_radius="auto")
 
 
 def test_resolved_boxes_and_empty_population_match_discrete_optics():
