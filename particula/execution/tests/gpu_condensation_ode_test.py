@@ -212,6 +212,105 @@ def test_absolute_stage_forcing_agrees_with_cpu(device):
     )
 
 
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+@pytest.mark.parametrize(
+    "start,bound",
+    [
+        (0.03, 0.28),
+        (0.03, np.nextafter(0.29, 0.0)),
+        (0.03, 0.29),  # Reconstructing the endpoint rounds up.
+        (0.03, np.nextafter(0.29, 1.0)),
+        (0.05, 0.21),  # Reconstructing the endpoint rounds down.
+    ],
+)
+def test_rk23_forcing_ends_exactly_at_bound(device, mode, start, bound):
+    """A clipped step samples the closed interval through its exact end."""
+    seen = []
+
+    def guarded(time):
+        if not start <= time <= bound:
+            raise ValueError(f"forcing outside interval at {time!r}")
+        seen.append(time)
+        return 298.15, 101325.0
+
+    owner = GPUCondensationODE(
+        *case(),
+        device=device,
+        algorithm_mode=mode,
+        time=start,
+        forcing=guarded,
+        first_step=1.0,
+        rtol=0.1,
+    )
+    seen.clear()
+    assert owner.step(bound) == owner.time == bound
+    h = bound - start
+    assert seen == [start, start + h / 2, start + 0.75 * h, bound]
+    assert owner.snapshot().environment.temperature[0] == 298.15
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+def test_rk23_error_ignores_jump_after_bound(device, mode):
+    """Identical forcing through the bound gives identical embedded errors."""
+    start, bound = 0.03, 0.29
+
+    def run(after):
+        owner = GPUCondensationODE(
+            *case(),
+            device=device,
+            algorithm_mode=mode,
+            time=start,
+            forcing=lambda t: (after if t > bound else 298.15, 101325.0),
+            first_step=bound - start,
+            rtol=0.1,
+        )
+        assert owner.step(bound) == bound
+        return owner.last_error
+
+    assert run(350.0) == run(298.15)
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+def test_rk23_retry_uses_shorter_forcing_interval(device, mode):
+    """A rejected full step retries from the same state and can continue."""
+    initial, strategy = case()
+    seen = []
+
+    def forcing(time):
+        seen.append(time)
+        return 298.15, 101325.0
+
+    owner = GPUCondensationODE(
+        initial,
+        strategy,
+        device=device,
+        algorithm_mode=mode,
+        time=0.03,
+        forcing=forcing,
+        first_step=0.29 - 0.03,
+        rtol=1e-5,
+    )
+    seen.clear()
+    accepted = owner.step(0.29)
+    assert owner.statistics.rejected == 1
+    assert 0.03 < accepted < 0.29
+    assert seen[::4] == [0.03, 0.03]
+    assert seen[3::4] == [0.29, accepted]
+    final = advance(owner, 0.29)
+    assert owner.time == 0.29
+    assert min(seen) == 0.03 and max(seen) == 0.29
+    uptake = (
+        final.particles.species_mass_density[:, 0]
+        - initial.particles.species_mass_density[:, 0]
+    )
+    assert uptake[0] > 0
+    npt.assert_allclose(
+        uptake,
+        initial.gas.concentration[:, 1] - final.gas.concentration[:, 1],
+        rtol=3e-13,
+    )
+
+
 def test_unsupported_methods_reject_before_upload(monkeypatch):
     """Stiff GPU work is not silently run on a CPU or through a fixed-step map."""
     initial, strategy = case()
