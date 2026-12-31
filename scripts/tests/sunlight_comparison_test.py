@@ -72,6 +72,18 @@ def test_independent(case):
         assert float(saved["O3_peak"]) < -0.1
 
 
+def test_inactive_thermal_bdf():
+    """A disabled thermal extent stays exactly zero even with association."""
+    case = Case("all", "clean", 0.001, "3km")
+    trace = reduced.reduced(case, comparison.SAMPLES)
+    assert trace.states[-1, 12] > 0
+    assert np.all(trace.states[:, 13] == 0)
+    bad = trace.states.copy()
+    bad[-1, 13] = 1e-30
+    with pytest.raises(ValueError, match="inactive channel extent"):
+        audit(case, bad, seconds=trace.seconds)
+
+
 def test_thermal():
     """The analytic control preserves the strict day input boundary."""
     with pytest.raises(ValueError):

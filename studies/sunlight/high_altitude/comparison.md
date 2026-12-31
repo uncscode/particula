@@ -170,9 +170,12 @@ the original synthetic fixture. They do not change its admission rules.
 
 [Radau](chemistry.py) advances the six species, eight extents and dose.
 Compare the 300 s ceiling with 150 s and tenfold tighter relative and
-absolute tolerances. The [BDF reduction](reduced.py) instead advances
-NO, O and seven counters at a nonaligned 137 s ceiling. It shares the
-rate convention and forcing. It recovers NO₂ from nitrogen, O₃ from
+absolute tolerances. The [BDF reduction](reduced.py) advances NO, free
+O in explicit modes and only the enabled event counters (up to seven)
+at a nonaligned 137 s ceiling. Disabled coordinates stay outside the
+solve and dense interpolation. They enter the balance equations and
+audit as exact zeros. BDF shares the rate convention and forcing with
+Radau. It recovers NO₂ from nitrogen, O₃ from
 adjusted odd oxygen, ΔO₂ from oxygen, and stabilization from atom
 production minus free and diverted atoms. Collider change is O plus
 O + O₃ and abstraction extents. This checks the balance equations and
@@ -216,10 +219,10 @@ and unchanged dose and light extent thereafter.
 In the saved CPU replay (Python 3.12, NumPy 2.3.4, SciPy 1.16.2),
 refinement changed states and extents by at most 4.99 × 10⁻⁷ ppb.
 BDF differed by at most 5.11 × 10⁻⁷ ppb. The worst change residual
-was 1.41 × 10⁻¹⁹ mol or less. The largest increase in gas inventory
+was 1.05 × 10⁻¹⁹ mol or less. The largest increase in gas inventory
 was 2.01 × 10⁻⁹ mol or less. The minimum ΔO₂ was −15.121 ppb
 rounded to three decimals. The most negative atom and other trace
-residuals were about −6.12 × 10⁻¹⁷ and −9.24 × 10⁻¹⁶ ppb.
+residuals were about −6.12 × 10⁻¹⁷ and −1.00 × 10⁻¹⁵ ppb.
 The separate 137 s Radau and ramp restart differences were below
 4 × 10⁻⁷ ppb. At both knots the common outputs agreed exactly on
 this run.
