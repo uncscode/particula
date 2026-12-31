@@ -74,6 +74,7 @@ def check_inventory(
     gases: int,
     bins: int,
     materials: int,
+    mass_sum_limit: F,
     status: IntVector,
 ):
     """Mirror the host inventory checks and report only a failure code."""
@@ -89,16 +90,20 @@ def check_inventory(
             return
     for b in range(bins):
         count = state[i, gases + b]
-        occupied = bool(False)
+        positive = int(0)
+        total = F(0.0)
         for m in range(materials):
             mass = state[i, gases + bins + b * materials + m]
             if mass > F(0.0):
-                occupied = True
+                positive += 1
                 if count > F(0.0):
                     individual = mass / count
-                    if not wp.isfinite(individual) or individual == F(0.0):
+                    total += individual
+                    if individual == F(0.0):
                         wp.atomic_max(status, 0, 3)
-        if occupied != (count > F(0.0)):
+        if not wp.isfinite(total) or (positive > 2 and total > mass_sum_limit):
+            wp.atomic_max(status, 0, 3)
+        if (positive > 0) != (count > F(0.0)):
             wp.atomic_max(status, 0, 2)
 
 

@@ -41,6 +41,32 @@ class InventoryLayout:
         """Require matching occupancy and representable per-particle masses."""
         return self._validate(inventory, n)
 
+    @property
+    def _mass_sum_limit(self):
+        """Leave room for rounding in both serial and native reductions."""
+        # Each addition rounds by at most half an epsilon relatively.
+        # Allow for two orders of summation with at most n - 1 additions.
+        info = np.finfo(float)
+        return info.max * (1 - (len(self.materials) - 1) * info.eps)
+
+    def _check_mass_sum(self, masses, counts):
+        """Check native totals and match Warp near the overflow boundary."""
+        total = np.sum(masses, axis=-1)
+        if not np.isfinite(total).all():
+            raise ValueError("unrepresentable total per-particle mass")
+        if len(self.materials) < 3:
+            return
+        # Only occupied bins near overflow need the serial sum as well.
+        near = (counts[..., 0] > 0) & (total > np.finfo(float).max / 2)
+        if np.any(near):
+            rows = masses[near]
+            serial = np.cumsum(rows, axis=-1)[:, -1]
+            if np.any(
+                (np.count_nonzero(rows, axis=-1) > 2)
+                & (serial > self._mass_sum_limit)
+            ):
+                raise ValueError("unsafe per-particle mass near overflow")
+
     def _validate(self, inventory, n, mass_out=None, *, before_uptake=False):
         """Check extensive lanes and, at completed boundaries, native masses."""
         a = np.asarray(inventory, dtype=float)
@@ -66,9 +92,8 @@ class InventoryLayout:
                 mass_out = np.zeros_like(mass)
             with np.errstate(over="ignore", under="ignore"):
                 np.divide(mass, counts, out=mass_out, where=counts > 0)
-            if not np.isfinite(mass_out).all() or np.any(
-                (mass > 0) & (mass_out == 0)
-            ):
+                self._check_mass_sum(mass_out, counts)
+            if np.any((mass > 0) & (mass_out == 0)):
                 raise ValueError("unrepresentable per-particle mass")
         return a
 
