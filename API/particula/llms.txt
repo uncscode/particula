@@ -217898,7 +217898,7 @@ def _restore_mutated_box(state: WarpStatisticalResidentState, box_index: int, te
 
 Reconstruct one CPU box directly from live resident device buffers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L550-L615)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L550-L616)
 
 ## particula.gpu.statistical_particles.from_warp_statistical_particles
 
@@ -217928,7 +217928,7 @@ reconstructed directly from the live fixed-capacity resident buffers.
 - `ValueError` — The reshaped arrays or schema violate the CPU
 representation contract.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L618-L662)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L619-L663)
 
 ## particula.gpu.statistical_particles.to_warp_statistical_particles
 
