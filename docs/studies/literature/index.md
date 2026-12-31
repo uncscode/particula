@@ -217,6 +217,9 @@ Two surfactants lower surface tension yet scarcely change droplet counts at a si
 
 <div class="study-figures">
 
+[![At 0.40 m/s below cloud, the model reached one drizzle drop per initial cubic metre in 106 seconds with uptake from release and 50 seconds with uptake over the last 29 m.](../../images/oahu-salt/toc.svg)\
+Assuming equilibrium until 29 m below cloud base advanced simulated drizzle onset by 33–56 seconds](oahu-salt/index.md)
+
 [![At an assumed rain depth of 0.08 mm, the first sample contained 93.08 µg of chlorine per square metre. Its sodium allows at most 14.87 µg from particles with the pre-rain composition.](../../images/creteil-rain/toc.svg)\
 Particles with the pre-rain composition could supply at most 16% of the chlorine in Créteil’s first rain sample](creteil-rain/index.md)
 
@@ -383,6 +386,7 @@ Adding settling and diffusion lowers predicted one-hour survival of 1 µm partic
 
 **Cloud droplets and precipitation**
 
+- [Assuming equilibrium until 29 m below cloud base advanced simulated drizzle onset by 33–56 seconds](oahu-salt/index.md)
 - [Particles with the pre-rain composition could supply at most 16% of the chlorine in Créteil’s first rain sample](creteil-rain/index.md)
 - [Dried residue held a third of the cloud-water nitrate in two Puy de Dôme events](sellegri-recovery/index.md)
 - [With 100 m cells and ten-minute steps, drizzle collected nearly as much water inside a cloud as above it](zhu-drizzle/index.md)
