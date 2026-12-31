@@ -510,7 +510,6 @@ def _update_wall_contacts(
     dst,
     relative,
     position,
-    cluster,
     boxes,
     policies,
     origin,
@@ -524,12 +523,14 @@ def _update_wall_contacts(
             continue
         side = int(sign > 0)
         same_wall = boxes[record.cell][side, axis] == boxes[dst][side, axis]
-        if same_wall and sign * relative[axis] > 0:
-            _, _, rule = _face_rule(
-                cluster, dst, axis, sign, position, boxes, policies
-            )
-            if rule == "retain":
-                continue
+        # Let the next slide calculation test the exact position against
+        # the new patches. A rounded record can already appear on a rim.
+        if (
+            same_wall
+            and sign * relative[axis] > 0
+            and policies.get((dst, axis, sign), "retain") == "retain"
+        ):
+            continue
         del blocked[key]
         # Motion along this axis resumes at release. Preserve the original
         # flight of every component that continued through the contact.
@@ -646,7 +647,6 @@ def _cross_faces(
                 dst,
                 relative,
                 positions[k],
-                cluster,
                 boxes,
                 policies,
                 origins.get(k),

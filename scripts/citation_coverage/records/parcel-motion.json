@@ -314,9 +314,9 @@
         {"branch": "event handling", "status": "unresolved", "reason": "Prescribed cell and mesh velocities, first arrival, capacity, deterministic ties and open, depositing, periodic or retaining faces need separate event algorithm evidence."}
       ],
       "calls": {
-        "_face_rule": {"status": "reviewed", "reason": "Delegate to _face_rule under the enclosing branch decision."},
         "blocked.get": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "int": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
+        "policies.get": {"status": "reviewed", "reason": "Keep the contact for exact patch evaluation where the receiving wall retains particles."},
         "range": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
       }
     },
