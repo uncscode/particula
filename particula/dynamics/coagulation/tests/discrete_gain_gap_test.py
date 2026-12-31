@@ -360,3 +360,25 @@ def test_reference_loss_scales_pairs_individually_across_batches():
     assert run.cite().snapshots()[0].data()["observed"] == [
         "coagulation.discrete.loss.outer"
     ]
+
+
+@pytest.mark.parametrize(
+    "density,weight,expected", [(1e-162, 1e300, 1e-24), (1e155, 1e-10, 1e300)]
+)
+def test_extreme_pair_preserves_rounding_of_unrelated_loss(
+    density, weight, expected
+):
+    """An extreme self-pair must not change other pairs' last bit."""
+    tiny = np.finfo(np.float64).smallest_subnormal
+    number = np.array([1.0, np.nextafter(1 / 6, np.inf), density])
+    kernel = np.zeros((3, 3))
+    kernel[0, 1] = kernel[1, 0] = 3 * tiny
+    kernel[2, 2] = weight
+    # Three times the second count is just above one half. The weighted
+    # pair rounds up to one subnormal unit when rounded only once.
+    for mode in ("reference", "optimized"):
+        loss = get_coagulation_loss_rate_discrete(
+            number, kernel, algorithm_mode=mode
+        )
+        np.testing.assert_array_equal(loss[:2], [tiny, tiny])
+        np.testing.assert_allclose(loss[2], expected, rtol=1e-14, atol=0)

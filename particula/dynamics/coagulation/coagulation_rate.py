@@ -135,16 +135,24 @@ def _weighted_pairs(left, right, kernel):
         rates = np.empty(weights.shape, dtype=np.float64)
         for start in range(0, rates.shape[0], _PAIR_BATCH_SIZE):
             rows = slice(start, start + _PAIR_BATCH_SIZE)
-            left_part, left_exp = np.frexp(
-                np.asarray(first[rows], dtype=np.float64)
+            x = np.asarray(first[rows], dtype=np.float64)
+            y = np.asarray(second[rows], dtype=np.float64)
+            weight = np.asarray(weights[rows], dtype=np.float64)
+            # Locate the affected pairs. Scaling an unrelated normal
+            # product can round a subnormal weighted rate twice.
+            with np.errstate(under="ignore", over="ignore"):
+                product = x * y
+            scale = np.isinf(product) | (
+                (np.abs(product) < np.finfo(np.float64).tiny)
+                & (x != 0)
+                & (y != 0)
             )
-            right_part, right_exp = np.frexp(
-                np.asarray(second[rows], dtype=np.float64)
-            )
-            fraction, exponent = np.frexp(
-                np.asarray(weights[rows], dtype=np.float64)
-            )
-            rates[rows] = np.ldexp(
+            batch = rates[rows]
+            np.multiply(product, weight, out=batch, where=~scale)
+            left_part, left_exp = np.frexp(x[scale])
+            right_part, right_exp = np.frexp(y[scale])
+            fraction, exponent = np.frexp(weight[scale])
+            batch[scale] = np.ldexp(
                 left_part * right_part * fraction,
                 left_exp + right_exp + exponent,
             )
