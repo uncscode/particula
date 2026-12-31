@@ -190,10 +190,16 @@ def test_resolved_native_aggregate_through_three_processes(
     charge_before = np.dot(particle.charge[0], particle.population[0])
     coagulation = BrownianCoagulationStrategy("particle_resolved")
     coagulation.random_generator = np.random.default_rng(coagulation_seed)
-    assert (
-        coagulation.step(particle, 298.15, 101325.0, 1e18 * volume / weight)
-        is particle
-    )
+    # The initial 16-slot bin needs about 767 times its trial limit.
+    # Split the same interval until no distinct pair remains.
+    steps = 1024
+    duration = 1e18 * volume / weight / steps
+    for _ in range(steps):
+        assert (
+            coagulation.step(particle, 298.15, 101325.0, duration) is particle
+        )
+        if np.count_nonzero(particle.population) < 2:
+            break
     assert np.count_nonzero(particle.population) < len(masses)
     npt.assert_allclose(_inventory(particle), mass_before, rtol=2e-15, atol=0)
     assert np.dot(particle.charge[0], particle.population[0]) == charge_before

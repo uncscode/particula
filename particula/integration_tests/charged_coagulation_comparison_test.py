@@ -118,12 +118,11 @@ def _run_coagulation(
     time = np.logspace(np.log10(0.2), np.log10(total_time), n_steps + 1)
     dt = time[1] - time[0]
 
+    # The initial direct attraction case needs about 180 times the trial
+    # limit. Neutral ions need 1,771 trials against a limit of 1,600.
+    sub_steps = 256 if use_direct_kernel else (2 if ion_charge == 0 else 1)
     for _ in range(n_steps):
-        # In the direct attraction case the initial bin needs about 180
-        # times the trial budget for dt. Preserve the full interval.
-        aerosol = coagulation.execute(
-            aerosol, dt, sub_steps=256 if use_direct_kernel else 1
-        )
+        aerosol = coagulation.execute(aerosol, dt, sub_steps=sub_steps)
 
     assert aerosol.particles is resolved_masses
     assert aerosol.gas is gas
