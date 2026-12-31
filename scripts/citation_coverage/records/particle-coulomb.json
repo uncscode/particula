@@ -184,12 +184,16 @@
     "get_coulomb_continuum_limit": {
       "decisions": [
         {"branch": "continuum limit", "status": "mapped", "reason": "Gopalakrishnan and Hogan (2012), accepted manuscript Eq. (6b), gives Ψ / [1 − exp(−Ψ)] with limit one at zero. Supplied Ψ implies no kinetic or contact calculation.", "scope": "particle.coulomb.continuum"},
-        {"branch": "guarded ratio", "status": "pending", "reason": "The exponential is capped and masked division leaves one wherever the denominator is zero, including cancellation near neutrality. No separate implementation paper verified.", "scope": "particle.coulomb.continuum.numpy"}
+        {"branch": "guarded ratio", "status": "pending", "reason": "A capped exponent and −expm1(−Ψ) preserve the denominator near neutrality. Masked division leaves one at zero. No separate implementation paper verified.", "scope": "particle.coulomb.continuum.numpy"}
       ],
       "calls": {
         "_coulomb_query": {"status": "reviewed", "reason": "Select the standalone calculation."},
-        "get_safe_exp": {"status": "reviewed", "reason": "Cap the float64 exponent at log(float64 max)."},
+        "np.asarray": {"status": "reviewed", "reason": "Evaluate the exponent in float64."},
         "np.divide": {"status": "reviewed", "reason": "Divide only for nonzero denominator."},
+        "np.expm1": {"status": "reviewed", "reason": "Evaluate the exponential difference without subtracting nearly equal values."},
+        "np.finfo": {"status": "reviewed", "reason": "Identify the largest finite float64."},
+        "np.log": {"status": "reviewed", "reason": "Compute the exponent cap."},
+        "np.minimum": {"status": "reviewed", "reason": "Limit the exponent under strong repulsion."},
         "np.ones_like": {"status": "reviewed", "reason": "Initialize to the neutral limit."},
         "validate_inputs": {"status": "reviewed", "reason": "Apply the original input constraints."}
       }

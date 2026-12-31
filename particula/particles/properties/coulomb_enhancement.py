@@ -280,9 +280,9 @@ def get_coulomb_continuum_limit(
 ) -> Union[float, NDArray[np.float64]]:
     """Return the continuum enhancement for a supplied potential.
 
-    The factor is Ψ / [1 − exp(−Ψ)]. The exponential argument is capped
-    at the logarithm of the largest finite float64. A zero denominator
-    returns one, including at neutrality and when exp(−Ψ) rounds to one.
+    The factor is Ψ / [1 − exp(−Ψ)], with limit one at neutrality.
+    Using `expm1` preserves the small denominator near zero. The exponential
+    argument is capped at the logarithm of the largest finite float64.
 
     Args:
         coulomb_potential: Finite dimensionless Ψ, positive for attraction.
@@ -304,7 +304,9 @@ def get_coulomb_continuum_limit(
         - Gopalakrishnan and Hogan (2012), accepted manuscript, Eq. (6b).
           https://doi.org/10.1103/PhysRevE.85.026410
     """
-    denominator = 1 - get_safe_exp(-1 * coulomb_potential)
+    exponent = np.asarray(-1 * coulomb_potential, dtype=np.float64)
+    max_exponent = np.log(np.finfo(np.float64).max)
+    denominator = -np.expm1(np.minimum(exponent, max_exponent))
     return np.divide(
         coulomb_potential,
         denominator,

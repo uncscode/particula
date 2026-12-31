@@ -91,8 +91,7 @@ _CHAHL_C3_EPS = np.sqrt(np.finfo(np.float64).eps)
 # Coulomb potential and repulsion cutoff constants.
 _KINETIC_ENHANCE_MIN = 1.0e-80
 _PHI_LOWER_LIMIT = -200.0
-# Near neutrality, 1 - exp(-phi) loses O(eps / abs(phi)) relative precision.
-# Keep that reference arithmetic before the loss approaches 1e-11.
+# Keep near-neutral nonzero pairs on the same reference path in both modes.
 _PHI_CANCELLATION_GUARD = 1.0e-4
 _PHI_REPULSION_CUTOFF = float(np.log(_KINETIC_ENHANCE_MIN))
 _COULOMB_NUM_SCALE = -(ELEMENTARY_CHARGE_VALUE**2)
@@ -165,9 +164,8 @@ def _dimensionless_over_kn_zero_phi(
         return result if np.all(np.isfinite(result)) else None
     if model == MODEL_GATTI_2008:
         x = _GATTI_ZERO_COEFF / kn
-        # At the reference clamp, phi / (1 - exp(-phi)) can round to
-        # ~0.901 rather than unity. Limit the resulting exponent error
-        # to ~1e-12; smaller Kn requires the reference continuum factor.
+        # Retain the reference fallback when the 1e-16 potential clamp
+        # contributes appreciably to the decay exponent at small Kn.
         if np.any(x > 1.0e-11):
             return None
         decay = np.exp(-x)

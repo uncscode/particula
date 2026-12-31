@@ -150,6 +150,30 @@ def test_repeated_kinetic_call_keeps_underflow_callback_isolated():
     assert snapshot.data()["observed"] == ["particle.coulomb.kinetic.numpy"]
 
 
+def test_continuum_limit_resolves_both_sides_of_neutrality():
+    """The first omitted series term is -Ψ⁴/720, below float64 precision."""
+    phi = np.array([-1e-6, -2e-16, 0.0, 1e-16, 1e-6])
+    expected = 1.0 + phi / 2.0 + phi**2 / 12.0
+    factors = particles.get_coulomb_continuum_limit(phi)
+    assert factors.shape == phi.shape
+    assert factors[2] == 1.0
+    assert_allclose(factors, expected, rtol=3e-16, atol=0.0)
+    for potential, target in zip(phi, expected, strict=True):
+        factor = particles.get_coulomb_continuum_limit(float(potential))
+        assert isinstance(factor, np.ndarray) and factor.shape == ()
+        assert_allclose(factor, target, rtol=3e-16, atol=0.0)
+
+
+def test_continuum_limit_preserves_exponential_cap():
+    """Only the exponent saturates, even beyond the float64 exp range."""
+    cap = np.exp(np.log(np.finfo(np.float64).max))
+    phi = np.array([-1000.0, -200.0, 1000.0])
+    expected = [1000.0 / cap, 200.0 * np.exp(-200.0), 1000.0]
+    assert_allclose(
+        particles.get_coulomb_continuum_limit(phi), expected, rtol=2e-15, atol=0
+    )
+
+
 def test_coulomb_continuum_limit_obeys_attraction_repulsion_identity():
     """Changing the sign of the potential adds a Boltzmann factor to the flux."""
     potential = np.array([0.4, np.log(2), 1.3])
