@@ -35,11 +35,13 @@ runnable.
 """
 
 from dataclasses import dataclass
+from math import fsum
 from typing import Any, cast
 
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.extension_fields import _exact_inventory
 from particula.particles.particle_data import ParticleData
 
 POLICY_ACTIVATE = 0
@@ -773,6 +775,38 @@ def _riemer_diversity(
     return np.float64(np.exp(entropy))
 
 
+def _charge_conserved(
+    source: _CachedBoxState,
+    counts: NDArray[np.float64],
+    charges: NDArray[np.float64],
+) -> bool:
+    """Allow rounding of neutral strata without losing a small signed net."""
+    with np.errstate(over="ignore", invalid="ignore"):
+        before = source.concentrations * source.charges
+        after = counts * charges
+    try:
+        gross = fsum(abs(before))
+        final_gross = fsum(abs(after))
+        initial = fsum(before)
+        final = fsum(after)
+    except (OverflowError, ValueError):
+        return False
+    if not (np.isfinite(gross) and np.isfinite(final_gross)):
+        return False
+    # Rounded products and the two fsum results can obscure a small net.
+    # Use the fast comparison only when those errors cannot change admission.
+    margin = 4 * np.finfo(float).eps * max(gross, final_gross)
+    if abs(final - initial) + margin <= 1e-30 + 1e-12 * abs(initial):
+        return True
+    exact = _exact_inventory(source.concentrations, source.charges)
+    replacement = _exact_inventory(counts, charges)
+    if exact == 0:
+        # Overlap, weighting, accumulation and mean division each round.
+        # Bound their combined effect by the source alone, never the proposal.
+        return abs(replacement) <= 1e-30 + 4 * np.finfo(float).eps * gross
+    return abs(replacement - exact) <= 1e-30 + abs(exact) / 10**12
+
+
 def _validate_remap_diagnostics(
     source: _CachedBoxState,
     replacement_masses: NDArray[np.float64],
@@ -785,22 +819,18 @@ def _validate_remap_diagnostics(
     source_mass = np.sum(
         source.concentrations[:, None] * source.masses, axis=0, dtype=np.float64
     )
-    source_charge = np.sum(
-        source.concentrations * source.charges, dtype=np.float64
-    )
     number = np.sum(replacement_concentrations, dtype=np.float64)
     mass = np.sum(
         replacement_concentrations[:, None] * replacement_masses,
         axis=0,
         dtype=np.float64,
     )
-    charge = np.sum(
-        replacement_concentrations * replacement_charges, dtype=np.float64
-    )
     if not (
         np.allclose(number, source_number, rtol=1e-12, atol=1e-30)
         and np.allclose(mass, source_mass, rtol=1e-12, atol=1e-30)
-        and np.allclose(charge, source_charge, rtol=1e-12, atol=1e-30)
+        and _charge_conserved(
+            source, replacement_concentrations, replacement_charges
+        )
     ):
         raise ValueError("resampling remap does not conserve inventory")
     if bounds is None:

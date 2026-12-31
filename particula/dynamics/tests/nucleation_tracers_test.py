@@ -83,6 +83,55 @@ def _advance(state, process, device):
         return sim.snapshot()
 
 
+@pytest.mark.parametrize("order", [[0, 1, 2, 3], [3, 1, 0, 2]])
+@pytest.mark.parametrize(
+    "charges,expected,net",
+    [
+        ([2, -3, 1, -4], [1.5, -1, -0.5], 0),
+        ([-2, 3, -1, 4], [-1.5, 1, 0.5], 0),
+        ([2, -3, 1, -3], [1.5, -1, -0.2], 1),
+        ([2, 3, 1, 4], [2.1, 2, 1.9], 20),
+    ],
+)
+def test_resampling_charge_with_tracer(device, order, charges, expected, net):
+    """Split ten particles by size, preserving charge through a neutral birth."""
+    weights = np.array([3, 2, 4, 1])
+    state, process = _pulse(weights[order], np.array([0, 1, 0, 1])[order])
+    p = state.particles
+    p.masses[0] = 1e-18 * np.arange(1, 5)[order, None] * [[1, 0, 0]]
+    p.charge[0] = np.array(charges)[order]
+    result = _advance(state, process, device)
+    p = result.particles
+    counts = p.population[0]
+    np.testing.assert_allclose(counts, [10 / 3] * 3 + [1], rtol=2e-15)
+    np.testing.assert_allclose(p.charge[0], [*expected, 0], rtol=2e-15)
+    np.testing.assert_allclose(
+        counts[:3] @ p.masses[0, :3], [23e-18, 0, 0], rtol=2e-15
+    )
+    np.testing.assert_allclose(
+        counts @ result.fields["lab.tag"][0], 3, rtol=2e-15
+    )
+    actual = sum(
+        Fraction(w) * Fraction(q)
+        for w, q in zip(counts, p.charge[0], strict=True)
+    )
+    assert abs(actual - net) <= 20 * np.finfo(float).eps
+
+
+@pytest.mark.parametrize(
+    "weights,charges",
+    [
+        ([1] * 4, [2**54, 1, -(2**54), 0]),
+        ([1 + 2**-27, 1, 1, 1 - 2**-27], [1 - 2**-27, -1, 0, 0]),
+    ],
+)
+def test_resampling_rejects_lost_net_charge(device, weights, charges):
+    """A unit charge or an unrounded product residual must not disappear."""
+    state, process = _pulse(weights, [1] * 4)
+    state.particles.charge[0] = charges
+    _assert_atomic_rejection(state, process, device)
+
+
 @pytest.mark.parametrize("large,small", [(100, 1), (1e16, 1), (1e8, 0.1)])
 def test_rare_tags_survive_resampling(device, large, small):
     """Three rare donors carry all tags, even below the dominant count's ULP."""

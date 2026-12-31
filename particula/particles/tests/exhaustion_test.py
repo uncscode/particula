@@ -1,6 +1,7 @@
 """Contract tests for read-only particle-capacity exhaustion planning."""
 
-from dataclasses import FrozenInstanceError
+from dataclasses import FrozenInstanceError, replace
+from math import fsum
 
 import numpy as np
 import numpy.testing as npt
@@ -501,6 +502,54 @@ def test_resampling_plan_is_deterministic_detached_and_conservative() -> None:
     npt.assert_array_equal(target.masses[0, 2:], 0.0)
     npt.assert_array_equal(target.population[0, 2:], 0.0)
     npt.assert_array_equal(target.charge[0, 2:], 0.0)
+
+
+@pytest.mark.parametrize("volume", [0.2, 0.25, 2.5, 3.0])
+@pytest.mark.parametrize("sign", [1, -1, 0])
+def test_balanced_charge_resampling(volume: float, sign: int) -> None:
+    """Four equal counts fill three strata in the original occupied slots."""
+    w = 1e12 * volume
+    particles = ParticleData(
+        masses=1e-18
+        * np.array([[[1, 0], [0, 1.1], [0, 0], [1.3, 1.6], [1, 1.6]]]),
+        population=w * np.array([[1, 1, 0, 1, 1]]),
+        charge=sign * np.array([[1.0, -1, 0, 1, -1]]),
+        density=np.array([1000.0, 1000.0]),
+        volume=np.array([volume]),
+    )
+    policy = resolve_exhaustion(
+        _inputs([2], [1], [3], [[2, -1, -1, -1, -1]]), ExhaustionControls()
+    )
+    plan = plan_resampling(particles, policy)
+    box = plan.box_plans[0]
+    # A 1e-13 change per survivor is below 1e-12 of gross charge for
+    # charged inputs, but well above binary64 rounding of these means.
+    forged = replace(
+        box,
+        replacement_charges=tuple(q + 1e-13 for q in box.replacement_charges),
+    )
+    arrays = (particles.masses, particles.population, particles.charge)
+    before = [a.copy() for a in arrays]
+    with pytest.raises(ValueError, match="does not conserve inventory"):
+        apply_resampling(particles, _ResamplingPlan((forged,)))
+    for actual, original in zip(arrays, before, strict=True):
+        npt.assert_array_equal(actual, original)
+
+    apply_resampling(particles, plan)
+    counts = particles.population[0]
+    charges = particles.charge[0]
+    npt.assert_allclose(
+        counts, 4 * w / 3 * np.array([1, 1, 0, 1, 0]), rtol=2e-15
+    )
+    npt.assert_allclose(
+        charges, sign * np.array([0.5, -1, 0, 0.5, 0]), rtol=2e-15
+    )
+    npt.assert_allclose(
+        counts @ particles.masses[0],
+        w * 1e-18 * np.array([3.3, 4.3]),
+        rtol=2e-15,
+    )
+    assert abs(fsum(counts * charges)) <= 4 * w * np.finfo(float).eps
 
 
 def test_resampling_multibox_and_zero_release_are_fixed_capacity() -> None:
