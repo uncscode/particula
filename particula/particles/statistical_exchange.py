@@ -323,7 +323,8 @@ def _lost_trace(masses, counts, relative, scale, rows):
         # unit. If the product fell short, try one more unit. Otherwise
         # reduce the scale to recover the physical mass at this amount.
         short = recovered < physical
-        amount[short] = np.nextafter(amount[short], np.inf)
+        incremented = np.nextafter(amount, np.inf)
+        amount[short] = incremented[short]
         limit = physical[lost] / amount[lost]
         if edge.size > 1:
             # Two materials can share a rounding interval without either
@@ -334,7 +335,20 @@ def _lost_trace(masses, counts, relative, scale, rows):
                 np.finfo(float).smallest_subnormal / amount[lost][multiple]
             )
             limit[multiple] = np.nextafter(limit[multiple] + radius, 0.0)
-        return edge[lost], limit
+        affected = edge[lost]
+        stalled = limit >= scale[affected]
+        if stalled.any():
+            # Equal contributions gain stored units together. If adding
+            # one unit to their sum repeats a failed weight, try one more
+            # unit per constituent. The caller checks the new candidate.
+            if edge.size > 1:
+                sums = np.bincount(index, weights=incremented[: end.size])
+                incremented[end.size :] = sums[shared]
+            limit[stalled] = (
+                physical[lost][stalled] / incremented[lost][stalled]
+            )
+            limit = np.minimum(limit, np.nextafter(scale[affected], 0.0))
+        return affected, limit
 
 
 def _pack_exchange_counts(counts, totals, rows, weights, masses, originals=()):
