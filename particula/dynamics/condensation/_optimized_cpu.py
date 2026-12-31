@@ -26,6 +26,7 @@ from particula.aerosol import Aerosol
 from particula.dynamics.condensation._citations import record_fast
 from particula.dynamics.condensation._native_step import (
     debit_gas,
+    gas_limit,
     move_empty_pdf_pivots,
     validate_native_step_storage,
     validate_native_time_step,
@@ -293,6 +294,9 @@ def execute_staggered_box_cpu(  # noqa: C901
     weights = bp.weights.copy()
     working_masses = particles.masses[0].copy()
     working_gas = gas.concentration[0].copy()
+    residual = strategy._gas_roundoff
+    if strategy.update_gases and residual is None:
+        residual = np.zeros_like(working_gas)
     rt_over_m = (GAS_CONSTANT * bp.temperature) / bp.vol_molar
     is_resolved = particles.distribution_type == "particle_resolved"
 
@@ -321,18 +325,21 @@ def execute_staggered_box_cpu(  # noqa: C901
             for lane in range(bp.targets.size):
                 s_idx = int(bp.sources[lane])
                 t_idx = int(bp.targets[lane])
+                gas_c = float(working_gas[s_idx])
                 new_col, transferred, lane_evap = _finalize_species_fast(
                     m_batch[:, t_idx],
                     w_batch,
                     proposals[:, lane],
-                    float(working_gas[s_idx]),
+                    gas_limit(gas_c, residual, s_idx),
                     all_positive_weights=True,
                 )
                 if lane_evap:
                     batch_evap = True
                 m_batch[:, t_idx] = new_col
                 if strategy.update_gases:
-                    working_gas[s_idx] -= transferred
+                    working_gas[s_idx] = debit_gas(
+                        gas_c, transferred, residual, s_idx
+                    )
             working_masses[indices] = m_batch
             if is_resolved and batch_evap:
                 empty = np.all(m_batch == 0.0, axis=1)
@@ -1719,9 +1726,10 @@ def execute_mass_condensation_cpu(  # noqa: C901
                 with np.errstate(over="ignore", invalid="ignore"):
                     demands = np.einsum("bnv,bn->bv", props_3d, w_all)
                 gas_avail = next_gas[:, bp0.sources]
-                if np.all(np.isfinite(demands)) and np.all(
-                    demands <= gas_avail
-                ):
+                limit = gas_limit(
+                    gas_avail, residual, (slice(None), bp0.sources)
+                )
+                if np.all(np.isfinite(demands)) and np.all(demands <= limit):
                     old_sub = next_masses[:, :, bp0.targets]
                     updated_sub = old_sub + props_3d
                     with np.errstate(over="ignore", invalid="ignore"):
@@ -1731,7 +1739,7 @@ def execute_mass_condensation_cpu(  # noqa: C901
                     if (
                         np.all(np.isfinite(updated_sub))
                         and np.all(np.isfinite(transferred))
-                        and np.all(transferred <= gas_avail)
+                        and np.all(transferred <= limit)
                     ):
                         if b_heat is not None:
                             energies[:] = (
@@ -1778,7 +1786,7 @@ def execute_mass_condensation_cpu(  # noqa: C901
                         old_col,
                         weights,
                         props_3d[box, :, lane],
-                        float(g_box[s_idx]),
+                        gas_limit(float(g_box[s_idx]), residual, (box, s_idx)),
                         all_positive_weights=all_pos,
                     )
                     if lane_evap:
@@ -1849,8 +1857,9 @@ def execute_mass_condensation_cpu(  # noqa: C901
                     with np.errstate(over="ignore", invalid="ignore"):
                         demands = weights @ proposals
                     gas_avail = g_box[bp.sources]
+                    limit = gas_limit(gas_avail, residual, (box, bp.sources))
                     if np.all(np.isfinite(demands)) and np.all(
-                        demands <= gas_avail
+                        demands <= limit
                     ):
                         full_contiguous = bp.targets.size == m_box.shape[
                             1
@@ -1866,7 +1875,7 @@ def execute_mass_condensation_cpu(  # noqa: C901
                         if (
                             np.all(np.isfinite(updated_sub))
                             and np.all(np.isfinite(transferred))
-                            and np.all(transferred <= gas_avail)
+                            and np.all(transferred <= limit)
                         ):
                             if bp.latent_heat is not None:
                                 energy_box = float(
@@ -1899,7 +1908,7 @@ def execute_mass_condensation_cpu(  # noqa: C901
                         old_col,
                         weights,
                         proposals[:, lane],
-                        float(g_box[s_idx]),
+                        gas_limit(float(g_box[s_idx]), residual, (box, s_idx)),
                         all_positive_weights=all_pos,
                     )
                     if lane_evap:
@@ -1959,6 +1968,7 @@ _RATE_BINDINGS = {
         "move_empty_pdf_pivots",
         "_finalize_species_fast",
         "debit_gas",
+        "gas_limit",
         "_independent_heat_rate",
         "evaluate_fast_box_rates",
         "_evaluate_batched_3d_rates",

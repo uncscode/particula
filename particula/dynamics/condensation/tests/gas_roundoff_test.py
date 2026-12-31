@@ -1,5 +1,7 @@
 """Check finite-reservoir debits against realized particle changes."""
 
+from fractions import Fraction
+
 import numpy as np
 import particula as par
 import pytest
@@ -102,12 +104,19 @@ def test_mapped_transfers(mode, volumes, evaporation):
 
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
 @pytest.mark.parametrize("update", [False, True])
-def test_staggered_reservoir(mode, update):
+@pytest.mark.parametrize("evaporate", [False, True])
+def test_staggered_reservoir(mode, update, evaporate):
     """Staggered exchanges retain the caller's prescribed reservoir."""
     state, process = _case(mode, [0.25], update=update, staggered=True)
+    if evaporate:
+        state.particles.masses[0, 0, 0] = 4e-18
+        process.condensation_strategy.vapor_pressure_strategy.vapor_pressure = (
+            6000.0
+        )
+    before = state.particles.masses[0, 0, 0]
     process.execute(state, 8.96e-9, sub_steps=128)
-    gain = state.particles.species_mass_inventory[0, 0] / 0.25
-    assert gain > 50 * np.spacing(0.01)
+    gain = (state.particles.masses[0, 0, 0] - before) * 1e5
+    assert (-gain if evaporate else gain) > 50 * np.spacing(0.01)
     if update:
         assert abs(state.gas.concentration[0, 2] - (0.01 - gain)) <= np.spacing(
             0.01
@@ -205,3 +214,63 @@ def test_pdf_gas_debit_excludes_moving_empty_pivot(mode):
     assert abs(gas.concentration.item() - (2e-7 - gain)) <= np.spacing(2e-7)
     np.testing.assert_array_equal(p.population[0], 0.25 * pdf)
     np.testing.assert_array_equal(p.radius_grid, grid)
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+@pytest.mark.parametrize(
+    "batches,scale,large_first,steps",
+    [
+        (1, 1.0, False, 2),
+        (129, 1.0, True, 2),
+        (129, 1.0, False, 2),
+        (129, 1e9, False, 1),
+        (1025, 1e9, False, 2),
+    ],
+)
+def test_staggered_batches_share_available_gas(
+    mode, batches, scale, large_first, steps
+):
+    """Tiny earlier transfers must reduce what a gas-limited batch can take."""
+    state, process = _case(mode, [0.25], staggered=True)
+    counts = np.full((1, batches), 2.5e4 / scale)
+    large = 0 if large_first else -1
+    counts[0, large] = 1e24 / scale
+    particles = par.particles.ParticleData(
+        masses=np.tile([0.0, 4e-18, 0.0], (1, batches, 1)),
+        population=counts.copy(),
+        density=state.particles.density,
+        charge=np.zeros_like(counts),
+        volume=np.array([0.25]),
+        distribution_type="particle_resolved",
+    )
+    state = par.Aerosol(
+        particles=particles, gas=state.gas, environment=state.environment
+    )
+    strategy = process.condensation_strategy
+    strategy.num_batches = batches
+    strategy.shuffle_each_step = False
+    strategy.vapor_pressure_strategy.vapor_pressure = 1e-20
+    initial = state.gas.concentration[0, 2]
+    if mode == "reference" and steps == 1:
+        strategy.step(particles, state.gas, 298.15, 101325.0, 1.4e-10 * scale)
+    else:
+        process.execute(state, 1.4e-10 * scale, sub_steps=steps)
+    assert strategy._gas_roundoff is None
+
+    # Sum exact products of the stored floats so a large cohort or a
+    # rounded bulk reduction cannot hide the smaller cohorts' uptake.
+    gain = sum(
+        Fraction(float(mass)) * Fraction(float(count))
+        for mass, count in zip(
+            particles.masses[0, :, 0], counts[0], strict=True
+        )
+    ) / Fraction(0.25)
+    remaining = state.gas.concentration[0, 2]
+    assert 0 <= remaining <= np.spacing(initial)
+    assert np.all(particles.masses >= 0)
+    np.testing.assert_array_equal(particles.population, counts)
+    np.testing.assert_array_equal(particles.masses[0, :, 1], 4e-18)
+    if batches > 1 and not large_first:
+        assert np.all(particles.masses[0, :-1, 0] > 0)
+    error = gain + Fraction(float(remaining)) - Fraction(float(initial))
+    assert abs(error) <= Fraction(float(np.spacing(initial)))

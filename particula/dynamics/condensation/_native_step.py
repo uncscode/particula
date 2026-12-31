@@ -164,14 +164,27 @@ def _weighted_sum(
     return result
 
 
+def gas_limit(gas, residual, index):
+    """Bound uptake by the available gas rounded toward zero (kg/m³).
+
+    Rates use the nearest stored concentration. A negative residual means
+    that concentration rounded up, so its predecessor is the largest
+    representable debit the reservoir can supply.
+    """
+    if residual is None:
+        return gas
+    if isinstance(gas, float):
+        return float(np.nextafter(gas, 0.0)) if residual[index] < 0 else gas
+    return np.where(residual[index] < 0, np.nextafter(gas, 0.0), gas)
+
+
 def debit_gas(gas, transferred, residual, index):
     """Apply realized uptake (kg/m³) and carry gas roundoff within one call.
 
-    The first subtraction uses the same gas that limited the particles.
+    Debit the stored gas, not the conservative bound used for limiting.
     Recover its rounding error by reconstructing both operands (TwoSum),
     including when evaporation exceeds the initial gas. Fold in the prior
     residual and retain only what the corrected concentration cannot store.
-    At complete depletion a negative remainder stays in the carry.
     """
     remaining = gas - transferred
     if residual is None:
@@ -179,9 +192,11 @@ def debit_gas(gas, transferred, residual, index):
     debit = gas - remaining
     error = (gas - (remaining + debit)) + (debit - transferred)
     correction = residual[index] + error
-    corrected = np.maximum(remaining + correction, 0.0)
-    if not np.all(np.isfinite(corrected)):
-        raise ValueError("native condensation gas must remain finite")
+    corrected = remaining + correction
+    if not np.all(np.isfinite(corrected) & (corrected >= 0)):
+        raise ValueError(
+            "native condensation gas must be finite and nonnegative"
+        )
     residual[index] = (remaining - corrected) + correction
     return corrected
 
@@ -218,7 +233,7 @@ def _finalize_species(
     for _ in range(4):
         transferred = _weighted_sum(updated - masses, weights)
         if transferred <= gas_concentration:
-            return updated, gas_concentration - transferred
+            return updated, transferred
         gaining = updated > masses
         updated[gaining] = np.nextafter(updated[gaining], masses[gaining])
     raise ValueError(
@@ -233,6 +248,8 @@ def finalize_native_transfer(
     proposal: NDArray[np.float64],
     sources: NDArray[np.intp],
     targets: NDArray[np.intp],
+    *,
+    residual: NDArray[np.float64] | None = None,
 ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
     """Return staged particle/gas states for a validated explicit lane map.
 
@@ -249,11 +266,12 @@ def finalize_native_transfer(
         proposal: Finite per-particle changes with exactly the mass-array shape.
         sources: Participating full-gas indices from native state admission.
         targets: Matching unique particle indices from native state admission.
+        residual: Optional private gas roundoff scratch (kg/m³), updated
+            in place in full gas order across batches and substeps.
 
     Returns:
-        Fresh particle masses and full gas concentration; input arrays retain
-        their values and identities. The caller decides whether to commit gas
-        changes or retain its externally maintained reservoir.
+        Fresh particle masses and full gas concentration. The caller decides
+        whether to commit gas changes or retain its prescribed reservoir.
 
     Raises:
         ValueError: If proposals have invalid shape/values or a transfer cannot
@@ -266,12 +284,14 @@ def finalize_native_transfer(
     for source, target in zip(sources, targets, strict=True):
         try:
             with np.errstate(over="raise", invalid="raise"):
-                new_masses[:, target], new_gas[source] = _finalize_species(
+                gas = float(gas_concentration[source])
+                new_masses[:, target], transferred = _finalize_species(
                     masses[:, target],
                     weights,
                     proposal[:, target],
-                    float(gas_concentration[source]),
+                    gas_limit(gas, residual, source),
                 )
+                new_gas[source] = debit_gas(gas, transferred, residual, source)
         except FloatingPointError as error:
             raise ValueError(
                 "native condensation inventory overflow"

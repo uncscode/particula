@@ -507,6 +507,7 @@
         "np.copyto": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.errstate": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
         "np.maximum": {"status": "reviewed", "reason": "Array arithmetic, reduction or shape control for the enclosing branch."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Start a local gas carry for one staggered step."},
         "particle.masses[0].copy": {"status": "reviewed", "reason": "Convert, stage or reduce local data for the owning calculation."},
         "retire_evaporated_slots": {"status": "reviewed", "reason": "Delegate to retire_evaporated_slots within the enclosing branch. No additional independent selection."},
         "self._get_theta_values": {"status": "reviewed", "reason": "Delegate to self._get_theta_values within the enclosing branch. No additional independent selection."},

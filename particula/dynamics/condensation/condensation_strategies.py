@@ -305,6 +305,9 @@ class CondensationStrategy(ABC):
       Physics: From Air Pollution to Climate Change (3rd ed.). Wiley.
     """
 
+    # Only a private single-box worker binds a carry across native steps.
+    _gas_roundoff: NDArray[np.float64] | None = None
+
     # pylint: disable=R0913, R0917
     @validate_inputs(
         {
@@ -711,6 +714,7 @@ class CondensationStrategy(ABC):
             proposal,
             sources,
             targets,
+            residual=self._gas_roundoff,
         )
         activity = self.activity_strategy
         if (
@@ -1578,6 +1582,9 @@ class CondensationIsothermalStaggered(CondensationStrategy):
         batches = self._make_batches(n_particles)
         working_masses = particle.masses[0].copy()
         working_gas = gas.copy()
+        residual = self._gas_roundoff
+        if self.update_gases and residual is None:
+            residual = np.zeros_like(working_gas.concentration[0])
         for duration in (theta * time_step, (1 - theta) * time_step):
             for batch in batches:
                 indices = batch[(duration[batch] > 0) & (weights[batch] > 0)]
@@ -1614,6 +1621,7 @@ class CondensationIsothermalStaggered(CondensationStrategy):
                     proposal,
                     sources,
                     targets,
+                    residual=residual,
                 )
                 working_masses[indices] = updated
                 if particle.distribution_type == "particle_resolved":
@@ -1718,8 +1726,9 @@ class CondensationIsothermalStaggered(CondensationStrategy):
 
         Two theta sweeps evaluate vectorized batches with sequential gas
         coupling. Material radii/composition are frozen for rate evaluation;
-        remaining staged mass and current gas limit each proposal. Array writes
-        publish after staging; consumed random draws are not rolled back.
+        remaining staged mass and current gas limit each proposal. A closed
+        reservoir carries gas rounding error across batches and both sweeps.
+        Array writes publish after staging. Consumed random draws persist.
 
         Args:
             particle: Tagged single-box ParticleData to update in place.
