@@ -223,23 +223,22 @@ def _group_products(keys, wet_mass, counts):
     return first[order], products, centers
 
 
-def _limit_exchange_weights(counts, totals, rows, weights, scale, masses):
+def _limit_exchange_weights(counts, totals, rows, weights, masses):
     """Protect small endpoints and trace mass while limiting moment growth."""
     tiny = np.finfo(float).tiny
-    raised = weights[rows] > scale
-    with np.errstate(under="ignore", over="ignore"):
+    with np.errstate(under="ignore"):
         small = (counts > 0) & (counts < tiny * weights[rows, None])
-        trial = counts / weights[rows, None]
-    edges, ends = np.nonzero(small & raised[:, None])
-    trace = _lost_trace(masses, counts, trial, weights[rows])
-    if not edges.size and not trace.size:
-        return
-    # Cap at the smallest endpoint's normal limit, or the original scale
-    # for lost traces. Dropping straight to unit weight can overflow the
-    # dry diameter moment even when a nearby weight stores both extremes.
+    edges, ends = np.nonzero(small)
+    # Keep the largest feasible scale to limit the cached diameter moment.
+    # The smallest endpoint can require going below the binary neighbor.
     upper = weights.copy()
     np.minimum.at(weights, rows[edges], counts[edges, ends] / tiny)
-    np.minimum.at(weights, rows[trace], scale[trace])
+    with np.errstate(under="ignore", over="ignore"):
+        relative = counts / weights[rows, None]
+    trace, limit = _lost_trace(masses, counts, relative, weights[rows])
+    np.minimum.at(weights, rows[trace], limit)
+    if not edges.size and not trace.size:
+        return
     constrained = weights[rows] != upper[rows]
     shared = rows[constrained]
     physical = counts[constrained]
@@ -247,8 +246,6 @@ def _limit_exchange_weights(counts, totals, rows, weights, scale, masses):
     population = np.bincount(shared, weights=expected)
     # Try the next smaller weight on successively coarser binary grids.
     # Stop at the lower power of two, where only the split may need repair.
-    lower = upper[shared] / 2
-    weights[shared] = np.maximum(weights[shared], lower)
     for bits in range(np.finfo(float).nmant, -1, -1):
         trial = weights[shared]
         with np.errstate(over="ignore", under="ignore"):
@@ -258,15 +255,20 @@ def _limit_exchange_weights(counts, totals, rows, weights, scale, masses):
             failed |= flanks * trial != expected
             row_count = np.bincount(shared, weights=flanks)
             failed |= row_count[shared] * trial != population[shared]
+        trace, limit = _lost_trace(
+            masses[constrained], physical, relative, trial
+        )
+        lower = np.ldexp(1.0, np.frexp(trial)[1] - 1)
         failed &= trial > lower
-        if not failed.any():
+        if not failed.any() and not trace.size:
             break
         step = np.ldexp(lower[failed], -bits)
         weights[shared[failed]] = (np.ceil(trial[failed] / step) - 1) * step
+        np.minimum.at(weights, shared[trace], limit)
 
 
 def _lost_trace(masses, counts, relative, scale):
-    """Find flanks where storing kg per row weight loses subnormal units."""
+    """Return affected flanks and the next scale for subnormal kg storage."""
     with np.errstate(under="ignore", over="ignore"):
         stored = masses * relative[:, :, None]
         edge, end, material = np.nonzero(
@@ -277,8 +279,15 @@ def _lost_trace(masses, counts, relative, scale):
         physical = masses[edge, end, material] * counts[edge, end]
         if (physical == 0).any():
             raise ValueError("unrepresentable statistical exchange inventory")
-        lost = stored[edge, end, material] * scale[edge] != physical
-    return edge[lost]
+        amount = stored[edge, end, material]
+        recovered = amount * scale[edge]
+        lost = recovered != physical
+        # Stored subnormal masses are whole multiples of the smallest kg
+        # unit. If the product fell short, try one more unit. Otherwise
+        # reduce the scale to recover the physical mass at this amount.
+        short = recovered < physical
+        amount[short] = np.nextafter(amount[short], np.inf)
+        return edge[lost], physical[lost] / amount[lost]
 
 
 def _pack_exchange_counts(counts, totals, rows, weights, masses, originals=()):
@@ -295,18 +304,31 @@ def _pack_exchange_counts(counts, totals, rows, weights, masses, originals=()):
                 relative[edge] = original
         changed = (relative * scale[:, None] != counts).any(axis=1)
         changed |= relative.sum(1) * scale != totals
-    if changed.any():
-        # Prefer the upper adjacent power of two so cached mass and diameter
-        # moments do not grow. Use the lower neighbor at the exponent limit.
-        mantissa, exponent = np.frexp(scale[changed])
-        exponent -= (mantissa == 0.5) | (exponent == np.finfo(float).maxexp)
-        weights[rows[changed]] = np.ldexp(1.0, exponent)
-        _limit_exchange_weights(counts, totals, rows, weights, scale, masses)
-        repack = scale != weights[rows]
-        relative[repack] = counts[repack] / weights[rows[repack], None]
+        changed |= ((counts > 0) & (relative < np.finfo(float).tiny)).any(
+            axis=1
+        )
+    trace, _ = _lost_trace(masses, counts, relative, scale)
+    changed[trace] = True
+    if not changed.any():
+        return relative
+    # Prefer the upper adjacent power of two so cached mass and diameter
+    # moments do not grow. Use the lower neighbor at the exponent limit.
+    mantissa, exponent = np.frexp(scale[changed])
+    exponent -= (mantissa == 0.5) | (exponent == np.finfo(float).maxexp)
+    weights[rows[changed]] = np.ldexp(1.0, exponent)
+    # Allow a full interval above the binary neighbor for traces.
+    # One stored unit at weight 65 can keep the moment finite where
+    # two units at 32.5 cannot.
+    above = np.frexp(weights[rows[trace]])[1]
+    weights[rows[trace]] = np.ldexp(
+        1.0, np.minimum(above, np.finfo(float).maxexp - 1)
+    )
+    _limit_exchange_weights(counts, totals, rows, weights, masses)
+    repack = scale != weights[rows]
+    relative[repack] = counts[repack] / weights[rows[repack], None]
     # A binary scale can still round away a trace species or water in the
     # per-weight inventory. Store those rows directly in physical units.
-    trace = _lost_trace(masses, counts, relative, weights[rows])
+    trace, _ = _lost_trace(masses, counts, relative, weights[rows])
     if trace.size:
         weights[rows[trace]] = 1.0
         direct = weights[rows] == 1.0
@@ -322,13 +344,13 @@ def _pack_exchange_counts(counts, totals, rows, weights, masses, originals=()):
         relative[repair, small] = target - large
         if not np.array_equal(relative.sum(1) * weights[rows], totals):
             raise ValueError("unrepresentable statistical exchange count")
-        if _lost_trace(masses, counts, relative, weights[rows]).size:
+        if _lost_trace(masses, counts, relative, weights[rows])[0].size:
             raise ValueError("unrepresentable statistical exchange inventory")
     return relative
 
 
 def _retain_donor(box, packet, fraction):
-    """Keep a partial donor's geometry unless scaling changes a flank total."""
+    """Reuse the donor's geometry if scaling preserves counts and traces."""
     if fraction == 1:
         return box
     packet = deepcopy(packet)
@@ -337,10 +359,13 @@ def _retain_donor(box, packet, fraction):
     source = box.weight[rows]
     totals = nodes.sum(1) * source * fraction
     box.weight *= fraction
-    if np.array_equal(nodes.sum(1) * box.weight[rows], totals):
+    counts = nodes * source[:, None] * fraction
+    trace, _ = _lost_trace(packet["node_mass"], counts, nodes, box.weight[rows])
+    if not trace.size and np.array_equal(
+        nodes.sum(1) * box.weight[rows], totals
+    ):
         box.packet = packet
         return box
-    counts = nodes * source[:, None] * fraction
     box.packet = _get_shape_packet(
         packet["registry"],
         packet["rho"],
