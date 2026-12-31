@@ -141,7 +141,8 @@ def get_coagulation_gain_rate_discrete(
         Approximate births per bin [m⁻³ s⁻¹], shape (n,).
 
     Raises:
-        ValueError: If fewer than four radius nodes are supplied.
+        ValueError: If fewer than four radius nodes are supplied or the
+            integrated births exceed the total discrete parent loss.
 
     Examples:
         ```py
@@ -187,8 +188,20 @@ def get_coagulation_gain_rate_discrete(
     widths = 0.5 * (spacing[:-1] + spacing[1:])
     concentration_pdf = concentration / widths
 
-    gain = _gain_per_radius(radius, concentration_pdf, kernel)
-    return gain * widths
+    gain = _gain_per_radius(radius, concentration_pdf, kernel) * widths
+    # A steep jump across closely spaced nodes can make the cubic spline
+    # overshoot. Each collision removes two parents and produces at most
+    # one birth. Allow quadrature error, but never a net number source.
+    number = np.broadcast_to(
+        np.asarray(concentration, dtype=np.float64), widths.shape
+    )
+    if gain.sum() > number @ kernel @ number:
+        raise ValueError(
+            "Discrete coagulation gain exceeds total loss and would "
+            "increase particle number. Check the radius grid for "
+            "compressed intervals and resolve sharp population changes."
+        )
+    return gain
 
 
 def _gain_per_radius(
