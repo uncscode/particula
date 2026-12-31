@@ -318,32 +318,55 @@ def _face_time(origin, axis, face, speed):
     return Fraction(epoch[axis]) + distance / Fraction(speed)
 
 
-def _remaining_times(times, origins, keys, instant, bounds, velocity):
-    """Recover travel times lost to coordinate rounding or cancellation."""
-    now = float(instant)
-    elapsed = now - np.array([origins[k][0] for k in keys], dtype=float)
-    remaining = np.maximum(0, times - elapsed)
-    # Even for binary coordinates, subtracting two long flights can
-    # lose the delay after a slide near time zero. Recheck when elapsed
-    # time dominates both the current clock and the remaining travel.
-    cancellation = elapsed > np.maximum(abs(now), remaining)
-    # Dividing a one-spacing position error by a small speed can put the
-    # true arrival outside the candidate batch. Correct these inputs
-    # before selecting the batch, including after the last slide.
+def _flight_batch(times, origins, keys, instant, finish, bounds, velocity):
+    """Select the ordinary batch in absolute time once a slide is tracked."""
+    epochs = np.array([origins[k][0] for k in keys], dtype=float)
+    with np.errstate(over="ignore"):
+        arrivals = times + epochs
+    endpoint_tol = 16 * np.spacing(max(abs(finish), 1.0))
+    exact = np.inf
     for i, k in enumerate(keys):
         for a, x in enumerate(origins[k][1]):
             speed = velocity[i, a]
+            # A negative epoch and a positive duration can cancel even on
+            # the first step. Rounding a coordinate before dividing by a
+            # small speed can also hide the earliest hit. Recheck both
+            # sides of the endpoint so a true tie still releases capacity.
             if speed and (
-                cancellation[i, a]
+                epochs[i, a] < 0
+                or abs(arrivals[i, a] - finish) <= endpoint_tol
                 or (isinstance(x, Fraction) and x != float(x))
             ):
                 face = bounds[i, int(speed > 0), a]
                 arrival = _face_time(origins[k], a, face, speed)
-                delay = max(0, arrival - Fraction(instant))
-                remaining[i, a] = (
-                    delay if delay <= np.finfo(float).max else np.inf
-                )
-    return remaining
+                if arrival <= np.finfo(float).max:
+                    exact = min(exact, arrival)
+                    arrivals[i, a] = arrival
+                else:
+                    arrivals[i, a] = np.inf
+    first = float(arrivals.min())
+    if first > finish or not np.isfinite(first):
+        # An accepted hit can round down to the float64 endpoint.
+        return max(instant, finish), []
+    # Keep the selected instant through displacement. Never recover it by
+    # adding a rounded remaining duration to the current clock.
+    when = exact if float(exact) == first else first
+    tol = 16 * np.spacing(max(abs(first), abs(finish), 1.0))
+    hits = np.argwhere(arrivals <= min(first + tol, finish)).tolist()
+    return max(instant, when), hits
+
+
+def _recover_positions(moved, keys, origins, velocity, when):
+    """Recover cancellation across intermediate events and the final step."""
+    for i, k in enumerate(keys):
+        epochs, initial = origins[k]
+        for a, x in enumerate(initial):
+            speed = velocity[i, a]
+            # Motion toward zero can expose digits lost at any earlier
+            # displacement. Use the same origin as the arrival calculation.
+            if epochs[a] < 0 and (x < 0 < speed or speed < 0 < x):
+                elapsed = max(0, Fraction(when) - Fraction(epochs[a]))
+                moved[i, a] = Fraction(x) + Fraction(speed) * elapsed
 
 
 def _merge_arrivals(
@@ -443,20 +466,21 @@ def _advance_to_face(
     )
     arrivals_host = times.numpy()
     if origins is not None:
-        arrivals_host = _remaining_times(
-            arrivals_host, origins, keys, instant, bounds, v
+        next_time, hits = _flight_batch(
+            arrivals_host, origins, keys, instant, finish, bounds, v
         )
-    first = float(arrivals_host.min())
-    remaining = finish - now
-    tol = 16 * np.spacing(max(abs(now), abs(finish), 1.0))
-    if first > remaining + tol or not np.isfinite(first):
-        h = remaining
-        hits = []
     else:
-        h = min(first, remaining)
-        hits = np.argwhere(arrivals_host <= first + tol).tolist()
-    next_time = finish if h == remaining else now + h
-    next_time = instant if h == 0 else next_time
+        first = float(arrivals_host.min())
+        remaining = finish - now
+        tol = 16 * np.spacing(max(abs(now), abs(finish), 1.0))
+        if first > remaining + tol or not np.isfinite(first):
+            h = remaining
+            hits = []
+        else:
+            h = min(first, remaining)
+            hits = np.argwhere(arrivals_host <= first + tol).tolist()
+        next_time = finish if h == remaining else now + h
+        next_time = instant if h == 0 else next_time
     outer_hits = hits
     exact_hits: set[tuple[int, int]] = set()
     if contacts:
@@ -473,17 +497,15 @@ def _advance_to_face(
         )
         if when is not None:
             exact_hits = {(i, axis) for i, axis in hits}
-            if float(when) != float(next_time) or when <= instant:
-                h = max(0.0, float(when) - now)
             next_time = max(instant, when)
+    if origins is not None:
+        h = float(Fraction(next_time) - Fraction(instant))
     out = wp.empty(v.shape, **opts)
     wp.launch(displace, v.shape, [pos, vel, h], [out], device=device)
     moved = out.numpy()
-    # A long step ending near zero can round away the entire last part
-    # of the displacement. Apply that residual before resolving faces.
-    if exact_hits and abs(next_time) < h:
-        residual = float(Fraction(next_time) - Fraction(instant) - Fraction(h))
-        moved += residual * v
+    # A step ending without a face hit still writes a checkpoint.
+    if origins is not None and instant < 0:
+        _recover_positions(moved, keys, origins, v, next_time)
     positions.update(zip(keys, moved, strict=True))
     # Speed * rounded duration can fall one float short of a corner.
     # Place confirmed ties on their faces before changing cells. For
