@@ -522,6 +522,14 @@ grid can still miss variation within a bin, especially when particles of
 similar size carry different charges. Check sensitivity to
 `particle_resolved_bins_per_decade` when that variation matters.
 
+Both CPU modes set the binned trial count from the largest interpolated
+rate among distinct active slots in each bin pair at the start of the step.
+The smallest and largest radii alone can give a repulsive pair even when
+other pairs attract. Within an interpolation cell, the rate varies linearly
+in each radius with the other held fixed. Checking the occupied extremes
+on both axes therefore bounds every pair. Within a single bin the sampler
+also checks the next slot at each end to exclude self-pairs.
+
 With `use_direct_kernel=True`, supported charged CPU strategies use the
 original slot properties. Oppositely charged particles can attract even when
 all radii coincide, for example after volatile coatings evaporate. Both CPU
@@ -530,11 +538,12 @@ to schedule trials. They scan the pairs in tiles, so the work grows
 quadratically with the active slot count without storing a full slot matrix.
 
 If a bin pair needs more trials than ten times the larger bin's slot count,
-the direct selector raises `ValueError` before drawing for that step. Reduce
-the timestep or increase `sub_steps` and check convergence. Rerun earlier
-direct mixed-charge simulations from before the affected interval if
-collision counts matter. A balance of mass and signed charge alone cannot
-detect missed collisions.
+both selectors raise `ValueError` before drawing for that step. Reduce the
+timestep or increase `sub_steps` and check convergence. Several proposals
+can still share a recipient, so accepted trials and distinct mixed particles
+can differ. Rerun earlier binned or direct mixed-charge simulations from
+before the affected interval if collision counts matter. A balance of mass
+and signed charge alone cannot detect missed collisions.
 
 Focused native stepping checks:
 

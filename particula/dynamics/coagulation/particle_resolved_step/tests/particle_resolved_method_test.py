@@ -322,13 +322,21 @@ def test_particle_resolved_coagulation_step_mixed_range_particles():
         [1e-10, 1e-9, 5e-8, 1e-7, 1e-6, 1e-5],  # underflow to overflow
         dtype=np.float64,
     )
-    kernel = np.random.rand(10, 10)
-    kernel_radius = np.linspace(1e-9, 1e-7, 10)  # kernel covers middle range
-
+    # In-range pairs remain eligible even when an extreme is out of range.
+    kernel_radius = np.linspace(1e-9, 1e-7, 10)
+    kernel = np.ones((10, 10))
     volume = 1e-6
-    time_step = 1.0
     random_generator = np.random.default_rng(seed=42)
-
+    with pytest.raises(ValueError, match="smaller timestep"):
+        get_particle_resolved_coagulation_step(
+            particle_radius,
+            kernel,
+            kernel_radius,
+            volume,
+            1.0,
+            random_generator,
+        )
+    time_step = 1e-6
     loss_gain_index = get_particle_resolved_coagulation_step(
         particle_radius,
         kernel,

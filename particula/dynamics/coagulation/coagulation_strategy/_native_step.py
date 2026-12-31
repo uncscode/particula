@@ -661,17 +661,6 @@ def step_native(  # noqa: C901
         raise ValueError("binned kernel radii must be strictly increasing")
     if time_step == 0:
         return particle
-    point_kernel: Any = None
-    if radii.size == 1 and direct is None:
-        # The linear interpolator has no finite 2D single-point value. Define
-        # its value at that point only; retain zero outside the tabulated range.
-        def at_point(small: Any, large: Any) -> Any:
-            return np.where(
-                (small == radii[0]) & (large == radii[0]), kernel[0, 0], 0.0
-            )
-
-        point_kernel = at_point
-
     pairs = step_fn(
         particle_radius=active_radii,
         kernel=kernel,
@@ -679,7 +668,6 @@ def step_native(  # noqa: C901
         volume=float(particle.volume[0]),
         time_step=scaled_time,
         random_generator=strategy.random_generator,
-        kernel_func=point_kernel,
         kernel_index_func=direct,
         **mode_kwargs,
     )
