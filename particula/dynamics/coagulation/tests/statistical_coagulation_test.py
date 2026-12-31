@@ -420,6 +420,71 @@ def test_cross_collision_near_endpoint_floor(
     assert data.population.sum() + loss.last_statistical_sink["number"][0] == 7
 
 
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize(
+    "steps, point", [(-1, False), (0, False), (1, False), (0, True)]
+)
+def test_fractional_collision_near_physical_floor(reverse, steps, point):
+    """A valid stored split must also survive multiplication by its weight."""
+
+    class CrossKernel(_UnitKernel):
+        def kernel(self, particle, temperature, pressure):
+            mass = particle.masses[0, :, 0]
+            pair = np.outer(mass < 4, mass == 5)
+            return (pair | pair.T) * 2.0**1023
+
+    weight = float.fromhex("0x1.7bacd5e0b881ep-5")
+    left = float.fromhex("0x1.0a7b4cf0f0a23p-1017")
+    right = float.fromhex("0x1.5b1a7ed33164ep-1017")
+    target = float.fromhex("0x1.26b9b129cc3cbp-1021")
+    target += steps * np.spacing(target)
+    debit = weight * (left + right) - target
+    counts = [0.0, left + right] if point else [left, right]
+    masses = [[0.0 if point else 1.0, 0.0], [3.0, 0.0]]
+    if reverse:
+        counts.reverse()
+        masses.reverse()
+    # The third row keeps the box above the single-member collision limit.
+    packet = _get_shape_packet(
+        np.array([7]),
+        np.array([1500.0]),
+        np.arange(3),
+        np.array([2, 3, -1]),
+        np.arange(3),
+        np.array([masses, [[0, 0], [5, 0]], [[0, 0], [13, 0]]]),
+        np.array([counts, [0, debit], [0, 2]]),
+        np.ones(3, dtype=int),
+    )
+    box = StatisticalParticleBox.from_packet(packet, weight=[weight, 1, 1])
+    data = StatisticalParticleData((box,), ("organic",), np.array([1.0]), 3, 0)
+    aerosol = _build_test_aerosol(data)
+    process = Coagulation(CrossKernel("particle_resolved"))
+    if steps < 0:
+        with pytest.raises(ValueError, match="below MIN_POSITIVE_COUNT"):
+            process.execute(aerosol, time_step=2.5)
+        assert data.boxes[0] is box
+        assert box.clock == box.rng[1] == 0
+        np.testing.assert_array_equal(box.packet["node_count"][0], counts)
+        return
+
+    process.execute(aerosol, time_step=2.5)
+    result = data.boxes[0]
+    endpoints = result.packet["node_count"][0]
+    assert result.weight[0] == weight
+    if point:
+        assert endpoints[int(reverse)] == 0
+    else:
+        # At zero steps the exact physical share is 0.4844 ULP below tiny.
+        # Its nearest relative float decodes below tiny, its neighbor at tiny.
+        expected = (
+            np.finfo(float).tiny + steps * np.finfo(float).smallest_subnormal
+        )
+        assert endpoints[int(reverse)] * weight == expected
+    np.testing.assert_array_equal(data.population, [[target, 2, debit]])
+    np.testing.assert_array_equal(result.packet["charge"], [2, -1, 5])
+    np.testing.assert_array_equal(result.rng, [0, 2])
+
+
 @pytest.mark.parametrize("members", [6, 9])
 def test_overflow_preserves_daughter_subgroup_and_parent_flank(members):
     """A full single-row parcel retains both parent shape and daughter point."""
