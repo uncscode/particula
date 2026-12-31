@@ -2,6 +2,8 @@
 
 from copy import deepcopy
 from dataclasses import dataclass
+from fractions import Fraction
+from math import fsum
 from types import MappingProxyType
 
 import numpy as np
@@ -90,6 +92,46 @@ class FieldSpec:
             raise ValueError(f"{self.name} is below its minimum")
         if self.maximum is not None and np.any(values > self.maximum):
             raise ValueError(f"{self.name} exceeds its maximum")
+
+
+def _tracer_inventory_matches(before, source, after, means):
+    """Check each net, including product roundoff when signs cancel."""
+    for values, replacements in zip(source.T, means.T, strict=True):
+        old = before * values
+        new = after * replacements
+        for terms, tags in ((old, values), (new, replacements)):
+            if not np.all(np.isfinite(terms)) or np.any(
+                (tags != 0) & (np.abs(terms) < np.finfo(float).tiny)
+            ):
+                return False
+        try:
+            initial = fsum(old)
+            final = fsum(new)
+            gross = fsum(abs(old)) + fsum(abs(new))
+        except OverflowError:
+            return False
+        # Leave room for rounding both the products and the rounded sums.
+        # Only ambiguous balances need exact arithmetic on the binary inputs.
+        error = abs(final - initial)
+        tolerance = 1e-12 * abs(initial)
+        margin = 4 * np.finfo(float).eps * gross
+        if error + margin <= tolerance:
+            continue
+        if error > tolerance + margin:
+            return False
+        exact_before = _exact_inventory(before, values)
+        exact_after = _exact_inventory(after, replacements)
+        if abs(exact_after - exact_before) > abs(exact_before) / 10**12:
+            return False
+    return True
+
+
+def _exact_inventory(counts, tags):
+    """Sum exact binary64 products for an ill-conditioned CPU check."""
+    return sum(
+        Fraction(count) * Fraction(tag)
+        for count, tag in zip(counts, tags, strict=True)
+    )
 
 
 class ExtensionFields:
@@ -239,8 +281,8 @@ class ExtensionFields:
                 continue
             retained = np.asarray(remap.retained_indices)
             active = np.asarray(remap.retained_indices + remap.released_indices)
-            before = np.asarray(remap.source_concentrations)[:, None]
-            after = np.asarray(remap.replacement_concentrations)[:, None]
+            before = np.asarray(remap.source_concentrations)
+            after = np.asarray(remap.replacement_concentrations)
             # The sweep groups positive overlaps by retained slot, in order.
             targets, donors, overlaps = zip(*remap.transport, strict=True)
             starts = np.flatnonzero(np.diff(targets, prepend=-1))
@@ -250,7 +292,10 @@ class ExtensionFields:
                 values = row.reshape(len(row), -1)
                 source = values[list(donors)]
                 with np.errstate(over="ignore", invalid="ignore"):
-                    means = np.add.reduceat(weights * source, starts) / after
+                    means = (
+                        np.add.reduceat(weights * source, starts)
+                        / after[:, None]
+                    )
                     if not np.all(np.isfinite(means)):
                         raise ValueError("particle tracer resampling overflow")
                     # An exact weighted mean lies in its donors' range. This
@@ -260,14 +305,12 @@ class ExtensionFields:
                         np.minimum.reduceat(source, starts),
                         np.maximum.reduceat(source, starts),
                     )
-                    old = np.sum(before * values[active], axis=0)
-                    new = np.sum(after * means, axis=0)
-                if not (
-                    np.all(np.isfinite(old))
-                    and np.all(np.isfinite(new))
-                    and np.allclose(new, old, rtol=1e-12, atol=0)
-                ):
-                    raise ValueError(f"{name} resampling lost tracer inventory")
+                    if not _tracer_inventory_matches(
+                        before, values[active], after, means
+                    ):
+                        raise ValueError(
+                            f"{name} resampling lost tracer inventory"
+                        )
                 values[:] = 0
                 values[retained] = means
 

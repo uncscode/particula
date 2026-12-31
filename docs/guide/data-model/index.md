@@ -506,7 +506,10 @@ are explicit:
   donors' range, so a constant at a declared bound stays exact. Before births,
   native CPU and prepared Warp check each component's represented inventory
   independently (relative tolerance `1e-12`, zero absolute tolerance because
-  units are user-defined). A failed check rejects the remap before it changes
+  units are user-defined). For signed tracers the tolerance applies to the net
+  inventory. A remap can be rejected if cancellation makes the balance
+  uncertain or a nonzero count–value product rounds to zero or a subnormal
+  value. A failed check rejects the remap before it changes
   particles, gas, fields or ledgers. Births then receive their declared default.
   Dilution preserves per-particle values and records removed inventory.
 
