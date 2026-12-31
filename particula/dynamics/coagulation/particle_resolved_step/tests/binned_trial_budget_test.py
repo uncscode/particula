@@ -698,7 +698,15 @@ def test_near_maximum_pair_is_finite(mode, budgets):
 
 
 @pytest.mark.parametrize(
-    "volume, duration", [(0.0, 1.0), (np.inf, 1.0), (1.0, np.inf), (1.0, -1.0)]
+    "volume, duration",
+    [
+        (0.0, 1.0),
+        (np.inf, 1.0),
+        (1.0, np.inf),
+        (1.0, -1.0),
+        (2**1200, 1.0),
+        (1.0, 2**1200),
+    ],
 )
 def test_invalid_binned_controls_reject_before_draws(mode, volume, duration):
     """Standalone invalid controls must fail before ratio conversion."""
@@ -715,6 +723,56 @@ def test_invalid_binned_controls_reject_before_draws(mode, volume, duration):
             algorithm_mode=mode,
         )
     assert rng.bit_generator.state == before
+
+
+@pytest.mark.skipif(
+    np.finfo(np.longdouble).maxexp <= np.finfo(float).maxexp,
+    reason="longdouble has no wider exponent range",
+)
+@pytest.mark.parametrize("control", ["time_step", "volume"])
+@pytest.mark.parametrize("exponent", [-1200, 1200])
+@pytest.mark.parametrize("sign", [1, -1])
+def test_binned_control_range_before_cast(mode, control, exponent, sign):
+    """A nonzero longdouble must not become a zero step or an infinity."""
+    rng = np.random.default_rng(0)
+    before = rng.bit_generator.state
+    # For dt = 2**-1200, the exact intensity is one, not zero.
+    controls = {"time_step": 1.0, "volume": 2.0**-200}
+    controls[control] = np.ldexp(np.longdouble(sign), exponent)
+    with pytest.raises(ValueError, match=control):
+        method.get_particle_resolved_coagulation_step(
+            np.array([1.25, 1.75]),
+            np.full((2, 2), 2.0**1000),
+            np.array([1.0, 2.0]),
+            random_generator=rng,
+            algorithm_mode=mode,
+            **controls,
+        )
+    assert rng.bit_generator.state == before
+
+
+def test_binned_zero_and_smallest_step(mode, budgets):
+    """Only genuine zero skips a pair with K = 1 and V = 2**-1074."""
+    rng = np.random.default_rng(0)
+    before = rng.bit_generator.state
+    unit = np.longdouble(np.finfo(float).smallest_subnormal)
+
+    def sample(duration):
+        return method.get_particle_resolved_coagulation_step(
+            np.ones(2),
+            np.ones((1, 1)),
+            np.ones(1),
+            unit,
+            duration,
+            rng,
+            algorithm_mode=mode,
+        )
+
+    assert not sample(np.longdouble(0)).size
+    assert rng.bit_generator.state == before
+    assert sample(unit).shape == (1, 2)
+    assert budgets[0][:2] == (1, 1)
+    np.testing.assert_array_equal(budgets[0][2], [1.0])
 
 
 def test_excess_smaller_than_half_ulp_at_cap(mode):
