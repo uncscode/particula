@@ -393,6 +393,23 @@ def _accumulate_inventory(
     return updated, correction
 
 
+@wp.func
+def _accumulate_charge(
+    total: wp.float64,
+    low: wp.float64,
+    uncertainty: wp.float64,
+    count: wp.float64,
+    charge: wp.float64,
+):
+    """Accumulate the signed charge, retaining unresolved rounding errors."""
+    total, low, tail, error, lost = _add_weighted(total, low, count, charge)
+    # Multiplication by ±1 is exact even outside the safe product split
+    # range. Keep all addition residuals and any other product uncertainty.
+    if count == 1.0 or wp.abs(charge) == 1.0:
+        lost = wp.float64(0)
+    return total, low, uncertainty + wp.abs(tail) + wp.abs(error) + lost
+
+
 @wp.kernel(module="unique")
 def _plan_resampling(  # noqa: C901, PLR0915
     masses: wp.array3d(dtype=wp.float64),
@@ -581,7 +598,7 @@ def _plan_resampling(  # noqa: C901, PLR0915
         released_indices[box, particle] = -1
     source_charge_total = wp.float64(0.0)
     source_charge_error = wp.float64(0.0)
-    source_gross_charge = wp.float64(0)
+    neutral_margin = wp.float64(0)
     source_uncertainty = wp.float64(0)
     replacement_uncertainty = wp.float64(0)
     replacement_number = wp.float64(0.0)
@@ -603,11 +620,17 @@ def _plan_resampling(  # noqa: C901, PLR0915
         particle = sorted_indices[box, item]
         weight = concentration[box, particle]
         q = charge[box, particle]
-        source_gross_charge += wp.abs(weight * q)
-        source_charge_total, source_charge_error, tail, error, lost = (
-            _add_weighted(source_charge_total, source_charge_error, weight, q)
+        # Scale before adding so a finite allowance survives gross overflow.
+        neutral_margin += _CHARGE_ROUNDOFF * wp.abs(weight * q)
+        source_charge_total, source_charge_error, source_uncertainty = (
+            _accumulate_charge(
+                source_charge_total,
+                source_charge_error,
+                source_uncertainty,
+                weight,
+                q,
+            )
         )
-        source_uncertainty += wp.abs(tail) + wp.abs(error) + lost
         radius = source_radii[box, particle]
         source_moment += concentration[box, particle] * radius * radius * radius
         source_mean += concentration[box, particle] * radius
@@ -632,16 +655,14 @@ def _plan_resampling(  # noqa: C901, PLR0915
         (
             replacement_charge_total,
             replacement_charge_error,
-            tail,
-            error,
-            lost,
-        ) = _add_weighted(
+            replacement_uncertainty,
+        ) = _accumulate_charge(
             replacement_charge_total,
             replacement_charge_error,
+            replacement_uncertainty,
             count,
             replacement_charge[box, item],
         )
-        replacement_uncertainty += wp.abs(tail) + wp.abs(error) + lost
         volume = wp.float64(0.0)
         for species in range(n_species):
             if not wp.isfinite(replacement_masses[box, item, species]):
@@ -708,7 +729,7 @@ def _plan_resampling(  # noqa: C901, PLR0915
         and source_charge_error == 0
         and source_uncertainty == 0
     ):
-        charge_limit = _CHARGE_ROUNDOFF * source_gross_charge
+        charge_limit = neutral_margin
     charge_delta = (replacement_charge_total - source_charge_total) + (
         replacement_charge_error - source_charge_error
     )
@@ -751,7 +772,7 @@ def _plan_resampling(  # noqa: C901, PLR0915
         or not wp.isfinite(equal)
         or not wp.isfinite(source_number)
         or not wp.isfinite(source_charge_total)
-        or not wp.isfinite(source_gross_charge)
+        or not wp.isfinite(neutral_margin)
         or not wp.isfinite(charge_delta)
         or not wp.isfinite(source_uncertainty + replacement_uncertainty)
         or not wp.isfinite(replacement_number)

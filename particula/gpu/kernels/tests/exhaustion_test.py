@@ -780,6 +780,36 @@ def test_resampling_pure_species_zero_diversity_bound_preserves_inventory() -> (
     )
 
 
+@pytest.mark.parametrize(
+    "device", ["cpu", pytest.param("cuda:0", marks=pytest.mark.cuda)]
+)
+def test_resampling_charge_roundoff_avoids_gross_overflow(device: str) -> None:
+    """Only exact products can establish neutrality at extreme magnitude."""
+    from particula.gpu.kernels.exhaustion import resampling_step_gpu
+
+    if device == "cuda:0" and not _warp().is_cuda_available():
+        pytest.skip("CUDA unavailable")
+    # 0.7 * 1e308 rounds outside the safe product split range.
+    for weight in (1.0, 0.7):
+        particles, counts, buffers = _custom_state(
+            masses=1e-18 * np.arange(1, 5).reshape(1, 4, 1),
+            concentration=np.full((1, 4), weight),
+            charge=np.array([[1e308, -1e308, 1e308, -1e308]]),
+            density=np.array([1000.0]),
+            counts=np.array([2], dtype=np.int32),
+            device=device,
+        )
+        if weight == 1:
+            resampling_step_gpu(particles, counts, buffers)
+            npt.assert_array_equal(particles.charge.numpy(), 0)
+            npt.assert_array_equal(particles.population.numpy(), [[2, 2, 0, 0]])
+        else:
+            before = _snapshot(particles)
+            with pytest.raises(ValueError, match="resampling diagnostic"):
+                resampling_step_gpu(particles, counts, buffers)
+            _assert_snapshot(before, particles)
+
+
 def test_resampling_nonfinite_planning_rejects_all_box_commits() -> None:
     """An overflowing box prevents a valid sibling box from committing."""
     from particula.gpu.kernels.exhaustion import (
