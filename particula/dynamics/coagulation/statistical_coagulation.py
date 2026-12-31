@@ -294,15 +294,27 @@ class StatisticalCoagulationLayout:
             return_inverse=True,
         )
         masses = np.zeros((len(count), 2, member_mass.shape[1]))
+        # A power-of-two scale near the source weight makes division and
+        # multiplication exact, including for daughters sharing a parent row.
+        weights = np.ldexp(np.ones_like(weights), np.frexp(weights)[1] - 1)
+        relative = count / weights[rows]
         relative_count = np.zeros((len(count), 2))
         draws = np.ones(len(count), dtype=int)
         resolution = np.ones(len(count), dtype=int)
         masses[parent] = packet["node_mass"][source]
         fractions = packet["node_count"][source]
-        relative_count[parent] = fractions / fractions.sum(1)[:, None]
+        # Compute the larger share first. Subtracting at least half the
+        # total is exact, so both endpoints sum back to the cohort count.
+        flank = np.flatnonzero(parent)
+        larger = fractions.argmax(axis=1)
+        relative_count[flank, larger] = relative[parent] * (
+            fractions.max(axis=1) / fractions.sum(axis=1)
+        )
+        relative_count[flank, 1 - larger] = (
+            relative[parent] - relative_count[flank, larger]
+        )
         masses[~parent, 1] = member_mass[~parent]
-        relative_count[~parent, 1] = 1
-        relative_count *= (count / weights[rows])[:, None]
+        relative_count[~parent, 1] = relative[~parent]
         draws[parent], resolution[parent] = (
             packet["draws"][source],
             packet["resolution"][source],
