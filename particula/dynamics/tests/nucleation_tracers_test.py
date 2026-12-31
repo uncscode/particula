@@ -344,6 +344,56 @@ def test_many_small_overlaps(device, small, small_first):
     )
 
 
+@pytest.mark.parametrize(
+    "halves,large,rare,expected",
+    [
+        # The target needs (q - 4) + 0.5 or (q - 4) - 0.5 at the tie.
+        (7, [2**55 - 4], 0.25, [0.25, 0]),
+        (7, [2**55 - 4], 1, [0.5, 0.5]),
+        (9, [2**55 - 4] * 2, 4, [0, 3.5, 0.5]),
+        # A donor spanning the first boundary has q - 0.5 or q + 0.5 left.
+        (15, [2**56 - 8], 0.25, [0, 0.25, 0]),
+        (17, [2**56 - 8, 2**55 - 4], 4, [0, 0, 3.5, 0.5]),
+    ],
+)
+def test_rounded_overlap_ties(device, halves, large, rare, expected):
+    """Resolve a rare donor's interval even when the high counts tie."""
+    q = 2**55
+    # For the quarter-count cases the exact boundary falls after the
+    # rare donor. For the split cases the total is an exact multiple of q.
+    tail = [q] if rare == 0.25 else [q - 4, 3.5]
+    prefix = [0.5] * halves + large
+    weights = prefix + [rare] + tail
+    origins = np.array([0] * len(prefix) + [1] + [2] * len(tail))
+    survivors = len(expected)
+    state, process = _net_pulse(weights, origins == 1, survivors=survivors)
+    # Use a binary fraction so Warp admits exactly the requested births.
+    state.gas.concentration[0, 2] = 64 * 0.2 / AVOGADRO_NUMBER
+    process.source_config = replace(
+        process.source_config,
+        strategy=replace(
+            process.source_config.strategy,
+            coefficient=(len(weights) - survivors) / 64,
+        ),
+    )
+    scale = np.array([1, 4, 16]) * 2.0**-70
+    state.particles.masses[0] = np.diag(scale)[origins]
+    state.particles.charge[0] = 4 * (origins == 1)
+    result = _advance(state, process, device)
+    p = result.particles
+    counts = p.population[0, :survivors]
+    np.testing.assert_array_equal(counts, q)
+    np.testing.assert_array_equal(
+        counts * p.masses[0, :survivors, 1] / scale[1], expected
+    )
+    np.testing.assert_array_equal(
+        counts * p.charge[0, :survivors], 4 * np.array(expected)
+    )
+    np.testing.assert_array_equal(
+        counts * result.fields["lab.net"][0, :survivors], expected
+    )
+
+
 def test_complementary_origins_across_dilution(device):
     """Two remaps preserve each survivor's partition and the removal budget."""
     births = 512

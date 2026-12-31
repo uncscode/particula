@@ -170,11 +170,12 @@ counts; apply volume normalization exactly once when comparing with gas density.
 
 Native CPU and Warp resampling divide the ordered population into equal
 counts. Each overlap specifies how many particles a donor contributes to a
-survivor's mass, charge and additive fields. The sweep carries rounding
-errors in both the donor's remaining count and the survivor's unfilled
-count. This matters when many small donors fill one survivor or a single
-donor spans many survivors. The last survivor takes all remaining overlaps,
-including donors smaller than the spacing between representable totals.
+survivor's mass, charge and additive fields. The sweep subtracts the
+donor's remaining count from the survivor's unfilled count and carries
+the rounding error forward. When the rounded counts tie, that residual
+can decide which survivor receives a rare donor. The last survivor takes
+all remaining overlaps, including donors smaller than the spacing between
+representable totals.
 Inventory tolerances apply to each remap. Across multiple steps, include
 births and removals when checking the cumulative budget.
 
