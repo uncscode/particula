@@ -312,9 +312,11 @@ helpers beside the installed historical engine and runs the original
 `website/public/llms.txt` is a small curated index published at
 `https://particula.science/llms.txt`. Keep roughly 10–15 direct links
 to maintained guides, executable Python examples and Particula Helper resources.
-Prefer `https://raw.githubusercontent.com/uncscode/particula/main/` file URLs;
-use the published API Markdown index for generated API documentation. Do not link archives
-or generated local files. Raw documents retain repository-relative links.
+Prefer `https://raw.githubusercontent.com/uncscode/particula/main/` file URLs.
+Keep both generated API links. Readers can [browse individual modules](https://particula.science/API/particula/)
+or download the [full-text Markdown reference](https://particula.science/API/particula/llms.txt)
+in one large file. Do not link archives or generated local files. Raw documents
+retain repository-relative links.
 
 The index explicitly describes development `main`. If the site later publishes
 versioned release documentation, update the index and its verifier together to

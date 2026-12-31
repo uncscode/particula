@@ -527,6 +527,40 @@ def test_bundle_preserves_explicit_data_destination(tmp_path, monkeypatch):
         assert "docs/data/results.json" not in archive.namelist()
 
 
+def test_llms_index_distinguishes_module_pages_from_full_text():
+    """Keep both API choices visible before a client downloads the file."""
+    index = (site.SITE / "public/llms.txt").read_text()
+    api = "https://particula.science/API/particula/"
+    assert f"[Browse API modules]({api})" in index
+    assert f"[Full-text API reference]({api}llms.txt)" in index
+
+
+def test_api_modules_check_navigation_and_inline_reference(tmp_path):
+    """The generated module inventory must be browsable and readable inline."""
+    modules = ["API/particula", "API/particula/aerosol"]
+    api = tmp_path / "API/particula"
+    (api / "aerosol").mkdir(parents=True)
+    landing = api / "index.html"
+    landing.write_text('<a href="/API/particula/aerosol/">aerosol</a>')
+    pages = {landing: site.Links(landing.read_text())}
+    (api / "aerosol/index.html").write_text("<h1>particula.aerosol</h1>")
+    reference = api / "llms.txt"
+    package = "# particula\n\n*module*\n\n## particula.run\n\nRun a model.\n"
+    reference.write_text(
+        package + "\n# particula.aerosol\n\n*module*\n\nAerosol state.\n"
+    )
+    assert site.check_api_modules(tmp_path, pages, modules) == []
+
+    reference.write_text("[aerosol](/API/particula/aerosol/)\n")
+    errors = site.check_api_modules(tmp_path, pages, modules)
+    assert any("lacks member documentation" in error for error in errors)
+    reference.write_text(package)
+    pages[landing] = site.Links("<h1>particula</h1>")
+    errors = site.check_api_modules(tmp_path, pages, modules)
+    assert "Missing full-text API module particula.aerosol" in errors
+    assert any("Missing module link" in error for error in errors)
+
+
 def test_llms_index_checks_published_file_and_repository_targets(
     tmp_path, monkeypatch
 ):
