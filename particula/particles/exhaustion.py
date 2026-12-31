@@ -861,6 +861,17 @@ def _validate_remap_diagnostics(
         raise ValueError("resampling diversity diagnostic exceeds bound")
 
 
+def _subtract_overlap(
+    count: np.float64, carry: np.float64, overlap: np.float64
+) -> tuple[np.float64, np.float64]:
+    """Subtract a partial overlap and retain the unrounded count residual."""
+    # count > overlap, so the larger operand comes first in the difference.
+    left = count - overlap
+    carry += (count - left) - overlap
+    remaining = left + carry
+    return remaining, carry - (remaining - left)
+
+
 def _build_box_remap(  # noqa: C901
     source: _CachedBoxState,
     required_release_count: int,
@@ -911,9 +922,10 @@ def _build_box_remap(  # noqa: C901
     # Work in local counts. Adding a rare donor to a cumulative endpoint
     # can round away its entire interval. The last target takes the remainder.
     available = concentrations[0]
-    carry = np.float64(0.0)
+    donor_carry = np.float64(0.0)
     for target_index in range(retained_count):
         needed = equal_concentration
+        target_carry = np.float64(0.0)
         last = target_index == retained_count - 1
         while source_index < active_count and (last or needed > 0):
             overlap = available if last else min(needed, available)
@@ -926,16 +938,20 @@ def _build_box_remap(  # noqa: C901
             )
             replacement_masses[target_index] += overlap * masses[source_index]
             replacement_charges[target_index] += overlap * charges[source_index]
-            needed -= overlap
-            if available > overlap:
-                # Carry the subtraction residual when one donor spans many
-                # targets. Both differences use the larger operand first.
-                left = available - overlap
-                carry += (available - left) - overlap
-                available = left + carry
-                carry -= available - left
+            # Many small donors can each be below one ULP of a target.
+            # Carry their residual only while this target is still open.
+            if not last and needed > overlap:
+                needed, target_carry = _subtract_overlap(
+                    needed, target_carry, overlap
+                )
             else:
-                carry = np.float64(0.0)
+                needed = np.float64(0.0)
+            if available > overlap:
+                available, donor_carry = _subtract_overlap(
+                    available, donor_carry, overlap
+                )
+            else:
+                donor_carry = np.float64(0.0)
                 source_index += 1
                 if source_index < active_count:
                     available = concentrations[source_index]
