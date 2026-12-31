@@ -12,6 +12,8 @@ from particula.dynamics.tests.statistical_loss_test import (
 )
 from particula.particles.tests.statistical_particle_data_test import (
     _build_test_aerosol,
+    _fit_test_population,
+    _make_resolved_population,
 )
 
 wp = pytest.importorskip("warp")
@@ -98,6 +100,69 @@ def test_resident_survival_common_reference_and_checkpoint(
                     value, restored.checkpoint_state()[key]
                 )
             np.testing.assert_array_equal(repeat_gas.numpy(), gas.numpy())
+
+
+@pytest.mark.parametrize("mode", ("optimized", "reference"))
+@pytest.mark.parametrize("rate, duration", [(0.2, 1.0), (0.0, 1.0), (0.2, 0.0)])
+def test_dilution_without_gases(device, mode, rate, duration):
+    """A zero-column gas matrix leaves particle dilution active in each box."""
+    counts = np.array([50.0, 20.0])
+    charges = np.array([-1.0, 2.0])
+    source = _make_resolved_population(
+        np.full((2, 1, 3), 5e-19),
+        counts[:, None],
+        charges[:, None],
+        [0.25, 4.0],
+    )
+    particles = _fit_test_population(source, capacity=1, buffer_capacity=0)
+    owner = WarpStatisticalLoss(particles, device=device, algorithm_mode=mode)
+    process = Dilution(DilutionStrategy(rate), algorithm_mode=mode)
+    gas = wp.zeros((2, 0), dtype=wp.float64, device=device)
+    sink = owner.step(
+        process, 298.15, 101325.0, duration, gas_concentration=gas
+    )
+
+    removed = counts * -np.expm1(-rate * duration)
+    assert sink["gas_mass"].shape == (2, 0)
+    np.testing.assert_allclose(sink["number"], removed, rtol=1e-13, atol=0)
+    np.testing.assert_allclose(
+        sink["dry_species_mass"],
+        removed[:, None] * source.masses[:, 0, :2],
+        rtol=1e-13,
+        atol=0,
+    )
+    np.testing.assert_allclose(
+        sink["water_mass"], removed * 5e-19, rtol=1e-13, atol=0
+    )
+    np.testing.assert_allclose(
+        sink["charge"], charges * removed, rtol=1e-13, atol=0
+    )
+    np.testing.assert_allclose(
+        owner.to_cpu().population.sum(axis=1),
+        counts - removed,
+        rtol=1e-13,
+        atol=0,
+    )
+
+
+@pytest.mark.parametrize("mode", ("optimized", "reference"))
+@pytest.mark.parametrize("field", ("temperature", "pressure"))
+def test_dilution_rejects_gas_forcing_alias(device, mode, field):
+    """Reject overlap with either forcing field before any dilution."""
+    owner = WarpStatisticalLoss(
+        _population(), device=device, algorithm_mode=mode
+    )
+    process = Dilution(DilutionStrategy(0.2), algorithm_mode=mode)
+    initial = owner.checkpoint_state()
+    forcing = dict(temperature=298.15, pressure=101325.0)
+    values = np.full((2, 1), forcing[field])
+    gas = wp.array(values.copy(), device=device)
+    forcing[field] = gas.reshape((2,))
+    with pytest.raises(ValueError, match="aliases parcel forcing"):
+        owner.step(process, **forcing, time_step=1.0, gas_concentration=gas)
+    np.testing.assert_array_equal(gas.numpy(), values)
+    for key, value in owner.checkpoint_state().items():
+        np.testing.assert_array_equal(value, initial[key])
 
 
 def test_rejected_device_step_and_complete_retirement(device):

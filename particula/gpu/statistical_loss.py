@@ -415,7 +415,7 @@ class WarpStatisticalLoss:
         else:
             tfield = self._field(temperature, "temperature")
             pfield = self._field(pressure, "pressure")
-        if dilution is not None:
+        if gas.size and dilution is not None:
             for forcing in (tfield, pfield):
                 if (
                     gas.ptr < forcing.ptr + forcing.size * 8
@@ -437,7 +437,8 @@ class WarpStatisticalLoss:
                 per box. Device arrays must use float64.
             time_step (float): Finite nonnegative duration [s].
             gas_concentration (wp.array): Contiguous float64 device array of
-                shape (boxes, gases) [kg/m³]. Only dilution modifies it.
+                shape (boxes, gases) [kg/m³]. Use (boxes, 0) for particles
+                alone. Only dilution modifies this array.
 
         Returns:
             sink (dict): Removed physical number, water mass [kg] and signed
