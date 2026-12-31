@@ -70,6 +70,7 @@ _PI = wp.constant(wp.float64(np.pi))
 _CHARGE_RTOL = wp.constant(wp.float64(1e-12))
 _CHARGE_ATOL = wp.constant(wp.float64(1e-30))
 _CHARGE_ROUNDOFF = wp.constant(wp.float64(4 * np.finfo(float).eps))
+_HALF_MAX = wp.constant(wp.float64(np.finfo(float).max / 2))
 
 
 @dataclass(frozen=True)
@@ -419,6 +420,29 @@ def _rounded_sum(total: wp.float64, low: wp.float64, tail: wp.float64):
 
 
 @wp.func
+def _charge_mean(
+    total: wp.float64,
+    low: wp.float64,
+    tail: wp.float64,
+    scale: wp.float64,
+    count: wp.float64,
+):
+    """Round the local charge numerator without overflowing either fold."""
+    # Near the upper exponent limit, even adding the normalized low part
+    # can overflow. Leave one bit of headroom before either addition.
+    if wp.abs(total) >= _HALF_MAX:
+        low, tail = _sum_with_error(low, tail)
+        total, low = _sum_with_error(
+            total * wp.float64(0.5), low * wp.float64(0.5)
+        )
+        # Halving the last subnormal can erase the sign that breaks a tie.
+        return _resolve_midpoint(total, low, tail) / (
+            count * (scale * wp.float64(0.5))
+        )
+    return _rounded_sum(total, low, tail) / (count * scale)
+
+
+@wp.func
 def _accumulate_charge(
     total: wp.float64,
     low: wp.float64,
@@ -617,6 +641,7 @@ def _plan_resampling(  # noqa: C901, PLR0915
         charge_tail = wp.float64(0.0)
         charge_uncertainty = wp.float64(0.0)
         charge_scale = wp.float64(1.0)
+        unscaled_charge = wp.float64(0.0)
         while source < active and (last or needed > wp.float64(0)):
             overlap = available if last else wp.min(needed, available)
             source_particle = sorted_indices[box, source]
@@ -658,13 +683,23 @@ def _plan_resampling(  # noqa: C901, PLR0915
                         # A partial sum can overflow before opposite donors
                         # cancel. Halve the numerator and denominator together
                         # only when necessary, keeping all signed corrections.
-                        if not wp.isfinite(
-                            charge_sum + part * q * charge_scale
-                        ):
+                        product = part * q
+                        if not wp.isfinite(charge_sum + product * charge_scale):
+                            # A power-of-two shift is exact except at the
+                            # subnormal limit. Keep lost bits in the original
+                            # units so they survive later cancellation.
+                            half_error = charge_error * wp.float64(0.5)
+                            half_tail = charge_tail * wp.float64(0.5)
+                            unscaled_charge += (
+                                charge_error - (half_error + half_error)
+                            ) / charge_scale
+                            unscaled_charge += (
+                                charge_tail - (half_tail + half_tail)
+                            ) / charge_scale
                             charge_scale *= wp.float64(0.5)
                             charge_sum *= wp.float64(0.5)
-                            charge_error *= wp.float64(0.5)
-                            charge_tail *= wp.float64(0.5)
+                            charge_error = half_error
+                            charge_tail = half_tail
                             charge_uncertainty *= wp.float64(0.5)
                         # Scale the larger factor. A subnormal overlap or
                         # charge can round to zero before multiplication.
@@ -673,6 +708,12 @@ def _plan_resampling(  # noqa: C901, PLR0915
                             charge_part *= charge_scale
                         else:
                             q *= charge_scale
+                        if charge_scale != wp.float64(1.0):
+                            # A new product may also lose a subnormal bit,
+                            # including after the large terms have cancelled.
+                            unscaled_charge += (
+                                product - charge_part * q / charge_scale
+                            )
                         (
                             charge_sum,
                             charge_error,
@@ -697,22 +738,23 @@ def _plan_resampling(  # noqa: C901, PLR0915
                 source += 1
                 if source < active:
                     available = concentration[box, sorted_indices[box, source]]
-        # The low part can reach the overflow midpoint even when every
-        # addition above was finite. Leave room to resolve the signed tail.
-        if not wp.isfinite(charge_sum + charge_error + charge_tail):
-            # Combine the smaller terms before scaling. Only the sign of
-            # the last residual matters here, and halving it can erase it.
-            charge_error, charge_tail = _sum_with_error(
-                charge_error, charge_tail
+        if unscaled_charge != wp.float64(0.0):
+            # Restore the original units before rounding the mean. Dividing
+            # the two pieces separately can round both sides of a tie.
+            charge_sum, charge_error, charge_tail, charge_uncertainty = (
+                _accumulate_charge(
+                    charge_sum / charge_scale,
+                    charge_error / charge_scale,
+                    charge_tail / charge_scale,
+                    charge_uncertainty / charge_scale,
+                    wp.float64(1.0),
+                    unscaled_charge,
+                )
             )
-            charge_scale *= wp.float64(0.5)
-            charge_sum, charge_error = _sum_with_error(
-                charge_sum * wp.float64(0.5), charge_error * wp.float64(0.5)
-            )
-            numerator = _resolve_midpoint(charge_sum, charge_error, charge_tail)
-        else:
-            numerator = _rounded_sum(charge_sum, charge_error, charge_tail)
-        replacement_charge[box, target] = numerator / (equal * charge_scale)
+            charge_scale = wp.float64(1.0)
+        replacement_charge[box, target] = _charge_mean(
+            charge_sum, charge_error, charge_tail, charge_scale, equal
+        )
         replacement_concentration[box, target] = equal
     current = int(0)
     for particle in range(n_particles):
