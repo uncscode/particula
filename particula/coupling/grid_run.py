@@ -337,21 +337,23 @@ class GridRun:
             "mass" if f.dry_air_mass is not None else "volume"
         ):
             raise ValueError("inlet measure differs from face forcing")
+        # Keep the accepted endpoints for host validation and continuation.
+        # Only the particle schedule and launches need the Warp clock.
+        schedule = f
         if self.releases:
-            # Match the replay clock and Warp launch precision. NumPy scalar
-            # endpoints can otherwise narrow subtraction, division and sums.
-            f = replace(f, start=float(f.start), end=float(f.end))
-        dt = f.end - f.start
+            schedule = replace(f, start=float(f.start), end=float(f.end))
+        dt = schedule.end - schedule.start
         outgoing = np.maximum(f.transfer, 0) + f.mixing
         incoming = np.maximum(-f.transfer, 0) + f.mixing
         measure = self.grid.volume if f.dry_air_mass is None else f.dry_air_mass
         # Limit total outgoing fraction, including all directional diffusion.
         with np.errstate(under="ignore"):
             cfl = np.max(outgoing.sum(axis=1) / measure) if host is None else 0
-        sub, k, jumps = self._step_schedule(f, dt, cfl)
+        sub, k, jumps = self._step_schedule(schedule, dt, cfl)
         host_data = self._validate_host(f, host) if host is not None else None
+        field_dt = f.end - f.start if self.uptake else dt
         self._faulted = True
-        args = (host_data, outgoing, incoming, f.dry_air_mass, sub, dt)
+        args = (host_data, outgoing, incoming, f.dry_air_mass, sub, field_dt)
         if self.layout.bins:
             self._stage_binned_fields(*args)
         else:
@@ -362,7 +364,7 @@ class GridRun:
             speed = self._device_array(f.speed)
             for i in range(sub):
                 self._advance_particles(
-                    i, f.start + i * dt / sub, dt / sub, speed, k, jumps
+                    i, schedule.start + i * dt / sub, dt / sub, speed, k, jumps
                 )
         if self.gpu:
             wp.synchronize_device(self.device)
