@@ -374,6 +374,7 @@ def validate_statistical_source(
     *,
     domain_only=False,
     defer_saturation=False,
+    defer_precursor=False,
 ):
     """Check mappings, physical forcing and fixed-capacity source controls.
 
@@ -385,6 +386,8 @@ def validate_statistical_source(
         domain_only: Validate support without duplicating device rate work.
         defer_saturation: In domain-only checks, leave the gate to the
             operation that reads the refreshed ratio after preceding writers.
+        defer_precursor: On CPU restart, leave the concentration interval
+            check to the source after earlier gas writers have run.
 
     Returns:
         Potential formation rates (m⁻³ s⁻¹) evaluated by the native strategy.
@@ -467,13 +470,26 @@ def validate_statistical_source(
             "statistical source gas must not alias protected state"
         )
     return _get_formation_rates(
-        strategy, precursor, gas, environment, domain_only, defer_saturation
+        strategy,
+        precursor,
+        gas,
+        environment,
+        domain_only=domain_only,
+        defer_saturation=defer_saturation,
+        defer_precursor=defer_precursor,
     )
 
 
 @unqualified
 def _get_formation_rates(
-    strategy, precursor, gas, environment, domain_only, defer_saturation
+    strategy,
+    precursor,
+    gas,
+    environment,
+    *,
+    domain_only,
+    defer_saturation,
+    defer_precursor,
 ):
     """Check the formation-law domain and optionally evaluate its rates.
 
@@ -484,6 +500,7 @@ def _get_formation_rates(
         environment: Current box temperatures and saturation ratios.
         domain_only: Skip rate arithmetic when it will run on the device.
         defer_saturation: Check derived ratios only at the actual gate.
+        defer_precursor: Defer the interval only during restart preflight.
 
     Returns:
         Potential rates in m⁻³ s⁻¹, or zeros for domain-only admission.
@@ -521,7 +538,7 @@ def _get_formation_rates(
             ):
                 _validate_rate_domain(
                     domain,
-                    concentration,
+                    None if defer_precursor else concentration,
                     temperature,
                     saturation,
                 )

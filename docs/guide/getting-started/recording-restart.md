@@ -1333,6 +1333,16 @@ start time. A failure leaves the entire cycle uncommitted. Use
 (K), pressure (Pa), saturation ratios or full gas concentrations (kg/m³).
 The next CPU checkpoint includes those updates.
 
+After an accepted cycle, the saved gas can lie outside the precursor
+interval for [nucleation](../processes/nucleation.md). For example,
+nucleation can deplete a vapor that evaporation replenishes before the
+next source evaluation. Resume with the original process order using
+`CPUSimulation.resume(checkpoint, process)`. When an earlier process can
+change the gas, the source checks its precursor interval after that
+process runs. If the concentration still violates the rate law, the
+step fails without changing the accepted state. Starting a new simulation
+from a snapshot still checks the initial concentration.
+
 If nucleation uses a saturation interval, `CPUSimulation` rejects a cycle
 that also changes gas concentrations through chemistry or reactive uptake.
 The CPU cycle does not recompute saturation after chemistry. Reversing the

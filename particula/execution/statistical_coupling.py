@@ -66,7 +66,7 @@ def _check_material_writers(process, ions, particles):
         raise ValueError("attached ion material columns must remain reserved")
 
 
-def _validate_leaf(process, state):
+def _validate_leaf(process, state, *, defer_precursor):
     """Run native admission checks before the first candidate is advanced."""
     if type(process) not in (
         *NATIVE_PROCESSES,
@@ -96,6 +96,7 @@ def _validate_leaf(process, state):
             state.environment,
             domain_only=True,
             defer_saturation=not process.prescribed_saturation,
+            defer_precursor=defer_precursor,
         )
 
 
@@ -177,7 +178,15 @@ class StatisticalCoupling:
     kinetics: StatisticalIonConfig | None = None
     exchange: StatisticalExchange | None = None
 
-    def validate(self, state, processes, duration, *, refresh_available=False):
+    def validate(
+        self,
+        state,
+        processes,
+        duration,
+        *,
+        refresh_available=False,
+        resuming=False,
+    ):
         """Validate the complete cycle before execution or restart.
 
         Args:
@@ -186,12 +195,24 @@ class StatisticalCoupling:
             duration: Physical step length in seconds.
             refresh_available: Whether the executor will recompute saturation
                 from gas and temperature before consumers run.
+            resuming: Restore an accepted CPU cycle whose gas may change
+                before the next nucleation rate evaluation.
         """
         if type(state) is not Aerosol:
             raise TypeError("statistical execution requires a native Aerosol")
         _validate_state(state)
+        prior_gas_writer = False
         for process in processes:
-            _validate_leaf(process, state)
+            _validate_leaf(
+                process, state, defer_precursor=resuming and prior_gas_writer
+            )
+            prior_gas_writer = prior_gas_writer or type(process) in (
+                MassCondensation,
+                Dilution,
+                Nucleation,
+                GasChemistry,
+                StatisticalChemistry,
+            )
         _validate_saturation(processes, refresh_available)
         if self.ions is not None:
             if type(self.ions) is not StatisticalIonInventory:

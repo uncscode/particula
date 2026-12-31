@@ -426,7 +426,7 @@ def _preflight_rate_inputs(
 
 def _validate_rate_domain(
     validity_domain: NucleationValidityDomain,
-    concentration: float,
+    concentration: float | None,
     temperature: float,
     saturation: float | None,
 ) -> bool:
@@ -435,7 +435,8 @@ def _validate_rate_domain(
     Args:
         validity_domain: Inclusive concentration, temperature, and saturation
             constraints.
-        concentration: Validated precursor number concentration [#/m³].
+        concentration: Validated precursor number concentration [#/m³],
+            or None during restart before an earlier gas writer runs.
         temperature: Validated temperature [K].
         saturation: Validated optional dimensionless saturation.
 
@@ -446,8 +447,11 @@ def _validate_rate_domain(
         ValueError: If concentration, temperature, or saturation exceeds its
             applicable validity domain.
     """
-    if not validity_domain.precursor_number_concentration.contains(
-        concentration
+    if (
+        concentration is not None
+        and not validity_domain.precursor_number_concentration.contains(
+            concentration
+        )
     ):
         raise ValueError(
             "precursor_number_concentration outside validity domain"
