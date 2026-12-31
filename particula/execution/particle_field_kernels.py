@@ -158,6 +158,20 @@ def _add_inventory(
 
 
 @no_type_check
+@wp.func
+def _overlap_weight(
+    overlaps: wp.array2d(dtype=wp.float64), box: int, start: int, stop: int
+):
+    """Sum the actual donor counts for one replacement."""
+    total = wp.float64(0)
+    low = wp.float64(0)
+    for index in range(start, stop):
+        total, error = _sum_with_error(total, overlaps[box, index])
+        low += error
+    return total + low
+
+
+@no_type_check
 @wp.kernel(module="unique")
 def remap_fields(
     values: wp.array3d(dtype=wp.float64),
@@ -192,6 +206,7 @@ def remap_fields(
         values[box, slot, channel] = wp.float64(0)
     entry = int(0)
     while entry < entries[box]:
+        start = entry
         rank = targets[box, entry]
         lower = original[box, donors[box, entry], channel]
         upper = lower
@@ -217,7 +232,13 @@ def remap_fields(
         amount_low, lost_low = _sum_with_error(amount_low, residual)
         local_error += wp.abs(lost_low)
         amount += amount_low
+        weight = count
         mean = amount / count
+        if lower != upper and (mean < lower or mean > upper):
+            # Rounded equal counts can differ from the last group's total
+            # overlap. Recover the convex mean, keeping count for the box.
+            weight = _overlap_weight(overlaps, box, start, entry)
+            mean = amount / weight
         if not wp.isfinite(mean):
             wp.atomic_max(failure, 0, 1)
             return
@@ -227,7 +248,7 @@ def remap_fields(
         # Constant means are exact by construction.
         if lower != upper:
             local_error += _EPS * wp.abs(amount)
-            bound = wp.abs(count * mean - amount) + wp.float64(2) * local_error
+            bound = wp.abs(weight * mean - amount) + wp.float64(2) * local_error
             if not wp.isfinite(bound) or bound * _INVERSE_RTOL > wp.abs(amount):
                 wp.atomic_max(failure, 0, 1)
                 return
