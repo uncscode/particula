@@ -38,6 +38,12 @@
 <p>Use each wet measurement once. Table 3 in Sellegri et al. (2003)
 already expresses concentrations per cubic metre of sampled air.
 The two collectors sample overlapping droplet populations.</p>
+<p>Extract the full example ZIP and run <code dir="auto">python example.py</code> with NumPy
+and Polars installed. Keep <code dir="auto">website/public/study-data/sellegri-recovery/</code>
+under the extracted folder. The script reads <code dir="auto">events.csv</code> directly from
+<code dir="auto">figure-data.zip</code> there. The wet and residual columns are <code dir="auto">L</code> and <code dir="auto">R</code>
+for nitrate and <code dir="auto">A</code> and <code dir="auto">B</code> for ammonium. Gas enters only the check
+against the published liquid share.</p>
 <details>
 <summary>Python · section 1</summary>
 <p><span id="python-source"></span></p>
@@ -77,6 +83,10 @@ shape: (5, 4)
 │ 4     ┆ 5.9             ┆ 8.2              ┆ -2.3   │
 │ 5     ┆ 9.6             ┆ 6.9              ┆ 2.7    │
 └───────┴─────────────────┴──────────────────┴────────┘</code></pre>
+<p>In event 2, <code dir="auto">relative</code> is about 0.733. Nitrate recovery was 73.3%
+of ammonium recovery. The residue nitrate measurement was 30.7%
+of the wet value. The second table gives the deficits in nmol/m³
+of air. Compare its <code dir="auto">excess</code> with zero to test equal molar loss.</p>
 <p>How large would four opposing measurement shifts need to be to erase
 the difference? Give each channel the same fractional shift in the
 direction that closes the gap. Compare the thresholds for equal molar
@@ -95,6 +105,12 @@ estimates of the instruments’ actual errors.</p>
 │ 2     ┆ 0.114656    ┆ 0.077521        │
 │ 5     ┆ 0.066339    ┆ 0.112995        │
 └───────┴─────────────┴─────────────────┘</code></pre>
+<p>The more sensitive comparison changes between clouds. In event 2,
+shifts of 7.8% per channel suffice to equalize the recovered fractions,
+while equal molar losses take 11.5%. In event 5, the molar gap closes
+first (6.6% versus 11.3%). Choose the column that tests your hypothesis
+before comparing these thresholds with a proposed measurement error.
+See <a href="/studies/literature/sellegri-recovery/methods/">how the four readings shift</a> for the sign of each change.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="related-studies">Related studies</h2><a class="sl-anchor-link" href="#related-studies"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Related studies”</span></a></div>
 <ul>
 <li><a href="/studies/literature/sellegri-recovery/">Dried residue held a third of the cloud-water nitrate in two Puy de Dôme events</a></li>
