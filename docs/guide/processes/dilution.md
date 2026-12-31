@@ -266,6 +266,24 @@ volume. It protects particle distribution/mass, charge, density,
 representation volume, gas names, molar masses, partitioning metadata, and
 environment temperature, pressure and saturation ratios.
 
+### Compose dilution with custom CPU processes
+
+If a `FunctionProcess` or `BoxProcess` callback calls `DilutionStrategy.step`,
+the callback cannot publish changes to the native additive removal ledger.
+Declaring the tracer in `writes` gives access to its values only. A step that
+needs to update a protected ledger raises `ValueError` before changing the box.
+Remove the dilution call from the callback and run
+`(par.dynamics.Dilution(strategy) | custom_process).execute(aerosol, dt)`
+to let the callback see the diluted state. Reverse the order if it needs the
+initial state. Count the exhaust only once when combining custom budgets
+with native removal.
+
+In a `DilutionStrategy` subclass, delegate to `super().step(aerosol, time_step)`
+or another strategy's `step`. The outer runnable records the net loss for
+the box and its shared views. Nesting a second native `Dilution.execute`
+on that box with additive tracers raises `ValueError` to prevent double
+counting. A detached copy keeps its own inventory.
+
 ## Boundaries and example
 
 The CPU runnable applies the same prescribed coefficient independently to

@@ -51,12 +51,14 @@
         {"branch": "direct resolved particle removal", "status": "no-independent-claim", "reason": "Account for the lost count times the tracer amount per particle in each box and component. This bookkeeping uses the existing decay result."}
       ],
       "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject a loss when the callback cannot publish the native removal inventory."},
         "_aerosol_arrays": {"status": "reviewed", "reason": "Identify original field and ledger storage."},
         "candidates.items": {"status": "reviewed", "reason": "Iterate staged destinations."},
         "candidates.update": {"status": "reviewed", "reason": "Include ledger candidates alongside particle values."},
         "field_dimensions": {"status": "reviewed", "reason": "Read box and species dimensions for field checks."},
         "fields.copy": {"status": "reviewed", "reason": "Detach candidates before applying removal."},
         "fields.particle_names": {"status": "reviewed", "reason": "Select fields associated with particle slots."},
+        "fields.transaction_arrays": {"status": "reviewed", "reason": "Check whether a changed ledger is protected before any writes."},
         "fields.validate_layout": {"status": "reviewed", "reason": "Validate field values and ledgers before staging."},
         "np.array_equal": {"status": "reviewed", "reason": "Exclude unchanged counts, slot values and inventories from field writes."},
         "np.errstate": {"status": "reviewed", "reason": "Defer arithmetic overflow detection to finite ledger validation."},

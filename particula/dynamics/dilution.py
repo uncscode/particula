@@ -127,6 +127,13 @@ def _stage_field_removal(
         for name, values in candidates.items()
         if not np.array_equal(values, targets[name])
     }
+    for name, ledger in fields.transaction_arrays():
+        if name in changes and not ledger.flags.writeable:
+            raise ValueError(
+                "The additive removal ledger must be writable. "
+                "For a custom process, run a separate Dilution in the "
+                "process sequence outside the callback."
+            )
     validate_writable_arrays(targets, changes)
     return changes
 
