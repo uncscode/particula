@@ -191,8 +191,20 @@ def particle_optics(particles, config):
                 where=active[..., None],
             )
             total = volumes.sum(axis=-1, keepdims=True)
-            native_radius = np.cbrt(3.0 * total[..., 0] / (4.0 * np.pi))
-        active &= total[..., 0] > 0
+        volume = total[..., 0]
+        active &= volume > 0
+        # Preserve the native order of operations unless 3V would overflow
+        # or 3V/(4π) would enter the subnormal range before the cube root.
+        limits = np.finfo(np.float64)
+        extreme = (volume >= limits.max / 3) | (
+            active & (volume < limits.tiny * (4 * np.pi / 3))
+        )
+        ordinary = np.where(extreme, 0.0, volume)
+        native_radius = np.cbrt(3.0 * ordinary / (4.0 * np.pi))
+        if np.any(extreme):
+            native_radius[extreme] = np.cbrt(volume[extreme]) * np.cbrt(
+                3.0 / (4.0 * np.pi)
+            )
     else:
         native_radius = particles.radius_grid if is_pdf else particles.radii
     radius = np.where(active, native_radius, 0)[:, None, :]
