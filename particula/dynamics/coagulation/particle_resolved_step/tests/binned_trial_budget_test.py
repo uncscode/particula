@@ -154,13 +154,19 @@ def test_excess_cross_trials_reject_before_first_draw(mode):
 
 
 @pytest.mark.parametrize("nodes", [1, 2])
-def test_neutral_unit_probability_and_replay(mode, budgets, nodes):
-    """A constant neutral rate at ten equal radii gives seven unit trials."""
+@pytest.mark.parametrize("expected", [7, 8])
+def test_neutral_unit_probability_and_replay(mode, budgets, nodes, expected):
+    """Distinguish exact seven from a small excess rounded to seven."""
     grid = np.arange(1.0, nodes + 1.0)
-    rate = 6.73010920545228e-13
-    volume = 1e-15
-    # Dividing by (7 * volume) instead of volume first rounds p above 1.
-    duration = 7 * volume / (45 * rate)
+    if expected == 7:
+        rate = 7 * 2.0**-43
+        volume = 45 * 2.0**-55
+        duration = 2.0**-12
+    else:
+        rate = 6.73010920545228e-13
+        volume = 1e-15
+        duration = 7 * volume / (45 * rate)
+        # The stored binary64 factors give 7 + 3.51e-16 before rounding.
     draws = []
     for _ in range(2):
         rng = np.random.default_rng(37)
@@ -174,8 +180,10 @@ def test_neutral_unit_probability_and_replay(mode, budgets, nodes):
             algorithm_mode=mode,
         )
         events, tests, probabilities = budgets[-1]
-        assert (events, tests) == (45, 7)
-        np.testing.assert_array_equal(probabilities, np.ones(7))
+        assert (events, tests) == (45, expected)
+        np.testing.assert_array_equal(
+            probabilities, np.full(expected, 7 / expected)
+        )
         draws.append((pairs, rng.bit_generator.state))
     np.testing.assert_array_equal(draws[0][0], draws[1][0])
     assert draws[0][1] == draws[1][1]
@@ -215,7 +223,7 @@ def test_binned_extrema_match_all_distinct_pairs(monkeypatch):
         0.01,
         1.0,
     )
-    for (lo, hi), bound in zip(groups, bounds, strict=True):
+    for (lo, hi), bound in zip(groups, bounds.rates, strict=True):
         eligible = [
             law(radii[i], radii[j])
             for i in members[lo]
@@ -227,7 +235,7 @@ def test_binned_extrema_match_all_distinct_pairs(monkeypatch):
 
 @pytest.mark.parametrize("duration", [1.0, 2.0**1020])
 def test_subnormal_interior_rate_sets_budget(mode, budgets, duration):
-    """Intermediate rounding can raise an interior rate from 3u to 4u."""
+    """The bilinear law is bounded by 3u, including interior pairs."""
     unit = np.finfo(float).smallest_subnormal
     scale = 2.0**-24
     grid = np.array([1.0, 2.0]) * scale
@@ -243,28 +251,48 @@ def test_subnormal_interior_rate_sets_budget(mode, budgets, duration):
         np.random.default_rng(seed),
         algorithm_mode=mode,
     )
-    # All 496 distinct pairs fit into two trials at the computed maximum.
-    assert budgets[0][:2] == (496, 2)
-    assert np.max(budgets[0][2]) <= 2 / 3
+    # K/u = 3 - 2(2-x)(2-y). Rounding individual products instead of
+    # the complete expression used to give a spurious interior 4u.
+    assert budgets[0][:2] == (496, 1)
+    x, y = np.triu_indices(radii.size, 1)
+    a, b = radii[x] / scale, radii[y] / scale
+    expected = np.rint(3 - 2 * (2 - a) * (2 - b))
+    if mode == "optimized":
+        _, interpolate = method._make_bilinear_interpolator(kernel, grid)
+    else:
+        scipy = method._interpolate_kernel(kernel, grid)
+
+        def interpolate(x, y):
+            return scipy((x, y))
+
+    rates = method._interpolated_rates(
+        interpolate, grid, kernel, radii[x], radii[y]
+    )
+    np.testing.assert_array_equal(rates / unit, expected)
 
 
-def test_subnormal_interior_exceeds_work_limit(mode, monkeypatch):
-    """At 5u m³, 3u gives 298 trials but 4u needs 397, above 320."""
-    monkeypatch.setattr(method, "DEFAULT_TILE_SIZE", 7)
+def test_subnormal_interior_work_limit(mode, budgets):
+    """At 5u m³, 3u gives 298 trials. At 4u it needs 372, above 320."""
     unit = np.finfo(float).smallest_subnormal
     rng = np.random.default_rng(1)
     before = rng.bit_generator.state
-    with pytest.raises(ValueError, match="smaller timestep"):
+
+    def sample(volume):
         method.get_particle_resolved_coagulation_step(
             np.arange(1.0, 2.0, 1 / 32),
             unit * np.array([[1.0, 3.0], [3.0, 3.0]]),
             np.array([1.0, 2.0]),
-            5 * unit,
+            volume,
             1.0,
             rng,
             algorithm_mode=mode,
         )
+
+    with pytest.raises(ValueError, match="smaller timestep"):
+        sample(4 * unit)
     assert rng.bit_generator.state == before
+    sample(5 * unit)
+    assert budgets[0][:2] == (496, 298)
 
 
 @pytest.mark.parametrize(
@@ -299,8 +327,8 @@ def test_flat_cell_exact_work_limit(mode, budgets, grid, radii, rate):
     np.testing.assert_array_equal(probabilities, np.ones(20))
 
 
-def test_underflow_can_hide_a_positive_interior_behind_zero_endpoints():
-    """At x=1.5 two rounded 1.5u terms give 4u, then 0.15*4u gives u."""
+def test_rounding_does_not_invent_a_positive_interior():
+    """All x give 3u times 0.15, rounding to zero even at x=1.5."""
     unit = np.finfo(float).smallest_subnormal
     kernel = np.zeros((3, 3))
     kernel[:2, 2] = kernel[2, :2] = 3 * unit
@@ -317,7 +345,11 @@ def test_underflow_can_hide_a_positive_interior_behind_zero_endpoints():
         1.0,
         1.0,
     )
-    np.testing.assert_array_equal(bounds, [unit])
+    np.testing.assert_array_equal(bounds.rates, [0.0])
+    rates = method._interpolated_rates(
+        interpolate, grid, kernel, radii[:3], np.full(3, 2.15)
+    )
+    np.testing.assert_array_equal(rates, np.zeros(3))
 
 
 def test_exact_zero_support_needs_no_pair_scan(mode, monkeypatch):
@@ -488,16 +520,13 @@ def test_negative_binned_rates_rejected_before_draws(mode):
     assert rng.bit_generator.state == before
 
 
-def test_scan_excludes_out_of_grid_slots(mode, monkeypatch, budgets):
+def test_extreme_rates_need_no_pair_scan(mode, monkeypatch, budgets):
     """Known zeros count toward the proposal budget but need no evaluation."""
-    scan = method._tiled_maximum
-    sizes = []
 
-    def record(left, right, evaluate):
-        sizes.append((left.size, right.size))
-        return scan(left, right, evaluate)
+    def forbidden(*args):
+        pytest.fail("rounding the convex sum once requires no pair scan")
 
-    monkeypatch.setattr(method, "_tiled_maximum", record)
+    monkeypatch.setattr(method, "_tiled_maximum", forbidden)
     unit = np.finfo(float).smallest_subnormal
     method.get_particle_resolved_coagulation_step(
         np.array([1.1, 1.2, 1.3, 1.4] + [3.0] * 996),
@@ -508,5 +537,162 @@ def test_scan_excludes_out_of_grid_slots(mode, monkeypatch, budgets):
         np.random.default_rng(1),
         algorithm_mode=mode,
     )
-    assert sizes == [(4, 4)]
     assert budgets[0][0] == 499500
+
+
+@pytest.mark.parametrize("seed", [0, 1])
+@pytest.mark.parametrize("direction", [-1, 0, 1])
+@pytest.mark.parametrize("removed_maximum", [False, True])
+def test_donor_depletion_integer_boundary(
+    budgets, seed, direction, removed_maximum
+):
+    """The first merge leaves two cross pairs instead of the initial three."""
+    radii = np.array(
+        [1.1299215053354716, 1.1894713590842856, 1.53125, 2.2529301902249137]
+    )
+    kernel = np.array(
+        [
+            [
+                4.605488639495724e-15,
+                4.1588053538205025e-15,
+                3.522965093772893e-15,
+            ],
+            [
+                4.1588053538205025e-15,
+                6.303433436642164e-15,
+                6.433107213281904e-15,
+            ],
+            [
+                3.522965093772893e-15,
+                6.433107213281904e-15,
+                2.5698483022426255e-15,
+            ],
+        ]
+    )
+    # The exact weighted sum rounds to this binary64 value. One volume
+    # below twice the maximum requires two trials, at equality just one.
+    volume = 2 * 5.24017730569382e-15
+    if removed_maximum:
+        # The first merge removes slot zero. Its rate must still set the
+        # budget even though both remaining donors have lower rates.
+        kernel[0, 2] = kernel[2, 0] = 9e-15
+        kernel[1, 2] = kernel[2, 1] = 1e-15
+        volume = 2 * 5.328559601204651e-15
+    volume += direction * np.spacing(volume)
+    draws = []
+    for mode in ("optimized", "reference"):
+        rng = np.random.default_rng(seed)
+        pairs = method.get_particle_resolved_coagulation_step(
+            radii,
+            kernel,
+            np.arange(1.0, 4.0),
+            volume,
+            1.0,
+            rng,
+            algorithm_mode=mode,
+        )
+        assert budgets[-2][:2] == (3, 2)
+        assert budgets[-1][:2] == (2, 2 if direction < 0 else 1)
+        draws.append((pairs.tolist(), rng.bit_generator.state))
+    assert draws[0] == draws[1]
+    if direction == 0:
+        assert draws[0][0] == (
+            [[0, 3], [1, 3]] if seed or removed_maximum else [[0, 1]]
+        )
+
+
+@pytest.mark.parametrize("dtype", [np.float16, np.float32])
+def test_mixed_precision_endpoint_is_outside(mode, budgets, dtype):
+    """Narrowing the upper endpoint would assign a large rate to a zero."""
+    grid = np.array([1e-9, 1e-7])
+    radii = np.array([2e-9, 3e-9, 1e-7], dtype=dtype)
+    if dtype == np.float16:
+        grid *= 1e6
+        radii = np.array(
+            [0.002, 0.003, np.nextafter(dtype(0.1), dtype(1))], dtype=dtype
+        )
+        grid[-1] = float(radii[-1]) - 1e-9
+    assert float(radii[-1]) > grid[-1]
+    pairs = method.get_particle_resolved_coagulation_step(
+        radii,
+        np.array([[1e-16, 1e-16], [1e-16, 1e-13]]),
+        grid,
+        1e-15,
+        1.0,
+        np.random.default_rng(0),
+        algorithm_mode=mode,
+    )
+    assert not pairs.size
+    assert budgets[0][:2] == (3, 1)
+    np.testing.assert_array_equal(budgets[0][2], [0.0])
+
+
+@pytest.mark.parametrize("first", [1.25, 1.3125])
+def test_subnormal_pair_rounds_once(mode, budgets, first):
+    """K/u = (x-1)+(y-1) is 0.5625 or 0.625, both rounding to one."""
+    unit = float(np.finfo(float).smallest_subnormal)
+    duration = 2.0**1020
+    method.get_particle_resolved_coagulation_step(
+        np.array([first, 1.3125]),
+        unit * np.array([[0.0, 1.0], [1.0, 2.0]]),
+        np.array([1.0, 2.0]),
+        unit * duration,
+        duration,
+        np.random.default_rng(0),
+        algorithm_mode=mode,
+    )
+    assert budgets[0][:2] == (1, 1)
+    np.testing.assert_array_equal(budgets[0][2], [1.0])
+
+
+def test_near_maximum_pair_is_finite(mode, budgets):
+    """A convex sum of finite corners cannot exceed the largest float."""
+    maximum = float(np.finfo(float).max)
+    method.get_particle_resolved_coagulation_step(
+        np.array([1.6464646464646464, 1.0404040404040404]),
+        np.array([[maximum, maximum], [maximum, np.nextafter(maximum, 0.0)]]),
+        np.array([1.0, 2.0]),
+        maximum,
+        1.0,
+        np.random.default_rng(0),
+        algorithm_mode=mode,
+    )
+    assert budgets[0][:2] == (1, 1)
+    np.testing.assert_array_equal(budgets[0][2], [1.0])
+
+
+@pytest.mark.parametrize(
+    "volume, duration", [(0.0, 1.0), (np.inf, 1.0), (1.0, np.inf), (1.0, -1.0)]
+)
+def test_invalid_binned_controls_reject_before_draws(mode, volume, duration):
+    """Standalone invalid controls must fail before ratio conversion."""
+    rng = np.random.default_rng(7)
+    before = rng.bit_generator.state
+    with pytest.raises(ValueError, match="volume|time_step"):
+        method.get_particle_resolved_coagulation_step(
+            np.ones(2),
+            np.ones((1, 1)),
+            np.ones(1),
+            volume,
+            duration,
+            rng,
+            algorithm_mode=mode,
+        )
+    assert rng.bit_generator.state == before
+
+
+def test_excess_smaller_than_half_ulp_at_cap(mode):
+    """Exact work is 20 + 4/(2**52 - 1), which rounds to float64 20."""
+    rng = np.random.default_rng(7)
+    before = rng.bit_generator.state
+    with pytest.raises(ValueError, match="smaller timestep"):
+        method.get_particle_resolved_coagulation_step(
+            np.ones(2),
+            np.array([[1.1102230246251563e-15]]),
+            np.ones(1),
+            1.1102230246251563e-16,
+            2.0,
+            rng,
+            algorithm_mode=mode,
+        )
+    assert rng.bit_generator.state == before

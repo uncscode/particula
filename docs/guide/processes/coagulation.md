@@ -529,20 +529,21 @@ other pairs attract. Within an interpolation cell, the rate varies linearly
 in each radius with the other held fixed. Checking the occupied extremes
 on both axes therefore bounds every pair in exact arithmetic. Within a
 single bin the sampler also checks the next slot at each end to exclude
-self-pairs. It uses constant cells exactly. Near floating-point underflow,
-rounding can make an interior rate larger than the endpoint rates. The
-sampler then scans distinct in-grid pairs in that cell in bounded tiles,
-which can take quadratic work in the number of in-grid slots there.
+self-pairs. It uses constant cells exactly. Both modes use float64 radii
+for grid membership and interpolation. Near underflow or overflow, the
+sampler sums the weighted rates exactly using the float64 interpolation
+coordinates and rounds the sum once. This keeps a positive rate from
+disappearing when the individual terms are too small to represent.
 
 For the maximum pair rate $K$ in m³/s, $N$ possible pairs, effective duration
 $\Delta t$ in seconds (including the common slot weight), and volume $V$
 in m³, the binned sampler rounds $K N \Delta t / V$ up to a whole number
-of trials. It scales these factors together so an intermediate product
-cannot erase a representable probability. During the initial work check,
-if a rate away from underflow puts this count within rounding error of
-an integer, both modes recompute the weighted sum at the occupied extremes
-using float64 interpolation coordinates and round the sum once. The work
-limit still applies strictly. Negative tabulated rates are invalid.
+of trials. It computes this ceiling from the exact ratios of the supplied
+float64 values, so even a small excess over an integer needs another trial.
+Earlier collisions can reduce $N$ by consuming donors. If the initial or
+reduced count puts the result near an integer, both modes recompute the
+weighted rates at the original occupied extremes and round each sum once.
+Negative tabulated rates are invalid.
 
 With `use_direct_kernel=True`, supported charged CPU strategies use the
 original slot properties. Oppositely charged particles can attract even when
