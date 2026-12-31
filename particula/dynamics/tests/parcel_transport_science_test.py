@@ -2549,3 +2549,189 @@ def test_slide_companion_next_flight(trace, device, offset, extra):
     assert end.particles[-1] == replace(
         q, cell="receiver", position=(x, face, 2.5)
     )
+
+
+@pytest.mark.parametrize("slider", [False, True])
+@pytest.mark.parametrize("exchange", [False, True])
+@pytest.mark.parametrize("y", [-10, 10])
+def test_slide_activation_after_transfer(trace, device, slider, exchange, y):
+    """Tracking can start after an earlier batch launched the receiver wind."""
+    w = 1e16
+    cluster = _custom_cluster(
+        trace,
+        {
+            "room": ((0, 0, 0), (2 * w, w - 8, 1)),
+            "outlet": ((w + 100, w - 8, 0), (2 * w, w, 1)),
+            "inlet": ((-w + 8, -20, 2), (0, 200, 3)),
+            "other": ((0, -20, 2), (w + 2, 200, 3)),
+            "receiver": ((w + 2, -20, 2), (w + 100, y + 132, 3)),
+        },
+    )
+    p = Particle("p", "room", (0, 0, 0.5), 1e-6, 1000, 1, (4e-15,), 0)
+    u = replace(p, id="u", cell="inlet", position=(-w + 8, 50, 2.5))
+    q = replace(p, id="q", cell="other", position=(0, y, 2.5))
+    slip = parcel_motion.get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    opts = dict(
+        air_velocity={
+            "room": (1, 1, slip),
+            "outlet": (0, 0, slip),
+            "inlet": (1, 0, slip),
+            "other": (1, 0, slip),
+            "receiver": (0, 1, slip),
+        },
+        capacity=1,
+        device=device,
+    )
+    particles = (q,) + ((u,) if exchange else ()) + ((p,) if slider else ())
+    start = MotionState(w, particles)
+    end = advance_motion(cluster, start, duration=w + 128, **opts)
+    # The tracked flight starts at 2w+2 even if the exchange was recorded
+    # at 2w-8. The ordinary path groups the nearby retain at the endpoint.
+    expected = y + (126 if slider else 132)
+    occupant = next(s for s in end.particles if s.id == "q")
+    assert occupant == replace(
+        q, cell="receiver", position=(w + 2, expected, 2.5)
+    )
+    resumed = advance_motion(cluster, end, duration=8, **opts)
+    assert ("q", 1, 1) in resumed.retained
+    assert (
+        next(s for s in resumed.particles if s.id == "q").position[1] == y + 132
+    )
+
+
+@pytest.mark.parametrize("epoch", [0.0, 1e16])
+@pytest.mark.parametrize("speed", [1, 10])
+@pytest.mark.parametrize("continuing", [False, True])
+def test_slide_before_batch_clock(trace, device, epoch, speed, continuing):
+    """A slide one second before the batch starts the new wind immediately."""
+    w = 1e16
+    p = Particle("p", "other", (0, -w + 4, 2.5), 1e-6, 1000, 1, (4e-15,), 0)
+    slip = parcel_motion.get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    if continuing:
+        boxes = {
+            "other": ((-w + 2, 0, 2), (0, 10, 3)),
+            "mid": ((0, 0, 2), (200, 10, 3)),
+            "receiver": ((1, -200, 2), (2000, 0, 3)),
+        }
+        air = {
+            "other": (1, -1, slip),
+            "mid": (1, -1, slip),
+            "receiver": (speed, 0, slip),
+        }
+        start = MotionState(
+            epoch,
+            (replace(p, position=(-w + 2, 0, 2.5)),),
+            retained=(("p", 1, -1),),
+        )
+        entry = (1, 0, 2.5)
+        expected = (1 + 129 * speed, 0, 2.5)
+    else:
+        boxes = {
+            "other": ((0, -w, 2), (w - 2, 200, 3)),
+            "receiver": ((w - 2, 3, 2), (w + 100, 2000, 3)),
+        }
+        air = {"other": (1, 1, slip), "receiver": (0, speed, slip)}
+        start = MotionState(epoch, (p,))
+        entry = (w - 2, 3, 2.5)
+        expected = (w - 2, 3 + 129 * speed, 2.5)
+    end = advance_motion(
+        _custom_cluster(trace, boxes),
+        start,
+        duration=w + 128,
+        air_velocity=air,
+        capacity=1,
+        device=device,
+    )
+    # The wall contact or transfer occurs after w-2 seconds. One second
+    # of sliding leaves 129 seconds for motion in the receiving cell.
+    assert end.events[-1].record.position == entry
+    assert end.particles == (replace(p, cell="receiver", position=expected),)
+
+
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize("wide", [False, True])
+@pytest.mark.parametrize("slider", [False, True])
+def test_slide_companion_grouped_corner(trace, device, sign, wide, slider):
+    """A grouped x hit meets the patch on the already reached y wall."""
+    w = 1e16
+    far = 10 if wide else 2
+    cluster = _custom_cluster(
+        trace,
+        {
+            "room": ((0, -w - 2, 0), (1, 2, 1)),
+            "outlet": ((1, -w, 0), (2, 100, 1)),
+            "other": (
+                (0, -w if sign > 0 else -2, 2),
+                (w + 4, 2 if sign > 0 else w, 3),
+            ),
+            "receiver": (
+                (w + 4, 1 if sign > 0 else -far, 2),
+                (w + 10, far if sign > 0 else -1, 3),
+            ),
+        },
+    )
+    p = Particle("p", "room", (1, -w - 2, 0.5), 1e-6, 1000, 1, (4e-15,), 0)
+    q = replace(p, id="q", cell="other", position=(0, -sign * w, 2.5))
+    slip = parcel_motion.get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    end = advance_motion(
+        cluster,
+        MotionState(w, (p, q) if slider else (q,)),
+        duration=w + 128,
+        air_velocity={
+            "room": (1, 2, slip),
+            "outlet": (0, 1, slip),
+            "other": (1, sign, slip),
+            "receiver": (0, 0, slip),
+        },
+        boundaries={("other", 0, 1): "open", ("outlet", 1, 1): "open"},
+        capacity=1,
+        device=device,
+    )
+    (hit,) = [e for e in end.events if e.particle == "q"]
+    assert hit.kind == "cross" and hit.destination == "receiver"
+    assert hit.record.position == (w + 4, sign * 2, 2.5)
+    assert end.particles[-1] == replace(hit.record, cell="receiver")
+
+
+@pytest.mark.parametrize("wind", [0.0, 1e-20])
+def test_slide_activation_with_stationary_receiver(trace, device, wind):
+    """Stopping transverse motion preserves the individual impact point."""
+    w = 1e16
+    cluster = _custom_cluster(
+        trace,
+        {
+            "room": ((0, 0, 0), (w - 8, 2 * w, 1)),
+            "outlet": ((w - 8, w + 100, 0), (w, 2 * w, 1)),
+            "other": ((0, -w, 2), (w + 2, 200, 3)),
+            "receiver": ((w + 2, -20, 2), (w + 100, 142, 3)),
+        },
+    )
+    p = Particle("p", "room", (0, 0, 0.5), 1e-6, 1000, 1, (4e-15,), 0)
+    q = replace(p, id="q", cell="other", position=(0, -w, 2.5))
+    slip = parcel_motion.get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    end = advance_motion(
+        cluster,
+        MotionState(w, (p, q)),
+        duration=w + 128,
+        air_velocity={
+            "room": (1, 1, slip),
+            "outlet": (0, 0, slip),
+            "other": (1, 1, slip),
+            "receiver": (0, wind, slip),
+        },
+        capacity=1,
+        device=device,
+    )
+    # The x batch starts at 2w-8, but q arrives at 2w+2 with y = 2.
+    # Another 126 s at either speed leaves y unchanged in float64.
+    assert end.particles[-1] == replace(
+        q, cell="receiver", position=(w + 2, 2, 2.5)
+    )

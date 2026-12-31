@@ -346,6 +346,8 @@
       "calls": {
         "Fraction": {"status": "reviewed", "reason": "Reconstruct motion from the unchanged axis origin and velocity."},
         "list": {"status": "reviewed", "reason": "Store exact transverse positions alongside the transferred normal coordinate."},
+        "max": {"status": "reviewed", "reason": "Respect the lower wall at a grouped corner."},
+        "min": {"status": "reviewed", "reason": "Respect the upper wall at a grouped corner."},
         "range": {"status": "reviewed", "reason": "Select tangential coordinates, including stationary ones."}
       }
     },
@@ -356,7 +358,7 @@
       "calls": {
         "_transfer_position": {"status": "reviewed", "reason": "Locate the ordinary hit within the source face."},
         "np.array": {"status": "reviewed", "reason": "Keep exact ratios through patch selection."},
-        "shifted.add": {"status": "reviewed", "reason": "Mark flights that begin at a different time from the batch."}
+        "shifted.add": {"status": "reviewed", "reason": "Align both slides and ordinary transfers launched at a different time from the batch."}
       }
     },
     "_cross_faces": {
@@ -473,7 +475,6 @@
         "_retained_contacts": {"status": "reviewed", "reason": "Delegate to _retained_contacts under the enclosing branch decision."},
         "_vector": {"status": "reviewed", "reason": "Delegate to _vector under the enclosing branch decision."},
         "_wall_patches": {"status": "reviewed", "reason": "Index openings by oriented face."},
-        "bool": {"status": "reviewed", "reason": "Retain flight timing after an opening competes with ordinary arrivals."},
         "blocked.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "cluster.bounds.items": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "dict": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
@@ -486,7 +487,7 @@
         "np.isfinite([state.time, duration, temperature, pressure]).all": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "np.stack": {"status": "reviewed", "reason": "Array arithmetic or validation for the enclosing branch."},
         "positions.items": {"status": "reviewed", "reason": "Initialize each flight from its checkpoint position."},
-        "set": {"status": "reviewed", "reason": "Track particles whose individual hits differ from the batch time."},
+        "set": {"status": "reviewed", "reason": "Align all live flights with their individual starts when tracking begins."},
         "replace": {"status": "reviewed", "reason": "Construct or copy the record and its bindings."},
         "sorted": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."},
         "tuple": {"status": "reviewed", "reason": "Scalar, container or field operation within the owning method."}
