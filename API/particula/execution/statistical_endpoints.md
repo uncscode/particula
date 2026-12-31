@@ -24,7 +24,7 @@ Binding metadata and device continuation arrays.
 - `side` (`tuple`) — Labels, current pools, RNG keys and counters in box order, followed by the next unused network-wide product origin.
 - `source` (`Any`) — Detached birth process for forcing-domain validation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L247-L359)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L247-L360)
 
 ### particula.execution.statistical_endpoints.StatisticalPipeline.coupling
 
@@ -143,7 +143,7 @@ A birth law can depend on the preceding gas depletion or heating.
 Only read the small forcing arrays, never particle state, and only
 when validating an explicit host update to a source simulation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L319-L359)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L319-L360)
 
 ## particula.execution.statistical_endpoints._get_endpoint_intervals
 
@@ -214,4 +214,4 @@ def initial_side(labels, particles, coupling, seed, logical_ids)
 
 Initialize continuation state using stable box identities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L362-L374)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_endpoints.py#L363-L375)

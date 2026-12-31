@@ -146,9 +146,9 @@ Observe errors before saving canonical bytes and last-step results.
 *function*
 
 ```python
-def resume_simulation(processes: tuple[Any, ...], saved: SimulationCheckpoint | StatisticalCoagulationCheckpoint | StatisticalSourceLossCheckpoint | StatisticalPipelineCheckpoint, *, backend: Backend = Backend.WARP, device: str | None = None, process_registry=None, retry_subcycling=None)
+def resume_simulation(processes: tuple[Any, ...], saved: SimulationCheckpoint | StatisticalCoagulationCheckpoint | StatisticalSourceLossCheckpoint | StatisticalPipelineCheckpoint, *, backend: Backend = Backend.WARP, device: str | None = None, process_registry=None, retry_subcycling=None, _statistical_precursor: int = -1)
 ```
 
 Restore owned arrays and counters on the exact checkpoint device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L513-L629)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L513-L630)

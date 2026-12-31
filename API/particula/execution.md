@@ -3589,6 +3589,7 @@ invalid.
 - `particula.execution._gpu_condensation_ros3`
 - `particula.execution._gpu_gas_forcing`
 - `particula.execution._multivapor_parcel_kernels`
+- `particula.execution._nucleation_saturation`
 - `particula.execution._ros3_coefficients`
 - `particula.execution._statistical_session`
 - `particula.execution._warp_runtime`

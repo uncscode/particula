@@ -18,17 +18,29 @@ Observe prior work and finish an explicit, validated upload boundary.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_updates.py#L28-L47)
 
+## particula.execution.prepared_updates.bind_refresh
+
+*function*
+
+```python
+def bind_refresh(prepared, gas, environment, failure, gated_precursor)
+```
+
+Bind the single optional source gate to every resident refresh.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_updates.py#L50-L101)
+
 ## particula.execution.prepared_updates.compose_operations
 
 *function*
 
 ```python
-def compose_operations(context: BuiltinPreparationContext, plans, operations)
+def compose_operations(context: BuiltinPreparationContext, plans, operations, statistical_precursor)
 ```
 
 Refresh saturation before declared consumers and after complete steps.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_updates.py#L50-L123)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_updates.py#L104-L142)
 
 ## particula.execution.prepared_updates.forcing_array
 
@@ -52,7 +64,7 @@ def validate_extension_freshness(plans)
 
 Check native and registered plans for a missing saturation refresh.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_updates.py#L126-L145)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_updates.py#L145-L171)
 
 ## particula.execution.prepared_updates.validate_saturation_dependencies
 
@@ -75,4 +87,4 @@ Reject stale saturation in a repeating cycle without a refresh.
 - `ValueError` — If saturation can become stale before a consumer runs,
 including across the boundary between consecutive cycles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_updates.py#L148-L173)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_updates.py#L174-L199)

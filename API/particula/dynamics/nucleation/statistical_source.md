@@ -242,7 +242,7 @@ Allocate exact source points on detached CPU slots in stable row order.
 *function*
 
 ```python
-def _get_formation_rates(strategy, precursor, gas, environment, domain_only)
+def _get_formation_rates(strategy, precursor, gas, environment, domain_only, defer_saturation)
 ```
 
 Check the formation-law domain and optionally evaluate its rates.
@@ -254,12 +254,13 @@ Check the formation-law domain and optionally evaluate its rates.
 - `gas` — Current gas inventory and molar masses.
 - `environment` — Current box temperatures and saturation ratios.
 - `domain_only` — Skip rate arithmetic when it will run on the device.
+- `defer_saturation` — Check derived ratios only at the actual gate.
 
 **Returns**
 
 - Potential rates in m⁻³ s⁻¹, or zeros for domain-only admission.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L464-L514)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L472-L528)
 
 ## particula.dynamics.nucleation.statistical_source.emit_statistical_particles
 
@@ -291,7 +292,7 @@ Inject external point particles without gas consumption or elapsed time.
 *function*
 
 ```python
-def execute_statistical_nucleation(process, aerosol, time_step, sub_steps, context, time)
+def execute_statistical_nucleation(process, aerosol, time_step, sub_steps, context, time, *, defer_saturation=False)
 ```
 
 Advance gas-limited formation and publish one atomic substep at a time.
@@ -304,12 +305,13 @@ Advance gas-limited formation and publish one atomic substep at a time.
 - `sub_steps` — Number of equal time intervals.
 - `context` — Optional CPU batch context, validated for box alignment.
 - `time` — Absolute start time in seconds.
+- `defer_saturation` (default: `False`) — Skip a sequence's derived gate only at zero duration.
 
 **Returns**
 
 - The aerosol with actual gas debit and source multiplicity committed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L564-L646)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L587-L681)
 
 ## particula.dynamics.nucleation.statistical_source.get_depleted_source_gas
 
@@ -336,7 +338,7 @@ Calculate remaining gas concentration before updating the inventory.
 admitted amount. Increasing the source interval can resolve a
 small debit against a large gas inventory.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L536-L561)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L559-L584)
 
 ## particula.dynamics.nucleation.statistical_source.get_source_inputs
 
@@ -389,7 +391,7 @@ Compute extensive inventories for one admitted point source per box.
 *function*
 
 ```python
-def get_statistical_nucleation_rate(process, aerosol)
+def get_statistical_nucleation_rate(process, aerosol, *, defer_saturation=False)
 ```
 
 Read the precursor-dependent potential formation rate for every box.
@@ -398,19 +400,20 @@ Read the precursor-dependent potential formation rate for every box.
 
 - `process` — Configured native Nucleation runnable.
 - `aerosol` — Statistical particles, gas and physical forcing.
+- `defer_saturation` (default: `False`) — Only validate inputs for a zero-duration sequence with a derived gate. No rate is needed in that case.
 
 **Returns**
 
 - Potential rates (m⁻³ s⁻¹), before inventory limitation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L517-L533)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L531-L556)
 
 ## particula.dynamics.nucleation.statistical_source.validate_statistical_source
 
 *function*
 
 ```python
-def validate_statistical_source(process, particles, gas, environment, *, domain_only=False)
+def validate_statistical_source(process, particles, gas, environment, *, domain_only=False, defer_saturation=False)
 ```
 
 Check mappings, physical forcing and fixed-capacity source controls.
@@ -422,9 +425,10 @@ Check mappings, physical forcing and fixed-capacity source controls.
 - `gas` — Full mutable gas inventory (kg/m³).
 - `environment` — Native air temperature, pressure and saturation ratios.
 - `domain_only` (default: `False`) — Validate support without duplicating device rate work.
+- `defer_saturation` (default: `False`) — In domain-only checks, leave the gate to the operation that reads the refreshed ratio after preceding writers.
 
 **Returns**
 
 - Potential formation rates (m⁻³ s⁻¹) evaluated by the native strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L367-L461)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L367-L469)

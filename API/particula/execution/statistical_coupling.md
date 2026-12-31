@@ -22,7 +22,7 @@ End-of-cycle physics for native CPU and prepared statistical runs.
 - `kinetics` (`StatisticalIonConfig | None`) — Optional kinetic controls. Without kinetics, free pools still undergo dilution and transport.
 - `exchange` (`StatisticalExchange | None`) — Optional simultaneous transfer between physical box IDs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L165-L344)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L165-L347)
 
 ### particula.execution.statistical_coupling.StatisticalCoupling.exchange
 
@@ -103,7 +103,7 @@ ion kinetics or exchange, which leaves particle clocks unchanged.
 - A coupling with updated ion pools to publish together with
 - the staged aerosol after validation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L254-L309)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L254-L312)
 
 ### particula.execution.statistical_coupling.StatisticalCoupling.identity
 
@@ -127,7 +127,7 @@ def pack(state)
 
 Detach buffers, random streams, ion pools and forcing for disk.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L311-L320)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L314-L323)
 
 ### particula.execution.statistical_coupling.StatisticalCoupling.unpack
 
@@ -139,7 +139,7 @@ def unpack(saved, identity)
 
 Rebind physical pools to the saved box and material identities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L322-L344)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L325-L347)
 
 ### particula.execution.statistical_coupling.StatisticalCoupling.validate
 
@@ -285,7 +285,7 @@ def _check_material_writers(process, ions, particles)
 
 Protect attached ion lanes from other material sources and sinks.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L35-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L39-L66)
 
 ## particula.execution.statistical_coupling._validate_leaf
 
@@ -297,7 +297,7 @@ def _validate_leaf(process, state)
 
 Run native admission checks before the first candidate is advanced.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L65-L94)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L69-L99)
 
 ## particula.execution.statistical_coupling._validate_saturation
 
@@ -309,4 +309,4 @@ def _validate_saturation(processes, refresh_available)
 
 Check all chemistry and source dependencies before splitting a cycle.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L97-L122)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L102-L122)

@@ -350,7 +350,7 @@ sequence.add_process(AnotherProcess())
 final_aerosol = sequence.execute(aerosol, time_step=2.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L412-L670)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L412-L680)
 
 ### particula.runnable.RunnableSequence.processes
 
@@ -403,7 +403,7 @@ sequence |= CustomProcess()
 sequence = sequence | AnotherProcess()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L652-L670)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L662-L680)
 
 ### particula.runnable.RunnableSequence._leaf_processes
 
@@ -473,7 +473,7 @@ final_aerosol = sequence.execute(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L465-L543)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L465-L553)
 
 ### particula.runnable.RunnableSequence.prepare
 
@@ -511,7 +511,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L545-L610)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L555-L620)
 
 ### particula.runnable.RunnableSequence.resume
 
@@ -542,7 +542,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L612-L650)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L622-L660)
 
 ## particula.runnable._accepts_end_time
 

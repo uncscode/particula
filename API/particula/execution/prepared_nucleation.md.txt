@@ -26,7 +26,7 @@ def compile_nucleation(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Retain all source/exhaustion buffers and explicit status observation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_nucleation.py#L113-L212)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_nucleation.py#L118-L217)
 
 ## particula.execution.prepared_nucleation.plan_nucleation
 
@@ -50,4 +50,4 @@ def source_plan(process, gas_names, n_boxes)
 
 Freeze the source physics, box controls and full-gas order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_nucleation.py#L36-L110)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_nucleation.py#L36-L115)

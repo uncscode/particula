@@ -14,7 +14,7 @@ Bind fitted statistical shapes to native condensation solvers.
 _ENTRY_POINTS = {'_get_node_aerosol': _get_node_aerosol, '_execute_statistical': _execute_statistical}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L662-L665)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L670-L673)
 
 ## particula.dynamics.condensation.statistical_condensation.StatisticalCondensationLayout
 
@@ -255,7 +255,7 @@ Advance a batch transactionally with the existing native CPU box loop.
 
 - The original aerosol with accepted substeps committed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L604-L659)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L612-L667)
 
 ## particula.dynamics.condensation.statistical_condensation._get_distinct_nodes
 
@@ -335,7 +335,7 @@ Check for newly identical solver nodes before another staggered stage.
 
 - Whether rebinding is needed to preserve batch order and RNG draws.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L573-L601)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L581-L609)
 
 ## particula.dynamics.condensation.statistical_condensation._validate_gas_writer
 
@@ -345,18 +345,9 @@ Check for newly identical solver nodes before another staggered stage.
 def _validate_gas_writer(aerosol)
 ```
 
-Check original gas write ownership before detaching solver inputs.
+Require independent statistical gas storage before detaching inputs.
 
-**Parameters**
-
-- `aerosol` — Caller-owned statistical boxes, gas and environment.
-
-**Raises**
-
-- `ValueError` — The gas writer overlaps itself or other state, or is
-read-only.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L549-L570)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L549-L551)
 
 ## particula.dynamics.condensation.statistical_condensation._validate_node_aerosol
 
@@ -390,6 +381,28 @@ Check the wet material order of an activity law with a fixed water lane.
 - `ValueError` — The strategy expects water in a different lane.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L424-L445)
+
+## particula.dynamics.condensation.statistical_condensation._validate_statistical_writer
+
+*function*
+
+```python
+def _validate_statistical_writer(aerosol, writer)
+```
+
+Check original write ownership before detaching solver inputs.
+
+**Parameters**
+
+- `aerosol` — Caller-owned statistical boxes, gas and environment.
+- `writer` — Destination field in the gas or environment.
+
+**Raises**
+
+- `ValueError` — The writer overlaps itself or other state, or is
+read-only.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L554-L578)
 
 ## particula.dynamics.condensation.statistical_condensation.get_adaptive_node_aerosol
 

@@ -16,7 +16,17 @@ class StatisticalWorkspace
 
 Fixed event scratch shared by one owner’s split operators.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L43-L1023)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L45-L1038)
+
+### particula.gpu.statistical_pipeline.StatisticalWorkspace.counters
+
+*attribute* · *instance attribute*
+
+```python
+counters = self.trial.counters
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L66-L66)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.device
 
@@ -26,7 +36,7 @@ Fixed event scratch shared by one owner’s split operators.
 device = owner.device.native
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L49-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L51-L51)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.duration
 
@@ -36,7 +46,7 @@ device = owner.device.native
 duration = owner.time_step
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L51-L51)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L53-L53)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.effective
 
@@ -46,7 +56,7 @@ duration = owner.time_step
 effective = self.zeros(self.shape)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L77-L77)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L80-L80)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.environment
 
@@ -56,7 +66,7 @@ effective = self.zeros(self.shape)
 environment = session.environment
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L52-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L54-L54)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.failure
 
@@ -66,7 +76,7 @@ environment = session.environment
 failure = owner._device_failure
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L50-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L52-L52)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.gas
 
@@ -76,7 +86,7 @@ failure = owner._device_failure
 gas = session.gas
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L53-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L55-L55)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.live
 
@@ -86,7 +96,7 @@ gas = session.gas
 live = kernels.Edges()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L54-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L56-L56)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.point
 
@@ -96,7 +106,7 @@ live = kernels.Edges()
 point = self.zeros(self.shape, wp.bool)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L75-L75)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L78-L78)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.radius
 
@@ -106,7 +116,7 @@ point = self.zeros(self.shape, wp.bool)
 radius = self.zeros(self.shape)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L76-L76)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L79-L79)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.shape
 
@@ -116,7 +126,7 @@ radius = self.zeros(self.shape)
 shape = self.live.labels.shape[:2]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L64-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L67-L67)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.state
 
@@ -126,7 +136,7 @@ shape = self.live.labels.shape[:2]
 state = collision.Cohorts()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L67-L67)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L70-L70)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.status
 
@@ -136,7 +146,7 @@ state = collision.Cohorts()
 status = self.zeros(self.boxes, wp.int32)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L66-L66)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L69-L69)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.trial
 
@@ -146,7 +156,7 @@ status = self.zeros(self.boxes, wp.int32)
 trial = _scratch(self.live)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L63-L63)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L65-L65)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.__init__
 
@@ -158,7 +168,7 @@ def __init__(owner, side)
 
 Bind endpoints and counters on the owner stream.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L46-L77)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L48-L80)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.bind
 
@@ -170,7 +180,7 @@ def bind(processes, state, coupling)
 
 Construct one launch sequence per native event or transport stage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L984-L1023)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L999-L1038)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.collide
 
@@ -182,7 +192,7 @@ def collide(process)
 
 Bind the exact weighted full-pair law and per-parcel work bounds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L494-L905)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L509-L920)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.ion_events
 
@@ -194,19 +204,19 @@ def ion_events(coupling)
 
 Advance explicit LF2013 events on the same weighted cohorts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L907-L982)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L922-L997)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.operation
 
 *method*
 
 ```python
-def operation(name, launches, *, reset=(), transport=False, role=1)
+def operation(name, launches, *, reset=(), transport=False, role=1, commit=())
 ```
 
 Freeze array references for uncaptured and graph execution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L87-L154)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L90-L165)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.sink
 
@@ -218,7 +228,7 @@ def sink(process)
 
 Apply member survival and co-dilute gas and free ion inventories.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L289-L492)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L303-L507)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.source
 
@@ -230,7 +240,7 @@ def source(process, gas, particles)
 
 Plan gas-limited production and activate matching or idle points.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L156-L287)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L167-L301)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.upload
 
@@ -242,7 +252,7 @@ def upload(values)
 
 Copy immutable operator constants on the owning device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L83-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L86-L88)
 
 ### particula.gpu.statistical_pipeline.StatisticalWorkspace.zeros
 
@@ -254,7 +264,7 @@ def zeros(shape, dtype=wp.float64)
 
 Reserve physical or integer work arrays at bind time.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L79-L81)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L82-L84)
 
 ## particula.gpu.statistical_pipeline._fields
 
@@ -266,7 +276,7 @@ def _fields(edges)
 
 Return writable endpoint arrays in a stable copy order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L33-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L35-L42)
 
 ## particula.gpu.statistical_pipeline._scratch
 
@@ -278,4 +288,4 @@ def _scratch(live)
 
 Allocate separate buffers for compaction and exchange.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L18-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_pipeline.py#L18-L32)
