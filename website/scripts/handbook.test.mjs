@@ -1,14 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { access } from 'node:fs/promises';
-import { coverDirectory, downloadGroups, downloads, numberingNote } from '../src/components/handbook-downloads.mjs';
+import { coverDirectory, partCoverDirectory, downloadGroups, downloads, numberingNote } from '../src/components/handbook-downloads.mjs';
 import accessibleMath from './accessible-math.mjs';
 
 test('show covers only for editions with verified artwork', async () => {
   for (const edition of ['', 'v0.1.1', 'v1.0.0']) assert.equal(coverDirectory(edition), null);
-  assert.equal(coverDirectory(), '/handbook/v0.2.0');
+  assert.equal(coverDirectory(), '/handbook/v0.2.1');
+  assert.equal(partCoverDirectory(), '/handbook/v0.2.0');
+  assert.equal(partCoverDirectory('v1.0.0'), null);
+  await access(new URL(`../public${coverDirectory()}/cover.webp`, import.meta.url));
   for (const file of ['cover', ...Array.from({ length: 7 }, (_, i) => `part-${i + 1}`)]) {
-    await access(new URL(`../public${coverDirectory()}/${file}.webp`, import.meta.url));
+    await access(new URL(`../public${coverDirectory('v0.2.0')}/${file}.webp`, import.meta.url));
   }
 });
 
@@ -25,14 +28,16 @@ test('only advertise a published Handbook edition', () => {
     [base + 'particula-handbook.pdf', base + 'particula-handbook.epub']);
 });
 
-test('v0.2.0 offers both formats for the complete Handbook and each named part', () => {
-  assert.deepEqual(downloads(), downloads('v0.2.0'));
-  const base = 'https://github.com/uncscode/particula/releases/download/handbook-v0.2.0/particula-handbook';
+test('v0.2.1 offers both formats for the complete Handbook and each named part', () => {
+  assert.deepEqual(downloads(), downloads('v0.2.1'));
+  assert.deepEqual(downloads('v0.2.0').map(file => file.url),
+    downloads().map(file => file.url.replace('v0.2.1', 'v0.2.0')));
+  const base = 'https://github.com/uncscode/particula/releases/download/handbook-v0.2.1/particula-handbook';
   const suffixes = ['', '-part-i', '-part-ii', '-part-iii', '-part-iv', '-part-v', '-part-vi', '-part-vii'];
   assert.deepEqual(downloads().map(file => file.url),
     suffixes.flatMap(suffix => [base + suffix + '.pdf', base + suffix + '.epub']));
   // Match the issued titles even when the online outline changes.
-  assert.deepEqual(downloadGroups('v0.2.0').map(group => group.title), [
+  assert.deepEqual(downloadGroups().map(group => group.title), [
     'Complete Handbook',
     'Part I · Foundations of Aerosol Science',
     'Part II · Aerosols, Weather and Climate',
@@ -46,7 +51,7 @@ test('v0.2.0 offers both formats for the complete Handbook and each named part',
 });
 
 test('only the five-part v0.1.1 downloads need the numbering note', () => {
-  assert.match(numberingNote('v0.1.1'), /five parts.*seven.*permanent key.*6\.1/);
+  assert.match(numberingNote('v0.1.1'), /five parts.*seven.*article title.*Köhler/);
   assert.equal(numberingNote(), '');
   for (const edition of ['', 'v0.1.0', 'v0.1.10', 'v0.2.0', 'v1.0.0']) {
     assert.equal(numberingNote(edition), '');

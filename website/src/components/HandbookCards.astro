@@ -2,20 +2,20 @@
 import { Icon } from '@astrojs/starlight/components';
 import navigation from '../../navigation.json';
 import { partCoverFile } from '../../scripts/handbook-covers.mjs';
-import { coverDirectory } from './handbook-downloads.mjs';
+import { coverDirectory, partCoverDirectory } from './handbook-downloads.mjs';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const directory = coverDirectory();
+const partDirectory = partCoverDirectory();
 const handbook = navigation.find(group => group.label === 'Handbook')!;
 const parts = handbook.items.filter(item => item.label.startsWith('Part ')).map(item => {
   const intro = item.items?.find(entry => entry.slug && /^theory\/parts\/[^/]+$/.test(entry.slug));
   if (!intro) throw new Error(`Missing Handbook introduction for ${item.label}`);
   const route = `/${intro.slug}/`;
-  return { title: item.label, route, file: partCoverFile(route), width: 480, height: 600 };
+  return { title: item.label, route, directory: partDirectory, file: partCoverFile(route), width: 480, height: 600 };
 });
 const cards = [
   { title: 'Complete Handbook · All chapters and downloads', route: '/theory/',
-    file: 'cover.webp', width: 420, height: 594 },
+    directory: coverDirectory(), file: 'cover.webp', width: 420, height: 594 },
   ...parts,
 ];
 ---
@@ -29,7 +29,7 @@ const cards = [
     </a>
   </div>
   <div class="handbook-cards">
-    {cards.map(({ title, route, file, width, height }) => (
+    {cards.map(({ title, route, directory, file, width, height }) => (
       <a href={base + route}>
         {directory && file && (
           <img data-handbook-cover="card" src={`${base}${directory}/${file}`}
