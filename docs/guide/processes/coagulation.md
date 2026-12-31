@@ -563,13 +563,12 @@ on both axes therefore bounds every pair in exact arithmetic. Within a
 single bin the sampler also checks the next slot at each end to exclude
 self-pairs. It uses constant cells exactly. Both modes use float64 radii
 and tabulated rates for grid membership, interpolation and sampling.
-The binned selector requires real scalar volumes and timesteps and rejects
-finite inputs outside the float64 range before sampling. A zero timestep
-remains a no-op. If multiplying by the common slot weight would lose
-precision at underflow, native stepping scales the effective duration and
-selector volume by the same power of two. The physical volume stays
-unchanged. If the scaled volume overflows, the step raises before drawing.
-Native strategies require finite kernels. In the standalone binned selector,
+The binned selector requires real scalar volumes and timesteps. When a pair
+is eligible, it rejects finite inputs outside the float64 range before
+sampling. A zero timestep remains a no-op. Native binned selection checks
+kernel values before conversion, including each term of a combined kernel
+before addition. Independent kernel queries and sectional rates retain
+their usual conversion to float64. In the standalone binned selector,
 nonfinite table entries contribute zero. Near underflow or overflow,
 the sampler sums the weighted rates exactly using the float64 interpolation
 coordinates and rounds the sum once. This keeps a positive rate from
@@ -578,12 +577,24 @@ disappearing when the individual terms are too small to represent.
 For the maximum pair rate $K$ in m³/s, $N$ possible pairs, effective duration
 $\Delta t$ in seconds (including the common slot weight), and volume $V$
 in m³, the binned sampler rounds $K N \Delta t / V$ up to a whole number
-of trials. It computes this ceiling from the exact ratios of the supplied
-float64 values, so even a small excess over an integer needs another trial.
+of trials. It uses the exact ratios of the float64 factors, keeping the
+timestep and common weight exact through the ceiling. Even a small excess
+over an integer needs another trial. For float64 acceptance near underflow,
+native stepping scales duration and selector volume by the same power of
+two to retain up to 53 significant bits. Physical volume stays unchanged.
+If the scaled volume overflows, the step raises before drawing.
 Earlier collisions can reduce $N$ by consuming donors. If the initial or
 reduced count puts the result near an integer, both modes recompute the
 weighted rates at the original occupied extremes and round each sum once.
 Negative tabulated rates are invalid.
+
+Use representable float64 substeps. `Coagulation.execute` converts the
+total duration to float64 before dividing it into substeps. An extended
+precision value below the smallest positive float64 can therefore round up
+before the binned strategy sees it. Calling the strategy's `step` directly
+with that value and an eligible pair raises instead. Direct callbacks and
+explicit pair-rate matrices still use float64 weighted durations, which can
+round to zero for extremely small positive values.
 
 With `use_direct_kernel=True`, supported charged CPU strategies use the
 original slot properties. Oppositely charged particles can attract even when

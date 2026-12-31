@@ -243,7 +243,9 @@ _Interpolator = Callable[
 ]
 
 
-def _valid_binned_control(value: float, *, zero_allowed: bool = False) -> bool:
+def _valid_binned_control(
+    value: float | Fraction, *, zero_allowed: bool = False
+) -> bool:
     """Check a real scalar and its float64 range before narrowing."""
     if isinstance(value, (bool, np.bool_)) or not isinstance(value, Real):
         return False
@@ -416,7 +418,7 @@ class _BinnedBudget:
     extrema: dict[int, NDArray[np.float64]]
     grid: NDArray[np.float64]
     kernel: NDArray[np.float64]
-    time_step: float
+    time_step: float | Fraction
     volume: float
 
     def trials(
@@ -455,7 +457,7 @@ def _binned_bounds(
     grid: NDArray[np.float64],
     kernel: NDArray[np.float64],
     interpolate: _Interpolator,
-    time_step: float,
+    time_step: float | Fraction,
     volume: float,
 ) -> _BinnedBudget:
     """Bound interpolated rates (m³/s) in bin-pair order before any draws.
@@ -533,7 +535,7 @@ def _particle_resolved_step_optimized(  # noqa: C901
     kernel: NDArray[np.float64],
     kernel_radius: NDArray[np.float64],
     volume: float,
-    time_step: float,
+    time_step: float | Fraction,
     random_generator: np.random.Generator,
     kernel_func: Optional[
         Callable[
@@ -617,6 +619,9 @@ def _particle_resolved_step_optimized(  # noqa: C901
             def interp_array(x, y):
                 return fallback_interp((x, y))
 
+    budget_time = time_step
+    if isinstance(time_step, Fraction):
+        time_step = float(time_step)
     bounds = (
         _direct_bounds(
             bin_members, pair_indices, kernel_index_func, time_step, volume
@@ -633,7 +638,7 @@ def _particle_resolved_step_optimized(  # noqa: C901
             kernel_radius,
             kernel,
             interp_array,
-            time_step,
+            budget_time,
             volume,
         )
     elif kernel_func is not None:
@@ -814,7 +819,7 @@ def get_particle_resolved_coagulation_step(  # noqa: C901
     kernel: NDArray[np.float64],
     kernel_radius: NDArray[np.float64],
     volume: float,
-    time_step: float,
+    time_step: float | Fraction,
     random_generator: np.random.Generator,
     kernel_func: Optional[
         Callable[
@@ -840,7 +845,8 @@ def get_particle_resolved_coagulation_step(  # noqa: C901
         kernel: Pair rates in m³/s aligned to both ``kernel_radius`` axes.
         kernel_radius: Radii that define kernel grid points.
         volume: System volume in cubic meters.
-        time_step: Duration of the coagulation step in seconds.
+        time_step: Duration in seconds. Native binned steps may supply the
+            exact product of the timestep and common slot weight.
         random_generator: NumPy random generator used for sampling.
         kernel_func: Optional callable for direct kernel evaluation. When
             provided, it is called with ``(r_small, r_large)`` inputs and
@@ -894,7 +900,10 @@ def get_particle_resolved_coagulation_step(  # noqa: C901
         # NumPy float32 scalars can round the trial bound down even though
         # acceptance uses float64 arrays. Use the same precision throughout.
         volume = float(volume)
-        time_step = float(time_step)
+        # Native binned steps carry an exact weighted duration through
+        # preflight and donor recounts. Only acceptance needs a float.
+        if kernel_index_func is not None or not isinstance(time_step, Fraction):
+            time_step = float(time_step)
     if mode == "optimized":
         return _particle_resolved_step_optimized(
             particle_radius=particle_radius,
@@ -907,6 +916,9 @@ def get_particle_resolved_coagulation_step(  # noqa: C901
             kernel_index_func=kernel_index_func,
             exact_pair_rates=exact_pair_rates,
         )
+    budget_time = time_step
+    if isinstance(time_step, Fraction):
+        time_step = float(time_step)
     # Step 1: Bin the particles based on their radii into corresponding kernel
     # bins
     _, bin_indices = _bin_particles(particle_radius, kernel_radius)
@@ -963,7 +975,7 @@ def get_particle_resolved_coagulation_step(  # noqa: C901
                 kernel_radius,
                 kernel,
                 lambda x, y: interp_kernel((x, y)),
-                time_step,
+                budget_time,
                 volume,
             )
 

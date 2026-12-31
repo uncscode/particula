@@ -23,6 +23,7 @@ from particula.particles.particle_data import ParticleData
 
 from ._native_validation import (
     _evaluate_material_kernel,
+    _lookup_rates,
     _sum_observer,
     _thermal_mechanisms,
     native_kernel,
@@ -207,9 +208,8 @@ def _sum_children(
             strategy
         ):
             options["exclude_self_pairs"] = True
-        combined_kernel += evaluate(
-            strategy, particle, temperature, pressure, **options
-        )
+        child = evaluate(strategy, particle, temperature, pressure, **options)
+        combined_kernel += _lookup_rates(particle, child)
     if exclude_self_pairs and isinstance(combined_kernel, np.ndarray):
         np.fill_diagonal(combined_kernel, 0.0)
     return combined_kernel
