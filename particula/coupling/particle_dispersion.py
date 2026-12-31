@@ -10,6 +10,20 @@ import numpy as np
 from particula._citation_guard import native_real, seen_marks
 
 
+def _particle_duration(frame):
+    """Subtract accepted times at their precision or higher, in seconds."""
+    start, end = frame.start, frame.end
+    if isinstance(start, (int, np.integer)) and isinstance(
+        end, (int, np.integer)
+    ):
+        return float(int(end) - int(start))
+    # Rounding a large absolute time first can erase or lengthen a short
+    # flight. Promote narrow inputs, then round only the duration for Warp.
+    dtype = np.result_type(start, end, np.float64)
+    with np.errstate(over="ignore"):
+        return float(np.subtract(end, start, dtype=dtype))
+
+
 def _forward_interval(start, end):
     """Check the duration in the supplied arithmetic without changing it."""
     if not all(native_real(t) and np.ndim(t) == 0 for t in (start, end)):
@@ -126,6 +140,7 @@ class ParticleDispersion:
             return _coefficients(self, frame, k[0])
         if self._uniform_cartesian(grid, frame, k, active):
             return _coefficients(self, frame, k[0])
+        dt = _particle_duration(frame)
         exchange = frame.mixing.copy()
         for side, mode in enumerate(grid.boundaries):
             axis = side // 2
@@ -138,9 +153,7 @@ class ParticleDispersion:
                     width = width * grid.jacobian(ref[:, 0])
                 exterior = grid.neighbors[:, side] < 0
                 conductance = 2 * k[:, axis] * abs(area[:, axis]) / width
-                exchange[exterior, side] = (
-                    frame.end - frame.start
-                ) * conductance[exterior]
+                exchange[exterior, side] = dt * conductance[exterior]
         return _coefficients(
             self, frame, np.zeros(3), exchange / grid.volume[:, None]
         )
@@ -150,13 +163,14 @@ class ParticleDispersion:
         """Check both cell samples and face conductances against constant K."""
         if grid.bed or not np.all(k == k[0]):
             return False
+        dt = _particle_duration(frame)
         for axis in np.flatnonzero(active):
             side = 2 * axis + 1
             internal = grid.neighbors[:, side] >= 0
             # A low exterior has no inward neighbor. Its interior counterpart
             # is covered by the positive face of the adjacent cell.
             expected = (
-                (frame.end - frame.start)
+                dt
                 * k[0, axis]
                 * grid.volume[internal]
                 / grid.spacing[axis] ** 2

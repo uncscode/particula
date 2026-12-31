@@ -3,7 +3,7 @@
 import hashlib
 import json
 from copy import copy
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass
 from fractions import Fraction
 
 import numpy as np
@@ -17,6 +17,7 @@ from particula.coupling.flow_replay import (
     save_archive,
     validated_interval,
 )
+from particula.coupling.particle_dispersion import _particle_duration
 from particula.dynamics.parcel_motion import Particle
 
 
@@ -337,19 +338,14 @@ class GridRun:
             "mass" if f.dry_air_mass is not None else "volume"
         ):
             raise ValueError("inlet measure differs from face forcing")
-        # Keep the accepted endpoints for host validation and continuation.
-        # Only the particle schedule and launches need the Warp clock.
-        schedule = f
-        if self.releases:
-            schedule = replace(f, start=float(f.start), end=float(f.end))
-        dt = schedule.end - schedule.start
+        dt = _particle_duration(f) if self.releases else f.end - f.start
         outgoing = np.maximum(f.transfer, 0) + f.mixing
         incoming = np.maximum(-f.transfer, 0) + f.mixing
         measure = self.grid.volume if f.dry_air_mass is None else f.dry_air_mass
         # Limit total outgoing fraction, including all directional diffusion.
         with np.errstate(under="ignore"):
             cfl = np.max(outgoing.sum(axis=1) / measure) if host is None else 0
-        sub, k, jumps = self._step_schedule(schedule, dt, cfl)
+        sub, k, jumps = self._step_schedule(f, dt, cfl)
         host_data = self._validate_host(f, host) if host is not None else None
         field_dt = f.end - f.start if self.uptake else dt
         self._faulted = True
@@ -363,9 +359,8 @@ class GridRun:
         if self.releases:
             speed = self._device_array(f.speed)
             for i in range(sub):
-                self._advance_particles(
-                    i, schedule.start + i * dt / sub, dt / sub, speed, k, jumps
-                )
+                start = float(f.start + np.float64(i * dt / sub))
+                self._advance_particles(i, start, dt / sub, speed, k, jumps)
         if self.gpu:
             wp.synchronize_device(self.device)
         self._faulted = False
