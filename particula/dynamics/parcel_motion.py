@@ -362,9 +362,9 @@ def _recover_positions(moved, keys, origins, velocity, when):
         epochs, initial = origins[k]
         for a, x in enumerate(initial):
             speed = velocity[i, a]
-            # Motion toward zero can expose digits lost at any earlier
-            # displacement. Use the same origin as the arrival calculation.
-            if epochs[a] < 0 and (x < 0 < speed or speed < 0 < x):
+            # Opposing position and displacement can cancel at any clock
+            # time. Use the flight origin even after an unrelated hit.
+            if x < 0 < speed or speed < 0 < x:
                 elapsed = max(0, Fraction(when) - Fraction(epochs[a]))
                 moved[i, a] = Fraction(x) + Fraction(speed) * elapsed
 
@@ -499,13 +499,16 @@ def _advance_to_face(
             exact_hits = {(i, axis) for i, axis in hits}
             next_time = max(instant, when)
     if origins is not None:
-        h = float(Fraction(next_time) - Fraction(instant))
+        # A hit can round down to the endpoint. Keep its exact time for
+        # ordering, but never advance other particles past the checkpoint.
+        until = min(next_time, finish)
+        h = float(Fraction(until) - Fraction(min(instant, finish)))
     out = wp.empty(v.shape, **opts)
     wp.launch(displace, v.shape, [pos, vel, h], [out], device=device)
     moved = out.numpy()
     # A step ending without a face hit still writes a checkpoint.
-    if origins is not None and instant < 0:
-        _recover_positions(moved, keys, origins, v, next_time)
+    if origins is not None:
+        _recover_positions(moved, keys, origins, v, until)
     positions.update(zip(keys, moved, strict=True))
     # Speed * rounded duration can fall one float short of a corner.
     # Place confirmed ties on their faces before changing cells. For

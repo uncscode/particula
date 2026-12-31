@@ -2351,3 +2351,70 @@ def test_slide_rounded_endpoint_never_reverses(trace, device):
     assert end.events[-1].time == end.time
     assert end.particles[0].cell == "outlet"
     assert end.particles[0].position[0] == 0
+
+
+@pytest.mark.parametrize("epoch", [-1e16, 0.0, 64.0, 1e16])
+@pytest.mark.parametrize("direction", [-1, 1])
+@pytest.mark.parametrize("speed", [0.5, 1.0])
+@pytest.mark.parametrize("intervene", [False, True])
+def test_slide_checkpoint_across_clock_translations(
+    trace, device, epoch, direction, speed, intervene
+):
+    """An unrelated exit and a clock shift leave the outlet flight intact."""
+    width = 1e16
+    duration = 2 * width + 4 if speed == 0.5 else width
+    # At epoch = width the exit at 2 * width + 2 rounds down to the
+    # faster particle's checkpoint. Its position still belongs to 2 * width.
+    interrupt = width + 2 if speed == 0.5 or epoch == width else width - 64
+    room = (-width - 2, 2) if direction > 0 else (-2, width + 2)
+    outlet = (-width, 100) if direction > 0 else (-100, width)
+    cluster = _custom_cluster(
+        trace,
+        {
+            "room": ((0, room[0], 0), (1, room[1], 1)),
+            "outlet": ((1, outlet[0], 0), (2, outlet[1], 1)),
+            "other": ((0, 103, 2), (interrupt, 104, 3)),
+        },
+    )
+    p = Particle(
+        "p",
+        "room",
+        (1, -direction * (width + 2), 0.5),
+        1e-6,
+        1000,
+        1,
+        (4e-15,),
+        0,
+    )
+    q = replace(p, id="q", cell="other", position=(0, 103.5, 2.5))
+    slip = parcel_motion.get_particle_settling_velocity_via_system_state(
+        p.radius, p.density, 288.15, 101325.0
+    )
+    opts = dict(
+        air_velocity={
+            "room": (1, 2 * direction, slip),
+            "outlet": (0, speed * direction, slip),
+            "other": (1, 0, slip),
+        },
+        boundaries={("outlet", 1, direction): "open", ("other", 0, 1): "open"},
+        capacity=1,
+        device=device,
+    )
+    start = MotionState(epoch, (p, q) if intervene else (p,))
+    checkpoint = advance_motion(cluster, start, duration=duration, **opts)
+    # The first second belongs to the slide. Keep it in the subtraction
+    # even when duration - 1 rounds back to duration.
+    y = direction * (1.5 if speed == 0.5 else -1)
+    assert checkpoint.particles == (
+        replace(p, cell="outlet", position=(1, y, 0.5)),
+    )
+    if intervene:
+        assert checkpoint.events[-1].particle == "q"
+        assert checkpoint.events[-1].time == epoch + interrupt
+    resumed = advance_motion(cluster, checkpoint, duration=256, **opts)
+    direct = advance_motion(cluster, start, duration=duration + 256, **opts)
+    assert not direct.particles
+    assert resumed == direct
+    assert direct.events[-1].time == float(
+        Fraction(epoch) + 1 + (Fraction(width) + 100) / Fraction(speed)
+    )
