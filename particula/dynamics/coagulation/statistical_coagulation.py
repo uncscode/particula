@@ -1,5 +1,6 @@
 """Continuous-time coagulation of statistical-particle shape cohorts."""
 
+from contextlib import contextmanager
 from copy import deepcopy
 from dataclasses import dataclass
 from fractions import Fraction
@@ -154,6 +155,16 @@ def _daughter_rows(box, old_rows, daughter_mass, capacity, buffer, wet_mean):
         np.asarray(role, dtype=np.uint8),
         np.asarray(weight, dtype=float),
     )
+
+
+@contextmanager
+def _check_shape_arithmetic():
+    """Reject unrepresentable counts or inventories before publishing a box."""
+    with np.errstate(over="raise", invalid="raise"):
+        try:
+            yield
+        except FloatingPointError as exc:
+            raise ValueError("invalid statistical shape fields") from exc
 
 
 @dataclass
@@ -327,7 +338,8 @@ class StatisticalCoagulationLayout:
             # their total rounds just below twice that minimum. A half-unit
             # scale preserves this split when a row would move to unity.
             weights[dest[constrained & (weights[dest] == 1)]] = 0.5
-            relative = count / weights[rows]
+            with _check_shape_arithmetic():
+                relative = count / weights[rows]
         relative_count = np.zeros((len(count), 2))
         draws = np.ones(len(count), dtype=int)
         resolution = np.ones(len(count), dtype=int)
@@ -392,21 +404,23 @@ class StatisticalCoagulationLayout:
             box.allocation[0] = _get_initial_cloud_allocation(
                 packet, box.weight
             )
-        box.packet = _get_shape_packet(
-            packet["registry"],
-            packet["rho"],
-            labels[:, 0],
-            charge[first],
-            edge_group,
-            masses,
-            relative_count,
-            draws,
-            resolution=resolution,
-            controller=True,
-            exchange_origin=_get_rebuilt_origins(
-                self.template, index, labels[:, 1]
-            ),
+        exchange_origin = _get_rebuilt_origins(
+            self.template, index, labels[:, 1]
         )
+        with _check_shape_arithmetic():
+            box.packet = _get_shape_packet(
+                packet["registry"],
+                packet["rho"],
+                labels[:, 0],
+                charge[first],
+                edge_group,
+                masses,
+                relative_count,
+                draws,
+                resolution=resolution,
+                controller=True,
+                exchange_origin=exchange_origin,
+            )
         box.weight, box.role, box.row_ids = weights, roles, row_ids
         box.validate(
             self.template.n_species,
