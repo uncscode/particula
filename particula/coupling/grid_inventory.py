@@ -135,17 +135,26 @@ class InventoryLayout:
         a = self._validate(inventory, n, particles.masses)
         g, b = len(self.gases), len(self.bins)
         counts = a[:, g : g + b]
-        # Combine exponents only at the end. The volume ratio alone can
-        # overflow or vanish even for a representable sample population.
-        count, count_exp = np.frexp(counts)
-        sample, sample_exp = np.frexp(particles.volume)
-        cell, cell_exp = np.frexp(grid.volume)
         with np.errstate(over="ignore", under="ignore"):
             gas.concentration[:] = a[:, :g] / grid.volume[:, None]
-            particles.population[:] = np.ldexp(
-                count * (sample / cell)[:, None],
-                count_exp + (sample_exp - cell_exp)[:, None],
+            # Direct multiplication rounds a subnormal population only
+            # once. Split exponents only where the ratio itself loses range.
+            ratio = particles.volume / grid.volume
+            rescale = ~np.isfinite(ratio) | (ratio < np.finfo(float).tiny)
+            np.multiply(
+                counts,
+                ratio[:, None],
+                out=particles.population,
+                where=~rescale[:, None],
             )
+            if np.any(rescale):
+                count, count_exp = np.frexp(counts[rescale])
+                sample, sample_exp = np.frexp(particles.volume[rescale])
+                cell, cell_exp = np.frexp(grid.volume[rescale])
+                particles.population[rescale] = np.ldexp(
+                    count * (sample / cell)[:, None],
+                    count_exp + (sample_exp - cell_exp)[:, None],
+                )
         if not np.isfinite(gas.concentration).all() or np.any(
             (a[:, :g] > 0) & (gas.concentration == 0)
         ):

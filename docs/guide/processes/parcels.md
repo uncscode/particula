@@ -803,8 +803,13 @@ the face. If dividing the carrier transfer among substeps would lose
 precision in the subnormal range, the calculation uses the full interval
 transfer and divides the donor fraction among substeps. This avoids
 losing a finite transfer when the intermediate concentration would round
-to zero or overflow. A final amount too small to represent in float64
-can still round to zero.
+to zero or overflow.
+
+Each substep still rounds its transfers to float64. For example, if
+each of two equal inlet contributions is just above half the smallest
+positive float64 value, each rounds up to that value. The import ledger
+then records twice what a single rounding of the full interval would
+give. Contributions below the halfway point round to zero.
 
 At the edge of a plume, transport can round the count or the material
 mass to zero while the other stays positive. Even when both remain

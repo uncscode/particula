@@ -47,7 +47,7 @@
       ],
       "calls": {
         "F": {"status": "reviewed", "reason": "Preserve the kernel scalar or vector type."},
-        "_face_amount": {"status": "reviewed", "reason": "Compute internal gains, exports and imports using the substep divisor."},
+        "_face_amount": {"status": "reviewed", "reason": "Compute internal gains and exports using the substep divisor. Inlet values multiply their carrier transfer directly."},
         "range": {"status": "reviewed", "reason": "Iterate through ordered elements."}
       }
     },

@@ -323,12 +323,13 @@
         {"branch": "NumPy and Warp", "status": "mapped", "scope": "coupling.grid.exchange", "reason": "Retain one minus the sum of outgoing fractions. Gather fractions of donor inventories for internal transfers and exports. Boundary imports use prescribed concentrations or mixing ratios."}
       ],
       "calls": {
-        "_face_amount": {"status": "reviewed", "reason": "Compute internal gains, exports and small boundary imports from the supplied transfers and substep count."},
+        "_face_amount": {"status": "reviewed", "reason": "Compute internal gains and exports from the supplied transfers and substep count."},
         "float": {"status": "reviewed", "reason": "Supply the substep divisor as a Warp scalar."},
         "inputs.append": {"status": "reviewed", "reason": "Pass the divisor when the kernel receives full interval transfers."},
         "np.any": {"status": "reviewed", "reason": "Skip unused internal and boundary faces."},
-        "np.errstate": {"status": "reviewed", "reason": "Allow tiny outflow fractions that leave the retained fraction indistinguishable from one."},
-        "np.ones_like": {"status": "reviewed", "reason": "Use unit carrier measure for an inlet already specified per carrier unit."},
+        "np.empty_like": {"status": "reviewed", "reason": "Allocate the import amounts for both inlet calculation orders."},
+        "np.errstate": {"status": "reviewed", "reason": "Allow negligible outflow fractions and per-substep imports to round to zero."},
+        "np.finfo": {"status": "reviewed", "reason": "Divide the inlet value first only when the carrier transfer would become subnormal."},
         "outgoing.sum": {"status": "reviewed", "reason": "Sum over the selected array axes."},
         "range": {"status": "reviewed", "reason": "Iterate through ordered elements."},
         "selected": {"status": "reviewed", "reason": "Stage evidence for this scientific branch inside an explicit collection."},

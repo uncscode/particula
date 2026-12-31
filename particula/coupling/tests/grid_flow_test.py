@@ -979,6 +979,24 @@ def test_unpack_extreme_sample_volume_ratio(width, target, count, expected):
     np.testing.assert_array_equal(result.population[1:], 0)
 
 
+def test_unpack_rounds_sample_population_once():
+    """A normal volume ratio puts the product just above half a float64 unit."""
+    grid, layout, gas, particles = _seed_column()
+    grid = FlowGrid(grid.shape, ((0, 1), (0, 1), (0, 40)))
+    particles.volume[0] = float.fromhex("0x1.0000000000001p-1000")
+    count = float.fromhex("0x1.fffffffffffffp-76")
+    state = np.zeros((40, 4))
+    state[0] = [0, count, count, 0]
+    with np.errstate(all="raise"):
+        _, result = layout.unpack(grid, state, gas, particles)
+    assert result.population[0, 0] == np.finfo(float).smallest_subnormal
+
+    # The adjacent smaller count puts the product below the halfway point.
+    state[0, 1:3] = np.nextafter(count, 0.0)
+    with pytest.raises(ValueError, match="sample population"):
+        layout.unpack(grid, state, gas, particles)
+
+
 def test_unpack_rejects_sample_count_underflow():
     """A tiny sample cannot always represent an occupied physical cell."""
     grid, layout, gas, particles = _seed_column()

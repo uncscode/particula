@@ -79,9 +79,11 @@ def _gather(
                 incoming[i, side], volume[neighbor], old[neighbor, j], steps
             )
         else:
-            added = _face_amount(
-                incoming[i, side], F(1.0), inlet[i, side, j], steps
-            )
+            flux = incoming[i, side]
+            if flux > F(0.0) and flux < steps * _MIN_NORMAL:
+                added = flux * (inlet[i, side, j] / steps)
+            else:
+                added = (flux / steps) * inlet[i, side, j]
             gain += added
             imports[i, j] += added
             exports[i, j] += _face_amount(
