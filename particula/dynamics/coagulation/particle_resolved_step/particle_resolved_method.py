@@ -367,6 +367,11 @@ def _interpolated_rates(
     return rates
 
 
+def _binned_pair_count(small: int, large: int, same_bin: bool) -> int:
+    """Keep the exact pair count through preflight and trial scheduling."""
+    return small * (large - 1) // 2 if same_bin else small * large
+
+
 @dataclass(slots=True)
 class _BinnedBudget:
     """Initial pair bounds and occupied extrema retained during sampling."""
@@ -447,7 +452,7 @@ def _binned_bounds(
             if rate == 0:
                 continue
             small, large = members[lo].size, members[hi].size
-            pairs = small * (large - 1) // 2 if lo == hi else small * large
+            pairs = _binned_pair_count(small, large, lo == hi)
             # Removing donors can only decrease pairs / max(small, large).
             if budget.trials(index, lo, hi, pairs) > 10 * max(small, large):
                 raise ValueError(
@@ -650,20 +655,19 @@ def _particle_resolved_step_optimized(  # noqa: C901
 
         n_small = small_indices.size
         n_large = large_indices.size
-        events_count: float = (
-            n_small * (n_large - 1) / 2
-            if lb == ub
-            else float(n_small * n_large)
-        )
-        events = int(np.ceil(events_count))
-
-        tests = (
-            budget.trials(
+        if budget is not None:
+            events = _binned_pair_count(n_small, n_large, lb == ub)
+            tests = budget.trials(
                 pair_number, lb, ub, events, recheck=n_small != sm_all.size
             )
-            if budget is not None
-            else int(np.ceil(max_kernel_val * time_step * events / volume))
-        )
+        else:
+            events_count = (
+                n_small * (n_large - 1) / 2
+                if lb == ub
+                else float(n_small * n_large)
+            )
+            events = int(np.ceil(events_count))
+            tests = int(np.ceil(max_kernel_val * time_step * events / volume))
         if tests <= 0 or events == 0:
             continue
         max_tests = max(n_small, n_large) * 10
@@ -964,28 +968,26 @@ def get_particle_resolved_coagulation_step(  # noqa: C901
                 )
             )
 
-        # Step 6: Calculate the number of possible coagulation events
-        # between small and large particles
-        events_count: float = float(len(small_indices) * len(large_indices))
-        if lower_bin == upper_bin:
-            events_count = len(small_indices) * (len(large_indices) - 1) / 2
-        events = int(np.ceil(events_count))
-
-        # Step 7: Determine the number of coagulation tests to run based
-        # on kernel value and system parameters
-        tests = (
-            budget.trials(
+        # Steps 6 and 7: count possible events and schedule trials.
+        if budget is not None:
+            events = _binned_pair_count(
+                len(small_indices), len(large_indices), lower_bin == upper_bin
+            )
+            tests = budget.trials(
                 pair_number,
                 lower_bin,
                 upper_bin,
                 events,
                 recheck=small_indices.size != members[lower_bin].size,
             )
-            if budget is not None
-            else int(
+        else:
+            events_count = float(len(small_indices) * len(large_indices))
+            if lower_bin == upper_bin:
+                events_count = len(small_indices) * (len(large_indices) - 1) / 2
+            events = int(np.ceil(events_count))
+            tests = int(
                 np.ceil(kernel_values.item() * time_step * events / volume)
             )
-        )
         if tests <= 0 or events == 0:
             continue
         max_tests = max(len(small_indices), len(large_indices)) * 10
@@ -999,7 +1001,7 @@ def get_particle_resolved_coagulation_step(  # noqa: C901
             small_indices, size=tests, replace=bool(replace_in_pool)
         )
         if lower_bin == upper_bin:
-            # events_count already excludes self-pairs. Sample uniformly from
+            # The count already excludes self-pairs. Sample uniformly from
             # the other N-1 particles instead of rejecting self-trials later,
             # which would suppress the physical rate by (N-1)/N.
             self_position = np.searchsorted(large_indices, small_index)
@@ -1157,12 +1159,12 @@ def _calculate_probabilities(
         the step.
     """
     if binned:
-        # Evaluate the same K dt N / V on the sampled vector. Keep powers
-        # of two separate until the dimensionless intensity is available.
+        # Divide by the trial count before restoring the exponent so a
+        # subnormal probability rounds only once.
         k, ke = np.frexp(kernel_values)
         t, te = math.frexp(time_step)
         v, ve = math.frexp(volume)
-        probabilities = np.ldexp(k * t * events / v, ke + te - ve) / tests
+        probabilities = np.ldexp(k * t * events / v / tests, ke + te - ve)
         # Interpolation and vector products can round a few ulps above unity.
         if not np.all(
             (probabilities >= 0)

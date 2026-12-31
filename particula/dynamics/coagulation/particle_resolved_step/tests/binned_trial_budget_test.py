@@ -197,6 +197,42 @@ def test_binned_probability_guard():
         calculate(1.01, 1, 1, 1, 1, binned=True)
 
 
+def test_subnormal_probability_rounds_after_trial_division(mode, budgets):
+    """Three pairs and two proposals give 3u/5, which rounds to u."""
+    unit = float.fromhex("0x1p-1074")
+    method.get_particle_resolved_coagulation_step(
+        np.array([1.0, 1.0, 2.0]),
+        np.array([[unit, 1.25], [1.25, 1.25]]),
+        np.array([1.0, 2.0]),
+        2.5,
+        1.0,
+        np.random.default_rng(0),
+        algorithm_mode=mode,
+    )
+    events, tests, probabilities = budgets[0]
+    assert (events, tests) == (3, 2)
+    np.testing.assert_array_equal(probabilities, [unit, 0.75])
+
+
+@pytest.mark.parametrize(
+    "size, same_bin, expected",
+    [
+        (2**27 + 2, True, 9_007_199_456_067_585),
+        (2**27 + 1, False, 18_014_398_777_917_441),
+    ],
+)
+def test_binned_pair_counts_beyond_float64_precision(size, same_bin, expected):
+    """One extra pair requires a second trial even above 2**53 pairs."""
+    events = method._binned_pair_count(size, size, same_bin)
+    assert events == expected
+    volume = float(expected - 1)
+    assert int(volume) == expected - 1
+    budget = method._BinnedBudget(
+        np.ones(1), {}, np.arange(1.0, 4.0), np.ones((3, 3)), 1.0, volume
+    )
+    assert budget.trials(0, 0, 0 if same_bin else 1, events) == 2
+
+
 def test_binned_extrema_match_all_distinct_pairs(monkeypatch):
     """Compare bounded work against an exhaustive asymmetric bilinear law."""
     monkeypatch.setattr(method, "DEFAULT_TILE_SIZE", 2)
