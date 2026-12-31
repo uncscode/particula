@@ -236,11 +236,14 @@ def _limit_exchange_weights(counts, totals, rows, weights, masses):
     np.minimum.at(weights, rows[edges], counts[edges, ends] / tiny)
     with np.errstate(under="ignore", over="ignore"):
         relative = counts / weights[rows, None]
-    trace, limit = _lost_trace(masses, counts, relative, weights[rows], rows)
+    trace, limit, _ = _lost_trace(masses, counts, relative, weights[rows], rows)
     np.minimum.at(weights, rows[trace], limit)
     if not edges.size and not trace.size:
         return
-    constrained = weights[rows] != upper[rows]
+    # An unchanged trace proposal still needs a trial with all its flanks.
+    constrained = weights != upper
+    constrained[rows[trace]] = True
+    constrained = constrained[rows]
     shared = rows[constrained]
     physical = counts[constrained]
     expected = totals[constrained]
@@ -255,7 +258,7 @@ def _limit_exchange_weights(counts, totals, rows, weights, masses):
             failed |= flanks * trial != expected
             row_count = np.bincount(shared, weights=flanks)
             failed |= row_count[shared] * trial != population[shared]
-        trace, limit = _lost_trace(
+        trace, limit, fallback = _lost_trace(
             masses[constrained], physical, relative, trial, shared
         )
         lower = np.ldexp(1.0, np.frexp(trial)[1] - 1)
@@ -270,11 +273,16 @@ def _limit_exchange_weights(counts, totals, rows, weights, masses):
             break
         step = np.ldexp(lower[failed], 1 - remaining)
         weights[shared[failed]] = (np.ceil(trial[failed] / step) - 1) * step
-        np.minimum.at(weights, shared[trace], limit)
+        # A single trace can stall while another material or the count
+        # still offers a smaller weight. Try that weight before falling back.
+        affected = shared[trace]
+        np.minimum.at(weights, affected, limit)
+        stalled = weights[affected] >= trial[trace]
+        np.minimum.at(weights, affected[stalled], fallback[stalled])
 
 
 def _lost_trace(masses, counts, relative, scale, rows):
-    """Return affected flanks and the next scale for subnormal kg storage."""
+    """Return affected flanks, weight limits and stalled-row alternatives."""
     with np.errstate(under="ignore", over="ignore"):
         stored = masses * relative[:, :, None]
         edge, end, material = np.nonzero(
@@ -336,19 +344,19 @@ def _lost_trace(masses, counts, relative, scale, rows):
             )
             limit[multiple] = np.nextafter(limit[multiple] + radius, 0.0)
         affected = edge[lost]
-        stalled = limit >= scale[affected]
-        if stalled.any():
+        fallback = limit
+        if (limit >= scale[affected]).any():
             # Equal contributions gain stored units together. If adding
             # one unit to their sum repeats a failed weight, try one more
             # unit per constituent. The caller checks the new candidate.
             if edge.size > 1:
                 sums = np.bincount(index, weights=incremented[: end.size])
                 incremented[end.size :] = sums[shared]
-            limit[stalled] = (
-                physical[lost][stalled] / incremented[lost][stalled]
+            fallback = np.minimum(
+                physical[lost] / incremented[lost],
+                np.nextafter(scale[affected], 0.0),
             )
-            limit = np.minimum(limit, np.nextafter(scale[affected], 0.0))
-        return affected, limit
+        return affected, limit, fallback
 
 
 def _pack_exchange_counts(counts, totals, rows, weights, masses, originals=()):
@@ -368,7 +376,7 @@ def _pack_exchange_counts(counts, totals, rows, weights, masses, originals=()):
         changed |= ((counts > 0) & (relative < np.finfo(float).tiny)).any(
             axis=1
         )
-    trace, _ = _lost_trace(masses, counts, relative, scale, rows)
+    trace, _, _ = _lost_trace(masses, counts, relative, scale, rows)
     changed[trace] = True
     if not changed.any():
         return relative
@@ -388,12 +396,14 @@ def _pack_exchange_counts(counts, totals, rows, weights, masses, originals=()):
     repack = scale != weights[rows]
     relative[repack] = counts[repack] / weights[rows[repack], None]
     # A binary scale can still round away a trace species or water in the
-    # per-weight inventory. Store those rows directly in physical units.
-    trace, _ = _lost_trace(masses, counts, relative, weights[rows], rows)
+    # per-weight inventory. If physical units already failed, a half-unit
+    # scale can retain half-integer contributions until the row is summed.
+    trace, _, _ = _lost_trace(masses, counts, relative, weights[rows], rows)
     if trace.size:
-        weights[rows[trace]] = 1.0
-        direct = weights[rows] == 1.0
-        relative[direct] = counts[direct]
+        affected = rows[trace]
+        weights[affected] = np.where(weights[affected] == 1.0, 0.5, 1.0)
+        direct = np.isin(rows, affected)
+        relative[direct] = counts[direct] / weights[rows[direct], None]
     # Close the split as in coagulation. Subtract the larger endpoint
     # back to preserve the exact total even for asymmetric flanks.
     repair = np.flatnonzero(relative.sum(1) * weights[rows] != totals)
@@ -423,7 +433,7 @@ def _retain_donor(box, packet, fraction):
     totals = nodes.sum(1) * source * fraction
     box.weight *= fraction
     counts = nodes * source[:, None] * fraction
-    trace, _ = _lost_trace(
+    trace, _, _ = _lost_trace(
         packet["node_mass"], counts, nodes, box.weight[rows], rows
     )
     if not trace.size and np.array_equal(

@@ -230,6 +230,52 @@ def test_shared_row_trace_sum_before_weight(water_index, counts, units):
 
 
 @pytest.mark.parametrize(
+    "counts,trace,water,expected",
+    [
+        ([10.5, 11.0], [1, 7], [7, 0], [88, 74]),
+        ([7.0, 21.0, 36.5, 59.5], [9, 8, 12, 4], [8, 12, 3, 2], [907, 536]),
+        # The ordinary trials can exhaust the budget. Unit storage loses
+        # half units before summation, while a half-unit scale keeps them.
+        (
+            [14.0, 2.5, 13.0, 28.5, 4.0],
+            [13, 8, 1, 7, 0],
+            [3, 9, 7, 11, 3],
+            [414, 481],
+        ),
+    ],
+)
+def test_shared_row_mixed_trace_progress(counts, trace, water, expected):
+    """A stalled trace must not override progress elsewhere on its row."""
+    unit = np.finfo(float).smallest_subnormal
+    masses = [[0.0, 0.0, 0.0]] + [
+        [(i + 1) * 1e-18, dry * unit, wet * unit]
+        for i, (dry, wet) in enumerate(zip(trace, water, strict=True))
+    ]
+    particles = _range_parcels(masses, [0.0, *counts], water_index=2)
+    edges = tuple((i, 0, 1.0) for i in range(1, len(masses)))
+    StatisticalExchange(edges).apply(particles, 1.0)
+    box = particles.boxes[0]
+    nodes = box.packet["node_count"]
+    assert_array_equal(nodes.sum(1) * box.weight[0], counts)
+    assert_array_equal(
+        particles.population[:, 0], [sum(counts), *np.zeros(len(counts))]
+    )
+    stored = (box.packet["node_mass"][:, :, 1:] * nodes[:, :, None]).sum(1)
+    assert_array_equal(
+        stored * box.weight[0],
+        np.column_stack((trace, water)) * unit * np.array(counts)[:, None],
+    )
+    # Round each physical row sum once, independently of the flank checks.
+    assert_array_equal(
+        [
+            particles.species_mass_inventory[0, 1],
+            particles.water_mass_inventory[0],
+        ],
+        np.array(expected) * unit,
+    )
+
+
+@pytest.mark.parametrize(
     "local,mass,local_trace,incoming,water",
     [
         (50, 1e231, 0, 147, 143),
