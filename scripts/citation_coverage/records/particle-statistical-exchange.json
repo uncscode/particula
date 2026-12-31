@@ -177,12 +177,14 @@
         "Fraction": {"status": "reviewed", "reason": "Preserve the exact float64 inputs to each product when summing shared subnormal contributions."},
         "ValueError": {"status": "reviewed", "reason": "Stop before storing a vanished trace contribution."},
         "np.asarray": {"status": "reviewed", "reason": "Round the summed physical mass once per shared material and row."},
-        "np.bincount": {"status": "reviewed", "reason": "Sum trace amounts by material within each row and identify rows with several contributions."},
+        "np.bincount": {"status": "reviewed", "reason": "Sum stored or incremented trace amounts by material within each row and identify rows with several contributions."},
         "np.concatenate": {"status": "reviewed", "reason": "Check row sums alongside the individual endpoint contributions."},
         "np.errstate": {"status": "reviewed", "reason": "Inspect subnormal products directly."},
         "np.finfo": {"status": "reviewed", "reason": "Read the smallest normal float64 mass."},
+        "np.minimum": {"status": "reviewed", "reason": "Keep the next candidate strictly below the failed weight."},
         "np.nextafter": {"status": "reviewed", "reason": "Try one more stored unit for a short inventory or a weight just inside a shared rounding boundary."},
         "np.nonzero": {"status": "reviewed", "reason": "Select positive contributions stored below the normal threshold."},
+        "stalled.any": {"status": "reviewed", "reason": "Try incrementing the individual contributions when an aggregate proposal cannot lower the weight."},
         "np.unique": {"status": "reviewed", "reason": "Group subnormal trace contributions by row and material."},
         "zip": {"status": "reviewed", "reason": "Match each trace contribution to its row, per-member mass and physical count."}
       }
