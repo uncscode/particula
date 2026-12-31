@@ -716,13 +716,16 @@ class StatisticalParticleData:
 
         Returns:
             One resolved CPU box with dry species in registry order, water in
-            the final column and row source weights as multiplicities. Exact
-            rows retain their source masses. Evolved rows stratify draws along
-            each flank and balance their mean coordinate to preserve the
-            represented number and each material inventory.
+            the final column. Exact and fitted rows use their source weights
+            as multiplicities. Evolved rows divide each flank's physical
+            count equally among its diagnostic draws. They stratify draws
+            along the flank and balance their mean coordinate to preserve
+            the represented number and each material inventory.
 
         Raises:
             ValueError: The diagnostic seed is negative or is not an integer.
+            OverflowError: The combined draw budget of an evolved box exceeds
+                the NumPy index range.
         """
         if isinstance(seed, bool) or not isinstance(seed, Integral) or seed < 0:
             raise ValueError("diagnostic seed must be a nonnegative integer")

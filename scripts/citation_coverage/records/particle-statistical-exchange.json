@@ -11,7 +11,7 @@
     "from particula._cpu_batch import duration",
     "from particula.dynamics.coagulation.statistical_coagulation import _daughter_rows",
     "from particula.particles._distribution_citations import record",
-    "from particula.particles._statistical.condensation_shape import _get_condensation_shape, _get_shape_packet",
+    "from particula.particles._statistical.condensation_shape import _get_condensation_shape, _get_shape_packet, _pack_draw_budgets",
     "import numpy as np"
   ],
   "symbols": {
@@ -156,6 +156,9 @@
         "_daughter_rows": {"status": "reviewed", "reason": "Assign incoming shapes to rows by wet mass without evaluating a collision rate."},
         "_get_shape_packet": {"status": "reviewed", "reason": "Pack the transported endpoint masses and counts."},
         "_group_products": {"status": "reviewed", "reason": "Coalesce equivalent incoming shapes for row placement."},
+        "_pack_draw_budgets": {"status": "reviewed", "reason": "Store donor and local diagnostic budgets in a common integer dtype."},
+        "list": {"status": "reviewed", "reason": "Collect exact budgets in the order of the received flanks."},
+        "map": {"status": "reviewed", "reason": "Convert each budget to a Python integer before mixing signed and unsigned inputs."},
         "bool": {"status": "reviewed", "reason": "Convert a scalar for the local calculation or check."},
         "counts[new].sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},
         "counts[~new].sum": {"status": "reviewed", "reason": "Reduce or select entries along the requested axis."},

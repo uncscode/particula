@@ -14,10 +14,14 @@ from particula.dynamics.condensation.statistical_condensation import (
     StatisticalCondensationLayout,
 )
 from particula.dynamics.multivapor_parcel import ParcelVapor
+from particula.dynamics.nucleation.statistical_source import (
+    emit_statistical_particles,
+)
 from particula.dynamics.statistical_parcel import (
     StatisticalParcelHandoff,
     _bind_parcel_layout,
 )
+from particula.execution.statistical_endpoints import build_endpoints
 from particula.gas import (
     ConstantVaporPressureStrategy,
     EnvironmentData,
@@ -25,6 +29,7 @@ from particula.gas import (
 )
 from particula.particles import (
     ParticleData,
+    StatisticalParticleBox,
     StatisticalParticleData,
     StatisticalParticleTransport,
 )
@@ -40,7 +45,11 @@ from particula.particles.activity_strategies import (
     ActivityIdealMass,
     ActivityIdealMolar,
 )
+from particula.particles.statistical_exchange import StatisticalExchange
 from particula.particles.surface_strategies import SurfaceStrategyVolume
+from particula.particles.tests.statistical_particle_data_test import (
+    _build_test_aerosol,
+)
 
 
 def _make_multispecies_plume(*, n_members=2000, capacity=64, seed=19):
@@ -243,6 +252,134 @@ def test_draw_repeats_check_combined_index_range_without_sampling():
         _get_draw_repeats(np.array([limit, 1], dtype=np.uint64))
     with pytest.raises(OverflowError, match="draw total"):
         _get_draw_repeats(np.array([2**62] * 4 + [3], dtype=np.int64))
+
+
+@pytest.fixture(params=["subgroup", "row"])
+def mixed_budgets(request):
+    """Project signed draws past int64 in one box and leave its peer alone."""
+    packets = (
+        _budget_packet(np.array([2**62, 2**62 + 1, 1]), [0, 0, 1]),
+        _budget_packet(np.array([7]), [0]),
+    )
+    particles = StatisticalParticleData(
+        tuple(
+            StatisticalParticleBox.from_packet(p, weight=[4]) for p in packets
+        ),
+        ("dry",),
+        np.ones(2),
+        2,
+        2,
+    )
+    layout, nodes = StatisticalCondensationLayout.from_particles(
+        particles, quadrature=request.param
+    )
+    nodes.masses[0, :, 1] *= 1.01
+    result = layout.restore(nodes, elapsed=1.0)
+    large = [2**63 + 1, 1] if request.param == "subgroup" else [2**63 + 2]
+    assert result.boxes[0].packet["draws"].tolist() == large
+    return result, large
+
+
+@pytest.mark.parametrize("parcel", [0, 1])
+def test_mixed_budgets_detach(mixed_budgets, parcel):
+    """An empty selection from the other source cannot change the budget."""
+    particles, large = mixed_budgets
+    session = StatisticalParticleTransport.from_populations(
+        particles, particles, boxes=(0, 1)
+    )
+    detached = session.to_statistical_particles(parcel)
+    assert detached.boxes[0].packet["draws"].tolist() == (
+        large if parcel == 0 else [7]
+    )
+    np.testing.assert_array_equal(
+        detached.species_mass_inventory,
+        particles.species_mass_inventory[[parcel]],
+    )
+
+
+@pytest.mark.parametrize("network", [False, True])
+def test_mixed_budgets_exchange(mixed_budgets, network):
+    """The receiver keeps both donor and local budgets after transfer."""
+    particles, large = mixed_budgets
+    if network:
+        StatisticalExchange(((0, 1, 0.25),)).apply(particles, 1.0)
+        receiver = particles.boxes[1]
+    else:
+        pair = StatisticalParticleTransport.from_populations(
+            particles, particles, boxes=(0, 1)
+        )
+        pair.exchange(0, 0.25)
+        receiver = pair.to_statistical_particles(1).boxes[0]
+    assert sorted(receiver.packet["draws"].tolist()) == sorted([*large, 7])
+    np.testing.assert_allclose(
+        receiver.get_row_inventory().sum(), 7e-18, rtol=1e-14
+    )
+
+
+def test_mixed_budgets_emission(mixed_budgets):
+    """Adding a source point appends one draw without converting parents."""
+    particles, large = mixed_budgets
+    emit_statistical_particles(
+        particles, 1, [7e-20, 2e-20], charge=3, maximum_slot_weight=2
+    )
+    assert particles.boxes[0].packet["draws"].tolist() == [*large, 1]
+    np.testing.assert_array_equal(particles.population.sum(1), [13, 5])
+
+
+def test_mixed_budgets_coagulation(mixed_budgets):
+    """One self-collision leaves the parent and a point daughter."""
+    particles, large = mixed_budgets
+    layout = StatisticalCoagulationLayout.from_particles(particles)
+    mass, count, charge, _ = layout.box_arrays(0)
+    count[0] -= 2
+    result = layout.restore_box(
+        0,
+        np.vstack((mass, 2 * mass[0])),
+        np.r_[count, 1],
+        np.r_[charge, 2],
+        np.r_[np.arange(len(count)), -1],
+        elapsed=1.0,
+    )
+    assert result.packet["draws"].tolist() == [*large, 1]
+    np.testing.assert_allclose(
+        result.get_row_inventory().sum(), 12e-18, rtol=1e-14
+    )
+
+
+@pytest.mark.parametrize(
+    "incoming, split", [(7, 4), (5, 2), (2**64 - 1, 2**63)]
+)
+def test_mixed_budgets_refine_after_exchange(mixed_budgets, incoming, split):
+    """Refining an incoming broad flank must not narrow local point budgets."""
+    particles, large = mixed_budgets
+    peer = particles.boxes[1]
+    packet = peer.packet
+    peer.packet = _get_shape_packet(
+        packet["registry"],
+        packet["rho"],
+        packet["row"],
+        packet["charge"],
+        packet["edge_group"],
+        np.array([[[1, 1], [2, 1]]]) * 1e-18,
+        np.array([[0.5, 0.5]]),
+        np.array([incoming], dtype=np.uint64),
+    )
+    StatisticalExchange(((1, 0, 0.25),)).apply(particles, 1.0)
+    layout, _ = StatisticalCondensationLayout.from_particles(
+        particles, flank_intervals=2
+    )
+    assert layout.packets[0]["draws"].tolist() == [*large, split, split]
+
+
+def test_mixed_budgets_signed_endpoint_labels(mixed_budgets):
+    """A coupled workspace must reject a budget outside its signed labels."""
+    particles, _ = mixed_budgets
+    state = _build_test_aerosol(particles)
+    with pytest.raises(OverflowError, match="draw"):
+        build_endpoints(state, None, None, None)
+    particles.boxes[0].packet["draws"][0] = 2**53 + 1
+    _, labels = build_endpoints(state, None, None, None)
+    assert labels[0, 0, 2] == 2**53 + 1
 
 
 @pytest.mark.parametrize("quadrature", ["subgroup", "row"])

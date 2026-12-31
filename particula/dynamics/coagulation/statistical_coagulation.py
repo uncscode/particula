@@ -295,7 +295,7 @@ class StatisticalCoagulationLayout:
         )
         masses = np.zeros((len(count), 2, member_mass.shape[1]))
         relative_count = np.zeros((len(count), 2))
-        draws = np.ones(len(count), dtype=int)
+        draws = np.ones(len(count), dtype=packet["draws"].dtype)
         resolution = np.ones(len(count), dtype=int)
         masses[parent] = packet["node_mass"][source]
         fractions = packet["node_count"][source]
