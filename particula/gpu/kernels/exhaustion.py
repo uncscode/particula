@@ -66,6 +66,9 @@ PLANNING_DIVERSITY_FAILURE = 5
 PLANNING_NONFINITE_FAILURE = 6
 
 _PI = wp.constant(wp.float64(np.pi))
+# Pin binary64 values here. Inline kernel literals round through float32.
+_CHARGE_RTOL = wp.constant(wp.float64(1e-12))
+_CHARGE_ATOL = wp.constant(wp.float64(1e-30))
 _CHARGE_ROUNDOFF = wp.constant(wp.float64(4 * np.finfo(float).eps))
 
 
@@ -397,6 +400,7 @@ def _accumulate_inventory(
 def _accumulate_charge(
     total: wp.float64,
     low: wp.float64,
+    residual: wp.float64,
     uncertainty: wp.float64,
     count: wp.float64,
     charge: wp.float64,
@@ -407,7 +411,26 @@ def _accumulate_charge(
     # range. Keep all addition residuals and any other product uncertainty.
     if count == 1.0 or wp.abs(charge) == 1.0:
         lost = wp.float64(0)
-    return total, low, uncertainty + wp.abs(tail) + wp.abs(error) + lost
+    # Opposite donors can cancel even the bits lost from the low part.
+    # Only unresolved errors beyond the third signed part are unsigned.
+    residual, lost_tail = _sum_with_error(residual, tail)
+    residual, lost_sum = _sum_with_error(residual, error)
+    uncertainty += lost + wp.abs(lost_tail) + wp.abs(lost_sum)
+    return total, low, residual, uncertainty
+
+
+@wp.func
+def _finish_charge(
+    total: wp.float64,
+    low: wp.float64,
+    residual: wp.float64,
+    uncertainty: wp.float64,
+):
+    """Fold signed parts together before testing for a zero net."""
+    total, low = _sum_with_error(total, low)
+    low, lost = _sum_with_error(low, residual)
+    total, low = _sum_with_error(total, low)
+    return total, low, uncertainty + wp.abs(lost)
 
 
 @wp.kernel(module="unique")
@@ -596,15 +619,17 @@ def _plan_resampling(  # noqa: C901, PLR0915
             current += 1
     for particle in range(current, n_particles):
         released_indices[box, particle] = -1
-    source_charge_total = wp.float64(0.0)
-    source_charge_error = wp.float64(0.0)
-    neutral_margin = wp.float64(0)
+    source_net = wp.float64(0)
+    source_low = wp.float64(0)
+    source_tail = wp.float64(0)
     source_uncertainty = wp.float64(0)
-    replacement_uncertainty = wp.float64(0)
+    target_net = wp.float64(0)
+    target_low = wp.float64(0)
+    target_tail = wp.float64(0)
+    target_uncertainty = wp.float64(0)
+    neutral_margin = wp.float64(0)
     replacement_number = wp.float64(0.0)
     number_error = wp.float64(0.0)
-    replacement_charge_total = wp.float64(0.0)
-    replacement_charge_error = wp.float64(0.0)
     source_moment = wp.float64(0.0)
     source_mean = wp.float64(0.0)
     source_surface = wp.float64(0.0)
@@ -622,10 +647,11 @@ def _plan_resampling(  # noqa: C901, PLR0915
         q = charge[box, particle]
         # Scale before adding so a finite allowance survives gross overflow.
         neutral_margin += _CHARGE_ROUNDOFF * wp.abs(weight * q)
-        source_charge_total, source_charge_error, source_uncertainty = (
+        source_net, source_low, source_tail, source_uncertainty = (
             _accumulate_charge(
-                source_charge_total,
-                source_charge_error,
+                source_net,
+                source_low,
+                source_tail,
                 source_uncertainty,
                 weight,
                 q,
@@ -652,16 +678,15 @@ def _plan_resampling(  # noqa: C901, PLR0915
             number_error,
             count,
         )
-        (
-            replacement_charge_total,
-            replacement_charge_error,
-            replacement_uncertainty,
-        ) = _accumulate_charge(
-            replacement_charge_total,
-            replacement_charge_error,
-            replacement_uncertainty,
-            count,
-            replacement_charge[box, item],
+        target_net, target_low, target_tail, target_uncertainty = (
+            _accumulate_charge(
+                target_net,
+                target_low,
+                target_tail,
+                target_uncertainty,
+                count,
+                replacement_charge[box, item],
+            )
         )
         volume = wp.float64(0.0)
         for species in range(n_species):
@@ -676,11 +701,11 @@ def _plan_resampling(  # noqa: C901, PLR0915
         replacement_mean += equal * radius
         replacement_surface += equal * wp.float64(4.0) * _PI * radius * radius
     replacement_number += number_error
-    source_charge_total, source_charge_error = _sum_with_error(
-        source_charge_total, source_charge_error
+    source_net, source_low, source_uncertainty = _finish_charge(
+        source_net, source_low, source_tail, source_uncertainty
     )
-    replacement_charge_total, replacement_charge_error = _sum_with_error(
-        replacement_charge_total, replacement_charge_error
+    target_net, target_low, target_uncertainty = _finish_charge(
+        target_net, target_low, target_tail, target_uncertainty
     )
     replacement_diversity = _riemer_diversity_dense(
         replacement_masses,
@@ -723,19 +748,16 @@ def _plan_resampling(  # noqa: C901, PLR0915
         status[box] = PLANNING_EXACT_INVENTORY_FAILURE
     # Use the neutral allowance only for a proven zero. A rounded product
     # or an unresolved low part can otherwise conceal a real signed net.
-    charge_limit = wp.float64(1e-12) * wp.abs(source_charge_total)
-    if (
-        source_charge_total == 0
-        and source_charge_error == 0
-        and source_uncertainty == 0
-    ):
+    charge_limit = _CHARGE_RTOL * wp.abs(source_net)
+    if source_net == 0 and source_low == 0 and source_uncertainty == 0:
         charge_limit = neutral_margin
-    charge_delta = (replacement_charge_total - source_charge_total) + (
-        replacement_charge_error - source_charge_error
-    )
+    delta, lost = _sum_with_error(target_net, -source_net)
+    correction, lost_low = _sum_with_error(target_low, -source_low)
+    charge_delta, lost_delta = _sum_with_error(delta, correction)
+    uncertainty = source_uncertainty + target_uncertainty
+    uncertainty += wp.abs(lost) + wp.abs(lost_low) + wp.abs(lost_delta)
     if status[box] == PLANNING_SUCCESS and (
-        wp.abs(charge_delta) + source_uncertainty + replacement_uncertainty
-        > charge_limit + wp.float64(1e-30)
+        wp.abs(charge_delta) + uncertainty > charge_limit + _CHARGE_ATOL
     ):
         status[box] = PLANNING_EXACT_INVENTORY_FAILURE
     for species in range(n_species):
@@ -771,12 +793,12 @@ def _plan_resampling(  # noqa: C901, PLR0915
         not replacement_values_finite
         or not wp.isfinite(equal)
         or not wp.isfinite(source_number)
-        or not wp.isfinite(source_charge_total)
+        or not wp.isfinite(source_net)
         or not wp.isfinite(neutral_margin)
         or not wp.isfinite(charge_delta)
-        or not wp.isfinite(source_uncertainty + replacement_uncertainty)
+        or not wp.isfinite(uncertainty)
         or not wp.isfinite(replacement_number)
-        or not wp.isfinite(replacement_charge_total)
+        or not wp.isfinite(target_net)
         or not wp.isfinite(source_moment)
         or not wp.isfinite(source_mean)
         or not wp.isfinite(source_surface)

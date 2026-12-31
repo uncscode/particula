@@ -188,11 +188,14 @@ require conservation of the sum of absolute charges.
 
 The CPU resolves ambiguous balances with exact products of the stored inputs.
 Individual products and intermediate signed sums must remain finite.
-Warp tracks product and addition residuals. It recognizes multiplication
-by $\pm1$ as exact but can reject extreme products whose rounding errors
-it cannot resolve. A tiny nonzero net, including one from a previous remap,
-still faces the nonzero limit. Number, species mass and additive tracers
-have separate checks.
+Warp keeps three signed binary64 parts for each sum so that residuals from
+opposite charges can cancel. It recognizes multiplication by $\pm1$ as exact
+and bounds any unresolved product or addition errors. If uncertainty remains
+in the source sum, Warp cannot use the neutral allowance. This can reject
+a balanced box even with ordinary fractional values, particularly across
+many slots or widely separated scales. A tiny nonzero net, including one
+from a previous remap, still faces the nonzero limit. Number, species mass
+and additive tracers have separate checks.
 
 For a row selected for representative-volume scaling, with $s = requested\_scale$,
 

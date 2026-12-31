@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from fractions import Fraction
 from types import SimpleNamespace
 from typing import Any
 
@@ -777,6 +778,87 @@ def test_resampling_pure_species_zero_diversity_bound_preserves_inventory() -> (
         before_charge,
         rtol=1e-12,
         atol=1e-30,
+    )
+
+
+@pytest.mark.parametrize(
+    "device", ["cpu", pytest.param("cuda:0", marks=pytest.mark.cuda)]
+)
+@pytest.mark.parametrize(
+    "weights,charges,expected",
+    [
+        ([0.3] * 4, [1.3, 2.7, -1.3, -2.7], [1.65, 0.7, -2.35]),
+        ([0.3] * 4, [1.3, -1.3, 2.7, -2.7], [0.65, 0.7, -1.35]),
+        ([1e16, 1, 0.3] * 2, [1, 1, 1, -1, -1, -1], [1, 1, 0, -1, -1]),
+    ],
+)
+def test_resampling_charge_cancels_signed_tails(
+    device: str,
+    weights: list[float],
+    charges: list[float],
+    expected: list[float],
+) -> None:
+    """Opposite product tails and small counts cancel across donor slots."""
+    from particula.gpu.kernels.exhaustion import resampling_step_gpu
+
+    if device == "cuda:0" and not _warp().is_cuda_available():
+        pytest.skip("CUDA unavailable")
+    size = len(weights)
+    particles, release, buffers = _custom_state(
+        masses=1e-18 * np.arange(1, size + 1).reshape(1, size, 1),
+        concentration=np.array([weights]),
+        charge=np.array([charges], dtype=float),
+        density=np.array([1000.0]),
+        counts=np.array([1], dtype=np.int32),
+        device=device,
+    )
+    resampling_step_gpu(particles, release, buffers)
+    counts = particles.population.numpy()[0]
+    result = particles.charge.numpy()[0]
+    equal = float(sum(map(Fraction, weights)) / (size - 1))
+    npt.assert_allclose(counts, [equal] * (size - 1) + [0], rtol=2e-15)
+    npt.assert_allclose(result, [*expected, 0], rtol=2e-15, atol=1e-15)
+    net = Fraction(0)
+    gross = Fraction(0)
+    for count, charge in zip(counts, result, strict=True):
+        net += Fraction(count) * Fraction(charge)
+    for weight, charge in zip(weights, charges, strict=True):
+        gross += Fraction(weight) * Fraction(abs(charge))
+    assert abs(net) <= 4 * Fraction(1, 2**52) * gross
+
+
+@pytest.mark.parametrize(
+    "device", ["cpu", pytest.param("cuda:0", marks=pytest.mark.cuda)]
+)
+def test_resampling_charge_volume_sweep(device: str) -> None:
+    """Scale represented counts with air volume for both signs and zero."""
+    from particula.gpu.kernels.exhaustion import resampling_step_gpu
+
+    if device == "cuda:0" and not _warp().is_cuda_available():
+        pytest.skip("CUDA unavailable")
+    volumes = np.tile([0.2, 0.25, 2.5, 3.0], 3)
+    weights = 1e12 * volumes[:, None]
+    signs = np.repeat([1.0, -1.0, 0.0], 4)[:, None]
+    particles, release, buffers = _custom_state(
+        masses=1e-18
+        * np.tile([[1, 0], [0, 1.1], [0, 0], [1.3, 1.6], [1, 1.6]], (12, 1, 1)),
+        concentration=weights * [[1, 1, 0, 1, 1]],
+        charge=signs * [[1, -1, 0, 1, -1]],
+        density=np.array([1000.0, 1000.0]),
+        counts=np.ones(12, dtype=np.int32),
+        device=device,
+    )
+    particles.volume.assign(volumes)
+    resampling_step_gpu(particles, release, buffers)
+    counts = particles.population.numpy()
+    npt.assert_allclose(counts, 4 * weights / 3 * [[1, 1, 0, 1, 0]], rtol=2e-15)
+    npt.assert_allclose(
+        particles.charge.numpy(), signs * [[0.5, -1, 0, 0.5, 0]], rtol=2e-15
+    )
+    npt.assert_allclose(
+        np.sum(counts[..., None] * particles.masses.numpy(), axis=1),
+        weights * 1e-18 * [[3.3, 4.3]],
+        rtol=2e-15,
     )
 
 
