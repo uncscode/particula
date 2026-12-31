@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+  <title id="title">Sea salt and the time to simulated drizzle</title>
+  <desc id="desc">At a mean subcloud updraft of 0.40 metres per second, uptake from release gave one drizzle drop per starting cubic metre in 106 seconds. Assuming equilibrium until the last 29 metres gave 50 seconds.</desc>
+  <rect width="300" height="300" fill="#fbf2e3"/>
+  <g fill="#203b40" font-family="sans-serif">
+    <text x="20" y="32" font-size="20" font-weight="700">Sea salt enters a cloud</text>
+    <path d="M30 99C12 85 28 62 47 69C50 38 96 38 101 63C126 53 145 86 124 99Z" fill="#d4e6df" stroke="#135963" stroke-width="2"/>
+    <g stroke="#135963" fill="#fff" stroke-width="1.5">
+      <circle cx="43" cy="83" r="5"/><circle cx="66" cy="65" r="4"/><circle cx="113" cy="82" r="7"/><circle cx="82" cy="78" r="12"/>
+    </g>
+    <path d="M82 74l4 4-4 4-4-4z" fill="#a35034"/>
+    <path d="M82 119V97m-6 6 6-7 6 7" stroke="#a35034" stroke-width="2.5" fill="none"/>
+    <text x="155" y="72" font-size="16">Updraft below</text>
+    <text x="155" y="94" font-size="16">cloud  0.40 m/s</text>
+    <text x="20" y="145" font-size="17" font-weight="700">Time to 1 drizzle drop/m³</text>
+    <text x="20" y="172" font-size="16">Uptake from release</text>
+    <rect x="20" y="180" width="193" height="18" fill="#135963"/>
+    <text x="220" y="195" font-size="17" font-weight="700">106 s</text>
+    <text x="20" y="224" font-size="16">Uptake over the last 29 m</text>
+    <rect x="20" y="232" width="91" height="18" fill="#a35034"/>
+    <text x="119" y="247" font-size="17" font-weight="700">50 s</text>
+    <text x="20" y="279" font-size="14">Model · wet radius ≥50 µm</text>
+  </g>
+  <g transform="translate(255 262)"><svg width="22.5" height="17.1" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48.93 37.11" fill="#115f5a">
+  <circle cx="4.59" cy="4.59" r="4.59"/>
+  <circle cx="18.34" cy="4.59" r="4.59"/>
+  <circle cx="4.59" cy="18.34" r="4.59"/>
+  <circle cx="31.56" cy="32.53" r="4.59"/>
+  <circle cx="44.28" cy="18.78" r="4.59"/>
+  <circle cx="44.28" cy="5.02" r="4.59"/>
+  <circle cx="4.59" cy="32.09" r="4.59"/>
+</svg></g>
+</svg>
