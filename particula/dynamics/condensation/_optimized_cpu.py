@@ -25,6 +25,7 @@ from particula._citation_guard import unqualified
 from particula.aerosol import Aerosol
 from particula.dynamics.condensation._citations import record_fast
 from particula.dynamics.condensation._native_step import (
+    debit_gas,
     move_empty_pdf_pivots,
     validate_native_step_storage,
     validate_native_time_step,
@@ -320,7 +321,7 @@ def execute_staggered_box_cpu(  # noqa: C901
             for lane in range(bp.targets.size):
                 s_idx = int(bp.sources[lane])
                 t_idx = int(bp.targets[lane])
-                new_col, new_g, lane_evap = _finalize_species_fast(
+                new_col, transferred, lane_evap = _finalize_species_fast(
                     m_batch[:, t_idx],
                     w_batch,
                     proposals[:, lane],
@@ -331,7 +332,7 @@ def execute_staggered_box_cpu(  # noqa: C901
                     batch_evap = True
                 m_batch[:, t_idx] = new_col
                 if strategy.update_gases:
-                    working_gas[s_idx] = new_g
+                    working_gas[s_idx] -= transferred
             working_masses[indices] = m_batch
             if is_resolved and batch_evap:
                 empty = np.all(m_batch == 0.0, axis=1)
@@ -1221,7 +1222,7 @@ def _finalize_species_fast(  # noqa: C901
 ) -> tuple[NDArray[np.float64], float, bool]:
     """Limit evaporation then uptake with conservative ULP reconciliation.
 
-    Returns ``(updated_masses, new_gas_concentration, any_evaporation)``.
+    Returns ``(updated_masses, realized_uptake_kg_m3, any_evaporation)``.
     """
     if (
         all_positive_weights
@@ -1239,7 +1240,7 @@ def _finalize_species_fast(  # noqa: C901
         for _ in range(4):
             transferred = _fast_weighted_sum(updated - masses_s, weights)
             if transferred <= gas_c:
-                return updated, gas_c - transferred, False
+                return updated, transferred, False
             gaining = updated > masses_s
             updated[gaining] = np.nextafter(updated[gaining], masses_s[gaining])
         raise ValueError(
@@ -1279,7 +1280,7 @@ def _finalize_species_fast(  # noqa: C901
     for _ in range(4):
         transferred = _fast_weighted_sum(updated - masses_s, weights)
         if transferred <= gas_c:
-            return updated, gas_c - transferred, any_evap
+            return updated, transferred, any_evap
         gaining = updated > masses_s
         updated[gaining] = np.nextafter(updated[gaining], masses_s[gaining])
     raise ValueError(
@@ -1628,6 +1629,7 @@ def execute_mass_condensation_cpu(  # noqa: C901
     # preserving per-substep failure atomicity against caller storage.
     next_masses = aerosol.particles.masses.copy()
     next_gas = aerosol.gas.concentration.copy()
+    residual = process._gas_roundoff
     next_pop = (
         aerosol.particles.population.copy()
         if plan.is_resolved
@@ -1743,7 +1745,12 @@ def execute_mass_condensation_cpu(  # noqa: C901
                             energies.fill(0.0)
                         next_masses[:, :, bp0.targets] = updated_sub
                         if plan.update_gases:
-                            next_gas[:, bp0.sources] = gas_avail - transferred
+                            next_gas[:, bp0.sources] = debit_gas(
+                                gas_avail,
+                                transferred,
+                                residual,
+                                (slice(None), bp0.sources),
+                            )
                         np.copyto(aerosol.particles.masses, next_masses)
                         if plan.update_gases:
                             np.copyto(aerosol.gas.concentration, next_gas)
@@ -1767,7 +1774,7 @@ def execute_mass_condensation_cpu(  # noqa: C901
                     s_idx = int(bp0.sources[lane])
                     t_idx = int(bp0.targets[lane])
                     old_col = m_box[:, t_idx]
-                    new_col, new_g, lane_evap = _finalize_species_fast(
+                    new_col, transferred, lane_evap = _finalize_species_fast(
                         old_col,
                         weights,
                         props_3d[box, :, lane],
@@ -1777,15 +1784,19 @@ def execute_mass_condensation_cpu(  # noqa: C901
                     if lane_evap:
                         box_evap = True
                     if b_heat is not None:
-                        tr_lane = _fast_weighted_sum(new_col - old_col, weights)
                         energy_box += (
-                            tr_lane
+                            transferred
                             * float(b_vols[box])
                             * float(b_heat[box, lane])
                         )
                     m_box[:, t_idx] = new_col
                     if plan.update_gases:
-                        g_box[s_idx] = new_g
+                        g_box[s_idx] = debit_gas(
+                            float(g_box[s_idx]),
+                            transferred,
+                            residual,
+                            (box, s_idx),
+                        )
                 if b_heat is not None and not math.isfinite(energy_box):
                     raise ValueError(
                         "native latent heat energy must remain finite"
@@ -1871,7 +1882,12 @@ def execute_mass_condensation_cpu(  # noqa: C901
                             else:
                                 m_box[:, bp.targets] = updated_sub
                             if plan.update_gases:
-                                g_box[bp.sources] = gas_avail - transferred
+                                g_box[bp.sources] = debit_gas(
+                                    gas_avail,
+                                    transferred,
+                                    residual,
+                                    (box, bp.sources),
+                                )
                             energies[box] = energy_box
                             continue
 
@@ -1879,7 +1895,7 @@ def execute_mass_condensation_cpu(  # noqa: C901
                     s_idx = int(bp.sources[lane])
                     t_idx = int(bp.targets[lane])
                     old_col = m_box[:, t_idx]
-                    new_col, new_g, lane_evap = _finalize_species_fast(
+                    new_col, transferred, lane_evap = _finalize_species_fast(
                         old_col,
                         weights,
                         proposals[:, lane],
@@ -1889,9 +1905,6 @@ def execute_mass_condensation_cpu(  # noqa: C901
                     if lane_evap:
                         box_evap = True
                     if bp.latent_heat is not None:
-                        transferred = _fast_weighted_sum(
-                            new_col - old_col, weights
-                        )
                         energy_box += (
                             transferred
                             * bp.volume
@@ -1899,7 +1912,12 @@ def execute_mass_condensation_cpu(  # noqa: C901
                         )
                     m_box[:, t_idx] = new_col
                     if plan.update_gases:
-                        g_box[s_idx] = new_g
+                        g_box[s_idx] = debit_gas(
+                            float(g_box[s_idx]),
+                            transferred,
+                            residual,
+                            (box, s_idx),
+                        )
                 if bp.latent_heat is not None and not math.isfinite(energy_box):
                     raise ValueError(
                         "native latent heat energy must remain finite"
@@ -1940,6 +1958,7 @@ _RATE_BINDINGS = {
         "execute_staggered_box_cpu",
         "move_empty_pdf_pivots",
         "_finalize_species_fast",
+        "debit_gas",
         "_independent_heat_rate",
         "evaluate_fast_box_rates",
         "_evaluate_batched_3d_rates",

@@ -164,6 +164,28 @@ def _weighted_sum(
     return result
 
 
+def debit_gas(gas, transferred, residual, index):
+    """Apply realized uptake (kg/m³) and carry gas roundoff within one call.
+
+    The first subtraction uses the same gas that limited the particles.
+    Recover its rounding error by reconstructing both operands (TwoSum),
+    including when evaporation exceeds the initial gas. Fold in the prior
+    residual and retain only what the corrected concentration cannot store.
+    At complete depletion a negative remainder stays in the carry.
+    """
+    remaining = gas - transferred
+    if residual is None:
+        return remaining
+    debit = gas - remaining
+    error = (gas - (remaining + debit)) + (debit - transferred)
+    correction = residual[index] + error
+    corrected = np.maximum(remaining + correction, 0.0)
+    if not np.all(np.isfinite(corrected)):
+        raise ValueError("native condensation gas must remain finite")
+    residual[index] = (remaining - corrected) + correction
+    return corrected
+
+
 def _finalize_species(
     masses: NDArray[np.float64],
     weights: NDArray[np.float64],

@@ -399,9 +399,10 @@ def test_terminal_depletion_preserves_native_result(tmp_path):
         json.dumps(config), aerosol=binding, output=tmp_path / "history"
     )
     native = _direct_runnable()
-    native.execute(
-        state, time_step=_DEPLETION_STEP * 1e-4, sub_steps=_DEPLETION_STEP
-    )
+    # The recipe checks depletion between independent calls. A single
+    # subdivided call carries gas roundoff across those boundaries.
+    for _ in range(_DEPLETION_STEP):
+        native.execute(state, time_step=1e-4)
     assert state.particles.masses[0, 0, 0] == 0
     for key, expected in (
         ("particle_population", state.particles.population),
@@ -409,6 +410,24 @@ def test_terminal_depletion_preserves_native_result(tmp_path):
         ("gas_concentration", state.gas.concentration),
     ):
         np.testing.assert_array_equal(result.arrays[key][-1], expected)
+
+
+def test_terminal_depletion_in_one_native_call():
+    """The same bin empties and the realized liquid loss enters the gas."""
+    state = water_box(ratio=0.98)
+    particles = state.particles
+    before = particles.masses.copy()
+    counts = particles.population.copy()
+    gas = state.gas.concentration.copy()
+    _direct_runnable().execute(
+        state, time_step=_DEPLETION_STEP * 1e-4, sub_steps=_DEPLETION_STEP
+    )
+    assert particles.masses[0, 0, 0] == 0
+    np.testing.assert_array_equal(particles.population, counts)
+    loss = np.sum((before - particles.masses)[0, :, 0] * counts[0])
+    assert loss > 0
+    gas[0, 1] += loss / particles.volume[0]
+    np.testing.assert_array_max_ulp(state.gas.concentration, gas, maxulp=1)
 
 
 def test_disk_restart_matches_water_recipe(tmp_path):

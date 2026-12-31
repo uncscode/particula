@@ -184,6 +184,7 @@ def qualified(owner):
 
     strategy = owner
     if type(owner) is MassCondensation:
+        from particula.dynamics.condensation import _native_step
         from particula.dynamics.condensation import _optimized_cpu as fast
         from particula.dynamics.condensation import (
             statistical_condensation as stat,
@@ -192,6 +193,7 @@ def qualified(owner):
         if not (
             _native(owner, _CONDENSATION_METHODS)
             and intact(vars(fast), fast._RATE_BINDINGS)
+            and _native_step.debit_gas is fast.debit_gas
             and intact(vars(stat), stat._ENTRY_POINTS)
         ):
             return False
