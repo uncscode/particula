@@ -40,9 +40,10 @@ def test_condensation_selects_one_pair(method):
     np.testing.assert_array_equal(observed.state, control.state)
     assert observed.statistics == control.statistics
     assert observed.statistics.rejected > 0
-    assert run.cite().snapshots()[0].data()["observed"] == [
-        f"integration.{method}"
-    ]
+    snapshot = run.cite().snapshots()[0].data()
+    assert snapshot["observed"] == [f"integration.{method}"]
+    assert sum("CondensationODE" in gap for gap in snapshot["gaps"]) == 1
+    assert "growth" in str(run.cite())
     with citations.collect() as noop:
         observed.step(observed.time)
     assert not noop.cite().snapshots()
@@ -76,6 +77,7 @@ def test_rejected_trial_has_no_evidence(domain):
     assert 0 < solver.time < 0.2
     assert solver.state[0] == pytest.approx(np.exp(-solver.time), rel=1e-6)
     assert run.cite().snapshots()[0].data()["observed"] == ["integration.rk23"]
+    assert "CondensationODE" not in str(run.cite())
 
 
 def test_unpublished_chemistry_interval():
@@ -109,8 +111,16 @@ def test_splitting_requires_a_complete_cycle(method):
         with pytest.raises(ValueError, match="failed flow"):
             cycle(fail).step(0.001)
     assert not failed.cite().snapshots()
+    with citations.collect() as mixed:
+        get_dynamic_viscosity(298.15)
+        owner = CondensationODE(initial, strategy)
+        owner.step(owner.time)
+        with pytest.raises(ValueError, match="failed flow"):
+            cycle(fail).step(0.001)
+    assert "CondensationODE" not in str(mixed.cite())
     with citations.collect() as run:
         cycle(lambda state, t, dt: state).step(0.001)
+    assert "CondensationODE" in str(run.cite())
     assert run.cite().snapshots()[0].data()["observed"] == [
         "integration.ros3",
         f"splitting.{method}",

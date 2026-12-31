@@ -11,8 +11,9 @@ from copy import copy, deepcopy
 import numpy as np
 
 from particula import _cpu_batch
-from particula._citation_guard import unqualified
+from particula._citation_guard import seen_marks, unqualified
 from particula.aerosol import Aerosol
+from particula.citations._collection import note_gap
 from particula.dynamics.condensation.condensation_strategies import (
     CondensationIsothermal,
     CondensationIsothermalStaggered,
@@ -613,8 +614,16 @@ class CondensationODE:
     def step(self, bound):
         """Accept one physical step no later than bound [s]."""
         bound = AdaptiveSolver._scalar(bound, "bound", positive=False)
+        before = self.solver.time
         with forcing_interval(self, bound) as endpoint:
-            return self.solver.step(endpoint)
+            after = self.solver.step(endpoint)
+        if seen_marks() is not None and after > before:
+            note_gap(
+                "CondensationODE omits adaptive growth physics from this "
+                "report. Check the condensation models separately from "
+                "the integrator."
+            )
+        return after
 
     @unqualified
     def snapshot(self):

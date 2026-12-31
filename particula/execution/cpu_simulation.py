@@ -14,7 +14,7 @@ import numpy as np
 from particula import _cpu_batch
 from particula.aerosol import Aerosol
 from particula.citations import Report
-from particula.citations._collection import _current, mark, suppress
+from particula.citations._collection import _current, mark, note_gap, suppress
 from particula.execution._cpu_citations import AcceptedEvidence
 from particula.execution.cpu_configuration import cpu_process_identity
 from particula.execution.cpu_context import CPUExecutionContext
@@ -186,6 +186,12 @@ class CPUSimulation:
                 after = self._step(bound)
             if after > before:
                 mark("particula")
+                note_gap(
+                    "CPUSimulation reports methods for accepted cycles "
+                    "separately. Set capture_citations=True at construction "
+                    "and read "
+                    'simulation.cite(mode="observed") after stepping.'
+                )
             return after
         return self._step(bound)
 
