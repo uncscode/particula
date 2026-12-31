@@ -170,19 +170,30 @@ counts; apply volume normalization exactly once when comparing with gas density.
 
 Resampling divides the ordered population into equal counts. Native CPU
 uses `math.fsum` for the box count in planning and conservation checks.
-Warp uses compensated summation. Each overlap specifies how many particles
-a donor contributes to a survivor's mass, charge and additive fields.
+Warp carries two residuals in the count sum so that a small contribution
+can break a tie between adjacent totals. Each overlap specifies how many
+particles a donor contributes to a survivor's mass, charge and additive fields.
 The sweep subtracts the donor's remaining count from the survivor's unfilled
 count. It keeps the difference and two rounding residuals in binary64.
 When the rounded counts tie, those residuals can decide which survivor
 receives a rare donor. The last survivor takes all remaining overlaps.
+Every survivor must have finite, positive material volume. Planning fails
+before commit if rounding subnormal counts leaves a survivor without a
+donor or if all its weighted masses underflow to zero.
 
 Opposite charges or tracer values can cancel the leading terms of a
 weighted sum. Resampling multiplies each signed overlap correction by
 the same donor value before adding it to that survivor's inventory.
+For mixed-sign charges, native CPU computes the local mean with exact
+rational products. Warp tracks product residuals within the supported
+range of its charge accumulator. If a partial charge sum would overflow
+before cancellation, Warp halves both the numerator and denominator of
+the mean.
+
 Prepared Warp nucleation with additive fields reserves up to six transport
-entries per slot for this purpose. Each entry stores two indices and a
-binary64 count term (96 bytes per slot in total, shared across fields).
+entries per slot for the overlaps and their corrections. Each entry stores
+two indices and a binary64 count term (96 bytes per slot in total, shared
+across fields).
 
 The total, equal counts and stored means still round to binary64.
 With widely separated weights, a contribution smaller than the precision

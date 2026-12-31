@@ -35,6 +35,7 @@ runnable.
 """
 
 from dataclasses import dataclass
+from fractions import Fraction
 from math import fsum
 from typing import Any, cast
 
@@ -883,6 +884,21 @@ def _sum_with_error(
     return total, (right - total) + left
 
 
+def _resampled_charge(
+    terms: list[tuple[np.float64, np.float64]], count: np.float64
+) -> float:
+    """Compute a survivor's mean charge from its overlap and charge pairs."""
+    try:
+        # Rounded products can erase opposite local nets even when the
+        # box is neutral. Resolve cancellation before storing the mean.
+        if any(q < 0 for _, q in terms) and any(q > 0 for _, q in terms):
+            weights, values = zip(*terms, strict=True)
+            return float(_exact_inventory(weights, values) / Fraction(count))
+        return fsum(w * q for w, q in terms) / float(count)
+    except (ValueError, OverflowError) as error:
+        raise ValueError("resampling charge must be finite") from error
+
+
 def _build_box_remap(  # noqa: C901
     source: _CachedBoxState,
     required_release_count: int,
@@ -968,7 +984,8 @@ def _build_box_remap(  # noqa: C901
             for part in (overlap, low, residual):
                 if part != 0:
                     transport.append((retained[target_index], donor, part))
-                    charge_terms.append(part * charges[source_index])
+                    if charges[source_index] != 0:
+                        charge_terms.append((part, charges[source_index]))
             replacement_masses[target_index] += overlap * masses[source_index]
             first = False
             if split_donor:
@@ -977,15 +994,22 @@ def _build_box_remap(  # noqa: C901
                 source_index += 1
                 if source_index < active_count:
                     available = concentrations[source_index]
-        try:
-            replacement_charges[target_index] = fsum(charge_terms)
-        except (ValueError, OverflowError) as error:
-            raise ValueError("resampling charge must be finite") from error
+        replacement_charges[target_index] = _resampled_charge(
+            charge_terms, equal_concentration
+        )
     replacement_concentrations = np.full(
         retained_count, equal_concentration, dtype=np.float64
     )
     replacement_masses /= equal_concentration
-    replacement_charges /= equal_concentration
+    # Subnormal count rounding can exhaust donors early. Even with donors,
+    # all count-mass products can underflow inside the absolute tolerance.
+    material_volume = np.sum(
+        replacement_masses / density, axis=1, dtype=np.float64
+    )
+    if np.any(~np.isfinite(material_volume)) or np.any(material_volume <= 0):
+        raise ValueError(
+            "resampling requires positive survivor material volume"
+        )
     _validate_remap_diagnostics(
         source,
         replacement_masses,
@@ -1003,11 +1027,7 @@ def _build_box_remap(  # noqa: C901
     source_surface = np.sum(
         source.concentrations * 4.0 * np.pi * source.radii**2, dtype=np.float64
     )
-    radii = np.cbrt(
-        3.0
-        * np.sum(replacement_masses / density, axis=1, dtype=np.float64)
-        / (4.0 * np.pi)
-    )
+    radii = np.cbrt(3.0 * material_volume / (4.0 * np.pi))
     replacement_moment = np.sum(
         replacement_concentrations * radii**3, dtype=np.float64
     )

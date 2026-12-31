@@ -461,6 +461,32 @@ def _resampling_p1(boxes: int = 1) -> ExhaustionPlan:
     )
 
 
+@pytest.mark.parametrize(
+    "slots,release,weight,mass",
+    [(6, 2, np.finfo(float).smallest_subnormal, 1.0), (2, 1, 1e-200, 1e-200)],
+)
+def test_empty_last_target_rejects_before_writes(
+    slots, release, weight, mass
+) -> None:
+    """Reject exhausted donors and underflowed mass products alike."""
+    particles = ParticleData(
+        masses=np.full((1, slots, 1), mass),
+        population=np.full((1, slots), weight),
+        charge=np.zeros((1, slots)),
+        density=np.ones(1),
+        volume=np.ones(1),
+    )
+    plan = resolve_exhaustion(
+        _inputs([release], [0], [slots - 1], [[-1] * slots]),
+        ExhaustionControls(),
+    )
+    before = particles.population.copy()
+    with pytest.raises(ValueError, match="resampling"):
+        plan_resampling(particles, plan)
+    npt.assert_array_equal(particles.population, before)
+    npt.assert_array_equal(particles.masses, mass)
+
+
 def test_resampling_count_overflow_rejects_before_writes() -> None:
     """Finite donor counts can overflow their box total."""
     particles = _resampling_particles()

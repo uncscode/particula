@@ -670,6 +670,35 @@ def test_resampling_failed_diagnostics_do_not_commit_particles() -> None:
         npt.assert_array_equal(value.numpy(), expected)
 
 
+@pytest.mark.parametrize(
+    "device", ["cpu", pytest.param("cuda:0", marks=pytest.mark.cuda)]
+)
+@pytest.mark.parametrize(
+    "slots,release,weight,mass",
+    [(6, 2, np.finfo(float).smallest_subnormal, 1.0), (2, 1, 1e-200, 1e-200)],
+)
+def test_empty_last_target_rejects_before_commit(
+    device: str, slots, release, weight, mass
+) -> None:
+    """Neither count rounding nor mass underflow may create an empty slot."""
+    from particula.gpu.kernels.exhaustion import resampling_step_gpu
+
+    if device == "cuda:0" and not _warp().is_cuda_available():
+        pytest.skip("CUDA unavailable")
+    particles, counts, buffers = _custom_state(
+        masses=np.full((1, slots, 1), mass),
+        concentration=np.full((1, slots), weight),
+        charge=np.zeros((1, slots)),
+        density=np.ones(1),
+        counts=np.array([release], dtype=np.int32),
+        device=device,
+    )
+    before = _snapshot(particles)
+    with pytest.raises(ValueError, match="resampling diagnostic"):
+        resampling_step_gpu(particles, counts, buffers)
+    _assert_snapshot(before, particles)
+
+
 def test_resampling_orders_sources_by_cpu_key_stably() -> None:
     """The direct planner sorts active sources by the documented CPU key."""
     from particula.gpu.kernels.exhaustion import resampling_step_gpu

@@ -397,6 +397,22 @@ def _accumulate_inventory(
 
 
 @wp.func
+def _rounded_count(total: wp.float64, low: wp.float64, tail: wp.float64):
+    """Round a three-part count once, including either side of a tie."""
+    total, low = _sum_with_error(total, low)
+    low, tail = _sum_with_error(low, tail)
+    total, low = _sum_with_error(total, low)
+    # At a midpoint the residual is exactly half the gap to the next
+    # float in its direction. A tail of the same sign breaks that tie.
+    if (low > 0.0 and tail > 0.0) or (low < 0.0 and tail < 0.0):
+        gap = low + low
+        neighbor = total + gap
+        if neighbor - total == gap:
+            return neighbor
+    return total
+
+
+@wp.func
 def _accumulate_charge(
     total: wp.float64,
     low: wp.float64,
@@ -564,13 +580,19 @@ def _plan_resampling(  # noqa: C901, PLR0915
         )
     source_number = wp.float64(0.0)
     source_number_error = wp.float64(0.0)
+    source_number_tail = wp.float64(0.0)
     for source in range(active):
-        source_number, source_number_error = _accumulate_inventory(
+        source_number, roundoff = _sum_with_error(
             source_number,
-            source_number_error,
             concentration[box, sorted_indices[box, source]],
         )
-    source_number += source_number_error
+        source_number_error, lost = _sum_with_error(
+            source_number_error, roundoff
+        )
+        source_number_tail += lost
+    source_number = _rounded_count(
+        source_number, source_number_error, source_number_tail
+    )
     equal = source_number / wp.float64(kept)
     source = int(0)
     # Match the CPU local-count sweep, including every trailing donor even
@@ -586,6 +608,9 @@ def _plan_resampling(  # noqa: C901, PLR0915
         first = bool(True)
         charge_sum = wp.float64(0.0)
         charge_error = wp.float64(0.0)
+        charge_tail = wp.float64(0.0)
+        charge_uncertainty = wp.float64(0.0)
+        charge_scale = wp.float64(1.0)
         while source < active and (last or needed > wp.float64(0)):
             overlap = available if last else wp.min(needed, available)
             source_particle = sorted_indices[box, source]
@@ -622,11 +647,32 @@ def _plan_resampling(  # noqa: C901, PLR0915
                         transport_donors[box, entry] = source_particle
                         transport_overlaps[box, entry] = part
                         transport_counts[box] = entry + 1
-                    charge_sum, charge_error = _accumulate_inventory(
-                        charge_sum,
-                        charge_error,
-                        part * charge[box, source_particle],
-                    )
+                    q = charge[box, source_particle]
+                    if q != 0.0:
+                        # A partial sum can overflow before opposite donors
+                        # cancel. Halve the numerator and denominator together
+                        # only when necessary, keeping all signed corrections.
+                        if not wp.isfinite(
+                            charge_sum + part * charge_scale * q
+                        ):
+                            charge_scale *= wp.float64(0.5)
+                            charge_sum *= wp.float64(0.5)
+                            charge_error *= wp.float64(0.5)
+                            charge_tail *= wp.float64(0.5)
+                            charge_uncertainty *= wp.float64(0.5)
+                        (
+                            charge_sum,
+                            charge_error,
+                            charge_tail,
+                            charge_uncertainty,
+                        ) = _accumulate_charge(
+                            charge_sum,
+                            charge_error,
+                            charge_tail,
+                            charge_uncertainty,
+                            part * charge_scale,
+                            q,
+                        )
             for species in range(n_species):
                 replacement_masses[box, target, species] += (
                     overlap * masses[box, source_particle, species] / equal
@@ -638,7 +684,12 @@ def _plan_resampling(  # noqa: C901, PLR0915
                 source += 1
                 if source < active:
                     available = concentration[box, sorted_indices[box, source]]
-        replacement_charge[box, target] = (charge_sum + charge_error) / equal
+        charge_sum, charge_error, charge_uncertainty = _finish_charge(
+            charge_sum, charge_error, charge_tail, charge_uncertainty
+        )
+        replacement_charge[box, target] = (charge_sum + charge_error) / (
+            equal * charge_scale
+        )
         replacement_concentration[box, target] = equal
     current = int(0)
     for particle in range(n_particles):
@@ -724,6 +775,16 @@ def _plan_resampling(  # noqa: C901, PLR0915
             if not wp.isfinite(replacement_masses[box, item, species]):
                 replacement_values_finite = False
             volume += replacement_masses[box, item, species] / density[species]
+        # Reject empty survivors before staging fields, including when
+        # all count-mass products underflow despite positive overlaps.
+        nonfinite = not wp.isfinite(equal) or not wp.isfinite(volume)
+        if nonfinite or volume <= 0.0:
+            if transport_counts:
+                transport_counts[box] = 0
+            status[box] = PLANNING_EXACT_INVENTORY_FAILURE
+            if nonfinite:
+                status[box] = PLANNING_NONFINITE_FAILURE
+            return
         radius = wp.pow(
             wp.float64(3.0) * volume / (wp.float64(4.0) * _PI),
             wp.float64(1.0) / wp.float64(3.0),
