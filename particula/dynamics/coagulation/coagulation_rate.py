@@ -127,8 +127,8 @@ def get_coagulation_gain_rate_discrete(
     For product radius r and smaller parent x, the other
     radius is y = (r³ − x³)^(1/3). Integrate the nonnegative part of the
     cubic pair-density spline times r²/y² over r_min ≤ x ≤ r/∛2 using
-    n trapezoidal nodes. Products at or below ∛2 times the first radius
-    have zero gain. Restore the bin width afterward.
+    trapezoids refined on the input grid. Products at or below ∛2 times
+    the first radius have zero gain. Restore the bin width afterward.
 
     Args:
         radius: Increasing positive radius nodes [m], shape (n,), n ≥ 4.
@@ -204,27 +204,58 @@ def _gain_per_radius(
     minimum = radius[0]
     equal_parent_ratio = 2 ** (1 / 3)
     threshold = minimum * equal_parent_ratio
-    supported = radius > threshold
+    first = np.searchsorted(radius, threshold, side="right")
     gain = np.zeros_like(radius, dtype=np.float64)
-    if not np.any(supported):
+    if first == radius.size:
         # Even finite inputs can overflow during fitting. Skipping evaluation
         # must not turn an invalid fit into a successful zero-rate observation.
         if not np.all(np.isfinite(interp.get_coeffs())):
             gain[:] = np.nan
         return gain
 
-    product = radius[supported]
-    smaller = np.linspace(minimum, product / equal_parent_ratio, radius.size)
-    larger = np.cbrt(product**3 - smaller**3)
+    # A uniform panel wider than the span of both neighboring intervals can
+    # skip a parent peak. For each interval store the
+    # shorter of the two adjacent spans, including just one at the ends.
+    span = radius[2:] - radius[:-2]
+    interval_span = np.minimum(np.r_[span[0], span], np.r_[span, span[-1]])
+    # Batch products to bound the extra storage for the merged meshes.
+    uniform = np.linspace(0, 1, radius.size)
+    grid = radius - minimum
+    batch_size = 32
+    for start in range(first, radius.size, batch_size):
+        rows = slice(start, start + batch_size)
+        product = radius[rows, None]
+        # Form offsets from the excess to retain a positive interval even
+        # when dividing a product just above threshold rounds to minimum.
+        length = (product - threshold) / equal_parent_ratio
+        step = length / (radius.size - 1)
+        offsets = length * uniform
+        fine = interval_span < step
+        if np.any(fine):
+            # Replace uniform samples inside each fine run by its original
+            # nodes. Keep both endpoints so interior nodes use exactly the
+            # radius widths of the loss integral. Pad with zero-width panels.
+            inside = np.searchsorted(grid, offsets[:, 1:-1], side="right")
+            offsets[:, 1:-1] = np.where(
+                interval_span[inside - 1] < step, length, offsets[:, 1:-1]
+            )
+            include = fine[:, :-1] | fine[:, 1:]
+            native = np.where(include, grid[1:-1], length)
+            offsets = np.concatenate(
+                (offsets, np.minimum(native, length)), axis=1
+            )
+            offsets.sort(axis=1)
+            # Do not evaluate the common trailing padding of this batch.
+            last = np.max(np.count_nonzero(offsets < length, axis=1))
+            offsets = offsets[:, : last + 1]
 
-    # Just above threshold, dividing first can round the upper limit back
-    # to the minimum. Compute the uniform panel width from the excess instead.
-    step = (product - threshold) / (equal_parent_ratio * (radius.size - 1))
-    # Project cubic undershoot in sparse tails, not the population update.
-    pairs = np.maximum(interp.ev(smaller, larger), 0.0)
-    gain[supported] = product**2 * np.trapezoid(
-        pairs / larger**2, dx=step, axis=0
-    )
+        smaller = minimum + offsets
+        larger = np.cbrt(product**3 - smaller**3)
+        # Project cubic undershoot in sparse tails, not the population update.
+        pairs = np.maximum(interp.ev(smaller, larger), 0.0)
+        gain[rows] = product[:, 0] ** 2 * np.trapezoid(
+            pairs / larger**2, x=offsets, axis=1
+        )
     return gain
 
 
@@ -313,7 +344,9 @@ def get_coagulation_gain_rate_continuous(
 
     For product radius r, integrate K(x, y) n(x) n(y) r²/y² over the
     smaller parent radius r_min ≤ x ≤ r/∛2, where y = (r³ − x³)^(1/3).
-    The gain is zero when this interval is empty or has zero length.
+    Use input nodes where one uniform panel can skip both intervals
+    adjacent to a parent node. The gain is zero when the integration
+    interval is empty or has zero length.
 
     Args:
         radius: Increasing positive radius nodes [m], shape (n,), n ≥ 4.

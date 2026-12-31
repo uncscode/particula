@@ -13,6 +13,9 @@ import numpy as np
 from particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy import (  # noqa: E501
     SedimentationCoagulationStrategy,
 )
+from particula.dynamics.coagulation.coagulation_strategy.tests.separated_modes_test import (
+    check_step_and_get_overdraw_time,
+)
 from particula.particles import (
     create_lognormal_binned_particle_data,
     create_lognormal_resolved_particle_data,
@@ -163,18 +166,21 @@ class TestSedimentationCoagulationStrategy(unittest.TestCase):
         self.assertNotEqual(old_concentration, new_concentration)
 
     def test_native_oversized_steps_reject_without_mutation(self):
-        """Native admission rejects the old one-second negative proposal."""
+        """Reject a step just past depletion without changing any field."""
         for particle, strategy in [
             (self.particle, self.strategy_discrete),
             (self.particle_pdf, self.strategy_continuous_pdf),
         ]:
             with self.subTest(kind=particle.distribution_type):
+                time_step = check_step_and_get_overdraw_time(
+                    strategy, particle, self.temperature, self.pressure
+                )
                 before = particle.copy()
                 with self.assertRaisesRegex(
                     ValueError, "smaller finite time_step"
                 ):
                     strategy.step(
-                        particle, self.temperature, self.pressure, 1.0
+                        particle, self.temperature, self.pressure, time_step
                     )
                 for field in (
                     "masses",
