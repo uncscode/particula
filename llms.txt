@@ -30,4 +30,5 @@ include saved outputs that are not embedded in the Python sources.
 - [Particula Helper skills](https://raw.githubusercontent.com/uncscode/particula/main/docs/guide/agent-plugins/skills.md): Match an aerosol research task to an available workflow.
 - [Particula Helper](https://raw.githubusercontent.com/uncscode/particula/main/plugins/particula-helper/README.md): Scientific workflows and repository skills.
 - [Source discovery](https://raw.githubusercontent.com/uncscode/particula/main/plugins/particula-helper/references/sources.md): Find documentation matching the selected environment.
-- [API reference](https://particula.science/API/particula/llms.txt): Generated Markdown index linking to module references.
+- [Browse API modules](https://particula.science/API/particula/): Follow a module link to read its individual HTML page.
+- [Full-text API reference](https://particula.science/API/particula/llms.txt): Download all module documentation in one large Markdown file.
