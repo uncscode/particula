@@ -958,12 +958,37 @@ def test_unpack_gas_concentration_range():
             layout.unpack(small_cells, state, gas, particles)
 
 
+@pytest.mark.parametrize(
+    "width, target, count, expected",
+    [
+        (0.5, 1e308, 0.0, 0.0),
+        (0.5, 1e308, 1e-308, 8.0),
+        (2.0, np.finfo(float).smallest_subnormal, 2.0**1023, 2.0**-54),
+    ],
+)
+def test_unpack_extreme_sample_volume_ratio(width, target, count, expected):
+    """A volume ratio outside float64 can give a finite sample population."""
+    grid, layout, gas, particles = _seed_column()
+    grid = FlowGrid(grid.shape, ((0, width), (0, width), (0, width * 40)))
+    particles.volume[:] = target
+    state = np.zeros((40, 4))
+    state[0] = [0, count, count, 0]
+    with np.errstate(all="raise"):
+        _, result = layout.unpack(grid, state, gas, particles)
+    assert result.population[0, 0] == pytest.approx(expected, rel=1e-15, abs=0)
+    np.testing.assert_array_equal(result.population[1:], 0)
+
+
 def test_unpack_rejects_sample_count_underflow():
     """A tiny sample cannot always represent an occupied physical cell."""
     grid, layout, gas, particles = _seed_column()
     state = layout.pack(grid, gas, particles)
     state[-1, 1:] = [1e-322, 0, 1e-17]
     particles.volume[-1] = 1
+    with pytest.raises(ValueError, match="sample population"):
+        layout.unpack(grid, state, gas, particles)
+    particles.volume[-1] = 1e308
+    state[-1, 1:] = [1e8, 1, 0]
     with pytest.raises(ValueError, match="sample population"):
         layout.unpack(grid, state, gas, particles)
 

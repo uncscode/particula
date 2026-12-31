@@ -135,10 +135,16 @@ class InventoryLayout:
         a = self._validate(inventory, n, particles.masses)
         g, b = len(self.gases), len(self.bins)
         counts = a[:, g : g + b]
-        with np.errstate(over="ignore", under="ignore", invalid="ignore"):
+        # Combine exponents only at the end. The volume ratio alone can
+        # overflow or vanish even for a representable sample population.
+        count, count_exp = np.frexp(counts)
+        sample, sample_exp = np.frexp(particles.volume)
+        cell, cell_exp = np.frexp(grid.volume)
+        with np.errstate(over="ignore", under="ignore"):
             gas.concentration[:] = a[:, :g] / grid.volume[:, None]
-            particles.population[:] = (
-                counts * (particles.volume / grid.volume)[:, None]
+            particles.population[:] = np.ldexp(
+                count * (sample / cell)[:, None],
+                count_exp + (sample_exp - cell_exp)[:, None],
             )
         if not np.isfinite(gas.concentration).all() or np.any(
             (a[:, :g] > 0) & (gas.concentration == 0)

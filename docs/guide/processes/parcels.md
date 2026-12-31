@@ -824,9 +824,12 @@ in the inlet cell, with your accuracy target.
 
 For each internal transfer or export, `GridRun` multiplies the donor's
 inventory by the fraction of its volume or dry-air mass that crosses
-the face. This avoids losing a finite transfer when the intermediate
-concentration would round to zero or overflow. A transfer too small
-to represent in float64 can still round to zero.
+the face. If dividing the carrier transfer among substeps would lose
+precision in the subnormal range, the calculation uses the full interval
+transfer and divides the donor fraction among substeps. This avoids
+losing a finite transfer when the intermediate concentration would round
+to zero or overflow. A final amount too small to represent in float64
+can still round to zero.
 
 At the edge of a plume, transport can round the count or the material
 mass to zero while the other stays positive. Even when both remain
@@ -848,8 +851,10 @@ back one status value per binned interval.
 If an older run failed to unpack or restart, return to the last valid
 checkpoint and check the plume edge and uptake assumptions before
 rerunning. A smaller timestep alone may still produce an unrepresentable
-tail. When converting a valid grid to a different sample volume, `unpack`
-also rejects a positive count that would round to zero or overflow.
+tail. When converting to a different sample volume, `unpack` checks the
+final sample count even if the volume ratio alone is outside the float64
+range. A positive count that would round to zero or overflow raises
+`ValueError`.
 
 ### Track resolved releases and restart a run
 
