@@ -741,7 +741,7 @@ def _build_box_remap(source: _CachedBoxState, required_release_count: int, densi
 
 Build a stable, linear-sweep equal-weight remap from cached state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L855-L1007)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L864-L1016)
 
 ## particula.particles.exhaustion._cache_particle_state
 
@@ -851,7 +851,7 @@ def _validate_p4_non_aliasing(particles: ParticleData, sidecars: tuple[NDArray[A
 Reject volume scaling sidecar and writable particle-storage overlap
 before writes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1280-L1297)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1289-L1306)
 
 ## particula.particles.exhaustion._validate_p4_sidecar
 
@@ -863,7 +863,7 @@ def _validate_p4_sidecar(name: str, values: object, dtype: np.dtype[np.generic],
 
 Validate one writable contiguous volume scaling per-box sidecar.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1258-L1277)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1267-L1286)
 
 ## particula.particles.exhaustion._validate_particle_schema
 
@@ -887,7 +887,7 @@ def _validate_remap_diagnostics(source: _CachedBoxState, replacement_masses: NDA
 
 Check exact inventories and bounded scalar resampling diagnostics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L813-L852)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L826-L861)
 
 ## particula.particles.exhaustion._validate_resampling_bounds
 
@@ -912,7 +912,7 @@ def _validate_resampling_plan(plan: object, particles: ParticleData) -> _Resampl
 
 Validate detached remaps before the apply boundary writes anything.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1081-L1175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1090-L1184)
 
 ## particula.particles.exhaustion._validate_sidecar_schema
 
@@ -949,6 +949,18 @@ def _validate_sidecars(inputs: ExhaustionInputs, *, allow_oversized_requests: bo
 Validate all sidecars without coercion, sorting, copying, or mutation.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L303-L317)
+
+## particula.particles.exhaustion._weighted_species_mass
+
+*function*
+
+```python
+def _weighted_species_mass(counts: NDArray[np.float64], masses: NDArray[np.float64]) -> NDArray[np.float64]
+```
+
+Sum slot masses [kg] per species for one box or a batch of boxes.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L813-L823)
 
 ## particula.particles.exhaustion.apply_representative_volume_scaling
 
@@ -992,7 +1004,7 @@ dtype.
 - `ValueError` — If schemas, physical values, factor bounds, or selected
 scaled-volume bounds are invalid. Rejection is atomic.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1300-L1433)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1309-L1442)
 
 ## particula.particles.exhaustion.apply_resampling
 
@@ -1025,7 +1037,7 @@ type or dtype.
 - `ValueError` — If the target state or plan is invalid, or the plan no
 longer exactly covers the active slots in a resampling box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1178-L1255)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1187-L1264)
 
 ## particula.particles.exhaustion.get_weighted_inventory
 
@@ -1097,7 +1109,7 @@ an unsupported type or dtype.
 are invalid,
 resampling is infeasible, or a diagnostic exceeds its bound.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1010-L1078)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1019-L1087)
 
 ## particula.particles.exhaustion.resolve_exhaustion
 

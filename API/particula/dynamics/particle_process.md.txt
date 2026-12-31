@@ -1824,7 +1824,7 @@ diversity_absolute_error: float = 1.0
 
 Inherited from: `particula.dynamics.nucleation.particle_source._SourceCommitControls`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L459-L459)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L460-L460)
 
 ### particula.dynamics.particle_process.NucleationCommitConfig.exhaustion_controls
 
@@ -1836,7 +1836,7 @@ exhaustion_controls: ExhaustionControls
 
 Inherited from: `particula.dynamics.nucleation.particle_source._SourceCommitControls`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L452-L452)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L453-L453)
 
 ### particula.dynamics.particle_process.NucleationCommitConfig.maximum_slot_weight
 
@@ -1848,7 +1848,7 @@ maximum_slot_weight: float
 
 Inherited from: `particula.dynamics.nucleation.particle_source._SourceCommitControls`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L450-L450)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L451-L451)
 
 ### particula.dynamics.particle_process.NucleationCommitConfig.mean_radius_relative_error
 
@@ -1860,7 +1860,7 @@ mean_radius_relative_error: float = 1.0
 
 Inherited from: `particula.dynamics.nucleation.particle_source._SourceCommitControls`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L457-L457)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L458-L458)
 
 ### particula.dynamics.particle_process.NucleationCommitConfig.minimum_scale
 
@@ -1872,7 +1872,7 @@ minimum_scale: NDArray[np.float64]
 
 Inherited from: `particula.dynamics.nucleation.particle_source._SourceCommitControls`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L454-L454)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L455-L455)
 
 ### particula.dynamics.particle_process.NucleationCommitConfig.minimum_volume
 
@@ -1884,7 +1884,7 @@ minimum_volume: NDArray[np.float64]
 
 Inherited from: `particula.dynamics.nucleation.particle_source._SourceCommitControls`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L455-L455)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L456-L456)
 
 ### particula.dynamics.particle_process.NucleationCommitConfig.radius_cubed_relative_error
 
@@ -1896,7 +1896,7 @@ radius_cubed_relative_error: float = 1.0
 
 Inherited from: `particula.dynamics.nucleation.particle_source._SourceCommitControls`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L456-L456)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L457-L457)
 
 ### particula.dynamics.particle_process.NucleationCommitConfig.requested_scale
 
@@ -1908,7 +1908,7 @@ requested_scale: NDArray[np.float64]
 
 Inherited from: `particula.dynamics.nucleation.particle_source._SourceCommitControls`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L453-L453)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L454-L454)
 
 ### particula.dynamics.particle_process.NucleationCommitConfig.source_charge
 
@@ -1920,7 +1920,7 @@ source_charge: float
 
 Inherited from: `particula.dynamics.nucleation.particle_source._SourceCommitControls`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L451-L451)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L452-L452)
 
 ### particula.dynamics.particle_process.NucleationCommitConfig.surface_relative_error
 
@@ -1932,7 +1932,7 @@ surface_relative_error: float = 1.0
 
 Inherited from: `particula.dynamics.nucleation.particle_source._SourceCommitControls`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L458-L458)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L459-L459)
 
 ### particula.dynamics.particle_process.NucleationCommitConfig.__init__
 
@@ -1956,7 +1956,7 @@ Inherited from: `particula.dynamics.nucleation.particle_source._SourceCommitCont
 
 Validate commit controls and copy per-box arrays.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L461-L493)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L462-L494)
 
 ## particula.dynamics.particle_process.WallLoss
 
