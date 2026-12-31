@@ -447,6 +447,31 @@ def _get_condensation_shape(packet, *, max_ranks=1):
     )
 
 
+def _pack_draw_budgets(totals: list[int]) -> np.ndarray:
+    """Store exact per-segment sums in one integer dtype supported by v4."""
+    largest = max(totals, default=0)
+    if largest > np.iinfo(np.uint64).max:
+        raise OverflowError("projected diagnostic draw budget exceeds uint64")
+    dtype = np.int64 if largest <= np.iinfo(np.int64).max else np.uint64
+    return np.asarray(totals, dtype=dtype)
+
+
+def _sum_draw_budgets(draws, destination, size):
+    """Sum incoming flank budgets independently of physical multiplicity."""
+    # Positive budgets make this a bound on every partial sum. Convert
+    # before adding since NumPy promotes mixed uint64 and int64 to float64.
+    if int(draws.max(initial=0)) * len(draws) <= np.iinfo(np.int64).max:
+        totals = np.zeros(size, dtype=np.int64)
+        np.add.at(totals, destination, draws.astype(np.int64, copy=False))
+        return totals
+
+    # A large global bound need not imply overflow in any one segment.
+    exact = [0] * size
+    for index, budget in zip(destination, draws, strict=True):
+        exact[index] += int(budget)
+    return _pack_draw_budgets(exact)
+
+
 def compress_shape_packet(packet, *, mode="flank"):
     """Project an evolved or refined v4 shape to bounded quadrature nodes.
 
@@ -467,6 +492,10 @@ def compress_shape_packet(packet, *, mode="flank"):
 
     Returns:
         Bounded version-four packet with exact conserved inventories.
+
+    Raises:
+        OverflowError: A projected segment requires more diagnostic draws
+            than a version-four packet can store as an unsigned 64-bit integer.
     """
     if mode not in ("flank", "subgroup", "row"):
         raise ValueError("mode must be 'flank', 'subgroup', or 'row'")
@@ -478,8 +507,8 @@ def compress_shape_packet(packet, *, mode="flank"):
 
     # Detachment folds physical row weights into counts. Only the incoming
     # flank budgets describe how many diagnostic members to sample.
-    group_draws = np.zeros(n_groups, dtype=np.int64)
-    np.add.at(group_draws, shape["edge_group"], shape["draws"])
+    edge_group = shape["edge_group"]
+    draws = shape["draws"]
 
     if mode == "subgroup":
         inv = _get_node_inventory(shape)
@@ -497,7 +526,7 @@ def compress_shape_packet(packet, *, mode="flank"):
             np.arange(n_groups, dtype=int),
             mass,
             node_count,
-            group_draws,
+            _sum_draw_budgets(draws, edge_group, n_groups),
             controller=bool(shape["controller"]),
             exchange_origin=shape.get("exchange_origin"),
         )
@@ -515,8 +544,6 @@ def compress_shape_packet(packet, *, mode="flank"):
         mass[:, 1, :] = mean_mass
         node_count = np.zeros((n_classes, 2), dtype=float)
         node_count[:, 1] = class_counts
-        draws = np.zeros(n_classes, dtype=np.int64)
-        np.add.at(draws, inverse, group_draws)
         return _get_shape_packet(
             shape["registry"],
             shape["rho"],
@@ -525,13 +552,12 @@ def compress_shape_packet(packet, *, mode="flank"):
             np.arange(n_classes, dtype=int),
             mass,
             node_count,
-            draws,
+            _sum_draw_budgets(draws, inverse[edge_group], n_classes),
             controller=bool(shape["controller"]),
         )
 
     # mode == "flank": keep subgroups with <= 2 flanks untouched, and project
     # expanded subgroups (> 2 flanks) to one inventory-exact linear segment.
-    edge_group = shape["edge_group"]
     flanks_per_group = np.bincount(edge_group, minlength=n_groups)
     if np.all(flanks_per_group <= 2):
         return shape
@@ -544,7 +570,7 @@ def compress_shape_packet(packet, *, mode="flank"):
             out_groups.append(np.full(len(sel), g, dtype=int))
             out_masses.append(node_mass[sel])
             out_counts.append(node_count[sel])
-            out_draws.append(shape["draws"][sel])
+            out_draws.extend(draws[sel].tolist())
             continue
         # Flatten active endpoints in this subgroup, sort by total mass, and
         # split at the exact 50% count quantile into two halves.
@@ -584,7 +610,7 @@ def compress_shape_packet(packet, *, mode="flank"):
         out_groups.append(np.array([g], dtype=int))
         out_masses.append(ep_mass)
         out_counts.append(ep_count)
-        out_draws.append(group_draws[g : g + 1])
+        out_draws.append(sum(draws[sel].tolist()))
     return _get_shape_packet(
         shape["registry"],
         shape["rho"],
@@ -593,7 +619,7 @@ def compress_shape_packet(packet, *, mode="flank"):
         np.concatenate(out_groups),
         np.concatenate(out_masses),
         np.concatenate(out_counts),
-        np.concatenate(out_draws),
+        _pack_draw_budgets(out_draws),
         controller=bool(shape["controller"]),
         exchange_origin=shape.get("exchange_origin"),
     )
@@ -717,6 +743,17 @@ def _get_shape_cdfs(packet, diameter, fraction, weights):
     )
 
 
+def _get_draw_repeats(draws):
+    """Check the combined array length only when a sample is requested."""
+    limit = np.iinfo(np.intp).max
+    if int(draws.max(initial=0)) * len(draws) > limit:
+        if sum(map(int, draws)) > limit:
+            raise OverflowError(
+                "diagnostic draw total exceeds NumPy index range"
+            )
+    return draws.astype(np.intp, copy=False)
+
+
 def _draw_shape_members(packet, row_weight, seed):
     """Draw stratified diagnostic members from each positive triangle flank.
 
@@ -729,7 +766,7 @@ def _draw_shape_members(packet, row_weight, seed):
         Per-member material masses including water, multiplicities and charges.
     """
     outer, change, count = _get_edge_geometry(packet)
-    draws = packet["draws"]
+    draws = _get_draw_repeats(packet["draws"])
     edge = np.repeat(np.arange(len(draws)), draws)
     offsets = np.repeat(np.cumsum(draws) - draws, draws)
     quantile = (
